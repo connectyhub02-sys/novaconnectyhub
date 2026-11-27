@@ -1,5 +1,14 @@
 # Central Google — 27/11/2026
 
+## Conta anunciante habilitada e selecionada — verificado, 27/11/2026
+
+- Após o titular concluir o cadastro, o Google Ads mostrou **Tudo pronto** e **Conta: Ativa** para **201-148-0762**. A API inicialmente retornou `CUSTOMER_NOT_ENABLED`, mas a consulta seguinte passou com HTTP 200, `manager=false`, `status=ENABLED` e nome `connectyhub`.
+- Anunciante **201-148-0762** selecionada pela Central Google; mensagem de sucesso no painel e persistência no banco confirmadas. A MCC **575-343-2299** deixou de ser a fonte selecionada da operação própria. GA4/Search Console/PageSpeed preservados.
+- Painel Ads autenticado retornou **online**, **zero campanhas**, **nenhuma ação de conversão ativa/pausada**, estado **Aguardando dados** e sem nota artificial. Google retornou o identificador de tag **AW-18585646946**, mas tag/eventos/rótulos de conversão ainda não foram instalados/configurados.
+- Faturamento observado no console: **R$ 0,00 de fundos disponíveis**, **nenhum pagamento registrado**, recarga automática desativada. Isso descreve o console no momento; não confirma ausência de autorização temporária no emissor do cartão. Nenhuma campanha, orçamento ou pagamento efetuado pelo agente.
+- Pendências: preparar tag e ações de conversão, verificar disparos e atribuição; só depois configurar campanhas/verba conforme instrução do titular. Termos específicos de formulário de lead e de chamadas não foram aceitos nesta verificação. Recursos adicionais de Merchant/AdSense/GTM continuam com os limites registrados abaixo.
+- Sem nova release: produção permanece `121b732a04d4d66af1f92708cfaff4faf8908362` no slot b. Clique final de sincronização não teve retorno verificável por perda da sessão do navegador; leitura real da conta e do painel e seleção persistida foram confirmadas independentemente.
+
 ## Pedido e situação verificada
 
 Magno pediu localizar e selecionar a conta anunciante própria, corrigir o alerta crítico/nota durante configuração e preparar uma experiência com os serviços do Site Kit e do Google for WooCommerce para administradores e clientes.
