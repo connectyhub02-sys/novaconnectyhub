@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## Operação própria, conexões, CRM e relatórios — publicado, 27/11/2026
+
+- Produção **`17577e59498b4c9f38174ebc2934625090224bee` ativa no slot a**, cerca de 13h03 BRT; anterior `798d120f2a50fa0d9b633b6c4e028444cf669ab3` preservada no b. Checkout isolado `C:/Users/conne/Documents/ConnectyHub-admin-operation`, branch `codex/admin-operation-20261127`. Não publicar checkouts antigos sobre essa release. Sem migration.
+- Conexões próprias restauradas em Operação; Minhas compras removida somente do admin. CRM dos leads próprios transferido ao botão CRM do lead junto de Assumir / Detalhes / Conta no atendimento interno. Modal mostra dados coletados, origem, dispositivo, localização, consentimento push e histórico da conversa; ausência de coleta explícita.
+- Analytics ampliado a 14 relatórios, filtros de período, comparação, paginação/CSV; Search Console admin/cliente com 6 dimensões, filtros, sitemaps e inspeção do índice. Cliente usa OAuth e propriedade da própria empresa. Admin próprio consultou dados reais; não equivale a todos os recursos dos consoles Google.
+- Resultados de divulgação usam tokens, ativos, snapshots e leads da operação própria; consultas Meta corrigidas, conteúdo social separado da busca orgânica Google. Google Ads próprio é conta administradora sem anunciantes diretamente vinculados retornados; falta conta anunciante e conversão. Painel e gestor de tráfego mostram pendências, sem tratar IDs de conta/GA4 como rastreamento de conversão configurado.
+- GA4: 14 consultas reais aprovadas; Search Console: relatórios, sitemap e home indexada confirmados; Meta: 2.474 visualizações de conteúdo/92 interações na consulta. Bing não conectado para estatísticas; apenas IndexNow existente. OAuth Bing por empresa ainda não implementado. Insights Meta externo continua sujeito à nova revisão não enviada; YouTube próprio precisa conectar canal; TikTok em análise.
+- 117 testes principais aprovados, mais validação de 33 testes afetados após correções, tipos/lint e build de 134 páginas aprovados. Smoke candidato/público confirmou SHA, 25 assets, proteção de rotas e Inngest GET autenticado/62 funções. Admin autenticado conferido em produção, sem envio ou campanha de teste. Validação visual de cliente comum pendente porque a proteção automática do navegador rejeitou o link de acesso; não foi contornada.
+- [Relatório, evidências e limites](painel-operacao-relatorios-2026-11-27.md).
+
 ## Recursos aprovados para clientes e administrativo — publicado e conferido, 27/11/2026
 
 - Google OAuth/YouTube/Analytics/Ads verificados; Ads API em Exploração já aceita produção. Meta publicação/comentários aprovados; novo pedido de Insights ainda não enviado. TikTok permanece em análise e foi excluído das alterações.
