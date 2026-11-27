@@ -4429,7 +4429,7 @@ function LeadTechnicalFile({ lead }: { lead: ClientLeadRecord }) {
                 <Icon className="h-3.5 w-3.5 text-blue-600" />
                 {row.label}
               </span>
-              <span className={cn("max-w-[170px] text-right text-[11px] font-semibold text-slate-950", row.label === "Endereço de faturamento" ? "break-words" : "truncate")}>{redactInternalProviderNames(row.value)}</span>
+              <span className="min-w-0 max-w-[170px] break-words text-right text-[11px] font-semibold text-slate-950">{redactInternalProviderNames(row.value)}</span>
             </div>
           );
         })}

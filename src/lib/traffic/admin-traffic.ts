@@ -854,12 +854,14 @@ async function fetchGooglePaidTraffic(
     });
     const customer = readRecord(readRecord(readArray(readRecord(manager.data)?.results)[0])?.customer);
     if (manager.ok && customer?.manager === true) {
+      const detail = `Conta administradora ${readString(customer.descriptiveName) ?? customerId} conectada. Selecione uma conta anunciante vinculada para consultar campanhas; a administradora não possui métricas próprias.`;
       return {
         provider: {
           ...emptyGooglePaid,
-          status: "online",
-          detail: `Conta de administrador ${readString(customer.descriptiveName) ?? customerId} conectada. As campanhas ficam nas contas de anúncios vinculadas a ela.`,
+          status: "warning",
+          detail,
         },
+        warnings: [detail],
       };
     }
     const message = readProviderError(result.data) ?? "Google Ads nao retornou relatorio de campanhas.";

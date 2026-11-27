@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasConversionTrackingId } from "@/lib/traffic/tracking-readiness";
 import { GoogleAdsDiagnostics } from "./google-ads-diagnostics";
 import { GoogleTagPanel } from "./google-tag-panel";
 import {
@@ -80,7 +81,7 @@ const platformConfig = {
     color: "#60a5fa",
     trackingEyebrow: "Google Ads",
     trackingTitle: "Rastreamento Google",
-    trackingDescription: "Tags publicadas para campanhas, conversoes e leitura de trafego Google.",
+    trackingDescription: "Identificadores salvos para campanhas e conversões. A coleta depende da instalação da tag e dos eventos no site.",
     leadsLabel: "Leads (Google)",
     cpaLabel: "CPA (Google)",
     sourceTerms: ["google", "oauth", "search console"],
@@ -127,7 +128,7 @@ export function AdminAdsPlatformDashboard({
     .sort((left, right) => right.spend - left.spend);
   const paidSeries = getPaidSeries(overview, platform);
   const trackingFields = getTrackingFields(overview, platform);
-  const trackingConfigured = trackingFields.some((field) => Boolean(field.value));
+  const trackingConfigured = hasConversionTrackingId(overview.tracking, platform);
   const internalLeads = platform === "meta" ? overview.leadAttribution.meta : overview.leadAttribution.google;
   const latestLeadAt = platform === "meta"
     ? overview.leadAttribution.latestReceivedAt.meta
@@ -640,8 +641,8 @@ function resolveTrackingStatus(provider: TrafficProviderSummary, trackingConfigu
 
 function trackingStatusLabel(status: TrafficProviderStatus, trackingConfigured: boolean) {
   if (status === "offline") return "erro";
-  if (status === "online") return "configurado";
-  return trackingConfigured ? "parcial" : "pendente";
+  if (status === "online") return "ID informado";
+  return trackingConfigured ? "parcial" : "conversão pendente";
 }
 
 function buildConnectionGuidance({
@@ -687,15 +688,15 @@ function buildConnectionGuidance({
         : `A leitura paga esta ativa, mas existe um aviso complementar. ${detail}`
       : paidBlocked
         // Admin Google now connects through OAuth, not maintenance credentials.
-        ? platform === "google" ? `Clique em Conectar Google e escolha a conta Google Ads da ConnectyHub. ${detail}` : `Revise o app tecnico e as credenciais de teste na manutencao. ${detail}`
+        ? platform === "google" ? `Revise a conta anunciante e a configuração de conversões abaixo. ${detail}` : `Abra Conexões e revise a conta de anúncios e o Pixel da operação própria. ${detail}`
         : `A leitura paga esta ativa, mas existe um aviso complementar. ${detail}`,
     items: [
       paidProvider.status === "online"
         ? `Leitura paga ${platformLabel} respondendo`
         : paidProvider.detail,
       trackingConfigured
-        ? `${requiredAccount} selecionada`
-        : `Selecione uma ${requiredAccount}`,
+        ? "Identificador de conversão informado; valide a coleta no site"
+        : platform === "google" ? "Configure a tag Google Ads e os eventos de conversão" : "Configure o Meta Pixel e os eventos de conversão",
       organicProvider.status === "online"
         ? "Leitura organica respondendo"
         : `Opcional: ${optionalOrganic}`,
