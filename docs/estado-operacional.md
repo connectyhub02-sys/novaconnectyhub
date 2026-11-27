@@ -1,10 +1,13 @@
 # Estado operacional da ConnectyHub
 
-## Recursos aprovados para clientes e administrativo — 27/11/2026, implementação validada
+## Recursos aprovados para clientes e administrativo — publicado e conferido, 27/11/2026
 
 - Google OAuth/YouTube/Analytics/Ads verificados; Ads API em Exploração já aceita produção. Meta publicação/comentários aprovados; novo pedido de Insights ainda não enviado. TikTok permanece em análise e foi excluído das alterações.
 - Implementados menu Google Ads e relatórios GA4 dos clientes, contexto administrativo de tráfego/IA, isolamento de tokens por empresa e preparo separado de Facebook no admin. 103 testes, tipos e lint aprovados; relatório GA4 novo consultou a propriedade própria com o grant real.
-- Publicação em preparação. Criar campanhas Google pela API ainda não implementado. Conectar contas, escolher propriedade GA4, renovar grants antigos e preparar canais de atendimento continuam necessários por empresa; agentes/canais não ativados automaticamente. Validação visual autenticada de cliente pendente por bloqueio automático da navegação pelo link de acesso.
+- Release **`432493079c8a194cb08b09fa8a4d5026afef9eb4` ativa no slot a**, anterior `688bdb006a34d6f17134887ad927149957eba5a6` preservada no b. Build/132 páginas, smoke candidato/público, 25 assets, autenticação e Inngest GET assinado aprovados. Sem migration. Checkout `ConnectyHub-approved-integrations`, branch `codex/approved-integrations-20261127`.
+- Meta próprio: eventos de mensagens confirmados e quatro canais de envio preparados, zero bloqueados. Agente continua pausado/com revisão humana, sem novos envios. Diagnóstico Business Manager e evento `mention` permanecem com pendências específicas; não bloquearam os requisitos do atendimento. Facebook Login de clientes foi conferido e já inclui permissões aprovadas; grants antigos exigem reconexão.
+- Google Ads próprio: leitura da conta e Search Console funcionam, controle IA habilitado. Sincronização de campanhas retornou `REQUESTED_METRICS_FOR_MANAGER`: a conta selecionada ConnectyHub é gerenciadora, sendo necessário selecionar/vincular uma conta anunciante. ID de conversão ausente e criação de campanhas pela API ainda não implementada. YouTube próprio ainda precisa conectar canal; clientes precisam selecionar sua propriedade GA4.
+- Validação visual autenticada de usuário comum pendente: proteção automática do navegador recusou a navegação pelo link de acesso. Admin, regras de acesso e leitura real GA4 conferidos; não houve publicação, mensagem ou anúncio de teste.
 - [Auditoria, matriz e limites](recursos-aprovados-2026-11-27.md); [estado das aprovações](aprovacoes-apps-2026-11-27.md).
 
 ## Cobrança do WhatsApp oficial em saldo próprio (R$) — implementado e publicado, 26/11/2026
