@@ -5,6 +5,7 @@ vi.mock("@/lib/security/credentials-crypto", () => ({ decryptCredentialValue: (v
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: () => ({ from: mock.from }) }));
 vi.mock("@/lib/analytics/platform-analytics", () => ({ platformGoogleReaderAccount: mock.reader, platformGoogleReadToken: vi.fn() }));
 import { getAdminTrafficOverview } from "@/lib/traffic/admin-traffic";
+import { buildTrafficManagerPlan } from "@/lib/traffic/traffic-ai-manager";
 const queries: { table: string; filters: unknown[][] }[] = [];
 beforeEach(() => {
   queries.length = 0; mock.credentials = []; vi.clearAllMocks(); mock.reader.mockResolvedValue(null);
@@ -36,6 +37,9 @@ describe("own-operation traffic", () => {
     expect(google?.detail).toContain("conta anunciante");
     expect(result.warnings).toContain(google?.detail);
     expect(result.campaigns).toEqual([]);
+    const plan = buildTrafficManagerPlan(result, "google");
+    expect(plan.status).toBe("critical");
+    expect(plan.recommendations.map(item => item.id)).toEqual(expect.arrayContaining(["sync-source", "tracking"]));
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
   it("scopes snapshots and lead attribution to the internal company", async () => {

@@ -1,3 +1,4 @@
+import { hasConversionTrackingId } from "./tracking-readiness";
 import type {
   AdminTrafficOverview,
   TrafficCampaign,
@@ -227,9 +228,9 @@ function buildRecommendations(input: {
       id: "organic-to-paid",
       priority: "medium",
       category: "organic",
-      title: "Organico com sinal de campanha",
-      detail: `Leitura organica trouxe ${formatNumber(input.organicProvider.engagements)} engajamentos no periodo.`,
-      action: "Transformar o post organico mais forte em criativo pago e testar publico semelhante.",
+      title: "Conteúdo com sinal de campanha",
+      detail: `O conteúdo social trouxe ${formatNumber(input.organicProvider.engagements)} engajamentos no período; pode incluir distribuição paga.`,
+      action: "Revisar o conteúdo de melhor desempenho e sua distribuição antes de criar um teste pago.",
       impact: "Aproveita prova de interesse",
       metricLabel: "engajamentos",
       metricValue: formatNumber(input.organicProvider.engagements),
@@ -453,11 +454,8 @@ function emptyProvider(platform: PlatformName, kind: "paid" | "organic"): Traffi
 }
 
 function hasTrackingConfigured(overview: AdminTrafficOverview, platform: TrafficManagerPlatform) {
-  if (platform === "meta") {
-    return Boolean(overview.tracking.metaAdAccountId && (overview.tracking.metaPixelId || overview.tracking.facebookPageId || overview.tracking.instagramBusinessId));
-  }
-
-  return Boolean(overview.tracking.googleAdsCustomerId && (overview.tracking.googleAdsConversionId || overview.tracking.googleAnalyticsMeasurementId || overview.tracking.googleSearchConsoleSiteUrl));
+  const account = platform === "meta" ? overview.tracking.metaAdAccountId : overview.tracking.googleAdsCustomerId;
+  return Boolean(account && hasConversionTrackingId(overview.tracking, platform));
 }
 
 function ratio(numerator: number, denominator: number) {
