@@ -1,12 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireMetaCompanyAccess as requireClientCompanyAccess, getMetaWorkspace as getCurrentWorkspace } from "@/lib/meta/company-access";
 import {
   resolveDashboardCompanyId,
   statusForDashboardCompanyScopeError,
 } from "@/lib/client-os/dashboard-route-scope";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import {
   listTrafficAiOperations,

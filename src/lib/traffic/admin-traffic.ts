@@ -1,4 +1,5 @@
 import "server-only";
+import { isolateOrganizationTrafficCredentials } from "./credential-scope";
 
 import { createHmac } from "node:crypto";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
@@ -596,9 +597,7 @@ async function loadTrafficCredentials(warnings: string[], credentialScope: Traff
   }
 
   if (credentialScope.scope === "organization") {
-    for (const [envName, value] of scopedValues) {
-      values.set(envName, value);
-    }
+    return isolateOrganizationTrafficCredentials(values, scopedValues);
   } else if (!values.has("GOOGLE_ADS_REFRESH_TOKEN") && ownValues.has("GOOGLE_ADS_REFRESH_TOKEN")) {
     for (const [envName, value] of ownValues) values.set(envName, value);
   }

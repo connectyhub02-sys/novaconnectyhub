@@ -38,6 +38,7 @@ export default async function AdminGoogleAdsPage() {
     <AdminAdsPlatformDashboard
       overview={overview}
       platform="google"
+      organizationId={ownOrganizationId}
       accountPicker={ownOrganizationId ? <GoogleAccountPicker companyId={ownOrganizationId} accessible={accessibleCustomers} selected={selectedCustomer} /> : null}
       {...(ownOrganizationId ? {
         credentialHref: `/api/dashboard/integrations/google/connect?companyId=${ownOrganizationId}`,

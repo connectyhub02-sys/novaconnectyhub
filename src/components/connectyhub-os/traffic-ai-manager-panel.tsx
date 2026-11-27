@@ -385,7 +385,7 @@ export function TrafficAiManagerPanel({
               type="button"
               onClick={runAnalysis}
               disabled={!organizationId || loading}
-              title={organizationId ? "Gera analise textual com IA e registra consumo de creditos." : "Disponivel no painel do cliente."}
+              title={organizationId ? "Gera análise com IA e registra consumo de créditos." : "Selecione uma empresa para analisar."}
               className={cn(
                 "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-55",
                 toneClass("violet").border,

@@ -165,7 +165,7 @@ export function AdminAdsPlatformDashboard({
             {platform === "meta" ? <MetaReviewTestButton /> : <GoogleReviewTestButton />}
             <ToolbarButton href="#gestor-ia" icon={BrainCircuit} label="Analisar com IA" tone="violet" />
             <ToolbarButton href="#gestor-ia" icon={Activity} label="Gestor IA" tone="amber" />
-            <ToolbarButton icon={Plus} label="Nova campanha" tone="amber" disabled />
+            {platform === "google" ? <ToolbarButton href="https://ads.google.com/" icon={Plus} label="Criar no Google Ads" tone="amber" /> : <ToolbarButton icon={Plus} label="Nova campanha" tone="amber" disabled />}
           </div>
         }
       />

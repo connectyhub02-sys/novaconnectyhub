@@ -5,13 +5,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { meterGeminiGenerationUsage } from "@/lib/billing/gemini-metering";
 import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
 import {
   resolveDashboardCompanyId,
   statusForDashboardCompanyScopeError,
 } from "@/lib/client-os/dashboard-route-scope";
 import { loadGeminiCredentials, type GeminiCredentials } from "@/lib/gemini/credentials";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getClientTrafficOverview } from "@/lib/traffic/admin-traffic";
 import { getMetaWorkspace, requireMetaCompanyAccess } from "@/lib/meta/company-access";
@@ -44,7 +42,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null) as TrafficAnalysisBody | null;
   const requestedCompanyId = readString(body?.companyId);
   const platform = normalizePlatform(readString(body?.platform));
-  const workspace = platform === "meta" && !requestedCompanyId ? await getMetaWorkspace() : await getCurrentWorkspace();
+  const workspace = await getMetaWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -62,7 +60,7 @@ export async function POST(request: NextRequest) {
       requestedCompanyId,
       missingMessage: "Informe a empresa para analisar.",
     });
-    const company = await (platform === "meta" ? requireMetaCompanyAccess : requireClientCompanyAccess)({
+    const company = await requireMetaCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,

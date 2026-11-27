@@ -256,6 +256,8 @@ const clientSections: NavSection[] = [
   {
     label: "Crescimento",
     items: [
+      { label: "Google Ads", href: "/dashboard/trafego/google-ads", icon: Search, tone: "blue" },
+      { label: "Google Analytics", href: "/dashboard/analytics", icon: BarChart3, tone: "blue" },
       { label: "Catálogo de Vendas", href: "/dashboard/links",         icon: ShoppingBag, tone: "sky" },
       { label: "Campanhas e benefícios", href: "/dashboard/campanhas-comerciais", icon: Coins, tone: "emerald" },
       { label: "Automações",      href: "/dashboard/automacoes",       icon: Zap, tone: "violet" },

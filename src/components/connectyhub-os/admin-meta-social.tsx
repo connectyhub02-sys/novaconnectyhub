@@ -43,7 +43,9 @@ export function AdminMetaSocial({ review = false }: { review?: boolean } = {}) {
       if (!response.ok) throw new Error(data.error || "Não foi possível concluir.");
       if (Array.isArray(data.results)) setDiagnostics(data.results.map((item: { label: string; ok: boolean; detail: string }) => ({ label: item.label, ok: item.ok, detail: item.detail })));
       await load();
-      setNotice(data.activation?.detail || "Configuração salva. Confira os diagnósticos antes de enviar.");
+      setNotice(data.activation
+        ? `${data.activation.readyChannels} canal(is) pronto(s) para envio; ${data.activation.blockedChannels} com pendências. Confira as permissões e os ativos dos canais bloqueados.`
+        : "Configuração salva. Confira os diagnósticos antes de enviar.");
       return true;
     } catch (error) { setNotice(error instanceof Error ? error.message : "Falha na operação."); return false; }
     finally { setBusy(false); }
@@ -58,7 +60,8 @@ export function AdminMetaSocial({ review = false }: { review?: boolean } = {}) {
       <div className="mt-3 flex flex-wrap gap-3">
         <button disabled={busy} onClick={() => void action("/api/admin/meta/social-agent", { action: "webhooks" })}>Conferir e ativar eventos de mensagens</button>
         <button disabled={busy} onClick={() => void action("/api/dashboard/integrations/meta/review-test", {})}>Verificar permissões e ativos</button>
-        <button disabled={busy} onClick={() => void action("/api/dashboard/integrations/meta/live-dispatch", { companyId, appLiveModeConfirmed: true, channels: { instagram_comments: true, instagram_direct: true, facebook_comments: false, facebook_messenger: false } })}>Preparar envio pelo Instagram</button>
+        <button disabled={busy || !companyId} onClick={() => void action("/api/dashboard/integrations/meta/live-dispatch", { companyId, appLiveModeConfirmed: true, channels: { instagram_comments: true, instagram_direct: true } })}>Preparar envio pelo Instagram</button>
+        <button disabled={busy || !companyId} onClick={() => void action("/api/dashboard/integrations/meta/live-dispatch", { companyId, appLiveModeConfirmed: true, channels: { facebook_comments: true, facebook_messenger: true } })}>Preparar envio pelo Facebook</button>
       </div>
       <p className="mt-3 text-xs text-slate-500">Diagnóstico técnico não equivale à aprovação da Meta para contas de clientes. O envio também depende da liberação operacional no servidor.</p>
       {diagnostics.length > 0 && <ul className="mt-3 space-y-2">{diagnostics.map((item) => <li key={item.label}><strong>{item.ok ? "✓" : "Pendente"} · {item.label}</strong><p className="text-xs text-slate-500">{item.detail}</p></li>)}</ul>}

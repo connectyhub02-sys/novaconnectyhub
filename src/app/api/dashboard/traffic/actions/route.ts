@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { requireMetaCompanyAccess as requireClientCompanyAccess, getMetaWorkspace as getCurrentWorkspace } from "@/lib/meta/company-access";
 import { createServiceClient } from "@/lib/supabase/service";
 import {
   createTrafficAiActionItem,

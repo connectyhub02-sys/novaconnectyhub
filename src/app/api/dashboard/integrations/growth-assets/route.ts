@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireMetaCompanyAccess as requireClientCompanyAccess, getMetaWorkspace as getCurrentWorkspace } from "@/lib/meta/company-access";
 import {
   resolveDashboardCompanyId,
   statusForDashboardCompanyScopeError,
@@ -11,7 +11,6 @@ import {
   summarizeGrowthAssets,
 } from "@/lib/client-os/growth-integrations";
 import { executeGrowthIntegrationSync } from "@/lib/client-os/growth-sync";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";

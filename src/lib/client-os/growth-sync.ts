@@ -1,4 +1,5 @@
 import "server-only";
+import { isolateOrganizationTrafficCredentials } from "@/lib/traffic/credential-scope";
 
 import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -896,11 +897,7 @@ async function loadGrowthCredentials(input: {
     }
   }
 
-  for (const [envName, value] of organizationValues) {
-    values.set(envName, value);
-  }
-
-  return values;
+  return isolateOrganizationTrafficCredentials(values, organizationValues);
 }
 
 async function exchangeGoogleRefreshToken(credentials: CredentialMap) {

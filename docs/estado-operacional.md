@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## Recursos aprovados para clientes e administrativo — 27/11/2026, implementação validada
+
+- Google OAuth/YouTube/Analytics/Ads verificados; Ads API em Exploração já aceita produção. Meta publicação/comentários aprovados; novo pedido de Insights ainda não enviado. TikTok permanece em análise e foi excluído das alterações.
+- Implementados menu Google Ads e relatórios GA4 dos clientes, contexto administrativo de tráfego/IA, isolamento de tokens por empresa e preparo separado de Facebook no admin. 103 testes, tipos e lint aprovados; relatório GA4 novo consultou a propriedade própria com o grant real.
+- Publicação em preparação. Criar campanhas Google pela API ainda não implementado. Conectar contas, escolher propriedade GA4, renovar grants antigos e preparar canais de atendimento continuam necessários por empresa; agentes/canais não ativados automaticamente. Validação visual autenticada de cliente pendente por bloqueio automático da navegação pelo link de acesso.
+- [Auditoria, matriz e limites](recursos-aprovados-2026-11-27.md); [estado das aprovações](aprovacoes-apps-2026-11-27.md).
+
 ## Cobrança do WhatsApp oficial em saldo próprio (R$) — implementado e publicado, 26/11/2026
 
 - Autorização de Magno: o cliente não cadastra cartão na Meta; o que a Meta cobra custa 2× ao cliente e o que ela não cobra é grátis. O saldo é em reais, separado dos créditos de IA, e aparece separado no painel do cliente e no Financeiro do admin.
