@@ -5,10 +5,11 @@ import { searchSites } from "@/lib/analytics/search-explorer";
 import { analyticsStreams, discoverAdditionalGoogleServices, hasGoogleScope } from "@/lib/google/service-discovery";
 import { googleStoreTagFromRow } from "@/lib/google/store-tag-policy";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
+import { statusForDashboardCompanyScopeError } from "@/lib/client-os/dashboard-route-scope";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
-const failure = (e: unknown) => json({ error: e instanceof Error ? e.message : "Consulta indisponível." }, e instanceof OrganizationAnalyticsError ? e.status : 422);
+const failure = (e: unknown) => json({ error: e instanceof Error ? e.message : "Consulta indisponível." }, e instanceof OrganizationAnalyticsError ? e.status : statusForDashboardCompanyScopeError(e, 422));
 export async function GET(request: Request) {
   try {
     const ctx = await googleHubAccess(request);

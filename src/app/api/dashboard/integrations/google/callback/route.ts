@@ -91,7 +91,8 @@ export async function GET(request: NextRequest) {
     if (stateMetadata.oauth_requested_by !== workspace.user.id || !Number.isFinite(stateAge) || stateAge < 0 || stateAge > 15 * 60 * 1000) throw new Error("Autorização expirada. Inicie novamente a conexão Google.");
     const config = await loadGoogleGuidedOAuthConfig({ client });
     const tokens = await exchangeGoogleAuthorizationCode({ code, config });
-    const discovery = await discoverGoogleAdsAccounts(tokens.access_token!, config);
+    // A missing Ads grant/quota must not invalidate successful Analytics/Search authorization.
+    const discovery = await discoverGoogleAdsAccounts(tokens.access_token!, config).catch(() => ({ accounts: [], notices: ["Google autorizado. A lista de contas Ads está indisponível; consulte novamente na Central Google."] }));
     const accessibleCustomers = discovery.accounts.filter(a => a.available).map(a => a.id);
     const previousCustomer = readRecord(integration.metadata).selected_customer_id;
     const advertisers = discovery.accounts.filter(a => a.available && !a.manager && a.status === "ENABLED");
@@ -147,6 +148,7 @@ export async function GET(request: NextRequest) {
         token_type: tokens.token_type ?? null,
         token_expires_in: tokens.expires_in ?? null,
         accessible_customers: accessibleCustomers,
+        ads_discovery_notice: discovery.notices.join(" ") || null,
         selected_customer_id: selectedCustomerId || null,
         selected_login_customer_id: selectedLoginCustomerId,
         credential_envs: savedCredentials,

@@ -427,8 +427,9 @@ export const maintenanceIntegrations: IntegrationDefinition[] = [
         requirement: "recommended",
         section: "Revisao e permissao",
         multiline: true,
-        help: "Lista de scopes aprovadas ou planejadas, como adwords, analytics.readonly, webmasters.readonly, business.manage e calendar.",
+        help: "Somente escopos já habilitados e aprovados para o aplicativo. Novos serviços precisam de revisão antes de serem solicitados aos clientes.",
       },
+      { label: "PageSpeed API Key", env: "GOOGLE_PAGESPEED_API_KEY", kind: "secret", requirement: "optional", section: "Velocidade do site", help: "Chave restrita à PageSpeed Insights API. Usada somente pelo servidor para analisar as páginas públicas das operações." },
       {
         label: "Google Ads API version",
         env: "GOOGLE_ADS_API_VERSION",
