@@ -41,9 +41,10 @@ export default async function AdminGoogleAdsPage() {
       organizationId={ownOrganizationId}
       accountPicker={ownOrganizationId ? <GoogleAccountPicker companyId={ownOrganizationId} accessible={accessibleCustomers} selected={selectedCustomer} /> : null}
       {...(ownOrganizationId ? {
-        credentialHref: `/api/dashboard/integrations/google/connect?companyId=${ownOrganizationId}`,
-        credentialPrimaryLabel: "Conectar Google",
-        credentialSecondaryHref: "/admin/maintenance#credenciais-do-sistema",
+        credentialHref: "/admin/google",
+        credentialPrimaryLabel: "Central Google",
+        credentialSecondaryHref: "/admin/google",
+        credentialSecondaryLabel: "Configurar serviços",
       } : {})}
       userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"}
     />

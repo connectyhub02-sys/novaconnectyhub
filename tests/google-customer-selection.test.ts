@@ -11,6 +11,7 @@ describe("Google Ads account selection", () => {
   it("keeps a previous choice that is still accessible after reconnecting", () => {
     expect(chooseGoogleAdsCustomer(["2801241888", "5753432299"], "5753432299")).toBe("5753432299");
     expect(chooseGoogleAdsCustomer(["2801241888", "6858645062"], "5753432299")).toBe("");
+    expect(chooseGoogleAdsCustomer(["2801241888"], "5753432299")).toBe("");
   });
   it("formats customer IDs as Google shows them", () => {
     expect(formatGoogleAdsCustomerId("5753432299")).toBe("575-343-2299");

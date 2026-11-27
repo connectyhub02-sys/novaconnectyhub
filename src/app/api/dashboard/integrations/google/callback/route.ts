@@ -7,7 +7,7 @@ import { resolveDashboardCompanyId } from "@/lib/client-os/dashboard-route-scope
 import {
   exchangeGoogleAuthorizationCode,
   getAppBaseUrl,
-  listGoogleAdsAccessibleCustomers,
+  deleteOAuthCredentials,
   loadGoogleGuidedOAuthConfig,
   logIntegrationAction,
   readOAuthReturnReason,
@@ -16,6 +16,7 @@ import {
 } from "@/lib/client-os/guided-oauth";
 import { queueGrowthIntegrationSyncJob, syncGoogleOAuthAssets } from "@/lib/client-os/growth-integrations";
 import { createServiceClient } from "@/lib/supabase/service";
+import { discoverGoogleAdsAccounts } from "@/lib/google/ads-accounts";
 import { chooseGoogleAdsCustomer } from "@/lib/google/customer-selection";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +66,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(returnUrl);
   }
 
+  if (integration.metadata?.oauth_started_from === "google_hub") returnUrl.pathname = workspace.profile.isPlatformAdmin ? "/admin/google" : "/dashboard/google";
+
   try {
     const companyId = resolveDashboardCompanyId({
       workspace,
@@ -83,15 +86,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(returnUrl);
     }
 
+    const stateMetadata = readRecord(integration.metadata);
+    const stateAge = Date.now() - Date.parse(String(stateMetadata.oauth_requested_at || ""));
+    if (stateMetadata.oauth_requested_by !== workspace.user.id || !Number.isFinite(stateAge) || stateAge < 0 || stateAge > 15 * 60 * 1000) throw new Error("Autorização expirada. Inicie novamente a conexão Google.");
     const config = await loadGoogleGuidedOAuthConfig({ client });
     const tokens = await exchangeGoogleAuthorizationCode({ code, config });
-    const accessibleCustomers = await listGoogleAdsAccessibleCustomers({
-      accessToken: tokens.access_token!,
-      config,
-    });
-    // Keep a still-valid previous choice; pick automatically only when there is a single account.
+    const discovery = await discoverGoogleAdsAccounts(tokens.access_token!, config);
+    const accessibleCustomers = discovery.accounts.filter(a => a.available).map(a => a.id);
     const previousCustomer = readRecord(integration.metadata).selected_customer_id;
-    const selectedCustomerId = chooseGoogleAdsCustomer(accessibleCustomers, typeof previousCustomer === "string" ? previousCustomer : null);
+    const advertisers = discovery.accounts.filter(a => a.available && !a.manager && a.status === "ENABLED");
+    const selectedCustomerId = chooseGoogleAdsCustomer(advertisers.map(a => a.id), typeof previousCustomer === "string" ? previousCustomer : null);
+    const selectedLoginCustomerId = advertisers.find(a => a.id === selectedCustomerId)?.loginCustomerId || null;
+    if (!selectedLoginCustomerId) await deleteOAuthCredentials({ client, organizationId: company.id, integrationId: "google-ads", envNames: ["GOOGLE_ADS_LOGIN_CUSTOMER_ID"] });
     if (!selectedCustomerId) {
       // Never leave an old account feeding the dashboards after a reconnect with several accounts.
       const stale = await client.from("integration_credentials").delete()
@@ -104,6 +110,7 @@ export async function GET(request: NextRequest) {
       organizationId: company.id,
       actorId: workspace.user.id,
       credentials: [
+        { integrationId: "google-ads", envName: "GOOGLE_ADS_LOGIN_CUSTOMER_ID", label: "Administradora de acesso Google Ads", kind: "identifier", requirement: "optional", value: selectedLoginCustomerId || "" },
         {
           integrationId: "google-ads",
           envName: "GOOGLE_ADS_REFRESH_TOKEN",
@@ -141,6 +148,7 @@ export async function GET(request: NextRequest) {
         token_expires_in: tokens.expires_in ?? null,
         accessible_customers: accessibleCustomers,
         selected_customer_id: selectedCustomerId || null,
+        selected_login_customer_id: selectedLoginCustomerId,
         credential_envs: savedCredentials,
       },
     });

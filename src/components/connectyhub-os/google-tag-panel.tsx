@@ -4,7 +4,7 @@ import { Loader2, Save } from "lucide-react";
 import type { GoogleStoreTag } from "@/lib/google/store-tag-policy";
 
 /** Client pastes the GA4 and Google Ads IDs; the store page loads the tag after visitor consent. */
-export function GoogleTagPanel({ companyId }: { companyId: string }) {
+export function GoogleTagPanel({ companyId, importedMeasurementId }: { companyId: string; importedMeasurementId?: string | null }) {
   const endpoint = `/api/dashboard/integrations/google/tag?companyId=${encodeURIComponent(companyId)}`;
   const [form, setForm] = useState({ measurementId: "", adsConversionId: "", leadLabel: "", enabled: false });
   const [loaded, setLoaded] = useState(false);
@@ -43,6 +43,7 @@ export function GoogleTagPanel({ companyId }: { companyId: string }) {
   return (
     <section id="google-tag" className="scroll-mt-24 rounded-2xl p-4" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
       <h2 className="text-[16px] font-semibold" style={{ color: "var(--ch-text)" }}>Tag do Google na sua loja</h2>
+      {importedMeasurementId && <button type="button" className="mt-2 text-sm text-blue-600 underline" onClick={() => setForm({ ...form, measurementId: importedMeasurementId })}>Usar ID importado: {importedMeasurementId}</button>}
       <p className="mt-1 text-[12px] leading-5 text-slate-500">
         Mede visitas, produtos vistos, carrinho e pedidos iniciados da sua página para o Google Analytics e o Google Ads. Os IDs ficam no Google Analytics (Administrador → Fluxos de dados) e no Google Ads (Metas → Conversões → Configurar tag).
       </p>

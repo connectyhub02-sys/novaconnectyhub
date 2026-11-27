@@ -2,6 +2,8 @@ export type PanelMode = "admin" | "client";
 type NavigationDefinition = { group: string; label: string; aliases: string };
 /** Task ownership is explicit; providers and URL spelling do not decide the menu group. */
 export const panelNavigation: Record<string, NavigationDefinition> = {
+  "/admin/google": { group: "Divulgação", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
+  "/dashboard/google": { group: "Divulgação", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
   "/admin/conexoes": { group: "Operação", label: "Conexões", aliases: "Contas conectadas integrações próprias Meta Instagram Facebook TikTok YouTube Google Bing" },
   "/dashboard/trafego/google-ads": { group: "Divulgação", label: "Google Ads", aliases: "Google campanhas anúncios tráfego pago Search Console" },
   "/dashboard/analytics": { group: "Divulgação", label: "Google Analytics", aliases: "GA4 Analytics visitas visitantes sessões origens" },

@@ -102,6 +102,7 @@ const metaPlatformCredentialNames = [
 export const googleOrganizationCredentialNames = [
   "GOOGLE_ADS_REFRESH_TOKEN",
   "GOOGLE_ADS_CUSTOMER_ID",
+  "GOOGLE_ADS_LOGIN_CUSTOMER_ID",
   "GOOGLE_SEARCH_CONSOLE_SITE_URL",
 ];
 

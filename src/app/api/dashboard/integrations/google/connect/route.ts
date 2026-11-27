@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
   const workspace = await getCurrentWorkspace();
   // Platform admins connect ConnectyHub's own Google from the admin Google Ads page.
   if (workspace?.profile.isPlatformAdmin) returnUrl.pathname = "/admin/trafego/google-ads";
+  if (request.nextUrl.searchParams.get("returnTo") === "google_hub") returnUrl.pathname = workspace?.profile.isPlatformAdmin ? "/admin/google" : "/dashboard/google";
 
   if (!workspace) {
     const loginUrl = new URL("/login", baseUrl);
@@ -54,21 +55,26 @@ export async function GET(request: NextRequest) {
     const config = await loadGoogleGuidedOAuthConfig({ client });
     const state = `google_${randomUUID()}`;
     const now = new Date().toISOString();
+    const previous = await client.from("organization_integrations").select("metadata,status,scopes,external_account_id,external_account_label").eq("organization_id", company.id).eq("provider_id", "google-growth").maybeSingle();
+    if (previous.error) throw new Error("Não foi possível preservar as configurações da conexão.");
 
     await upsertGuidedOAuthConnection({
       client,
       organizationId: company.id,
       providerId: "google-growth",
-      status: "pending",
-      label: "Aguardando autorizacao Google",
-      scopes: config.scopes,
+      status: previous.data?.status === "connected" ? "connected" : "pending",
+      label: previous.data?.status === "connected" ? "Google conectado" : "Aguardando autorizacao Google",
+      scopes: previous.data?.scopes ?? [],
+      externalAccountId: previous.data?.external_account_id ?? null,
+      externalAccountLabel: previous.data?.external_account_label ?? null,
       actorId: workspace.user.id,
       metadata: {
+        ...(previous.data?.metadata ?? {}),
         oauth_state: state,
         oauth_requested_by: workspace.user.id,
         oauth_requested_at: now,
         oauth_redirect_uri: config.redirectUri,
-        oauth_started_from: "integrations_hub",
+        oauth_started_from: request.nextUrl.searchParams.get("returnTo") === "google_hub" ? "google_hub" : "integrations_hub",
       },
     });
 

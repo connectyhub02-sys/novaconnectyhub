@@ -53,6 +53,7 @@ export type TrafficProviderStatus = "online" | "warning" | "offline";
 export type TrafficProviderKind = "paid" | "organic";
 
 export type TrafficProviderSummary = {
+  setupReason?: "connect" | "select_account" | "manager_account";
   id: string;
   name: string;
   platform: "Meta" | "Google";
@@ -610,6 +611,9 @@ async function loadTrafficCredentials(warnings: string[], credentialScope: Traff
       client.from("google_store_tags").select("measurement_id,ads_conversion_id,enabled").eq("organization_id", organizationId).maybeSingle(),
     ]);
     const site = connection.data?.metadata?.search_console_site_url;
+    const selection = connection.data?.metadata;
+    if (selection && Object.hasOwn(selection, "selected_customer_id")) scoped.set("GOOGLE_ADS_CUSTOMER_ID", typeof selection.selected_customer_id === "string" ? selection.selected_customer_id : "");
+    if (selection && Object.hasOwn(selection, "selected_login_customer_id")) scoped.set("GOOGLE_ADS_LOGIN_CUSTOMER_ID", typeof selection.selected_login_customer_id === "string" ? selection.selected_login_customer_id : "");
     if (typeof site === "string" && site) scoped.set("GOOGLE_SEARCH_CONSOLE_SITE_URL", site);
     if (tag.data?.enabled) {
       if (tag.data.measurement_id) scoped.set("GOOGLE_ANALYTICS_MEASUREMENT_ID", tag.data.measurement_id);
@@ -810,6 +814,7 @@ async function fetchGooglePaidTraffic(
       provider: {
         ...emptyGooglePaid,
         status: "warning",
+        setupReason: "connect",
       },
     };
   }
@@ -821,6 +826,7 @@ async function fetchGooglePaidTraffic(
       provider: {
         ...emptyGooglePaid,
         status: "warning",
+        setupReason: "select_account",
         detail: accessible > 1
           ? "O login Google acessa mais de uma conta Google Ads. Escolha qual alimenta este painel."
           : "OAuth validado, mas nenhuma conta Google Ads acessivel foi encontrada.",
@@ -859,6 +865,7 @@ async function fetchGooglePaidTraffic(
         provider: {
           ...emptyGooglePaid,
           status: "warning",
+          setupReason: "manager_account",
           detail,
         },
         warnings: [detail],

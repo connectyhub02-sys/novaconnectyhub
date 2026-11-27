@@ -3,7 +3,7 @@
  * advertisers (own, clients, managers): never guess between them.
  */
 export function chooseGoogleAdsCustomer(accessible: string[], previous?: string | null) {
-  if (previous && accessible.includes(previous)) return previous;
+  if (previous) return accessible.includes(previous) ? previous : "";
   return accessible.length === 1 ? accessible[0] : "";
 }
 

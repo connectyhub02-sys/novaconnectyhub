@@ -184,6 +184,7 @@ const adminSections: NavSection[] = [
       { label: "Meta Ads",    href: "/admin/trafego/meta-ads",   icon: Megaphone, tone: "fuchsia" },
       { label: "Meta e WhatsApp oficial", href: "/admin/meta", icon: MessageCircle, tone: "teal" },
       { label: "Google Ads",  href: "/admin/trafego/google-ads", icon: Search, tone: "blue" },
+      { label: "Central Google", href: "/admin/google", icon: Search, tone: "blue" },
       { label: "Analytics do site", href: "/admin/analytics", icon: BarChart3, tone: "blue" },
       { label: "Busca orgânica", href: "/admin/seo", icon: Search, tone: "blue" },
       { label: "Visao Geral", href: "/admin/trafego",            icon: BarChart3, tone: "sky" },
@@ -256,6 +257,7 @@ const clientSections: NavSection[] = [
     label: "Crescimento",
     items: [
       { label: "Google Ads", href: "/dashboard/trafego/google-ads", icon: Search, tone: "blue" },
+      { label: "Central Google", href: "/dashboard/google", icon: Search, tone: "blue" },
       { label: "Google Analytics", href: "/dashboard/analytics", icon: BarChart3, tone: "blue" },
       { label: "Busca orgânica", href: "/dashboard/seo", icon: Search, tone: "blue" },
       { label: "Catálogo de Vendas", href: "/dashboard/links",         icon: ShoppingBag, tone: "sky" },

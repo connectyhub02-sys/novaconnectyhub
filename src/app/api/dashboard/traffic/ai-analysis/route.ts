@@ -86,6 +86,7 @@ export async function POST(request: NextRequest) {
     const plan = platform === "meta"
       ? analyticsPlan(await getMetaAdsAnalytics(client, company.id, { accountId: readString(body?.accountId), since: readString(body?.since), until: readString(body?.until), selectedAccountOnly:Boolean(readMetaReviewAccess(workspace.user)) }))
       : buildTrafficManagerPlan(await getClientTrafficOverview(company.id), platform);
+    if (plan.assessment) return NextResponse.json({ error: "Conclua a configuração e aguarde dados de campanhas para gerar a análise. Nenhum crédito foi consumido." }, { status: 422 });
     const credentials = await loadGeminiCredentials(client);
     const generated = await generateTrafficAnalysis({
       companyName: company.name,

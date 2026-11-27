@@ -38,7 +38,9 @@ describe("own-operation traffic", () => {
     expect(result.warnings).toContain(google?.detail);
     expect(result.campaigns).toEqual([]);
     const plan = buildTrafficManagerPlan(result, "google");
-    expect(plan.status).toBe("critical");
+    expect(plan.status).toBe("attention");
+    expect(plan.assessment).toBe("configuration");
+    expect(plan.recommendations.every(item => item.priority !== "critical")).toBe(true);
     expect(plan.recommendations.map(item => item.id)).toEqual(expect.arrayContaining(["sync-source", "tracking"]));
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });

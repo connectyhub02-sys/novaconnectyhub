@@ -230,8 +230,8 @@ export function AdminAdsPlatformDashboard({
       <div className="my-4 grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
         <NoticeCard
           icon={Clock3}
-          label="Proxima analise diaria"
-          value="Hoje 23:00"
+          label={trafficManagerPlan.assessment ? "Próxima etapa" : "Proxima analise diaria"}
+          value={trafficManagerPlan.assessment ? trafficManagerPlan.statusLabel : "Hoje 23:00"}
           detail={`Janela atual: ${overview.range.label}`}
           tone="amber"
         />
@@ -260,14 +260,14 @@ export function AdminAdsPlatformDashboard({
         <Panel
           title="Relatorio executivo"
           eyebrow="Gestor de Trafego Pago IA"
-          action={<NeonBadge tone={risk.tone}>{risk.label}</NeonBadge>}
+          action={<NeonBadge tone={trafficManagerPlan.assessment ? "cyan" : risk.tone}>{trafficManagerPlan.assessment ? trafficManagerPlan.statusLabel : risk.label}</NeonBadge>}
           tone={risk.tone}
         >
           <div className="grid gap-3 md:grid-cols-3">
             <ExecutiveCard
-              label="Score"
-              value={paidProvider.status === "online" ? String(scoreProvider(paidProvider, trackingConfigured)) : "--"}
-              text={paidProvider.status === "online" ? "Conta respondendo e pronta para analise diaria." : "Aguardando leitura valida da plataforma."}
+              label={trafficManagerPlan.assessment ? "Análise" : "Score"}
+              value={trafficManagerPlan.assessment ? "Aguardando dados" : paidProvider.status === "online" ? String(scoreProvider(paidProvider, trackingConfigured)) : "--"}
+              text={trafficManagerPlan.assessment ? "A nota só aparece após a configuração e a chegada de dados de campanhas." : paidProvider.status === "online" ? "Conta respondendo e pronta para analise diaria." : "Aguardando leitura valida da plataforma."}
               tone={risk.tone}
             />
             <ExecutiveCard
@@ -277,9 +277,9 @@ export function AdminAdsPlatformDashboard({
               tone={config.tone}
             />
             <ExecutiveCard
-              label="Risco"
-              value={risk.label}
-              text={risk.detail}
+              label={trafficManagerPlan.assessment ? "Preparação" : "Risco"}
+              value={trafficManagerPlan.assessment ? trafficManagerPlan.statusLabel : risk.label}
+              text={trafficManagerPlan.assessment ? trafficManagerPlan.summary : risk.detail}
               tone={risk.tone}
             />
           </div>
@@ -298,7 +298,7 @@ export function AdminAdsPlatformDashboard({
         className="mb-4"
         title="Gestor IA"
         eyebrow="trafego pago / recomendacoes / creditos"
-        action={<NeonBadge tone={trafficManagerStatusTone(trafficManagerPlan.status)}>{trafficManagerPlan.score}/100</NeonBadge>}
+        action={<NeonBadge tone={trafficManagerPlan.assessment ? "cyan" : trafficManagerStatusTone(trafficManagerPlan.status)}>{trafficManagerPlan.assessment ? trafficManagerPlan.statusLabel : `${trafficManagerPlan.score}/100`}</NeonBadge>}
         tone={trafficManagerStatusTone(trafficManagerPlan.status)}
       >
         <TrafficAiManagerPanel
@@ -556,7 +556,7 @@ function SourceStatusRow({ provider }: { provider: TrafficProviderSummary }) {
           <p className="truncate text-[12px] font-semibold text-white">{provider.name}</p>
           <p className="mt-1 text-[11px] leading-4 text-slate-500">{provider.detail}</p>
         </div>
-        <StatusBadge status={statusToTone(provider.status)} label={statusLabel(provider.status)} />
+        <StatusBadge status={provider.setupReason ? "idle" : statusToTone(provider.status)} label={provider.setupReason === "manager_account" ? "Conectado · escolher anunciante" : provider.setupReason ? "Concluir configuração" : statusLabel(provider.status)} />
       </div>
     </div>
   );
@@ -660,6 +660,11 @@ function buildConnectionGuidance({
   trackingConfigured: boolean;
   warnings: string[];
 }): ConnectionGuidance | null {
+  if (platform === "google" && paidProvider.setupReason === "manager_account") return {
+    title: "Google conectado · configuração de anúncios em andamento",
+    detail: "A conta administradora foi autorizada corretamente. Para ler campanhas, conclua ou selecione a conta anunciante na Central Google.",
+    items: ["Login Google autorizado", "Selecionar a conta anunciante da empresa", "Preparar a medição de conversões"], tone: "cyan",
+  };
   if (paidProvider.status === "online" && trackingConfigured && warnings.length === 0) {
     return null;
   }

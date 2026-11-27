@@ -56,9 +56,9 @@ export default async function ClientGoogleAdsPage() {
   return (
     <AdminAdsPlatformDashboard
       activeHref={shellProps.activeHref}
-      credentialHref="/dashboard/integracoes#google-ads-guiado"
-      credentialPrimaryLabel="Abrir integracoes"
-      credentialSecondaryLabel="Salvar em integracoes"
+      credentialHref="/dashboard/google"
+      credentialPrimaryLabel="Central Google"
+      credentialSecondaryLabel="Configurar serviços"
       isPlatformAdmin={shellProps.isPlatformAdmin}
       organizationId={workspace.organization.id}
       overview={overview}

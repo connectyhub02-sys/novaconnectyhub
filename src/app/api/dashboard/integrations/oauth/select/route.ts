@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { selectGoogleAdvertiser } from "@/lib/google/ads-accounts";
+import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
 // Platform admins select assets for ConnectyHub's internal company, like the OAuth connect routes.
 import { getMetaWorkspace as getCurrentWorkspace, requireMetaCompanyAccess as requireClientCompanyAccess } from "@/lib/meta/company-access";
@@ -44,6 +46,9 @@ type CredentialSecretRow = {
 };
 
 export async function POST(request: NextRequest) {
+  const guard = validatePublicWriteRequest({ headers: request.headers, requestUrl: request.url, routeKey: "oauth-select", maxPayloadBytes: 8192, rateLimit: { limit: 20, windowMs: 60000 } });
+  if (!guard.ok) return NextResponse.json({ error: guard.message }, { status: guard.status });
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return NextResponse.json({ error: "JSON obrigatório." }, { status: 415 });
   const workspace = await getCurrentWorkspace();
 
   if (!workspace) {
@@ -133,81 +138,9 @@ async function saveGoogleSelection(input: {
   selection: JsonRecord;
 }) {
   const customerId = normalizeGoogleCustomerId(readString(input.selection.customerId));
-  const accessibleCustomers = readStringArray(input.metadata.accessible_customers).map((item) => normalizeGoogleCustomerId(item)).filter(Boolean);
-
-  if (!customerId) {
-    throw new Error("Escolha uma conta Google Ads.");
-  }
-
-  if (accessibleCustomers.length > 0 && !accessibleCustomers.includes(customerId)) {
-    throw new Error("Esta conta Google Ads nao esta na lista autorizada pelo OAuth.");
-  }
-
-  const savedCredentials = await saveOAuthCredentials({
-    client: input.client,
-    organizationId: input.companyId,
-    actorId: input.actorId,
-    credentials: [
-      {
-        integrationId: "google-ads",
-        envName: "GOOGLE_ADS_CUSTOMER_ID",
-        label: "Google Ads Customer ID",
-        kind: "identifier",
-        requirement: "recommended",
-        value: customerId,
-      },
-    ],
-  });
-  const now = new Date().toISOString();
-  const nextMetadata = {
-    ...input.metadata,
-    selected_customer_id: customerId,
-    credential_envs: mergeUnique(readStringArray(input.metadata.credential_envs), savedCredentials),
-    selection_updated_at: now,
-  };
-  const accountLabel = `Google Ads ${customerId}`;
-  const integrationId = await upsertGuidedOAuthConnection({
-    client: input.client,
-    organizationId: input.companyId,
-    providerId: "google-growth",
-    status: "connected",
-    label: "Google conectado",
-    externalAccountId: customerId,
-    externalAccountLabel: accountLabel,
-    scopes: input.integration.scopes ?? [],
-    actorId: input.actorId,
-    metadata: nextMetadata,
-  });
-
-  await logIntegrationAction({
-    client: input.client,
-    organizationId: input.companyId,
-    organizationIntegrationId: integrationId,
-    providerId: "google-growth",
-    actorId: input.actorId,
-    action: "oauth.selection.updated",
-    metadata: { selected_customer_id: customerId, credential_envs: savedCredentials },
-  });
-
-  await markSelectedGrowthAssetsBestEffort({
-    client: input.client,
-    companyId: input.companyId,
-    providerId: "google-growth",
-    selected: { google_ads_customer: customerId },
-  });
-
-  return {
-    connection: buildConnection({
-      providerId: "google-growth",
-      companyId: input.companyId,
-      companyName: input.companyName,
-      label: "Google conectado",
-      accountLabel,
-      detail: `Conta selecionada em ${formatDateTime(now)}`,
-      metadata: nextMetadata,
-      lastSyncAt: now,
-    }),
-  };
+  const account = await selectGoogleAdvertiser(input.client, input.companyId, input.actorId, customerId);
+  await markSelectedGrowthAssetsBestEffort({ client: input.client, companyId: input.companyId, providerId: "google-growth", selected: { google_ads_customer: account.id } });
+  return { connection: { providerId: "google-growth", companyId: input.companyId, status: "connected", accountLabel: account.name } };
 }
 
 async function saveMetaSelection(input: {

@@ -200,6 +200,7 @@ export async function saveTrafficAiAnalysis(input: {
   usageEventId?: string | null;
   userId?: string | null;
 }) {
+  if (input.plan.assessment || input.plan.score === null) throw new Error("Aguarde dados de campanhas antes de salvar uma análise de desempenho.");
   const payload = {
     organization_id: input.organizationId,
     platform: input.platform,
