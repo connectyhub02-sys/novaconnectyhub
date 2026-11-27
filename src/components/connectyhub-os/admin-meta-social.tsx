@@ -43,9 +43,9 @@ export function AdminMetaSocial({ review = false }: { review?: boolean } = {}) {
       if (!response.ok) throw new Error(data.error || "Não foi possível concluir.");
       if (Array.isArray(data.results)) setDiagnostics(data.results.map((item: { label: string; ok: boolean; detail: string }) => ({ label: item.label, ok: item.ok, detail: item.detail })));
       await load();
-      setNotice(data.activation
+      setNotice(typeof data.activation?.readyChannels === "number"
         ? `${data.activation.readyChannels} canal(is) pronto(s) para envio; ${data.activation.blockedChannels} com pendências. Confira as permissões e os ativos dos canais bloqueados.`
-        : "Configuração salva. Confira os diagnósticos antes de enviar.");
+        : data.activation?.detail || "Configuração salva. Confira os diagnósticos antes de enviar.");
       return true;
     } catch (error) { setNotice(error instanceof Error ? error.message : "Falha na operação."); return false; }
     finally { setBusy(false); }
