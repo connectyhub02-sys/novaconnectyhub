@@ -163,6 +163,7 @@ const adminSections: NavSection[] = [
     label: "Operação",
     items: [
       { label: "Dashboard",   href: "/admin",              icon: BarChart3, tone: "blue" },
+      { label: "Conexões", href: "/admin/conexoes", icon: PlugZap, tone: "teal" },
       { label: "Agentes",     href: "/admin/agentes",      icon: Bot, tone: "violet" },
       { label: "Direct e comentários", href: "/admin/meta/atendimento", icon: MessageCircle, tone: "blue" },
       { label: "WhatsApp Interno", href: "/admin/whatsapp/atendimento", icon: MessageCircle, tone: "emerald" },
@@ -175,7 +176,7 @@ const adminSections: NavSection[] = [
   },
   {
     label: "Redes sociais",
-    items: socialNavigation("admin").map(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : item.key === "contas" ? PlugZap : Globe2, tone: "blue" })),
+    items: socialNavigation("admin").filter(item => item.key !== "contas").map(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : Globe2, tone: "blue" })),
   },
   {
     label: "Meta e tráfego",
@@ -192,9 +193,7 @@ const adminSections: NavSection[] = [
     label: "Clientes",
     items: [
       { label: "Clientes",          href: "/admin/clientes",          icon: Users, tone: "sky" },
-      { label: "CRM Leads",         href: "/admin/leads",             icon: UserCheck, tone: "emerald" },
       { label: "Automacoes",         href: "/admin/automacoes",        icon: Zap, tone: "violet" },
-      { label: "Meus produtos", href: "/dashboard/meus-produtos", icon: ShoppingBag, tone: "sky" },
       { label: "Planos",            href: "/admin/planos",            icon: Coins, tone: "amber" },
       { label: "Contratos personalizados", href: "/admin/contratos", icon: Coins, tone: "amber" },
       { label: "Reuniões de projetos", href: "/admin/reunioes", icon: CalendarDays, tone: "emerald" },
@@ -258,6 +257,7 @@ const clientSections: NavSection[] = [
     items: [
       { label: "Google Ads", href: "/dashboard/trafego/google-ads", icon: Search, tone: "blue" },
       { label: "Google Analytics", href: "/dashboard/analytics", icon: BarChart3, tone: "blue" },
+      { label: "Busca orgânica", href: "/dashboard/seo", icon: Search, tone: "blue" },
       { label: "Catálogo de Vendas", href: "/dashboard/links",         icon: ShoppingBag, tone: "sky" },
       { label: "Campanhas e benefícios", href: "/dashboard/campanhas-comerciais", icon: Coins, tone: "emerald" },
       { label: "Automações",      href: "/dashboard/automacoes",       icon: Zap, tone: "violet" },

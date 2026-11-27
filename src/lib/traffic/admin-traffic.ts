@@ -180,7 +180,6 @@ const credentialEnvNames = [
 ];
 
 const googleAdsApiVersion = "v24";
-const ownGoogleEnvNames = new Set(["GOOGLE_ADS_REFRESH_TOKEN", "GOOGLE_ADS_CUSTOMER_ID", "GOOGLE_ADS_LOGIN_CUSTOMER_ID"]);
 
 export async function getAdminTrafficOverview(ownOrganizationId?: string | null): Promise<AdminTrafficOverview> {
   return getTrafficOverview({ scope: "platform", ownOrganizationId: ownOrganizationId ?? null });
@@ -212,7 +211,7 @@ async function getTrafficOverview(credentialScope: TrafficCredentialScope): Prom
     fetchGooglePaidTraffic(credentials, range, googleAccessToken, credentialScope),
     fetchMetaOrganicTraffic(credentials, range, credentialScope),
     fetchGoogleOrganicTraffic(credentials, range, googleAccessToken, credentialScope),
-    loadTrafficLeadAttribution(range, warnings, credentialScope.scope === "organization" ? credentialScope.organizationId : null),
+    loadTrafficLeadAttribution(range, warnings, credentialScope.scope === "organization" ? credentialScope.organizationId : credentialScope.ownOrganizationId ?? null),
   ]);
 
   const paidProviders = [metaPaid.provider, googlePaid.provider];
@@ -303,6 +302,8 @@ async function loadSnapshotTrafficOverview(input: {
     resourceTypes: ["site", "keyword"],
     rows,
   });
+  // A partial sync must not mark other connected providers as disconnected.
+  if (![metaPaid, googlePaid, metaOrganic, googleOrganic].every(provider => provider.hasRows)) return null;
   const paidProviders = [metaPaid.provider, googlePaid.provider];
   const organicProviders = [metaOrganic.provider, googleOrganic.provider];
   const campaigns = [...(metaPaid.campaigns ?? []), ...(googlePaid.campaigns ?? [])]
@@ -313,7 +314,7 @@ async function loadSnapshotTrafficOverview(input: {
   const leadAttribution = await loadTrafficLeadAttribution(
     input.range,
     input.warnings,
-    input.credentialScope.scope === "organization" ? input.credentialScope.organizationId : null,
+    input.credentialScope.scope === "organization" ? input.credentialScope.organizationId : input.credentialScope.ownOrganizationId ?? null,
   );
 
   return {
@@ -369,6 +370,10 @@ async function loadTrafficMetricSnapshots(
 
     if (credentialScope.scope === "organization") {
       query = query.eq("organization_id", credentialScope.organizationId);
+    } else if (credentialScope.ownOrganizationId) {
+      query = query.eq("organization_id", credentialScope.ownOrganizationId);
+    } else {
+      return [];
     }
 
     const { data, error } = await query;
@@ -575,8 +580,8 @@ async function loadTrafficCredentials(warnings: string[], credentialScope: Traff
           ) {
             scopedValues.set(row.env_name, decrypted);
           } else if (row.scope === "organization") {
-            // Admin: only the own company's Google connection, and only where maintenance has nothing.
-            if (ownGoogleEnvNames.has(row.env_name)) ownValues.set(row.env_name, decrypted);
+            // The admin operates its own company; shared app secrets are not account connections.
+            ownValues.set(row.env_name, decrypted);
           } else if (!values.has(row.env_name)) {
             values.set(row.env_name, decrypted);
           }
@@ -596,10 +601,26 @@ async function loadTrafficCredentials(warnings: string[], credentialScope: Traff
     }
   }
 
+  const organizationId = credentialScope.scope === "organization" ? credentialScope.organizationId : credentialScope.ownOrganizationId;
+  if (organizationId) {
+    const scoped = credentialScope.scope === "organization" ? scopedValues : ownValues;
+    const client = createServiceClient();
+    const [connection, tag] = await Promise.all([
+      client.from("organization_integrations").select("metadata").eq("organization_id", organizationId).eq("provider_id", "google-growth").maybeSingle(),
+      client.from("google_store_tags").select("measurement_id,ads_conversion_id,enabled").eq("organization_id", organizationId).maybeSingle(),
+    ]);
+    const site = connection.data?.metadata?.search_console_site_url;
+    if (typeof site === "string" && site) scoped.set("GOOGLE_SEARCH_CONSOLE_SITE_URL", site);
+    if (tag.data?.enabled) {
+      if (tag.data.measurement_id) scoped.set("GOOGLE_ANALYTICS_MEASUREMENT_ID", tag.data.measurement_id);
+      if (tag.data.ads_conversion_id) scoped.set("GOOGLE_ADS_CONVERSION_ID", tag.data.ads_conversion_id);
+    }
+  }
+
   if (credentialScope.scope === "organization") {
     return isolateOrganizationTrafficCredentials(values, scopedValues);
-  } else if (!values.has("GOOGLE_ADS_REFRESH_TOKEN") && ownValues.has("GOOGLE_ADS_REFRESH_TOKEN")) {
-    for (const [envName, value] of ownValues) values.set(envName, value);
+  } else if (credentialScope.ownOrganizationId) {
+    return isolateOrganizationTrafficCredentials(values, ownValues);
   }
 
   return values;
@@ -620,6 +641,8 @@ async function loadTrafficLeadAttribution(
       any: null,
     },
   };
+
+  if (!organizationId) return attribution;
 
   try {
     const client = createServiceClient();
@@ -939,7 +962,8 @@ async function fetchMetaOrganicTraffic(
 
   if (instagramId) {
     const url = buildMetaGraphUrl(credentials, `/${instagramId}/insights`);
-    url.searchParams.set("metric", "reach,profile_views,website_clicks");
+    url.searchParams.set("metric", "views,total_interactions,profile_links_taps");
+    url.searchParams.set("metric_type", "total_value");
     url.searchParams.set("period", "day");
     url.searchParams.set("since", String(toUnixSeconds(range.since)));
     url.searchParams.set("until", String(toUnixSeconds(range.until)));
@@ -948,10 +972,9 @@ async function fetchMetaOrganicTraffic(
     const result = await fetchJson(url.toString());
     if (result.ok) {
       const metricValues = readMetaInsightValues(result.data);
-      impressions += metricValues.reach ?? 0;
-      clicks += (metricValues.profile_views ?? 0) + (metricValues.website_clicks ?? 0);
-      engagements += metricValues.profile_views ?? 0;
-      mergeMetaDailySeries(seriesByDate, result.data, ["profile_views", "website_clicks"]);
+      impressions += metricValues.views ?? 0;
+      clicks += metricValues.profile_links_taps ?? 0;
+      engagements += metricValues.total_interactions ?? 0;
     } else {
       warnings.push(readProviderError(result.data) ?? "Instagram Insights nao retornou dados organicos.");
     }
@@ -959,18 +982,17 @@ async function fetchMetaOrganicTraffic(
 
   if (pageId) {
     const url = buildMetaGraphUrl(credentials, `/${pageId}/insights`);
-    url.searchParams.set("metric", "page_impressions,page_post_engagements");
+    url.searchParams.set("metric", "page_media_view,page_post_engagements");
     url.searchParams.set("period", "day");
     url.searchParams.set("since", String(toUnixSeconds(range.since)));
     url.searchParams.set("until", String(toUnixSeconds(range.until)));
-    appendMetaAuth(url, credentials);
+    appendMetaAuth(url, credentials, pageAccessToken);
 
     const result = await fetchJson(url.toString());
     if (result.ok) {
       const metricValues = readMetaInsightValues(result.data);
-      impressions += metricValues.page_impressions ?? 0;
+      impressions += metricValues.page_media_view ?? 0;
       engagements += metricValues.page_post_engagements ?? 0;
-      mergeMetaDailySeries(seriesByDate, result.data, ["page_post_engagements"]);
     } else {
       warnings.push(readProviderError(result.data) ?? "Facebook Page Insights nao retornou dados organicos.");
     }
@@ -978,14 +1000,14 @@ async function fetchMetaOrganicTraffic(
 
   const provider: TrafficProviderSummary = {
     ...emptyMetaOrganic,
-    status: warnings.length && impressions + clicks + engagements === 0 ? "offline" : "online",
+    status: warnings.length ? "warning" : "online",
     impressions,
     clicks,
     engagements,
     ctr: ratioPercent(clicks, impressions),
-    detail: impressions + clicks + engagements > 0
-      ? "Insights organicos Meta carregados."
-      : "Meta respondeu sem metricas organicas no periodo.",
+    detail: warnings.length
+      ? "Conta selecionada; leitura de Insights parcial ou indisponível. Confira as permissões read_insights e instagram_manage_insights."
+      : "Visualizações e interações do conteúdo Meta, incluindo eventual distribuição paga; não são visitas ao site. Cliques representam toques nos links do perfil do Instagram. Sem série diária de cliques neste relatório.",
   };
 
   return {
@@ -1254,7 +1276,7 @@ function buildEmptyMetaPaidProvider(credentialScope: TrafficCredentialScope) {
     kind: "paid",
     detail: credentialScope.scope === "organization"
       ? "Conecte Meta em Integracoes e selecione a conta de anuncios que alimenta este dashboard."
-      : "Configure o app ConnectyHub Meta e as credenciais de teste na Sala de Manutencao.",
+      : "Conecte o Meta em Conexões e selecione a conta de anúncios da ConnectyHub.",
   });
 }
 
@@ -1273,12 +1295,12 @@ function buildEmptyGooglePaidProvider(credentialScope: TrafficCredentialScope) {
 function buildEmptyMetaOrganicProvider(credentialScope: TrafficCredentialScope) {
   return buildEmptyProvider({
     id: "meta-organic",
-    name: "Instagram / Facebook organico",
+    name: "Instagram / Facebook · conteúdo",
     platform: "Meta",
     kind: "organic",
     detail: credentialScope.scope === "organization"
       ? "Opcional: selecione Instagram Business ou pagina Facebook em Integracoes para leitura organica."
-      : "Configure Instagram Business ID ou Facebook Page ID para leitura organica.",
+      : "Selecione a Página e o Instagram da ConnectyHub em Conexões para consultar os resultados orgânicos.",
   });
 }
 
@@ -1398,33 +1420,13 @@ function readMetaInsightValues(data: unknown) {
 
     if (!name) continue;
 
-    metrics[name] = values.reduce<number>((total, value) => {
+    metrics[name] = metric?.total_value ? readNumber(readRecord(metric.total_value)?.value) : values.reduce<number>((total, value) => {
       const record = readRecord(value);
       return total + readNumber(record?.value);
     }, 0);
   }
 
   return metrics;
-}
-
-function mergeMetaDailySeries(seriesByDate: Map<string, number>, data: unknown, metricNames: string[]) {
-  const rows = readArray(readRecord(data)?.data);
-  const allowed = new Set(metricNames);
-
-  for (const row of rows) {
-    const metric = readRecord(row);
-    const name = readString(metric?.name);
-    if (!name || !allowed.has(name)) continue;
-
-    for (const value of readArray(metric?.values)) {
-      const record = readRecord(value);
-      const endTime = readString(record?.end_time);
-      const date = endTime?.slice(0, 10);
-      if (!date) continue;
-
-      seriesByDate.set(date, (seriesByDate.get(date) ?? 0) + readNumber(record?.value));
-    }
-  }
 }
 
 function readMetaLeadActions(actions: unknown) {

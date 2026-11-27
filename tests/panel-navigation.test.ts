@@ -38,8 +38,7 @@ describe("panel navigation", () => {
     expect(panelContextLinks("/dashboard/creditos","client")?.items.map(i=>i.label)).toEqual(["Dados e cobrança","Saldo e créditos","Planos"]);
     expect(panelContextLinks("/dashboard/meus-produtos","client")).toBeNull();
     expect(panelContextLinks("/dashboard/integracoes","client")).toBeNull();
-    // Admin keeps its own account links; only the attendance channels collapse.
-    expect(sidebarNavigation([{label:"Conta",items:[{href:"/dashboard/meus-produtos",label:"Compras"}]}],"admin")[0].items).toHaveLength(1);
+    expect(sidebarNavigation([{label:"Conta",items:[{href:"/dashboard/meus-produtos",label:"Compras"}]}],"admin")).toEqual([]);
   });
   it("keeps restricted navigation restricted and merges only the existing maintenance alias", () => {
     const restricted=[{href:"/dashboard/meus-produtos",label:"Compras"},{href:"/dashboard/planos",label:"Plano"}];
@@ -57,7 +56,7 @@ describe("panel navigation", () => {
       expect(grouped.map(g => g.label)).toEqual(["Redes sociais"]);
       expect(grouped[0].items.find(i => i.href.endsWith("/contas"))?.label).toBe("Contas conectadas");
       expect(sidebarNavigation(grouped, mode).flatMap(s => s.items).map(i => i.href)).toEqual([`${base}/publicacoes`]);
-      for (const area of ["calendario", "biblioteca", "contas"]) expect(sidebarActiveHref(`${base}/${area}`, mode)).toBe(`${base}/publicacoes`);
+      for (const area of ["calendario", "biblioteca", "contas"]) expect(sidebarActiveHref(`${base}/${area}`, mode)).toBe(mode === "admin" && area === "contas" ? "/admin/conexoes" : `${base}/publicacoes`);
     }
   });
 });

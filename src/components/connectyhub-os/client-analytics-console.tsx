@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { AnalyticsReport } from "@/lib/analytics/platform-analytics";
 import type { AnalyticsProperty } from "@/lib/analytics/organization-analytics";
-import { PlatformAnalyticsPanel } from "./platform-analytics-panel";
+import { AnalyticsExplorerConsole } from "./analytics-explorer-console";
 
 type AnalyticsState = { properties: AnalyticsProperty[]; propertyId: string; report: AnalyticsReport | null; reportError?: string | null; canManage: boolean };
 export function ClientAnalyticsConsole({ companyId, companyName }: { companyId: string; companyName: string }) {
@@ -11,7 +11,7 @@ export function ClientAnalyticsConsole({ companyId, companyName }: { companyId: 
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
-  const endpoint = `/api/dashboard/analytics?companyId=${encodeURIComponent(companyId)}`;
+  const endpoint = `/api/dashboard/analytics?companyId=${encodeURIComponent(companyId)}&setup=1`;
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
       const response = await fetch(endpoint, { cache: "no-store", signal });
@@ -60,6 +60,6 @@ export function ClientAnalyticsConsole({ companyId, companyName }: { companyId: 
     </div>
     {error && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{error}</p>}
     {data?.reportError && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{data.reportError}</p>}
-    {data?.report ? <PlatformAnalyticsPanel report={data.report} organizationName={companyName} refreshHref="/dashboard/analytics" /> : data && !data.reportError && <p className="text-sm text-slate-600">{data.canManage ? "Escolha e confirme a propriedade para consultar visitantes, sessões, páginas e origens das visitas." : "Um gestor da empresa precisa selecionar a propriedade do Analytics."}</p>}
+    {data?.propertyId ? <AnalyticsExplorerConsole key={data.propertyId} endpoint={endpoint} propertyId={data.propertyId}/> : data && !data.reportError && <p className="text-sm text-slate-600">{data.canManage ? `Escolha e confirme a propriedade do Analytics de ${companyName}.` : "Um gestor da empresa precisa selecionar a propriedade do Analytics."}</p>}
   </div>;
 }

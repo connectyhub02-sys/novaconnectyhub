@@ -84,7 +84,7 @@ describe("CRM technical profile", () => {
       { event_type: "commerce.payment_failed", occurred_at: "2026-09-05T16:00:00Z", payload: { device_type: null, ip_address: null } },
       { event_type: "button_clicked", occurred_at: "2026-09-05T15:00:00Z", payload: { device_type: "mobile", browser: "chrome", os: "android", ip_address: "203.0.113.1", city: "Cidade Teste", region: "SC", country: "BR" } },
     ]);
-    expect(tracking).toEqual({ device: "mobile", browser: "chrome", os: "android", ipAddress: "203.0.113.1", location: "Cidade Teste / SC / BR", lastClick: "2026-09-05T15:00:00Z" });
+    expect(tracking).toEqual({ device: "mobile", browser: "chrome", os: "android", ipAddress: "203.0.113.1", location: "Cidade Teste / SC / BR", lastClick: "2026-09-05T15:00:00Z", pushPermission: null, landingPage: null, referrer: null, campaign: null, medium: null });
     expect(mergeLeadTechnicalTracking({ device: null, ipAddress: null }, tracking)).toMatchObject(tracking);
   });
 });

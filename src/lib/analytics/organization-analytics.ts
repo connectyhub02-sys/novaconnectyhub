@@ -11,13 +11,13 @@ export class OrganizationAnalyticsError extends Error {
 }
 
 /** Only this organization's connected Google grant is eligible. Never use a platform reader/token. */
-export async function organizationAnalyticsToken(client: SupabaseClient, organizationId: string) {
+export async function organizationAnalyticsToken(client: SupabaseClient, organizationId: string, permission: "analytics.readonly" | "webmasters.readonly" | "adwords" = "analytics.readonly") {
   const { data: integration, error } = await client.from("organization_integrations")
     .select("id,status,metadata,scopes,updated_at").eq("organization_id", organizationId).eq("provider_id", "google-growth").maybeSingle();
   if (error) throw new OrganizationAnalyticsError("Não foi possível consultar a conexão Google.", 503);
   if (integration?.status !== "connected") throw new OrganizationAnalyticsError("Conecte o Google desta empresa para consultar o Analytics.");
-  if (!integration.scopes?.includes("https://www.googleapis.com/auth/analytics.readonly") && !integration.scopes?.includes("analytics.readonly")) {
-    throw new OrganizationAnalyticsError("Reconecte o Google e autorize a leitura do Analytics.");
+  if (!integration.scopes?.includes(`https://www.googleapis.com/auth/${permission}`) && !integration.scopes?.includes(permission)) {
+    throw new OrganizationAnalyticsError(`Reconecte o Google e autorize a leitura do ${permission === "analytics.readonly" ? "Analytics" : permission === "adwords" ? "Google Ads" : "Search Console"}.`);
   }
   const credential = await client.from("integration_credentials").select("encrypted_value")
     .eq("scope", "organization").eq("organization_id", organizationId).eq("integration_id", "google-ads")

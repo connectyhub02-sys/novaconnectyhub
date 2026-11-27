@@ -6,6 +6,7 @@ import { resolveDashboardCompanyId, statusForDashboardCompanyScopeError } from "
 import { assertOrganizationFeatureAccess, formatAccessControlError, statusForAccessControlError } from "@/lib/billing/access-control";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { OrganizationAnalyticsError, organizationAnalyticsToken, listAnalyticsProperties, organizationAnalyticsReport, selectAnalyticsProperty } from "@/lib/analytics/organization-analytics";
+import { analyticsExplorer } from "@/lib/analytics/analytics-explorer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,10 +31,15 @@ export async function GET(request: Request) {
     const ctx = await access(request);
     const { token, integration } = await organizationAnalyticsToken(ctx.client, ctx.organizationId);
     const propertyId = typeof integration.metadata?.analytics_property_id === "string" ? integration.metadata.analytics_property_id : "";
+    if (new URL(request.url).searchParams.has("report")) {
+      if (!propertyId) throw new OrganizationAnalyticsError("Selecione a propriedade do Analytics desta empresa.");
+      try { return json({ report: await analyticsExplorer(token, propertyId, new URL(request.url).searchParams), propertyId }); }
+      catch (error) { throw new OrganizationAnalyticsError(error instanceof Error ? error.message : "Não foi possível consultar este relatório.", 422); }
+    }
     // Members only see the explicitly selected property, never every property on the owner's Google login.
     const properties = ctx.canManage ? await listAnalyticsProperties(token) : [];
     let report = null, reportError: string | null = null;
-    if (propertyId) {
+    if (propertyId && !new URL(request.url).searchParams.has("setup")) {
       try { report = await organizationAnalyticsReport(token, propertyId); }
       catch { reportError = "Não foi possível consultar esta propriedade. Confira o acesso ou selecione outra propriedade autorizada."; }
     }

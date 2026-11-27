@@ -7,18 +7,21 @@ import type { GoogleStoreTag } from "@/lib/google/store-tag-policy";
 export function GoogleTagPanel({ companyId }: { companyId: string }) {
   const endpoint = `/api/dashboard/integrations/google/tag?companyId=${encodeURIComponent(companyId)}`;
   const [form, setForm] = useState({ measurementId: "", adsConversionId: "", leadLabel: "", enabled: false });
+  const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     fetch(endpoint, { cache: "no-store", signal: controller.signal })
-      .then(r => r.json())
+      .then(async r => { const data = await r.json(); if (!r.ok) throw new Error(data.error || "Não foi possível consultar a tag."); return data; })
       .then((d: { tag?: GoogleStoreTag | null }) => {
+        if (controller.signal.aborted) return;
+        setLoaded(true);
         if (d.tag) setForm({ measurementId: d.tag.measurementId ?? "", adsConversionId: d.tag.adsConversionId ?? "", leadLabel: d.tag.leadLabel ?? "", enabled: d.tag.enabled });
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(error => { if (!controller.signal.aborted) setNotice({ ok: false, text: error instanceof Error ? error.message : "Não foi possível consultar a tag." }); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [endpoint]);
 
@@ -60,7 +63,7 @@ export function GoogleTagPanel({ companyId }: { companyId: string }) {
         <label className="flex items-center gap-2 text-[13px]" style={{ color: "var(--ch-text)" }}>
           <input type="checkbox" checked={form.enabled} onChange={e => setForm({ ...form, enabled: e.target.checked })} /> Ativar na minha loja
         </label>
-        <button type="button" disabled={saving || loading} onClick={save} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-blue-600 px-3 text-[13px] font-semibold text-white disabled:opacity-60">
+        <button type="button" disabled={saving || loading || !loaded} onClick={save} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-blue-600 px-3 text-[13px] font-semibold text-white disabled:opacity-60">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Salvar
         </button>
         {notice ? <span role="status" className={`text-[12px] ${notice.ok ? "text-emerald-700" : "text-rose-700"}`}>{notice.text}</span> : null}

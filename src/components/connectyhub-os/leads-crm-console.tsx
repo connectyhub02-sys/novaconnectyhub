@@ -48,6 +48,7 @@ import {
   ShoppingBag,
   Target,
   Trash2,
+  Users,
   X,
   XCircle,
 } from "lucide-react";
@@ -285,6 +286,7 @@ export function LeadCrmConsole({
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(workspace.leads[0]?.id ?? null);
   const [conversationPane, setConversationPane] = useState<"inbox" | "chat">("inbox");
   const [detailsLeadId, setDetailsLeadId] = useState<string | null>(null);
+  const [detailsView, setDetailsView] = useState<"details" | "crm">("details");
   const [socialApprovals, setSocialApprovals] = useState<ClientSocialApproval[]>(initialSocialApprovals);
   const [socialDispatchMonitor, setSocialDispatchMonitor] = useState<ClientSocialDispatchMonitor>(initialSocialDispatchMonitor);
   const resolvedLiveEndpoint = liveEndpoint !== undefined
@@ -539,7 +541,8 @@ export function LeadCrmConsole({
           selectedLeadId={selectedLead?.id ?? null}
           liveUpdatesEnabled={Boolean(resolvedLiveEndpoint)}
           setConversationPane={setConversationPane}
-          setDetailsLeadId={setDetailsLeadId}
+          setDetailsLeadId={id => { setDetailsView("details"); setDetailsLeadId(id); }}
+          openLeadCrm={id => { setDetailsView("crm"); setDetailsLeadId(id); }}
           setSearch={setSearch}
           setSelectedLeadId={setSelectedLeadId}
           workspace={workspace}
@@ -551,6 +554,7 @@ export function LeadCrmConsole({
           key={detailsLead.id}
           checkoutRecords={checkoutRecordsByLead.get(detailsLead.id) ?? []}
           lead={detailsLead}
+          view={detailsView}
           onClose={() => setDetailsLeadId(null)}
         />
       ) : null}
@@ -1000,6 +1004,7 @@ function AttendanceCenterView({
   liveUpdatesEnabled,
   setConversationPane,
   setDetailsLeadId,
+  openLeadCrm,
   setSearch,
   setSelectedLeadId,
   workspace,
@@ -1016,6 +1021,7 @@ function AttendanceCenterView({
   liveUpdatesEnabled: boolean;
   setConversationPane: (pane: "inbox" | "chat") => void;
   setDetailsLeadId: (id: string) => void;
+  openLeadCrm: (id: string) => void;
   setSearch: (value: string) => void;
   setSelectedLeadId: (id: string) => void;
   workspace: ClientLeadCrmWorkspace;
@@ -1887,6 +1893,9 @@ function AttendanceCenterView({
                       <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                       {commerceEnabled ? "Pedido" : "Conta"}
                     </button>
+                    {conversationPanelScope === "platform_internal" && <button type="button" className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px]" onClick={() => openLeadCrm(activeLead.id)}>
+                      <Users className="h-4 w-4" aria-hidden="true"/>CRM do lead
+                    </button>}
                   </div>
                 </div>
 
@@ -3715,10 +3724,12 @@ function LeadDetailsModal({
   checkoutRecords,
   lead: liveLead,
   onClose,
+  view = "details",
 }: {
   checkoutRecords: LeadCheckoutRecord[];
   lead: ClientLeadRecord;
   onClose: () => void;
+  view?: "details" | "crm";
 }) {
   const [mobileTab, setMobileTab] = useState<"details" | "messages">("details");
   const history = useAttendanceHistory(liveLead.id, null, "events");
@@ -3740,14 +3751,14 @@ function LeadDetailsModal({
     ?? null;
 
   return (
-    <DialogFrame onClose={onClose} aria-label="Arquivo inteligente do lead" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-0 sm:p-4">
+    <DialogFrame onClose={onClose} aria-label={view === "crm" ? "CRM do lead da ConnectyHub" : "Arquivo inteligente do lead"} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-0 sm:p-4">
       <div className="connecty-lead-file-modal flex h-[100svh] max-h-[100svh] w-full max-w-[1280px] flex-col overflow-hidden border border-blue-100 bg-white text-slate-950 shadow-2xl sm:h-auto sm:max-h-[92svh] sm:rounded-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 py-3 sm:gap-4 sm:px-5 sm:py-4">
           <div className="flex min-w-0 items-center gap-3">
             <LeadAvatar lead={lead} size="lg" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-[16px] font-bold text-slate-950 sm:text-[18px]">Arquivo inteligente do lead</h2>
+                <h2 className="truncate text-[16px] font-bold text-slate-950 sm:text-[18px]">{view === "crm" ? "CRM do lead · ConnectyHub" : "Arquivo inteligente do lead"}</h2>
                 <StatusPill status={lead.status} />
               </div>
               <div className="mt-1 flex flex-wrap gap-3 text-[12px] text-slate-500">
@@ -3783,12 +3794,12 @@ function LeadDetailsModal({
             <div className="space-y-3">
               <InfoPanel title="Resumo inteligente" text={lead.summary} />
               <details className="ch-lead-disclosure"><summary>Qualificação</summary><QualificationGrid lead={lead} /></details>
-              <details className="ch-lead-disclosure"><summary>Contato e dados técnicos</summary><LeadTechnicalFile lead={lead} /></details>
+              <details className="ch-lead-disclosure" open={view === "crm"}><summary>Origem, localização e dispositivo</summary><LeadTechnicalFile lead={lead} /></details>
               <details className="ch-lead-disclosure"><summary>Financeiro e pedidos</summary>
               <LeadFinancialArchive key={lead.id} leadId={lead.id} companyId={lead.companyId} />
               <LeadReturnsPanel key={`returns:${lead.id}`} leadId={lead.id} companyId={lead.companyId} />
               <LeadCheckoutSnapshot records={checkoutRecords} /></details>
-              <details className="ch-lead-disclosure"><summary>Histórico e rastreamento</summary><TrackingArchive events={lead.leadFile.trackingEvents} /><LeadFileSnapshot lead={lead} /><ActivityTimeline activities={lead.activities} /><HistoryPageControl history={history} label="Consultar eventos anteriores" /></details>
+              <details className="ch-lead-disclosure" open={view === "crm"}><summary>Histórico e rastreamento</summary><TrackingArchive events={lead.leadFile.trackingEvents} /><LeadFileSnapshot lead={lead} /><ActivityTimeline activities={lead.activities} /><HistoryPageControl history={history} label="Consultar eventos anteriores" /></details>
             </div>
           </aside>
           <main id="lead-file-messages" aria-labelledby="lead-file-tab-messages" className={cn("min-h-0 bg-white p-3 sm:p-4 lg:block lg:overflow-hidden", mobileTab !== "messages" && "hidden")}>
@@ -4386,8 +4397,13 @@ function getTemperatureMeta(value: ClientLeadRecord["qualification"]["temperatur
 }
 
 function LeadTechnicalFile({ lead }: { lead: ClientLeadRecord }) {
+  const pushLabels: Record<string,string> = { granted: "Permitiu neste navegador", denied: "Bloqueou neste navegador", default: "Ainda não decidiu", unsupported: "Navegador sem suporte" };
   const rows = [
     { label: "Origem", value: formatPublicSource(lead.technical.origin), icon: Globe2 },
+    { label: "Notificações push", value: pushLabels[lead.technical.pushPermission ?? ""] || "Sem registro de consentimento", icon: Bell },
+    { label: "Página registrada", value: lead.technical.landingPage || "Não registrada", icon: Globe2 },
+    { label: "Página de referência", value: lead.technical.referrer || "Não registrada", icon: Globe2 },
+    { label: "Campanha / mídia", value: [lead.technical.campaign, lead.technical.medium].filter(Boolean).join(" / ") || "Não registrada", icon: Globe2 },
     { label: "Dispositivo", value: lead.technical.device ?? "Nao identificado", icon: Laptop },
     { label: "Sistema / nav.", value: [lead.technical.os, lead.technical.browser].filter(Boolean).join(" / ") || "Nao identificado", icon: Laptop },
     { label: "Localizacao", value: lead.technical.location ?? "Nao identificada", icon: MapPin },

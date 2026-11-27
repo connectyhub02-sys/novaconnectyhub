@@ -270,6 +270,11 @@ export type ClientLeadRecord = {
   };
   technical: {
     origin: string;
+    pushPermission?: string | null;
+    landingPage?: string | null;
+    referrer?: string | null;
+    campaign?: string | null;
+    medium?: string | null;
     device: string | null;
     browser: string | null;
     os: string | null;

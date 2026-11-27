@@ -19,6 +19,7 @@ import { socialAreas, socialNavigation, socialPath, type SocialArea, type Social
 export async function SocialWorkspacePage({ shell, area, outcome, initialCompose = false }: { shell: SocialShell; area: string; outcome?: string; initialCompose?: boolean }) {
   await connection();
   if (!socialAreas.includes(area as SocialArea)) notFound();
+  if (shell === "admin" && area === "contas") redirect(`/admin/conexoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ""}`);
   // Client connected accounts moved into Conexões; keep OAuth outcomes and old links working.
   if (shell === "client" && area === "contas") redirect(`/dashboard/integracoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ""}#redes-sociais`);
   const workspace = shell === "admin" ? await getMetaWorkspace() : await getCurrentWorkspace();

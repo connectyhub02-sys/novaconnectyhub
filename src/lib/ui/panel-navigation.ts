@@ -2,8 +2,10 @@ export type PanelMode = "admin" | "client";
 type NavigationDefinition = { group: string; label: string; aliases: string };
 /** Task ownership is explicit; providers and URL spelling do not decide the menu group. */
 export const panelNavigation: Record<string, NavigationDefinition> = {
+  "/admin/conexoes": { group: "Operação", label: "Conexões", aliases: "Contas conectadas integrações próprias Meta Instagram Facebook TikTok YouTube Google Bing" },
   "/dashboard/trafego/google-ads": { group: "Divulgação", label: "Google Ads", aliases: "Google campanhas anúncios tráfego pago Search Console" },
   "/dashboard/analytics": { group: "Divulgação", label: "Google Analytics", aliases: "GA4 Analytics visitas visitantes sessões origens" },
+  "/dashboard/seo": { group: "Divulgação", label: "Busca orgânica", aliases: "Google Search Console Bing SEO indexação sitemap" },
   "/admin/analytics": { group: "Divulgação", label: "Analytics do site", aliases: "Google Analytics GA4 visitas visitantes" },
   "/admin/seo": { group: "Divulgação", label: "Busca orgânica", aliases: "SEO Google Search Console indexação sitemap Bing" },
   "/admin": {
@@ -92,9 +94,9 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Clientes Clientes"
   },
   "/admin/leads": {
-    "group": "Comercial",
-    "label": "CRM Leads",
-    "aliases": "CRM Leads Clientes"
+    "group": "Operação",
+    "label": "CRM dos nossos leads",
+    "aliases": "CRM leads atendimento interno ConnectyHub"
   },
   "/admin/automacoes": {
     "group": "Operação",
@@ -368,7 +370,7 @@ export const clientAccountTabs: PanelContextLink[] = [
   { href: "/dashboard/planos", label: "Planos" },
 ];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
-export const adminSidebarHidden = ["/admin/ceo", "/admin/aprovacoes", "/admin/setores"];
+export const adminSidebarHidden = ["/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/leads", "/dashboard/meus-produtos"];
 /** Social areas live as tabs inside Publicações; the first one is the sidebar entry. */
 export function socialAreaHrefs(mode: PanelMode) {
   const base = mode === "admin" ? "/admin/redes-sociais" : "/dashboard/redes-sociais";
@@ -386,6 +388,7 @@ export function sidebarNavigation<T extends { href: string }>(sections: { label:
 }
 /** The sidebar entry to highlight: any attendance channel highlights Atendimento. */
 export function sidebarActiveHref(active: string, mode: PanelMode) {
+  if (mode === "admin" && active === "/admin/redes-sociais/contas") return "/admin/conexoes";
   const social = socialAreaHrefs(mode);
   if (social.includes(active)) return social[0];
   const channels = attendanceChannels(mode).map(c => c.href);

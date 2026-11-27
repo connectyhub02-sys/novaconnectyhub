@@ -28,14 +28,14 @@ export function AdminTrafficConsole({
 }) {
   const paidCtr = ratioPercent(overview.summary.paidClicks, overview.summary.paidImpressions);
   const paidCpa = ratio(overview.summary.paidSpend, overview.summary.paidConversions);
-  const organicCtr = ratioPercent(overview.summary.organicClicks, overview.summary.organicImpressions);
+  const googleSearch = overview.organicProviders.find(provider => provider.id === "google-organic");
 
   return (
     <ConnectyShell activeHref="/admin/trafego" mode="admin" isPlatformAdmin userLabel={userLabel}>
       <PageHeader
         eyebrow="Admin OS / Trafego"
-        title="Mostradores de aquisicao"
-        description="Leitura operacional de trafego pago e organico das contas conectadas na Sala de Manutencao."
+        title="Resultados de divulgação"
+        description="Campanhas, conteúdo social e busca Google das contas conectadas da própria ConnectyHub."
         actions={
           <div className="flex flex-wrap gap-2">
             <NeonBadge tone="cyan">{overview.range.label}</NeonBadge>
@@ -50,7 +50,7 @@ export function AdminTrafficConsole({
         <TrafficStat icon={CircleDollarSign} label="Investimento pago" value={formatMoney(overview.summary.paidSpend)} detail={`CPA ${paidCpa ? formatMoney(paidCpa) : "--"}`} tone="green" />
         <TrafficStat icon={MousePointerClick} label="Cliques pagos" value={formatNumber(overview.summary.paidClicks)} detail={`CTR ${formatPercent(paidCtr)}`} tone="cyan" />
         <TrafficStat icon={Target} label="Conversoes pagas" value={formatNumber(overview.summary.paidConversions)} detail={`${formatNumber(overview.summary.paidImpressions)} impressoes`} tone="amber" />
-        <TrafficStat icon={Search} label="Cliques organicos" value={formatNumber(overview.summary.organicClicks)} detail={`CTR ${formatPercent(organicCtr)}`} tone="violet" />
+        <TrafficStat icon={Search} label="Cliques na busca Google" value={googleSearch?.status === "online" ? formatNumber(googleSearch.clicks) : "—"} detail={`CTR ${formatPercent(googleSearch?.ctr ?? 0)}`} tone="violet" />
       </div>
 
       <div className="mb-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -64,9 +64,9 @@ export function AdminTrafficConsole({
             filters={["30D"]}
           />
           <BarChartPanel
-            title="Cliques organicos"
-            eyebrow="Meta organico + Search Console"
-            data={ensureSeries(overview.organicClickSeries)}
+            title="Cliques na busca Google"
+            eyebrow="Search Console"
+            data={ensureSeries(overview.platformSeries.googleOrganicClicks)}
             color="#34d399"
             filters={["30D"]}
           />
@@ -108,9 +108,8 @@ export function AdminTrafficConsole({
         </Panel>
 
         <Panel
-          title="Trafego organico"
-          eyebrow="Meta organico / Google Search"
-          action={<NeonBadge tone="green">{formatNumber(overview.summary.organicImpressions)} impressoes</NeonBadge>}
+          title="Conteúdo social e busca orgânica"
+          eyebrow="Meta conteúdo / Google Search"
           tone="green"
         >
           <div className="grid gap-3 md:grid-cols-2">
@@ -188,8 +187,8 @@ function ProviderCard({ provider }: { provider: TrafficProviderSummary }) {
 
       <div className="mt-auto grid grid-cols-2 gap-2">
         <MiniMetric label={primaryLabel} value={primaryValue} tone={tone} />
-        <MiniMetric label="impressoes" value={formatNumber(provider.impressions)} tone="zinc" />
-        <MiniMetric label="CTR" value={formatPercent(provider.ctr)} tone="green" />
+        <MiniMetric label={provider.id === "meta-organic" ? "Visualizações" : "Impressões"} value={formatNumber(provider.impressions)} tone="zinc" />
+        <MiniMetric label={provider.id === "meta-organic" ? "Toques nos links" : "CTR"} value={provider.id === "meta-organic" ? formatNumber(provider.clicks) : formatPercent(provider.ctr)} tone="green" />
         <MiniMetric
           label={provider.kind === "paid" ? "CPC" : "posicao"}
           value={provider.kind === "paid" ? formatMoney(provider.cpc) : provider.averagePosition ? provider.averagePosition.toFixed(1) : "--"}

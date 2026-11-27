@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { GoogleAdsDiagnostics } from "./google-ads-diagnostics";
+import { GoogleTagPanel } from "./google-tag-panel";
 import {
   Activity,
   AlertTriangle,
@@ -172,6 +174,8 @@ export function AdminAdsPlatformDashboard({
 
       {platform === "meta" && <><MetaPixelPanel companyId={shellMode === "client" ? organizationId ?? undefined : undefined} /><MetaAdsLeadsPanel /></>}
       {accountPicker}
+      {platform === "google" && organizationId && <GoogleAdsDiagnostics companyId={organizationId}/>}
+      {platform === "google" && organizationId && shellMode === "client" && <GoogleTagPanel companyId={organizationId}/>}
       <Panel
         title={config.trackingTitle}
         eyebrow={config.trackingEyebrow}
