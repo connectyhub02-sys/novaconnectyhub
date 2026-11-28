@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## Merchant conectado e registro da API concluído — 28/11/2026
+
+- Consentimento `content` concedido pelo titular; projeto Cloud 989076448907 registrado na Merchant API com contato administrativo existente. API confirmou registro, conta **5919581629**, site reivindicado e lista de pendências vazia. Conta selecionada pela Central Google e persistência confirmada. Ads **2011480762** e permissões anteriores preservados.
+- Sem fontes/produtos, sincronização automática desligada. Frete retorna 404 por configuração ausente; devoluções vazias. Não foram criadas políticas físicas para o SaaS nem ofertas mensais no Shopping.
+- Tag Manager chegou a nova confirmação de identidade por chave de acesso; depende do titular. AdSense ainda sem grant/conta, sem anúncios instalados. Revisão OAuth de Merchant/GTM continua bloqueada por vídeo obrigatório ausente, não enviada.
+- Correção **93c4b7d97fae1355ea21b3043957f94b57fb6675** permite registro inicial antes de listar contas e identifica `GCP_NOT_REGISTERED` sem pedir reconexão. 18 testes em quatro arquivos, tipos e lint aprovados. **Build candidato em andamento no slot a; ainda não publicado.** Produção permanece f6708ee7752171a353e1488c5d5fde810dcb913e no b. Retomar sessão de preparo 31794, validar smoke antes de ativar. Sem nova migration.
+
 ## Serviços Google opcionais — publicado, 28/11/2026
 
 - Release **`f6708ee7752171a353e1488c5d5fde810dcb913e` ativa no slot b**, 11h51 BRT; anterior `5185712d56e031ede8cea7ec6fda8baaf4545561` preservada no a. Checkout isolado `ConnectyHub-google-hub`, branch `codex/google-hub-20261127`. Migration **0230 aplicada e registrada**, com backup de esquema e ensaio transacional.
