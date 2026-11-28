@@ -1,11 +1,17 @@
+import { videoCompatibility } from './video-capabilities';
 export const targets = ['instagram','facebook','tiktok','youtube'] as const;
 export type Target = typeof targets[number];
 export const targetLabels: Record<Target,string> = { instagram:'Instagram Reels',facebook:'Facebook Reels',tiktok:'TikTok',youtube:'YouTube' };
-export type VideoCheck = { version: 1; duration: number; width: number; height: number; fps: number; videoCodec: string; audioCodec: string | null; sha256: string; warnings: string[] };
-export type SocialDraft = { mediaId: string; title: string; caption: string; targets: Target[]; captions: Partial<Record<Target,string>>;
+export type VideoCheck = { version: 1 | 2; duration: number; width: number; height: number; fps: number; videoCodec: string; audioCodec: string | null; sha256: string; warnings: string[]; sizeBytes?: number; videoBitrate?: number; rotation?: number; encodedWidth?: number; encodedHeight?: number };
+export type SocialDraft = { mediaId: string; title: string; caption: string; targets: Target[]; captions: Partial<Record<Target,string>>; mediaIds?: Partial<Record<Target,string>>; titles?: Partial<Record<Target,string>>;
  youtube: {privacy: 'private'|'unlisted'|'public'; madeForKids: boolean; synthetic: boolean};
  tiktok: {privacy: string; comments: boolean; duet: boolean; stitch: boolean; ownBrand: boolean; branded: boolean; consent: boolean; accountId?:string}; timezone: string };
 export type CreatorInfo = {creator_username:string;creator_nickname:string;privacy_level_options:string[];comment_disabled:boolean;duet_disabled:boolean;stitch_disabled:boolean;max_video_post_duration_sec:number};
+export function captionIssue(target: Target, text: string) {
+ const limit = target==='instagram'||target==='tiktok'?2200:5000;
+ if(target==='youtube'&&(new TextEncoder().encode(text).length>5000||/[<>]/.test(text)))return 'A descrição do YouTube aceita até 5.000 bytes UTF-8, sem < ou >. Acentos e emojis podem ocupar mais de um byte.';
+ return text.length>limit?`A legenda de ${targetLabels[target]} deve ter até ${limit} caracteres.`:null;
+}
 export function parseSocialDraft(raw: unknown): SocialDraft {
  const b = raw as SocialDraft;
  if (!b || !/^[a-f0-9-]{36}$/i.test(b.mediaId ?? '') || typeof b.title!=='string' || !b.title.trim() || b.title.length>100 || /[<>]/.test(b.title)) throw Error('Informe o vídeo e um título de até 100 caracteres, sem < ou >.');
@@ -14,20 +20,21 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
  if(typeof b.timezone!=='string'||!b.timezone||b.timezone.length>80)throw Error('Escolha um fuso horário.');
  try { new Intl.DateTimeFormat('pt-BR',{timeZone:b.timezone}).format(); } catch {throw Error('Fuso horário inválido.');}
  const captions: Partial<Record<Target,string>>={};
- for(const t of b.targets){const text=b.captions?.[t]??b.caption;const limit=t==='instagram'||t==='tiktok'?2200:5000;if(typeof text!=='string'||text.length>limit)throw Error(`A legenda de ${targetLabels[t]} deve ter até ${limit} caracteres.`);if(b.captions?.[t]!==undefined)captions[t]=text;}
+ for(const t of b.targets){const text=b.captions?.[t]??b.caption;if(typeof text!=='string')throw Error('Legenda inválida.');const issue=captionIssue(t,text);if(issue)throw Error(issue);if(b.captions?.[t]!==undefined)captions[t]=text;}
  if(b.targets.includes('youtube')&&(!['private','unlisted','public'].includes(b.youtube?.privacy)||typeof b.youtube?.madeForKids!=='boolean'||typeof b.youtube?.synthetic!=='boolean'))throw Error('Defina privacidade, público infantil e conteúdo sintético do YouTube.');
  const tt=b.tiktok;
  if(b.targets.includes('tiktok')&&(!tt||typeof tt.privacy!=='string'||['comments','duet','stitch','ownBrand','branded','consent'].some(k=>typeof tt[k as keyof typeof tt]!=='boolean')))throw Error('Defina as opções do TikTok.');
- return {mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,targets:b.targets,captions,timezone:b.timezone,youtube:b.youtube??{privacy:'private',madeForKids:false,synthetic:false},tiktok:tt??{privacy:'',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:false}};
+ const mediaIds:Partial<Record<Target,string>>={},titles:Partial<Record<Target,string>>={};
+ for(const target of b.targets){
+  const id=b.mediaIds?.[target],title=b.titles?.[target];
+  if(id!==undefined){if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))throw Error('Arquivo específico inválido.');mediaIds[target]=id;}
+  if(title!==undefined){if(typeof title!=='string'||!title.trim()||title.length>100||/[<>]/.test(title))throw Error('Título específico inválido.');titles[target]=title.trim();}
+ }
+ return {mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,targets:b.targets,captions,mediaIds,titles,timezone:b.timezone,youtube:b.youtube??{privacy:'private',madeForKids:false,synthetic:false},tiktok:tt??{privacy:'',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:false}};
 }
+export const destinationMediaId=(draft:SocialDraft,target:Target)=>draft.mediaIds?.[target]??draft.mediaId;
 export function videoBlocks(check: VideoCheck, target: Target): string[] {
- const errors:string[]=[];
- if(check.version!==1||check.videoCodec!=='h264'||(check.audioCodec&&check.audioCodec!=='aac'))errors.push('Use MP4 com vídeo H.264 e áudio AAC.');
- if(!Number.isFinite(check.duration)||check.duration<3)errors.push('O vídeo deve ter pelo menos 3 segundos.');
- if(target==='facebook'&&(check.duration>90||check.width>=check.height))errors.push('Para Facebook Reels, use vídeo vertical de até 90 segundos.');
- if(target==='instagram'&&(check.duration>180||check.width>check.height))errors.push('Neste fluxo, Instagram Reels aceita vídeo quadrado ou vertical de até 3 minutos.');
- if(target==='tiktok'&&(Math.min(check.width,check.height)<360||Math.max(check.width,check.height)>4096||check.fps<23||check.fps>60))errors.push('TikTok: dimensões entre 360 e 4096 e taxa entre 23 e 60 quadros/s.');
- return errors;
+ return videoCompatibility(check,target).blocks;
 }
 export function validateCreator(draft: SocialDraft,info: CreatorInfo,check: VideoCheck){
  const t=draft.tiktok;

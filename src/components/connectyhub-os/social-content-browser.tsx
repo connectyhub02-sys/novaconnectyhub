@@ -3,13 +3,15 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import Link from 'next/link';
 import {Dialog} from 'radix-ui';
-import {CalendarDays,ChevronLeft,ChevronRight,Columns3,ExternalLink,Film,MoreHorizontal,Search,X} from 'lucide-react';
+import {CalendarDays,ChevronLeft,ChevronRight,Columns3,Film,MoreHorizontal,Search,X} from 'lucide-react';
 import {DropdownMenu,DropdownMenuCheckboxItem,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
 import type {ContentMetrics} from '@/lib/meta/content-metrics';
-import {contentKindLabels,contentMatches,contentStatus,contentTabs,groupRemotePosts,inPeriod,localDay,monthDays,remoteKind,type ContentKind,type ContentTab,type ContentPost,type ContentDelivery} from '@/lib/social/content-view';
+import {contentKindLabels,contentMatches,contentStatus,contentTabs,inPeriod,localDay,monthDays,remoteKind,type ContentKind,type ContentTab,type ContentPost,type ContentDelivery} from '@/lib/social/content-view';
 import {targets,type Target} from '@/lib/social/publishing-policy';
 import type {SocialShell} from '@/lib/social/policy';
-import type {InboxPost,InboxNetwork} from '@/lib/meta/inbox-model';
+import type {SocialRemotePost as InboxPost} from '@/lib/social/insights-model';
+type InboxNetwork = Target;
+import {SocialPostInsights,type InsightDestination} from './social-post-insights';
 import {SocialBrandMark} from './social-brand-marks';
 const names:Record<Target,string>={facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok'};
 const tones:Record<Target,string>={facebook:'bg-blue-50 text-blue-700',instagram:'bg-fuchsia-50 text-fuchsia-700',youtube:'bg-red-50 text-red-700',tiktok:'bg-slate-100 text-slate-800'};
@@ -21,13 +23,13 @@ type Props={companyId:string;shell:SocialShell;calendar:boolean;posts:ContentPos
 type MetricRef={network:InboxNetwork;id:string};
 type Row={key:string;date:string;title:string;networks:Target[];kind:ContentKind;post:ContentPost|null;group:InboxPost[];refs:MetricRef[];thumb:string|null;video:string|null;comments:number|null;status:string};
 type MetricKey='views'|'reach'|'interactions'|'comments';
-const metricColumns:{key:MetricKey;label:string;hint:string}[]=[{key:'views',label:'Visualizações',hint:'Quantas vezes o conteúdo foi exibido ou reproduzido.'},{key:'reach',label:'Alcance',hint:'Instagram: contas alcançadas. Facebook: visualizadores únicos. Em publicações cruzadas, soma das redes.'},{key:'interactions',label:'Interações',hint:'Curtidas ou reações, comentários, compartilhamentos e salvamentos informados pela rede.'},{key:'comments',label:'Comentários',hint:'Comentários informados pela rede.'}];
+const metricColumns:{key:MetricKey;label:string;hint:string}[]=[{key:'views',label:'Visualizações',hint:'Quantas vezes o conteúdo foi exibido ou reproduzido.'},{key:'reach',label:'Alcance',hint:'Contas alcançadas na rede. Não somamos pessoas entre plataformas.'},{key:'interactions',label:'Interações',hint:'Curtidas ou reações, comentários, compartilhamentos e salvamentos informados pela rede.'},{key:'comments',label:'Comentários',hint:'Comentários informados pela rede.'}];
 const fmt=new Intl.NumberFormat('pt-BR');
 const sumOf=(values:(number|null|undefined)[])=>{const ok=values.filter((v):v is number=>typeof v==='number');return ok.length?ok.reduce((a,b)=>a+b,0):null;};
 export function SocialNetworkBadge({target}:{target:Target}) {return <span className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${tones[target]}`}>{names[target]}</span>;}
 export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,media,onOpen,onCreate,canManage}:Props){
  const [tab,setTab]=useState<ContentTab>('published'),[search,setSearch]=useState(''),[network,setNetwork]=useState(''),[kind,setKind]=useState(''),[period,setPeriod]=useState('90'),[page,setPage]=useState(0);
- const [month,setMonth]=useState(()=>new Date()),[day,setDay]=useState<string|null>(null),[external,setExternal]=useState<InboxPost[]|null>(null);
+ const [month,setMonth]=useState(()=>new Date()),[day,setDay]=useState<string|null>(null),[external,setExternal]=useState<InsightDestination[]|null>(null);
  const [remote,setRemote]=useState<Partial<Record<InboxNetwork,{posts:InboxPost[];after:string|null;pages:number;error?:string}>>>({});
  const [loading,setLoading]=useState<Partial<Record<InboxNetwork,boolean>>>({});
  const [now]=useState(()=>Date.now());
@@ -39,7 +41,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  useEffect(()=>{
   if(calendar)return;
   const controller=new AbortController();
-  for(const n of ['instagram','facebook'] as const){
+  for(const n of targets){
    void fetch(`${base}&network=${n}`,{cache:'no-store',signal:controller.signal}).then(async response=>{const r=await response.json();if(!response.ok)throw Error(r.error||'Consulta indisponível.');return r;}).then(r=>setRemote(s=>({...s,[n]:{...r,pages:1}}))).catch(e=>{if(!controller.signal.aborted)setRemote(s=>({...s,[n]:{posts:[],after:null,pages:1,error:e.message}}));});
   }
   return()=>controller.abort();
@@ -51,10 +53,10 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  // Busca páginas mais antigas automaticamente até cobrir o período escolhido (com limite).
  useEffect(()=>{
   if(calendar||periodDays===null)return;
-  for(const n of ['instagram','facebook'] as const){
+  for(const n of targets){
    const r=remote[n];if(!r?.after||loading[n]||r.pages>=AUTO_PAGES)continue;
    const oldest=r.posts.reduce((min,p)=>Math.min(min,Date.parse(p.timestamp)),Infinity);
-   if(inPeriod(new Date(oldest).toISOString(),periodDays,now))void more(n);
+   if(Number.isFinite(oldest)&&inPeriod(new Date(oldest).toISOString(),periodDays,now))void more(n);
   }
  // eslint-disable-next-line react-hooks/exhaustive-deps -- more() reads the latest remote state
  },[remote,periodDays,calendar,now]);
@@ -64,10 +66,10 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  const ownRows:Row[]=posts.filter(p=>contentMatches(p,deliveries.filter(d=>d.post_id===p.id),tab,now)).map(p=>{
   const ds=deliveries.filter(d=>d.post_id===p.id),legacyMedia=p.legacy?.media??[];
   const k:ContentKind=p.legacy?(legacyMedia.length>1?'carousel':legacyMedia[0]?.type==='video'?'video':'image'):'video';
-  const refs=ds.filter(d=>d.status==='published'&&d.provider_id&&(d.target==='instagram'||d.target==='facebook')).map(d=>({network:d.target as InboxNetwork,id:d.provider_id!}));
+  const refs=ds.filter(d=>d.status==='published'&&d.provider_id&&targets.includes(d.target)).map(d=>({network:d.target as InboxNetwork,id:d.provider_id!}));
   return {key:`local:${p.id}`,date:p.scheduled_for??p.created_at,title:p.draft.title||p.draft.caption||'Publicação sem legenda',networks:p.draft.targets,kind:k,post:p,group:[],refs,thumb:legacyMedia[0]?.type==='image'?legacyMedia[0].url:null,video:media.find(m=>m.id===p.draft.mediaId)?.url??null,comments:null,status:contentStatus(p,ds,now)};
  }).filter(r=>matching(`${r.title} ${r.post!.draft.caption}`,r.date,r.networks,r.kind));
- const remoteRows:Row[]=tab!=='published'?[]:groupRemotePosts(Object.values(remote).flatMap(r=>r?.posts??[]).filter(p=>!delivered.has(`${p.network}:${p.id}`))).map(group=>{
+ const remoteRows:Row[]=tab!=='published'?[]:Object.values(remote).flatMap(r=>r?.posts??[]).filter(p=>!delivered.has(`${p.network}:${p.id}`)).map(p=>[p]).map(group=>{
   const first=group[0],withThumb=group.find(p=>p.media[0]?.thumbnail||p.media[0]?.type==='image');
   const counts=group.map(p=>p.commentsCount).filter((c):c is number=>typeof c==='number');
   return {key:`remote:${group.map(p=>`${p.network}:${p.id}`).join('|')}`,date:first.timestamp,title:first.caption||'Publicação sem legenda',networks:group.map(p=>p.network),kind:remoteKind(first),post:null,group,refs:group.map(p=>({network:p.network,id:p.id})),thumb:withThumb?(withThumb.media[0].thumbnail||withThumb.media[0].url):null,video:null,comments:counts.length?counts.reduce((a,b)=>a+b,0):null,status:'Publicada'};
@@ -77,7 +79,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  const visibleRefs=visible.flatMap(r=>r.refs).map(r=>`${r.network}:${r.id}`).join(',');
  useEffect(()=>{
   if(calendar||!visibleRefs)return;
-  for(const n of ['instagram','facebook'] as const){
+  for(const n of targets){
    const ids=visibleRefs.split(',').filter(k=>k.startsWith(`${n}:`)&&!requested.current.has(k)).map(k=>k.slice(n.length+1));
    if(!ids.length)continue;
    ids.forEach(id=>requested.current.add(`${n}:${id}`));
@@ -86,11 +88,9 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
     .catch(()=>setMetrics(s=>({...s,...Object.fromEntries(ids.map(id=>[`${n}:${id}`,{views:null,reach:null,interactions:null,unavailable:true}]))})));
   }
  },[visibleRefs,base,calendar]);
- const metricOf=(row:Row,key:MetricKey)=>key==='comments'?row.comments:sumOf(row.refs.map(r=>metrics[`${r.network}:${r.id}`]?.[key]));
+ const metricOf=(row:Row,key:MetricKey)=>(key==='reach'||key==='interactions')&&row.networks.length>1?null:key==='comments'?sumOf(row.refs.map(r=>metrics[`${r.network}:${r.id}`]?.comments))??row.comments:sumOf(row.refs.map(r=>metrics[`${r.network}:${r.id}`]?.[key]));
  const metricPending=(row:Row)=>row.refs.some(r=>!metrics[`${r.network}:${r.id}`]);
- const perNetwork=(row:Row,key:MetricKey):{network:InboxNetwork;value:number|null}[]=>key==='comments'
-  ?row.group.map(p=>({network:p.network,value:p.commentsCount}))
-  :row.refs.map(r=>({network:r.network,value:metrics[`${r.network}:${r.id}`]?.[key]??null}));
+ const perNetwork=(row:Row,key:MetricKey):{network:InboxNetwork;value:number|null}[]=>row.refs.map(r=>({network:r.network,value:metrics[`${r.network}:${r.id}`]?.[key]??(key==='comments'?row.group.find(p=>p.network===r.network&&p.id===r.id)?.commentsCount??null:null)}));
  const missingList=[...new Set(Object.values(missingPerms).flat())] as string[];
  const shownColumns=metricColumns.filter(c=>columns.includes(c.key));
  const gridStyle={'--content-cols':`minmax(16rem,1fr) 8rem 6.5rem ${shownColumns.map(()=>'5.75rem').join(' ')} 2.5rem`} as CSSProperties;
@@ -98,8 +98,8 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  const resetPage=<T,>(set:(v:T)=>void)=>(v:T)=>{set(v);setPage(0);};
  const scheduled=posts.filter(p=>p.scheduled_for&&p.state!=='draft'&&p.state!=='cancelled'&&matching(`${p.draft.title} ${p.draft.caption}`,p.scheduled_for,p.draft.targets,'video'));
  const agenda=day?scheduled.filter(p=>localDay(new Date(p.scheduled_for!))===day):scheduled.filter(p=>{const d=new Date(p.scheduled_for!);return d.getMonth()===month.getMonth()&&d.getFullYear()===month.getFullYear();});
- const loadingRemote=!calendar&&(!remote.facebook||!remote.instagram||Boolean(loading.facebook||loading.instagram));
- const open=(row:Row)=>row.post?onOpen(row.post):setExternal(row.group);
+ const loadingRemote=!calendar&&targets.some(n=>!remote[n]||loading[n]);
+ const open=(row:Row)=>{if(row.post&&row.status!=='Publicada'&&row.status!=='Publicação parcial')return onOpen(row.post);setExternal(row.post?row.networks.map(network=>{const d=deliveries.find(d=>d.post_id===row.post!.id&&d.target===network);const file=media.find(m=>m.id===(row.post!.draft.mediaIds?.[network]??row.post!.draft.mediaId));return {network,id:d?.provider_id??null,status:d?.status??'draft',caption:row.post!.draft.captions[network]??row.post!.draft.caption,media:file?[{type:'video' as const,url:file.url,thumbnail:null}]:[],permalink:d?.result_url??null,timestamp:row.date};}):row.group.map(p=>({...p,status:'published'})));};
  return <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm">
   {!calendar&&<nav aria-label="Estado das publicações" className="flex gap-1 overflow-x-auto border-b border-slate-200 px-4 pt-3">{contentTabs.map(t=><button key={t.key} type="button" aria-current={tab===t.key?'page':undefined} onClick={()=>{setTab(t.key);setPage(0);}} className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium ${tab===t.key?'border-blue-600 text-blue-700':'border-transparent text-slate-600 hover:bg-slate-50'}`}>{t.label}</button>)}</nav>}
   <div className={`grid gap-2 p-3 sm:flex sm:flex-wrap sm:items-end sm:gap-3 sm:p-4 ${calendar?"grid-cols-1":"grid-cols-3"}`}>
@@ -115,8 +115,8 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
    <div className="p-4"><h3 className="mb-3 font-semibold">{day?`Agenda de ${day.split('-').reverse().join('/')}`:'Agenda do mês'}</h3>{!agenda.length&&<p className="py-5 text-sm text-slate-500">Nenhuma publicação agendada neste período.</p>}{agenda.sort((a,b)=>Date.parse(a.scheduled_for!)-Date.parse(b.scheduled_for!)).map(p=><button key={p.id} className="mb-2 flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-left text-sm hover:bg-slate-50" onClick={()=>onOpen(p)}><span><strong>{p.draft.title}</strong><span className="mt-1 block text-xs text-slate-500">{new Date(p.scheduled_for!).toLocaleString('pt-BR')}</span></span><span className="flex flex-wrap gap-1">{p.draft.targets.map(t=><SocialNetworkBadge target={t} key={t}/>)}</span><span>{contentStatus(p,deliveries.filter(d=>d.post_id===p.id),now)}</span></button>)}</div>
   </>:<>
    {tab==='published'&&missingList.length>0&&<div role="status" className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-    <p><strong>Visualizações e alcance indisponíveis:</strong> a conexão com o Meta não tem a permissão {missingList.map((p,i)=><span key={p}>{i>0?' e ':''}<code className="rounded bg-amber-100 px-1">{p}</code></span>)}. Interações e comentários continuam aparecendo.</p>
-    <p className="mt-1">{shell==='admin'?<>Inclua essas permissões na configuração de login do aplicativo no Meta e reconecte em <Link className="underline" href="/admin/redes-sociais/contas">Contas conectadas</Link>. Para clientes, elas também precisam estar aprovadas na revisão do aplicativo.</>:<>Reconecte o Instagram e Facebook em <Link className="underline" href="/dashboard/redes-sociais/contas">Contas conectadas</Link> e autorize o acesso às estatísticas. Se a opção não aparecer, fale com o suporte.</>}</p>
+    <p><strong>Algumas estatísticas exigem autorização adicional.</strong> Os dados já disponíveis continuam visíveis.</p>
+    <p className="mt-1">{shell==='admin'?'Verifique as permissões aprovadas de cada aplicativo antes de solicitar uma nova autorização.':'O suporte está disponível para conferir as permissões da sua conexão.'} <Link className="underline" href={shell==='admin'?'/admin/redes-sociais/contas':'/dashboard/redes-sociais/contas'}>Contas conectadas</Link></p>
    </div>}
    <div className="hidden items-center gap-4 border-y border-slate-200 bg-slate-50 px-5 py-3 text-xs font-semibold text-slate-600 lg:grid lg:[grid-template-columns:var(--content-cols)]" style={gridStyle}><span>Conteúdo</span><span>Data</span><span>Estado</span>{shownColumns.map(c=><span key={c.key} title={c.hint} className="cursor-help text-right">{c.label}</span>)}<span className="flex justify-end"><ColumnPicker columns={columns} onChange={setColumns}/></span></div>
    {visible.map(row=>{const date=new Date(row.date);return <article key={row.key} style={gridStyle} className="grid min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-1 border-b border-slate-100 px-4 py-3 hover:bg-slate-50/60 lg:gap-4 lg:px-5 lg:[grid-template-columns:var(--content-cols)]">
@@ -127,10 +127,10 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
     <span className="hidden text-xs leading-5 text-slate-600 lg:block">{date.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'})}<br/>{date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>
     <span className="hidden text-sm font-medium text-slate-700 lg:block">{row.status}</span>
     {shownColumns.map(c=>{const v=metricOf(row,c.key),parts=perNetwork(row,c.key);return <span key={c.key} className="hidden text-right tabular-nums lg:block" title={v===null&&!metricPending(row)&&c.key!=='comments'?'A rede não informou esta métrica para este conteúdo (permissão, tipo de mídia ou dado ainda em processamento).':undefined}>
-     <span className="block text-sm font-medium text-slate-800">{v!==null?fmt.format(v):metricPending(row)&&c.key!=='comments'?'…':'—'}</span>
+     <span className="block text-sm font-medium text-slate-800">{(c.key==='reach'||c.key==='interactions')&&row.networks.length>1?'Por rede':v!==null?fmt.format(v):metricPending(row)&&c.key!=='comments'?'…':'—'}</span>{v!==null&&perNetwork(row,c.key).filter(p=>p.value!==null).length<row.networks.length&&<span className="text-[10px] text-amber-700">Parcial</span>}
      {parts.length>1&&<span className="mt-0.5 flex flex-col items-end gap-0.5">{parts.map(p=><span key={p.network} className="inline-flex items-center gap-1 text-[11px] text-slate-500"><SocialBrandMark brand={p.network} size={11}/>{p.value!==null?fmt.format(p.value):'—'}</span>)}</span>}
     </span>;})}
-    <RowMenu row={row} shell={shell} onOpen={()=>open(row)}/>
+    <RowMenu row={row} shell={shell} onOpen={()=>open(row)} onManage={row.post?()=>onOpen(row.post!):undefined}/>
    </article>;})}
    {!rows.length&&<div className="px-6 py-14 text-center"><Film size={32} className="mx-auto mb-3 text-slate-300"/><h3 className="font-semibold">{loadingRemote&&tab==='published'?'Consultando publicações…':'Nenhuma publicação nesta seleção'}</h3><p className="mt-2 text-sm text-slate-500">{filtersActive?'Altere os filtros ou o período para ver outros conteúdos.':'Crie seu conteúdo e escolha em quais redes publicar.'}</p>{canManage&&!filtersActive&&!(loadingRemote&&tab==='published')&&<button className={`${secondary} mt-4`} onClick={onCreate}>Criar publicação</button>}</div>}
    <footer className="space-y-2 bg-slate-50 px-4 py-3 text-xs text-slate-500">
@@ -138,31 +138,21 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
      <p>{rows.length?`${current*PAGE_SIZE+1}–${Math.min(rows.length,(current+1)*PAGE_SIZE)} de ${rows.length} conteúdos`:'0 conteúdos'}{loadingRemote&&tab==='published'?' · consultando os perfis…':''}</p>
      {pageCount>1&&<div className="flex items-center gap-2"><button className={secondary} disabled={current===0} onClick={()=>setPage(current-1)} aria-label="Página anterior"><ChevronLeft size={16}/></button><span>Página {current+1} de {pageCount}</span><button className={secondary} disabled={current>=pageCount-1} onClick={()=>setPage(current+1)} aria-label="Próxima página"><ChevronRight size={16}/></button></div>}
     </div>
-    <p>A mesma publicação em redes diferentes aparece numa linha só quando a legenda é igual e os horários ficam a até 15 minutos.</p>
-    {(['instagram','facebook'] as const).map(n=><div key={n}>{remote[n]?.error&&<p>{names[n]}: {remote[n]?.error} <Link className="underline" href={shell==='admin'?'/admin/redes-sociais/contas':'/dashboard/redes-sociais/contas'}>Ver conexão</Link></p>}{tab==='published'&&remote[n]?.after&&!loading[n]&&(periodDays===null||remote[n]!.pages>=AUTO_PAGES)&&<button className={`${secondary} mt-1`} onClick={()=>void more(n)}>Carregar publicações mais antigas do {names[n]}</button>}</div>)}
+    <p>Conteúdos criados aqui são agrupados pelas entregas. Publicações externas aparecem separadas para evitar associar vídeos diferentes.</p>
+    {(targets).map(n=><div key={n}>{remote[n]?.error&&<p>{names[n]}: {remote[n]?.error} <Link className="underline" href={shell==='admin'?'/admin/redes-sociais/contas':'/dashboard/redes-sociais/contas'}>Ver conexão</Link></p>}{tab==='published'&&remote[n]?.after&&!loading[n]&&(periodDays===null||remote[n]!.pages>=AUTO_PAGES)&&<button className={`${secondary} mt-1`} onClick={()=>void more(n)}>Carregar publicações mais antigas do {names[n]}</button>}</div>)}
    </footer>
   </>}
-  <Dialog.Root open={Boolean(external)} onOpenChange={value=>{if(!value)setExternal(null);}}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/50"/><Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-5 text-slate-900 shadow-2xl"><Dialog.Title className="pr-10 text-lg font-semibold">{external&&external.length>1?`Publicação em ${external.length} redes`:`Publicação no ${external?names[external[0].network]:''}`}</Dialog.Title><Dialog.Description className="mt-1 text-sm text-slate-500">Conteúdo consultado nos perfis conectados.</Dialog.Description><Dialog.Close aria-label="Fechar detalhes" className="absolute right-4 top-4 rounded-lg p-2 hover:bg-slate-100"><X size={20}/></Dialog.Close>{external&&<>
-   <div className="mt-4 grid gap-3 sm:grid-cols-2">{external[0].media.map((m,i)=><div key={i} className="overflow-hidden rounded-lg bg-slate-50">{m.type==='video'&&m.url?<video controls preload="none" src={m.url} poster={m.thumbnail??undefined} className="max-h-80 w-full"/>:(m.thumbnail||m.url)?<img src={(m.thumbnail||m.url)!} alt="Mídia da publicação" className="max-h-80 w-full object-contain"/>:null}</div>)}</div>
-   <p className="my-5 whitespace-pre-wrap break-words text-sm leading-6">{external[0].caption}</p>
-   <h3 className="mb-2 text-sm font-semibold">Resultado por rede</h3>
-   <ul className="space-y-2">{external.map(p=><li key={`${p.network}:${p.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-sm"><span className="flex items-center gap-2"><SocialBrandMark brand={p.network} size={20}/><strong>{names[p.network]}</strong><span className="text-slate-500">{new Date(p.timestamp).toLocaleString('pt-BR')}{typeof p.commentsCount==='number'?` · ${p.commentsCount} comentários`:''}{networkMetricsText(metrics[`${p.network}:${p.id}`])}</span></span>{p.permalink&&<a className="inline-flex items-center gap-1 text-blue-700 hover:underline" href={p.permalink} target="_blank" rel="noreferrer">Abrir <ExternalLink size={14}/></a>}</li>)}</ul>
-   <Link className={`${secondary} mt-4`} href={shell==='admin'?'/admin/meta/atendimento':'/dashboard/meta/atendimento'}>Comentários na caixa de entrada</Link>
-  </>}</Dialog.Content></Dialog.Portal></Dialog.Root>
+  <Dialog.Root open={Boolean(external)} onOpenChange={value=>{if(!value)setExternal(null);}}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/50"/><Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[94dvh] w-[calc(100%-1rem)] max-w-6xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-4 text-slate-900 shadow-2xl sm:p-6"><Dialog.Title className="pr-10 text-lg font-semibold">Desempenho da publicação</Dialog.Title><Dialog.Description className="mt-1 whitespace-normal text-sm text-slate-500">Resultados totais disponíveis e detalhes de cada rede.</Dialog.Description><Dialog.Close aria-label="Fechar detalhes" className="absolute right-4 top-4 rounded-lg p-2 hover:bg-slate-100"><X size={20}/></Dialog.Close>{external&&<SocialPostInsights companyId={companyId} shell={shell} destinations={external}/>}</Dialog.Content></Dialog.Portal></Dialog.Root>
  </div>;
 }
-function RowMenu({row,shell,onOpen}:{row:Row;shell:SocialShell;onOpen:()=>void}){
- return <DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label={`Ações de ${row.title.slice(0,40)}`} className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"><MoreHorizontal size={18}/></button></DropdownMenuTrigger>
+function RowMenu({row,shell,onOpen,onManage}:{row:Row;shell:SocialShell;onOpen:()=>void;onManage?:()=>void}){
+ return <DropdownMenu modal={false}><DropdownMenuTrigger asChild><button type="button" aria-label={`Ações de ${row.title.slice(0,40)}`} className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"><MoreHorizontal size={18}/></button></DropdownMenuTrigger>
   <DropdownMenuContent align="end" className="min-w-52">
    <DropdownMenuItem onSelect={onOpen}>{row.post?.state==='draft'&&!row.post.legacy?'Editar rascunho':row.post?.legacy?'Gerenciar':'Ver detalhes'}</DropdownMenuItem>
+   {onManage&&<DropdownMenuItem onSelect={onManage}>Gerenciar entregas</DropdownMenuItem>}
    {row.group.filter(p=>p.permalink).map(p=><DropdownMenuItem key={`${p.network}:${p.id}`} asChild><a href={p.permalink ?? undefined} target="_blank" rel="noreferrer">Abrir no {names[p.network]}</a></DropdownMenuItem>)}
-   {row.group.length>0&&<DropdownMenuItem asChild><Link href={shell==='admin'?'/admin/meta/atendimento':'/dashboard/meta/atendimento'}>Comentários na caixa de entrada</Link></DropdownMenuItem>}
+   {row.group.some(p=>p.network==='facebook'||p.network==='instagram')&&<DropdownMenuItem asChild><Link href={shell==='admin'?'/admin/meta/atendimento':'/dashboard/meta/atendimento'}>Comentários na caixa de entrada</Link></DropdownMenuItem>}
   </DropdownMenuContent></DropdownMenu>;
-}
-function networkMetricsText(m:(ContentMetrics&{unavailable?:boolean})|undefined){
- if(!m)return '';
- const parts=[m.views!==null?`${fmt.format(m.views)} visualizações`:'',m.reach!==null?`${fmt.format(m.reach)} de alcance`:'',m.interactions!==null?`${fmt.format(m.interactions)} interações`:''].filter(Boolean);
- return parts.length?` · ${parts.join(' · ')}`:'';
 }
 function ColumnPicker({columns,onChange}:{columns:MetricKey[];onChange:(c:MetricKey[])=>void}){
  return <DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label="Escolher colunas" className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"><Columns3 size={15}/></button></DropdownMenuTrigger>

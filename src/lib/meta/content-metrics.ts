@@ -3,7 +3,7 @@ import { graphId, inboxAsset, inboxGraph, type InboxContext } from "./inbox-cont
 import type { InboxNetwork } from "./inbox-model";
 
 /** Métricas por publicação. null = a Meta não informou (permissão, tipo de mídia ou dado ainda não processado). */
-export type ContentMetrics = { views: number | null; reach: number | null; interactions: number | null };
+export type ContentMetrics = { views: number | null; reach: number | null; interactions: number | null; comments?: number | null };
 export type ContentMetricsResult = Record<string, ContentMetrics & { unavailable?: boolean }>;
 
 export const MAX_METRIC_IDS = 25;
@@ -37,8 +37,8 @@ export function mapInstagramMetrics(values: Record<string, number | null>): Cont
 export function mapFacebookMetrics(values: Record<string, number | null>, post: Record<string, unknown>): ContentMetrics {
   const reactions = num(metaRecord(metaRecord(post.reactions).summary).total_count);
   const comments = num(metaRecord(metaRecord(post.comments).summary).total_count);
-  const shares = num(metaRecord(post.shares).count) ?? (reactions !== null ? 0 : null);
-  const interactions = reactions === null && comments === null ? null : (reactions ?? 0) + (comments ?? 0) + (shares ?? 0);
+  const shares = num(metaRecord(post.shares).count);
+  const interactions = reactions !== null && comments !== null && shares !== null ? reactions + comments + shares : null;
   const views = values.post_media_view ?? null;
   // Em Reels do Facebook a Graph tem devolvido 0 visualizadores únicos mesmo com visualizações; 0 seria um número falso.
   const unique = values.post_total_media_view_unique ?? null;
@@ -65,7 +65,9 @@ async function instagramMetrics(ctx: InboxContext, id: string, owner: string): P
 }
 
 async function facebookMetrics(ctx: InboxContext, id: string, page: string): Promise<ContentMetrics | null> {
-  if (!id.startsWith(`${page}_`)) return null;
+  // Reels publishing can return a bare video ID. Validate its owner in Graph;
+  // composite post IDs from another Page are rejected without a network call.
+  if (id.includes('_') && !id.startsWith(`${page}_`)) return null;
   const engagement = "from,reactions.summary(total_count).limit(0),comments.summary(true).limit(0),shares";
   try {
     const data = await inboxGraph(ctx, "facebook", id, { fields: `${engagement},insights.metric(${FB_METRICS.join(",")})` });

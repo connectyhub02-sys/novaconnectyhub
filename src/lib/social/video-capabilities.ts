@@ -1,0 +1,46 @@
+import type { CreatorInfo, Target, VideoCheck } from './publishing-policy';
+
+/** API rules, not native-app limits. Updating these rules requires boundary tests. */
+export const videoPolicy = {
+  version: '2026-11-28',
+  facebook: { source: 'https://developers.facebook.com/documentation/video-api/guides/reels-publishing', maxSeconds: 90 },
+  instagram: { source: 'https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media', maxSeconds: 900 },
+  tiktok: { source: 'https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide', maxSeconds: null },
+  youtube: { source: 'https://support.google.com/youtube/answer/15424877', maxSeconds: null },
+} as const;
+
+export function videoOrientation(check: Pick<VideoCheck, 'width' | 'height'>) {
+  return check.width === check.height ? 'Quadrado' : check.width > check.height ? 'Horizontal' : 'Vertical';
+}
+export function videoDescription(check: Pick<VideoCheck, 'width' | 'height' | 'duration'>) {
+  const seconds = Math.round(check.duration);
+  return `${videoOrientation(check)} · ${check.width} × ${check.height} · ${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+export function videoCompatibility(check: VideoCheck, target: Target, creator?: CreatorInfo | null) {
+  const blocks: string[] = [], recommendations: string[] = [];
+  const { width, height, fps, duration } = check;
+  if (![1, 2].includes(check.version) || check.videoCodec !== 'h264' || (check.audioCodec && check.audioCodec !== 'aac')) blocks.push('Neste conector, use MP4 com vídeo H.264 e áudio AAC.');
+  if (![width, height, fps, duration].every(v => Number.isFinite(v) && v > 0)) blocks.push('Verifique novamente as características do arquivo.');
+  if (duration < (target === 'youtube' ? 0.1 : 3)) blocks.push('O vídeo é mais curto que o mínimo aceito neste destino.');
+  if (target === 'facebook') {
+    if (duration > 90) blocks.push('A API Facebook Reels aceita até 90 segundos. Use um corte para este destino.');
+    if (Math.abs(width / height - 9 / 16) > 0.002 || width < 540 || height < 960) blocks.push('Facebook Reels exige proporção 9:16 e resolução mínima de 540 × 960.');
+    if (fps < 24 || fps > 60) blocks.push('Facebook Reels aceita de 24 a 60 quadros/s.');
+  }
+  if (target === 'instagram') {
+    if (duration > 900) blocks.push('A API Instagram Reels aceita até 15 minutos.');
+    if (width > 1920 || width / height < 0.01 || width / height > 10) blocks.push('Instagram Reels: largura máxima de 1920 pixels e proporção entre 0,01:1 e 10:1.');
+    if (fps < 23 || fps > 60) blocks.push('Instagram Reels aceita de 23 a 60 quadros/s.');
+    if ((check.sizeBytes ?? 0) > 300 * 1024 * 1024) blocks.push('Instagram Reels aceita arquivos de até 300 MB.');
+    if ((check.videoBitrate ?? 0) > 25_000_000) blocks.push('Instagram Reels aceita bitrate de vídeo de até 25 Mbps.');
+    if (Math.abs(width / height - 9 / 16) > 0.002) recommendations.push('9:16 é recomendado para ocupar a tela; o formato atual não será recortado automaticamente.');
+  }
+  if (target === 'tiktok') {
+    if (Math.min(width, height) < 360 || Math.max(width, height) > 4096 || fps < 23 || fps > 60) blocks.push('TikTok: dimensões entre 360 e 4096 e taxa entre 23 e 60 quadros/s.');
+    if ((check.sizeBytes ?? 0) > 4 * 1024 ** 3) blocks.push('TikTok aceita arquivos de até 4 GB.');
+    if (creator && duration > creator.max_video_post_duration_sec) blocks.push(`Esta conta TikTok aceita até ${creator.max_video_post_duration_sec} segundos.`);
+    if (!creator) recommendations.push('A duração e as opções finais dependem da conta TikTok selecionada.');
+  }
+  if (target === 'youtube') recommendations.push(duration <= 180 && width <= height ? 'Provável Short. A classificação final é do YouTube.' : 'Vídeo convencional do YouTube.');
+  return { blocks, recommendations, policyVersion: videoPolicy.version };
+}

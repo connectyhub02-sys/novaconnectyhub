@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadR2Config,buildPublicObjectUrl } from '@/lib/storage/r2';
 import { uploadClientMetaOrganicMedia } from '@/lib/meta/organic-publishing';
+import { displayDimensions } from './video-inspection';
 import type { VideoCheck } from './publishing-policy';
 const execute=promisify(execFile);
 export const maxVideoBytes=100*1024*1024;
@@ -23,12 +24,12 @@ export async function inspectVideo(bytes:Buffer):Promise<VideoCheck>{
   await writeFile(path,bytes);
   const {stdout}=await execute('ffprobe',['-v','error','-protocol_whitelist','file,pipe','-show_format','-show_streams','-of','json',path],{timeout:20000,maxBuffer:1024*1024});
   const probe=JSON.parse(stdout),video=probe.streams?.find((s:{codec_type:string})=>s.codec_type==='video'),audio=probe.streams?.find((s:{codec_type:string})=>s.codec_type==='audio');
-  const duration=Number(probe.format?.duration),width=Number(video?.width),height=Number(video?.height);
+  const duration=Number(probe.format?.duration),dimensions=displayDimensions(video??{}),{width,height}=dimensions;
   if(!video||!Number.isFinite(duration)||duration<=0||duration>600||width<1||height<1||width>4096||height>4096)throw Error('Use vídeo de até 10 minutos e resolução máxima de 4096 pixels.');
   const [num,den]=String(video.avg_frame_rate).split('/').map(Number),fps=num/(den||1);
   if(!Number.isFinite(fps)||fps<=0||fps>120)throw Error('Taxa de quadros inválida.');
   await execute('ffmpeg',['-v','error','-xerror','-nostdin','-threads','1','-protocol_whitelist','file,pipe','-i',path,'-map','0:v:0','-map','0:a:0?','-threads','1','-f','null','-'],{timeout:120000,maxBuffer:1024*1024});
-  return {version:1,duration,width,height,fps,videoCodec:String(video.codec_name),audioCodec:audio?String(audio.codec_name):null,sha256:createHash('sha256').update(bytes).digest('hex'),warnings:audio?[]:['Este vídeo não tem faixa de áudio.']};
+  return {version:2,sizeBytes:bytes.length,videoBitrate:Number(video.bit_rate)||undefined,...dimensions,duration,fps,videoCodec:String(video.codec_name),audioCodec:audio?String(audio.codec_name):null,sha256:createHash('sha256').update(bytes).digest('hex'),warnings:audio?[]:['Este vídeo não tem faixa de áudio.']};
  }catch(error){if(error instanceof Error && !('code' in error))throw error;throw Error('Não foi possível validar o vídeo. Verifique se o MP4 está íntegro ou tente novamente.');}
  finally{await rm(directory,{recursive:true,force:true});}
 }
@@ -56,7 +57,7 @@ export async function socialVideoBytes(media:Awaited<ReturnType<typeof socialMed
  return bytes;
 }
 export async function checkStoredVideo(client:SupabaseClient,org:string,id:string){
- const media=await socialMedia(client,org,id);if(media.check?.version===1)return media.check;
+ const media=await socialMedia(client,org,id);if(media.check?.version===2)return media.check;
  const check=await inspectVideo(await socialVideoBytes(media));
  const saved=await client.from('content_pipeline_items').update({metadata:{...media.metadata,social_video_check:check}}).eq('organization_id',org).eq('id',id);
  if(saved.error)throw Error('Não foi possível salvar o diagnóstico.');return check;

@@ -25,7 +25,7 @@ export async function socialToken(client:SupabaseClient,org:string,provider:Soci
   if(!valid())throw new PublishError('A conexão mudou durante a renovação. Revise a conta.');
   tokens=JSON.parse(decryptCredentialValue(row.data.encrypted_tokens));
  }
- return {token:tokens.accessToken,accountId:row.data.selected_account_id as string,connectionId:row.data.id as string};
+ return {token:tokens.accessToken,accountId:row.data.selected_account_id as string,connectionId:row.data.id as string,scopes:tokens.scopes};
 }
 async function tiktokCall(token:string,path:string,body:unknown){
  const response=await fetch(`https://open.tiktokapis.com/v2/post/publish/${path}/`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(30000),cache:'no-store'});
@@ -80,7 +80,7 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
    // A regular OAuth token uploads to its own channel; never pretend a channelId in the snippet selects a different channel.
    const channels=await youtubeResponse(await fetch('https://www.googleapis.com/youtube/v3/channels?part=id&mine=true',{headers,redirect:'error',signal:AbortSignal.timeout(20000)}));
    if(channels.items?.length!==1||channels.items[0].id!==d.account_id)throw new PublishError('Autorize especificamente o canal de destino do YouTube.');
-   const r=await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',{method:'POST',headers:{...headers,'Content-Type':'application/json','X-Upload-Content-Type':'video/mp4','X-Upload-Content-Length':String(media.size)},body:JSON.stringify({snippet:{title:draft.title,description:caption,categoryId:'22'},status:{privacyStatus:draft.youtube.privacy,selfDeclaredMadeForKids:draft.youtube.madeForKids,containsSyntheticMedia:draft.youtube.synthetic}}),redirect:'error',signal:AbortSignal.timeout(30000)});
+   const r=await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',{method:'POST',headers:{...headers,'Content-Type':'application/json','X-Upload-Content-Type':'video/mp4','X-Upload-Content-Length':String(media.size)},body:JSON.stringify({snippet:{title:draft.titles?.youtube??draft.title,description:caption,categoryId:'22'},status:{privacyStatus:draft.youtube.privacy,selfDeclaredMadeForKids:draft.youtube.madeForKids,containsSyntheticMedia:draft.youtube.synthetic}}),redirect:'error',signal:AbortSignal.timeout(30000)});
    if(!r.ok)await youtubeResponse(r);
    const location=r.headers.get('location');if(!location)throw new PublishError('Não foi possível iniciar a sessão do YouTube.',true);
    p.session=sessionUrl(location);p.offset=0;p.phase='uploading';await save(p);

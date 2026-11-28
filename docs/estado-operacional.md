@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+
+## Publicações e métricas das quatro redes — implementação local, 28/11/2026
+
+- Branch isolada `codex/social-insights-20261128`, base `26caaf923783790721a32a91d44051fceb66e71b`; nenhuma mudança de produção nesta etapa. Lista e detalhes compartilhados admin/cliente, quatro redes, totais com cobertura, abas individuais, gráficos reais quando há série, variantes por destino e diagnóstico de vídeo com rotação.
+- Cache/histórico privado preparado na migration **0232**, ainda não aplicada. Invalidação na troca de conta/permissão e desconexão, proteção contra resposta tardia e retenção de 30 dias. Ampliação OAuth e coleta de fundo permanecem desligadas por padrão.
+- Portais reais: insights Meta **Not submitted**; TikTok Production **In review**, sem `video.list` na solicitação atual. Analytics YouTube exige conferir habilitação/revisão e obter o grant adicional; não foi confirmado como aprovado.
+- **123 testes / 22 arquivos**, tipos, lint e build de **137 páginas** aprovados. Quatro cenários de interface nos dois shells (1440/390 px), sem overflow/erros, com APIs fictícias; FFmpeg/FFprobe exercitados com mídia real. Os limites operacionais de upload continuam **100 MB / 10 minutos**. Upload retomável, vínculo de importados, métricas avançadas, piloto cliente real e release permanecem pendentes.
+- [Implementação, evidências e próximos passos](implementacao-social-insights-2026-11-28.md). Os registros de releases anteriores abaixo continuam sendo o estado de produção até nova ativação confirmada.
+
 ## Lojas Merchant e preparação AdSense — publicado, 28/11/2026
 
 - Release **c85fc5b17e7b4d65ed7263e69eb07d82cf98845c** ativa no **slot a**, às **14h25 BRT**. Anterior **13ebe78e9f11b8e32434c940239f1375eb97e9da** preservada no b. Código no checkout isolado `ConnectyHub-google-hub`, branch remota `codex/google-hub-20261127`; não publicar o checkout principal sem reconciliar essa linhagem com a produção.

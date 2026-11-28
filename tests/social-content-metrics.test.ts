@@ -22,7 +22,7 @@ describe("content metrics", () => {
 
   it("sums Facebook reactions, comments and shares and keeps missing views as null", () => {
     const post = { reactions: { summary: { total_count: 5 } }, comments: { summary: { total_count: 2 } } };
-    expect(mapFacebookMetrics({}, post)).toEqual({ views: null, reach: null, interactions: 7 });
+    expect(mapFacebookMetrics({}, post)).toEqual({ views: null, reach: null, interactions: null });
     expect(mapFacebookMetrics({ post_media_view: 40, post_total_media_view_unique: 30 }, { ...post, shares: { count: 1 } })).toEqual({ views: 40, reach: 30, interactions: 8 });
     expect(mapFacebookMetrics({ post_media_view: 150, post_total_media_view_unique: 0 }, post).reach).toBeNull();
   });
@@ -53,6 +53,12 @@ describe("content metrics", () => {
     const result = await readContentMetrics(ctx, "facebook", ["1234_5"]);
     expect(result["1234_5"]).toMatchObject({ unavailable: true });
     expect(graph).not.toHaveBeenCalled();
+  });
+  it('checks ownership for bare Facebook video IDs returned by the publishing API', async () => {
+    graph.mockReset();
+    graph.mockResolvedValueOnce({ from: { id: '2936' }, insights: insights({ post_media_view: 5 }) }).mockResolvedValueOnce({ from: { id: 'foreign' }, insights: insights({ post_media_view: 99 }) });
+    const result = await readContentMetrics(ctx, 'facebook', ['10', '20']);
+    expect(result['10'].views).toBe(5); expect(result['20']).toMatchObject({ unavailable: true, views: null });
   });
 });
 

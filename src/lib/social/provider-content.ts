@@ -1,0 +1,115 @@
+import 'server-only';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { socialToken } from './publishers';
+import { emptyInsightValues, finiteMetric, validSocialId, type SocialInsight, type SocialRemotePost } from './insights-model';
+import type { SocialProvider } from './policy';
+
+export const youtubeAnalyticsScope = 'https://www.googleapis.com/auth/yt-analytics.readonly';
+const record = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const rows = (value: unknown) => Array.isArray(value) ? value.map(record) : [];
+const text = (value: unknown) => typeof value === 'string' ? value : '';
+const count = (value: unknown) => value === undefined || value === null || value === '' ? null : finiteMetric(Number(value));
+const analyticsDay = (value: string | number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
+const safeImage = (value: unknown) => { try { const url = new URL(text(value)); return url.protocol === 'https:' && !url.username && !url.password ? url.toString() : null; } catch { return null; } };
+
+async function json(url: URL, token: string, body?: unknown) {
+  const response = await fetch(url.toString(), { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20000) });
+  const data = record(await response.json().catch(() => null));
+  if (!response.ok || (data.error && record(data.error).code !== 'ok')) throw Error('A rede não disponibilizou os dados. Confira a autorização e tente novamente mais tarde.');
+  return data;
+}
+function youtubeUrl(path: string, params: Record<string, string>) {
+  const url = new URL(`https://www.googleapis.com/youtube/v3/${path}`);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  return url;
+}
+const tiktokFields = 'id,title,video_description,create_time,cover_image_url,share_url,view_count,like_count,comment_count,share_count';
+function tiktokPost(item: Record<string, unknown>, accountId: string): SocialRemotePost {
+  const share = safeImage(item.share_url);
+  const permalink = share && ['tiktok.com', 'www.tiktok.com'].includes(new URL(share).hostname) ? share : null;
+  return { network: 'tiktok', accountId, id: text(item.id), title: text(item.title), caption: text(item.video_description) || text(item.title), timestamp: new Date(Number(item.create_time) * 1000).toISOString(), permalink, media: [{ type: 'video', url: null, thumbnail: safeImage(item.cover_image_url) }], commentsCount: count(item.comment_count) };
+}
+function youtubePost(item: Record<string, unknown>, accountId: string): SocialRemotePost {
+  const snippet = record(item.snippet), thumb = record(record(snippet.thumbnails).medium);
+  return { network: 'youtube', accountId, id: text(item.id), title: text(snippet.title), caption: text(snippet.description) || text(snippet.title), timestamp: text(snippet.publishedAt), permalink: `https://www.youtube.com/watch?v=${encodeURIComponent(text(item.id))}`, media: [{ type: 'video', url: null, thumbnail: safeImage(thumb.url) }], commentsCount: count(record(item.statistics).commentCount) };
+}
+export async function readProviderContent(client: SupabaseClient, org: string, provider: SocialProvider, after = '') {
+  const auth = await socialToken(client, org, provider);
+  if (provider === 'tiktok') {
+    if (!auth.scopes.includes('video.list')) return { posts: [], after: null, missingPermissions: ['video.list'], error: 'A leitura de vídeos do TikTok depende da permissão video.list. A conexão de publicação foi preservada.' };
+    if (after && !/^\d{1,20}$/.test(after)) throw Error('Paginação inválida.');
+    const url = new URL('https://open.tiktokapis.com/v2/video/list/'); url.searchParams.set('fields', tiktokFields);
+    const result = record((await json(url, auth.token, { max_count: 20, ...(after ? { cursor: Number(after) } : {}) })).data);
+    return { posts: rows(result.videos).map(v => tiktokPost(v, auth.accountId)), after: result.has_more && result.cursor !== undefined ? String(result.cursor) : null };
+  }
+  const channels = await json(youtubeUrl('channels', { part: 'contentDetails', mine: 'true' }), auth.token);
+  const channel = rows(channels.items).find(c => c.id === auth.accountId);
+  const playlist = text(record(record(channel?.contentDetails).relatedPlaylists).uploads);
+  if (!playlist) throw Error('O canal selecionado não está disponível nesta autorização.');
+  const page = await json(youtubeUrl('playlistItems', { part: 'contentDetails', playlistId: playlist, maxResults: '25', ...(after ? { pageToken: after } : {}) }), auth.token);
+  const ids = rows(page.items).map(v => text(record(v.contentDetails).videoId)).filter(id => validSocialId('youtube', id));
+  if (!ids.length) return { posts: [], after: text(page.nextPageToken) || null };
+  const videos = await json(youtubeUrl('videos', { part: 'snippet,statistics', id: ids.join(',') }), auth.token);
+  return { posts: rows(videos.items).filter(v => record(v.snippet).channelId === auth.accountId).map(v => youtubePost(v, auth.accountId)), after: text(page.nextPageToken) || null };
+}
+
+export async function readProviderInsights(client: SupabaseClient, org: string, provider: SocialProvider, ids: string[], detailed = false) {
+  const auth = await socialToken(client, org, provider);
+  const unique = [...new Set(ids)].filter(id => validSocialId(provider, id)).slice(0, 25);
+  const missing = provider === 'tiktok' ? (auth.scopes.includes('video.list') ? [] : ['video.list']) : (auth.scopes.includes(youtubeAnalyticsScope) ? [] : [youtubeAnalyticsScope]);
+  const result: Record<string, SocialInsight> = {};
+  const make = (id: string): SocialInsight => ({ network: provider, id, accountId: auth.accountId, fetchedAt: new Date().toISOString(), values: emptyInsightValues(), period: 'lifetime', missingPermissions: missing });
+  for (const id of unique) result[id] = { ...make(id), unavailableReason: 'Publicação indisponível nesta conta.' };
+  if (!unique.length || (provider === 'tiktok' && missing.length)) return result;
+  if (provider === 'tiktok') {
+    const url = new URL('https://open.tiktokapis.com/v2/video/query/'); url.searchParams.set('fields', tiktokFields);
+    const videos: Record<string, unknown>[] = [];
+    for (let offset = 0; offset < unique.length; offset += 20) {
+      const data = record((await json(url, auth.token, { filters: { video_ids: unique.slice(offset, offset + 20) } })).data);
+      videos.push(...rows(data.videos));
+    }
+    // The endpoint verifies ownership of every returned video for the authorized user.
+    for (const video of videos) {
+      const id = text(video.id); if (!unique.includes(id)) continue;
+      const value = make(id);
+      Object.assign(value.values, { views: count(video.view_count), likes: count(video.like_count), comments: count(video.comment_count), shares: count(video.share_count) });
+      value.values.commonInteractions = value.values.likes !== null && value.values.comments !== null ? value.values.likes + value.values.comments : null;
+      const parts = [value.values.likes, value.values.comments, value.values.shares];
+      value.values.interactions = parts.every(p => p !== null) ? parts.reduce<number>((a, b) => a + b!, 0) : null;
+      result[id] = value;
+    }
+  } else {
+    const data = await json(youtubeUrl('videos', { part: 'snippet,statistics', id: unique.join(',') }), auth.token);
+    for (const video of rows(data.items)) {
+      const id = text(video.id); if (!unique.includes(id) || record(video.snippet).channelId !== auth.accountId) continue;
+      const value = make(id), stats = record(video.statistics);
+      Object.assign(value.values, { views: count(stats.viewCount), likes: count(stats.likeCount), comments: count(stats.commentCount) });
+      value.values.commonInteractions = value.values.likes !== null && value.values.comments !== null ? value.values.likes + value.values.comments : null;
+      result[id] = value;
+      if (detailed && !missing.length) {
+        try {
+          const url = new URL('https://youtubeanalytics.googleapis.com/v2/reports');
+          const since = analyticsDay(text(record(video.snippet).publishedAt)), until = analyticsDay(Date.now());
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) continue;
+          for (const [key, val] of Object.entries({ ids: `channel==${auth.accountId}`, 'startDate': since, 'endDate': until, filters: `video==${id}`, metrics: 'views,estimatedMinutesWatched,averageViewDuration,subscribersGained,shares' })) url.searchParams.set(key, val);
+          const report = await json(url, auth.token);
+          const row = Array.isArray(report.rows) && Array.isArray(report.rows[0]) ? report.rows[0] : null;
+          if (row) {
+            Object.assign(value.values, { watchSeconds: count(row[1]) === null ? null : Number(row[1]) * 60, averageWatchSeconds: count(row[2]), subscribers: count(row[3]), shares: count(row[4]) });
+            value.rangeMetrics = ['watchSeconds', 'averageWatchSeconds', 'subscribers', 'shares'];
+          }
+          value.since = since; value.until = until;
+          // Bound the chart to one year; lifetime/basic totals above remain separate.
+          const chartSince = analyticsDay(Date.now() - 364 * 86400000);
+          url.searchParams.set('startDate', since > chartSince ? since : chartSince);
+          url.searchParams.set('maxResults', '366');
+          url.searchParams.set('dimensions', 'day'); url.searchParams.set('sort', 'day'); url.searchParams.set('metrics', 'views,estimatedMinutesWatched');
+          const daily = await json(url, auth.token);
+          value.series = (Array.isArray(daily.rows) ? daily.rows : []).filter(Array.isArray).map(r => ({ date: String(r[0]), views: count(r[1]), watchSeconds: count(r[2]) === null ? null : Number(r[2]) * 60 }));
+          value.seriesKind = 'daily';
+        } catch { value.unavailableReason = 'Estatísticas básicas disponíveis; relatório Analytics ainda indisponível.'; }
+      }
+    }
+  }
+  return result;
+}

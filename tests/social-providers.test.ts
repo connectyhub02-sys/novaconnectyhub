@@ -14,6 +14,17 @@ function setup(responses: unknown[] = []) {
   return { mod, fetch };
 }
 describe("social provider contracts", () => {
+  it('adds analytics scopes only after explicit platform enablement and keeps publication scopes sufficient', () => {
+    vi.stubEnv('YOUTUBE_INSIGHTS_OAUTH_ENABLED', 'true');
+    vi.stubEnv('TIKTOK_INSIGHTS_OAUTH_ENABLED', 'true');
+    try {
+      const mod = setup().mod;
+      expect(new URL(mod.socialAuthorizationUrl(config, 'state')).searchParams.get('scope')).toContain('yt-analytics.readonly');
+      expect(new URL(mod.socialAuthorizationUrl({ ...config, provider: 'tiktok' }, 'state')).searchParams.get('scope')).toContain('video.list');
+      expect(policy.hasSocialScopes('youtube', policy.socialScopes.youtube)).toBe(true);
+      expect(policy.hasSocialScopes('tiktok', policy.socialScopes.tiktok)).toBe(true);
+    } finally { vi.unstubAllEnvs(); }
+  });
   it("requests YouTube scopes separately from Google Ads and never embeds secrets in the authorization URL", () => {
     const url = new URL(setup().mod.socialAuthorizationUrl(config, "random-state"));
     expect(url.searchParams.get("scope")).toBe(policy.socialScopes.youtube.join(" "));

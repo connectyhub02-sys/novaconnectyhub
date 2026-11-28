@@ -23,7 +23,7 @@ export function monthDays(month:Date) {
 }
 export function youtubeFormat(check:{duration:number;width:number;height:number}|null|undefined) {
   if(!check)return 'O formato será identificado após verificar o vídeo.';
-  return check.duration<=180&&check.width<=check.height?'Formato de Shorts: vídeo quadrado ou vertical de até 3 minutos. A classificação final é do YouTube.':'Vídeo para o canal do YouTube (formato longo).';
+  return check.duration<=180&&check.width<=check.height?'Formato de Shorts: vídeo quadrado ou vertical de até 3 minutos. A classificação final é do YouTube.':'Vídeo convencional do YouTube.';
 }
 // View-only adapter. Legacy IDs never enter the video editor or its mutation API.
 export function legacyContent(items:ClientMetaOrganicPost[]):{posts:ContentPost[];deliveries:ContentDelivery[]} {
@@ -43,7 +43,7 @@ export const CROSS_POST_WINDOW_MS = 15*60*1000;
 export function normalizeCaption(caption:string) {
   return caption.normalize('NFKC').toLocaleLowerCase('pt-BR').replace(/\s+/g,' ').trim().slice(0,400);
 }
-export function remoteKind(post:InboxPost):ContentKind {
+export function remoteKind(post:Pick<InboxPost,'media'>):ContentKind {
   if(post.media.length>1)return 'carousel';
   return post.media[0]?.type==='video'?'video':'image';
 }

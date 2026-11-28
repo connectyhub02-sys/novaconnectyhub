@@ -16,6 +16,10 @@ export const socialScopes: Record<SocialProvider, string[]> = {
   youtube: ["https://www.googleapis.com/auth/youtube.readonly", "https://www.googleapis.com/auth/youtube.upload"],
   tiktok: ["user.info.basic", "video.publish"],
 };
+export const socialInsightScopes: Record<SocialProvider, string[]> = {
+  youtube: ['https://www.googleapis.com/auth/yt-analytics.readonly'],
+  tiktok: ['video.list'],
+};
 export type SocialAccount = { id: string; name: string };
 export type SocialConnectionCard = {
   provider: SocialProvider;
@@ -25,11 +29,12 @@ export type SocialConnectionCard = {
   accounts: SocialAccount[];
   selectedAccountId: string | null;
   checkedAt: string | null;
+  insights?: { granted: boolean; requestEnabled: boolean; missingScopes: string[] };
 };
 export type SocialAccountsOverview = {
   schemaReady: boolean;
   canManage: boolean;
-  meta: { connected: boolean; account: string | null; publishingScopes: boolean; available: boolean };
+  meta: { connected: boolean; account: string | null; publishingScopes: boolean; available: boolean; missingInsightScopes?: string[] };
   connections: SocialConnectionCard[];
 };
 export function hasSocialScopes(provider: SocialProvider, granted: string[]) {

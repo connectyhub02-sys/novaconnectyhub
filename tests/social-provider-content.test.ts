@@ -1,0 +1,46 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/social/publishers', () => ({ socialToken: vi.fn() }));
+import { socialToken } from '@/lib/social/publishers';
+import { readProviderContent, readProviderInsights, youtubeAnalyticsScope } from '@/lib/social/provider-content';
+const fetcher = vi.fn();
+beforeEach(() => { fetcher.mockReset(); vi.stubGlobal('fetch', fetcher); vi.mocked(socialToken).mockResolvedValue({ token: 'fixture', accountId: 'own', connectionId: 'connection', scopes: [] }); });
+afterEach(() => vi.unstubAllGlobals());
+const response = (body: unknown) => new Response(JSON.stringify(body));
+it('never queries TikTok videos without video.list and preserves null counts', async () => {
+  expect(await readProviderContent({} as never, 'org', 'tiktok')).toMatchObject({ posts: [], missingPermissions: ['video.list'] });
+  const data = await readProviderInsights({} as never, 'org', 'tiktok', ['1']);
+  expect(data['1'].values.views).toBeNull(); expect(fetcher).not.toHaveBeenCalled();
+});
+it('reads all 25 TikTok rows in legal batches and accepts only requested IDs', async () => {
+  vi.mocked(socialToken).mockResolvedValue({ token: 'fixture', accountId: 'own', connectionId: 'connection', scopes: ['video.list'] });
+  fetcher.mockImplementation(async (_url, init) => {
+    const ids = JSON.parse(init.body).filters.video_ids;
+    expect(ids.length).toBeLessThanOrEqual(20);
+    return response({ error: { code: 'ok' }, data: { videos: [...ids.map((id: string) => ({ id, view_count: 0, like_count: 2, comment_count: 3, share_count: 1 })), { id: '9999', view_count: 9999 }] } });
+  });
+  const result = await readProviderInsights({} as never, 'org', 'tiktok', Array.from({ length: 25 }, (_, i) => String(i + 1)));
+  expect(fetcher).toHaveBeenCalledTimes(2); expect(Object.keys(result)).toHaveLength(25);
+  expect(result['25'].values).toMatchObject({ views: 0, interactions: 6, commonInteractions: 5 });
+});
+it('rejects YouTube statistics for a different channel and does not call Analytics without a grant', async () => {
+  fetcher.mockResolvedValue(response({ items: [{ id: 'abcdefghijk', snippet: { channelId: 'other' }, statistics: { viewCount: '100' } }, { id: 'abcdefghijl', snippet: { channelId: 'own' }, statistics: { viewCount: '0', commentCount: '3', likeCount: '2' } }] }));
+  const result = await readProviderInsights({} as never, 'org', 'youtube', ['abcdefghijk', 'abcdefghijl'], true);
+  expect(result.abcdefghijk.values.views).toBeNull(); expect(result.abcdefghijl.values).toMatchObject({ views: 0, commonInteractions: 5 });
+  expect(result.abcdefghijl.missingPermissions).toEqual([youtubeAnalyticsScope]); expect(fetcher).toHaveBeenCalledTimes(1);
+});
+it('keeps lifetime Data API counts separate from Analytics reporting and converts minutes to seconds', async () => {
+  vi.mocked(socialToken).mockResolvedValue({ token: 'fixture', accountId: 'own', connectionId: 'connection', scopes: [youtubeAnalyticsScope] });
+  fetcher.mockResolvedValueOnce(response({ items: [{ id: 'abcdefghijk', snippet: { channelId: 'own', publishedAt: '2026-01-01T00:00:00Z' }, statistics: { viewCount: '100' } }] }))
+    .mockResolvedValueOnce(response({ rows: [[90, 10, 6, 2, 4]] })).mockResolvedValueOnce(response({ rows: [['2026-01-01', 90, 10]] }));
+  const value = (await readProviderInsights({} as never, 'org', 'youtube', ['abcdefghijk'], true)).abcdefghijk;
+  expect(value.values).toMatchObject({ views: 100, watchSeconds: 600, subscribers: 2 });
+  expect(value.rangeMetrics).toContain('shares'); expect(value.series?.[0]).toEqual({ date: '2026-01-01', views: 90, watchSeconds: 600 });
+  expect(new URL(fetcher.mock.calls[1][0]).searchParams.get('startDate')).toBe('2025-12-31');
+});
+it('preserves basic YouTube counts if Analytics is refused', async () => {
+  vi.mocked(socialToken).mockResolvedValue({ token: 'fixture', accountId: 'own', connectionId: 'connection', scopes: [youtubeAnalyticsScope] });
+  fetcher.mockResolvedValueOnce(response({ items: [{ id: 'abcdefghijk', snippet: { channelId: 'own', publishedAt: '2026-01-01' }, statistics: { viewCount: '100' } }] })).mockResolvedValueOnce(new Response('{}', { status: 403 }));
+  const value = (await readProviderInsights({} as never, 'org', 'youtube', ['abcdefghijk'], true)).abcdefghijk;
+  expect(value.values.views).toBe(100); expect(value.values.watchSeconds).toBeNull(); expect(value.unavailableReason).toContain('Analytics');
+});

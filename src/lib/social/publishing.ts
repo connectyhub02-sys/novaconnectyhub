@@ -8,7 +8,7 @@ import { loadMetaOrganicCredentials } from '@/lib/meta/organic-publishing';
 import { metaFeatureLaunchPaused } from '@/lib/meta/launch-status';
 import { runCreativeJob,creativeTariffs } from '@/lib/meta/creative-studio';
 import { parseCreativeBrief } from '@/lib/meta/creative-policy';
-import { parseSocialDraft,targets,validateCreator,videoBlocks } from './publishing-policy';
+import { parseSocialDraft,targets,validateCreator,videoBlocks,destinationMediaId } from './publishing-policy';
 import { socialMedia,checkStoredVideo } from './media';
 import { socialToken,creatorInfo,advanceSocialDelivery,PublishError,type Delivery,type Progress } from './publishers';
 
@@ -25,7 +25,7 @@ export async function publishingOverview(client:SupabaseClient,org:string){
  return {posts:posts.data,deliveries:deliveries.data,media:media.data.map(m=>({id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null})),analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,metaPaused:metaFeatureLaunchPaused};
 }
 export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number){
- const draft=parseSocialDraft(raw);await socialMedia(client,org,draft.mediaId);
+ const draft=parseSocialDraft(raw);for(const id of new Set([draft.mediaId,...Object.values(draft.mediaIds??{})]))await socialMedia(client,org,id);
  if(id){
   if(!Number.isInteger(revision))throw Error('Atualize a versão do rascunho.');
   const r=await client.from('social_posts').update({draft,revision:revision!+1,timezone:draft.timezone,approved_at:null,approved_by:null,updated_at:new Date().toISOString()}).eq('organization_id',org).eq('id',id).eq('revision',revision!).eq('state','draft').select('id,revision').maybeSingle();
@@ -51,13 +51,14 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
  await assertOrganicPublishingAccess(client,org);await assertContractAccess(org,client);
  const post=await client.from('social_posts').select('draft,revision,state').eq('organization_id',org).eq('id',id).single();
  if(post.error||post.data.state!=='draft'||post.data.revision!==revision)throw Error('O rascunho mudou. Confira antes de aprovar.');
- const draft=parseSocialDraft(post.data.draft),check=await checkStoredVideo(client,org,draft.mediaId);
+ const draft=parseSocialDraft(post.data.draft);
  let scheduled:string|null=null;
  if(when){if(typeof when!=='string'||!Number.isFinite(Date.parse(when))||Date.parse(when)<Date.now()+60000||Date.parse(when)>Date.now()+28*86400000)throw Error('Agende entre um minuto e 28 dias no futuro.');scheduled=new Date(when).toISOString();}
  const deliveries=[];
  const expected=await reviewSocialDestinations(client,org,id);
  if(!Array.isArray(reviewed)||expected.length!==reviewed.length||expected.some(e=>!reviewed.some(r=>r.target===e.target&&r.accountId===e.accountId&&r.connectionId===e.connectionId)))throw Error('As contas de destino mudaram. Revise novamente.');
  for(const target of draft.targets){
+  const check=await checkStoredVideo(client,org,destinationMediaId(draft,target));
   const blocks=videoBlocks(check,target);if(blocks.length)throw Error(blocks.join(' '));
   if(target==='youtube'||target==='tiktok'){
    const connection=await socialToken(client,org,target);
@@ -99,7 +100,7 @@ export async function processSocialDeliveries(){
    await assertOrganicPublishingAccess(client,d.organization_id);await assertContractAccess(d.organization_id,client);
    const post=await client.from('social_posts').select('draft,state').eq('id',d.post_id).eq('organization_id',d.organization_id).single();
    if(post.error||post.data.state!=='approved')throw new PublishError('A publicação não está aprovada.');
-   const draft=parseSocialDraft(post.data.draft),media=await socialMedia(client,d.organization_id,draft.mediaId);
+   const draft=parseSocialDraft(post.data.draft),media=await socialMedia(client,d.organization_id,destinationMediaId(draft,d.target));
    if(!media.check||videoBlocks(media.check,d.target).length)throw new PublishError('O vídeo exige nova validação técnica.');
    if(Date.now()-Date.parse(d.created_at)>100*86400000||d.attempts>200)throw Error('O acompanhamento excedeu o limite. Confira o resultado na plataforma.');
    const result=await advanceSocialDelivery({client,delivery:d,draft,media,save});

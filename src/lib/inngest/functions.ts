@@ -25,6 +25,7 @@ import {
 import { processScheduledMetaOrganicPosts } from "@/lib/meta/organic-publishing";
 import { processSocialDeliveries } from "@/lib/social/publishing";
 import { maintainSocialConnections } from "@/lib/social/maintenance";
+import { syncSocialInsights } from "@/lib/social/insights-storage";
 import { processScheduledWhatsappOutbounds } from "@/lib/whatsapp/channel-operations";
 import {
   processWhatsappHandoffNotification,
@@ -365,10 +366,11 @@ export const connectyhubMetaOrganicPublishSweep = inngest.createFunction(
   },
   async ({ step }) => {
     // Independent steps: an unrelated provider/queue failure must not skip retention.
-    const [summary, social, socialMaintenance] = await Promise.all([
+    const [summary, social, socialMaintenance, socialInsights] = await Promise.all([
       step.run("process-scheduled-meta-organic-posts", () => processScheduledMetaOrganicPosts({ limit: 10 })),
       step.run("process-multiplatform-video-deliveries", processSocialDeliveries),
       step.run("maintain-social-authorizations", () => maintainSocialConnections(createServiceClient())),
+      step.run("refresh-social-insights", () => syncSocialInsights(createServiceClient())),
     ]);
 
     return {
@@ -376,6 +378,7 @@ export const connectyhubMetaOrganicPublishSweep = inngest.createFunction(
       summary,
       social,
       socialMaintenance,
+      socialInsights,
     };
   },
 );
