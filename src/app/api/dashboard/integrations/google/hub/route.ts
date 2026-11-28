@@ -38,20 +38,29 @@ export async function POST(request: Request) {
   try {
     const ctx = await googleHubAccess(request);
     const body = await request.json();
-    const { token, integration } = await organizationAnalyticsToken(ctx.client, ctx.organizationId);
-    const properties = await listAnalyticsProperties(token);
-    const property = properties.find(p => p.id === body.propertyId);
-    if (!property) throw new Error("Escolha uma propriedade autorizada do Analytics.");
-    const streams = await analyticsStreams(token, property.id);
-    const stream = streams.find(s => s.id === body.streamId);
-    if (!stream) throw new Error("Escolha um fluxo Web desta propriedade.");
-    let site = integration.metadata?.search_console_site_url || null;
-    if (body.siteUrl) {
-      if (!hasGoogleScope(integration.scopes ?? [], "webmasters.readonly")) throw new Error("Autorize o Search Console.");
-      if (!(await searchSites(token)).some(s => s.siteUrl === body.siteUrl)) throw new Error("Escolha uma propriedade verificada nesta conexão do Search Console.");
-      site = body.siteUrl;
+    const action = body.action || "all";
+    if (!["analytics", "search", "all"].includes(action)) throw new Error("Escolha qual serviço deseja configurar.");
+    const { token, integration } = await organizationAnalyticsToken(ctx.client, ctx.organizationId, action === "search" ? "webmasters.readonly" : "analytics.readonly");
+    const metadata = { ...integration.metadata };
+    let property: { id: string; name: string } | null = null;
+    let stream: Awaited<ReturnType<typeof analyticsStreams>>[number] | null = null;
+    if (action !== "search") {
+      const properties = await listAnalyticsProperties(token);
+      property = properties.find(p => p.id === body.propertyId) || null;
+      if (!property) throw new Error("Escolha uma propriedade autorizada do Analytics.");
+      const streams = await analyticsStreams(token, property.id);
+      stream = streams.find(s => s.id === body.streamId) || null;
+      if (!stream) throw new Error("Escolha um fluxo Web desta propriedade.");
+      Object.assign(metadata, { analytics_property_id: property.id, analytics_property_name: property.name, analytics_stream_id: stream.id, analytics_measurement_id: stream.measurementId });
     }
-    const saved = await ctx.client.from("organization_integrations").update({ metadata: { ...integration.metadata, analytics_property_id: property.id, analytics_property_name: property.name, analytics_stream_id: stream.id, analytics_measurement_id: stream.measurementId, search_console_site_url: site }, updated_at: new Date().toISOString() }).eq("id", integration.id).eq("organization_id", ctx.organizationId).eq("updated_at", integration.updated_at).select("id").maybeSingle();
+    let site = integration.metadata?.search_console_site_url || null;
+    if (action === "search" || (action === "all" && body.siteUrl)) {
+      if (!hasGoogleScope(integration.scopes ?? [], "webmasters.readonly")) throw new Error("Autorize o Search Console.");
+      if (typeof body.siteUrl !== "string" || !(await searchSites(token)).some(s => s.siteUrl === body.siteUrl)) throw new Error("Escolha uma propriedade verificada nesta conexão do Search Console.");
+      site = body.siteUrl;
+      metadata.search_console_site_url = site;
+    }
+    const saved = await ctx.client.from("organization_integrations").update({ metadata, updated_at: new Date().toISOString() }).eq("id", integration.id).eq("organization_id", ctx.organizationId).eq("updated_at", integration.updated_at).select("id").maybeSingle();
     if (saved.error || !saved.data) throw new Error("A conexão mudou. Atualize a página e tente novamente.");
     return json({ property, stream, siteUrl: site });
   } catch (error) { return failure(error); }

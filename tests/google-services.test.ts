@@ -4,7 +4,7 @@ vi.mock("@/lib/client-os/sales-catalog", () => ({ mapSalesCatalogItem: vi.fn(), 
 import { serviceAvailable, serviceScopes, googleAccountPath, childPath, sameWebsite } from "@/lib/google/services-policy";
 import { serviceList, serviceRequest } from "@/lib/google/services-http";
 import { assertManagedVersion, googleTagIds, publishGtm } from "@/lib/google/tagmanager-service";
-import { ownedMerchantInput, syncMerchantProducts, registerMerchantDeveloper } from "@/lib/google/merchant-service";
+import { ownedMerchantInput, syncMerchantProducts, registerMerchantDeveloper, merchantOverview } from "@/lib/google/merchant-service";
 import { adsenseOverview } from "@/lib/google/adsense-service";
 const fetchMock = vi.fn();
 beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("fetch", fetchMock); });
@@ -65,6 +65,16 @@ describe("reviewed Tag Manager versions", () => {
  });
 });
 describe("Merchant isolation", () => {
+ it("distinguishes missing shipping setup from a permission failure", async () => {
+  const respond = (shippingStatus: number) => fetchMock.mockImplementation(async (url: URL) => {
+   if (url.pathname.endsWith("/shippingSettings")) return Response.json({error:{status:shippingStatus === 404 ? "NOT_FOUND" : "PERMISSION_DENIED"}},{status:shippingStatus});
+   return Response.json(url.pathname.endsWith("/accounts") ? {accounts:[{name:"accounts/1"}]} : {});
+  });
+  respond(404);
+  expect((await merchantOverview("grant","accounts/1")).shipping).toEqual({data:{services:[],notConfigured:true}});
+  respond(403);
+  expect((await merchantOverview("grant","accounts/1")).shipping).toMatchObject({error:expect.stringContaining("não autorizou")});
+ });
  it("bootstraps registration without the reads Google blocks beforehand", async () => {
   fetchMock.mockResolvedValueOnce(Response.json({name:"accounts/1/developerRegistration",gcpIds:["123"]}));
   await registerMerchantDeveloper("grant","accounts/1","owner@example.test");
@@ -84,7 +94,7 @@ describe("Merchant isolation", () => {
  it("never sends products for a customer using the shared root website", async () => {
   fetchMock.mockResolvedValueOnce(Response.json({accounts:[{name:"accounts/1"}]})).mockResolvedValueOnce(Response.json({uri:"https://www.connectyhub.com.br/",claimed:true}));
   const client={from:vi.fn()};
-  await expect(syncMerchantProducts(client as never,"grant",{organization_id:"own",account_path:"accounts/1",config:{dataSource:"accounts/1/dataSources/2"}} as never,"https://www.connectyhub.com.br/loja/a")).rejects.toThrow("reivindique");
+  await expect(syncMerchantProducts(client as never,"grant",{organization_id:"own",account_path:"accounts/1",config:{dataSource:"accounts/1/dataSources/2"}} as never,"https://www.connectyhub.com.br/loja/a")).rejects.toThrow("reivindicado");
   expect(client.from).not.toHaveBeenCalled();
  });
 });

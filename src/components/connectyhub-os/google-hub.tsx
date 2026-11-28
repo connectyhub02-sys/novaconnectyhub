@@ -16,7 +16,10 @@ async function read<T>(url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, { cache: "no-store", ...(body !== undefined ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}) });
   const d = await r.json(); if (!r.ok) throw new Error(d.error || "Não foi possível concluir a operação."); return d;
 }
-export function GoogleHub({ companyId, mode }: { companyId: string; mode: "admin" | "client" }) {
+export function GoogleHub(props: { companyId: string; mode: "admin" | "client" }) {
+  return <GoogleHubOperation key={props.companyId} {...props} />;
+}
+function GoogleHubOperation({ companyId, mode }: { companyId: string; mode: "admin" | "client" }) {
   const base = mode === "admin" ? "/admin" : "/dashboard", api = `/api/dashboard/integrations/google`, query = `?companyId=${encodeURIComponent(companyId)}`;
   const router = useRouter();
   const [data, setData] = useState<HubData | null>(null), [error, setError] = useState(""), [loading, setLoading] = useState(true);
@@ -25,6 +28,7 @@ export function GoogleHub({ companyId, mode }: { companyId: string; mode: "admin
   const [busy, setBusy] = useState(false), [saved, setSaved] = useState("");
   const [speed, setSpeed] = useState<Speed | null>(null), [speedBusy, setSpeedBusy] = useState(false), [speedError, setSpeedError] = useState("");
   const [catalog, setCatalog] = useState<Catalog | null>(null), [catalogBusy, setCatalogBusy] = useState(false), [catalogError, setCatalogError] = useState("");
+  const [tagRevision, setTagRevision] = useState(0);
   const [importedTag, setImportedTag] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
@@ -39,7 +43,12 @@ export function GoogleHub({ companyId, mode }: { companyId: string; mode: "admin
   }, [api, query, property]);
   async function save() {
     setBusy(true); setSaved(""); setError("");
-    try { const result = await read<{ stream: GoogleWebStream }>(`${api}/hub${query}`, { propertyId: property, streamId: stream, siteUrl: site }); setImportedTag(result.stream.measurementId); setSaved("Propriedade, fluxo e Search Console salvos. O ID do Analytics está disponível no formulário da tag abaixo."); router.refresh(); }
+    try { const result = await read<{ stream: GoogleWebStream }>(`${api}/hub${query}`, { action: "analytics", propertyId: property, streamId: stream }); setImportedTag(result.stream.measurementId); setSaved("Propriedade e fluxo do Analytics salvos. O ID do Analytics está disponível no formulário da tag abaixo."); router.refresh(); }
+    catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar."); } finally { setBusy(false); }
+  }
+  async function saveSearch() {
+    setBusy(true); setSaved(""); setError("");
+    try { await read(`${api}/hub${query}`, { action: "search", siteUrl: site }); setSaved("Search Console salvo. A configuração do Analytics foi preservada."); router.refresh(); }
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar."); } finally { setBusy(false); }
   }
   async function measure() { setSpeedBusy(true); setSpeedError(""); try { setSpeed(await read<Speed>(`${api}/pagespeed${query}`, {})); } catch (e) { setSpeedError(e instanceof Error ? e.message : "Consulta indisponível."); } finally { setSpeedBusy(false); } }
@@ -52,21 +61,22 @@ export function GoogleHub({ companyId, mode }: { companyId: string; mode: "admin
       <section className={box}><p className="font-semibold text-emerald-600">Google autorizado</p><p className="mt-1 text-sm">Cada serviço abaixo tem sua própria configuração. Página da operação: <a href={data.siteUrl} target="_blank" rel="noreferrer" className="break-all underline">{data.siteUrl}</a></p><nav className="mt-4 flex flex-wrap gap-4 text-sm text-blue-600"><Link href={`${base}/analytics`}>Relatórios do Analytics</Link><Link href={`${base}/seo`}>Pesquisa orgânica</Link><Link href={`${base}/trafego/google-ads`}>Campanhas e conversões</Link></nav></section>
       {data.notices.map(n => <p key={n} className="text-sm text-amber-700">{n}</p>)}
       <GoogleAccountPicker companyId={companyId} accessible={data.selection.customerId ? [data.selection.customerId] : []} selected={data.selection.customerId || null} />
-      <section className={box}><h2 className="font-semibold">Analytics e Search Console</h2><p className="mt-1 text-sm text-[var(--ch-text-muted)]">Escolha os dados desta empresa. O fluxo traz o ID do Analytics automaticamente. A propriedade do Search Console precisa estar verificada no Google.</p>
+      <section className={box}><h2 className="font-semibold">Analytics e Search Console</h2><p className="mt-1 text-sm text-[var(--ch-text-muted)]">Escolha os dados desta empresa. O fluxo traz o ID do Analytics automaticamente. Os dois serviços podem ser configurados separadamente. A propriedade do Search Console precisa estar verificada no Google.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-2"><label className="text-sm">Propriedade do Analytics<select className={field} value={property} onChange={e => { setProperty(e.target.value); setStreams([]); setStream(""); setStreamError(""); setStreamsLoading(Boolean(e.target.value)); }}><option value="">Selecione</option>{data.properties.map(p => <option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}</select></label>
         <label className="text-sm">Fluxo Web<select className={field} value={stream} onChange={e => setStream(e.target.value)} disabled={!property || streamsLoading}><option value="">{streamsLoading ? "Consultando…" : "Selecione"}</option>{streams.map(s => <option key={s.id} value={s.id}>{s.name} · {s.measurementId} · {s.url}</option>)}</select></label>
-        <label className="text-sm md:col-span-2">Propriedade do Search Console<select className={field} value={site} onChange={e => setSite(e.target.value)}><option value="">Manter configuração atual</option>{data.sites.map(s => <option key={s.siteUrl} value={s.siteUrl}>{s.siteUrl}</option>)}</select></label></div>
+        <label className="text-sm md:col-span-2">Propriedade do Search Console<select className={field} value={site} onChange={e => setSite(e.target.value)}><option value="">Selecione a propriedade</option>{data.sites.map(s => <option key={s.siteUrl} value={s.siteUrl}>{s.siteUrl}</option>)}</select></label></div>
         {streamError && <p className="mt-2 text-sm text-amber-700">{streamError}</p>}
-        <button className={`${button} mt-4`} disabled={busy || streamsLoading || !stream} onClick={save}>{busy ? "Salvando…" : "Salvar e importar ID do Analytics"}</button>
+        <button className={`${button} mt-4`} disabled={busy || streamsLoading || !stream} onClick={save}>{busy ? "Salvando…" : "Salvar e importar ID do Analytics"}</button><button className={`${button} ml-2 mt-4`} disabled={busy || !site} onClick={saveSearch}>Salvar Search Console</button>
         {saved && <p role="status" className="mt-3 text-sm text-emerald-600">{saved}</p>}
       </section>
-      {data.platform ? <section className={box}><h2 className="font-semibold">Medição do site da ConnectyHub</h2><p className="mt-2 text-sm">O Analytics do site é instalado pela configuração da plataforma. A seleção acima configura os relatórios; a tag de conversão Ads poderá ser preparada quando a conta anunciante estiver disponível.</p></section> : <GoogleTagPanel companyId={companyId} importedMeasurementId={importedTag} />}
+      {data.platform ? <section className={box}><h2 className="font-semibold">Medição do site da ConnectyHub</h2><p className="mt-2 text-sm">O Analytics do site é instalado pela configuração da plataforma. A seleção acima configura os relatórios; as conversões do Google Ads dependem da tag e dos eventos configurados para a conta anunciante.</p></section> : <GoogleTagPanel key={`${companyId}:${tagRevision}`} companyId={companyId} importedMeasurementId={importedTag} />}
       <section className={box}><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Velocidade e qualidade da página</h2><p className="mt-1 text-sm text-[var(--ch-text-muted)]">Análise móvel do PageSpeed. Esta nota mede a página, não o desempenho dos anúncios.</p></div><button className={button} disabled={speedBusy} onClick={measure}>{speedBusy ? "Analisando…" : "Analisar página"}</button></div>
         {speedError && <p role="alert" className="mt-3 text-sm text-amber-700">{speedError}</p>}{speed && <><div className="mt-4 grid gap-3 sm:grid-cols-4">{speed.categories.map(c => <div key={c.id} className="rounded-xl border border-[var(--ch-border)] p-3"><p className="text-sm">{c.title}</p><strong className="text-xl">{c.score === null ? "Sem nota" : `${c.score}/100`}</strong></div>)}</div><p className="mt-3 text-xs text-[var(--ch-text-muted)]">Teste de laboratório: {speed.generatedAt}. Experiência real: {speed.fieldData || "dados insuficientes"}.</p><ul className="mt-3 space-y-2 text-sm">{speed.audits.map(a => <li key={a.id}>{a.title}{a.value ? ` — ${a.value}` : ""}</li>)}</ul></>}
       </section>
       <section className={box}><h2 className="font-semibold">Produtos no Google</h2><p className="mt-2 text-sm text-[var(--ch-text-muted)]">Prepare o catálogo para Merchant Center, listagens gratuitas e campanhas de produtos. A pré-verificação mostra campos que precisam de atenção antes do envio.</p><button className={`${button} mt-3`} onClick={inspectCatalog} disabled={catalogBusy}>{catalogBusy ? "Verificando…" : "Verificar meu catálogo"}</button>
       {catalogError && <p className="mt-3 text-sm text-amber-700">{catalogError}</p>}{catalog && <div className="mt-4 space-y-3 text-sm"><p>{catalog.detail}</p>{catalog.limited && <p>Primeiros 200 registros ativos.</p>}{!catalog.products.length && <p>Nenhum produto público ativo encontrado nesta operação.</p>}{catalog.products.map(p => <details key={p.id} className="rounded-lg border border-[var(--ch-border)] p-3"><summary>{p.title} · {p.prepared ? "Campos básicos preenchidos" : `${p.issues.length} ponto(s) para revisar`}</summary><ul className="mt-2 space-y-1">{p.issues.map(i => <li key={i}>{i}</li>)}</ul></details>)}</div>}</section>
-      <div className="space-y-5">{(["merchant", "adsense", "tagmanager"] as const).map(service => <GoogleServicePanel key={`${companyId}:${service}`} service={service} companyId={companyId} />)}</div>
     </>}
+    <section className={box}><h2 className="font-semibold">Escolha somente o que sua operação precisa</h2><p className="mt-2 text-sm text-[var(--ch-text-muted)]">Analytics mede visitas; Search Console mostra como sua página aparece na pesquisa; Google Ads acompanha anúncios pagos. Merchant envia produtos elegíveis ao Shopping; Tag Manager prepara tags de medição; AdSense consulta a monetização de sites aprovados. Cada serviço é opcional. Conectar ou salvar uma conta não ativa anúncios nem gastos.</p><p className="mt-2 text-sm text-[var(--ch-text-muted)]">Lojas no domínio compartilhado ainda dependem de preparação própria da plataforma para Merchant e monetização AdSense. A aprovação das permissões Google não substitui essas etapas.</p></section>
+    <div className="space-y-5">{(["merchant", "adsense", "tagmanager"] as const).map(service => <GoogleServicePanel key={`${companyId}:${service}`} service={service} companyId={companyId} onTrackingChange={() => setTagRevision(value => value + 1)} />)}</div>
   </div>;
 }

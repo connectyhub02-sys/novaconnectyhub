@@ -37,12 +37,29 @@ export async function merchantOverview(token: string, account: string) {
     homepage: () => serviceRequest<Homepage>(token, `${root}accounts/v1/${account}/homepage`),
     sources: () => serviceList<MerchantSource>(token, `${root}datasources/v1/${account}/dataSources?pageSize=100`, "dataSources"),
     issues: () => serviceList<Record<string, unknown>>(token, `${root}accounts/v1/${account}/issues?pageSize=100`, "accountIssues"),
-    shipping: () => serviceRequest<Record<string, unknown>>(token, `${root}accounts/v1/${account}/shippingSettings`),
+    shipping: async () => {
+      try { return await serviceRequest<Record<string, unknown>>(token, `${root}accounts/v1/${account}/shippingSettings`); }
+      catch (e) {
+        if (e instanceof GoogleServiceError && e.status === 404) return { services: [], notConfigured: true };
+        throw e;
+      }
+    },
     returns: () => serviceList<Record<string, unknown>>(token, `${root}accounts/v1/${account}/onlineReturnPolicies?pageSize=100`, "onlineReturnPolicies"),
     products: () => serviceList<Record<string, unknown>>(token, `${root}products/v1/${account}/products?pageSize=250`, "products"),
   };
   const parts = await Promise.all(Object.entries(requests).map(async ([key, run]) => { try { return [key, { data: await run() }] as const; } catch (e) { return [key, { error: e instanceof Error ? e.message : "Consulta indisponível." }] as const; } }));
   return Object.fromEntries(parts);
+}
+/** Read-only preflight also used before opting in to the scheduled worker. */
+export async function assertMerchantSyncReady(token: string, row: ServiceConnection, verifiedSiteUrl: string) {
+  const account = googleAccountPath("merchant", row.account_path);
+  const source = childPath(row.config.dataSource, account, "dataSources");
+  await assertMerchantAccount(token, account);
+  const homepage = await serviceRequest<Homepage>(token, `${root}accounts/v1/${account}/homepage`);
+  if (!homepage.claimed || !sameWebsite(homepage.uri || "", verifiedSiteUrl)) throw new Error(`O site desta operação (${verifiedSiteUrl}) ainda não está reivindicado nesta conta Merchant. Para lojas no domínio compartilhado, a ConnectyHub precisa concluir a estrutura de contas da plataforma. Não reivindique o domínio inteiro para uma empresa cliente.`);
+  const remoteSource = await serviceRequest<MerchantSource>(token, `${root}datasources/v1/${source}`);
+  if (remoteSource.displayName !== `ConnectyHub ${row.organization_id}` || remoteSource.input !== "API") throw new Error("A fonte selecionada não pertence à sincronização desta operação.");
+  return { account, source };
 }
 export async function prepareMerchantSource(token: string, account: string, org: string) {
   await assertMerchantAccount(token, account);
@@ -67,13 +84,8 @@ export async function merchantCatalog(client: SupabaseClient, org: string, store
 }
 /** Call under the tenant/service lease. Only our receipt-owned inputs may be removed. */
 export async function syncMerchantProducts(client: SupabaseClient, token: string, row: ServiceConnection, storeUrl: string, verifiedSiteUrl = storeUrl) {
-  const org = row.organization_id, account = googleAccountPath("merchant", row.account_path);
-  const source = childPath(row.config.dataSource, account, "dataSources");
-  await assertMerchantAccount(token, account);
-  const homepage = await serviceRequest<Homepage>(token, `${root}accounts/v1/${account}/homepage`);
-  if (!homepage.claimed || !sameWebsite(homepage.uri || "", verifiedSiteUrl)) throw new Error(`Verifique e reivindique no Merchant o site desta operação (${verifiedSiteUrl}). A ConnectyHub não reivindica o domínio compartilhado para uma empresa cliente.`);
-  const remoteSource = await serviceRequest<MerchantSource>(token, `${root}datasources/v1/${source}`);
-  if (remoteSource.displayName !== `ConnectyHub ${org}` || remoteSource.input !== "API") throw new Error("A fonte selecionada não pertence à sincronização desta operação.");
+  const org = row.organization_id;
+  const { account, source } = await assertMerchantSyncReady(token, row, verifiedSiteUrl);
   const offers = await merchantCatalog(client, org, storeUrl);
   const receipts: Receipt[] = [];
   for (let page = 0; page < 20; page++) {
