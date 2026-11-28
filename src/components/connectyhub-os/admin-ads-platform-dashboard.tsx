@@ -247,7 +247,7 @@ export function AdminAdsPlatformDashboard({
       <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-9">
         <TrafficStat icon={CircleDollarSign} label="Gasto total" value={formatMoney(paidProvider.spend)} detail={overview.range.label} tone="green" />
         <TrafficStat icon={Eye} label="Impressoes" value={formatNumber(paidProvider.impressions)} detail="anuncios pagos" tone="violet" />
-        <TrafficStat icon={Users} label="Alcance" value={formatNumber(Math.max(paidProvider.impressions, organicProvider.impressions))} detail="pago + leitura organica" tone="cyan" />
+        <TrafficStat icon={Users} label={platform === "google" ? "Impressões orgânicas" : "Alcance"} value={formatNumber(platform === "google" ? organicProvider.impressions : Math.max(paidProvider.impressions, organicProvider.impressions))} detail={platform === "google" ? "Google Search Console" : "pago + leitura organica"} tone="cyan" />
         <TrafficStat icon={MousePointerClick} label="Cliques" value={formatNumber(paidProvider.clicks)} detail="trafego pago" tone="amber" />
         <TrafficStat icon={LineChart} label="CTR medio" value={formatPercent(ctr)} detail="cliques / impressoes" tone="amber" />
         <TrafficStat icon={Plus} label="Leads reais (DB)" value={formatNumber(internalLeads)} detail="capturados internamente" tone="green" />
@@ -266,8 +266,8 @@ export function AdminAdsPlatformDashboard({
           <div className="grid gap-3 md:grid-cols-3">
             <ExecutiveCard
               label={trafficManagerPlan.assessment ? "Análise" : "Score"}
-              value={trafficManagerPlan.assessment ? "Aguardando dados" : paidProvider.status === "online" ? String(scoreProvider(paidProvider, trackingConfigured)) : "--"}
-              text={trafficManagerPlan.assessment ? "A nota só aparece após a configuração e a chegada de dados de campanhas." : paidProvider.status === "online" ? "Conta respondendo e pronta para analise diaria." : "Aguardando leitura valida da plataforma."}
+              value={trafficManagerPlan.assessment === "waiting_data" ? "Sem atividade" : trafficManagerPlan.assessment ? "Aguardando conexão" : paidProvider.status === "online" ? String(scoreProvider(paidProvider, trackingConfigured)) : "--"}
+              text={trafficManagerPlan.assessment === "waiting_data" ? "A conta respondeu, mas não há atividade de anúncios no período para calcular desempenho." : trafficManagerPlan.assessment ? "Conclua a conexão ou seleção da conta anunciante." : paidProvider.status === "online" ? "Conta respondendo e pronta para analise diaria." : "Aguardando leitura valida da plataforma."}
               tone={risk.tone}
             />
             <ExecutiveCard
@@ -277,9 +277,9 @@ export function AdminAdsPlatformDashboard({
               tone={config.tone}
             />
             <ExecutiveCard
-              label={trafficManagerPlan.assessment ? "Preparação" : "Risco"}
-              value={trafficManagerPlan.assessment ? trafficManagerPlan.statusLabel : risk.label}
-              text={trafficManagerPlan.assessment ? trafficManagerPlan.summary : risk.detail}
+              label={trafficManagerPlan.assessment === "waiting_data" ? "Conversões" : trafficManagerPlan.assessment ? "Preparação" : "Risco"}
+              value={trafficManagerPlan.assessment === "waiting_data" ? trackingConfigured ? "ID informado" : "Configuração pendente" : trafficManagerPlan.assessment ? trafficManagerPlan.statusLabel : risk.label}
+              text={trafficManagerPlan.assessment === "waiting_data" ? trackingConfigured ? "Valide a tag e os eventos no site para confirmar a coleta." : "Configure a tag e os eventos para medir leads e vendas. A leitura dos anúncios já está disponível." : trafficManagerPlan.assessment ? trafficManagerPlan.summary : risk.detail}
               tone={risk.tone}
             />
           </div>
@@ -455,7 +455,7 @@ function ConnectionGuidanceCard({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex min-w-0 gap-3">
           <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", t.bg)}>
-            <AlertTriangle className={cn("h-5 w-5", t.text)} />
+            {guidance.tone === "cyan" ? <CheckCircle2 className={cn("h-5 w-5", t.text)} /> : <AlertTriangle className={cn("h-5 w-5", t.text)} />}
           </span>
           <div className="min-w-0">
             <p className={cn("font-mono text-[11px] uppercase tracking-[0.16em]", t.text)}>status da conexao</p>
@@ -664,6 +664,16 @@ function buildConnectionGuidance({
     title: "Google conectado · configuração de anúncios em andamento",
     detail: "A conta administradora foi autorizada corretamente. Para ler campanhas, conclua ou selecione a conta anunciante na Central Google.",
     items: ["Login Google autorizado", "Selecionar a conta anunciante da empresa", "Preparar a medição de conversões"], tone: "cyan",
+  };
+  if (platform === "google" && paidProvider.status === "online" && !paidProvider.setupReason) return {
+    title: "Google Ads conectado · leitura disponível",
+    detail: `${paidProvider.detail} ${trackingConfigured ? "O identificador de conversão está informado; ainda é necessário validar a coleta no site." : "A medição de leads e vendas ainda precisa da tag e dos eventos de conversão. Isso não impede a leitura dos anúncios."}`,
+    items: [
+      "Conta anunciante respondendo",
+      trackingConfigured ? "Conversões: validar coleta no site" : "Conversões: configuração pendente",
+      organicProvider.status === "online" ? "Busca orgânica: leitura disponível" : `Busca orgânica: ${organicProvider.detail}`,
+      ...warnings.filter(warning => warning !== paidProvider.detail && warning !== organicProvider.detail),
+    ], tone: "cyan",
   };
   if (paidProvider.status === "online" && trackingConfigured && warnings.length === 0) {
     return null;

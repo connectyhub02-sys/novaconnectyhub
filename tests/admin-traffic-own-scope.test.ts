@@ -20,6 +20,42 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 describe("own-operation traffic", () => {
+  it.each([null, "AW-123"])("keeps an online advertiser without activity separate from conversion setup (%s)", async (conversionId) => {
+    const overview = await getAdminTrafficOverview(null);
+    const google = overview.paidProviders.find(provider => provider.platform === "Google")!;
+    google.status = "online";
+    delete google.setupReason;
+    overview.tracking.googleAdsCustomerId = "2011480762";
+    overview.tracking.googleAdsConversionId = conversionId;
+    const plan = buildTrafficManagerPlan(overview, "google");
+    expect(plan.assessment).toBe("waiting_data");
+    expect(plan.score).toBeNull();
+    expect(plan.diagnostics.find(item => item.label === "Conexão")?.value).toBe("Online");
+    expect(plan.recommendations.some(item => item.id === "tracking")).toBe(conversionId === null);
+    expect(plan.recommendations.some(item => item.id === "sync-source")).toBe(false);
+  });
+  it("does not withhold campaign activity because conversion setup is missing", async () => {
+    const overview = await getAdminTrafficOverview(null);
+    const google = overview.paidProviders.find(provider => provider.platform === "Google")!;
+    google.status = "online";
+    delete google.setupReason;
+    google.impressions = 100;
+    google.clicks = 5;
+    overview.tracking.googleAdsConversionId = null;
+    const plan = buildTrafficManagerPlan(overview, "google");
+    expect(plan.assessment).toBeUndefined();
+    expect(plan.score).not.toBeNull();
+    expect(plan.recommendations.some(item => item.id === "tracking")).toBe(true);
+  });
+  it("keeps real API failures out of the waiting-for-activity state", async () => {
+    const overview = await getAdminTrafficOverview(null);
+    const google = overview.paidProviders.find(provider => provider.platform === "Google")!;
+    google.status = "offline";
+    delete google.setupReason;
+    const plan = buildTrafficManagerPlan(overview, "google");
+    expect(plan.assessment).toBeUndefined();
+    expect(plan.recommendations.some(item => item.id === "sync-source" && item.priority === "critical")).toBe(true);
+  });
   it("reports a manager connection as requiring an advertiser instead of ready for campaign analysis", async () => {
     const organizationId = "c5b8e371-b60d-4a17-94da-0a93e69a285d";
     mock.credentials = Object.entries({ GOOGLE_ADS_CLIENT_ID: "client", GOOGLE_ADS_CLIENT_SECRET: "secret", GOOGLE_ADS_REFRESH_TOKEN: "refresh", GOOGLE_ADS_CUSTOMER_ID: "5753432299" }).map(([env_name, encrypted_value]) => ({ env_name, encrypted_value, scope: "organization", organization_id: organizationId }));

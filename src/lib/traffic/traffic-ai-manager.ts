@@ -65,19 +65,24 @@ export function buildTrafficManagerPlan(
     .sort((left, right) => right.spend - left.spend);
   const trackingConfigured = hasTrackingConfigured(overview, platform);
   const noActivity = paidProvider.impressions === 0 && paidProvider.clicks === 0 && paidProvider.spend === 0 && paidProvider.conversions === 0;
-  if (platform === "google" && (paidProvider.setupReason || (paidProvider.status === "online" && noActivity && (!trackingConfigured || campaigns.length === 0)))) {
-    const waiting = !paidProvider.setupReason && trackingConfigured;
+  if (platform === "google" && (paidProvider.setupReason || (paidProvider.status === "online" && noActivity))) {
+    const waiting = !paidProvider.setupReason;
     const manager = paidProvider.setupReason === "manager_account";
     return {
       platform, generatedAt: overview.generatedAt, score: null, assessment: waiting ? "waiting_data" : "configuration",
-      status: "attention", statusLabel: waiting ? "Aguardando campanhas" : "Configuração em andamento",
+      status: "attention", statusLabel: waiting ? "Sem atividade de anúncios" : "Configuração em andamento",
       summary: manager ? "Google conectado. Falta concluir ou selecionar a conta anunciante." : waiting ? "Conta conectada, ainda sem atividade de campanhas neste período." : "Conclua as etapas de configuração do Google Ads.",
-      nextAction: manager ? "Conclua o cadastro da conta anunciante no Google Ads e selecione-a na Central Google." : "Confira as etapas na Central Google. A análise começa quando houver dados de campanhas.",
-      diagnostics: [{ label: "Conexão", value: paidProvider.setupReason === "connect" ? "Conectar" : "Autorizada", detail: "Autorização e configuração são etapas distintas" }, { label: "Análise", value: "Ainda não calculada", detail: "Sem nota durante a configuração ou sem atividade" }],
+      nextAction: manager ? "Conclua o cadastro da conta anunciante no Google Ads e selecione-a na Central Google." : waiting ? "A análise de desempenho fica disponível quando houver impressões, cliques, gastos ou conversões no período. Os dados de busca orgânica estão no relatório de Pesquisa orgânica." : "Confira a etapa de conexão indicada na Central Google.",
+      diagnostics: [
+        { label: "Conexão", value: waiting ? "Online" : paidProvider.setupReason === "connect" ? "Conectar" : "Autorizada", detail: waiting ? "Google Ads respondeu à consulta" : "Conclua a seleção da conta anunciante" },
+        { label: "Campanhas", value: String(campaigns.length), detail: "Retornadas no período selecionado" },
+        { label: "Conversões", value: trackingConfigured ? "ID informado" : "Pendentes", detail: trackingConfigured ? "Ainda é necessário validar a coleta no site" : "Tag e eventos precisam ser configurados" },
+        { label: "Análise", value: "Sem nota", detail: waiting ? "Nenhuma atividade de anúncios no período" : "Aguardando conexão da anunciante" },
+      ],
       budgetFocus: [],
       recommendations: [
         ...(paidProvider.setupReason ? [{ id: "sync-source", priority: "medium" as const, category: "sync" as const, title: manager ? "Selecionar conta anunciante" : "Concluir conexão", detail: paidProvider.detail, action: "Abrir a Central Google e concluir a etapa indicada.", impact: "Prepara a leitura das campanhas", metricLabel: "etapa", metricValue: "configuração" }] : []),
-        ...(!trackingConfigured ? [{ id: "tracking", priority: "medium" as const, category: "tracking" as const, title: "Preparar medição de conversões", detail: "A autorização Google está separada da configuração da tag e dos eventos.", action: "Importar a tag da conta anunciante e escolher o evento de conversão na Central Google.", impact: "Mede os resultados quando as campanhas começarem", metricLabel: "etapa", metricValue: "configuração" }] : []),
+        ...(!trackingConfigured ? [{ id: "tracking", priority: "medium" as const, category: "tracking" as const, title: "Preparar medição de conversões", detail: "A falta da tag não impede a leitura de campanhas, cliques e gastos. Ela deixa pendente a medição de leads e vendas.", action: "Configure uma ação de conversão no Google Ads e instale a tag e o evento correspondentes no site da operação.", impact: "Permite atribuir leads e vendas aos anúncios", metricLabel: "etapa", metricValue: "conversões" }] : []),
       ],
     };
   }

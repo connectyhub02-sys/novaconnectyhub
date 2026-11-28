@@ -385,7 +385,7 @@ export function TrafficAiManagerPanel({
               type="button"
               onClick={runAnalysis}
               disabled={!organizationId || loading || Boolean(plan.assessment)}
-              title={plan.assessment ? "A análise fica disponível após a configuração e a chegada de dados de campanhas." : organizationId ? "Gera análise com IA e registra consumo de créditos." : "Selecione uma empresa para analisar."}
+              title={plan.assessment === "waiting_data" ? "A conta está conectada, mas ainda não há atividade de anúncios no período para analisar." : plan.assessment ? "Conclua a conexão ou seleção da conta anunciante." : organizationId ? "Gera análise com IA e registra consumo de créditos." : "Selecione uma empresa para analisar."}
               className={cn(
                 "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-55",
                 toneClass("violet").border,
@@ -415,7 +415,7 @@ export function TrafficAiManagerPanel({
             </div>
           ) : (
             <div className="rounded-xl px-3 py-3 text-[12px] leading-5 text-slate-500" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
-              {plan.assessment ? "Análise disponível após a configuração e a chegada de dados de campanhas." : `Score ${plan.score}/100. ${plan.recommendations[0]?.title ?? "Operacao aguardando dados suficientes."}`}
+              {plan.assessment === "waiting_data" ? "Sem atividade de anúncios no período para analisar. A conexão está funcionando; os relatórios de busca orgânica são independentes." : plan.assessment ? "Conclua a conexão ou seleção da conta anunciante para consultar os anúncios." : `Score ${plan.score}/100. ${plan.recommendations[0]?.title ?? "Operacao aguardando dados suficientes."}`}
             </div>
           )}
         </div>
