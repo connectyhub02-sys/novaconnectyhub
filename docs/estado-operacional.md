@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## Tag Manager conectado à operação própria — verificado, 28/11/2026
+
+- Titular autorizou os quatro grants GTM e os termos da conta/Tratamento de Dados. Consentimento concluído e dez escopos totais confirmados na conexão Google, preservando Merchant/Ads/Analytics/Search Console/YouTube anteriores.
+- Conta Tag Manager **6408796632 / ConnectyHub** criada no Brasil, compartilhamento anônimo desmarcado. Contêiner Web inicial **289265490 / GTM-PHBHHSZP**, www.connectyhub.com.br, criado vazio. Conta selecionada pela Central Google; API e banco confirmaram `accounts/6408796632`, config vazia e automático false. Nenhuma versão de tags preparada/publicada pela integração e nenhum código instalado no site.
+- Merchant **5919581629** selecionado e reivindicado, sincronização desligada; Ads **2011480762** preservado. AdSense continua sem autorização/conta e sem anúncios no site.
+- Pendências: revisão dos novos escopos Merchant/GTM não enviada por falta de vídeo de demonstração; flags de liberação aos clientes permanecem desligadas. Homologação de preparo/publicação/instalação GTM ainda não realizada; cliente escolhe cada etapa. AdSense compartilhado ainda sem implementação/aprovação específica, e catálogo Merchant sem produtos elegíveis configurados. Estado de conexão não equivale a funções externas homologadas.
+- Sem alteração de código ou release nesta etapa; produção **93c4b7d97fae1355ea21b3043957f94b57fb6675**, slot a.
+
 ## Correção do registro Merchant publicada — 28/11/2026, 12h10 BRT
 
 - Release **93c4b7d97fae1355ea21b3043957f94b57fb6675 ativa no slot a**; anterior f6708ee7752171a353e1488c5d5fde810dcb913e preservada no b. Sem nova migration. Build de 136 páginas; 18 testes, tipos e lint; smoke candidata/público com 30 rotas, 25 assets e Inngest autenticado/63 funções aprovados.

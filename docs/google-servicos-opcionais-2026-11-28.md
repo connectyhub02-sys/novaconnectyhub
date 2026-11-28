@@ -1,5 +1,13 @@
 # Serviços Google opcionais — 28/11/2026
 
+## Atualização após conexão real
+
+Merchant 5919581629 e Tag Manager 6408796632 estão selecionados no painel e confirmados na API/banco. Registro do projeto na Merchant API concluído. Quatro grants GTM concedidos pelo titular, termos da conta aceitos com autorização expressa. Contêiner inicial GTM-PHBHHSZP criado vazio e sem instalação no site. Dez escopos totais preservam Ads 2011480762 e serviços anteriores; AdSense ainda não autorizado. Automação Merchant desligada e nenhuma tag/anúncio instalado nesta etapa.
+
+Produção atual: 93c4b7d97fae1355ea21b3043957f94b57fb6675 no slot a; corrigido bootstrap do registro Merchant e mensagem GCP_NOT_REGISTERED. 18 testes adicionais de validação desta correção, tipos/lint/build e smoke candidata/público aprovados. Os registros abaixo descrevem a implantação inicial e devem ser lidos com esta atualização.
+
+Ainda faltam vídeo obrigatório e envio/aprovação da revisão dos escopos sensíveis, homologação de operações de catálogo/tags e implementação/aprovação da monetização no domínio compartilhado. Grants e conexão não significam publicação ou instalação. AdSense segue opcional e desligado na operação própria.
+
 Pedido de Magno: oferecer Merchant Center, AdSense e Tag Manager no administrativo e aos clientes, com configuração assistida. Cada operação escolhe o serviço. Permissão OAuth não ativa anúncios, tags, publicação ou sincronização. AdSense permanece sem anúncios na ConnectyHub; não instalar automaticamente.
 
 ## Implementação publicada
