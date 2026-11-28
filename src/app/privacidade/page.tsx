@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Política de Privacidade"
       description="Esta política explica como a ConnectyHub coleta, usa, protege e permite a exclusão de dados em seus painéis, automações, integrações e agentes de atendimento."
-      updatedAt="9 de novembro de 2026"
+      updatedAt="28 de novembro de 2026"
       sections={[
         {
           title: "Estatísticas das páginas públicas",
@@ -94,6 +94,17 @@ export default function PrivacyPage() {
             { label: "Revogar acesso na Conta do Google", href: "https://security.google.com/settings/security/permissions" },
             { label: "Gerenciar conexões na ConnectyHub", href: "/dashboard/redes-sociais/contas" },
           ],
+        },
+        {
+          title: "Central Google e serviços opcionais",
+          paragraphs: [
+            "Os gestores escolhem separadamente quais serviços Google conectar. A conexão não ativa anúncios, não publica tags e não inicia campanhas pagas. As permissões adicionais são solicitadas quando o gestor escolhe o serviço; as funcionalidades dependem das aprovações do Google e da conta correspondente.",
+            "No Merchant Center, consultamos as contas acessíveis, informações do site, fontes de produtos, frete, devoluções e diagnósticos. Quando o gestor ativa a sincronização, enviamos os dados públicos dos produtos elegíveis da própria loja, incluindo título, descrição, imagem, endereço, preço e estoque. Mantemos identificadores e recibos para atualizar esses produtos e remover somente os itens enviados por essa integração que deixarem de estar elegíveis.",
+            "No AdSense, a autorização de leitura permite consultar contas, sites, estado de aprovação, código oficial de anúncios e relatórios agregados do domínio escolhido, incluindo receita estimada, visualizações e cliques. Consultar esses dados não instala anúncios nas páginas. A monetização de páginas hospedadas em domínio compartilhado depende de habilitação específica e não é ativada pela conexão da conta.",
+            "No Tag Manager, consultamos contas e contêineres, preparamos tags Google em um contêiner dedicado e criamos uma versão para revisão. A publicação requer uma ação do gestor; a instalação das tags na loja é uma escolha separada. No domínio compartilhado, somente os identificadores Google aceitos pela plataforma são instalados, com consentimento do visitante, sem executar código livre do contêiner.",
+            "As configurações, identificadores de contas e recibos são vinculados à empresa. Relatórios são consultados para apresentação ao gestor, e os tokens permanecem criptografados no servidor. Desativar um serviço interrompe sua automação local e as tags instaladas por esse fluxo, mas preserva produtos e versões já existentes no Google e não remove códigos instalados em sites externos. O titular pode revogar o acesso na Conta do Google e solicitar a exclusão dos registros pelo contato desta política.",
+          ],
+          links: [{ label: "Gerenciar acesso na Conta do Google", href: "https://myaccount.google.com/connections" }],
         },
         {
           title: "8. Contato",

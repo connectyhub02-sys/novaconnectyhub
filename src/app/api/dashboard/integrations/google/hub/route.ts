@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { googleHubAccess } from "@/lib/google/hub-access";
 import { organizationAnalyticsToken, listAnalyticsProperties, OrganizationAnalyticsError } from "@/lib/analytics/organization-analytics";
 import { searchSites } from "@/lib/analytics/search-explorer";
-import { analyticsStreams, discoverAdditionalGoogleServices, hasGoogleScope } from "@/lib/google/service-discovery";
+import { analyticsStreams, hasGoogleScope } from "@/lib/google/service-discovery";
 import { googleStoreTagFromRow } from "@/lib/google/store-tag-policy";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { statusForDashboardCompanyScopeError } from "@/lib/client-os/dashboard-route-scope";
@@ -17,18 +17,17 @@ export async function GET(request: Request) {
     const propertyId = new URL(request.url).searchParams.get("propertyId");
     if (propertyId) return json({ streams: await analyticsStreams(token, propertyId) });
     const scopes: string[] = integration.scopes ?? [];
-    const [properties, sites, services, tag] = await Promise.allSettled([
+    const [properties, sites, tag] = await Promise.allSettled([
       hasGoogleScope(scopes, "analytics.readonly") ? listAnalyticsProperties(token) : Promise.reject(new Error("Autorize o Analytics.")),
       hasGoogleScope(scopes, "webmasters.readonly") ? searchSites(token) : Promise.reject(new Error("Autorize o Search Console.")),
-      discoverAdditionalGoogleServices(token, scopes),
       ctx.client.from("google_store_tags").select("measurement_id,ads_conversion_id,lead_label,enabled").eq("organization_id", ctx.organizationId).maybeSingle(),
     ]);
     return json({ connected: true, siteUrl: ctx.siteUrl, platform: ctx.platform, scopes,
       properties: properties.status === "fulfilled" ? properties.value : [],
-      sites: sites.status === "fulfilled" ? sites.value : [], services: services.status === "fulfilled" ? services.value : [],
+      sites: sites.status === "fulfilled" ? sites.value : [], services: [],
       selection: { propertyId: integration.metadata?.analytics_property_id || "", streamId: integration.metadata?.analytics_stream_id || "", siteUrl: integration.metadata?.search_console_site_url || "", customerId: integration.metadata?.selected_customer_id || "" },
       tag: tag.status === "fulfilled" && !tag.value.error ? googleStoreTagFromRow(tag.value.data) : null,
-      notices: [properties, sites, services].flatMap(r => r.status === "rejected" ? [r.reason instanceof Error ? r.reason.message : "Parte da consulta está indisponível."] : []),
+      notices: [properties, sites].flatMap(r => r.status === "rejected" ? [r.reason instanceof Error ? r.reason.message : "Parte da consulta está indisponível."] : []),
     });
   } catch (error) { return failure(error); }
 }
