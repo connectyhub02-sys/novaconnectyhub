@@ -4,7 +4,7 @@ const m = vi.hoisted(() => ({ token: vi.fn(), config: vi.fn(), read: vi.fn() }))
 vi.mock("@/lib/analytics/organization-analytics", () => ({ organizationAnalyticsToken: m.token }));
 vi.mock("@/lib/client-os/guided-oauth", () => ({ loadGoogleGuidedOAuthConfig: m.config }));
 vi.mock("@/lib/google/ads-accounts", () => ({ googleAdsRead: m.read }));
-import { prepareAdsConversion } from "@/lib/google/growth-ads";
+import { prepareAdsConversion, setPlatformSignupMeasurement } from "@/lib/google/growth-ads";
 import { conversionDestination, conversionCreate, savedConversion } from "@/lib/google/growth-policy";
 const org = "00000000-0000-0000-0000-000000000001", id = "1234567890";
 const action = { resourceName: `customers/${id}/conversionActions/42`, type: "WEBPAGE", category: "BEGIN_CHECKOUT", status: "ENABLED", primaryForGoal: false,
@@ -74,5 +74,12 @@ describe("preparation without campaign writes", () => {
     expect(conversionDestination([...action.tagSnippets, { eventSnippet: "{'send_to':'AW-99999999/Other123'}" }])).toBeNull();
     expect(savedConversion({ customerId: "9999999999", resourceName: action.resourceName }, id)).toBeNull();
     expect(conversionCreate(org, true)).toMatchObject({ category: "SIGNUP", primaryForGoal: false, valueSettings: { defaultValue: 0 } });
+  });
+  it("allows disabling own signup measurement even after Google access is revoked", async () => {
+    query.maybeSingle.mockResolvedValueOnce({ data: { id: "own", metadata: { platform_signup_measurement: true, selected_customer_id: id }, updated_at: "before" } }).mockResolvedValueOnce({ data: { id: "own" } });
+    m.token.mockRejectedValue(new Error("revoked"));
+    expect(await setPlatformSignupMeasurement(client as never, org, false)).toEqual({ enabled: false });
+    expect(m.token).not.toHaveBeenCalled(); expect(fetchMock).not.toHaveBeenCalled();
+    expect(update.mock.calls[0][0].metadata).toEqual({ selected_customer_id: id, platform_signup_measurement: false });
   });
 });

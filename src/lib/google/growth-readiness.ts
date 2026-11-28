@@ -11,13 +11,15 @@ export type GrowthReadiness = {
   checkedAt: string; platform: boolean; siteUrl: string; checks: GrowthCheck[];
   measurementId: string | null; adsConversionId: string | null; customerId: string;
   prepared: PreparedAdsConversion | null; canPrepareAds: boolean;
+  platformMeasurementEnabled: boolean; platformMeasurementAvailable: boolean;
 };
 export async function growthReadiness(client: SupabaseClient, org: string, platform: boolean, siteUrl: string): Promise<GrowthReadiness> {
   const { token, integration } = await organizationAnalyticsToken(client, org, null);
   const m = integration.metadata || {}, scopes: string[] = integration.scopes || [];
   const customerId = String(m.selected_customer_id || "");
   const result: GrowthReadiness = { checkedAt: new Date().toISOString(), platform, siteUrl, checks: [], measurementId: null,
-    adsConversionId: null, customerId, prepared: null, canPrepareAds: false };
+    adsConversionId: null, customerId, prepared: null, canPrepareAds: false,
+    platformMeasurementEnabled: platform && m.platform_signup_measurement === true, platformMeasurementAvailable: platform && Boolean(process.env.TRACKING_PUBLIC_TOKEN_SECRET) };
   const check = (id: string, title: string, state: GrowthCheck["state"], detail: string) => ({ id, title, state, detail });
   const tasks = await Promise.allSettled([
     (async (): Promise<GrowthCheck[]> => {
@@ -102,7 +104,7 @@ export async function growthReadiness(client: SupabaseClient, org: string, platf
   tasks.forEach((task, i) => result.checks.push(...(task.status === "fulfilled" ? task.value : [check(["analytics", "search", "ads"][i], ["Analytics", "Search Console", "Google Ads"][i], "error", "Não foi possível concluir a consulta deste serviço. Confira a autorização e tente novamente.")])));
   const tag = await client.from("google_store_tags").select("measurement_id,ads_conversion_id,lead_label,enabled").eq("organization_id", org).maybeSingle();
   result.checks.push(tag.error ? check("installation", "Instalação da medição", "error", "Não foi possível consultar a configuração local.") : platform ?
-    check("installation", "Instalação da medição", "pending", "O Analytics do site usa a configuração da plataforma e o consentimento do visitante. A conversão de cadastro no Ads ainda precisa de instalação e validação do evento; preparar a ação não instala a tag.") :
+    check("installation", "Medição de cadastros da plataforma", result.platformMeasurementEnabled ? result.prepared ? "ready" : "pending" : "optional", result.platformMeasurementEnabled ? result.prepared ? "Medição de cadastro habilitada, com escolha da pessoa após concluir o cadastro. Coleta e atribuição ainda dependem de eventos reais consentidos; este estado não comprova recebimento no Google." : "A opção está habilitada, mas a ação não foi confirmada nesta consulta. Confira a conta e a preparação; você pode desligar a medição acima." : "Medição de cadastro desligada. O caminho de envio está preparado e só será usado após ativação abaixo e consentimento da pessoa. O Analytics de navegação continua independente.") :
     check("installation", "Instalação na loja", tag.data?.enabled ? "ready" : "optional", tag.data?.enabled ? "A medição está habilitada na loja e depende do consentimento do visitante. Confirme a coleta real no relatório acima." : "Medição desligada. Importe os identificadores e ative somente se quiser medir visitas e pedidos iniciados. Isso não cria anúncios."));
   return result;
 }

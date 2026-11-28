@@ -6,6 +6,7 @@ import { metaWorkspaceItems } from "@/lib/meta/workspace-navigation";
 import { socialNavigation } from "@/lib/social/policy";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 import { isClientBillingRecoveryPage } from "@/lib/billing/recovery-paths";
+import { GoogleSignupMeasurement } from "@/components/tracking/google-signup-measurement";
 
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -719,6 +720,7 @@ function ConnectyShellRoot({
 
   return (
     <ConnectyShellNotificationsContext.Provider value={shellNotificationContext}>
+      {mode === "client" && !isPlatformAdmin && accountCompletion?.isComplete && accountCompletion.signupCompletedAt && <GoogleSignupMeasurement key={accountCompletion.signupCompletedAt} completedAt={accountCompletion.signupCompletedAt} />}
       <div
         className="connecty-shell flex min-h-svh"
         data-connecty-accent={activeTone}
