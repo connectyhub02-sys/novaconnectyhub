@@ -1,0 +1,20 @@
+{
+  "observedAt": "2026-11-28T23:49:58.085Z",
+  "syntheticOnly": true,
+  "unreferencedByPostsAndCreativeJobs": true,
+  "objects": [
+    {
+      "id": "b0267237-a828-4a7b-9718-399611ebe1fd",
+      "organization": "c5b8e371-b60d-4a17-94da-0a93e69a285d",
+      "deleteStatus": 204,
+      "headAfter": 404
+    }
+  ],
+  "databaseCleanup": "committed",
+  "releasedBytes": 74490801,
+  "releasedFiles": 1,
+  "syntheticMediaRemaining": 0,
+  "newSocialPostsDuringTest": 0,
+  "receiptStatus": "cancelled",
+  "capacityReleased": true
+}

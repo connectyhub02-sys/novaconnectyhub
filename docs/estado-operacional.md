@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## Complemento social e teste HTTP longo — 28/11/2026, 20h50 BRT
+
+- **Produção continua 502a7469**, piloto restrito a ConnectyHub Interno/Buffalo Mass e 250 MiB. Nenhuma postagem social, OAuth ou campanha alterada.
+- **faea4464 preparada no slot b/3131, não ativada**: agrupamento manual confirmado/desfeito de importados, relatórios adicionais YouTube e conector Facebook convencional bloqueado por flag. **0234 não aplicada**; ativação depende de decisão do proprietário, pois o aceite anterior citava 0232/0233 e piloto. 502a7469 continua no slot a; imagens/releases anteriores preservadas.
+- **173 testes/36 arquivos**, TypeScript, ESLint e build VPS com **139 páginas** aprovados. UI sintética admin/cliente em desktop/celular conferida; smoke candidata: dois redirects de login, seis APIs/401, 20 assets/200, Inngest assinado/64 funções. Facebook convencional, sync e OAuth adicionais continuam desligados.
+- Pendência HTTP >120 s **resolvida para o cenário exercitado**: upload real sintético 71,04 MiB/20 min/4K, na operação interna. Inngest confirmou `ready=true` após **304,321 s**; UI, R2, tamanho, ETag e SHA-256 conferidos. Não comprova 2 GiB em produção nem publicação nas redes.
+- Mídia sintética removida: R2 204/404; transação exata por UUID/organização/hash liberou **74.490.801 bytes/1 arquivo**; recibo preservado/cancelado, zero posts novos. Estimativa cumulativa dos testes abaixo de US$ 0,02, não fatura medida; autorização US$ 0,10 mantida.
+- Permanecem aprovações/grants Meta/TikTok/YouTube, homologação remota do Facebook convencional/publicação nas redes e login direto de cliente. Registros históricos abaixo podem conter pendências agora resolvidas.
+- [Detalhes, evidências e limites](etapas-sociais-restantes-2026-11-28.md).
+
 ## Piloto social — E2E real e limpeza concluídos, 28/11/2026
 
 - Proprietário autorizou até **US$ 0,10** adicionais para os testes depois da conferência da franquia R2. Supera o bloqueio histórico descrito abaixo. Piloto continua exclusivo de **ConnectyHub Interno e Buffalo Mass**, até **250 MiB/arquivo**, sem publicar nas redes ou ampliar OAuth.

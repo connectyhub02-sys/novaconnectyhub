@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-28",
+  "timezone": "America/Sao_Paulo",
+  "revision": "faea4464f8fed70d2a3f925c984fe9eb5063aa80",
+  "method": "Observed CUA browser interactions against actual shared components and local synthetic HTTP APIs",
+  "productionSession": false,
+  "remoteProviderCalls": false,
+  "socialPublishing": false,
+  "panels": ["admin", "client"],
+  "widths": [1440, 390],
+  "observations": {
+    "selectFourExternalPosts": "passed in both panels",
+    "reviewBeforeGrouping": "passed in both panels",
+    "confirmAndUndo": "passed in both panels",
+    "fiveResultTabs": "observed",
+    "youtubeRetentionAndTraffic": "synthetic report rendered",
+    "youtubeCountries": "BR rendered as Brasil",
+    "suppressedDemographics": "empty state preserved; no fabricated zero",
+    "horizontalDetection": "1920x1080 / 10 min shown in both editors",
+    "facebookConventional": "explicit selection with pending homologation notice",
+    "commentsRegression": "mixed metrics/list counters previously disagreed; corrected result 7",
+    "mobileDetailOverflowPx": 0,
+    "mobileEditorOverflowPx": 0,
+    "observedBrowserConsoleErrors": 0
+  },
+  "limits": [
+    "No direct customer login exercised in this new-feature fixture",
+    "No new Analytics grant or provider approval confirmed",
+    "No remote publication, processing or retention report homologation",
+    "Preview media metadata is synthetic and does not validate binary inspection"
+  ]
+}

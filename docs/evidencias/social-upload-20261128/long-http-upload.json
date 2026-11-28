@@ -1,0 +1,41 @@
+{
+  "observedAt": "2026-11-28T23:49:57.279Z",
+  "release": "502a7469db2f237c02e40fef62782a59feeff43c",
+  "costCapUsd": 0.1,
+  "syntheticOnly": true,
+  "socialPublishing": false,
+  "clientSession": "admin-ConnectyHub-Interno",
+  "receipts": [
+    {
+      "id": "b0267237-a828-4a7b-9718-399611ebe1fd",
+      "organization": "c5b8e371-b60d-4a17-94da-0a93e69a285d",
+      "status": "ready",
+      "bytes": 74490801,
+      "parts": 9,
+      "createdAt": "2026-11-28T23:42:32.358332+00:00",
+      "readyAt": "2026-11-28T23:49:04.568893+00:00",
+      "leaseReleased": true,
+      "check": {
+        "fps": 30,
+        "width": 3840,
+        "height": 2160,
+        "sha256": "4b95d1ed2173d7dc0fb18e7afc1da11202b57f9c315e0b437dc11c6b5d14c5a4",
+        "version": 2,
+        "duration": 1200,
+        "rotation": 0,
+        "warnings": [
+          "Este vídeo não tem faixa de áudio."
+        ],
+        "sizeBytes": 74490801,
+        "audioCodec": null,
+        "videoCodec": "h264",
+        "encodedWidth": 3840,
+        "videoBitrate": 495600,
+        "encodedHeight": 2160
+      },
+      "r2Head": 200,
+      "r2Length": 74490801,
+      "etagMatches": true
+    }
+  ]
+}
