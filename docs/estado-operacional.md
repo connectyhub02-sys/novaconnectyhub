@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## Preparação Google para clientes e Merchant avançado — publicado, 28/11/2026
+
+- Release **13ebe78e9f11b8e32434c940239f1375eb97e9da** ativa no **slot b**, cerca de 13h10 BRT. Anterior **93c4b7d97fae1355ea21b3043957f94b57fb6675** preservada no a. Sem migration. Checkout isolado `ConnectyHub-google-hub`.
+- Analytics e Search Console salvos separadamente; cartões opcionais disponíveis mesmo sem conexão principal; revisão consultada antes do token. Gestor pode desligar e reabrir configurações locais após revogação/indisponibilidade Google. GTM exige desligar a medição antes de trocar conta ou preparar outras tags; nova instalação continua explícita. Merchant valida site/fonte antes de ativar automação e distingue frete ausente de falha de permissão.
+- **56 testes distintos**, tipos e lint aprovados. Build de 136 páginas. Smoke candidata e público: 30 rotas, 25 assets, SHA correto e Inngest autenticado com 63 funções. Admin real confirmou os dois botões de configuração, salvamento Search Console preservando Analytics, Merchant com entrega pendente, AdSense desconectado e GTM publicado sem instalação. Cenários cliente cobertos por testes; piloto com sessão real de cliente continua pendente.
+- Com autorização expressa do titular para a conversão permanente, enviado pedido Merchant **Parceiro → Criador de loja**. O Google primeiro mostrou análise e depois confirmou **“A configuração da conta avançada foi concluída”**. Nova conta multicliente **5919658312**, com a conta própria **5919581629** listada como subconta; site e fonte existentes preservados. Painel mantém a subconta própria selecionada, não troca automaticamente para a administradora.
+- As flags **GOOGLE_MERCHANT_OAUTH_VERIFIED** e **GOOGLE_TAGMANAGER_OAUTH_VERIFIED** continuam desligadas. Conta avançada concluída **não é aprovação OAuth**. Ainda faltam revisão dos cinco escopos, implementação/homologação do vínculo e reivindicação das lojas na estrutura multicliente, catálogo real elegível e piloto cliente GTM. AdSense em páginas compartilhadas depende de implementação/habilitação específica de plataforma. Propriedades GA4/Search Console e conversões Ads não são provisionadas integralmente pelo fluxo atual.
+- Merchant automático desligado, sem produtos; AdSense sem autorização/anúncios; GTM sem instalação na página da plataforma. Nenhuma campanha, verba ou gasto ativado. [Mapa completo, evidência e sequência de liberação](google-preparacao-clientes-2026-11-28.md).
+
+
 ## Revisão OAuth Merchant e Tag Manager enviada — confirmado, 28/11/2026
 
 - Vídeo real de demonstração publicado no YouTube como **não listado**, com consentimento e legendas em inglês, duração **2min34s**: https://youtu.be/AaQ-CdfpySU . Demonstração anterior dos serviços já verificados preservada nas informações complementares: https://youtu.be/XA-VpOEPEGo .

@@ -1,5 +1,9 @@
 # Serviços Google opcionais — 28/11/2026
 
+## Atualização: preparação dos clientes e conta multicliente
+
+Release 13ebe78e9f11b8e32434c940239f1375eb97e9da publicada no slot b. Analytics/Search Console independentes, desligamento local após revogação, proteção contra troca de tags ainda instaladas e diagnóstico Merchant melhorados. Conversão Merchant autorizada pelo titular e concluída pelo Google: conta avançada 5919658312, com a conta própria 5919581629 preservada como subconta. Isso não libera automaticamente OAuth, vínculo de lojas ou envio de produtos. Flags públicas continuam desligadas, AdSense desconectado e nenhuma instalação/anúncio/gasto ativado. [Preparação, pendências e validação](google-preparacao-clientes-2026-11-28.md).
+
 ## Revisão OAuth Merchant e Tag Manager enviada — confirmado, 28/11/2026
 
 - Vídeo real de demonstração publicado no YouTube como **não listado**, com consentimento e legendas em inglês, duração **2min34s**: https://youtu.be/AaQ-CdfpySU . Demonstração anterior dos serviços já verificados preservada nas informações complementares: https://youtu.be/XA-VpOEPEGo .
