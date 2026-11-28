@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-28",
+  "method": "UI observations via CUA and read-only SQL of actual Inngest history; transcribed selected values",
+  "authorization": {"additionalTestBudgetUSD": 0.1, "scope": "two-panel-synthetic-pilot-no-social-publishing"},
+  "admin": {"organization": "ConnectyHub Interno", "pausedReloadRetainedMiB": 16, "readySelected": true, "horizontal": true, "width": 640, "height": 360, "durationSeconds": 1200, "aiAnalysisDisabled": true},
+  "client": {"organization": "Buffalo Mass", "user": "Luna", "session": "official-admin-assisted", "pausedReloadRetainedMiB": 56, "adminMediaAbsentBeforeClientUpload": true, "readySelected": true, "horizontal": true, "width": 640, "height": 360, "durationSeconds": 1200, "aiAnalysisDisabled": true},
+  "worker": [
+    {"completedAtUTC": "2026-11-28 22:46:30.522", "function": "connectyhub-connectyhub-social-uploads", "output": {"cleanup": {"checked": 0}, "validation": {"ready": true}}},
+    {"completedAtUTC": "2026-11-28 22:51:28.552", "function": "connectyhub-connectyhub-social-uploads", "output": {"cleanup": {"checked": 0}, "validation": {"ready": true}}}
+  ],
+  "postTest": {"adminSessionRestored": true, "newSocialPostsSinceStartInPilotOrganizations": 0, "uploadReceipts": 2, "remainingSyntheticMedia": 0, "health": "ok", "version": "502a7469db2f237c02e40fef62782a59feeff43c"},
+  "limits": ["client-direct-login-not-tested", "network-publication-not-performed", "worker-http-over-120-seconds-not-exercised", "final-incremental-invoice-not-measured"]
+}

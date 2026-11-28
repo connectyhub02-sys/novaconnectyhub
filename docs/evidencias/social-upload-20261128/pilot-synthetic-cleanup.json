@@ -1,0 +1,24 @@
+{
+  "observedAt": "2026-11-28T22:53:13.039Z",
+  "syntheticOnly": true,
+  "unreferencedByPostsAndCreativeJobs": true,
+  "objects": [
+    {
+      "id": "91c66369-3912-45c5-8760-8680eca7e010",
+      "organization": "c5b8e371-b60d-4a17-94da-0a93e69a285d",
+      "deleteStatus": 204,
+      "headAfter": 404
+    },
+    {
+      "id": "39cb793b-5973-40a2-9d80-77d17eeea666",
+      "organization": "3f473c21-55aa-425a-a818-a5fa6d826748",
+      "deleteStatus": 204,
+      "headAfter": 404
+    }
+  ],
+  "databaseCleanup": "committed-exact-ids-organizations-size-hash-guard",
+  "releasedBytes": 506341058,
+  "releasedFiles": 2,
+  "remainingSyntheticMedia": 0,
+  "receiptsPreserved": true
+}

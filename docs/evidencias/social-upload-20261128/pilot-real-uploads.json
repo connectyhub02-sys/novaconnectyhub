@@ -1,0 +1,72 @@
+{
+  "observedAt": "2026-11-28T22:53:11.548Z",
+  "release": "502a7469db2f237c02e40fef62782a59feeff43c",
+  "costCapUsd": 0.1,
+  "syntheticOnly": true,
+  "socialPublishing": false,
+  "clientSession": "official-admin-assisted-Luna-Buffalo-Mass",
+  "receipts": [
+    {
+      "id": "91c66369-3912-45c5-8760-8680eca7e010",
+      "organization": "c5b8e371-b60d-4a17-94da-0a93e69a285d",
+      "status": "ready",
+      "bytes": 253170529,
+      "parts": 31,
+      "createdAt": "2026-11-28T22:43:33.862183+00:00",
+      "readyAt": "2026-11-28T22:46:30.352128+00:00",
+      "leaseReleased": true,
+      "check": {
+        "fps": 30,
+        "width": 640,
+        "height": 360,
+        "sha256": "99bb49fe38bf02fe23b4d22d1027f2d3e55dbe2a26e9e32ac94a9c69eb1569a3",
+        "version": 2,
+        "duration": 1200,
+        "rotation": 0,
+        "warnings": [
+          "Este vídeo não tem faixa de áudio."
+        ],
+        "sizeBytes": 253170529,
+        "audioCodec": null,
+        "videoCodec": "h264",
+        "encodedWidth": 640,
+        "videoBitrate": 1686806,
+        "encodedHeight": 360
+      },
+      "r2Head": 200,
+      "r2Length": 253170529,
+      "etagMatches": true
+    },
+    {
+      "id": "39cb793b-5973-40a2-9d80-77d17eeea666",
+      "organization": "3f473c21-55aa-425a-a818-a5fa6d826748",
+      "status": "ready",
+      "bytes": 253170529,
+      "parts": 31,
+      "createdAt": "2026-11-28T22:48:41.810004+00:00",
+      "readyAt": "2026-11-28T22:51:28.355757+00:00",
+      "leaseReleased": true,
+      "check": {
+        "fps": 30,
+        "width": 640,
+        "height": 360,
+        "sha256": "99bb49fe38bf02fe23b4d22d1027f2d3e55dbe2a26e9e32ac94a9c69eb1569a3",
+        "version": 2,
+        "duration": 1200,
+        "rotation": 0,
+        "warnings": [
+          "Este vídeo não tem faixa de áudio."
+        ],
+        "sizeBytes": 253170529,
+        "audioCodec": null,
+        "videoCodec": "h264",
+        "encodedWidth": 640,
+        "videoBitrate": 1686806,
+        "encodedHeight": 360
+      },
+      "r2Head": 200,
+      "r2Length": 253170529,
+      "etagMatches": true
+    }
+  ]
+}

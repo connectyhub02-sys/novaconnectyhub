@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## Piloto social — E2E real e limpeza concluídos, 28/11/2026
+
+- Proprietário autorizou até **US$ 0,10** adicionais para os testes depois da conferência da franquia R2. Supera o bloqueio histórico descrito abaixo. Piloto continua exclusivo de **ConnectyHub Interno e Buffalo Mass**, até **250 MiB/arquivo**, sem publicar nas redes ou ampliar OAuth.
+- Em produção **502a7469**, upload real sintético de **241,44 MiB / 20 min** passou nos dois painéis: pausa/reload/retomada, 31 partes, R2, validação completa, SHA-256 igual ao original, identificação horizontal 640×360 e seleção na biblioteca. Inngest retornou `validation.ready=true` às 19h46min30s e 19h51min28s BRT. Teste Buffalo Mass/Luna usou acesso administrativo assistido; não equivale a login direto do cliente.
+- Só dois recibos, um por organização, nenhum novo post social. Biblioteca do cliente não exibiu a mídia do admin. Análise com IA desabilitada acima de 100 MiB; nenhuma cobrança de IA. A sessão assistida foi encerrada e o admin restaurado.
+- Dois objetos sintéticos removidos após verificação de ausência de referências: DELETE 204/HEAD 404. Itens de teste retirados da biblioteca e **506.341.058 bytes/2 arquivos** liberados pela RPC, em transação; recibos preservados. Dados reais preservados. Health final `ok`/502a7469. Nenhum novo deploy nesta rodada.
+- Custo incremental de armazenamento estimado conservadoramente em até US$ 0,015; fatura final não medida. O valor de US$ 0,11 anterior pertence ao uso prévio da conta. Cartão Cloudflare atualizado por solicitação expressa, com confirmação visual; dados financeiros não registrados aqui.
+- Piloto técnico autorizado concluído; plano social integral continua com pendências: aprovações/grants Meta/TikTok/YouTube, login direto de cliente, E2E de publicação, worker HTTP acima de 120 s, Facebook convencional, vínculo de importados e métricas avançadas. O ensaio separado de 1,89 GiB/60 min não amplia o limite comercial nem comprova upload de 2 GiB em produção.
+- [Relatório e evidências](piloto-upload-social-2026-11-28.md). Registros abaixo são históricos.
+
 ## Piloto social restrito — publicado e reconferido, 28/11/2026
 
 - Proprietário autorizou ativar o piloto somente em **Buffalo Mass e ConnectyHub Interno**, até **250 MiB por vídeo**, com mídia sintética e sem custos adicionais. R2 exige confirmação prévia de franquia. Nenhuma ampliação OAuth ou publicação social autorizada.

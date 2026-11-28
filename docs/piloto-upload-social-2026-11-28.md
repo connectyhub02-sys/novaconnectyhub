@@ -1,6 +1,32 @@
 # Piloto restrito do upload social — 28/11/2026
 
-Continuação no mesmo chat `01a22382-2883-78f3-bd36-2f39a2bd6079` e checkout `ConnectyHub-social-insights`. O proprietário respondeu **“Autorizar o piloto restrito”** à proposta de ativar 8aabd0b2, aplicar 0232/0233 e liberar apenas Buffalo Mass e ConnectyHub Interno. Limite de 250 MiB por vídeo preservado; teste sintético condicionado à confirmação da franquia R2. Sem posts sociais, alterações OAuth, campanhas ou custos adicionais autorizados.
+Continuação no mesmo chat `01a22382-2883-78f3-bd36-2f39a2bd6079` e checkout `ConnectyHub-social-insights`. O proprietário respondeu **“Autorizar o piloto restrito”** à proposta de ativar 8aabd0b2, aplicar 0232/0233 e liberar apenas Buffalo Mass e ConnectyHub Interno. Limite de 250 MiB por vídeo preservado. Após conferir a franquia, autorizou **até US$ 0,10 para os testes**, sem publicação nas redes. O bloqueio de custo descrito na seção histórica abaixo foi superado por essa autorização.
+
+## Resultado atual: piloto real concluído nos dois painéis
+
+Em 28/11, entre **19h43 e 19h54 BRT**, o caminho navegador → endpoint autenticado → reserva → partes → R2 → worker Inngest → biblioteca passou em produção **502a7469**, com um MP4 sintético de **253.170.529 bytes / 241,44 MiB / 20 minutos** em cada empresa. Não houve alteração de código, migration ou novo deploy nesta rodada.
+
+| Verificação | Admin / ConnectyHub Interno | Cliente / Buffalo Mass |
+| --- | --- | --- |
+| Sessão | Administrativa, operação própria | Luna, acesso assistido oficial |
+| Pausa e reload | Retomou com 16 MiB confirmados | Retomou com 56 MiB confirmados |
+| Recibo único | `91c66369-3912-45c5-8760-8680eca7e010` | `39cb793b-5973-40a2-9d80-77d17eeea666` |
+| Partes concluídas | 31 | 31 |
+| Estado `ready` no banco | 19h46min30s | 19h51min28s |
+| Resultado de negócio no Inngest | `validation.ready=true` | `validation.ready=true` |
+| Biblioteca e diagnóstico | Pronto, horizontal, 640×360, H.264, 20 min, sem áudio | Mesmo resultado |
+
+Os dois arquivos armazenados passaram em HEAD 200, tamanho exato e ETag composto. O hash completo calculado pelo worker foi igual ao arquivo local: `99bb49fe38bf02fe23b4d22d1027f2d3e55dbe2a26e9e32ac94a9c69eb1569a3`. Leases liberados. Apenas dois recibos foram criados; a retomada não criou cópias adicionais. Antes do upload do cliente, sua biblioteca não mostrava a mídia do admin. Os registros de cada mídia mantiveram a organização correta.
+
+A interface indicou os limites implementados para Instagram/Facebook Reels e compatibilidade técnica local com TikTok/YouTube, explicitando validação final pela rede. Análise paga com IA ficou desabilitada acima de 100 MiB. Isso **não comprova aceite de publicação pelas quatro redes**, e nenhum destino foi publicado. Contagem de novos `social_posts` das duas empresas desde o início do teste: **zero**. Sessão assistida encerrada com retorno confirmado ao Admin OS.
+
+**Limpeza concluída:** depois de confirmar ausência de referências em posts e jobs criativos, somente os dois objetos sintéticos desta rodada foram removidos: DELETE 204 e HEAD 404 em ambos. Uma transação com verificação de IDs, organizações, tamanho e hash removeu os dois itens sintéticos da biblioteca e liberou **506.341.058 bytes / 2 arquivos** pela RPC existente. Recibos de auditoria preservados como `cancelled`/`capacity_released=true`; nenhum dado real de cliente foi apagado. Health final: `ok`, SHA 502a7469.
+
+**Custo:** a franquia de armazenamento já estava excedida antes do teste (US$ 0,11 observado anteriormente). O proprietário autorizou até US$ 0,10 adicionais. O teste acrescentou temporariamente cerca de 0,507 GB e poucas dezenas de operações, muito abaixo da franquia remanescente de operações. Pela [tarifa Standard oficial](https://developers.cloudflare.com/r2/pricing/), mesmo a hipótese conservadora de um GB-mês faturável adicional corresponde a US$ 0,015; os objetos foram removidos no mesmo dia. Essa é uma estimativa de limite de armazenamento, **não uma leitura de cobrança final** nem orçamento das outras cargas da conta. Não houve uso de IA paga, compra de plano ou serviço adicional.
+
+Evidências: [recibos e HEAD/hash](evidencias/social-upload-20261128/pilot-real-uploads.json), [limpeza](evidencias/social-upload-20261128/pilot-synthetic-cleanup.json), [UI e worker](evidencias/social-upload-20261128/pilot-ui-worker.json). A forma de pagamento Cloudflare foi atualizada por solicitação expressa do proprietário e confirmada na interface; dados do cartão não foram gravados neste repositório.
+
+**Limites restantes:** esta homologação do cliente foi por acesso assistido, não por login direto de Luna. O arquivo real de 241 MiB levou cerca de 30 s de processamento por worker: não exercitou uma resposta Inngest acima de 120 s. A inspeção isolada de 1,89 GiB/60 min em 339 s continua evidência separada; o teto comercial do piloto permanece 250 MiB. Não houve E2E de publicação social, ampliação OAuth ou liberação geral. Meta insights não submetidos; TikTok em análise/`video.list` pendente; YouTube Analytics/consentimento pendentes. Vínculo manual de importados, Facebook convencional e métricas avançadas continuam etapas abertas do plano integral.
 
 ## Infraestrutura e banco
 
@@ -34,7 +60,7 @@ Registro do SDK atualizado pelo endpoint PUT existente, sem disparar eventos de 
 
 Execuções automáticas das **19h23 e 19h24 BRT** concluídas com resultado de negócio `cleanup.checked=0` e `validation.pending=0`, conferido no histórico do Inngest. Isso comprova agendamento, chamada da aplicação publicada e leitura da fila vazia; **não comprova transferência R2, processamento de vídeo nem heartbeat de uma execução longa através do proxy**.
 
-## Bloqueio do teste com armazenamento
+## Histórico: bloqueio inicial do teste com armazenamento
 
 A consulta inicial somente leitura de métricas R2 respondeu HTTP 200 com erro GraphQL `authz` / `not authorized for that account`. Após o proprietário informar login concluído, a sessão autenticada foi localizada no perfil Chrome connectyhub02. Nenhuma permissão foi ampliada.
 
@@ -44,7 +70,7 @@ A consulta inicial somente leitura de métricas R2 respondeu HTTP 200 com erro G
 
 Arquivo sintético preparado localmente: 253.170.529 bytes (241,44 MiB), MP4 H.264, 640×360, 30 fps, 20 minutos, sem áudio; SHA-256 `99bb49fe38bf02fe23b4d22d1027f2d3e55dbe2a26e9e32ac94a9c69eb1569a3`. **Não enviado ao R2**. O ensaio anterior de 1,89 GiB/60 minutos em disco não substitui esse fluxo completo.
 
-Faltam: decisão sobre custo adicional, pois o armazenamento está fora da franquia; navegador → rota autenticada → reserva → partes → pausa/reload → R2 → worker → biblioteca nos dois painéis; sessão comum de cliente; execução longa com mídia pelo Inngest. Não marcar o projeto integral concluído.
+Naquele momento faltavam autorização de custo e E2E com R2 nos dois painéis; ambos foram resolvidos na rodada descrita no início deste relatório. Sessão comum de cliente e execução acima de 120 s pelo Inngest continuam sem essa cobertura. Não marcar o projeto integral concluído.
 
 Pendências externas mantidas: Meta insights não submetidos, TikTok em análise e leitura de vídeos pendente, YouTube Analytics/consentimento pendentes. Nenhuma nova submissão ou alteração de escopo feita. Vínculo manual de importados, suporte Facebook convencional e métricas avançadas continuam etapas do plano.
 
