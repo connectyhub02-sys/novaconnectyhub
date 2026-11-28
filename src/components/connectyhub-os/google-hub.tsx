@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { GoogleAccountPicker } from "./google-account-picker";
 import { GoogleTagPanel } from "./google-tag-panel";
+import { GoogleServicePanel } from "./google-service-panel";
 import type { GoogleWebStream } from "@/lib/google/service-discovery";
 type HubData = { siteUrl: string; platform: boolean; properties: { id: string; name: string }[]; sites: { siteUrl: string }[]; selection: { propertyId: string; streamId: string; siteUrl: string; customerId: string }; notices: string[]; services: { id: string; label: string; status: string; detail: string; accounts: { id: string; name: string }[] }[] };
 type Speed = { categories: { id: string; title: string; score: number | null }[]; audits: { id: string; title: string; value: string }[]; fieldData: string | null; generatedAt: string };
@@ -65,7 +66,7 @@ export function GoogleHub({ companyId, mode }: { companyId: string; mode: "admin
       </section>
       <section className={box}><h2 className="font-semibold">Produtos no Google</h2><p className="mt-2 text-sm text-[var(--ch-text-muted)]">Prepare o catálogo para Merchant Center, listagens gratuitas e campanhas de produtos. A pré-verificação mostra campos que precisam de atenção antes do envio.</p><button className={`${button} mt-3`} onClick={inspectCatalog} disabled={catalogBusy}>{catalogBusy ? "Verificando…" : "Verificar meu catálogo"}</button>
       {catalogError && <p className="mt-3 text-sm text-amber-700">{catalogError}</p>}{catalog && <div className="mt-4 space-y-3 text-sm"><p>{catalog.detail}</p>{catalog.limited && <p>Primeiros 200 registros ativos.</p>}{!catalog.products.length && <p>Nenhum produto público ativo encontrado nesta operação.</p>}{catalog.products.map(p => <details key={p.id} className="rounded-lg border border-[var(--ch-border)] p-3"><summary>{p.title} · {p.prepared ? "Campos básicos preenchidos" : `${p.issues.length} ponto(s) para revisar`}</summary><ul className="mt-2 space-y-1">{p.issues.map(i => <li key={i}>{i}</li>)}</ul></details>)}</div>}</section>
-      <div className="grid gap-4 md:grid-cols-3">{data.services.map(s => <section key={s.id} className={box}><h2 className="font-semibold">{s.label}</h2><p className="mt-2 text-xs font-medium text-amber-700">{s.status === "available" ? "Contas consultadas" : s.status === "permission_required" ? "Autorização pendente" : "Consulta indisponível"}</p><p className="mt-2 text-sm">{s.detail}</p>{s.accounts.map(a => <p key={a.id} className="mt-2 break-all text-sm">{a.name}</p>)}<p className="mt-3 text-xs text-[var(--ch-text-muted)]">{s.id === "merchant" ? "Sincronização de produtos e campanhas Shopping ainda não ativadas." : s.id === "tagmanager" ? "Publicação de contêineres ainda não ativada." : "Veiculação e relatórios de receita ainda não ativados."}</p></section>)}</div>
+      <div className="space-y-5">{(["merchant", "adsense", "tagmanager"] as const).map(service => <GoogleServicePanel key={`${companyId}:${service}`} service={service} companyId={companyId} />)}</div>
     </>}
   </div>;
 }

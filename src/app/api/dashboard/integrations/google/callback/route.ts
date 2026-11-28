@@ -90,16 +90,19 @@ export async function GET(request: NextRequest) {
     const stateAge = Date.now() - Date.parse(String(stateMetadata.oauth_requested_at || ""));
     if (stateMetadata.oauth_requested_by !== workspace.user.id || !Number.isFinite(stateAge) || stateAge < 0 || stateAge > 15 * 60 * 1000) throw new Error("Autorização expirada. Inicie novamente a conexão Google.");
     const config = await loadGoogleGuidedOAuthConfig({ client });
+    const requestedScopes = stateMetadata.oauth_requested_scopes;
+    if (Array.isArray(requestedScopes) && requestedScopes.every(s => typeof s === "string")) config.scopes = requestedScopes;
     const tokens = await exchangeGoogleAuthorizationCode({ code, config });
+    const incremental = typeof stateMetadata.oauth_service === "string";
     // A missing Ads grant/quota must not invalidate successful Analytics/Search authorization.
-    const discovery = await discoverGoogleAdsAccounts(tokens.access_token!, config).catch(() => ({ accounts: [], notices: ["Google autorizado. A lista de contas Ads está indisponível; consulte novamente na Central Google."] }));
-    const accessibleCustomers = discovery.accounts.filter(a => a.available).map(a => a.id);
+    const discovery = incremental ? { accounts: [], notices: [] } : await discoverGoogleAdsAccounts(tokens.access_token!, config).catch(() => ({ accounts: [], notices: ["Google autorizado. A lista de contas Ads está indisponível; consulte novamente na Central Google."] }));
+    const accessibleCustomers = incremental && Array.isArray(stateMetadata.accessible_customers) ? stateMetadata.accessible_customers.filter((id): id is string => typeof id === "string") : discovery.accounts.filter(a => a.available).map(a => a.id);
     const previousCustomer = readRecord(integration.metadata).selected_customer_id;
     const advertisers = discovery.accounts.filter(a => a.available && !a.manager && a.status === "ENABLED");
-    const selectedCustomerId = chooseGoogleAdsCustomer(advertisers.map(a => a.id), typeof previousCustomer === "string" ? previousCustomer : null);
-    const selectedLoginCustomerId = advertisers.find(a => a.id === selectedCustomerId)?.loginCustomerId || null;
-    if (!selectedLoginCustomerId) await deleteOAuthCredentials({ client, organizationId: company.id, integrationId: "google-ads", envNames: ["GOOGLE_ADS_LOGIN_CUSTOMER_ID"] });
-    if (!selectedCustomerId) {
+    const selectedCustomerId = incremental ? (typeof stateMetadata.selected_customer_id === "string" ? stateMetadata.selected_customer_id : "") : chooseGoogleAdsCustomer(advertisers.map(a => a.id), typeof previousCustomer === "string" ? previousCustomer : null);
+    const selectedLoginCustomerId = incremental ? (typeof stateMetadata.selected_login_customer_id === "string" ? stateMetadata.selected_login_customer_id : null) : advertisers.find(a => a.id === selectedCustomerId)?.loginCustomerId || null;
+    if (!incremental && !selectedLoginCustomerId) await deleteOAuthCredentials({ client, organizationId: company.id, integrationId: "google-ads", envNames: ["GOOGLE_ADS_LOGIN_CUSTOMER_ID"] });
+    if (!incremental && !selectedCustomerId) {
       // Never leave an old account feeding the dashboards after a reconnect with several accounts.
       const stale = await client.from("integration_credentials").delete()
         .eq("scope", "organization").eq("organization_id", company.id)
@@ -136,7 +139,7 @@ export async function GET(request: NextRequest) {
       organizationId: company.id,
       providerId: "google-growth",
       status: "connected",
-      label: selectedCustomerId ? "Google conectado" : "Google autorizado: escolha a conta Google Ads",
+      label: selectedCustomerId || incremental ? "Google conectado" : "Google autorizado: escolha a conta Google Ads",
       externalAccountId: selectedCustomerId || null,
       externalAccountLabel: selectedCustomerId ? `Google Ads ${selectedCustomerId}` : "Google autorizado",
       scopes: tokens.scope ? tokens.scope.split(/\s+/).filter(Boolean) : config.scopes,
@@ -148,7 +151,7 @@ export async function GET(request: NextRequest) {
         token_type: tokens.token_type ?? null,
         token_expires_in: tokens.expires_in ?? null,
         accessible_customers: accessibleCustomers,
-        ads_discovery_notice: discovery.notices.join(" ") || null,
+        ads_discovery_notice: incremental ? stateMetadata.ads_discovery_notice || null : discovery.notices.join(" ") || null,
         selected_customer_id: selectedCustomerId || null,
         selected_login_customer_id: selectedLoginCustomerId,
         credential_envs: savedCredentials,
@@ -168,7 +171,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    await syncGoogleGrowthAssetsBestEffort({
+    if (!incremental) await syncGoogleGrowthAssetsBestEffort({
       accessibleCustomers,
       actorId: workspace.user.id,
       client,
@@ -187,7 +190,8 @@ export async function GET(request: NextRequest) {
     await client
       .from("organization_integrations")
       .update({
-        status: "error",
+        // An unsuccessful incremental authorization must not disable an existing grant.
+        ...(integration.metadata?.oauth_connected_at ? {} : { status: "error" }),
         last_error: error instanceof Error ? error.message : "Falha ao conectar Google.",
         updated_at: new Date().toISOString(),
       })
