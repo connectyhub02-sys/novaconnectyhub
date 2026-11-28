@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## Google Ads conectado sem atividade: estados corrigidos — publicado, 28/11/2026
+
+- Release **`5185712d56e031ede8cea7ec6fda8baaf4545561` ativa no slot a**, às 10h42 BRT; anterior `121b732a04d4d66af1f92708cfaff4faf8908362` preservada no b. Checkout isolado `ConnectyHub-google-hub`, branch `codex/google-hub-20261127`. Sem migration; não publicar checkouts antigos sobre essa versão.
+- Corrigida a combinação indevida de ausência de conversão com falha de conexão: conta própria **201-148-0762 online**, zero campanhas/atividade, passa a mostrar **Google Ads conectado · leitura disponível** e **Sem atividade de anúncios**, sem nota artificial. Pendência de tag/eventos continua explícita e separada; não bloqueia leitura de campanhas e métricas disponíveis.
+- Relatório executivo e gestor IA mostram conexão, campanhas, conversões e motivo da ausência de análise. No Google, o antigo Alcance misturado passa a **Impressões orgânicas / Google Search Console**; consulta retornou 22. Relatórios de Analytics e busca orgânica continuam independentes da análise de anúncios pagos.
+- 44 testes relevantes, tipos/lint e build com 136 páginas aprovados. Smoke candidata/público confirmou SHA, 26 rotas, 25 assets e Inngest GET autenticado/62 funções. Recarga do admin autenticado confirmou os novos estados e anunciante ENABLED. Validação de cliente comum não realizada nesta rodada.
+- **Continua pendente:** ação de conversão, tag/eventos no site e validação de coleta/atribuição. Nenhuma campanha, verba, pagamento, conversão ou credencial criada nesta correção. Paridade integral Site Kit/Google for WooCommerce mantém os limites anteriores. [Relatório](google-ads-status-2026-11-28.md).
+
+
 ## Conta anunciante habilitada e selecionada — verificado, 27/11/2026
 
 - Após o titular concluir o cadastro, o Google Ads mostrou **Tudo pronto** e **Conta: Ativa** para **201-148-0762**. A API inicialmente retornou `CUSTOMER_NOT_ENABLED`, mas a consulta seguinte passou com HTTP 200, `manager=false`, `status=ENABLED` e nome `connectyhub`.
