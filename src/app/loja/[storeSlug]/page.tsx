@@ -12,6 +12,7 @@ import {
 } from "@/lib/sales-catalog/public-storefront-loader";
 import { buildStorefrontStructuredData } from "@/lib/seo/structured-data";
 import { toAbsoluteUrl } from "@/lib/seo/site";
+import { storefrontAdsenseMetadata } from "@/lib/google/adsense-platform";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export async function generateMetadata({ params }: StorePageProps): Promise<Meta
     title: `${branding.displayName} | Loja`,
     description,
     alternates: { canonical },
+    other: await storefrontAdsenseMetadata(organization.id),
     openGraph: {
       title: `${branding.displayName} | Loja`,
       description,

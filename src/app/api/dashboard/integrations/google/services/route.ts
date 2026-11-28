@@ -9,6 +9,7 @@ import { gtmAccounts, gtmContainers, prepareGtm, publishGtm, googleTagIds, asser
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { statusForDashboardCompanyScopeError } from "@/lib/client-os/dashboard-route-scope";
 import { logIntegrationAction } from "@/lib/client-os/guided-oauth";
+import { merchantServiceAuthorization } from "@/lib/google/merchant-platform";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -22,8 +23,10 @@ async function localAccess(request: Request) {
 async function access(request: Request) {
   const ctx = await localAccess(request), { service } = ctx;
   if (!serviceAvailable(service, ctx.platform)) throw new OrganizationAnalyticsError("Este serviço aguarda a verificação das novas permissões pelo Google.", 403);
-  const { token, integration } = await organizationAnalyticsToken(ctx.client, ctx.organizationId, null);
-  return { ...ctx, service, token, integration, missing: googleServiceScopes[service].filter(scope => !scopeGranted(integration.scopes || [], scope)) };
+  const row = await getServiceConnection(ctx.client, ctx.organizationId, service);
+  const auth = service === "merchant" && row?.config.merchantMode === "platform" ? await merchantServiceAuthorization(ctx.client, row, ctx.organizationId) : { ...await organizationAnalyticsToken(ctx.client, ctx.organizationId, null), managed: false };
+  const { token, integration, managed } = auth;
+  return { ...ctx, service, token, integration, managed, managedAccount: managed ? row?.account_path : null, missing: googleServiceScopes[service].filter(scope => !scopeGranted(integration.scopes || [], scope)) };
 }
 export async function GET(request: Request) {
   try {
@@ -32,6 +35,12 @@ export async function GET(request: Request) {
     const local = { service, permissionRequired: false, connection, accounts: [], siteUrl: ctx.siteUrl, platform: ctx.platform };
     if (connection?.config.disabled) return json(local);
     if (!serviceAvailable(service, ctx.platform)) return json({ ...local, reviewPending: true });
+    if (service === "merchant" && connection?.config.merchantMode === "platform") {
+      try {
+        const { token } = await merchantServiceAuthorization(ctx.client, connection, ctx.organizationId);
+        return json({ ...local, managed: true, accounts: [{ id: connection.account_path, name: ctx.company.name }], details: await merchantOverview(token, connection.account_path!) });
+      } catch (e) { return json({ ...local, managed: true, connectionUnavailable: true, notice: e instanceof Error ? e.message : "Retome a preparação da subconta." }); }
+    }
     let authorization: Awaited<ReturnType<typeof organizationAnalyticsToken>>;
     try { authorization = await organizationAnalyticsToken(ctx.client, ctx.organizationId, null); }
     catch (e) {
@@ -85,7 +94,7 @@ export async function POST(request: Request) {
           const stopped = await local.client.from("google_store_tags").update({ enabled: false, updated_at: new Date().toISOString(), updated_by: local.userId }).eq("organization_id", local.organizationId);
           if (stopped.error) throw new Error("Não foi possível desativar as tags instaladas.");
         }
-        await save({ automatic: false, config: { ...row.config, disabled: body.action === "disable" ? true : Boolean(row.config.disabled), installed: false } });
+        await save({ automatic: false, config: { ...row.config, disabled: body.action === "disable" ? true : Boolean(row.config.disabled), installed: false, ...(service === "adsense" ? { afpPrepared: false } : {}) } });
       });
       return json({ message: body.action === "enable" ? "Configuração reaberta. Sincronização e instalação continuam dependentes da sua escolha." : body.action === "uninstall" ? "Medição da loja desligada. A versão no Tag Manager foi preservada; uma nova instalação depende da sua escolha." : "Serviço desativado nesta operação. Produtos e versões já existentes no Google foram preservados. Códigos instalados em sites externos devem ser removidos nesses sites." });
     }
@@ -94,7 +103,9 @@ export async function POST(request: Request) {
     const { client, organizationId: org, service, token } = ctx;
     const result = await withServiceLease(client, org, service, async (row, save) => {
       if (row.config.disabled) throw new Error("Reative a configuração do serviço antes de continuar.");
+      if (ctx.managed && row.account_path !== ctx.managedAccount) throw new Error("O vínculo foi alterado. Atualize a configuração.");
       if (body.action === "select") {
+        if (service === "merchant" && row.config.merchantMode === "platform") throw new Error("A subconta é exclusiva desta loja. Uma migração precisa preservar produtos e acessos; solicite a revisão da equipe.");
         const account = googleAccountPath(service, body.account);
         if (service === "tagmanager" && row.config.installed && row.account_path !== account) throw new Error("Desligue a medição da loja antes de trocar a conta Tag Manager.");
         if (service === "merchant") {
@@ -178,7 +189,7 @@ export async function POST(request: Request) {
       }
       throw new Error("Operação inválida para este serviço.");
     });
-    await logIntegrationAction({ client, organizationId: org, organizationIntegrationId: ctx.integration.id, providerId: "google-growth", actorId: ctx.userId, action: `google.${service}.${String(body.action)}`, metadata: { service } });
+    await logIntegrationAction({ client, organizationId: org, organizationIntegrationId: ctx.managed ? null : ctx.integration.id, providerId: "google-growth", actorId: ctx.userId, action: `google.${service}.${String(body.action)}`, metadata: { service } });
     return json(result);
   } catch (e) { return failure(e); }
 }
