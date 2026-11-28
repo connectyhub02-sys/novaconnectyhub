@@ -1,0 +1,18 @@
+{
+  "observedDate": "2026-11-28",
+  "source": "Cloudflare authenticated dashboard, R2 overview and Billing > Billable usage",
+  "method": "Read-only UI observation; transcribed values, not an API export",
+  "billingPeriod": { "from": "2026-11-13", "to": "2026-12-13" },
+  "usageObservedThrough": "2026-11-28",
+  "storage": { "totalGBMonths": 16.68, "includedGBMonths": 10, "billableGBMonthsDisplayed": 7, "costUSDDisplayed": 0.11 },
+  "classA": { "usageDisplayed": "4.08k", "included": 1000000, "billableDisplayed": 0, "costUSDDisplayed": 0 },
+  "classB": { "usageDisplayed": "5.65k", "included": 10000000, "billableDisplayed": 0, "costUSDDisplayed": 0 },
+  "overviewStored": { "totalGBDisplayed": 36.38, "privateBucketMBDisplayed": 483.8, "publicBucketGBDisplayed": 35.89 },
+  "testStorageCoveredByFreeAllowance": false,
+  "syntheticUploadExecuted": false,
+  "newUploadRows": 0,
+  "productionHealth": "ok",
+  "productionVersion": "502a7469db2f237c02e40fef62782a59feeff43c",
+  "additionalTestBudgetRequestedUSD": 0.1,
+  "additionalTestBudgetAuthorized": false
+}

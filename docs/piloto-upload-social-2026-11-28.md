@@ -36,11 +36,15 @@ Execuções automáticas das **19h23 e 19h24 BRT** concluídas com resultado de 
 
 ## Bloqueio do teste com armazenamento
 
-A consulta somente leitura de métricas R2 respondeu HTTP 200 com erro GraphQL `authz` / `not authorized for that account`. O navegador está na tela de login Cloudflare. A franquia de armazenamento/operações ainda não foi confirmada; nenhuma permissão foi ampliada.
+A consulta inicial somente leitura de métricas R2 respondeu HTTP 200 com erro GraphQL `authz` / `not authorized for that account`. Após o proprietário informar login concluído, a sessão autenticada foi localizada no perfil Chrome connectyhub02. Nenhuma permissão foi ampliada.
+
+**Conferência real de faturamento em 28/11:** período 13/11–13/12, uso observado 13/11–28/11. R2 Data Storage informa **16,68 GB-mês totais**, primeiros **10 GB-mês incluídos**, **7 GB-mês faturáveis** e **US$ 0,11**. Operações de classe A: 4,08 mil de 1 milhão incluído; classe B: 5,65 mil de 10 milhões incluídos; ambas com custo zero. O overview mostra 36,38 GB armazenados atualmente: 483,8 MB no bucket privado e 35,89 GB em connectyhub02. Diferenças pequenas entre contadores de operações do overview e faturamento refletem os snapshots apresentados; não foram tratadas como consumo do teste.
+
+**Franquia de armazenamento excedida**, portanto o teste não satisfaz a condição de ausência de custo adicional. Nenhum upload executado. Solicitada decisão do proprietário sobre até US$ 0,10 adicionais exclusivamente para os testes sintéticos; teto proposto não é custo já autorizado nem previsão de cobrança. O login deixou de ser bloqueio. Produção reconferida saudável em 502a7469 e tabela `social_uploads` ainda com zero registros. Recibo da leitura: [faturamento R2](evidencias/social-upload-20261128/r2-billing-observed.json).
 
 Arquivo sintético preparado localmente: 253.170.529 bytes (241,44 MiB), MP4 H.264, 640×360, 30 fps, 20 minutos, sem áudio; SHA-256 `99bb49fe38bf02fe23b4d22d1027f2d3e55dbe2a26e9e32ac94a9c69eb1569a3`. **Não enviado ao R2**. O ensaio anterior de 1,89 GiB/60 minutos em disco não substitui esse fluxo completo.
 
-Faltam: login Cloudflare e confirmação de franquia; navegador → rota autenticada → reserva → partes → pausa/reload → R2 → worker → biblioteca nos dois painéis; sessão comum de cliente; execução longa com mídia pelo Inngest. Não marcar o projeto integral concluído.
+Faltam: decisão sobre custo adicional, pois o armazenamento está fora da franquia; navegador → rota autenticada → reserva → partes → pausa/reload → R2 → worker → biblioteca nos dois painéis; sessão comum de cliente; execução longa com mídia pelo Inngest. Não marcar o projeto integral concluído.
 
 Pendências externas mantidas: Meta insights não submetidos, TikTok em análise e leitura de vídeos pendente, YouTube Analytics/consentimento pendentes. Nenhuma nova submissão ou alteração de escopo feita. Vínculo manual de importados, suporte Facebook convencional e métricas avançadas continuam etapas do plano.
 
