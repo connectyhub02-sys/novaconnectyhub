@@ -1,5 +1,7 @@
 # Homologação do upload social na VPS — 28/11/2026
 
+**Continuação posterior:** o proprietário autorizou o piloto restrito, as migrations foram aplicadas e a primeira ativação revelou uma falha de interface fora da allowlist, seguida de rollback seguro. O estado mais recente está no [relatório do piloto](piloto-upload-social-2026-11-28.md). O texto abaixo preserva o ensaio anterior à autorização.
+
 Continuação do chat `01a22382-2883-78f3-bd36-2f39a2bd6079`, na branch `codex/social-insights-20261128` e no mesmo checkout isolado. O proprietário autorizou qualquer conta acessível e indicou Buffalo Mass como a habitual. Foram preservados os limites: sem posts sociais, campanhas, gastos novos, mudança de permissões, remoção de dados reais ou ativação em produção.
 
 ## Resultado de engenharia

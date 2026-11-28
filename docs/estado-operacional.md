@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## Piloto social restrito — publicado e reconferido, 28/11/2026
+
+- Proprietário autorizou ativar o piloto somente em **Buffalo Mass e ConnectyHub Interno**, até **250 MiB por vídeo**, com mídia sintética e sem custos adicionais. R2 exige confirmação prévia de franquia. Nenhuma ampliação OAuth ou publicação social autorizada.
+- **0232/0233 aplicadas**, após backup e ensaio com rollback; RLS/ACL conferidos. Flag global ligada no arquivo de configuração com allowlist exata de duas empresas; insights sync e OAuth adicionais desligados.
+- Release **8aabd0b2** ativada às 19h06 BRT, smoke candidata/público aprovado. UI real confirmou métricas Instagram no admin e detalhe YouTube na Buffalo Mass, via acesso assistido.
+- Controle na **Pizzaria Macedo&Dias**, fora do piloto, encontrou formulário errado/desabilitado com “0 MB”. API bloqueava corretamente, mas overview usava flag global. **Rollback ao slot b / 26caaf923783790721a32a91d44051fceb66e71b confirmado às 19h10**; zero uploads novos.
+- Correção **502a7469db2f237c02e40fef62782a59feeff43c ativa no slot a às 19h20 BRT**: overview aplica allowlist por empresa. **153 testes / 30 arquivos**, lint, build VPS com tipos/138 páginas e quatro cenários UI aprovados. Smoke candidata/público: SHA exato, rotas protegidas, 20 assets, Inngest autenticado. 26caaf92 preservada no b.
+- Reconferência real: Pizzaria com upload convencional habilitado; Buffalo Mass e ConnectyHub Interno com retomável de 250 MB. Contas de cliente acessadas pelo fluxo assistido oficial; retorno ao admin confirmado. Registro SDK atualizado no Inngest self-hosted: 64 funções ativas, incluindo worker de upload, sem erro de registro. Isso não comprova processamento de arquivo pelo worker.
+- Worker executou automaticamente às 19h23/19h24: histórico confirmou `cleanup.checked=0`, `validation.pending=0`. Caminho do agendador até a fila vazia observado; arquivo real e streaming longo pelo proxy ainda não homologados.
+- Franquia R2 ainda não confirmada: token sem acesso às métricas (`authz`) e navegador exigindo login Cloudflare. Arquivo sintético de 241,44 MiB/20 min preparado, **não enviado**. Teste E2E com armazenamento e sessão direta do cliente pendentes.
+- [Evidências, autorização, rollback e pendências](piloto-upload-social-2026-11-28.md). Registros abaixo são históricos. O plano integral continua em execução.
+
 ## Homologação isolada do upload social na VPS — 28/11/2026
 
 - MP4 sintético **1,89 GiB / 60 min / 1080p30** reproduziu timeout de 120 s; após correção local, inspeção completa passou na VPS em **339,293 s**, com 1 CPU e sem rede. Recibos preservados; containers e vídeos sintéticos do ensaio removidos. Produção permaneceu saudável em `26caaf923783790721a32a91d44051fceb66e71b`.

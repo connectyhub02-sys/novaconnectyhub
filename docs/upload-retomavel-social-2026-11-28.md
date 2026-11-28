@@ -1,5 +1,7 @@
 # Upload retomável para vídeos sociais
 
+**Estado posterior:** [piloto restrito autorizado, migrations e validação real](piloto-upload-social-2026-11-28.md). As afirmações de ausência de deploy abaixo descrevem a primeira entrega, não o estado atual.
+
 28/11/2026. Continuação na branch `codex/social-insights-20261128`, checkout isolado `ConnectyHub-social-insights`. Código e testes locais; **sem migration aplicada, ativação de flag, deploy ou publicação em rede social**. O teste externo abaixo usou somente dados sintéticos temporários no R2.
 
 ## Implementado

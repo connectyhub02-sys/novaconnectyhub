@@ -1,0 +1,74 @@
+[
+  {
+    "shell": "admin",
+    "width": 1440,
+    "tabs": 5,
+    "totalViews": 600,
+    "commonInteractions": 16,
+    "partialCoverage": "3/4",
+    "incompatibleFileBlocked": true,
+    "destinationVariantAccepted": true,
+    "uploadPausedAndResumedAfterReload": true,
+    "uploadedParts": [
+      1,
+      2
+    ],
+    "uploadOverflow": 0,
+    "overflow": 0,
+    "errors": []
+  },
+  {
+    "shell": "admin",
+    "width": 390,
+    "tabs": 5,
+    "totalViews": 600,
+    "commonInteractions": 16,
+    "partialCoverage": "3/4",
+    "incompatibleFileBlocked": true,
+    "destinationVariantAccepted": true,
+    "uploadPausedAndResumedAfterReload": true,
+    "uploadedParts": [
+      1,
+      2
+    ],
+    "uploadOverflow": 0,
+    "overflow": 0,
+    "errors": []
+  },
+  {
+    "shell": "client",
+    "width": 1440,
+    "tabs": 5,
+    "totalViews": 600,
+    "commonInteractions": 16,
+    "partialCoverage": "3/4",
+    "incompatibleFileBlocked": true,
+    "destinationVariantAccepted": true,
+    "uploadPausedAndResumedAfterReload": true,
+    "uploadedParts": [
+      1,
+      2
+    ],
+    "uploadOverflow": 0,
+    "overflow": 0,
+    "errors": []
+  },
+  {
+    "shell": "client",
+    "width": 390,
+    "tabs": 5,
+    "totalViews": 600,
+    "commonInteractions": 16,
+    "partialCoverage": "3/4",
+    "incompatibleFileBlocked": true,
+    "destinationVariantAccepted": true,
+    "uploadPausedAndResumedAfterReload": true,
+    "uploadedParts": [
+      1,
+      2
+    ],
+    "uploadOverflow": 0,
+    "overflow": 0,
+    "errors": []
+  }
+]

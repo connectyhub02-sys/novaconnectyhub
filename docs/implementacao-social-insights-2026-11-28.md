@@ -1,5 +1,7 @@
 # Publicações e métricas sociais — implementação em 28/11/2026
 
+**Estado posterior:** [piloto restrito, aplicação das migrations e verificações em produção](piloto-upload-social-2026-11-28.md). O restante desta página registra a implementação inicial.
+
 Continuação: [upload retomável, testes nos dois painéis e canário R2](upload-retomavel-social-2026-11-28.md). O registro abaixo descreve a primeira entrega; a pendência de implementação do upload foi atendida na continuação, ainda sem ativação em produção.
 
 ## Estado e escopo

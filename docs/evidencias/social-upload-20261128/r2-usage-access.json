@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "queriedAt": "2026-11-28T22:00:27.122Z",
+  "from": "2026-10-29T22:00:27.122Z",
+  "errorCodes": [
+    "authz"
+  ],
+  "errorMessages": [
+    "not authorized for that account"
+  ]
+}
