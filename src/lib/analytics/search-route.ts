@@ -8,6 +8,7 @@ import { assertOrganizationFeatureAccess } from "@/lib/billing/access-control";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { organizationAnalyticsToken } from "./organization-analytics";
 import { platformGoogleReaderAccount, platformGoogleReadToken } from "./platform-analytics";
+import { platformGoogleConnection } from "./platform-google-connection";
 import { searchExplorer, searchInspect, searchSitemaps, searchSites } from "./search-explorer";
 const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 async function access(request: Request, admin: boolean) {
@@ -15,6 +16,8 @@ async function access(request: Request, admin: boolean) {
   if (!workspace) throw new Error("Sessão obrigatória.");
   if (admin) {
     if (!workspace.profile.isPlatformAdmin) throw new Error("Acesso restrito ao administrador.");
+    const own = await platformGoogleConnection("webmasters.readonly");
+    if (own) return { token: own.token, site: own.site, canManage: false, client: null, integration: null, organizationId: null };
     const account = await platformGoogleReaderAccount();
     if (!account) throw new Error("Configure a leitura do Search Console da ConnectyHub.");
     return { token: await platformGoogleReadToken(account, "webmasters.readonly"), site: "https://www.connectyhub.com.br/", canManage: false, client: null, integration: null, organizationId: null };

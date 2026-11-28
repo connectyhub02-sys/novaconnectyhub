@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generateKeyPairSync } from "node:crypto";
 import { analyticsLocation, analyticsReferrer, isPlatformAnalyticsPage } from "@/lib/tracking/google-analytics-policy";
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/analytics/platform-google-connection", () => ({ platformGoogleConnection: async () => null }));
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: vi.fn(() => { throw new Error("No vault in this test"); }) }));
 import { getPlatformAnalytics } from "@/lib/analytics/platform-analytics";
 

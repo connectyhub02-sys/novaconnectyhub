@@ -6,7 +6,7 @@ import type { GoogleAdsAccount } from "@/lib/google/ads-accounts";
 import { formatGoogleAdsCustomerId } from "@/lib/google/customer-selection";
 
 /** Choose which Google Ads account feeds the dashboards when the login reaches several. */
-export function GoogleAccountPicker({ companyId, accessible, selected }: { companyId: string; accessible: string[]; selected: string | null }) {
+export function GoogleAccountPicker({ companyId, accessible, selected, onSelected }: { companyId: string; accessible: string[]; selected: string | null; onSelected?: () => void }) {
   const router = useRouter();
   const [current, setCurrent] = useState(selected);
   const [choice, setChoice] = useState(selected ?? "");
@@ -37,6 +37,7 @@ export function GoogleAccountPicker({ companyId, accessible, selected }: { compa
       if (!r.ok) throw new Error(d?.error || "Não foi possível salvar a conta.");
       setNotice({ ok: true, text: `Conta ${formatGoogleAdsCustomerId(choice)} selecionada.` });
       setCurrent(choice);
+      onSelected?.();
       router.refresh();
     } catch (error) {
       setNotice({ ok: false, text: error instanceof Error ? error.message : "Não foi possível salvar a conta." });

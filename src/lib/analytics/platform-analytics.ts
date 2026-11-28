@@ -2,6 +2,7 @@ import "server-only";
 import { createSign } from "node:crypto";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { createServiceClient } from "@/lib/supabase/service";
+import { platformGoogleConnection } from "./platform-google-connection";
 
 type GoogleReport = {
   rows?: { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] }[];
@@ -70,10 +71,12 @@ export async function getPlatformAnalytics(): Promise<AnalyticsReport> {
     generatedAt: new Date().toISOString(), users: null, sessions: null, views: null, realtimeUsers: null, pages: [], sources: [],
   };
   try {
+    const own = await platformGoogleConnection("analytics.readonly");
+    const account = own ? null : await platformGoogleReaderAccount();
+    if (!own && !account) return report;
+    if (own) { report.propertyId = own.propertyId; report.measurementId = own.measurementId; }
     if (!/^\d+$/.test(report.propertyId)) throw new Error("ID da propriedade Analytics inválido.");
-    const account = await platformGoogleReaderAccount();
-    if (!account) return report;
-    const token = await platformGoogleReadToken(account);
+    const token = own?.token || await platformGoogleReadToken(account!);
     const common = { dateRanges: [{ startDate: "29daysAgo", endDate: "today" }],
       dimensionFilter: { filter: { fieldName: "hostName", inListFilter: { values: ["www.connectyhub.com.br", "connectyhub.com.br"] } } } };
     const [totals, pages, sources, realtime] = await Promise.allSettled([
