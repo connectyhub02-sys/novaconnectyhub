@@ -2,7 +2,7 @@
 
 Pedido de Magno: oferecer Merchant Center, AdSense e Tag Manager no administrativo e aos clientes, com configuração assistida. Cada operação escolhe o serviço. Permissão OAuth não ativa anúncios, tags, publicação ou sincronização. AdSense permanece sem anúncios na ConnectyHub; não instalar automaticamente.
 
-## Implementação em validação
+## Implementação publicada
 
 - OAuth incremental por serviço preserva permissões anteriores e seleção Ads. Merchant e GTM sensíveis bloqueados para clientes até verificação; piloto restrito à operação interna. Variáveis GOOGLE_MERCHANT_OAUTH_VERIFIED e GOOGLE_TAGMANAGER_OAUTH_VERIFIED somente após aprovação real. AdSense readonly não confidencial no Cloud.
 - Contas e configurações separadas por organização, acesso somente a gestores; tokens no cofre existente. Migration 0230 contém configuração, recibos e reserva concorrente com RLS e RPC exclusiva service_role.
@@ -18,4 +18,12 @@ Projeto gen-lang-client-0089240657: Merchant API, AdSense Management API e Tag M
 
 ## Limites de evidência
 
-Código e testes não comprovam aprovação, sincronização real, receita ou publicação de tags. Publicação desta revisão, migration no destino, concessão OAuth administrativa e descoberta real dos serviços ainda em andamento neste registro. Nenhum anúncio/campanha/gasto iniciado.
+Release **f6708ee7752171a353e1488c5d5fde810dcb913e**, slot b, publicada em 28/11 às 11h51 BRT. Anterior 5185712d56e031ede8cea7ec6fda8baaf4545561 preservada no a. Migration 0230 aplicada e registrada após ensaio transacional; backup de esquema /var/backups/connectyhub/manual/pre-0230-20261128T143515Z-schema.sql, SHA-256 5404c4e735f80a4e59cceff776d40154ae7f8ff344d5026f336428ae90dbeaac.
+
+39 testes em sete arquivos passaram; tipos, lint e build de 136 páginas aprovados. Smoke candidata e público: SHA, 30 rotas, 25 assets e GET Inngest assinado com 63 funções. Admin autenticado mostrou os três serviços opcionais, com autorização individual. Consulta real preservou Ads 2011480762 e os cinco escopos anteriores; os três novos serviços ainda sem grant e sem configuração/automação no banco. Não houve teste com cliente comum autenticado.
+
+**Merchant próprio criado: 5919581629**, ConnectyHub, Brasil, venda online, sem loja física. Site www.connectyhub.com.br verificado e reivindicado. Endereço comercial salvo com autorização expressa de Magno; contato de suporte público configurado. Nenhum produto, fonte, campanha ou sincronização ativada. A autorização incremental do Merchant abriu confirmação de identidade por chave de acesso do Google; depende do titular. Depois serão necessários grant content, seleção da conta e registro do projeto na Merchant API. Código e testes não comprovam essa homologação externa.
+
+Os planos atuais Start97/Pro247/Scale497 são mensais. Não foram transformados em produtos de Shopping nem foi inventada oferta anual. Para assinatura de software, a política Google exige pagamento antecipado de pelo menos 12 meses, em incrementos anuais, com preço integral e condições correspondentes: https://support.google.com/merchants/answer/7169130?hl=pt-BR .
+
+**Pendências externas:** vídeo de demonstração e envio da revisão OAuth dos cinco escopos sensíveis; homologação real de Merchant e GTM, incluindo registro do projeto Merchant; concessão/descoberta AdSense se desejada; monetização no domínio compartilhado ainda sem implementação/aprovação específica. Sem anúncios AdSense na ConnectyHub, sem publicação GTM, campanha ou gasto. Não equivale à paridade integral Site Kit/Google for WooCommerce.

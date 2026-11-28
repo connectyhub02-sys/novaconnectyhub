@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## Serviços Google opcionais — publicado, 28/11/2026
+
+- Release **`f6708ee7752171a353e1488c5d5fde810dcb913e` ativa no slot b**, 11h51 BRT; anterior `5185712d56e031ede8cea7ec6fda8baaf4545561` preservada no a. Checkout isolado `ConnectyHub-google-hub`, branch `codex/google-hub-20261127`. Migration **0230 aplicada e registrada**, com backup de esquema e ensaio transacional.
+- Merchant, AdSense e GTM com autorização incremental individual, seleção por empresa e controles separados de ativação. Automação desligada por padrão. AdSense não injeta anúncios. Merchant/GTM bloqueados para clientes até aprovação real das novas permissões; leitura AdSense disponível mediante autorização/conta própria. Não equivale a monetização de páginas no domínio compartilhado, ainda pendente.
+- Cloud: três APIs ativadas, seis escopos salvos com autorização; cinco sensíveis ainda não verificados. Justificativa salva; **revisão não enviada porque falta vídeo de demonstração**. Não ativar flags de verificação antes da aprovação.
+- Merchant próprio **5919581629** criado, site verificado/reivindicado, dados comerciais autorizados salvos; sem produtos/sincronização. OAuth Merchant chegou à confirmação de identidade por chave de acesso: depende do titular, grant/seleção/registro API ainda pendentes. Planos SaaS atuais mensais não enviados como ofertas Shopping.
+- 39 testes, tipos/lint/build de 136 páginas aprovados. Smoke candidata e público: 30 rotas, 25 assets, SHA e Inngest autenticado/63 funções. Admin real confirmou novos cartões opcionais; Ads **2011480762** e grants anteriores preservados. Sem teste autenticado de cliente comum ou homologação externa de envio Merchant/publicação GTM/receita AdSense. [Relatório e limites](google-servicos-opcionais-2026-11-28.md).
+
 ## Google Ads conectado sem atividade: estados corrigidos — publicado, 28/11/2026
 
 - Release **`5185712d56e031ede8cea7ec6fda8baaf4545561` ativa no slot a**, às 10h42 BRT; anterior `121b732a04d4d66af1f92708cfaff4faf8908362` preservada no b. Checkout isolado `ConnectyHub-google-hub`, branch `codex/google-hub-20261127`. Sem migration; não publicar checkouts antigos sobre essa versão.
