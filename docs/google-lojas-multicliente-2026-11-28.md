@@ -33,7 +33,7 @@ A Central Google Auth ainda mostra acesso aos dados em análise. Merchant/GTM n�
 
 ## Validação e limites
 
-59 testes relevantes aprovados, incluindo isolamento, recusas sem consentimento, gate de revisão, URL/e-mail derivados do contexto, vínculo remoto divergente, recuperação após timeout, ausência de criação duplicada, constraint de banco e ausência de metadados/anúncios por padrão ou na operação interna. Tipos e lint aprovados.
+60 testes relevantes aprovados, incluindo isolamento, recusas sem consentimento, gate de revisão, URL/e-mail derivados do contexto, vínculo remoto divergente, recuperação após timeout, ausência de criação duplicada, constraint de banco e ausência de metadados/anúncios por padrão ou na operação interna. Tipos e lint aprovados.
 
 Consulta real confirmou o formato do filtro por `providerId`, alias e `ACCOUNT_AGGREGATION` no Google. A consulta de alias de diagnóstico retornou vazio, sem criar dados. Uma leitura geral de relacionamentos da MCA demorou além do limite, mas homepage, subconta e serviço de agregação responderam; não inferir ausência de vínculo pelo timeout.
 
@@ -49,3 +49,4 @@ Não homologados externamente: criação de primeira subconta cliente consentida
 - [AFP: cadastro dos clientes](https://developers.google.com/adsense/platforms/transparent/sign-up-flow)
 - [AFP: metatags sem código de anúncio](https://developers.google.com/adsense/platforms/transparent/meta-tags)
 - [AFP: programa por convite](https://developers.google.com/adsense/platforms/register-interest)
+

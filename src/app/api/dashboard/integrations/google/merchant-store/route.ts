@@ -27,6 +27,8 @@ export async function GET(request: Request) {
       try { platformStatus = await merchantPlatformStatus(ctx.client); }
       catch (e) { notice = e instanceof Error ? e.message : "Não foi possível consultar a conta multicliente."; }
     } else { try { email = await verifiedEmail(ctx); } catch (e) { notice = e instanceof Error ? e.message : "Confirme seu e-mail."; } }
+    // Resuming with another manager does not send a second invitation.
+    if (row?.config.merchantMode === "platform" && typeof row.config.merchantAdminEmail === "string") email = row.config.merchantAdminEmail;
     return json({ platform: ctx.platform, provider: MERCHANT_MCA_ID, available: enabled(), reviewPending: !serviceAvailable("merchant", false), consentVersion: MERCHANT_STORE_CONSENT, siteUrl: ctx.siteUrl, name: ctx.company.name, email, managed: row?.config.merchantMode === "platform", account: row?.account_path || null, stage: row?.config.merchantStage || null, disabled: Boolean(row?.config.disabled), platformStatus, notice });
   } catch (e) { return fail(e); }
 }
