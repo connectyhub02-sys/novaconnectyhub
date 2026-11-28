@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## Revisão OAuth Merchant e Tag Manager enviada — confirmado, 28/11/2026
+
+- Vídeo real de demonstração publicado no YouTube como **não listado**, com consentimento e legendas em inglês, duração **2min34s**: https://youtu.be/AaQ-CdfpySU . Demonstração anterior dos serviços já verificados preservada nas informações complementares: https://youtu.be/XA-VpOEPEGo .
+- Formulário enviado no projeto **gen-lang-client-0089240657**. A Central de verificação confirmou literalmente: **“O acesso aos dados do seu app está em análise.”** Branding permanece verificado. Envio confirmado não é aprovação dos cinco novos escopos: content, tagmanager.readonly, tagmanager.edit.containers, tagmanager.edit.containerversions e tagmanager.publish.
+- Merchant **5919581629**: criação real e leitura da fonte API **10801003754** confirmadas. Sincronização automática permanece desligada, sem produtos enviados. Catálogo próprio sem itens elegíveis e frete ainda não configurado (404); nenhuma política física ou oferta fictícia criada para o SaaS. Envio/atualização/remoção de produtos continuam sem homologação externa.
+- GTM **6408796632**: contêiner dedicado **289272516 / GTM-KJ8L8RM2**, versão **2**, preparada, revisada e publicada pela integração. Publicação confirmada no Google e no banco às **12h26 BRT**; inclui G-MN9Q0V72D7. O contêiner **não foi instalado no site** e o automático permanece desligado. O contêiner inicial GTM-PHBHHSZP continua distinto.
+- Merchant/GTM continuam opcionais por organização. As flags **GOOGLE_MERCHANT_OAUTH_VERIFIED** e **GOOGLE_TAGMANAGER_OAUTH_VERIFIED** permanecem desligadas até aprovação real. AdSense continua desconectado, sem anúncios instalados. Nenhuma campanha, verba ou gasto ativado.
+- Sem alteração de código, migration ou release nesta etapa; produção preservada em **93c4b7d97fae1355ea21b3043957f94b57fb6675**, slot a. Os registros anteriores abaixo são históricos; as pendências de vídeo/envio e preparo/publicação GTM foram superadas por esta verificação. Instalação GTM, catálogo Merchant e monetização compartilhada AdSense continuam pendentes.
+
+
 ## Tag Manager conectado à operação própria — verificado, 28/11/2026
 
 - Titular autorizou os quatro grants GTM e os termos da conta/Tratamento de Dados. Consentimento concluído e dez escopos totais confirmados na conexão Google, preservando Merchant/Ads/Analytics/Search Console/YouTube anteriores.
