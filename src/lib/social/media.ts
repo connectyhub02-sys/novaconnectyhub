@@ -10,11 +10,12 @@ import { loadR2Config,buildPublicObjectUrl } from '@/lib/storage/r2';
 import { uploadClientMetaOrganicMedia } from '@/lib/meta/organic-publishing';
 import { displayDimensions } from './video-inspection';
 import type { VideoCheck } from './publishing-policy';
+import { socialUploadMaxBytes, socialUploadMaxSeconds, socialUploadPartBytes } from './upload-policy';
 const execute=promisify(execFile);
 export const maxVideoBytes=100*1024*1024;
 export async function boundedBytes(body: ReadableStream<Uint8Array>,limit=maxVideoBytes){
  const reader=body.getReader(),chunks:Uint8Array[]=[];let length=0;
- try {while(true){const part=await reader.read();if(part.done)break;length+=part.value.length;if(length>limit)throw Error('O vídeo excede 100 MB.');chunks.push(part.value);}}finally{await reader.cancel().catch(()=>{});}
+ try {while(true){const part=await reader.read();if(part.done)break;length+=part.value.length;if(length>limit)throw Error('O arquivo excede o tamanho permitido.');chunks.push(part.value);}}finally{await reader.cancel().catch(()=>{});}
  if(!length)throw Error('Arquivo vazio.');return Buffer.concat(chunks);
 }
 export async function inspectVideo(bytes:Buffer):Promise<VideoCheck>{
@@ -22,16 +23,21 @@ export async function inspectVideo(bytes:Buffer):Promise<VideoCheck>{
  const directory=await mkdtemp(join(tmpdir(),'connecty-social-')),path=join(directory,'video.mp4');
  try{
   await writeFile(path,bytes);
+  return await inspectVideoFile(path, bytes.length, createHash('sha256').update(bytes).digest('hex'), 600);
+ }finally{await rm(directory,{recursive:true,force:true});}
+}
+// Full decode, never sampled: a timeout is a failed validation, not permission to publish.
+export async function inspectVideoFile(path:string,size:number,sha256:string,maxSeconds=socialUploadMaxSeconds):Promise<VideoCheck>{
+ try{
   const {stdout}=await execute('ffprobe',['-v','error','-protocol_whitelist','file,pipe','-show_format','-show_streams','-of','json',path],{timeout:20000,maxBuffer:1024*1024});
   const probe=JSON.parse(stdout),video=probe.streams?.find((s:{codec_type:string})=>s.codec_type==='video'),audio=probe.streams?.find((s:{codec_type:string})=>s.codec_type==='audio');
   const duration=Number(probe.format?.duration),dimensions=displayDimensions(video??{}),{width,height}=dimensions;
-  if(!video||!Number.isFinite(duration)||duration<=0||duration>600||width<1||height<1||width>4096||height>4096)throw Error('Use vídeo de até 10 minutos e resolução máxima de 4096 pixels.');
+  if(!video||!Number.isFinite(duration)||duration<=0||duration>maxSeconds||width<1||height<1||width>4096||height>4096)throw Error(`Use vídeo de até ${maxSeconds/60} minutos e resolução máxima de 4096 pixels.`);
   const [num,den]=String(video.avg_frame_rate).split('/').map(Number),fps=num/(den||1);
   if(!Number.isFinite(fps)||fps<=0||fps>120)throw Error('Taxa de quadros inválida.');
   await execute('ffmpeg',['-v','error','-xerror','-nostdin','-threads','1','-protocol_whitelist','file,pipe','-i',path,'-map','0:v:0','-map','0:a:0?','-threads','1','-f','null','-'],{timeout:120000,maxBuffer:1024*1024});
-  return {version:2,sizeBytes:bytes.length,videoBitrate:Number(video.bit_rate)||undefined,...dimensions,duration,fps,videoCodec:String(video.codec_name),audioCodec:audio?String(audio.codec_name):null,sha256:createHash('sha256').update(bytes).digest('hex'),warnings:audio?[]:['Este vídeo não tem faixa de áudio.']};
+  return {version:2,sizeBytes:size,videoBitrate:Number(video.bit_rate)||undefined,...dimensions,duration,fps,videoCodec:String(video.codec_name),audioCodec:audio?String(audio.codec_name):null,sha256,warnings:audio?[]:['Este vídeo não tem faixa de áudio.']};
  }catch(error){if(error instanceof Error && !('code' in error))throw error;throw Error('Não foi possível validar o vídeo. Verifique se o MP4 está íntegro ou tente novamente.');}
- finally{await rm(directory,{recursive:true,force:true});}
 }
 export async function uploadSocialVideo(client:SupabaseClient,org:string,user:string,name:string,bytes:Buffer){
  const check=await inspectVideo(bytes);
@@ -45,16 +51,33 @@ export async function uploadSocialVideo(client:SupabaseClient,org:string,user:st
 export async function socialMedia(client:SupabaseClient,org:string,id:string){
  const row=await client.from('content_pipeline_items').select('id,title,metadata').eq('organization_id',org).eq('scope','organization').eq('content_type','meta_organic_media').eq('id',id).single();
  const m=row.data?.metadata;
- if(row.error||!m||m.content_type!=='video/mp4'||typeof m.storage_key!=='string'||!m.storage_key.startsWith(`meta/organic/${org}/`)||m.storage_key.includes('..')||!Number.isInteger(m.size)||m.size<=0||m.size>maxVideoBytes)throw Error('Selecione um vídeo da biblioteca desta empresa.');
+ if(row.error||!m||m.content_type!=='video/mp4'||typeof m.storage_key!=='string'||!m.storage_key.startsWith(`meta/organic/${org}/`)||m.storage_key.includes('..')||!Number.isInteger(m.size)||m.size<=0||m.size>socialUploadMaxBytes||(m.size>maxVideoBytes&&m.social_video_check?.version!==2))throw Error('Selecione um vídeo da biblioteca desta empresa.');
  const config=await loadR2Config(client);if(!config.ok)throw Error('Armazenamento indisponível.');
  return {id,title:row.data.title,metadata:m,url:buildPublicObjectUrl(config.config.publicUrl,m.storage_key),size:m.size as number,check:m.social_video_check as VideoCheck|undefined};
 }
 export async function socialVideoBytes(media:Awaited<ReturnType<typeof socialMedia>>){
+ if(media.size>maxVideoBytes)throw Error('Este arquivo exige leitura por blocos.');
  const response=await fetch(media.url,{redirect:'error',signal:AbortSignal.timeout(60000),cache:'no-store'});
  if(!response.ok||!response.body)throw Error('Não foi possível ler o vídeo armazenado.');
  const bytes=await boundedBytes(response.body,media.size);
  if(bytes.length!==media.size||(media.check&&createHash('sha256').update(bytes).digest('hex')!==media.check.sha256))throw Error('O arquivo mudou. Envie o vídeo novamente.');
  return bytes;
+}
+export async function socialVideoRange(media:Awaited<ReturnType<typeof socialMedia>>,start:number,end:number){
+ if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<=start||end>media.size||end-start>socialUploadPartBytes)throw Error('Intervalo de vídeo inválido.');
+ // Read complete verified source blocks, even if YouTube confirms an offset inside a block.
+ const first=Math.floor(start/socialUploadPartBytes),last=Math.floor((end-1)/socialUploadPartBytes),chunks:Buffer[]=[];
+ const hashes=media.metadata.social_upload_hashes as string[]|undefined;
+ if(!hashes){const bytes=await socialVideoBytes(media);return bytes.subarray(start,end);}
+ for(let i=first;i<=last;i++){
+  const from=i*socialUploadPartBytes,to=Math.min(from+socialUploadPartBytes,media.size);
+  const r=await fetch(media.url,{headers:{Range:`bytes=${from}-${to-1}`,'If-Match':`"${media.metadata.storage_etag}"`},redirect:'error',signal:AbortSignal.timeout(60000),cache:'no-store'});
+  if(r.status!==206||r.headers.get('content-range')!==`bytes ${from}-${to-1}/${media.size}`||!r.body){await r.body?.cancel();throw Error('O armazenamento não confirmou o bloco solicitado.');}
+  const bytes=await boundedBytes(r.body,to-from);
+  if(bytes.length!==to-from||createHash('sha256').update(bytes).digest('hex')!==hashes[i])throw Error('O vídeo armazenado mudou. Envie novamente.');
+  chunks.push(bytes.subarray(Math.max(start-from,0),Math.min(end-from,bytes.length)));
+ }
+ return Buffer.concat(chunks);
 }
 export async function checkStoredVideo(client:SupabaseClient,org:string,id:string){
  const media=await socialMedia(client,org,id);if(media.check?.version===2)return media.check;

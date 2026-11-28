@@ -28,22 +28,45 @@ try {
   for (const shell of ['admin', 'client']) for (const width of [1440, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 1000 } });
     const errors = [], actions = [];
+    const uploadFile = { name: 'retomada.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(8 * 1024 * 1024 + 1024, 7) };
+    let uploadReceipt = null, completedPolls = 0, firstPartResolve;
+    const firstPart = new Promise(resolve => { firstPartResolve = resolve; }), uploadedParts = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     await page.route('**/api/**', async route => {
       const request = route.request(), url = new URL(request.url()), network = url.searchParams.get('network');
       assert.equal(url.searchParams.get('shell') ?? request.postDataJSON()?.shell, shell);
       let result;
-      if (url.pathname.endsWith('/content')) result = url.searchParams.has('ids') ? { metrics: Object.fromEntries(url.searchParams.get('ids').split(',').map(id => [id, { ...empty, ...values[network] }])) } : { posts: [], after: null };
+      if (url.pathname.endsWith('/uploads')) {
+        if (request.method() === 'GET') {
+          if (uploadReceipt?.status === 'processing' && ++completedPolls >= 2) uploadReceipt = { ...uploadReceipt, status: 'ready', mediaId: 'uploaded' };
+          result = { enabled: true, maxBytes: 2 * 1024 ** 3, availableBytes: 2 * 1024 ** 3, uploads: uploadReceipt ? [uploadReceipt] : [] };
+        } else if (url.searchParams.get('action') === 'part') {
+          const number = Number(url.searchParams.get('part')); uploadedParts.push(number);
+          assert.equal(request.postDataBuffer().length, number === 1 ? 8 * 1024 ** 2 : 1024);
+          uploadReceipt = { ...uploadReceipt, received: Math.min(number * 8 * 1024 ** 2, uploadFile.buffer.length) };
+          result = uploadReceipt;
+          if (number === 1) { firstPartResolve(); await new Promise(resolve => setTimeout(resolve, 1500)); }
+        } else {
+          const body = request.postDataJSON();
+          if (body.action === 'start') {
+            assert.equal(body.hashes.length, 2);
+            uploadReceipt ??= { id: 'uploaded', name: uploadFile.name, size: uploadFile.buffer.length, received: 0, status: 'uploading', error: null, expiresAt: new Date(Date.now() + 48 * 3600000).toISOString(), mediaId: null };
+            result = uploadReceipt;
+          } else if (body.action === 'complete') result = uploadReceipt = { ...uploadReceipt, status: 'processing' };
+          else throw Error(`Unexpected upload action: ${body.action}`);
+        }
+      }
+      else if (url.pathname.endsWith('/content')) result = url.searchParams.has('ids') ? { metrics: Object.fromEntries(url.searchParams.get('ids').split(',').map(id => [id, { ...empty, ...values[network] }])) } : { posts: [], after: null };
       else if (url.pathname.endsWith('/insights')) result = { insights: { [ids[network]]: { network, id: ids[network], accountId: 'fixture', values: { ...empty, ...values[network] }, period: 'lifetime', fetchedAt: new Date().toISOString(), missingPermissions: [], series: [{ date: '2026-11-27', views: 20 }, { date: '2026-11-28', views: values[network]?.views ?? null }], seriesKind: 'observations' } } };
-      else if (request.method() === 'GET') result = overview;
+      else if (request.method() === 'GET') result = { ...overview, resumableUploads: true, media: [...overview.media, ...(uploadReceipt?.status === 'ready' ? [{ id: 'uploaded', title: uploadFile.name, url: '/fixture.mp4', check }] : [])] };
       else {
         const body = request.postDataJSON(); actions.push(body.action);
         if (body.action === 'save') result = { id: 'draft', revision: 1 };
         else if (body.action === 'review') result = [{ target: 'youtube', label: 'Canal de teste' }, { target: 'facebook', label: 'Página de teste' }];
         else throw Error(`Unexpected mutation: ${body.action}`);
       }
-      await route.fulfill({ json: result });
+      await route.fulfill({ json: result }).catch(e => { if (!(url.pathname.endsWith('/uploads') && url.searchParams.get('part') === '1')) throw e; });
     });
     await page.goto(`http://127.0.0.1:8783/?shell=${shell}`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: /^Publicação de teste em quatro redes/ }).click();
@@ -82,8 +105,25 @@ try {
     await page.getByRole('button', { name: 'Revisar e aprovar', exact: true }).click();
     await page.getByRole('heading', { name: '3. Aprovação desta versão' }).waitFor();
     await page.screenshot({ path: path.join(directory, `${shell}-${width}-editor.png`), fullPage: true });
+    // Pause while the first response is in flight, reload, then resume the same file.
+    await page.getByLabel('Enviar ou retomar vídeo').setInputFiles(uploadFile);
+    await firstPart;
+    await page.getByRole('button', { name: 'Pausar envio', exact: true }).click();
+    await page.getByText('Envio pausado. Selecione o mesmo arquivo para retomar.', { exact: true }).waitFor();
+    page.once('dialog', dialog => dialog.accept());
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Criar publicação', exact: true }).click();
+    await page.getByLabel('Enviar ou retomar vídeo').setInputFiles(uploadFile);
+    await page.getByText('Pronto na biblioteca', { exact: false }).waitFor({ timeout: 20000 });
+    assert.deepEqual(uploadedParts, [1, 2]);
+    await page.getByRole('button', { name: 'Usar este vídeo', exact: true }).click();
+    await page.getByText('Vídeo validado e selecionado.', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Escolher da biblioteca').inputValue(), 'uploaded');
+    const uploadOverflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(uploadOverflow <= 1, `Upload overflow ${uploadOverflow}px`);
+    await page.screenshot({ path: path.join(directory, `${shell}-${width}-upload-resumed.png`), fullPage: true });
     assert.deepEqual(errors, []); assert.ok(!actions.includes('approve'));
-    report.push({ shell, width, tabs: 5, totalViews: 600, commonInteractions: 16, partialCoverage: '3/4', incompatibleFileBlocked: true, destinationVariantAccepted: true, overflow, errors });
+    report.push({ shell, width, tabs: 5, totalViews: 600, commonInteractions: 16, partialCoverage: '3/4', incompatibleFileBlocked: true, destinationVariantAccepted: true, uploadPausedAndResumedAfterReload: true, uploadedParts, uploadOverflow, overflow, errors });
     await page.close();
   }
   await writeFile(path.join(directory, 'report.json'), JSON.stringify(report, null, 2));

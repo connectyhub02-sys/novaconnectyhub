@@ -1,5 +1,7 @@
 # Publicações e métricas sociais — implementação em 28/11/2026
 
+Continuação: [upload retomável, testes nos dois painéis e canário R2](upload-retomavel-social-2026-11-28.md). O registro abaixo descreve a primeira entrega; a pendência de implementação do upload foi atendida na continuação, ainda sem ativação em produção.
+
 ## Estado e escopo
 
 Magno autorizou iniciar a implementação por etapas, nos dois painéis, conferindo funcionamento e dependências de aprovação. Trabalho local na branch `codex/social-insights-20261128`, checkout `ConnectyHub-social-insights`, partindo de `26caaf923783790721a32a91d44051fceb66e71b`. O health público confirmou essa base no início. O checkout principal contém outras alterações e foi preservado.

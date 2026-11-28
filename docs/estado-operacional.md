@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## Upload retomável social — continuação local e canário R2, 28/11/2026
+
+- Preparado nos componentes admin/cliente: blocos de 8 MiB, pausa/retomada após reload, reserva por conta, limpeza de abandonados e validação assíncrona completa. Teto candidato 2 GiB/60 minutos sujeito ao plano, processamento e rede. IA permanece até 100 MiB.
+- Migration **0233**, flag `SOCIAL_LARGE_UPLOADS_ENABLED=false`, sem aplicação/ativação em produção. YouTube lê blocos verificados e exige offset confirmado. Planos, preços e aprovações das redes preservados.
+- **145 testes / 28 arquivos**, tipos, lint e build de **138 páginas** aprovados; vídeo real sintético de 101 MiB/601 segundos validado; quatro cenários de UI admin/cliente desktop/mobile com pausa/reload/retomada. APIs de UI simuladas; falta cliente real autenticado.
+- Canário **R2 real** de 8.389.632 bytes: partes, repetição, finalização reconciliada, Range assinado e público passaram. Exclusão confirmada por HEAD 404. Nenhum arquivo de cliente/post social utilizado.
+- [Evidências, limites e preparação](upload-retomavel-social-2026-11-28.md). Branch isolada sem deploy; registros anteriores continuam referência até nova verificação de produção.
+
 
 ## Publicações e métricas das quatro redes — implementação local, 28/11/2026
 

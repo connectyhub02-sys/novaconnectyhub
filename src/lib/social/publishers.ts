@@ -5,7 +5,7 @@ import { changeSocialConnection } from './connections';
 import type { SocialTokens } from './providers';
 import type { SocialProvider } from './policy';
 import { validateCreator,type CreatorInfo,type SocialDraft } from './publishing-policy';
-import { socialVideoBytes,type socialMedia } from './media';
+import { socialVideoBytes,socialVideoRange,type socialMedia } from './media';
 import { loadMetaOrganicCredentials,sendMetaOrganicGraphRequest } from '@/lib/meta/organic-publishing';
 import { advanceOrganicDelivery,OrganicGraphRejected,type OrganicDelivery } from '@/lib/meta/organic-publishing-runner';
 import { metaFeatureLaunchPaused } from '@/lib/meta/launch-status';
@@ -91,14 +91,17 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
   if(status.status!==308){if([404,410].includes(status.status))throw Error('A sessão do YouTube expirou. Confira o canal antes de iniciar outro envio.');await youtubeResponse(status);}
   const range=status.headers.get('range'),offset=range?Number(/^bytes=0-(\d+)$/.exec(range)?.[1])+1:0;
   if(!Number.isInteger(offset)||offset<0||offset>=media.size)throw Error('O progresso do YouTube precisa de conferência.');
-  const bytes=await socialVideoBytes(media),deadline=Date.now()+120000;
+  const deadline=Date.now()+120000;
+  // Legacy library files are bounded at 100 MiB and have only a full-file hash.
+  // Read them once per execution, rather than downloading the entire file for every chunk.
+  const legacyBytes=Array.isArray(media.metadata.social_upload_hashes)?null:await socialVideoBytes(media);
   let next=offset;
-  while(next<bytes.length){
-   const end=Math.min(next+8*1024*1024,bytes.length);
-   const r=await fetch(sessionUrl(p.session),{method:'PUT',headers:{...headers,'Content-Type':'video/mp4','Content-Range':`bytes ${next}-${end-1}/${bytes.length}`,'Content-Length':String(end-next)},body:new Uint8Array(bytes.subarray(next,end)),redirect:'manual',signal:AbortSignal.timeout(90000)});
+  while(next<media.size){
+   const end=Math.min(next+8*1024*1024,media.size),bytes=legacyBytes?legacyBytes.subarray(next,end):await socialVideoRange(media,next,end);
+   const r=await fetch(sessionUrl(p.session),{method:'PUT',headers:{...headers,'Content-Type':'video/mp4','Content-Range':`bytes ${next}-${end-1}/${media.size}`,'Content-Length':String(end-next)},body:new Uint8Array(bytes),redirect:'manual',signal:AbortSignal.timeout(90000)});
    if(r.status===308){
-    const accepted=r.headers.get('range');next=accepted?Number(/^bytes=0-(\d+)$/.exec(accepted)?.[1])+1:end;
-    if(!Number.isInteger(next)||next<=p.offset!||next>bytes.length)throw Error('O progresso do YouTube exige conferência.');
+    const accepted=r.headers.get('range'),previous=next;next=accepted?Number(/^bytes=0-(\d+)$/.exec(accepted)?.[1])+1:0;
+    if(!Number.isInteger(next)||next<=previous||next>end||next>=media.size)throw Error('O progresso do YouTube exige conferência.');
     p.offset=next;await save(p);if(Date.now()>deadline)return {done:false};continue;
    }
    const result=await youtubeResponse(r);if(!result.id)throw Error('O resultado do envio exige conferência.');p.videoId=result.id;p.phase='processing';await save(p);return {done:false};

@@ -10,6 +10,7 @@ import { runCreativeJob,creativeTariffs } from '@/lib/meta/creative-studio';
 import { parseCreativeBrief } from '@/lib/meta/creative-policy';
 import { parseSocialDraft,targets,validateCreator,videoBlocks,destinationMediaId } from './publishing-policy';
 import { socialMedia,checkStoredVideo } from './media';
+import { largeUploadsEnabled } from './uploads';
 import { socialToken,creatorInfo,advanceSocialDelivery,PublishError,type Delivery,type Progress } from './publishers';
 
 const deliveryFields='id,post_id,target,status,account_id,provider_id,result_url,error_message,updated_at,next_attempt_at,api_data_deleted_at';
@@ -22,7 +23,7 @@ export async function publishingOverview(client:SupabaseClient,org:string){
   creativeTariffs(client,org).catch(()=>null),
  ]);
  if(posts.error||deliveries.error||media.error||analyses.error)throw Error('Não foi possível carregar a área de publicação. Verifique a preparação do banco.');
- return {posts:posts.data,deliveries:deliveries.data,media:media.data.map(m=>({id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null})),analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,metaPaused:metaFeatureLaunchPaused};
+ return {posts:posts.data,deliveries:deliveries.data,media:media.data.map(m=>({id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null})),analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,metaPaused:metaFeatureLaunchPaused,resumableUploads:largeUploadsEnabled()};
 }
 export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number){
  const draft=parseSocialDraft(raw);for(const id of new Set([draft.mediaId,...Object.values(draft.mediaIds??{})]))await socialMedia(client,org,id);
@@ -77,7 +78,8 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
  return {message:scheduled?'Publicação agendada.':'Publicação aprovada e colocada na fila.'};
 }
 export async function analyzeSocialVideo(client:SupabaseClient,org:string,user:string,mediaId:string){
- await checkStoredVideo(client,org,mediaId);
+ const check=await checkStoredVideo(client,org,mediaId);
+ if((check.sizeBytes??0)>100*1024*1024)throw Error('A análise com IA aceita vídeos de até 100 MB nesta etapa. A publicação e a verificação técnica continuam disponíveis.');
  // The same file uses the same request identity across all four platforms and across retries.
  const brief={...parseCreativeBrief({mode:'analysis',mediaId,prompt:'Avalie este vídeo para publicação orgânica em Instagram Reels, Facebook Reels, TikTok e YouTube. Não crie roteiro.',goal:'Publicação orgânica multiplataforma'}),socialPlatforms:[...targets]};
  const existing=await client.from('meta_creative_jobs').select('id').eq('organization_id',org).eq('mode','analysis').contains('brief',{mediaId,socialPlatforms:[...targets]}).order('created_at',{ascending:false}).limit(1).maybeSingle();

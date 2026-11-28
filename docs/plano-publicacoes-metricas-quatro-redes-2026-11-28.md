@@ -4,6 +4,8 @@ Data: 28/11/2026. Estado: implementação autorizada e iniciada em branch isolad
 
 Objetivo: entregar nos painéis administrativo e do cliente uma publicação com destinos Instagram, Facebook, TikTok e YouTube, resultados consolidados e individuais, identificação automática de vídeos e validação das regras reais de cada API e conta.
 
+Andamento: [etapa de upload retomável implementada e testada](upload-retomavel-social-2026-11-28.md), com transferência em blocos pela VPS, validação assíncrona, quotas e canário R2. Ainda sem ativação em produção; vínculos externos, métricas avançadas e piloto completo permanecem pendentes.
+
 ## Resultado para o usuário
 
 Uma linha representa um conteúdo, com os ícones dos destinos escolhidos, estado individual, data e métricas disponíveis. Ao abrir, o usuário vê Visão geral e abas das redes vinculadas. Uma rede não selecionada não aparece como publicação concluída nem entra na cobertura dos totais.

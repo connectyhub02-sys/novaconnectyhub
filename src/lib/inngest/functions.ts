@@ -921,6 +921,11 @@ export const functions = [
   connectyhubMetaSocialApprovedDispatch,
   connectyhubMetaSocialDispatchSweep,
   connectyhubMetaOrganicPublishSweep,
+  inngest.createFunction({id:'connectyhub-social-uploads',name:'Vídeos sociais: validar uploads retomáveis',retries:0,concurrency:{limit:1},triggers:[{cron:'* * * * *'}]},async({step})=>{
+    const cleanup=await step.run('cleanup-social-uploads',async()=>{const {cleanupSocialUploads}=await import('@/lib/social/uploads');return cleanupSocialUploads(createServiceClient());});
+    const validation=await step.run('validate-social-upload',async()=>{const {processSocialUploads}=await import('@/lib/social/uploads');return processSocialUploads(createServiceClient());});
+    return {cleanup,validation};
+  }),
   connectyhubWhatsappOutboundDispatcher,
   connectyhubWhatsappOutboundSweep,
   connectyhubApiAccessGuardSync,
