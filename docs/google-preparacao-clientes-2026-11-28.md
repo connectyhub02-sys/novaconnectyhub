@@ -1,5 +1,7 @@
 # Preparação das integrações Google para clientes — 28/11/2026
 
+Atualização posterior: o [fluxo multicliente Merchant e a preparação AdSense](google-lojas-multicliente-2026-11-28.md) foram implementados nesta mesma data. Abaixo permanece o retrato da rodada anterior; revisão Google, homologação de loja cliente e habilitação AFP continuam pendências externas.
+
 Pedido: concluir a preparação possível enquanto Merchant e Tag Manager aguardam revisão, preservando escolha individual de serviços, publicação, instalação e automação. Esta rodada não amplia escopos nem altera o pedido OAuth em análise.
 
 ## Ajustes desta rodada

@@ -255,3 +255,9 @@ com credenciais gerenciadas pela ConnectyHub e eventos assinados para a Vision.
 Habilitação por cliente e instância; o fluxo tradicional mantém números separados.
 O Global segue como responsável pelas respostas e campanhas aguardam teste real.
 [Contrato e limites](meta-coexistencia-api-2026-11-09.md).
+
+## Serviços Google das lojas — decisão de 28/11/2026
+
+Merchant, Tag Manager e AdSense são opcionais por organização; conectar conta, preparar configuração e ativar uso são escolhas distintas. O Merchant pode criar uma subconta exclusiva na MCA 5919658312 após consentimento do gestor. A credencial da plataforma não é fallback genérico: só serve o vínculo exato por organização, alias e agregação remota confirmados. A conta própria 5919581629 é preservada. Cadastro e sincronização dependem de revisão Google e homologação, não apenas de existência de código.
+
+AdSense for Platforms foi solicitado no modelo Transparent, com 0% de participação da ConnectyHub e 100% da receita do editor para o cliente, após a participação padrão do Google. Nenhum anúncio no site institucional. Preparação opcional de verificação usa metadados; não instala script de anúncio. Contrato/habilitação AFP, aprovação do cliente e futura veiculação são etapas distintas. [Fluxos, limites, gates e evidência](google-lojas-multicliente-2026-11-28.md).

@@ -37,7 +37,15 @@ A Central Google Auth ainda mostra acesso aos dados em análise. Merchant/GTM n�
 
 Consulta real confirmou o formato do filtro por `providerId`, alias e `ACCOUNT_AGGREGATION` no Google. A consulta de alias de diagnóstico retornou vazio, sem criar dados. Uma leitura geral de relacionamentos da MCA demorou além do limite, mas homepage, subconta e serviço de agregação responderam; não inferir ausência de vínculo pelo timeout.
 
-Não homologados externamente: criação de primeira subconta cliente consentida, convite/aceite, preparação da URL herdada, catálogo físico real e envio/atualização/remoção; AFP, metadados de cliente aprovados e monetização. Nenhum cliente foi inscrito em lote. Release, migration e inspeção pública serão registradas em `estado-operacional.md` após publicação.
+Não homologados externamente: criação de primeira subconta cliente consentida, convite/aceite, preparação da URL herdada, catálogo físico real e envio/atualização/remoção; AFP e metadados de cliente aprovados. Nenhum cliente foi inscrito em lote. Esta release prepara cadastro e verificação AdSense; não implementa veiculação. A futura ativação de anúncios nas páginas clientes exige a configuração AFP confirmada pelo Google e implementação/homologação própria do carregamento e consentimento de publicidade.
+
+## Publicação confirmada
+
+Release `c85fc5b17e7b4d65ed7263e69eb07d82cf98845c` publicada no slot a em 28/11/2026; rollback `13ebe78e9f11b8e32434c940239f1375eb97e9da` preservado no b. Build de 136 páginas, smoke candidata e pública com 32 rotas, 25 assets e Inngest autenticado/63 funções. O smoke verificou ausência de `adsbygoogle.js` e de metadados AdSense na raiz institucional.
+
+Migration 0231 ensaiada com rollback e aplicada com registro no histórico. Backup de esquema `/var/backups/connectyhub/manual/pre-0231-20261128T170534Z-schema.sql`, SHA256 `c8de66ad25fc1abe9e5d429bd68bc3bff24c0a43be93f113a4cd865f4ac68400`. Índice único e ausência de SELECT para anon/authenticated confirmados. Zero subcontas clientes gerenciadas cadastradas pela integração nesta rodada.
+
+Flags Merchant OAuth, GTM OAuth, Merchant lojas e AFP continuam false; host e URL de cadastro AFP não configurados. UI administrativa real confirmou domínio da MCA, revisão pendente, conta própria/fonte preservadas, Merchant automático pausado e quadro AdSense com receita 100% do cliente e nenhuma veiculação. Sessão real de cliente não foi homologada. Código publicado vem do checkout isolado `ConnectyHub-google-hub`, branch remota `codex/google-hub-20261127`; não publicar o checkout principal sem reconciliar essa linhagem com a produção.
 
 ## Referências oficiais
 
@@ -49,4 +57,3 @@ Não homologados externamente: criação de primeira subconta cliente consentida
 - [AFP: cadastro dos clientes](https://developers.google.com/adsense/platforms/transparent/sign-up-flow)
 - [AFP: metatags sem código de anúncio](https://developers.google.com/adsense/platforms/transparent/meta-tags)
 - [AFP: programa por convite](https://developers.google.com/adsense/platforms/register-interest)
-
