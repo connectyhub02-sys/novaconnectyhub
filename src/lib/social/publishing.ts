@@ -23,7 +23,7 @@ export async function publishingOverview(client:SupabaseClient,org:string){
   creativeTariffs(client,org).catch(()=>null),
  ]);
  if(posts.error||deliveries.error||media.error||analyses.error)throw Error('Não foi possível carregar a área de publicação. Verifique a preparação do banco.');
- return {posts:posts.data,deliveries:deliveries.data,media:media.data.map(m=>({id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null})),analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,metaPaused:metaFeatureLaunchPaused,resumableUploads:largeUploadsEnabled()};
+ return {posts:posts.data,deliveries:deliveries.data,media:media.data.map(m=>({id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null})),analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,metaPaused:metaFeatureLaunchPaused,resumableUploads:largeUploadsEnabled(org)};
 }
 export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number){
  const draft=parseSocialDraft(raw);for(const id of new Set([draft.mediaId,...Object.values(draft.mediaIds??{})]))await socialMedia(client,org,id);
