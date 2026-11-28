@@ -8,6 +8,7 @@ import type { Target } from '@/lib/social/publishing-policy';
 import type { SocialShell } from '@/lib/social/policy';
 import type { InboxMedia } from '@/lib/meta/inbox-model';
 import { SocialBrandMark } from './social-brand-marks';
+import { SocialAdvancedInsights } from './social-advanced-insights';
 
 export type InsightDestination = { network: Target; id: string | null; status: string; caption: string; media: InboxMedia[]; permalink: string | null; timestamp: string };
 const names: Record<Target, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok' };
@@ -69,6 +70,7 @@ export function SocialPostInsights({ companyId, shell, destinations }: { company
             {destination.status !== 'published' && <p className="text-sm text-slate-500">As métricas serão consultadas quando a publicação for confirmada nesta rede.</p>}
             {insight && <><dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">{cardKeys.filter(k => insight.values[k] !== null).map(k => <div key={k}><dt className="text-xs text-slate-500">{metricNames[k]}</dt><dd className="mt-1 text-sm font-medium">{formatInsightValue(k, insight.values[k])}</dd></div>)}</dl>{insight.rangeMetrics?.length ? <p className="text-xs text-slate-500">Relatório Analytics de {insight.since} até {insight.until}: {insight.rangeMetrics.map(k=>metricNames[k]).join(', ')}. Dias no fuso do Pacífico. Os últimos dias podem estar incompletos.</p> : null}<p className="text-xs text-slate-500">Consultado em {new Date(insight.fetchedAt).toLocaleString('pt-BR')}. Consultas podem ser reutilizadas por até uma hora. O processamento dos dados pela rede pode ter atraso.</p></>}
             {insight?.series && insight.series.length > 1 ? <div><h5 className="text-sm font-medium">{insight.seriesKind === 'daily' ? 'Visualizações por dia (até 12 meses)' : 'Evolução observada das visualizações'}</h5><div className="mt-3 h-52 min-w-0"><ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 500, height: 208 }}><LineChart data={insight.series}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date" tick={{ fontSize: 11 }}/><YAxis width={45} tick={{ fontSize: 11 }}/><Tooltip/><Line type="linear" dataKey="views" name="Visualizações" stroke="#2F5BEA" dot={false} connectNulls={false}/></LineChart></ResponsiveContainer></div></div> : <p className="text-xs text-slate-500">Ainda não há série histórica disponível para desenhar a evolução deste conteúdo.</p>}
+            {insight&&<SocialAdvancedInsights insight={insight}/>}
           </section>;
         })}
       </div>

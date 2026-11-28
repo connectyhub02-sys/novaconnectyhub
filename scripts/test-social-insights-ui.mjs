@@ -57,6 +57,7 @@ try {
           else throw Error(`Unexpected upload action: ${body.action}`);
         }
       }
+      else if (url.pathname.endsWith('/groups')) result = { groups: [] };
       else if (url.pathname.endsWith('/content')) result = url.searchParams.has('ids') ? { metrics: Object.fromEntries(url.searchParams.get('ids').split(',').map(id => [id, { ...empty, ...values[network] }])) } : { posts: [], after: null };
       else if (url.pathname.endsWith('/insights')) result = { insights: { [ids[network]]: { network, id: ids[network], accountId: 'fixture', values: { ...empty, ...values[network] }, period: 'lifetime', fetchedAt: new Date().toISOString(), missingPermissions: [], series: [{ date: '2026-11-27', views: 20 }, { date: '2026-11-28', views: values[network]?.views ?? null }], seriesKind: 'observations' } } };
       else if (request.method() === 'GET') result = { ...overview, resumableUploads: true, media: [...overview.media, ...(uploadReceipt?.status === 'ready' ? [{ id: 'uploaded', title: uploadFile.name, url: '/fixture.mp4', check }] : [])] };

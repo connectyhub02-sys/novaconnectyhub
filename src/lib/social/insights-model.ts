@@ -6,12 +6,15 @@ export const metricKeys = ['views', 'reach', 'likes', 'comments', 'shares', 'sav
 export type InsightKey = typeof metricKeys[number];
 export type InsightValues = Record<InsightKey, number | null>;
 export type MetricSeriesPoint = { date: string; views: number | null; watchSeconds: number | null };
+export type AdvancedReportKey = 'retention' | 'traffic' | 'countries' | 'demographics';
+export type AdvancedReport = { status: 'available' | 'empty' | 'unavailable'; since: string; until: string; rows: { label: string; value: number }[] };
 export type SocialInsight = {
   network: Target; id: string; accountId: string; fetchedAt: string;
   values: InsightValues; missingPermissions: string[]; unavailableReason?: string;
   period: 'lifetime' | 'report_range'; since?: string; until?: string;
   rangeMetrics?: InsightKey[];
   series?: MetricSeriesPoint[]; seriesKind?: 'daily' | 'observations';
+  advanced?: Partial<Record<AdvancedReportKey, AdvancedReport>>;
 };
 export const emptyInsightValues = (): InsightValues => Object.fromEntries(metricKeys.map(key => [key, null])) as InsightValues;
 export const finiteMetric = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;

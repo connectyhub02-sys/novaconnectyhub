@@ -6,7 +6,7 @@ import { readSocialInsights } from './insights';
 import type { SocialInsight } from './insights-model';
 import type { Target } from './publishing-policy';
 
-async function authorization(client: SupabaseClient, org: string, network: Target) {
+export async function insightAuthorization(client: SupabaseClient, org: string, network: Target) {
   const social = network === 'youtube' || network === 'tiktok';
   const row = await client.from(social ? 'social_connections' : 'organization_integrations')
     .select(social ? 'id,status,selected_account_id,updated_at' : 'id,status,metadata,updated_at')
@@ -18,6 +18,7 @@ async function authorization(client: SupabaseClient, org: string, network: Targe
   if (!account) throw Error('Selecione o perfil da rede em Contas conectadas.');
   return { connection: social ? data.id : null, integration: social ? null : data.id, version: data.updated_at, account };
 }
+const authorization = insightAuthorization;
 export async function cachedSocialInsights(client: SupabaseClient, org: string, network: Target, ids: string[], detailed = false) {
   const grant = await authorization(client, org, network), results: Record<string, SocialInsight> = {};
   const cached = await client.from('social_insight_cache').select('id,external_id,insight,detailed,collected_at,connection_id,integration_id')

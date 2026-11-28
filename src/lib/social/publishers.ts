@@ -9,8 +9,9 @@ import { socialVideoBytes,socialVideoRange,type socialMedia } from './media';
 import { loadMetaOrganicCredentials,sendMetaOrganicGraphRequest } from '@/lib/meta/organic-publishing';
 import { advanceOrganicDelivery,OrganicGraphRejected,type OrganicDelivery } from '@/lib/meta/organic-publishing-runner';
 import { metaFeatureLaunchPaused } from '@/lib/meta/launch-status';
+import { advanceFacebookVideo, type FacebookVideoProgress } from './facebook-video';
 
-export type Progress = {phase?:string;publishId?:string;session?:string;videoId?:string;offset?:number;meta?:OrganicDelivery;creatorUsername?:string;previousIds?:string[]};
+export type Progress = {phase?:string;publishId?:string;session?:string;videoId?:string;offset?:number;meta?:OrganicDelivery;facebookVideo?:FacebookVideoProgress;creatorUsername?:string;previousIds?:string[]};
 export type Delivery = {id:string;organization_id:string;post_id:string;target:'youtube'|'tiktok'|'facebook'|'instagram';account_id:string;connection_id:string|null;progress:Progress;lease_id:string;attempts:number;created_at:string};
 export class PublishError extends Error {constructor(message:string,public retryable=false,public restartSafe=false){super(message);}}
 export async function socialToken(client:SupabaseClient,org:string,provider:SocialProvider,connectionId?:string|null,accountId?:string){
@@ -109,6 +110,7 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
   return {done:false};
  }
  if(metaFeatureLaunchPaused)throw new PublishError('A publicação Meta ainda está aguardando liberação.');
+ if(d.target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw new PublishError('Vídeo convencional Facebook aguarda homologação. Use Reels ou outro destino.');
  const credentials=await loadMetaOrganicCredentials(client,d.organization_id),surface=d.target==='facebook'?'facebook_page':'instagram_feed';
  if(d.account_id!==(d.target==='facebook'?credentials.pageId:credentials.instagramBusinessId))throw new PublishError('O ativo Meta mudou. Reconecte a conta original.');
  const graph=async (s:'facebook_page'|'instagram_feed',path:string,body:Record<string,string>,method:'GET'|'POST'='POST')=>{
@@ -116,6 +118,12 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
   const r=await sendMetaOrganicGraphRequest({credentials,token,endpointPath:path,body,method});
   if(!r.ok){if(r.httpStatus>=500)throw Error('Meta indisponível; confira o recebimento.');throw new OrganicGraphRejected(`Meta recusou a operação (HTTP ${r.httpStatus}). Verifique permissões e formato.`);}return r.data as Record<string,unknown>;
  };
+ if(d.target==='facebook'&&draft.facebookFormat==='video'){
+  p.facebookVideo??={phase:'ready'};
+  return advanceFacebookVideo({pageId:d.account_id,title:draft.titles?.facebook??draft.title,caption,url:media.url,progress:p.facebookVideo,save:()=>save(p),graph:(path,body,method)=>graph('facebook_page',path,body,method)}).catch(async error=>{
+   if(error instanceof OrganicGraphRejected){if(!p.facebookVideo!.id){p.facebookVideo!.phase='ready';await save(p);}throw new PublishError(error.message);}throw error;
+  });
+ }
  p.meta??={surface,accountId:d.account_id,phase:'preparing',children:[]};
  const done=await advanceOrganicDelivery({delivery:p.meta,format:'reel',media:[{url:media.url,type:'video'}],caption,graph,save:()=>save(p),upload:async(url,fileUrl)=>{
   const target=new URL(url);if(target.protocol!=='https:'||target.hostname!=='rupload.facebook.com'||target.username||target.password)throw Error('Upload Meta inválido.');

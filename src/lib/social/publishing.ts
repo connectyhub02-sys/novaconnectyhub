@@ -23,7 +23,7 @@ export async function publishingOverview(client:SupabaseClient,org:string){
   creativeTariffs(client,org).catch(()=>null),
  ]);
  if(posts.error||deliveries.error||media.error||analyses.error)throw Error('Não foi possível carregar a área de publicação. Verifique a preparação do banco.');
- return {posts:posts.data,deliveries:deliveries.data,media:media.data.map(m=>({id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null})),analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,metaPaused:metaFeatureLaunchPaused,resumableUploads:largeUploadsEnabled(org)};
+ return {posts:posts.data,deliveries:deliveries.data,media:media.data.map(m=>({id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null})),analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,facebookVideoEnabled:process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED==='true',metaPaused:metaFeatureLaunchPaused,resumableUploads:largeUploadsEnabled(org)};
 }
 export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number){
  const draft=parseSocialDraft(raw);for(const id of new Set([draft.mediaId,...Object.values(draft.mediaIds??{})]))await socialMedia(client,org,id);
@@ -60,7 +60,8 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
  if(!Array.isArray(reviewed)||expected.length!==reviewed.length||expected.some(e=>!reviewed.some(r=>r.target===e.target&&r.accountId===e.accountId&&r.connectionId===e.connectionId)))throw Error('As contas de destino mudaram. Revise novamente.');
  for(const target of draft.targets){
   const check=await checkStoredVideo(client,org,destinationMediaId(draft,target));
-  const blocks=videoBlocks(check,target);if(blocks.length)throw Error(blocks.join(' '));
+  if(target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw Error('Vídeo convencional Facebook aguarda homologação. Escolha Reels ou outro destino.');
+  const blocks=videoBlocks(check,target,draft.facebookFormat);if(blocks.length)throw Error(blocks.join(' '));
   if(target==='youtube'||target==='tiktok'){
    const connection=await socialToken(client,org,target);
    if(!expected.some(e=>e.target===target&&e.accountId===connection.accountId&&e.connectionId===connection.connectionId))throw Error('A conta mudou durante a revisão. Confira novamente.');
@@ -103,15 +104,15 @@ export async function processSocialDeliveries(){
    const post=await client.from('social_posts').select('draft,state').eq('id',d.post_id).eq('organization_id',d.organization_id).single();
    if(post.error||post.data.state!=='approved')throw new PublishError('A publicação não está aprovada.');
    const draft=parseSocialDraft(post.data.draft),media=await socialMedia(client,d.organization_id,destinationMediaId(draft,d.target));
-   if(!media.check||videoBlocks(media.check,d.target).length)throw new PublishError('O vídeo exige nova validação técnica.');
+   if(!media.check||videoBlocks(media.check,d.target,draft.facebookFormat).length)throw new PublishError('O vídeo exige nova validação técnica.');
    if(Date.now()-Date.parse(d.created_at)>100*86400000||d.attempts>200)throw Error('O acompanhamento excedeu o limite. Confira o resultado na plataforma.');
    const result=await advanceSocialDelivery({client,delivery:d,draft,media,save});
    await save(d.progress,{status:result.done?'published':'processing',provider_id:result.id??null,result_url:result.url??null,error_message:null,lease_id:null,lease_until:null,next_attempt_at:new Date(Date.now()+60000).toISOString()});
    return {id:d.id,status:result.done?'published':'processing'};
   }catch(error){
    if(error instanceof PublishError&&error.restartSafe)d.progress={phase:'ready',previousIds:[...(d.progress.previousIds??[]),d.progress.publishId??d.progress.videoId??''].filter(Boolean)};
-   const uncertain=d.progress.phase==='sending'||d.progress.meta?.phase==='sending';
-   const resumable=Boolean(d.progress.session||d.progress.publishId||d.progress.videoId||(d.progress.meta&&d.progress.meta.phase!=='sending'));
+   const uncertain=d.progress.phase==='sending'||d.progress.meta?.phase==='sending'||d.progress.facebookVideo?.phase==='sending';
+   const resumable=Boolean(d.progress.session||d.progress.publishId||d.progress.videoId||d.progress.facebookVideo?.id||(d.progress.meta&&d.progress.meta.phase!=='sending'));
    const retry=!uncertain&&d.attempts<200&&(error instanceof PublishError?error.retryable:resumable);
    const status=uncertain?'uncertain':retry?'processing':'failed';
    const message=error instanceof Error?error.message:'Não foi possível concluir o envio.';

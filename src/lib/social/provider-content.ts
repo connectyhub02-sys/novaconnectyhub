@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { socialToken } from './publishers';
 import { emptyInsightValues, finiteMetric, validSocialId, type SocialInsight, type SocialRemotePost } from './insights-model';
 import type { SocialProvider } from './policy';
+import { parseYoutubeReport, youtubeReportDefinitions } from './youtube-analytics';
+import type { AdvancedReportKey } from './insights-model';
 
 export const youtubeAnalyticsScope = 'https://www.googleapis.com/auth/yt-analytics.readonly';
 const record = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -87,10 +89,12 @@ export async function readProviderInsights(client: SupabaseClient, org: string, 
       value.values.commonInteractions = value.values.likes !== null && value.values.comments !== null ? value.values.likes + value.values.comments : null;
       result[id] = value;
       if (detailed && !missing.length) {
+        const publishedAt = text(record(video.snippet).publishedAt);
+        if (!Number.isFinite(Date.parse(publishedAt))) { value.unavailableReason = 'Estatísticas básicas disponíveis; data de publicação indisponível para o Analytics.'; continue; }
+        const since = analyticsDay(publishedAt), until = analyticsDay(Date.now());
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) continue;
         try {
           const url = new URL('https://youtubeanalytics.googleapis.com/v2/reports');
-          const since = analyticsDay(text(record(video.snippet).publishedAt)), until = analyticsDay(Date.now());
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) continue;
           for (const [key, val] of Object.entries({ ids: `channel==${auth.accountId}`, 'startDate': since, 'endDate': until, filters: `video==${id}`, metrics: 'views,estimatedMinutesWatched,averageViewDuration,subscribersGained,shares' })) url.searchParams.set(key, val);
           const report = await json(url, auth.token);
           const row = Array.isArray(report.rows) && Array.isArray(report.rows[0]) ? report.rows[0] : null;
@@ -108,6 +112,15 @@ export async function readProviderInsights(client: SupabaseClient, org: string, 
           value.series = (Array.isArray(daily.rows) ? daily.rows : []).filter(Array.isArray).map(r => ({ date: String(r[0]), views: count(r[1]), watchSeconds: count(r[2]) === null ? null : Number(r[2]) * 60 }));
           value.seriesKind = 'daily';
         } catch { value.unavailableReason = 'Estatísticas básicas disponíveis; relatório Analytics ainda indisponível.'; }
+        value.advanced={};
+        // These reports are independently optional, bounded and scoped to one owned video.
+        await Promise.all((Object.keys(youtubeReportDefinitions) as AdvancedReportKey[]).map(async key=>{
+          const definition=youtubeReportDefinitions[key],url=new URL('https://youtubeanalytics.googleapis.com/v2/reports');
+          for(const [k,v] of Object.entries({ids:`channel==${auth.accountId}`,startDate:since,endDate:until,filters:`video==${id}`,dimensions:definition.dimensions,metrics:definition.metrics,maxResults:'200'}))url.searchParams.set(k,v);
+          url.searchParams.set('sort',key==='retention'?'elapsedVideoTimeRatio':key==='demographics'?'-viewerPercentage':'-views');
+          try{value.advanced![key]=parseYoutubeReport(key,await json(url,auth.token),since,until);}
+          catch{value.advanced![key]={status:'unavailable',since,until,rows:[]};}
+        }));
       }
     }
   }

@@ -7,6 +7,28 @@ const fetcher = vi.fn();
 beforeEach(() => { fetcher.mockReset(); vi.stubGlobal('fetch', fetcher); vi.mocked(socialToken).mockResolvedValue({ token: 'fixture', accountId: 'own', connectionId: 'connection', scopes: [] }); });
 afterEach(() => vi.unstubAllGlobals());
 const response = (body: unknown) => new Response(JSON.stringify(body));
+it('isolates advanced report failures and scopes every query to the owned video',async()=>{
+ vi.mocked(socialToken).mockResolvedValue({token:'fixture',accountId:'own',connectionId:'connection',scopes:[youtubeAnalyticsScope]});
+ fetcher.mockImplementation(async(raw)=>{
+  const url=new URL(raw);
+  if(url.hostname==='www.googleapis.com')return response({items:[{id:'abcdefghijk',snippet:{channelId:'own',publishedAt:'2026-01-01'},statistics:{viewCount:'100'}}]});
+  expect(url.searchParams.get('ids')).toBe('channel==own');expect(url.searchParams.get('filters')).toBe('video==abcdefghijk');
+  const d=url.searchParams.get('dimensions');
+  if(d==='country')return response({columnHeaders:[{name:'country'},{name:'views'}],rows:[['BR',7]]});
+  if(d==='elapsedVideoTimeRatio')return response({columnHeaders:[{name:'elapsedVideoTimeRatio'},{name:'audienceWatchRatio'}],rows:[[0.5,1.2]]});
+  if(d==='ageGroup,gender')return response({columnHeaders:[{name:'ageGroup'},{name:'gender'},{name:'viewerPercentage'}],rows:[]});
+  return new Response('{}',{status:403});
+ });
+ const v=(await readProviderInsights({} as never,'org','youtube',['abcdefghijk'],true)).abcdefghijk;
+ expect(v.values.views).toBe(100);expect(v.advanced?.countries?.rows).toEqual([{label:'BR',value:7}]);
+ expect(v.advanced?.retention?.rows[0].value).toBe(120);expect(v.advanced?.traffic?.status).toBe('unavailable');expect(v.advanced?.demographics?.status).toBe('empty');
+});
+it('preserves basic counters when the provider omits a usable publication date',async()=>{
+ vi.mocked(socialToken).mockResolvedValue({token:'fixture',accountId:'own',connectionId:'connection',scopes:[youtubeAnalyticsScope]});
+ fetcher.mockResolvedValue(response({items:[{id:'abcdefghijk',snippet:{channelId:'own'},statistics:{viewCount:'7'}}]}));
+ const v=(await readProviderInsights({} as never,'org','youtube',['abcdefghijk'],true)).abcdefghijk;
+ expect(v.values.views).toBe(7);expect(fetcher).toHaveBeenCalledOnce();
+});
 it('never queries TikTok videos without video.list and preserves null counts', async () => {
   expect(await readProviderContent({} as never, 'org', 'tiktok')).toMatchObject({ posts: [], missingPermissions: ['video.list'] });
   const data = await readProviderInsights({} as never, 'org', 'tiktok', ['1']);

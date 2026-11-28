@@ -16,13 +16,18 @@ export function videoDescription(check: Pick<VideoCheck, 'width' | 'height' | 'd
   const seconds = Math.round(check.duration);
   return `${videoOrientation(check)} · ${check.width} × ${check.height} · ${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
-export function videoCompatibility(check: VideoCheck, target: Target, creator?: CreatorInfo | null) {
+export function videoCompatibility(check: VideoCheck, target: Target, creator?: CreatorInfo | null, facebookFormat:'reel'|'video'='reel') {
   const blocks: string[] = [], recommendations: string[] = [];
   const { width, height, fps, duration } = check;
   if (![1, 2].includes(check.version) || check.videoCodec !== 'h264' || (check.audioCodec && check.audioCodec !== 'aac')) blocks.push('Neste conector, use MP4 com vídeo H.264 e áudio AAC.');
   if (![width, height, fps, duration].every(v => Number.isFinite(v) && v > 0)) blocks.push('Verifique novamente as características do arquivo.');
   if (duration < (target === 'youtube' ? 0.1 : 3)) blocks.push('O vídeo é mais curto que o mínimo aceito neste destino.');
-  if (target === 'facebook') {
+  if (target === 'facebook' && facebookFormat === 'video') {
+    // Conservative connector pilot limits, not a statement of Meta native limits.
+    if(duration>1200||(check.sizeBytes??0)>250*1024*1024)blocks.push('O piloto de vídeo convencional Facebook aceita até 20 minutos e 250 MB.');
+    recommendations.push('Vídeo convencional da Página. Envio depende de liberação e homologação deste formato; o arquivo não será recortado.');
+  }
+  if (target === 'facebook' && facebookFormat === 'reel') {
     if (duration > 90) blocks.push('A API Facebook Reels aceita até 90 segundos. Use um corte para este destino.');
     if (Math.abs(width / height - 9 / 16) > 0.002 || width < 540 || height < 960) blocks.push('Facebook Reels exige proporção 9:16 e resolução mínima de 540 × 960.');
     if (fps < 24 || fps > 60) blocks.push('Facebook Reels aceita de 24 a 60 quadros/s.');

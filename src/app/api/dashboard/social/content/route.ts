@@ -1,7 +1,7 @@
 import {NextResponse,type NextRequest} from 'next/server';
 import {socialAccess} from '@/lib/social/access';
 import {socialFailure} from '@/lib/social/oauth';
-import {loadInboxContext,readInboxPosts} from '@/lib/meta/inbox-content';
+import {loadInboxContext,readInboxPosts,inboxAsset} from '@/lib/meta/inbox-content';
 import {assertOrganicPublishingAccess} from '@/lib/meta/organic-publishing-access';
 import {MAX_METRIC_IDS,missingInsightPermissions,readContentMetrics} from '@/lib/meta/content-metrics';
 import {readProviderContent,readProviderInsights} from '@/lib/social/provider-content';
@@ -19,5 +19,6 @@ export async function GET(request:NextRequest){try{
   }
   const ctx=await loadInboxContext(a.client,a.organizationId);
   if(ids!==null)return NextResponse.json({metrics:await readContentMetrics(ctx,network,ids.split(',')),missingPermissions:missingInsightPermissions(network,ctx.scopes??[])},{headers:{'Cache-Control':'private, no-store'}});
-  return NextResponse.json(await readInboxPosts(ctx,network,after),{headers:{'Cache-Control':'private, no-store'}});
+  const page=await readInboxPosts(ctx,network,after);
+  return NextResponse.json({...page,posts:page.posts.map(p=>({...p,accountId:inboxAsset(ctx,network)}))},{headers:{'Cache-Control':'private, no-store'}});
 }catch(error){return socialFailure(error);}}

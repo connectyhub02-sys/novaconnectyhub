@@ -8,6 +8,7 @@ vi.mock('@/lib/meta/launch-status',()=>({metaFeatureLaunchPaused:false}));
 import {advanceSocialDelivery,type Delivery,type Progress} from '@/lib/social/publishers';
 import {socialVideoBytes,socialVideoRange} from '@/lib/social/media';
 import {parseSocialDraft,type VideoCheck} from '@/lib/social/publishing-policy';
+import {loadMetaOrganicCredentials} from '@/lib/meta/organic-publishing';
 const fetcher=vi.fn();
 beforeEach(()=>{vi.stubGlobal('fetch',fetcher);fetcher.mockReset();vi.mocked(socialVideoBytes).mockClear();vi.mocked(socialVideoRange).mockClear();});
 const draft=parseSocialDraft({mediaId:'11111111-1111-4111-8111-111111111111',title:'Vídeo',caption:'Legenda',targets:['youtube'],timezone:'America/Sao_Paulo',youtube:{privacy:'private',madeForKids:false,synthetic:false},tiktok:{privacy:'SELF_ONLY',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:true}});
@@ -21,6 +22,12 @@ function args(target:'youtube'|'tiktok',progress:Progress={}){
  return {client:{from:()=>query} as never,delivery,draft,media,save};
 }
 const response=(body:unknown,status=200,headers?:Record<string,string>)=>new Response(body===null?null:JSON.stringify(body),{status,headers});
+it('blocks the conventional Facebook connector before credentials or remote requests while disabled',async()=>{
+ vi.stubEnv('FACEBOOK_VIDEO_PUBLISHING_ENABLED','false');
+ const a=args('youtube');
+ await expect(advanceSocialDelivery({...a,delivery:{...a.delivery,target:'facebook'},draft:{...draft,facebookFormat:'video'}})).rejects.toThrow('homologação');
+ expect(loadMetaOrganicCredentials).not.toHaveBeenCalled();expect(fetcher).not.toHaveBeenCalled();vi.unstubAllEnvs();
+});
 it('checkpoints TikTok before sending and never repeats an uncertain init',async()=>{
  const a=args('tiktok');fetcher.mockResolvedValueOnce(response({error:{code:'ok'},data:{privacy_level_options:['SELF_ONLY'],max_video_post_duration_sec:60}})).mockRejectedValueOnce(Error('network interrupted'));
  await expect(advanceSocialDelivery(a)).rejects.toThrow('network');expect(a.delivery.progress.phase).toBe('sending');expect(a.save).toHaveBeenCalled();fetcher.mockClear();await expect(advanceSocialDelivery(a)).rejects.toThrow('incerto');expect(fetcher).not.toHaveBeenCalled();

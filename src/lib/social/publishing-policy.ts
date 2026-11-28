@@ -4,6 +4,7 @@ export type Target = typeof targets[number];
 export const targetLabels: Record<Target,string> = { instagram:'Instagram Reels',facebook:'Facebook Reels',tiktok:'TikTok',youtube:'YouTube' };
 export type VideoCheck = { version: 1 | 2; duration: number; width: number; height: number; fps: number; videoCodec: string; audioCodec: string | null; sha256: string; warnings: string[]; sizeBytes?: number; videoBitrate?: number; rotation?: number; encodedWidth?: number; encodedHeight?: number };
 export type SocialDraft = { mediaId: string; title: string; caption: string; targets: Target[]; captions: Partial<Record<Target,string>>; mediaIds?: Partial<Record<Target,string>>; titles?: Partial<Record<Target,string>>;
+ facebookFormat?: 'reel'|'video';
  youtube: {privacy: 'private'|'unlisted'|'public'; madeForKids: boolean; synthetic: boolean};
  tiktok: {privacy: string; comments: boolean; duet: boolean; stitch: boolean; ownBrand: boolean; branded: boolean; consent: boolean; accountId?:string}; timezone: string };
 export type CreatorInfo = {creator_username:string;creator_nickname:string;privacy_level_options:string[];comment_disabled:boolean;duet_disabled:boolean;stitch_disabled:boolean;max_video_post_duration_sec:number};
@@ -30,11 +31,12 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
   if(id!==undefined){if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))throw Error('Arquivo específico inválido.');mediaIds[target]=id;}
   if(title!==undefined){if(typeof title!=='string'||!title.trim()||title.length>100||/[<>]/.test(title))throw Error('Título específico inválido.');titles[target]=title.trim();}
  }
- return {mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,targets:b.targets,captions,mediaIds,titles,timezone:b.timezone,youtube:b.youtube??{privacy:'private',madeForKids:false,synthetic:false},tiktok:tt??{privacy:'',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:false}};
+ if(b.facebookFormat!==undefined&&!['reel','video'].includes(b.facebookFormat))throw Error('Formato Facebook inválido.');
+ return {facebookFormat:b.facebookFormat??'reel',mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,targets:b.targets,captions,mediaIds,titles,timezone:b.timezone,youtube:b.youtube??{privacy:'private',madeForKids:false,synthetic:false},tiktok:tt??{privacy:'',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:false}};
 }
 export const destinationMediaId=(draft:SocialDraft,target:Target)=>draft.mediaIds?.[target]??draft.mediaId;
-export function videoBlocks(check: VideoCheck, target: Target): string[] {
- return videoCompatibility(check,target).blocks;
+export function videoBlocks(check: VideoCheck, target: Target, facebookFormat:'reel'|'video'='reel'): string[] {
+ return videoCompatibility(check,target,null,facebookFormat).blocks;
 }
 export function validateCreator(draft: SocialDraft,info: CreatorInfo,check: VideoCheck){
  const t=draft.tiktok;
