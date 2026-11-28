@@ -72,3 +72,26 @@ it('denies browser roles access to receipts and privileged transitions', async (
     finally { await db.exec('reset role'); }
   }
 });
+it('keeps a long inspection exclusive and fences its result after lease expiry', async () => {
+  const u = await start();
+  await finish((await claim(u, 'initialize'))!, 'initialized', { uploadId: 'r2' });
+  await finish((await claim(u, 'part', org, 1))!, 'part', { part: 1, etag: 'c'.repeat(32) });
+  await finish((await claim(u, 'complete'))!, 'completed');
+  const worker = (await claim(u, 'inspect'))!;
+  const lease = (await db.query<{ seconds: number }>('select extract(epoch from lease_until-now())::int seconds from social_uploads where id=$1', [u.id])).rows[0].seconds;
+  expect(lease).toBeGreaterThan(1200);
+  expect(lease).toBeLessThanOrEqual(1500);
+  expect(await claim(u, 'inspect')).toBeNull();
+  expect(await claim(u, 'cleanup')).toBeNull();
+  const second = await start(other);
+  await finish((await claim(second, 'initialize', other))!, 'initialized', { uploadId: 'r2-other' }, other);
+  await finish((await claim(second, 'part', other, 1))!, 'part', { part: 1, etag: 'c'.repeat(32) }, other);
+  await finish((await claim(second, 'complete', other))!, 'completed', {}, other);
+  expect(await claim(second, 'inspect', other)).toBeNull();
+  await db.query("update social_uploads set lease_until=now()-interval '1 second' where id=$1", [u.id]);
+  const replacement = (await claim(u, 'inspect'))!;
+  await expect(finish(worker, 'failed', { error: 'late failure' })).rejects.toThrow('upload_lease_lost');
+  await finish(replacement, 'failed', { error: 'timeout' });
+  expect(await claim(second, 'inspect', other)).not.toBeNull();
+  expect((await db.query('select * from content_pipeline_items')).rows).toHaveLength(0);
+});

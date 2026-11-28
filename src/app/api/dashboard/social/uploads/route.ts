@@ -30,6 +30,7 @@ export async function POST(request: NextRequest) {
   if (!guard.ok) return NextResponse.json({ error: guard.message }, { status: guard.status });
   try {
     const a = await access(request, true), { client, organizationId: org } = a;
+    if (!largeUploadsEnabled(org)) return NextResponse.json({ error: 'Upload retomável ainda não habilitado para esta empresa.' }, { status: 503 });
     if (!request.body) throw Error('Requisição vazia.');
     if (part) return json(await writeSocialUploadPart(client, org, request.nextUrl.searchParams.get('id') ?? '', Number(request.nextUrl.searchParams.get('part')), await boundedBytes(request.body, socialUploadPartBytes)));
     const body = JSON.parse((await boundedBytes(request.body, 32000)).toString());

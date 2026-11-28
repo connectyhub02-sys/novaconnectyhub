@@ -2,7 +2,7 @@ import { it, expect, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverModuleHarness } from './helpers/server-module-harness';
 import { socialUploadPartBytes } from '@/lib/social/upload-policy';
-function fixture({ allowed = true, enabled = true, sameOrigin = true } = {}) {
+function fixture({ allowed = true, enabled = true, pilotAllowed = true, sameOrigin = true } = {}) {
   const access = vi.fn(async (shell: string, org: string) => { if (!allowed || org !== 'own') throw Error('Acesso negado'); return { client: {}, organizationId: org, workspace: { user: { id: 'user' } } }; });
   const write = vi.fn(async () => ({ received: 20 })), start = vi.fn(), contract = vi.fn(), read = vi.fn(async () => ({ enabled, uploads: [] }));
   const guard = vi.fn((input: unknown) => { void input; return { ok: true }; });
@@ -13,7 +13,7 @@ function fixture({ allowed = true, enabled = true, sameOrigin = true } = {}) {
     '@/lib/meta/organic-publishing-access': { assertOrganicPublishingAccess: vi.fn() }, '@/lib/billing/contract-access': { assertContractAccess: contract },
     '@/lib/social/media': { boundedBytes: async (body: ReadableStream) => Buffer.from(await new Response(body).arrayBuffer()) },
     '@/lib/social/upload-policy': { socialUploadPartBytes },
-    '@/lib/social/uploads': { largeUploadsEnabled: () => enabled, socialUploadOverview: read, startSocialUpload: start, writeSocialUploadPart: write },
+    '@/lib/social/uploads': { largeUploadsEnabled: (org?: string) => enabled && (!org || pilotAllowed), socialUploadOverview: read, startSocialUpload: start, writeSocialUploadPart: write },
   }); return { route, access, write, start, contract, read, guard };
 }
 const request = (shell: string, org = 'own') => new NextRequest(`https://app.test/api/dashboard/social/uploads?shell=${shell}&companyId=${org}&action=part&id=receipt&part=1`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: Buffer.alloc(20) });
@@ -27,4 +27,9 @@ it('does not consume a block when the tenant, manager role, contract, origin or 
   denied[3].contract.mockRejectedValue(Error('Contrato suspenso'));
   for (const f of denied) { expect((await f.route.POST(request('client'))).status).toBeGreaterThanOrEqual(400); expect(f.write).not.toHaveBeenCalled(); }
   const foreign = fixture(); await foreign.route.POST(request('admin', 'foreign')); expect(foreign.write).not.toHaveBeenCalled();
+});
+it.each(['admin', 'client'])('does not accept upload data outside the pilot company in %s', async shell => {
+  const f = fixture({ pilotAllowed: false });
+  expect((await f.route.POST(request(shell))).status).toBe(503);
+  expect(f.write).not.toHaveBeenCalled(); expect(f.start).not.toHaveBeenCalled();
 });

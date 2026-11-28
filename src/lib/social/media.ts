@@ -27,7 +27,7 @@ export async function inspectVideo(bytes:Buffer):Promise<VideoCheck>{
  }finally{await rm(directory,{recursive:true,force:true});}
 }
 // Full decode, never sampled: a timeout is a failed validation, not permission to publish.
-export async function inspectVideoFile(path:string,size:number,sha256:string,maxSeconds=socialUploadMaxSeconds):Promise<VideoCheck>{
+export async function inspectVideoFile(path:string,size:number,sha256:string,maxSeconds=socialUploadMaxSeconds,background=false):Promise<VideoCheck>{
  try{
   const {stdout}=await execute('ffprobe',['-v','error','-protocol_whitelist','file,pipe','-show_format','-show_streams','-of','json',path],{timeout:20000,maxBuffer:1024*1024});
   const probe=JSON.parse(stdout),video=probe.streams?.find((s:{codec_type:string})=>s.codec_type==='video'),audio=probe.streams?.find((s:{codec_type:string})=>s.codec_type==='audio');
@@ -35,9 +35,14 @@ export async function inspectVideoFile(path:string,size:number,sha256:string,max
   if(!video||!Number.isFinite(duration)||duration<=0||duration>maxSeconds||width<1||height<1||width>4096||height>4096)throw Error(`Use vídeo de até ${maxSeconds/60} minutos e resolução máxima de 4096 pixels.`);
   const [num,den]=String(video.avg_frame_rate).split('/').map(Number),fps=num/(den||1);
   if(!Number.isFinite(fps)||fps<=0||fps>120)throw Error('Taxa de quadros inválida.');
-  await execute('ffmpeg',['-v','error','-xerror','-nostdin','-threads','1','-protocol_whitelist','file,pipe','-i',path,'-map','0:v:0','-map','0:a:0?','-threads','1','-f','null','-'],{timeout:120000,maxBuffer:1024*1024});
+  // The interactive legacy upload keeps its short deadline. Only the leased worker
+  // may spend up to 15 minutes decoding, with one thread and bounded output.
+  await execute('ffmpeg',['-v','error','-xerror','-nostdin','-threads','1','-protocol_whitelist','file,pipe','-i',path,'-map','0:v:0','-map','0:a:0?','-threads','1','-f','null','-'],{timeout:background?900000:120000,maxBuffer:1024*1024});
   return {version:2,sizeBytes:size,videoBitrate:Number(video.bit_rate)||undefined,...dimensions,duration,fps,videoCodec:String(video.codec_name),audioCodec:audio?String(audio.codec_name):null,sha256,warnings:audio?[]:['Este vídeo não tem faixa de áudio.']};
- }catch(error){if(error instanceof Error && !('code' in error))throw error;throw Error('Não foi possível validar o vídeo. Verifique se o MP4 está íntegro ou tente novamente.');}
+ }catch(error){
+  if(error && typeof error==='object' && 'killed' in error && error.killed)throw Error('A validação completa excedeu o tempo disponível. Reduza a resolução ou divida o vídeo e envie novamente.');
+  if(error instanceof Error && !('code' in error))throw error;throw Error('Não foi possível validar o vídeo. Verifique se o MP4 está íntegro ou tente novamente.');
+ }
 }
 export async function uploadSocialVideo(client:SupabaseClient,org:string,user:string,name:string,bytes:Buffer){
  const check=await inspectVideo(bytes);

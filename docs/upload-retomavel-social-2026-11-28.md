@@ -16,11 +16,15 @@
 
 Teto interno candidato: **2 GiB e 60 minutos**, subordinado ao limite por arquivo e ao armazenamento do plano, além das regras de cada rede/conta. Preços e franquias não foram alterados. O teto não significa homologação de todos os arquivos nesse tamanho/duração.
 
-Prazos: download 90 segundos; ffprobe 20 segundos; decodificação completa 120 segundos. Vídeos pesados que excedam esse orçamento são recusados, sem publicar conteúdo não validado. O worker requer tamanho do arquivo mais 1 GiB livre no disco temporário. Medir arquivos representativos próximos do teto na VPS antes de anunciar capacidade aos clientes; se necessário, separar executor de validação pesada da aplicação.
+Prazos atuais do worker: download 180 segundos; ffprobe 20 segundos; decodificação completa 900 segundos, uma thread. Lease de inspeção 25 minutos, trava global no banco e resposta Inngest em streaming quando a flag está ativa; orçamento da rota 1200 segundos. O upload interativo legado conserva 120 segundos de decode. Timeout continua recusando o vídeo; a mensagem agora diferencia prazo excedido de integridade inválida. O worker requer tamanho do arquivo mais 1 GiB livre no disco temporário.
+
+A homologação isolada na VPS encontrou timeout no prazo anterior de 120 segundos. Depois da correção, o mesmo MP4 sintético de **2.025.144.457 bytes / 60 minutos / 1080p30** passou em **339,293 segundos**. Isso valida a inspeção desse arquivo no servidor; não substitui navegador → rota autenticada → banco → R2 → worker. [Relatório e limites do ensaio](homologacao-upload-social-2026-11-28.md).
 
 Análise **paga com IA continua até 100 MiB**. O editor explica/desabilita a ação em arquivos maiores e o servidor bloqueia antes de criar o job. Upload, verificação técnica e publicação compatível são independentes dessa análise.
 
 Flag `SOCIAL_LARGE_UPLOADS_ENABLED=false` por padrão. Desligada, permanece o upload legado de 100 MiB/10 minutos; a limpeza de reservas abandonadas continua funcionando após a migration, inclusive em rollback da flag. Antes de ativar: reconciliar branch/release atual; conferir número e aplicar 0233; validar Inngest, disco, duração, quotas dos planos e endpoint autenticado nos dois painéis. O armazenamento interno não depende de aprovação das redes.
+
+`SOCIAL_LARGE_UPLOAD_ORGANIZATIONS` permite restringir o piloto a uma lista de UUIDs de empresas, separada por vírgulas. Lista vazia significa todas as empresas elegíveis quando a flag global estiver ligada. A conferência usa a empresa autorizada pelo servidor e ocorre antes da leitura dos blocos nos dois painéis. Não foi configurada em produção.
 
 Se CreateMultipartUpload for aceito mas sua resposta se perder antes de registrar o upload ID, poderá sobrar uma sessão **vazia**, sem blocos. Manter limpeza automática de multipart incompleto do R2 (padrão documentado: sete dias). Sessões conhecidas são limpas pela aplicação.
 

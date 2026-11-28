@@ -13,7 +13,14 @@ import { inspectVideoFile } from './media';
 import { uploadManifest, uploadPartLength, socialUploadPartBytes, socialUploadMaxBytes, type SocialUploadView } from './upload-policy';
 
 type Upload = { id: string; organization_id: string; created_by: string; file_name: string; size_bytes: number; hashes: string[]; parts: string[]; object_key: string; upload_id: string | null; status: string; lease_id: string; lease_until: string | null; expires_at: string; error_message: string | null };
-export const largeUploadsEnabled = () => process.env.SOCIAL_LARGE_UPLOADS_ENABLED === 'true';
+export const largeUploadsEnabled = (organizationId?: string) => {
+  if (process.env.SOCIAL_LARGE_UPLOADS_ENABLED !== 'true') return false;
+  const configured = process.env.SOCIAL_LARGE_UPLOAD_ORGANIZATIONS?.trim();
+  // The worker/global readiness check has no tenant. Every browser write is
+  // checked again with the authorized organization before consuming the body.
+  if (!organizationId || !configured) return true;
+  return configured.split(',').map(id => id.trim()).includes(organizationId);
+};
 const view = (u: Upload): SocialUploadView => ({ id: u.id, name: u.file_name, size: Number(u.size_bytes), received: Math.min(u.parts.length * socialUploadPartBytes, Number(u.size_bytes)), status: u.status, error: u.error_message, expiresAt: u.expires_at, mediaId: u.status === 'ready' ? u.id : null });
 async function config(client: SupabaseClient) { const r = await loadR2Config(client); if (!r.ok) throw Error('Armazenamento indisponível.'); return r.config; }
 async function load(client: SupabaseClient, org: string, id: string) {
@@ -29,7 +36,7 @@ async function finish(client: SupabaseClient, u: Upload, action: string, payload
   if (r.error) throw Error('A confirmação do envio está pendente. Atualize e retome.'); return r.data as Upload;
 }
 export async function socialUploadOverview(client: SupabaseClient, org: string) {
-  if (!largeUploadsEnabled()) return { enabled: false, maxBytes: 0, availableBytes: 0, uploads: [] };
+  if (!largeUploadsEnabled(org)) return { enabled: false, maxBytes: 0, availableBytes: 0, uploads: [] };
   const [state, r] = await Promise.all([getOrganizationStorageState({ client, organizationId: org }), client.from('social_uploads').select('*').eq('organization_id', org).order('created_at', { ascending: false }).limit(20)]);
   if (r.error) throw Error('O upload retomável ainda precisa da preparação do banco.');
   return { enabled: true, maxBytes: Math.min(socialUploadMaxBytes, state.entitlement.storageVideoMaxBytes), availableBytes: state.availableBytes, uploads: (r.data as Upload[]).map(view) };
@@ -96,7 +103,7 @@ export async function inspectSocialUpload(client: SupabaseClient, org: string, i
     if (disk.bavail * disk.bsize < Number(u.size_bytes) + 1024 * 1024 * 1024) throw Error('Validação aguardando espaço no servidor.');
     directory = await mkdtemp(join(tmpdir(), 'connecty-social-upload-'));
     const path = join(directory, 'video.mp4'), c = await config(client), etag = multipartEtag(u.parts);
-    const response = await r2Request(c, u.object_key, 'GET', {}, undefined, { 'if-match': `"${etag}"` }, 90000);
+    const response = await r2Request(c, u.object_key, 'GET', {}, undefined, { 'if-match': `"${etag}"` }, 180000);
     if (!response.ok || !response.body || Number(response.headers.get('content-length')) !== Number(u.size_bytes)) { await response.body?.cancel(); throw Error('O arquivo armazenado não corresponde ao envio.'); }
     const reader = response.body.getReader(), file = await open(path, 'wx'), full = createHash('sha256');
     let length = 0, index = 0, inPart = 0, partHash = createHash('sha256'), header = Buffer.alloc(0);
@@ -120,7 +127,7 @@ export async function inspectSocialUpload(client: SupabaseClient, org: string, i
       }
     } finally { await reader.cancel().catch(() => {}); await file.close(); }
     if (length !== Number(u.size_bytes) || index !== u.hashes.length || header.subarray(4, 8).toString('ascii') !== 'ftyp') throw Error('Arquivo incompleto ou não reconhecido como MP4.');
-    const check = await inspectVideoFile(path, length, full.digest('hex'));
+    const check = await inspectVideoFile(path, length, full.digest('hex'), undefined, true);
     const metadata = { meta_organic_media: true, storage_provider: 'cloudflare-r2', storage_key: u.object_key, storage_url: buildPublicObjectUrl(c.publicUrl, u.object_key), file_name: u.file_name, content_type: 'video/mp4', size: length, uploaded_at: new Date().toISOString(), uploaded_by: u.created_by, social_video_check: check, social_upload_hashes: u.hashes, storage_etag: etag };
     await finish(client, u, 'ready', { metadata }); return { ready: true };
   } catch (e) {

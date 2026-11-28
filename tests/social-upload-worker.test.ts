@@ -14,7 +14,7 @@ vi.mock('@/lib/meta/organic-publishing-access', () => ({ assertOrganicPublishing
 vi.mock('@/lib/billing/contract-access', () => ({ assertContractAccess: async () => {} }));
 vi.mock('@/lib/storage/r2-multipart', () => ({ r2Request: vi.fn(), removeR2Multipart: vi.fn(async () => {}), multipartEtag: () => 'test-etag' }));
 import { r2Request, removeR2Multipart } from '@/lib/storage/r2-multipart';
-import { inspectSocialUpload, writeSocialUploadPart, cleanupSocialUploads } from '@/lib/social/uploads';
+import { inspectSocialUpload, writeSocialUploadPart, cleanupSocialUploads, largeUploadsEnabled, socialUploadOverview } from '@/lib/social/uploads';
 const receipt = { id: 'receipt', organization_id: 'org', lease_id: 'lease', created_by: 'user', file_name: 'video.mp4', object_key: 'meta/organic/org/video.mp4', status: 'processing', upload_id: 'multipart', expires_at: new Date(Date.now() + 86400000).toISOString(), parts: ['a'.repeat(32)] };
 beforeEach(() => vi.mocked(r2Request).mockReset());
 afterEach(() => vi.unstubAllEnvs());
@@ -23,6 +23,17 @@ function client(row: object) {
   const query = { select: () => query, eq: () => query, single: async () => ({ data: row }) };
   return { rpc, from: () => query };
 }
+it('exposes the pilot only to exact selected companies, preserving disabled cleanup behavior', async () => {
+  vi.stubEnv('SOCIAL_LARGE_UPLOADS_ENABLED', 'true');
+  vi.stubEnv('SOCIAL_LARGE_UPLOAD_ORGANIZATIONS', 'first, second');
+  expect(largeUploadsEnabled()).toBe(true);
+  expect(largeUploadsEnabled('first')).toBe(true);
+  expect(largeUploadsEnabled('second')).toBe(true);
+  expect(largeUploadsEnabled('fir')).toBe(false);
+  expect(await socialUploadOverview({} as never, 'other')).toMatchObject({ enabled: false, uploads: [] });
+  vi.stubEnv('SOCIAL_LARGE_UPLOADS_ENABLED', 'false');
+  expect(largeUploadsEnabled('first')).toBe(false);
+});
 it('rejects a changed file before acquiring a part lease or calling storage', async () => {
   const db = client({ ...receipt, size_bytes: 20, hashes: ['a'.repeat(64)], parts: [], status: 'uploading' });
   await expect(writeSocialUploadPart(db as never, 'org', 'receipt', 1, Buffer.alloc(20))).rejects.toThrow('não corresponde'); expect(db.rpc).not.toHaveBeenCalled(); expect(r2Request).not.toHaveBeenCalled();

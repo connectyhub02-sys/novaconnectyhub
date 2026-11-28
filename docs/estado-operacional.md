@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## Homologação isolada do upload social na VPS — 28/11/2026
+
+- MP4 sintético **1,89 GiB / 60 min / 1080p30** reproduziu timeout de 120 s; após correção local, inspeção completa passou na VPS em **339,293 s**, com 1 CPU e sem rede. Recibos preservados; containers e vídeos sintéticos do ensaio removidos. Produção permaneceu saudável em `26caaf923783790721a32a91d44051fceb66e71b`.
+- Preparados prazo maior somente no worker, lease de 25 min, exclusividade global no banco, heartbeat Inngest e piloto restrito por empresa. **Sem deploy, migrations ou flags ativadas**.
+- **150 testes / 29 arquivos**, lint, build com TypeScript/**138 páginas** e quatro cenários de UI admin/cliente desktop/mobile aprovados. Buffalo Mass/Luna conferida em produção por acesso administrativo assistido, somente leitura das publicações existentes; sessão devolvida ao admin. Não comprova login direto nem upload novo com cliente real.
+- Entitlement real conferido em Buffalo Mass e ConnectyHub Interno: **250 MiB por vídeo / 20 GiB de armazenamento**. Tetos comerciais preservados; 2 GiB é capacidade técnica candidata, não franquia liberada.
+- [Relatório, recibos e proposta de piloto](homologacao-upload-social-2026-11-28.md). Próximo bloqueio: autorização de candidata/migrations/ativação restrita e uso R2 para teste completo; aprovações das redes continuam pendentes. Não declarar a tarefa integral concluída.
+
 ## Upload retomável social — continuação local e canário R2, 28/11/2026
 
 - Preparado nos componentes admin/cliente: blocos de 8 MiB, pausa/retomada após reload, reserva por conta, limpeza de abandonados e validação assíncrona completa. Teto candidato 2 GiB/60 minutos sujeito ao plano, processamento e rede. IA permanece até 100 MiB.

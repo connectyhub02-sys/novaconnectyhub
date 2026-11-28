@@ -51,6 +51,12 @@ create function public.claim_social_upload(p_org uuid,p_id uuid,p_action text,p_
 returns jsonb language plpgsql security definer set search_path=public as $$
 declare u public.social_uploads;
 begin
+ -- Preserve the global CPU bound even if the queue loses the HTTP connection
+ -- while an earlier worker is still decoding. The lease also survives restarts.
+ if p_action='inspect' then
+  perform pg_advisory_xact_lock(hashtextextended('connectyhub-social-upload-inspection',0));
+  if exists(select 1 from public.social_uploads where status='processing' and lease_until>now()) then return null; end if;
+ end if;
  select * into u from public.social_uploads where id=p_id and organization_id=p_org for update;
  if u.id is null or u.capacity_released or u.status='ready' or u.lease_until>now() then return null; end if;
  if p_action='cleanup' then
@@ -61,7 +67,9 @@ begin
  elsif p_action='complete' then if u.status<>'uploading' or jsonb_array_length(u.parts)<>jsonb_array_length(u.hashes) then return null; end if;
  elsif p_action='inspect' then if u.status<>'processing' then return null; end if;
  else raise exception 'invalid_upload_action'; end if;
- update public.social_uploads set lease_id=gen_random_uuid(),lease_until=now()+interval '5 minutes',updated_at=now() where id=u.id returning * into u;
+ -- Inspection: 3 min download + 20 s probe + 15 min decode + RPC/cleanup margin.
+ -- Other transitions retain their short lease. Fencing still rejects late workers.
+ update public.social_uploads set lease_id=gen_random_uuid(),lease_until=now()+case when p_action='inspect' then interval '25 minutes' else interval '5 minutes' end,updated_at=now() where id=u.id returning * into u;
  return to_jsonb(u);
 end $$;
 

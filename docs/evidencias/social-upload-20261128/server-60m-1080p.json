@@ -1,0 +1,42 @@
+{
+  "startedAt": "2026-11-28T21:43:29.653Z",
+  "synthetic": true,
+  "network": "none",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "targetSeconds": 3600,
+  "background": true,
+  "stages": [
+    {
+      "stage": "stream-sha256",
+      "ok": true,
+      "seconds": 6.841
+    },
+    {
+      "stage": "actual-inspectVideoFile",
+      "ok": true,
+      "seconds": 339.293
+    }
+  ],
+  "bytes": 2025144457,
+  "check": {
+    "version": 2,
+    "sizeBytes": 2025144457,
+    "videoBitrate": 4499284,
+    "width": 1920,
+    "height": 1080,
+    "rotation": 0,
+    "encodedWidth": 1920,
+    "encodedHeight": 1080,
+    "duration": 3600,
+    "fps": 30,
+    "videoCodec": "h264",
+    "audioCodec": null,
+    "sha256": "a0cf8f40e678b9dc633ea2dcb2aeb1e777353acfc612223f8831c3bc5eb9c42d",
+    "warnings": [
+      "Este vídeo não tem faixa de áudio."
+    ]
+  },
+  "peakMemoryBytes": 1073745920,
+  "finishedAt": "2026-11-28T21:49:15.796Z"
+}
