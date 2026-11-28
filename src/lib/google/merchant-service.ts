@@ -16,10 +16,10 @@ export async function merchantDeveloperStatus(token: string) {
   catch (e) { return { error: e instanceof Error ? e.message : "Registro de desenvolvedor indisponível." }; }
 }
 export async function registerMerchantDeveloper(token: string, account: string, email: string) {
-  await assertMerchantAccount(token, account);
+  googleAccountPath("merchant", account);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new Error("Informe o e-mail profissional para avisos da API.");
-  const homepage = await serviceRequest<Homepage>(token, `${root}accounts/v1/${account}/homepage`);
-  if (!homepage.claimed || !sameWebsite(homepage.uri || "", "https://www.connectyhub.com.br/")) throw new Error("Use a conta Merchant da própria ConnectyHub com o site verificado.");
+  // Google validates ADMIN and verified site here. All preflight reads are blocked
+  // before registration, including account listing and homepage lookup.
   return serviceRequest<Record<string, unknown>>(token, `${root}accounts/v1/${account}/developerRegistration:registerGcp`, "POST", { developerEmail: email });
 }
 export function ownedMerchantInput(name: string, account: string, org: string, item: string) {

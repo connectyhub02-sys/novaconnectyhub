@@ -14,8 +14,9 @@ export async function serviceRequest<T>(token: string, input: string, method = "
   const response = await fetch(url, { method, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(Math.max(1, Math.min(20000, remaining))), headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const reason = String(data.error?.details?.find((d: { reason?: string }) => d.reason)?.reason || data.error?.status || "GOOGLE_ERROR");
-    const detail = reason === "SERVICE_DISABLED" ? "Esta API ainda precisa ser ativada no projeto Google da ConnectyHub." : response.status === 401 ? "Reconecte a conta Google." : response.status === 403 ? "O Google não autorizou esta operação. Confira a permissão concedida, o acesso à conta e o cadastro do serviço." : response.status === 429 ? "Limite de consultas do Google atingido. Tente novamente mais tarde." : `O Google recusou a operação (${response.status}, ${reason}). Revise a configuração do serviço.`;
+    const info = data.error?.details?.find((d: { reason?: string }) => d.reason);
+    const reason = String(info?.metadata?.REASON || info?.reason || data.error?.status || "GOOGLE_ERROR");
+    const detail = reason === "GCP_NOT_REGISTERED" ? "A autorização Google está válida. Falta concluir o registro único do projeto da ConnectyHub na Merchant API." : reason === "SERVICE_DISABLED" ? "Esta API ainda precisa ser ativada no projeto Google da ConnectyHub." : response.status === 401 ? "Reconecte a conta Google." : response.status === 403 ? "O Google não autorizou esta operação. Confira a permissão concedida, o acesso à conta e o cadastro do serviço." : response.status === 429 ? "Limite de consultas do Google atingido. Tente novamente mais tarde." : `O Google recusou a operação (${response.status}, ${reason}). Revise a configuração do serviço.`;
     throw new GoogleServiceError(detail, response.status, reason);
   }
   return data as T;

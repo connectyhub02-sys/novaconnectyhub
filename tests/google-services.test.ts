@@ -4,7 +4,7 @@ vi.mock("@/lib/client-os/sales-catalog", () => ({ mapSalesCatalogItem: vi.fn(), 
 import { serviceAvailable, serviceScopes, googleAccountPath, childPath, sameWebsite } from "@/lib/google/services-policy";
 import { serviceList, serviceRequest } from "@/lib/google/services-http";
 import { assertManagedVersion, googleTagIds, publishGtm } from "@/lib/google/tagmanager-service";
-import { ownedMerchantInput, syncMerchantProducts } from "@/lib/google/merchant-service";
+import { ownedMerchantInput, syncMerchantProducts, registerMerchantDeveloper } from "@/lib/google/merchant-service";
 import { adsenseOverview } from "@/lib/google/adsense-service";
 const fetchMock = vi.fn();
 beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("fetch", fetchMock); });
@@ -27,6 +27,10 @@ describe("optional service authorization", () => {
  });
 });
 describe("Google transport", () => {
+ it("identifies project registration instead of requiring repeated OAuth", async () => {
+  fetchMock.mockResolvedValueOnce(Response.json({error:{status:"UNAUTHENTICATED",details:[{reason:"unauthorized",metadata:{REASON:"GCP_NOT_REGISTERED"}}]}},{status:401}));
+  await expect(serviceRequest("grant","https://merchantapi.googleapis.com/accounts/v1/accounts")).rejects.toMatchObject({reason:"GCP_NOT_REGISTERED",message:expect.stringContaining("registro")});
+ });
  it("refuses credentials to other destinations and refuses redirects", async () => {
   await expect(serviceRequest("secret", "https://attacker.test/")).rejects.toThrow();
   expect(fetchMock).not.toHaveBeenCalled();
@@ -61,6 +65,15 @@ describe("reviewed Tag Manager versions", () => {
  });
 });
 describe("Merchant isolation", () => {
+ it("bootstraps registration without the reads Google blocks beforehand", async () => {
+  fetchMock.mockResolvedValueOnce(Response.json({name:"accounts/1/developerRegistration",gcpIds:["123"]}));
+  await registerMerchantDeveloper("grant","accounts/1","owner@example.test");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(String(fetchMock.mock.calls[0][0])).toBe("https://merchantapi.googleapis.com/accounts/v1/accounts/1/developerRegistration:registerGcp");
+  expect(fetchMock.mock.calls[0][1].method).toBe("POST");
+  await expect(registerMerchantDeveloper("grant","accounts/1/../2","owner@example.test")).rejects.toThrow();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+ });
  it("recognizes plain and base64 receipts but never another tenant or suffix", () => {
   const id="pt~BR~ch-own-item";
   expect(ownedMerchantInput("accounts/1/productInputs/"+id,"accounts/1","own","item")).toBe(true);

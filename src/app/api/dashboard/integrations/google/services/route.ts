@@ -1,3 +1,4 @@
+import { GoogleServiceError } from "@/lib/google/services-http";
 import { googleHubAccess } from "@/lib/google/hub-access";
 import { organizationAnalyticsToken, OrganizationAnalyticsError } from "@/lib/analytics/organization-analytics";
 import { isGoogleService, googleServiceScopes, scopeGranted, googleAccountPath, serviceAvailable } from "@/lib/google/services-policy";
@@ -26,7 +27,15 @@ export async function GET(request: Request) {
     const connection = await getServiceConnection(ctx.client, ctx.organizationId, service);
     if (connection?.config.disabled) return json({ service, permissionRequired: false, connection, accounts: [], siteUrl: ctx.siteUrl, platform: ctx.platform });
     if (ctx.missing.length) return json({ service, permissionRequired: true, missing: ctx.missing, connection, accounts: [], siteUrl: ctx.siteUrl, platform: ctx.platform });
-    const accounts = service === "merchant" ? (await merchantAccounts(token)).map(a => ({ id: a.name, name: a.accountName || a.accountId })) : service === "adsense" ? (await adsenseAccounts(token)).map(a => ({ id: a.name, name: a.displayName || a.name })) : (await gtmAccounts(token)).map(a => ({ id: a.path, name: a.name }));
+    let merchantList: Awaited<ReturnType<typeof merchantAccounts>> = [];
+    if (service === "merchant") {
+      try { merchantList = await merchantAccounts(token); }
+      catch (e) {
+        if (e instanceof GoogleServiceError && e.reason === "GCP_NOT_REGISTERED") return json({ service, permissionRequired: false, registrationRequired: true, accounts: [], connection, siteUrl: ctx.siteUrl, platform: ctx.platform });
+        throw e;
+      }
+    }
+    const accounts = service === "merchant" ? merchantList.map(a => ({ id: a.name, name: a.accountName || a.accountId })) : service === "adsense" ? (await adsenseAccounts(token)).map(a => ({ id: a.name, name: a.displayName || a.name })) : (await gtmAccounts(token)).map(a => ({ id: a.path, name: a.name }));
     let details: unknown = null, notice: string | null = null;
     if (connection?.account_path) {
       if (!accounts.some(a => a.id === connection.account_path)) notice = "A conta salva não está acessível. Escolha a conta desta operação novamente.";
@@ -80,14 +89,15 @@ export async function POST(request: Request) {
         await save({ account_path: account, ...(account !== row.account_path ? { config: {}, automatic: false, last_result: {} } : {}) });
         return { message: "Conta selecionada para esta operação." };
       }
+      if (service === "merchant" && body.action === "register-developer") {
+        if (!ctx.platform) throw new Error("Somente a operação interna configura o projeto da plataforma.");
+        const registrationAccount = googleAccountPath("merchant", body.account || row.account_path);
+        const registration = await registerMerchantDeveloper(token, registrationAccount, String(body.email || "").trim());
+        await save({ config: { ...row.config, developerRegistration: registration } });
+        return { message: "Projeto registrado. Aguarde até 5 minutos e atualize as contas. A sincronização continua desligada." };
+      }
       const account = googleAccountPath(service, row.account_path);
       if (service === "merchant") {
-        if (body.action === "register-developer") {
-          if (!ctx.platform) throw new Error("Somente a operação interna configura o projeto da plataforma.");
-          const registration = await registerMerchantDeveloper(token, account, String(body.email || "").trim());
-          await save({ config: { ...row.config, developerRegistration: registration } });
-          return { message: "Projeto registrado no Merchant para acesso à API." };
-        }
         if (body.action === "prepare") {
           const source = await prepareMerchantSource(token, account, org);
           await save({ config: { ...row.config, dataSource: source.name, siteUrl: ctx.platform ? `https://www.connectyhub.com.br/loja/${ctx.company.slug}` : ctx.siteUrl } });
