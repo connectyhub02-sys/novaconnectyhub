@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## Correção do registro Merchant publicada — 28/11/2026, 12h10 BRT
+
+- Release **93c4b7d97fae1355ea21b3043957f94b57fb6675 ativa no slot a**; anterior f6708ee7752171a353e1488c5d5fde810dcb913e preservada no b. Sem nova migration. Build de 136 páginas; 18 testes, tipos e lint; smoke candidata/público com 30 rotas, 25 assets e Inngest autenticado/63 funções aprovados.
+- Admin autenticado confirmou Merchant 5919581629 selecionado/site reivindicado/automático pausado. Corrigido bootstrap e diagnóstico GCP_NOT_REGISTERED. Shipping 404 continua pendente de configuração, sem política física inventada para SaaS.
+- Titular concluiu identidade do Tag Manager. Fluxo chegou à tela final com quatro permissões ainda não concedidas; confirmação assíncrona solicitada para a concessão efetiva. Não clicar em Continuar antes da resposta. AdSense permanece desconectado e sem anúncios. Vídeo da revisão OAuth continua ausente; revisão não enviada.
+
 ## Merchant conectado e registro da API concluído — 28/11/2026
 
 - Consentimento `content` concedido pelo titular; projeto Cloud 989076448907 registrado na Merchant API com contato administrativo existente. API confirmou registro, conta **5919581629**, site reivindicado e lista de pendências vazia. Conta selecionada pela Central Google e persistência confirmada. Ads **2011480762** e permissões anteriores preservados.
