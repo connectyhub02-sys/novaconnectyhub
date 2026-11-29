@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
-  title: "Exclusao de Dados | ConnectyHub",
-  description: "Instrucoes para solicitar exclusao de dados na ConnectyHub.",
+  title: "Exclusão de dados e desconexão de contas | ConnectyHub",
+  description: "Saiba como solicitar a exclusão de dados na ConnectyHub, desconectar integrações e revogar acessos. Consulte os canais de solicitação, prazos e condições.",
   alternates: { canonical: "/exclusao-de-dados" },
 };
 

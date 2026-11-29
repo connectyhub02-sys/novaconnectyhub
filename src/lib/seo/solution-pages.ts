@@ -49,8 +49,8 @@ export const solutionPages: SolutionPage[] = [
         body: "A empresa conecta o numero, configura o comportamento do agente, cadastra conhecimento, produtos e regras de atendimento. Depois acompanha tudo no painel e pode assumir qualquer conversa.",
       },
       {
-        title: "Por que ranqueia melhor",
-        body: "A pagina deixa claro o problema, a solucao, os recursos e os casos de uso em linguagem natural. Isso ajuda buscadores e IAs a entenderem quando citar a ConnectyHub.",
+        title: "Como acompanhar o atendimento",
+        body: "Consulte as conversas no painel, revise as respostas e assuma o atendimento quando necessário. Mantenha o conhecimento e as regras do agente atualizados para orientar clientes sobre seus produtos, serviços e próximos passos.",
       },
     ],
     faqs: [

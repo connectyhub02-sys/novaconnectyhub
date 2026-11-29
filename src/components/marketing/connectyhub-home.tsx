@@ -824,6 +824,16 @@ export default function Home() {
 
       {/* ── 10. FOOTER ───────────────────────────────── */}
       <footer className="border-t border-white/[0.05] bg-[#0a0a0a] px-6 py-10 pb-24 md:px-12 lg:px-16">
+        <nav aria-label="Soluções ConnectyHub" className="mx-auto mb-8 grid max-w-[1760px] grid-cols-2 gap-x-6 gap-y-4 text-sm text-zinc-300 md:grid-cols-3">
+          {[
+            ["/solucoes/agente-ia-whatsapp", "Agentes de IA para WhatsApp"],
+            ["/solucoes/automacao-whatsapp", "Automação de atendimento"],
+            ["/solucoes/catalogo-whatsapp", "Catálogo e vendas no WhatsApp"],
+            ["/solucoes/api-whatsapp", "API WhatsApp"],
+            ["/solucoes-personalizadas", "Software sob medida"],
+            ["/solucoes/producao-de-videos", "Produção e edição de vídeos"],
+          ].map(([href, label]) => <Link key={href} href={href} className="underline underline-offset-4 hover:text-white">{label}</Link>)}
+        </nav>
         <div className="mx-auto flex max-w-[1760px] flex-col items-center gap-4 sm:flex-row sm:justify-between">
           <ConnectyLogo className="h-5 w-[160px]" tone="white" type="full" />
           <div className="flex gap-6 font-mono text-xs text-zinc-400">

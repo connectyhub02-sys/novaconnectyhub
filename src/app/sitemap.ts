@@ -8,6 +8,18 @@ type SitemapEntry = MetadataRoute.Sitemap[number];
 export const runtime = "nodejs";
 export const revalidate = 3600;
 
+// Content revision dates, not the time the sitemap is requested or rebuilt.
+const contentUpdatedAt: Record<string, string> = {
+  "/": "2026-11-29T00:00:00-03:00",
+  "/cadastro": "2026-11-29T00:00:00-03:00",
+  "/solucoes": "2026-11-29T00:00:00-03:00",
+  "/termos": "2026-11-29T00:00:00-03:00",
+  "/exclusao-de-dados": "2026-11-29T00:00:00-03:00",
+  "/solucoes/agente-ia-whatsapp": "2026-11-29T00:00:00-03:00",
+  "/solucoes-personalizadas": "2026-09-08T00:00:00-03:00",
+  "/docs/api": "2026-09-09T00:00:00-03:00",
+};
+
 const staticRoutes: Array<{
   path: string;
   changeFrequency: SitemapEntry["changeFrequency"];
@@ -29,13 +41,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: SitemapEntry[] = [
     ...staticRoutes.map((route) => ({
       url: buildCanonicalUrl(route.path),
-      ...(route.path === "/solucoes-personalizadas" ? {lastModified: new Date("2026-09-08T00:00:00-03:00")} : {}),
-      ...(route.path === "/docs/api" ? { lastModified: new Date("2026-09-09T00:00:00-03:00") } : {}),
+      ...(contentUpdatedAt[route.path] ? { lastModified: new Date(contentUpdatedAt[route.path]) } : {}),
       changeFrequency: route.changeFrequency,
       priority: route.priority,
     })),
     ...solutionPages.map((page) => ({
       url: buildCanonicalUrl(`/solucoes/${page.slug}`),
+      ...(contentUpdatedAt[`/solucoes/${page.slug}`] ? { lastModified: new Date(contentUpdatedAt[`/solucoes/${page.slug}`]) } : {}),
       changeFrequency: "monthly" as const,
       priority: 0.82,
     })),

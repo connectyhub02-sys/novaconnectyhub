@@ -3,7 +3,7 @@ import { LegalPage } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
   title: "Termos de Uso | ConnectyHub",
-  description: "Termos de Uso da ConnectyHub.",
+  description: "Consulte os Termos de Uso da ConnectyHub: regras de acesso à plataforma, responsabilidades, agentes de IA, automações e integrações com serviços externos.",
   alternates: { canonical: "/termos" },
 };
 

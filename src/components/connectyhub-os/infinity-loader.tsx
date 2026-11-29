@@ -40,9 +40,9 @@ export function InfinityLoader({
           {eyebrow}
         </p>
       ) : null}
-      <h1 className="mt-2 text-xl font-semibold text-white">
+      <p className="mt-2 text-xl font-semibold text-white">
         {label}
-      </h1>
+      </p>
       {description ? (
         <p className="mt-2 text-sm leading-6 text-slate-400">
           {description}

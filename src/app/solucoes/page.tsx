@@ -7,15 +7,15 @@ import { buildBreadcrumbList } from "@/lib/seo/structured-data";
 import { buildCanonicalUrl, getConnectyhubSiteUrl } from "@/lib/seo/site";
 import { solutionPages } from "@/lib/seo/solution-pages";
 
+const description = "Conheça as soluções ConnectyHub: agentes de IA para WhatsApp, CRM, automações, APIs, software sob medida e produção de vídeos para o dia a dia da sua empresa.";
+
 export const metadata: Metadata = {
   title: "Soluções para seu negócio | ConnectyHub",
-  description:
-    "Atendimento com IA, desenvolvimento sob medida e produção de vídeos para conectar sua marca aos clientes.",
+  description,
   alternates: { canonical: "/solucoes" },
   openGraph: {
     title: "Soluções para seu negócio | ConnectyHub",
-    description:
-      "Atendimento com IA, desenvolvimento sob medida e produção de vídeos para sua empresa.",
+    description,
     url: "/solucoes",
     siteName: "ConnectyHub",
     locale: "pt_BR",
@@ -24,8 +24,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Soluções para seu negócio | ConnectyHub",
-    description:
-      "Atendimento com IA, desenvolvimento sob medida e produção de vídeos para sua empresa.",
+    description,
   },
 };
 
