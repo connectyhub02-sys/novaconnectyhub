@@ -40,6 +40,7 @@ export type SocialConnectionCard = {
   insights?: { granted: boolean; requestEnabled: boolean; missingScopes: string[] };
 };
 export type SocialAccountsOverview = {
+  whatsapp?: import("@/lib/meta/whatsapp-connection-summary").OfficialConnectionSummary;
   schemaReady: boolean;
   canManage: boolean;
   meta: { connected: boolean; account: string | null; publishingScopes: boolean; available: boolean; missingInsightScopes?: string[] };

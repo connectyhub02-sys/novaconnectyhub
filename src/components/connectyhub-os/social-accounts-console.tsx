@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { summarizeOfficialConnections } from "@/lib/meta/whatsapp-connection-summary";
 import { panelTheme } from "@/lib/ui/panel-theme";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -39,6 +40,7 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
   }
 
   const meta = overview.meta;
+  const whatsapp = overview.whatsapp ?? summarizeOfficialConnections(null);
   const metaTone: Tone = meta.connected ? "ok" : "idle";
   const metaStatus = !meta.available ? "Consulta indisponível" : meta.connected ? "Conectada" : "Não conectada";
   const metaConnectHref = `/api/dashboard/integrations/meta/connect?companyId=${encodeURIComponent(companyId)}`;
@@ -56,7 +58,7 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
           : overview.canManage ? <a className={primary} href={metaConnectHref}><Link2 size={14}/>Conectar</a> : <button type="button" className={secondary + " w-full"} onClick={() => setOpen("meta")}>Detalhes</button>}
       </AccountTile>}
 
-      {!embedded && <AccountTile brands={["whatsapp"]} name="WhatsApp oficial" tone="idle" status="Conexão independente" account={null}>
+      {!embedded && <AccountTile brands={["whatsapp"]} name="WhatsApp oficial" tone={whatsapp.tone} status={whatsapp.status} account={whatsapp.account}>
         <Link className={secondary + " w-full"} href={shell === "admin" ? "/admin/meta" : "/dashboard/chat-meta"}><Settings2 size={14}/>Gerenciar</Link>
       </AccountTile>}
 

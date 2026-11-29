@@ -1,4 +1,5 @@
 import "server-only";
+import { officialConnectionSummaries } from "@/lib/meta/whatsapp-connection-overview";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { encryptCredentialValue, decryptCredentialValue } from "@/lib/security/credentials-crypto";
@@ -7,10 +8,11 @@ import { hasSocialScopes, missingSocialInsightScopes, type SocialAccountsOvervie
 
 type ConnectionRow = { id: string; provider: SocialProvider; status: string; encrypted_tokens: string; scopes: string[]; accounts: SocialAccount[]; selected_account_id: string | null; checked_at: string | null };
 export async function socialAccountsOverview(client: SupabaseClient, organizationId: string, canManage: boolean): Promise<SocialAccountsOverview> {
-  const [rows, meta, youtube, tiktok] = await Promise.all([
+  const [rows, meta, youtube, tiktok, whatsapp] = await Promise.all([
     client.from("social_connections").select("provider,status,accounts,selected_account_id,checked_at,scopes").eq("organization_id", organizationId),
     client.from("organization_integrations").select("status,external_account_label,scopes,metadata").eq("organization_id", organizationId).eq("provider_id", "meta-ads").maybeSingle(),
     loadSocialConfig("youtube", client), loadSocialConfig("tiktok", client),
+    officialConnectionSummaries(client, [organizationId]),
   ]);
   if (rows.error && !["42P01", "PGRST205"].includes(rows.error.code)) throw Error("Não foi possível consultar suas contas. Tente novamente.");
   const metaData = meta.data;
@@ -18,6 +20,7 @@ export async function socialAccountsOverview(client: SupabaseClient, organizatio
   const pages = metaData?.metadata?.facebook_pages;
   const page = Array.isArray(pages) ? pages.find((item: { id?: string }) => item.id === pageId)?.name : null;
   return { schemaReady: !rows.error, canManage,
+    whatsapp: whatsapp[organizationId],
     meta: { connected: !meta.error && metaData?.status === "connected", account: typeof page === "string" ? page : metaData?.external_account_label ?? null,
       available: !meta.error, missingInsightScopes: ['read_insights', 'instagram_manage_insights'].filter(s => !metaData?.scopes?.includes(s)), publishingScopes: ["pages_manage_posts", "instagram_content_publish"].every(s => metaData?.scopes?.includes(s)) },
     connections: (["youtube", "tiktok"] as const).map(provider => {

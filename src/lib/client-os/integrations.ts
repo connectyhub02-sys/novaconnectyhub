@@ -1,4 +1,5 @@
 import "server-only";
+import { officialConnectionSummaries } from "@/lib/meta/whatsapp-connection-overview";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ClientCompany } from "@/lib/client-os/companies";
@@ -139,6 +140,7 @@ export type ClientIntegrationAsaasPreference = {
 };
 
 export type ClientIntegrationHubState = {
+  officialWhatsapp?: Record<string, import("@/lib/meta/whatsapp-connection-summary").OfficialConnectionSummary>;
   schemaReady: boolean;
   schemaMessage: string | null;
   appBaseUrl: string | null;
@@ -351,7 +353,7 @@ export async function getClientIntegrationHub(input: {
   const selectedCompanyId = resolveSelectedCompanyId(companies, input.preferredCompanyId);
   const companyIds = companies.map((company) => company.id);
 
-  const [paymentIntegrations, catalogSettings, genericResult, webhookResult, credentialResult, actionLogResult, growthAssetResult] = await Promise.all([
+  const [paymentIntegrations, catalogSettings, genericResult, webhookResult, credentialResult, actionLogResult, growthAssetResult, officialWhatsapp] = await Promise.all([
     listClientSalesCatalogPaymentIntegrations({ userId: input.userId, client }).catch(() => []),
     listClientSalesCatalogSettings({ userId: input.userId, client }).catch(() => []),
     loadOrganizationIntegrations(client, companyIds),
@@ -359,6 +361,7 @@ export async function getClientIntegrationHub(input: {
     loadOrganizationCredentials(client, companyIds),
     loadIntegrationActionLogs(client, companyIds),
     getGrowthIntegrationAssets({ client, organizationIds: companyIds }),
+    officialConnectionSummaries(client, companyIds),
   ]);
 
   const connections = attachGrowthAssetSummaries([
@@ -370,6 +373,7 @@ export async function getClientIntegrationHub(input: {
 
   return {
     schemaReady,
+    officialWhatsapp,
     schemaMessage: schemaReady ? null : "As migrations 0028, 0045, 0068 e 0073 precisam estar aplicadas no Supabase para ativar conexoes, Webhook Universal, Asaas e assets Meta/Google normalizados.",
     appBaseUrl: resolveAppBaseUrl(),
     companies,

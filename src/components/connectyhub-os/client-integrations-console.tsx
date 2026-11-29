@@ -1,6 +1,7 @@
 "use client";
 import { MetaPixelPanel } from "./meta-pixel-panel";
 import { ClientConnectionCard } from "./client-connection-card";
+import { summarizeOfficialConnections } from "@/lib/meta/whatsapp-connection-summary";
 import { GoogleTagPanel } from "./google-tag-panel";
 
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
@@ -468,6 +469,7 @@ export function ClientIntegrationsConsole({
   const [newWebhookSecret, setNewWebhookSecret] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const selectedCompany = state.companies.find((company) => company.id === selectedCompanyId) ?? null;
+  const officialWhatsapp = state.officialWhatsapp?.[selectedCompanyId] ?? summarizeOfficialConnections(null);
   const selectedConnections = useMemo(
     () => connections.filter((connection) => connection.companyId === selectedCompanyId),
     [connections, selectedCompanyId],
@@ -1579,7 +1581,7 @@ export function ClientIntegrationsConsole({
           )}
 
           </ClientConnectionCard>
-          <ClientConnectionCard id="whatsapp-oficial" name="WhatsApp oficial" brands={["whatsapp"]} status="Conexão independente">
+          <ClientConnectionCard id="whatsapp-oficial" name="WhatsApp oficial" brands={["whatsapp"]} status={officialWhatsapp.status} tone={officialWhatsapp.tone} account={officialWhatsapp.account}>
           <div id="whatsapp-oficial" className="scroll-mt-24 rounded-2xl border border-blue-200 bg-blue-50 p-5 text-slate-900">
             <h3 className="font-semibold">WhatsApp oficial</h3>
             <p className="mt-2 text-sm">Conecte seu número pela API oficial, prepare modelos e acompanhe mensagens. A coexistência com o aplicativo WhatsApp Business depende da elegibilidade do número e do fluxo de conexão. Campanhas e envios exigem configuração e aprovação próprias.</p>
