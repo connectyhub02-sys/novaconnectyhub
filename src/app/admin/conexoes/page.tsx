@@ -24,18 +24,18 @@ export default async function ConnectionsPage({searchParams}:{searchParams:Promi
     <PageHeader title="Conexões" description="Contas e canais da operação própria da ConnectyHub."/>
     {params.integration === "google_connected" && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">Google conectado. Confira a conta de anúncios e os relatórios.</p>}
     <div className="grid grid-cols-2 gap-4 xl:grid-cols-4"><SocialAccountsConsole cardsOnly overview={overview} shell="admin" companyId={access.organizationId} outcome={params.connection}/></div>
-    <div className="mt-6 grid gap-4 lg:grid-cols-2">
+    <div className="mt-4 grid gap-3 lg:grid-cols-2">
       <Panel title="Google" eyebrow={google.data?.status === "connected" ? "Conectado" : "Conectar conta"}>
-        <p className="text-sm text-slate-600">Google Ads, Analytics e Search Console da ConnectyHub. O canal do YouTube é gerenciado no cartão acima.</p>
+        <p className="text-xs text-slate-600">Ads · Analytics · Search Console</p>
         <p className="mt-2 text-sm">{google.data?.external_account_label || "Escolha a conta Google responsável pela operação."}</p>
-        <div className="mt-4 flex flex-wrap gap-3 text-sm">
+        <div className="mt-3 grid grid-cols-2 items-center gap-2 text-sm sm:flex sm:flex-wrap sm:gap-3">
           <a className="ch-btn ch-btn-primary" href={`/api/dashboard/integrations/google/connect?companyId=${access.organizationId}`}>{google.data?.status === "connected" ? "Reconectar Google" : "Conectar Google"}</a>
           <Link className="ch-btn ch-btn-secondary" href="/admin/trafego/google-ads">Conta e conversões</Link>
           <Link className="ch-link" href="/admin/analytics">Analytics</Link><Link className="ch-link" href="/admin/seo">Busca orgânica</Link>
         </div>
       </Panel>
       <Panel title="Conexões dos clientes" eyebrow="Administração">
-        <p className="text-sm text-slate-600">As contas conectadas nesta página são da ConnectyHub. O acompanhamento das conexões contratadas pelos clientes fica separado.</p>
+        <p className="text-sm text-slate-600">Gerencie as contas de cada empresa.</p>
         <Link className="ch-link mt-4 inline-block" href="/admin/clientes/integracoes">Acompanhar conexões dos clientes</Link>
       </Panel>
     </div>

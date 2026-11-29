@@ -44,8 +44,8 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
     }
   }
   return <ConnectyShell mode={shell} activeHref={socialPath(shell, area as SocialArea)} isPlatformAdmin={workspace.profile.isPlatformAdmin} userAvatarUrl={workspace.profile.avatarUrl} userLabel={workspace.profile.email ?? undefined} workspaceName={company.name}>
-    <nav aria-label="Redes sociais" className="-mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1">{socialNavigation(shell).map(item => <Link key={item.key} href={item.href} aria-current={area === item.key ? "page" : undefined} className={`shrink-0 rounded-xl border px-3 py-2 text-sm ${area === item.key ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-300 bg-white text-slate-600"}`}>{item.label}</Link>)}</nav>
-    {shell === "admin" && <p className="mb-4 text-sm text-slate-500">Operação própria · {company.name}</p>}
+    <nav aria-label="Redes sociais" className="mb-3 grid grid-cols-4 gap-1 sm:mb-5 sm:flex sm:gap-2">{socialNavigation(shell).map(item => <Link key={item.key} href={item.href} aria-current={area === item.key ? "page" : undefined} className={`min-w-0 rounded-xl border px-1 py-3 text-center text-xs sm:px-3 sm:py-2 sm:text-sm ${area === item.key ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-300 bg-white text-slate-600"}`}>{<><span className="sm:hidden">{({publicacoes:"Posts",calendario:"Agenda",biblioteca:"Mídias",contas:"Contas"} as Record<string,string>)[item.key]}</span><span className="hidden sm:inline">{item.label}</span></>}</Link>)}</nav>
+    {shell === "admin" && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
     {content}
   </ConnectyShell>;
 }

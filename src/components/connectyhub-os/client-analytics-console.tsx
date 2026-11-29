@@ -45,7 +45,8 @@ export function ClientAnalyticsConsole({ companyId, companyName }: { companyId: 
   }
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      <Link className="ch-link" href="/dashboard/integracoes#google-ads-guiado">Gerenciar conexão Google</Link>
+      <div className="w-full"><p className="font-semibold">Google de {companyName}</p><p className="mt-1 text-sm text-slate-600">As propriedades abaixo pertencem à conta Google autorizada nesta empresa. Se aparecer outra marca, conecte a conta que tem acesso ao Analytics de {companyName}.</p></div>
+      <Link className="ch-link min-h-11 inline-flex items-center" href="/dashboard/integracoes#google-ads-guiado">Gerenciar ou trocar conta Google</Link>
       <button className="ch-link disabled:opacity-50" disabled={busy} onClick={() => { setBusy(true); setError(""); void load(); }}>{busy ? "Consultando…" : "Atualizar"}</button>
       {data?.canManage && <form className="flex w-full flex-wrap items-end gap-3" onSubmit={event => { event.preventDefault(); void save(); }}>
         <label className="min-w-0 flex-1 text-sm">Propriedade do Google Analytics

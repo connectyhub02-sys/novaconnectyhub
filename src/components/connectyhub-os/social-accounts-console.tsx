@@ -78,9 +78,9 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
       })}
     </div>
 
-    <p className="col-span-full text-xs leading-5 text-slate-500">
+    <details className="col-span-full text-xs leading-5 text-slate-500"><summary className="cursor-pointer py-2">Privacidade e permissões das conexões</summary><p>
       As autorizações e os arquivos pertencem à empresa selecionada; gestores podem remover as conexões por esta tela. Antes de conectar, consulte os <Link href="/termos" className="underline">Termos de Uso</Link> e a <Link href="/privacidade" className="underline">Política de Privacidade</Link>. A conexão autoriza o acesso ao perfil e o envio das publicações que você aprovar; ao desconectar, você pode excluir os dados da integração.
-    </p>
+    </p></details>
 
     {!embedded && <AccountDialog open={open === "meta"} onClose={() => setOpen(null)} brands={["instagram", "facebook"]} title="Instagram e Facebook" status={metaStatus} account={meta.account}>
       <p>{meta.connected && meta.publishingScopes ? "Permissões de publicação registradas. Cada envio confere o acesso atual e os perfis selecionados." : "A publicação depende da conexão, dos perfis selecionados e das permissões concedidas pela Meta."}</p>
@@ -135,7 +135,7 @@ function Marks({ brands, size }: { brands: SocialBrand[]; size: number }) {
 }
 
 export function AccountTile({ brands, icon, name, tone, status, account, children }: { brands: SocialBrand[]; icon?: ReactNode; name: string; tone: Tone; status: string; account: string | null; children: ReactNode }) {
-  return <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 text-slate-900 sm:p-4">
+  return <article className="flex min-w-0 flex-col gap-2 sm:gap-3 rounded-xl border border-slate-200 bg-white p-3 text-slate-900 sm:p-4">
     {icon ?? <Marks brands={brands} size={28}/>}
     <div className="min-w-0">
       <h2 className="text-[14px] font-semibold leading-5">{name}</h2>

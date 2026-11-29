@@ -24,8 +24,8 @@ export function SocialVideoFilePicker({ disabled, onSelect }: { disabled: boolea
       className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
       <Upload size={19} aria-hidden="true"/>Carregar vídeo
     </button>
-    <p className="mt-3 text-sm text-slate-700">{dragging ? 'Solte o vídeo aqui para enviar.' : 'Arraste um vídeo MP4 para esta área ou escolha no computador ou celular.'}</p>
+    <p className="mt-2 text-xs text-slate-700">{dragging ? 'Solte o vídeo aqui para enviar.' : <><span className="sm:hidden">Escolha um MP4 do celular.</span><span className="hidden sm:inline">Ou arraste um vídeo MP4 para esta área.</span></>}</p>
     {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
-    <p className="mt-1 text-xs leading-5 text-slate-600">O arquivo será salvo na biblioteca. A publicação nas redes só acontece depois da sua revisão e aprovação.</p>
+    <p className="mt-1 text-xs text-slate-600">Publicação somente após sua aprovação.</p>
   </div>;
 }
