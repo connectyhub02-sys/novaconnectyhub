@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## Bing por empresa e identificação das conexões — ativos e verificados, 29/11/2026
+
+- **Produção `f051a34ac464f874a814c5ffd7c2d620703a48b7`, slot a/3130**, ativada às 13h13 BRT. Anterior funcional `ccf05ebae4243d8afbedca38ad98e83cac067de6` no slot b. Migração aditiva 0237 aplicada após ensaio com rollback, backup e conferência de privilégios/RLS. Aplicativo Bing registrado com autorização; ID/segredo cifrados na configuração de plataforma, tokens separados por empresa.
+- Consentimento somente leitura confirmado pelo titular e concluído para ConnectyHub Interno, site `https://connectyhub.com.br/`. Falha inicial de validação do campo adicional `scope` corrigida de acordo com o contrato documentado; pedido continua `webmaster.read`, com prova de leitura GetUserSites antes de salvar e adaptador sem métodos de escrita.
+- Dados reais: 90 dias, **15 impressões / 0 cliques / 11 consultas / 3 páginas**; 28 dias, 7 impressões; 7 dias, 3 impressões. Refresh real exercitado com expiração local antecipada somente na operação interna: autorização renovada, cifrada e reutilizada pela interface; lease liberado. Resultado disponível em Conexões → Ver métricas / Busca orgânica.
+- Buffalo Mass/Luna conferida por acesso administrativo assistido, antes e depois do grant interno: Conexões e Busca orgânica mostram Bing não conectado, sem herdar site ou métricas. **Falta consentimento da própria conta Bing com site verificado para obter métricas reais dessa empresa**; não houve teste de login direto de cliente. Sessão assistida encerrada.
+- Cartão duplicado “Conexões dos clientes” removido da página do admin; entrada lateral preservada (1 link, 0 cartão duplicado). Google com marca no admin e marca existente conferida no cartão/modal cliente; Bing com marca compartilhada. Telas desktop e 390 px inspecionadas em produção, sem overflow horizontal de página; overrides removidos.
+- 52 testes direcionados, ESLint, build/TypeScript e 141 páginas geradas aprovados. Smokes candidato e domínio público: quatro páginas protegidas, oito APIs protegidas, callback inválido não autenticado, 20 assets e logotipo Bing válidos; Inngest autenticado com 65 funções. Piloto social preservado nas duas organizações/250 MiB, sem alteração dos demais OAuth e sem publicação social nesta etapa. [Relatório e evidências](bing-conexao-2026-11-29.md).
+
 ## Retenção de criativos e interface móvel — ativos e verificados, 29/11/2026
 
 - **Produção `9685a33132ebd559772cd69e26225aa4ba4ab333`, slot a/3130**, ativada às 10h52 BRT. Anterior `1083e33c` no slot b para rollback. Migração aditiva 0236 aplicada após backup, RLS/RPCs e histórico conferidos. Piloto permanece nas duas empresas autorizadas, até 250 MiB; sem alterações OAuth nesta entrega.

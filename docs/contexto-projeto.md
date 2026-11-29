@@ -265,3 +265,7 @@ AdSense for Platforms foi solicitado no modelo Transparent, com 0% de participa�
 ## Armazenamento de criativos sociais — decisão de 29/11/2026
 
 Novos envios oferecem escolha entre manter o arquivo na biblioteca ou removê-lo 24 horas após a publicação confirmada em todos os destinos. A cota conta desde o envio e só é liberada depois de confirmar a ausência física no R2. Rascunhos, agendamentos ainda executados pela fila local, falhas, entregas incertas e reutilização pendente preservam o arquivo. A limpeza preserva histórico, links e métricas das publicações; arquivos antigos não entram retroativamente na exclusão. Não aplicar expiração global no bucket, pois ignoraria essas condições e a escolha de manter. [Implementação e evidências](retencao-midias-sociais-2026-11-29.md).
+
+## Bing Webmaster por empresa — 29/11/2026
+
+Admin e cliente usam conexão Bing própria da organização, com consentimento somente `webmaster.read` e seleção explícita de site verificado. Credenciais do aplicativo são da plataforma; tokens e site são da empresa, sem fallback para a operação interna. IndexNow/sitemap e autorização de relatórios são independentes. Relatórios incluem cliques, impressões, CTR, consultas e páginas; ausência de dados não vira zero. [Implementação e limites verificados](bing-conexao-2026-11-29.md).
