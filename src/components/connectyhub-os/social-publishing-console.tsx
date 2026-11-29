@@ -4,6 +4,7 @@ import {Plus,ArrowLeft,ChevronDown,Image as ImageIcon} from 'lucide-react';
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
 import {SocialContentBrowser} from './social-content-browser';
 import {SocialVideoUpload} from './social-video-upload';
+import {SocialVideoFilePicker} from './social-video-file-picker';
 import {videoCompatibility,videoDescription} from '@/lib/social/video-capabilities';
 import {youtubeFormat,legacyContent,type ContentPost} from '@/lib/social/content-view';
 import Link from 'next/link';
@@ -78,7 +79,7 @@ export function SocialPublishingConsole({companyId,shell,area,canManage,initialC
   {message&&<p role="status" className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{message}</p>}
   {!data&&!error&&<p>Carregando publicações…</p>}
   {(composer==='video'||area==='biblioteca')&&<div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">{area==='biblioteca'?'Adicionar e avaliar vídeo':'1. Vídeo e diagnóstico'}</h2><p className="my-2 text-sm text-slate-500">{data?.resumableUploads?'Upload retomável com identificação automática do formato.':'MP4, até 100 MB e 10 minutos.'} A compatibilidade depende da rede escolhida. Verificação técnica incluída; análise com IA usa os créditos da conta.</p>
-   {data?.resumableUploads?<SocialVideoUpload key={`${shell}:${companyId}`} shell={shell} companyId={companyId} canManage={canManage&&!busy} onReady={(id,name)=>{void refresh().then(()=>{change({mediaId:id,title:name.replace(/\.[^.]+$/,'').slice(0,100)});setMessage('Vídeo validado e selecionado.');}).catch(e=>setError(e.message));}}/>:<label className="block text-sm">Enviar vídeo<input type="file" accept="video/mp4,.mp4" disabled={Boolean(busy)||!canManage} className="mt-2 block w-full text-sm" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value='';}}/></label>}
+   {data?.resumableUploads?<SocialVideoUpload key={`${shell}:${companyId}`} shell={shell} companyId={companyId} canManage={canManage&&!busy} onReady={(id,name)=>{void refresh().then(()=>{change({mediaId:id,title:name.replace(/\.[^.]+$/,'').slice(0,100)});setMessage('Vídeo validado e selecionado.');}).catch(e=>setError(e.message));}}/>:<SocialVideoFilePicker disabled={!data||Boolean(busy)||!canManage} onSelect={file=>void upload(file)}/>}
    {uploadPercent!==null&&<p className="mt-2 text-sm" role="status">{uploadPercent<100?`Enviando: ${uploadPercent}%`:'Arquivo recebido; verificando integridade e armazenando…'}</p>}
    <label className="mt-4 block text-sm">Escolher da biblioteca<select className={`${inputClass} mt-1`} value={draft.mediaId} disabled={Boolean(busy)} onChange={e=>change({mediaId:e.target.value})}><option value="">Selecione um vídeo</option>{data?.media.map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select></label>
    {media&&<div className="mt-4 grid gap-4 lg:grid-cols-2"><video controls preload="metadata" className="max-h-80 w-full rounded-xl bg-black" src={media.url}/><div className="space-y-3 text-sm">

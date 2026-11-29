@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SocialShell } from '@/lib/social/policy';
 import type { SocialUploadView } from '@/lib/social/upload-policy';
 import { resumableVideoUpload } from '@/lib/social/resumable-upload-client';
+import { SocialVideoFilePicker } from './social-video-file-picker';
 const button = 'rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50';
 const mb = (n: number) => Math.round(n / 1024 / 1024);
 const labels: Record<string, string> = { initializing: 'Preparando', uploading: 'Aguardando envio ou retomada', processing: 'Validando integridade e formato', ready: 'Pronto na biblioteca', failed: 'Validação não concluída', cancelled: 'Removido' };
@@ -49,7 +50,10 @@ export function SocialVideoUpload({ shell, companyId, canManage, onReady }: { sh
   };
   return <div className="space-y-3">
     <p className="text-sm text-slate-600">MP4 de até {state ? mb(state.maxBytes) : '…'} MB por arquivo e até 60 minutos, sujeito à validação técnica e aos limites de cada rede. Para retomar após fechar a página, selecione o mesmo arquivo. Envios incompletos expiram em 48 horas.</p>
-    <label className="block text-sm">Enviar ou retomar vídeo<input type="file" accept="video/mp4,.mp4" disabled={Boolean(busy) || !canManage || !state?.enabled} className="mt-2 block w-full text-sm" onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ''; }}/></label>
+    <SocialVideoFilePicker disabled={Boolean(busy) || !canManage || !state?.enabled} onSelect={file => void upload(file)}/>
+    {!canManage && <p className="text-sm text-slate-600">Peça a um gestor desta empresa para carregar vídeos.</p>}
+    {canManage && !state && !error && <p role="status" className="text-sm text-slate-600">Preparando o envio…</p>}
+    {canManage && state && !state.enabled && <p className="text-sm text-amber-800">O envio de vídeos ainda não está disponível para esta empresa.</p>}
     {busy === 'upload' && <button type="button" className={button} onClick={() => controller.current?.abort()}>Pausar envio</button>}
     {message && <p role="status" className="text-sm text-blue-800">{message}</p>}
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
