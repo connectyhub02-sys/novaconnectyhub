@@ -1,0 +1,64 @@
+{
+  "observedAt": "2026-11-29T12:35:28.205Z",
+  "release": "a9ad04ce13a47e28d6abd8e8fe4cc5a764aa29fd",
+  "clientAccess": "admin-assisted-Buffalo-Mass",
+  "syntheticOnly": true,
+  "newPosts": 0,
+  "newDeliveries": 0,
+  "receipts": [
+    {
+      "id": "b19e2ebe-009e-42b4-8981-cc8348efb785",
+      "organization": "c5b8e371-b60d-4a17-94da-0a93e69a285d",
+      "status": "ready",
+      "bytes": 2935,
+      "createdAt": "2026-11-29T12:32:59.718497+00:00",
+      "readyAt": "2026-11-29T12:34:04.6226+00:00",
+      "check": {
+        "fps": 24,
+        "width": 320,
+        "height": 180,
+        "sha256": "bd1f24d183eb58dbb3b197662c4524bbeca426fcd527054d6488923fdb3eec52",
+        "version": 2,
+        "duration": 2,
+        "rotation": 0,
+        "warnings": [
+          "Este vídeo não tem faixa de áudio."
+        ],
+        "sizeBytes": 2935,
+        "audioCodec": null,
+        "videoCodec": "h264",
+        "encodedWidth": 320,
+        "videoBitrate": 5968,
+        "encodedHeight": 180
+      },
+      "r2Head": 200
+    },
+    {
+      "id": "4149a781-11e0-40fa-a87c-c118d75e1281",
+      "organization": "3f473c21-55aa-425a-a818-a5fa6d826748",
+      "status": "ready",
+      "bytes": 2935,
+      "createdAt": "2026-11-29T12:34:30.891383+00:00",
+      "readyAt": "2026-11-29T12:35:03.171229+00:00",
+      "check": {
+        "fps": 24,
+        "width": 320,
+        "height": 180,
+        "sha256": "bd1f24d183eb58dbb3b197662c4524bbeca426fcd527054d6488923fdb3eec52",
+        "version": 2,
+        "duration": 2,
+        "rotation": 0,
+        "warnings": [
+          "Este vídeo não tem faixa de áudio."
+        ],
+        "sizeBytes": 2935,
+        "audioCodec": null,
+        "videoCodec": "h264",
+        "encodedWidth": 320,
+        "videoBitrate": 5968,
+        "encodedHeight": 180
+      },
+      "r2Head": 200
+    }
+  ]
+}

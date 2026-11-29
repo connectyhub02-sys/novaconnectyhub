@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## Upload visível e status WhatsApp — ativos e verificados, 29/11/2026, 09h37 BRT
+
+- **Produção `a9ad04ce`, slot a/3130**, ativada às 09h32 BRT; anterior `70c7b006` preservada no slot b. Sem migration, troca de conexão ou alteração OAuth/flags. Piloto de upload permanece nas duas empresas autorizadas, até 250 MiB.
+- Botão **Carregar vídeo** destacado no compositor e na biblioteca, admin/cliente, com seletor nativo do dispositivo e estados de acesso/preparação. Envio não publica nem aprova rascunho. Interface móvel a 390 px conferida; aparelho físico não testado.
+- Dois uploads sintéticos reais concluídos: ConnectyHub Interno pelo compositor e Buffalo Mass/Luna pela biblioteca, via acesso administrativo assistido. Ambos `ready`, selecionáveis na UI, 2.935 bytes cada, SHA-256 original, R2/HEAD 200 e formato/duração identificados. Zero posts/entregas criados durante a verificação; nenhuma análise de IA ou mensagem WhatsApp. Arquivos seguros preservados na biblioteca. Acesso assistido encerrado.
+- Cartão WhatsApp antes usava literal “Conexão independente”. Agora consulta somente estado/nome/número por empresas autorizadas. Admin confirmou **Conectada · Coexistência**, final 8233; Buffalo sem conexão oficial confirmou **Não conectada**, sem confundir QR com Cloud API. Falha de consulta não vira falso desconectado; webhook pendente permanece destacado. Isso representa estado registrado, não teste de entrega de mensagens.
+- 34 testes direcionados distintos aprovados nas duas rodadas (27 + 14, com sete em comum); TypeScript/ESLint, build VPS/139 páginas e smoke candidato/público aprovados. [Upload e recibos](upload-interface-2026-11-29.md); [causa e validação WhatsApp](whatsapp-status-conexoes-2026-11-29.md).
+
 ## Métricas sociais — ativação e revisão em andamento, 29/11/2026
 
 - **Meta enviada e recebida em 29/11, 08h55 BRT**: após login da administradora Eliane e confirmação específica do titular para Meta Platform Terms/Developer Policies, submissão `1123065153928058` enviada. Portal confirmou **Review in progress**, com novas permissões `read_insights` e `instagram_manage_insights` e vinte acessos existentes em renovação. Meta informa que a maioria das análises ocorre em até vinte dias, podendo demorar mais; não é aprovação nem prazo garantido. Evidências locais `output/revisoes-sociais-20261129/meta-submitted.txt` e `meta-submitted.png`. Bloqueio de login e pendência de envio abaixo resolvidos. Nenhuma nova postagem social, campanha, cobrança ou alteração de código nesta etapa.
