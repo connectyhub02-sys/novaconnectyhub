@@ -1,5 +1,16 @@
 # Estado operacional da ConnectyHub
 
+## Complemento social ativado e reconferido — 28/11/2026, 21h12 BRT
+
+- Com autorização explícita do proprietário, **0234_social_content_groups aplicada** e **faea4464f8fed70d2a3f925c984fe9eb5063aa80 ativa no slot b/3131**, desde aproximadamente 21h01 BRT. Health público `ok`; slot a mantém **502a7469** saudável para retorno. Backup privado do schema/tabelas afetadas, catálogo do dump conferido e ensaio transacional com rollback realizados antes da aplicação. Não foi ensaiada restauração integral.
+- RLS/ACL e histórico 0234 conferidos: tabela/RPC acessíveis somente ao serviço; seis APIs públicas sem sessão retornam 401, páginas protegidas redirecionam ao login, 20 assets/200, Inngest assinado com 64 funções. Worker executou depois da ativação e retornou fila vazia (`cleanup.checked=0`, `validation.pending=0`). Isso complementa, sem substituir, o upload real longo já homologado abaixo.
+- **Admin real:** agrupamento dos dois posts correspondentes de Facebook/Instagram confirmado, persistido após reload e desfeito ao terminar. Detalhe mostrou 367 visualizações (115 Instagram + 252 Facebook), 2 comentários, totais parciais identificados e abas individuais. Zero grupos de teste restantes; posts originais preservados.
+- **Buffalo Mass/Luna por acesso assistido oficial:** lista isolada de três conteúdos, detalhe YouTube com 2 visualizações/0 curtidas/0 comentários e relatórios avançados explicitamente indisponíveis por autorização Analytics. Editor com 250 MB; controle **Pizzaria Macedo&Dias** continua em 100 MB/10 minutos. Admin e cliente conferidos em 390 px, sem overflow horizontal; viewport e sessão de admin restaurados.
+- Allowlist exata preservada: **Buffalo Mass + ConnectyHub Interno, 250 MiB/arquivo**. Facebook convencional, sync e OAuth adicionais continuam desligados. Nenhum post, entrega social, upload ou gasto adicional criado nesta ativação. Não houve novo ensaio R2; os testes reais anteriores permanecem evidência do upload.
+- Dois erros React #418 foram observados na navegação entre sessões assistidas; não houve erro adicional na recarga final do módulo social. Causa ainda não isolada, sem bloqueio das verificações; não declarar console integralmente limpo. Detalhes na evidência de ativação.
+- Dependências externas preservadas: insights Meta não submetidos na última conferência, TikTok em análise/`video.list` pendente, YouTube Analytics/consentimento pendentes. Facebook convencional e publicação simultânea ainda exigem homologação remota autorizada. Login direto do cliente e E2E de 2 GiB/60 min não comprovados.
+- [Entrega e evidências](etapas-sociais-restantes-2026-11-28.md). Registros abaixo são históricos; a pendência anterior de aplicar 0234/ativar esta candidata foi resolvida.
+
 ## Complemento social e teste HTTP longo — 28/11/2026, 20h50 BRT
 
 - **Produção continua 502a7469**, piloto restrito a ConnectyHub Interno/Buffalo Mass e 250 MiB. Nenhuma postagem social, OAuth ou campanha alterada.

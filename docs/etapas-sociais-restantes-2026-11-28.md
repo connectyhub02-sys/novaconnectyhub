@@ -2,6 +2,22 @@
 
 Escopo: continuar no mesmo chat e worktree, preparar admin e cliente sem publicar conteúdo nas redes. A autorização de produção anterior foi específica ao piloto de upload de 250 MiB em Buffalo Mass e ConnectyHub Interno. Este complemento não amplia o piloto, OAuth, franquias ou permissões.
 
+## Entrega atual — ativação autorizada e verificada, 28/11/2026, 21h12 BRT
+
+O proprietário autorizou expressamente aplicar 0234 e ativar esta versão nos dois painéis, mantendo o piloto restrito. **Concluído:** migração aplicada e registrada, código **faea4464** ativo no slot **b/3131**; anterior **502a7469** preservado no slot a. As seções de preparação abaixo documentam a etapa anterior, não o estado atual.
+
+- Backup privado em `/opt/connectyhub/app/backups/social-0234-20261128`: schema completo (1.953.694 bytes) e dump das tabelas afetadas (56.314 bytes), permissões 600. Catálogo do dump validado; restauração integral não executada. SQL da release comparado ao commit após normalizar CRLF; SHA-256 LF `49c8844b9ef638aa0a95a3afb0db5ab284fb34dc0e84a27871b4b5e5080829ba`.
+- Ensaio da migração com rollback aprovado; tabela continuou ausente após ensaio. Aplicação definitiva com `ON_ERROR_STOP`, lock timeout de 5 s e statement timeout de 30 s concluiu COMMIT. Registro 0234 no histórico e reload do schema PostgREST confirmados. RLS e privilégios tabela/RPC verificados em produção, sem acesso direto para anon/authenticated.
+- Ativação por `release.sh activate b` concluída aproximadamente às 21h01 BRT. Health final `ok` com SHA exato, dois containers saudáveis, dois redirects de login, seis APIs/401, 20 assets/200 e Inngest assinado/64 funções. Worker às 21h08/21h09 concluiu com fila vazia, sem erro funcional. Rollback de aplicação continua possível sem remover a tabela aditiva.
+- Admin ConnectyHub Interno: os dois posts **O segredo de vender na internet tem nome: DADOS**, correspondentes aos exemplos do proprietário, foram selecionados e revisados. Agrupamento persistiu após reload, mostrou **367 visualizações = 115 Instagram + 252 Facebook**, **8 curtidas + comentários**, **2 comentários**, compartilhamentos parciais (2, somente Instagram) e detalhes individuais. Alcance/interações próprias ficaram por rede, sem soma enganosa. Ao terminar, vínculo desfeito pela UI e tabela confirmou zero grupos; posts nas redes preservados.
+- Cliente **Buffalo Mass, conta Luna**, pelo fluxo oficial de acesso assistido: somente três conteúdos da empresa na lista; YouTube com **2 visualizações, 0 curtidas e 0 comentários**. Quatro relatórios avançados informaram necessidade de autorização Analytics, sem métricas inventadas. Esse teste não equivale a login direto do cliente.
+- Editors admin/Buffalo Mass mostraram retomável de **250 MB** (250 MiB efetivos). Facebook convencional exibiu “Formato em preparação” e homologação pendente. Nenhum rascunho foi salvo, destino publicado ou arquivo enviado nesta rodada.
+- Controle **Pizzaria Macedo&Dias**, fora da allowlist: editor padrão **100 MB/10 minutos**, sem ativação indevida do retomável. Configuração do container confirmou exatamente os dois UUIDs autorizados; flags Facebook convencional, sync de insights e OAuth adicionais desligadas.
+- Conferência móvel real em 390×844: detalhe YouTube e editor cliente/listagem admin sem overflow horizontal. Viewport restaurado, acesso assistido encerrado e admin restabelecido. Console do módulo não acusou erros até a primeira troca de sessão; dois React #418 apareceram às 21h07min45s e 21h08min27s durante a navegação assistida. A recarga final de publicações não acrescentou erro. Causa não isolada; fica como observação não bloqueante, sem alegar console integralmente limpo.
+- Consultas finais: **zero posts novos e zero entregas sociais novas desde 21h01**, fila social vazia, zero grupos de teste. Nenhum custo incremental de R2/IA nesta rodada. Não repetimos upload binário porque a ativação não alterou seu código; evidências reais de 241,44 MiB nos dois painéis e 304,321 s por HTTP continuam descritas abaixo.
+
+Evidências sanitizadas: [smoke público](evidencias/social-upload-20261128/public-faea4464.json) e [banco, UI e worker](evidencias/social-upload-20261128/activation-0234-faea4464.json). Não incluem credenciais, dados financeiros ou dumps.
+
 ## Implementado na candidata faea4464
 
 - Vínculo manual de duas a quatro publicações importadas, uma por rede: selecionar, revisar, confirmar e desfazer. Conteúdos criados na ConnectyHub continuam agrupados pelas entregas internas. Nenhuma associação por semelhança de legenda. Todos os membros precisam estar carregados para apresentar o grupo completo.
@@ -18,7 +34,7 @@ Escopo: continuar no mesmo chat e worktree, preparar admin e cliente sem publica
 - Prévia reproduzível: `node scripts/preview-social-remaining.mjs`, em `http://127.0.0.1:8783/?shell=admin` ou `?shell=client`. A prévia aceita apenas agrupamento em memória; outras mutações são recusadas. Não usa credenciais ou APIs de produção. O tamanho de mídia descrito pela fixture não é homologação binária do vídeo da prévia.
 - O build local padrão Turbopack não aceita o vínculo de `node_modules` fora do worktree. Não é prova de falha de aplicação. O build de entrega usa o Dockerfile versionado, dependências próprias e `next build --webpack` na VPS.
 
-## Estado de publicação
+## Preparação anterior à autorização de ativação (histórico)
 
 - TypeScript local final também aprovado (`tsc --noEmit`).
 - Código commitado: `faea4464f8fed70d2a3f925c984fe9eb5063aa80`.
@@ -28,7 +44,7 @@ Escopo: continuar no mesmo chat e worktree, preparar admin e cliente sem publica
 
 ## Dependências e limites
 
-1. **Ativação deste complemento:** aplicar 0234 após backup/ensaio e ativar o slot candidato requer decisão do proprietário; a autorização anterior citava somente 0232/0233 e o piloto. Manter Facebook convencional, sync de insights e OAuth adicionais desligados. Rollback de aplicação para 502a7469 preserva a tabela aditiva; não exige apagar dados.
+1. **Ativação deste complemento: resolvida.** Proprietário autorizou 0234 e ativação; migração/release e verificações reais concluídas conforme seção atual. Facebook convencional, sync de insights e OAuth adicionais permanecem desligados. Rollback de aplicação para 502a7469 preserva a tabela aditiva; não exige apagar dados.
 2. **Meta:** última conferência registrada em 28/11: `read_insights`/`instagram_manage_insights` ainda **Not submitted**. Preparar demonstração e submissão pelo proprietário. Não afirmar que já está em análise.
 3. **TikTok:** última conferência registrada: Production **In review**; solicitação atual não inclui `video.list`. Listagem/métricas de clientes dependem de escopo aprovado e novo consentimento apropriado. Nenhum recall ou reenvio realizado.
 4. **YouTube:** Analytics depende de aprovação aplicável e consentimento `yt-analytics.readonly`; relatório pode continuar indisponível por privacidade/amostra mesmo depois do grant. A situação externa não foi alterada por este código.
