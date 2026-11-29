@@ -2,7 +2,7 @@
 
 ## Escopo e estado da entrega
 
-Pedido: conferir o que falta para liberar métricas nos painéis admin e cliente, preparar o necessário e encaminhar autorizações ao proprietário. Nenhuma publicação social, campanha, mudança OAuth, seleção de ativos de cliente, nova submissão ou retirada de revisão foi executada. Piloto de duas empresas/250 MiB preservado. Produção permanece em `614d39f4` (slot b); o ajuste de tempo assistido do Facebook descrito abaixo está preparado localmente, **não ativado**.
+Pedido: conferir o que falta para liberar métricas nos painéis admin e cliente, preparar o necessário e encaminhar autorizações ao proprietário. Nenhuma publicação social, campanha, mudança OAuth, seleção de ativos de cliente, nova submissão ou retirada de revisão foi executada. Piloto de duas empresas/250 MiB preservado. Produção permanece em `614d39f4` (slot b); o ajuste de tempo assistido do Facebook descrito abaixo está na candidata **d31c464c8fff8b95c6254e2e56f72cf17e56d414**, preparada e saudável no slot a/3130, **não ativada no domínio público**.
 
 ## Evidência externa atual
 
@@ -81,7 +81,8 @@ ConnectyHub requests video.list to let an authorized TikTok account owner list t
 ## Validação
 
 - 174 testes aprovados / 38 arquivos; 2 testes opt-in de binários grandes não executados (1 arquivo). TypeScript e ESLint direcionado aprovados.
-- Build local compilou e passou TypeScript, mas parou na coleta do sitemap por falta da configuração Supabase de serviço neste checkout. Não foram copiadas credenciais de produção para o computador. Homologação de build será realizada no ambiente servidor já configurado antes de solicitar ativação.
+- Build local compilou e passou TypeScript, mas parou na coleta do sitemap por falta da configuração Supabase de serviço neste checkout. Não foram copiadas credenciais de produção para o computador. **Build VPS aprovado**, com TypeScript e 139 páginas, usando o ambiente servidor já configurado.
+- Candidata d31c464c preparada no slot a/3130: health ok/SHA exato, duas páginas protegidas com 307, seis APIs sem sessão com 401, vinte assets com 200 e Inngest autenticado com 64 funções. Flags conferidas: duas empresas no piloto, upload retomável ligado; Facebook convencional, sincronização de insights e pedidos OAuth adicionais desligados. Evidência local `tmp/meta-tiktok-smoke-d31c464c.json`; log servidor em `/opt/connectyhub/app/releases/d31c464c8fff8b95c6254e2e56f72cf17e56d414/build.log`. Health público reconferido: continua 614d39f4, slot b. A preparação substituiu apenas o container inativo; releases e imagens anteriores permanecem disponíveis.
 - Interface local com APIs sintéticas, admin e cliente: linha única com 4 redes, 650 visualizações e 20 curtidas + comentários; Facebook mostra 0,6 h e 8,5 s; TikTok com grant mostra 50 visualizações. Sem grant no modal: total parcial 600 / 3 de 4 redes, TikTok sem números e aviso de autorização. Essa fixture testa apresentação; não é aprovação ou leitura real do TikTok.
 - Cliente e admin em viewport de 390 px: overflow horizontal zero; cinco abas acessíveis. Console da fixture sem erros. A leitura real da API foi testada separadamente; a candidata ainda não foi ativada/testada em telas autenticadas de produção.
 
