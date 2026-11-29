@@ -12,6 +12,13 @@ describe('Bing protocol and reports',()=>{
   const init=f.mock.calls[0][1] as RequestInit;expect((init.body as URLSearchParams).get('grant_type')).toBe('refresh_token');expect(init.redirect).toBe('error');
  });
  it('does not expose provider errors containing tokens',async()=>{vi.stubGlobal('fetch',async()=>Response.json({error:'private-secret'},{status:400}));await expect(bingExchange(config,{code:'code'})).rejects.toThrow('expirou ou foi recusada');});
+ it('accepts documented tokens without depending on an undocumented scope echo',async()=>{
+  for(const scope of [undefined,'','provider-specific']) {
+   vi.stubGlobal('fetch',async()=>Response.json({access_token:'access',refresh_token:'refresh',expires_in:3600,token_type:'bearer',scope}));
+   expect(await bingExchange(config,{code:'code'})).toMatchObject({accessToken:'access',refreshToken:'refresh'});
+  }
+  expect(new URL(bingAuthorizeUrl(config,'nonce')).searchParams.get('scope')).toBe('webmaster.read');
+ });
  it('lists sites without exposing verification secrets',async()=>{const f=vi.fn<typeof fetch>(async()=>Response.json({d:[{Url:'https://client.test/',IsVerified:true,AuthenticationCode:'private'}]}));vi.stubGlobal('fetch',f);expect(await bingSites('access')).toEqual([{url:'https://client.test/',verified:true}]);const init=f.mock.calls[0][1] as RequestInit;expect(init.headers).toMatchObject({Authorization:'Bearer access'});});
  it('rejects malformed upstream envelopes rather than showing a false empty account',async()=>{vi.stubGlobal('fetch',async()=>Response.json({oops:[]}));await expect(bingSites('token')).rejects.toThrow('inválido');});
  it('keeps unavailable totals null while allowing partial reports',async()=>{
