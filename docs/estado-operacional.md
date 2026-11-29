@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## Métricas Meta/TikTok — preparação verificada, 29/11/2026
+
+- Auditoria ao vivo: Meta `read_insights` + `instagram_manage_insights` continuam **Not submitted** na submissão `1123065153928058`. Ambos têm descrição/screencast anexados e chamadas de teste Completed; Allowed usage, Data handling e Reviewer instructions ainda precisam de conclusão/revisão. Nenhum envio ou alteração de permissões nesta rodada.
+- TikTok app `7702129647836678196` segue **In review** para Login Kit/Content Posting API, sem Display API/`video.list`. Revisão não retirada. Flag OAuth de insights continua desligada. Aprovação de publicação não implica aprovação de leitura.
+- Operação interna: sete métricas Instagram reais/HTTP 200; Facebook `video_insights` retorna 2.003,968 s totais e média 8,527 s do Reel testado. Alcance vazio mantido indisponível. Buffalo Mass sem Instagram selecionado e sem grants Meta de insights; TikTok conectado sem `video.list`.
+- Ajuste **local, não ativado**: leitor compartilhado admin/cliente resolve vídeo do post, verifica proprietário e lê tempo total/médio do Facebook, com fallback para vídeo convencional e falhas independentes. Sem migration. Produção permanece `614d39f4`/slot b; piloto preservado. 174 testes aprovados, TypeScript/ESLint aprovados; interface sintética admin/cliente verificada com quatro redes, tempos assistidos, totais parciais e falta de grant. Ainda sem teste real de métricas TikTok ou da candidata autenticada em produção.
+- [Evidências, textos e roteiro de liberação](meta-tiktok-metricas-liberacao-2026-11-29.md). Próximos atos dependentes do proprietário: ativação da correção, submissões/revisões externas e consentimento das contas. Nenhuma postagem, campanha, novo gasto ou mudança OAuth.
+
 ## YouTube Analytics — ativado e verificado nos dois painéis, 29/11/2026
 
 - Proprietário autorizou **somente a ativação da YouTube Analytics API** no projeto `gen-lang-client-0089240657`. Console confirmou **Ativado**. OAuth, escopos solicitados, revisão Google e publicação de vídeos não foram alterados.

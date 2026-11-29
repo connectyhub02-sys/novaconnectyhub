@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadInboxContext, inboxAsset, inboxGraph, readInboxPost } from '@/lib/meta/inbox-content';
 import { readContentMetrics, readInsightValues, missingInsightPermissions } from '@/lib/meta/content-metrics';
 import { metaRecord } from '@/lib/meta/ads-leads-context';
+import { readFacebookVideoWatchMetrics } from '@/lib/meta/video-watch-metrics';
 import { readProviderInsights } from './provider-content';
 import { emptyInsightValues, finiteMetric, type SocialInsight, type InsightKey } from './insights-model';
 import type { Target } from './publishing-policy';
@@ -39,6 +40,7 @@ export async function readSocialInsights(client: SupabaseClient, org: string, ne
         insight.values.likes = finiteMetric(metaRecord(metaRecord(details.reactions).summary).total_count);
         insight.values.comments = finiteMetric(metaRecord(metaRecord(details.comments).summary).total_count);
         insight.values.shares = finiteMetric(metaRecord(details.shares).count);
+        Object.assign(insight.values, await readFacebookVideoWatchMetrics(ctx, id, accountId));
       }
       if (insight.values.likes !== null && insight.values.comments !== null) insight.values.commonInteractions = insight.values.likes + insight.values.comments;
     } catch { insight.unavailableReason = 'Resumo disponível; alguns detalhes não foram informados pela rede.'; }
