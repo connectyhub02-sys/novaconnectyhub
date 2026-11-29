@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { encryptCredentialValue, decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { loadSocialConfig, exchangeSocialTokens, readSocialAccounts, revokeSocialTokens, socialInsightConsentEnabled, type SocialTokens } from "./providers";
-import { hasSocialScopes, socialInsightScopes, type SocialAccountsOverview, type SocialProvider, type SocialAccount } from "./policy";
+import { hasSocialScopes, missingSocialInsightScopes, type SocialAccountsOverview, type SocialProvider, type SocialAccount } from "./policy";
 
 type ConnectionRow = { id: string; provider: SocialProvider; status: string; encrypted_tokens: string; scopes: string[]; accounts: SocialAccount[]; selected_account_id: string | null; checked_at: string | null };
 export async function socialAccountsOverview(client: SupabaseClient, organizationId: string, canManage: boolean): Promise<SocialAccountsOverview> {
@@ -22,7 +22,7 @@ export async function socialAccountsOverview(client: SupabaseClient, organizatio
       available: !meta.error, missingInsightScopes: ['read_insights', 'instagram_manage_insights'].filter(s => !metaData?.scopes?.includes(s)), publishingScopes: ["pages_manage_posts", "instagram_content_publish"].every(s => metaData?.scopes?.includes(s)) },
     connections: (["youtube", "tiktok"] as const).map(provider => {
       const row = (rows.data ?? []).find(r => r.provider === provider);
-      const missingScopes = socialInsightScopes[provider].filter(s => !row?.scopes?.includes(s));
+      const missingScopes = missingSocialInsightScopes(provider, row?.scopes ?? []);
       return { provider, configured: Boolean(provider === "youtube" ? youtube : tiktok), connected: row?.status === "connected", status: row?.status ?? "disconnected",
         accounts: row?.accounts ?? [], selectedAccountId: row?.selected_account_id ?? null, checkedAt: row?.checked_at ?? null,
         insights: { granted: !missingScopes.length, requestEnabled: socialInsightConsentEnabled(provider), missingScopes } };

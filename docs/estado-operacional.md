@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## YouTube Analytics — API ativada e correção em preparação, 29/11/2026
+
+- Proprietário autorizou **somente a ativação da YouTube Analytics API** no projeto `gen-lang-client-0089240657`. Console confirmou **Ativado**. OAuth, escopos solicitados, revisão Google e publicação de vídeos não foram alterados.
+- Diagnóstico anterior de consentimento obrigatório estava incompleto: as duas conexões existentes têm `youtube.readonly` + `youtube.upload`. A documentação atual aceita `youtube.readonly` para `reports.query` não monetário, confirmado por **HTTP 200 nos seis relatórios** em ConnectyHub Interno e Buffalo Mass, com canal pertencente à autorização verificado antes da consulta.
+- Código corrigido em preparação reconhece o grant existente, renova cache detalhado legado sem apagar grupos, interpreta colunas por nome e preserva relatórios independentes quando outro falha. Sem migration e sem mudança de flag OAuth. Produção da aplicação permanece **9cab97fd** até ativação expressa da candidata.
+- Fonte corrigida executada em diagnóstico somente leitura nas duas empresas: vídeo `OgWDua-Qv4k` retornou 27 visualizações, 300 segundos assistidos, média de 27 segundos, 100 pontos de retenção, quatro origens; países/demografia vazios. `jiFEewgUGZU`: uma visualização, métricas assistidas zero informado, retenção/países/demografia vazios. Não interpretar vazio como zero nem prometer paridade integral com YouTube Studio.
+- Google Console reconsultado: marca verificada; acesso a dados em análise. Esse estado de revisão permanece distinto da leitura funcional com as conexões existentes. Não foi feita nova submissão. [Diagnóstico, validação e limites](youtube-analytics-liberacao-2026-11-29.md).
+
 ## Histórico social agrupado e preservado — 28/11/2026, 23h17 BRT
 
 - **9cab97fd8be545d8505ec6694d1313bab5cc9b7d ativa no slot a/3130 desde 22h56min08s BRT**. Slot b mantém faea4464 saudável. Sem nova migração; usa 0234. Build VPS/139 páginas, 177 testes/37 arquivos, TypeScript e ESLint direcionado aprovados. Smoke público repetido após a correção dos dados: versão exata, duas páginas protegidas/307, seis APIs/401, 20 assets/200, Inngest autenticado/64 funções.

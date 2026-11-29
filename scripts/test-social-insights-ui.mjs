@@ -20,6 +20,16 @@ const ids = { instagram: '123', facebook: '1_234', tiktok: '345', youtube: 'abcd
 const overview = { posts: [{ id: 'post', draft, revision: 1, state: 'approved', created_at: new Date().toISOString(), scheduled_for: null }], deliveries: networks.map(target => ({ id: target, post_id: 'post', target, status: target === 'tiktok' ? 'failed' : 'published', provider_id: ids[target], result_url: null, api_data_deleted_at: null, error_message: target === 'tiktok' ? 'Falha simulada' : null })), media: [{ id: mainId, title: 'Original horizontal · 10 minutos', url: '/fixture.mp4', check }, { id: cutId, title: 'Corte vertical · 30 segundos', url: '/fixture.mp4', check: { ...check, width: 1080, height: 1920, duration: 30 } }], analyses: [], metaPaused: false, tariff: null };
 const empty = { views: null, reach: null, likes: null, comments: null, shares: null, saved: null, commonInteractions: null, interactions: null, watchSeconds: null, averageWatchSeconds: null, subscribers: null };
 const values = { instagram: { views: 100, likes: 4, comments: 2, commonInteractions: 6, reach: 70 }, facebook: { views: 200, likes: 2, comments: 1, commonInteractions: 3 }, youtube: { views: 300, likes: 5, comments: 2, commonInteractions: 7 } };
+const youtubeAnalytics = {
+  youtubeAnalyticsVersion: 1, since: '2026-11-01', until: '2026-11-28',
+  rangeMetrics: ['watchSeconds','averageWatchSeconds','subscribers','shares'],
+  advanced: Object.fromEntries(Object.entries({
+    retention: {status:'available', rows:[{label:'0',value:125},{label:'50',value:80},{label:'100',value:45}]},
+    traffic: {status:'available',rows:[{label:'YT_SEARCH',value:180}]},
+    countries: {status:'available',rows:[{label:'BR',value:250}]},
+    demographics: {status:'empty',rows:[]},
+  }).map(([key,report])=>[key,{...report,since:'2026-11-01',until:'2026-11-28'}])),
+};
 const server = await createServer({ configFile: false, root: directory, resolve: { alias: { '@': path.join(repo, 'src'), 'next/link': path.join(directory, 'link.tsx'), 'next/navigation': path.join(directory, 'navigation.ts') } }, css: { postcss: path.join(repo, 'postcss.config.mjs') }, server: { host: '127.0.0.1', port: 8783, strictPort: true, fs: { allow: [repo] } } });
 await server.listen();
 const browser = await chromium.launch({ headless: true });
@@ -59,7 +69,7 @@ try {
       }
       else if (url.pathname.endsWith('/groups')) result = { groups: [] };
       else if (url.pathname.endsWith('/content')) result = url.searchParams.has('ids') ? { metrics: Object.fromEntries(url.searchParams.get('ids').split(',').map(id => [id, { ...empty, ...values[network] }])) } : { posts: [], after: null };
-      else if (url.pathname.endsWith('/insights')) result = { insights: { [ids[network]]: { network, id: ids[network], accountId: 'fixture', values: { ...empty, ...values[network] }, period: 'lifetime', fetchedAt: new Date().toISOString(), missingPermissions: [], series: [{ date: '2026-11-27', views: 20 }, { date: '2026-11-28', views: values[network]?.views ?? null }], seriesKind: 'observations' } } };
+      else if (url.pathname.endsWith('/insights')) result = { insights: { [ids[network]]: { network, id: ids[network], accountId: 'fixture', values: { ...empty, ...values[network], ...(network==='youtube'?{watchSeconds:3600,averageWatchSeconds:12.5,subscribers:0,shares:4}:{}) }, period: 'lifetime', fetchedAt: new Date().toISOString(), missingPermissions: [], series: [{ date: '2026-11-27', views: 20 }, { date: '2026-11-28', views: values[network]?.views ?? null }], seriesKind: network==='youtube'?'daily':'observations', ...(network==='youtube'?youtubeAnalytics:{}) } } };
       else if (request.method() === 'GET') result = { ...overview, resumableUploads: true, media: [...overview.media, ...(uploadReceipt?.status === 'ready' ? [{ id: 'uploaded', title: uploadFile.name, url: '/fixture.mp4', check }] : [])] };
       else {
         const body = request.postDataJSON(); actions.push(body.action);
@@ -83,6 +93,18 @@ try {
     await page.screenshot({ path: path.join(directory, `${shell}-${width}-total.png`) });
     await dialog.getByRole('tab', { name: 'YouTube', exact: true }).click();
     await dialog.getByRole('heading', { name: 'Desempenho no YouTube' }).waitFor();
+    await dialog.getByText('1 h', {exact:true}).first().waitFor();
+    await dialog.getByText('12,5 s', {exact:true}).first().waitFor();
+    assert.equal(await dialog.getByText(/Algumas estatísticas dependem de autorização adicional/).count(),0);
+    await dialog.getByRole('heading',{name:'Retenção do público',exact:true}).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1700);
+    await page.screenshot({path:path.join(directory,`${shell}-${width}-youtube-retention.png`)});
+    await dialog.getByText('Pesquisa do YouTube',{exact:true}).scrollIntoViewIfNeeded();
+    await dialog.getByText('Brasil',{exact:true}).waitFor();
+    await dialog.getByText(/O YouTube não retornou dados para este período/).waitFor();
+    assert.ok(await dialog.getByText(/Dias no fuso do Pacífico/).count());
+    await page.screenshot({path:path.join(directory,`${shell}-${width}-youtube-audience.png`)});
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth-el.clientWidth)<=1);
     await dialog.getByRole('tab', { name: 'TikTok', exact: true }).click();
     await dialog.getByText('Falhou', { exact: true }).waitFor();
     await dialog.getByRole('button', { name: 'Fechar detalhes' }).click();
@@ -94,12 +116,12 @@ try {
     await page.getByLabel('Escolher da biblioteca').selectOption(mainId);
     await page.getByLabel('Título do vídeo (usado também no YouTube)').fill('Vídeo longo com corte por rede');
     await page.getByRole('checkbox', { name: 'YouTube', exact: true }).check();
-    await page.getByRole('checkbox', { name: 'Facebook Reels', exact: true }).check();
+    await page.getByRole('checkbox', { name: 'Facebook', exact: true }).check();
     await page.getByLabel('O vídeo foi feito para crianças?').selectOption('false');
     await page.getByRole('button', { name: 'Salvar rascunho', exact: true }).click();
     await page.getByText('Rascunho salvo. Revise os destinos antes de aprovar.', { exact: true }).waitFor();
     assert.ok(await page.getByRole('button', { name: 'Revisar e aprovar', exact: true }).isDisabled());
-    const facebook = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Prévia e opções de Facebook Reels' }) });
+    const facebook = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Prévia e opções de Facebook' }) });
     await facebook.locator('summary').click();
     await facebook.getByLabel('Arquivo para esta rede').selectOption(cutId);
     await page.getByRole('button', { name: 'Salvar rascunho', exact: true }).click();
@@ -124,7 +146,7 @@ try {
     assert.ok(uploadOverflow <= 1, `Upload overflow ${uploadOverflow}px`);
     await page.screenshot({ path: path.join(directory, `${shell}-${width}-upload-resumed.png`), fullPage: true });
     assert.deepEqual(errors, []); assert.ok(!actions.includes('approve'));
-    report.push({ shell, width, tabs: 5, totalViews: 600, commonInteractions: 16, partialCoverage: '3/4', incompatibleFileBlocked: true, destinationVariantAccepted: true, uploadPausedAndResumedAfterReload: true, uploadedParts, uploadOverflow, overflow, errors });
+    report.push({ shell, width, tabs: 5, totalViews: 600, commonInteractions: 16, partialCoverage: '3/4', youtubeAnalytics:{watchTime:true,averageDuration:true,retention:true,traffic:true,countries:true,emptyDemographics:true,noFalseOAuthWarning:true}, incompatibleFileBlocked: true, destinationVariantAccepted: true, uploadPausedAndResumedAfterReload: true, uploadedParts, uploadOverflow, overflow, errors });
     await page.close();
   }
   await writeFile(path.join(directory, 'report.json'), JSON.stringify(report, null, 2));

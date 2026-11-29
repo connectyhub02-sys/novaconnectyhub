@@ -2,8 +2,8 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { socialToken } from './publishers';
 import { emptyInsightValues, finiteMetric, validSocialId, type SocialInsight, type SocialRemotePost } from './insights-model';
-import type { SocialProvider } from './policy';
-import { parseYoutubeReport, youtubeReportDefinitions } from './youtube-analytics';
+import { missingSocialInsightScopes, type SocialProvider } from './policy';
+import { parseYoutubeDaily, parseYoutubeSummary, parseYoutubeReport, youtubeReportDefinitions } from './youtube-analytics';
 import type { AdvancedReportKey } from './insights-model';
 
 export const youtubeAnalyticsScope = 'https://www.googleapis.com/auth/yt-analytics.readonly';
@@ -58,9 +58,9 @@ export async function readProviderContent(client: SupabaseClient, org: string, p
 export async function readProviderInsights(client: SupabaseClient, org: string, provider: SocialProvider, ids: string[], detailed = false) {
   const auth = await socialToken(client, org, provider);
   const unique = [...new Set(ids)].filter(id => validSocialId(provider, id)).slice(0, 25);
-  const missing = provider === 'tiktok' ? (auth.scopes.includes('video.list') ? [] : ['video.list']) : (auth.scopes.includes(youtubeAnalyticsScope) ? [] : [youtubeAnalyticsScope]);
+  const missing = missingSocialInsightScopes(provider, auth.scopes);
   const result: Record<string, SocialInsight> = {};
-  const make = (id: string): SocialInsight => ({ network: provider, id, accountId: auth.accountId, fetchedAt: new Date().toISOString(), values: emptyInsightValues(), period: 'lifetime', missingPermissions: missing });
+  const make = (id: string): SocialInsight => ({ network: provider, id, accountId: auth.accountId, fetchedAt: new Date().toISOString(), values: emptyInsightValues(), period: 'lifetime', missingPermissions: missing, ...(provider === 'youtube' && detailed ? { youtubeAnalyticsVersion: 1 as const } : {}) });
   for (const id of unique) result[id] = { ...make(id), unavailableReason: 'Publicação indisponível nesta conta.' };
   if (!unique.length || (provider === 'tiktok' && missing.length)) return result;
   if (provider === 'tiktok') {
@@ -93,25 +93,24 @@ export async function readProviderInsights(client: SupabaseClient, org: string, 
         if (!Number.isFinite(Date.parse(publishedAt))) { value.unavailableReason = 'Estatísticas básicas disponíveis; data de publicação indisponível para o Analytics.'; continue; }
         const since = analyticsDay(publishedAt), until = analyticsDay(Date.now());
         if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) continue;
+        const url = new URL('https://youtubeanalytics.googleapis.com/v2/reports');
+        for (const [key, val] of Object.entries({ ids: `channel==${auth.accountId}`, 'startDate': since, 'endDate': until, filters: `video==${id}`, metrics: 'views,estimatedMinutesWatched,averageViewDuration,subscribersGained,shares' })) url.searchParams.set(key, val);
+        value.since = since; value.until = until;
         try {
-          const url = new URL('https://youtubeanalytics.googleapis.com/v2/reports');
-          for (const [key, val] of Object.entries({ ids: `channel==${auth.accountId}`, 'startDate': since, 'endDate': until, filters: `video==${id}`, metrics: 'views,estimatedMinutesWatched,averageViewDuration,subscribersGained,shares' })) url.searchParams.set(key, val);
           const report = await json(url, auth.token);
-          const row = Array.isArray(report.rows) && Array.isArray(report.rows[0]) ? report.rows[0] : null;
-          if (row) {
-            Object.assign(value.values, { watchSeconds: count(row[1]) === null ? null : Number(row[1]) * 60, averageWatchSeconds: count(row[2]), subscribers: count(row[3]), shares: count(row[4]) });
-            value.rangeMetrics = ['watchSeconds', 'averageWatchSeconds', 'subscribers', 'shares'];
-          }
-          value.since = since; value.until = until;
+          Object.assign(value.values, parseYoutubeSummary(report));
+          value.rangeMetrics = ['watchSeconds', 'averageWatchSeconds', 'subscribers', 'shares'];
+        } catch { value.unavailableReason = 'Estatísticas básicas disponíveis; resumo do Analytics temporariamente indisponível.'; }
+        try {
           // Bound the chart to one year; lifetime/basic totals above remain separate.
           const chartSince = analyticsDay(Date.now() - 364 * 86400000);
           url.searchParams.set('startDate', since > chartSince ? since : chartSince);
           url.searchParams.set('maxResults', '366');
           url.searchParams.set('dimensions', 'day'); url.searchParams.set('sort', 'day'); url.searchParams.set('metrics', 'views,estimatedMinutesWatched');
           const daily = await json(url, auth.token);
-          value.series = (Array.isArray(daily.rows) ? daily.rows : []).filter(Array.isArray).map(r => ({ date: String(r[0]), views: count(r[1]), watchSeconds: count(r[2]) === null ? null : Number(r[2]) * 60 }));
+          value.series = parseYoutubeDaily(daily);
           value.seriesKind = 'daily';
-        } catch { value.unavailableReason = 'Estatísticas básicas disponíveis; relatório Analytics ainda indisponível.'; }
+        } catch { value.unavailableReason = value.unavailableReason ?? 'Histórico diário do Analytics temporariamente indisponível; demais resultados preservados.'; }
         value.advanced={};
         // These reports are independently optional, bounded and scoped to one owned video.
         await Promise.all((Object.keys(youtubeReportDefinitions) as AdvancedReportKey[]).map(async key=>{

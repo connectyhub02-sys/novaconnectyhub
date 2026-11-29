@@ -20,6 +20,14 @@ export const socialInsightScopes: Record<SocialProvider, string[]> = {
   youtube: ['https://www.googleapis.com/auth/yt-analytics.readonly'],
   tiktok: ['video.list'],
 };
+/** reports.query accepts youtube.readonly for non-monetary reports.
+ * Accept existing grants without expanding the scopes requested by OAuth.
+ * https://developers.google.com/youtube/reporting/guides/authorization
+ */
+export function missingSocialInsightScopes(provider: SocialProvider, granted: string[]) {
+  if (provider === 'youtube' && granted.includes('https://www.googleapis.com/auth/youtube.readonly')) return [];
+  return socialInsightScopes[provider].filter(scope => !granted.includes(scope));
+}
 export type SocialAccount = { id: string; name: string };
 export type SocialConnectionCard = {
   provider: SocialProvider;
