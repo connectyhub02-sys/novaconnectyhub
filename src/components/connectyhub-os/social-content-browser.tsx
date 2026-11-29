@@ -13,7 +13,7 @@ import type {SocialRemotePost as InboxPost} from '@/lib/social/insights-model';
 type InboxNetwork = Target;
 import {SocialPostInsights,type InsightDestination} from './social-post-insights';
 import {SocialBrandMark} from './social-brand-marks';
-import {confirmedRemoteGroups,contentReferenceKey,type ConfirmedContentGroup,type ContentReference} from '@/lib/social/content-groups-model';
+import {groupedPublicationHistory,contentReferenceKey,type ConfirmedContentGroup,type ContentReference} from '@/lib/social/content-groups-model';
 const names:Record<Target,string>={facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok'};
 const tones:Record<Target,string>={facebook:'bg-blue-50 text-blue-700',instagram:'bg-fuchsia-50 text-fuchsia-700',youtube:'bg-red-50 text-red-700',tiktok:'bg-slate-100 text-slate-800'};
 const secondary='inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
@@ -84,16 +84,17 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  const matching=(text:string,date:string,nets:string[],rowKind:ContentKind)=>
   text.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))&&(!network||nets.includes(network))&&(!kind||kind===rowKind)&&inPeriod(date,periodDays,now);
  const delivered=new Set(deliveries.filter(d=>d.status==='published').map(d=>`${d.target}:${d.provider_id}`));
- const ownRows:Row[]=posts.filter(p=>contentMatches(p,deliveries.filter(d=>d.post_id===p.id),tab,now)).map(p=>{
+ const history=groupedPublicationHistory(Object.values(remote).flatMap(r=>r?.posts??[]).filter(p=>!delivered.has(`${p.network}:${p.id}`)),groups,posts,deliveries,media);
+ const ownRows:Row[]=posts.filter(p=>(tab!=='published'||!history.hiddenPostIds.has(p.id))&&contentMatches(p,deliveries.filter(d=>d.post_id===p.id),tab,now)).map(p=>{
   const ds=deliveries.filter(d=>d.post_id===p.id),legacyMedia=p.legacy?.media??[];
   const k:ContentKind=p.legacy?(legacyMedia.length>1?'carousel':legacyMedia[0]?.type==='video'?'video':'image'):'video';
   const refs=ds.filter(d=>d.status==='published'&&d.provider_id&&targets.includes(d.target)).map(d=>({network:d.target as InboxNetwork,id:d.provider_id!}));
   return {key:`local:${p.id}`,date:p.scheduled_for??p.created_at,title:p.draft.title||p.draft.caption||'Publicação sem legenda',networks:p.draft.targets,kind:k,post:p,group:[],refs,thumb:legacyMedia[0]?.type==='image'?legacyMedia[0].url:null,video:media.find(m=>m.id===p.draft.mediaId)?.url??null,comments:null,status:contentStatus(p,ds,now)};
  }).filter(r=>matching(`${r.title} ${r.post!.draft.caption}`,r.date,r.networks,r.kind));
- const remoteRows:Row[]=tab!=='published'?[]:confirmedRemoteGroups(Object.values(remote).flatMap(r=>r?.posts??[]).filter(p=>!delivered.has(`${p.network}:${p.id}`)),groups).map(({posts:group,groupId})=>{
+ const remoteRows:Row[]=tab!=='published'?[]:history.groups.map(({posts:group,groupId})=>{
   const first=group[0],withThumb=group.find(p=>p.media[0]?.thumbnail||p.media[0]?.type==='image');
   const counts=group.map(p=>p.commentsCount).filter((c):c is number=>typeof c==='number');
-  return {key:`remote:${group.map(p=>`${p.network}:${p.id}`).join('|')}`,groupId,date:first.timestamp,title:first.caption||'Publicação sem legenda',networks:group.map(p=>p.network),kind:remoteKind(first),post:null,group,refs:group.map(p=>({network:p.network,id:p.id})),thumb:withThumb?(withThumb.media[0].thumbnail||withThumb.media[0].url):null,video:null,comments:counts.length?counts.reduce((a,b)=>a+b,0):null,status:'Publicada'};
+  return {key:`remote:${group.map(p=>`${p.network}:${p.id}`).join('|')}`,groupId,date:first.timestamp,title:first.title||first.caption||'Publicação sem legenda',networks:group.map(p=>p.network),kind:remoteKind(first),post:null,group,refs:group.map(p=>({network:p.network,id:p.id})),thumb:withThumb?(withThumb.media[0].thumbnail||withThumb.media[0].url):null,video:null,comments:counts.length?counts.reduce((a,b)=>a+b,0):null,status:'Publicada'};
  }).filter(r=>matching(r.title,r.date,r.networks,r.kind));
  const rows=[...ownRows,...remoteRows].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
  const pageCount=Math.max(1,Math.ceil(rows.length/PAGE_SIZE)),current=Math.min(page,pageCount-1),visible=rows.slice(current*PAGE_SIZE,(current+1)*PAGE_SIZE);

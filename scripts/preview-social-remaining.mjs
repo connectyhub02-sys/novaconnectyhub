@@ -21,6 +21,14 @@ const empty = { views: null, reach: null, likes: null, comments: null, shares: n
 const values = { instagram: { views: 100, likes: 4, comments: 2, commonInteractions: 6, reach: 70 }, facebook: { views: 200, likes: 2, comments: 1, commonInteractions: 3 }, youtube: { views: 300, likes: 5, comments: 2, commonInteractions: 7 } };
 
 const groups={admin:[],client:[]}, actions=[];
+// Opt-in historical receipts scenario: no external TikTok listing/grant needed.
+const historyFixture=process.env.SOCIAL_HISTORY_FIXTURE==='true';
+if(historyFixture){
+ overview.posts=['tiktok','youtube'].map(n=>({id:'old-'+n,draft:{...draft,title:'Histórico confirmado em quatro redes',targets:[n]},revision:1,state:'approved',created_at:new Date().toISOString(),scheduled_for:null}));
+ overview.deliveries=['tiktok','youtube'].map(target=>({id:target,post_id:'old-'+target,target,account_id:'fixture',status:'published',provider_id:ids[target],result_url:null,api_data_deleted_at:null,error_message:null}));
+ const members=networks.map(network=>({network,id:['tiktok','youtube'].includes(network)?ids[network]:ids[network]+'9',accountId:'fixture'}));
+ for(const shell of ['admin','client'])groups[shell].push({id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',members});
+}
 const reports={retention:{status:'available',rows:[{label:'0',value:125},{label:'50',value:80},{label:'100',value:45}]},traffic:{status:'available',rows:[{label:'YT_SEARCH',value:180}]},countries:{status:'available',rows:[{label:'BR',value:250}]},demographics:{status:'empty',rows:[]}};
 const middleware={name:'safe-fixture-api',configureServer(server){server.middlewares.use('/api/',async(req,res)=>{
  try{
@@ -39,6 +47,8 @@ const middleware={name:'safe-fixture-api',configureServer(server){server.middlew
  else if(url.pathname.endsWith('/insights'))result={insights:Object.fromEntries(url.searchParams.get('ids').split(',').map(id=>[id,{network:n,id,accountId:'fixture',values:{...empty,...values[n]},period:'lifetime',fetchedAt:new Date().toISOString(),missingPermissions:[],advanced:n==='youtube'?Object.fromEntries(Object.entries(reports).map(([k,v])=>[k,{...v,since:'2026-11-01',until:'2026-11-28'}])):undefined}]))};
  else if(url.pathname.endsWith('/uploads'))result={enabled:false,uploads:[]};
  else result={...overview,facebookVideoEnabled:false};
+ if(historyFixture&&url.pathname.endsWith('/content')&&!url.searchParams.has('ids')&&['tiktok','youtube'].includes(n))result={posts:[],after:null};
+ if(historyFixture&&url.pathname.endsWith('/insights')&&n==='tiktok')for(const insight of Object.values(result.insights)){insight.missingPermissions=['video.list'];insight.unavailableReason='A leitura de vídeos do TikTok depende da permissão video.list. A publicação conhecida permanece neste grupo.';}
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result));
  }catch(e){res.statusCode=403;res.end(JSON.stringify({error:e.message}));}
  });}};

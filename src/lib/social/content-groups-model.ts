@@ -1,5 +1,6 @@
 import { targets, type Target } from './publishing-policy';
 import { validSocialId, type SocialRemotePost } from './insights-model';
+import type { ContentPost, ContentDelivery } from './content-view';
 
 export type ContentReference = { network: Target; id: string; accountId: string };
 export type ConfirmedContentGroup = { id: string; members: ContentReference[] };
@@ -27,4 +28,34 @@ export function confirmedRemoteGroups(posts: SocialRemotePost[], groups: Confirm
   }
   for (const post of posts) if (!post.accountId || !consumed.has(contentReferenceKey(post as ContentReference))) result.push({ posts: [post] });
   return result;
+}
+
+/** A confirmed historical group may contain receipts created in ConnectyHub too.
+ * Keep those receipts even if a provider cannot currently list its videos (TikTok
+ * video.list, for example). No caption/date inference and no mutation of posts.
+ * A multi-destination post keeps its own identity; never hide its other deliveries.
+ */
+export function groupedPublicationHistory(remote: SocialRemotePost[], groups: ConfirmedContentGroup[], posts: ContentPost[], deliveries: ContentDelivery[], media: { id: string; url: string }[]) {
+  const projected = new Map<string, { postId: string; remote: SocialRemotePost }>();
+  for (const post of posts) {
+    const ds = deliveries.filter(d => d.post_id === post.id);
+    if (post.legacy || post.draft.targets.length !== 1 || ds.length !== 1) continue;
+    const d = ds[0];
+    if (d.status !== 'published' || !d.provider_id || d.api_data_deleted_at || d.target !== post.draft.targets[0]) continue;
+    const member = groups.flatMap(g => g.members).find(m => m.network === d.target && m.id === d.provider_id && m.accountId === d.account_id);
+    if (!member) continue;
+    const url = media.find(m => m.id === (post.draft.mediaIds?.[d.target] ?? post.draft.mediaId))?.url;
+    projected.set(contentReferenceKey(member), { postId: post.id, remote: {
+      ...member, caption: post.draft.captions[d.target] ?? post.draft.caption,
+      title: post.draft.title, timestamp: post.scheduled_for ?? post.created_at,
+      permalink: d.result_url, media: url ? [{ type: 'video', url, thumbnail: null }] : [], commentsCount: null,
+    } });
+  }
+  const combined = confirmedRemoteGroups([...remote, ...[...projected.values()].map(p => p.remote)], groups);
+  const hiddenPostIds = new Set<string>();
+  for (const group of combined) if (group.groupId) for (const p of group.posts) {
+    const local = projected.get(contentReferenceKey(p as ContentReference));
+    if (local) hiddenPostIds.add(local.postId);
+  }
+  return { hiddenPostIds, groups: combined.filter(g => g.groupId || !projected.has(contentReferenceKey(g.posts[0] as ContentReference))) };
 }
