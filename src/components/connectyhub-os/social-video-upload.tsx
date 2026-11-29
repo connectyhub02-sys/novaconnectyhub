@@ -54,7 +54,7 @@ export function SocialVideoUpload({ shell, companyId, canManage, onReady }: { sh
   return <div className="space-y-3">
     <SocialVideoFilePicker disabled={Boolean(busy) || !canManage || !state?.enabled} onSelect={file => void upload(file)}/>
     <p className="text-xs text-slate-600">MP4 · até {state ? mb(state.maxBytes) : '…'} MB · até 60 min</p>
-    <MediaRetentionChoice keep={keepFile} disabled={Boolean(busy)||!canManage} onChange={setKeepFile}/>
+    <MediaRetentionChoice keep={keepFile} disabled={!state?.enabled||Boolean(busy)||!canManage} onChange={setKeepFile}/>
     <details className="text-xs text-slate-600"><summary className="cursor-pointer py-1">Limites e retomada de envio</summary><p className="mt-2">O formato e os limites são conferidos para cada rede. Para retomar, selecione o mesmo arquivo. Envios incompletos expiram em 48 horas.</p></details>
     {!canManage && <p className="text-sm text-slate-600">Peça a um gestor desta empresa para carregar vídeos.</p>}
     {canManage && !state && !error && <p role="status" className="text-sm text-slate-600">Preparando o envio…</p>}
