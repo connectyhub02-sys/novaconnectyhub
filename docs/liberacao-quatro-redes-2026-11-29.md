@@ -22,6 +22,10 @@ Vídeo novo: `output/revisoes-sociais-20261129/connectyhub-tiktok-video-list-202
 
 ## Meta
 
+Atualização 29/11, 08h49 BRT: proprietário entrou como Magno Macedo em outro perfil Chrome e confirmou os acessos e Product Catalog Terms. OAuth oficial concluído na conta dedicada de revisão, preservando página buffalomass.life e Instagram buffalomasseliteclub. Grant persistido connected/22 escopos, incluindo read_insights/instagram_manage_insights. Modal cliente testado via acesso assistido: Reel Instagram 1 view, alcance 1, 0,3 h e média 356,3 s; Reel Facebook 6 views, 0,1 h e média 210,4 s. Sem aviso de permissão faltante. Acesso assistido encerrado. Probe servidor confirmou cinco métricas de imagem Instagram/HTTP 200 e tempos Facebook/HTTP 200; métricas de Reel na imagem são inaplicáveis (400/100), não ausência de grant.
+
+Submissão continua preparada, **não enviada**: portal da administradora Eliane exigiu novo login. Seletores de perfis salvos não completaram autenticação. Magno está autenticado, porém seu papel visível é Testador e o endereço de revisão redireciona para Meus apps. Falta entrar com a administradora do aplicativo para enviar. Não foram promovidos papéis nem transferidas sessões entre navegadores. Os dois parágrafos históricos sobre consentimento pendente abaixo foram superados por esta atualização.
+
 App 1002348522666389; submissão 1123065153928058. Titular confirmou factual e explicitamente responsável, tratamento de pedidos governamentais e uso permitido. Declarações e vinte renovações confirmadas; descrições e instruções atualizadas.
 
 Vídeo de 72,8 segundos combina consentimento capturado em 24/11 e modal real de 29/11, com datas identificadas. Anexos persistidos: read_insights 2066571667344196; instagram_manage_insights 1777290453358242. Arquivo: `tmp/meta-review-current-20261129/connectyhub-meta-insights-20261129.mp4`. Não é gravação contínua nem publicação de marketing.
