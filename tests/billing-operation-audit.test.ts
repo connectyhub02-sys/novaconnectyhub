@@ -17,6 +17,10 @@ describe('admin operation audit',()=>{
   const r=audit().projectAuditOperation({id:'pending',pending_receipt:true,connecty_charge_credits:50,metadata:{}},{reserved_credits:50,quoted_credits:50,charged_credits:0},[],new Map(),new Map());
   expect(r).toMatchObject({cost:null,nominalRevenue:0,margin:null,reserved:50,released:0,ledgerLinked:false});
  });
+ it('does not present absorbed unknown provider usage as a zero-cost success',()=>{
+  const r=audit().projectAuditOperation({id:'released',status:'failed',provider_cost:0,metadata:{metering:{provider_usage_unknown:true,released_credits:80}}},undefined,[],new Map(),new Map());
+  expect(r).toMatchObject({cost:null,margin:null,debit:0,refund:0,released:80,pending:true,ledgerLinked:false});
+ });
  it('reads real ledger linkage once and keeps pending receipts separate',async()=>{
   const now=new Date().toISOString(),db=commerceDatabase({usage_events:[{id:'u',occurred_at:now,organization_id:'o',provider:'elevenlabs',provider_cost:.6,metadata:{source:'voice_api'},status:'completed'}],voice_generations:[{id:'v',usage_event_id:'u',project_id:'p',organization_id:'o',status:'completed',quoted_credits:300,charged_credits:240,reserved_credits:0},{id:'pnd',usage_event_id:null,project_id:'p',organization_id:'o',created_at:now,status:'processing',model_id:'gemini-tts',quoted_credits:100,reserved_credits:100}],credit_transactions:[{usage_event_id:'u',transaction_type:'debit',amount_credits:-240}],organizations:[{id:'o',name:'Cliente'}],voice_projects:[{id:'p',name:'Projeto'}],billing_credit_packs:[{status:'active',price_brl:497,credit_amount:60000}]});
   const result=await audit().getOperationAudit(db.client as never);

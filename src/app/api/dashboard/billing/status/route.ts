@@ -26,7 +26,7 @@ export async function GET() {
       organizationId: organization.id,
     });
 
-    const { estimatedReplies } = await estimateReplies(createServiceClient(), organization.id, billingAccess.balanceCredits);
+    const { estimatedReplies } = await estimateReplies(createServiceClient(), organization.id, billingAccess.availableCredits ?? billingAccess.balanceCredits);
 
     return NextResponse.json({ billingAccess: { ...billingAccess, estimatedReplies } });
   } catch (error) {

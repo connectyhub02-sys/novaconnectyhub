@@ -128,6 +128,7 @@ function matchesFilter(row: Row, expression: string): boolean {
   const [field, operator, ...rest] = expression.split(".");
   const value = rest.join(".");
   if (operator === "eq") return String(row[field]) === value;
+  if (operator === "gt") return row[field] != null && String(row[field]) > value;
   if (operator === "is" && value === "null") return row[field] == null;
   throw new Error(`Unsupported filter: ${expression}`);
 }

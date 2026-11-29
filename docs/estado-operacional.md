@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## Recuperação de reservas de IA — 29/11/2026
+
+- Auditoria de 11 carteiras: uma com 407 gerações antigas em `uncertain`, sem resultado, consumo, débito vinculado ou recurso assíncrono. Backup privado de esquema e registros em `/var/backups/connectyhub/manual/credit-recovery-20261129/`; ensaio com rollback aprovado.
+- Migration 0238: liberação atômica, idempotente e exclusiva do servidor para gerações incertas há pelo menos 24 horas, sem evidência de consumo. Preserva reservas recentes, resultados recuperáveis, débitos existentes e recursos assíncronos; registra consumo do fornecedor desconhecido, risco assumido pela plataforma e cobrança zero. Liquidação tardia não reabre operação encerrada.
+- Painel preparado para distinguir saldo total, reservado e disponível; estimativa de respostas usa disponível. Percentual positivo inferior a 1% deixa de aparecer como zero. Regra existente de aviso abaixo de 20% da referência fica explícita.
+- Recuperação automática em cron próprio a cada cinco minutos, separada das notificações; resultados conhecidos continuam na liquidação normal. Testes SQL e de conta compartilhada aprovados. Publicação e verificação visual ainda em andamento nesta revisão.
+- [Evidências e limites](recuperacao-reservas-ia-2026-11-29.md).
+
+
 ## Conexões em cartões compactos — ativas e conferidas, 29/11/2026
 
 - **Produção `63efafa36895f9619541d1f64f4c34d6616f8ba5`, slot b/3131**, ativada às 13h29 BRT. Anterior `f051a34a` preservada no slot a. Sem migrações, alterações OAuth ou publicação social; piloto preservado.

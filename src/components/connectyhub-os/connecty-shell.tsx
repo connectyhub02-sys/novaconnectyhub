@@ -109,6 +109,8 @@ type BillingAccessClientStatus = {
   state: "trial_active" | "trial_low_credits" | "trial_no_credits" | "trial_expired" | "paid_active" | "paid_no_credits" | "paid_expired" | "inactive";
   canUseBillableFeatures: boolean;
   balanceCredits: number;
+  reservedCredits?: number;
+  availableCredits?: number;
   /** Plain-language balance: replies the credits cover at the recent average. */
   estimatedReplies?: number | null;
   trialDaysRemaining: number | null;
@@ -1247,20 +1249,23 @@ function ShellComingSoonModal({
 
 function CreditBalancePill({ status }: { status: BillingAccessClientStatus | null }) {
   const tone = status ? billingBannerTone(status.bannerTone) : billingBannerTone("cyan");
-  const label = status ? formatShellCredits(status.balanceCredits) : "--";
+  const available = status ? Math.max(0, status.availableCredits ?? status.balanceCredits - (status.reservedCredits ?? 0)) : null;
+  const creditLabel = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const label = available === null ? "--" : creditLabel(available);
+  const explanation = status ? `Disponível: ${label} créditos. Saldo total: ${creditLabel(status.balanceCredits)}. Reservados em chamadas: ${creditLabel(status.reservedCredits ?? 0)}.` : "Carregando saldo disponível";
   const replies = typeof status?.estimatedReplies === "number" ? status.estimatedReplies : null;
   const repliesLabel = replies === null ? null : `≈ ${replies.toLocaleString("pt-BR")} ${replies === 1 ? "resposta" : "respostas"}`;
 
   return (
-    <Link href="/dashboard/creditos" aria-label={`Saldo ${label} créditos${repliesLabel ? `, ${repliesLabel}` : ""}. Abrir créditos e recargas`}
+    <Link href="/dashboard/creditos" aria-label={`${explanation} Abrir créditos e recargas`}
       className="ch-credit-chip"
       data-state={status?.canUseBillableFeatures === false ? "blocked" : undefined}
-      title={repliesLabel ? `${repliesLabel}. Créditos de IA e saldo` : "Créditos de IA e saldo"}
+      title={`${explanation}${repliesLabel ? ` ${repliesLabel}.` : ""}`}
       style={{ color: status?.canUseBillableFeatures === false ? "var(--ch-danger)" : tone.color === "var(--ch-brand-primary)" ? "var(--ch-text)" : tone.color }}
     >
       <Coins className="h-4 w-4 shrink-0" aria-hidden="true" style={{ color: "var(--ch-warning)" }} />
       {status ? <span className="font-semibold tabular-nums">{label}</span> : <span className="ch-skeleton" aria-hidden="true" />}
-      <span className="hidden sm:inline" style={{ color: "var(--ch-muted)" }}>créditos</span>
+      <span className="hidden sm:inline" style={{ color: "var(--ch-muted)" }}>créditos disponíveis</span>
     </Link>
   );
 }

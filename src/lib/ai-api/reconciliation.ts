@@ -17,3 +17,32 @@ export async function reconcileAiRequests(client: SupabaseClient) {
   }catch{pending++;await client.from('ai_requests').update({updated_at:new Date().toISOString()}).eq('id',r.id);}
   return {completed,released,uncertain,pending};
 }
+
+/** Separate sweep: failures in notifications or other resources cannot starve it. */
+export async function releaseStaleAiReservations(client: SupabaseClient) {
+  let released = 0, credits = 0, review = 0, failures = 0;
+  let cursor: { id: string; updated_at: string } | undefined;
+  // Keyset pagination survives rows disappearing after release and does not let
+  // old review-only cases occupy the first page forever.
+  for (let page = 0; page < 10; page++) {
+    let query = client.from('ai_requests').select('id,updated_at')
+      .eq('status', 'uncertain').eq('execution_kind', 'generation')
+      .is('result_snapshot', null).gt('reserved_credits', 0)
+      .lt('updated_at', new Date(Date.now() - 24 * 60 * 60000).toISOString())
+      .order('updated_at').order('id').limit(100);
+    if (cursor) query = query.or(`updated_at.gt.${cursor.updated_at},and(updated_at.eq.${cursor.updated_at},id.gt.${cursor.id})`);
+    const { data, error } = await query;
+    if (error) throw new Error('Não foi possível consultar reservas antigas de IA.');
+    for (const row of data ?? []) {
+      try {
+        const result = await rpc(client, 'release_stale_ai_reservation', { p_request: row.id });
+        if (result.released) { released++; credits += Number(result.credits); }
+        else review++;
+      } catch { failures++; }
+    }
+    if (!data?.length || data.length < 100) break;
+    cursor = data[data.length - 1];
+  }
+  if (failures) throw new Error(`Conciliação de reservas: ${failures} falhas; ${released} liberadas sem cobrança. Reexecução idempotente necessária.`);
+  return { released, credits, review };
+}

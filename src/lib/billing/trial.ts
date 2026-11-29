@@ -28,6 +28,8 @@ export type BillingAccessStatus = {
   state: BillingAccessState;
   canUseBillableFeatures: boolean;
   balanceCredits: number;
+  reservedCredits?: number;
+  availableCredits?: number;
   trialStartsAt: string | null;
   trialEndsAt: string | null;
   trialDaysTotal: number;
@@ -51,6 +53,7 @@ type OrganizationBillingRow = {
 
 type WalletBillingRow = {
   balance_credits: number | string | null;
+  reserved_credits: number | string | null;
   lifetime_used_credits: number | string | null;
 };
 
@@ -196,7 +199,7 @@ async function getOrganizationBillingAccessBase(input: {
       .maybeSingle<OrganizationBillingRow>(),
     client
       .from("credit_wallets")
-      .select("balance_credits, lifetime_used_credits")
+      .select("balance_credits, reserved_credits, lifetime_used_credits")
       .eq("organization_id", billingOrganizationId)
       .maybeSingle<WalletBillingRow>(),
   ]);
@@ -217,10 +220,12 @@ async function getOrganizationBillingAccessBase(input: {
   const planCode = organization.plan_code;
   const organizationStatus = contract.allowed && organization.status === "past_due" ? "active" : organization.status;
   const balanceCredits = toNumber(wallet?.balance_credits);
+  const reservedCredits = toNumber(wallet?.reserved_credits);
+  const availableCredits = Math.max(0, balanceCredits - reservedCredits);
 
   if (!contract.allowed) {
     const state = contract.reason === "trial_expired" ? "trial_expired" : contract.reason === "paid_expired" || contract.reason === "contract_missing" ? "paid_expired" : "inactive";
-    return { ...buildInactiveStatus(input.organizationId), planCode, organizationStatus, state, balanceCredits,
+    return { ...buildInactiveStatus(input.organizationId), planCode, organizationStatus, state, balanceCredits, reservedCredits, availableCredits,
       bannerTitle: "Serviços suspensos", bannerDescription: "Regularize seu plano para retomar os serviços. Seus produtos avulsos já pagos continuam disponíveis em Meus produtos.",
       ctaLabel: "Regularizar plano", ctaHref: "/dashboard/planos" };
   }
@@ -232,7 +237,7 @@ async function getOrganizationBillingAccessBase(input: {
       organizationStatus,
       state: "paid_active",
       canUseBillableFeatures: true,
-      balanceCredits,
+      balanceCredits, reservedCredits, availableCredits,
       trialStartsAt: null,
       trialEndsAt: null,
       trialDaysTotal: 0,
@@ -277,7 +282,7 @@ async function getOrganizationBillingAccessBase(input: {
       organizationStatus,
       state: "inactive",
       canUseBillableFeatures: false,
-      balanceCredits,
+      balanceCredits, reservedCredits, availableCredits,
       trialStartsAt,
       trialEndsAt,
       trialDaysTotal: TRIAL_DAYS,
@@ -300,7 +305,7 @@ async function getOrganizationBillingAccessBase(input: {
       organizationStatus,
       state: "trial_expired",
       canUseBillableFeatures: false,
-      balanceCredits,
+      balanceCredits, reservedCredits, availableCredits,
       trialStartsAt,
       trialEndsAt,
       trialDaysTotal: TRIAL_DAYS,
@@ -325,7 +330,7 @@ async function getOrganizationBillingAccessBase(input: {
       organizationStatus,
       state: "trial_no_credits",
       canUseBillableFeatures: false,
-      balanceCredits,
+      balanceCredits, reservedCredits, availableCredits,
       trialStartsAt,
       trialEndsAt,
       trialDaysTotal: TRIAL_DAYS,
@@ -348,7 +353,7 @@ async function getOrganizationBillingAccessBase(input: {
       organizationStatus,
       state: "trial_low_credits",
       canUseBillableFeatures: true,
-      balanceCredits,
+      balanceCredits, reservedCredits, availableCredits,
       trialStartsAt,
       trialEndsAt,
       trialDaysTotal: TRIAL_DAYS,
@@ -371,7 +376,7 @@ async function getOrganizationBillingAccessBase(input: {
       organizationStatus,
       state: "trial_active",
       canUseBillableFeatures: true,
-      balanceCredits,
+      balanceCredits, reservedCredits, availableCredits,
       trialStartsAt,
       trialEndsAt,
       trialDaysTotal: TRIAL_DAYS,
@@ -394,7 +399,7 @@ async function getOrganizationBillingAccessBase(input: {
       organizationStatus,
       state: "paid_expired",
       canUseBillableFeatures: false,
-      balanceCredits,
+      balanceCredits, reservedCredits, availableCredits,
       trialStartsAt: null,
       trialEndsAt: null,
       trialDaysTotal: 0,
@@ -419,7 +424,7 @@ async function getOrganizationBillingAccessBase(input: {
       organizationStatus,
       state: "paid_no_credits",
       canUseBillableFeatures: false,
-      balanceCredits,
+      balanceCredits, reservedCredits, availableCredits,
       trialStartsAt: null,
       trialEndsAt: null,
       trialDaysTotal: 0,
@@ -441,7 +446,7 @@ async function getOrganizationBillingAccessBase(input: {
     organizationStatus,
     state: "paid_active",
     canUseBillableFeatures: true,
-    balanceCredits,
+    balanceCredits, reservedCredits, availableCredits,
     trialStartsAt: null,
     trialEndsAt: null,
     trialDaysTotal: 0,

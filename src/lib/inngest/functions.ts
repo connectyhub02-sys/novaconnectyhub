@@ -52,7 +52,7 @@ import {
 import { processPendingPlatformBillingNotifications } from "@/lib/billing/platform-billing-webhook";
 import { processPaidBillingLifecycleNotifications } from "@/lib/billing/paid-lifecycle-notifications";
 import { processWalletAlerts } from "@/lib/billing/wallet-alerts";
-import { reconcileAiRequests } from "@/lib/ai-api/reconciliation";
+import { reconcileAiRequests, releaseStaleAiReservations } from "@/lib/ai-api/reconciliation";
 import { reconcileAiResources } from '@/lib/ai-api/resources';
 import { reconcileAiLive } from '@/lib/ai-api/live';
 import { reconcileUsageDebits } from "@/lib/billing/usage-reconciliation";
@@ -834,6 +834,10 @@ export const connectyhubCustomerAgendaSweep = inngest.createFunction(
 );
 
 export const functions = [
+  inngest.createFunction({id:'connectyhub-ai-reservation-recovery',name:'Conciliação de reservas de IA',retries:2,concurrency:{limit:1},triggers:[{cron:'*/5 * * * *'}]},async({step})=>({
+    stale:await step.run('release-unmetered-stale-reservations',()=>releaseStaleAiReservations(createServiceClient())),
+    settlement:await step.run('settle-known-results',()=>reconcileAiRequests(createServiceClient())),
+  })),
   ...coexistenceFunctions,
   inngest.createFunction({id:"connectyhub-meta-conversions",name:"Pixel e API de Conversões",retries:2,concurrency:{limit:1},triggers:[{cron:"* * * * *"}]},async({step})=>step.run("deliver-consented-conversions",async()=>{const {collectPaidConversions,processConversions}=await import("@/lib/meta/pixel-conversions");const client=createServiceClient();await collectPaidConversions(client);return processConversions(client);})),
   inngest.createFunction({id:"connectyhub-meta-lead-ads",name:"Meta Lead Ads: importar no CRM",retries:0,concurrency:{limit:1},triggers:[{cron:"* * * * *"}]},

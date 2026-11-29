@@ -269,3 +269,7 @@ Novos envios oferecem escolha entre manter o arquivo na biblioteca ou removê-lo
 ## Bing Webmaster por empresa — 29/11/2026
 
 Admin e cliente usam conexão Bing própria da organização, com consentimento somente `webmaster.read` e seleção explícita de site verificado. Credenciais do aplicativo são da plataforma; tokens e site são da empresa, sem fallback para a operação interna. IndexNow/sitemap e autorização de relatórios são independentes. Relatórios incluem cliques, impressões, CTR, consultas e páginas; ausência de dados não vira zero. [Implementação e limites verificados](bing-conexao-2026-11-29.md).
+
+### Reservas de gerações de IA — decisão e correção de 29/11/2026
+
+Saldo total e saldo disponível são distintos: disponível desconta reservas. O topo dos painéis deve explicitar o disponível, com total/reservas acessíveis. Gerações síncronas incertas sem resultado ou consumo comprovado não prendem o saldo indefinidamente: após 24 horas, conciliação sob bloqueio libera a reserva sem débito, preserva auditoria e encerra a operação de forma idempotente. Eventual custo desconhecido do fornecedor é assumido pela plataforma e não apresentado como custo zero comprovado. Não aplicar essa regra a recursos assíncronos, resultados recuperáveis ou operações com evidência financeira. Detalhes e publicação em [recuperação de reservas](recuperacao-reservas-ia-2026-11-29.md).

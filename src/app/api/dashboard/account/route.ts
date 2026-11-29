@@ -303,7 +303,7 @@ export async function GET() {
         usageEvents: (usageEventsResult.data ?? []).map(mapUsageEvent),
         usageSummary: {
           ...mapUsageSummary(usageSummaryEventsResult.data as UsageTotals, billingAccess, toNumber(walletResult.data?.reserved_credits)),
-          estimatedReplies: (await estimateReplies(client, organization.id, billingAccess.balanceCredits)).estimatedReplies,
+          estimatedReplies: (await estimateReplies(client, organization.id, billingAccess.availableCredits ?? billingAccess.balanceCredits)).estimatedReplies,
         },
         cycles: (cyclesResult.data ?? []).map(mapCycle),
         actions: {

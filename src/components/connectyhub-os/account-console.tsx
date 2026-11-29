@@ -931,9 +931,10 @@ function PlanUsageCard({ account, pendingCheckoutHref }: { account: AccountData;
         </div>
 
         <div className={`rounded-lg p-3 ${balance.low ? "bg-amber-50 text-amber-950" : "bg-blue-50 text-blue-950"}`}>
-          <p className="text-sm font-semibold">{balance.available <= 0 ? "Sem créditos disponíveis" : balance.low ? "Saldo baixo — confira sua recarga" : "Saldo disponível para uso"}</p>
+          <p className="text-sm font-semibold">{balance.available <= 0 ? "Sem créditos disponíveis" : "Saldo disponível para uso"}</p>
           <p className="mt-1 text-2xl font-bold">{formatSummaryCredits(balance.available)} <span className="text-sm font-normal">créditos</span></p>
           {balance.reference > 0 ? <p className="mt-2 text-xs leading-5">Saldo restante sobre a referência de {formatSummaryCredits(balance.reference)} créditos, atualizada após recargas. O histórico de ciclos fica em Faturamento e consumo.</p> : null}
+          {balance.low && balance.available > 0 ? <p className="mt-2 text-xs leading-5">Aviso de saldo baixo: o disponível está abaixo de 20% da referência. Isso não significa saldo zerado.</p> : null}
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -1771,17 +1772,18 @@ function PlanMetric({ label, value }: { label: string; value: string }) {
 }
 
 function UsageRing({ value }: { value: number }) {
-  const percent = Math.round(clamp(value, 0, 100));
+  const percent = clamp(value, 0, 100);
+  const label = percent > 0 && percent < 1 ? "<1" : String(Math.round(percent));
 
   return (
     <div
       className="grid h-28 w-28 place-items-center rounded-full"
       style={{ background: `conic-gradient(#2563eb ${percent * 3.6}deg, #dbeafe 0deg)` }}
-      aria-label={`${percent}% do saldo de referência disponível`}
+      aria-label={`${label}% do saldo de referência disponível`}
     >
       <div className="grid h-[84px] w-[84px] place-items-center rounded-full bg-white text-center shadow-inner">
         <div>
-          <p className="text-2xl font-semibold text-slate-950">{percent}%</p>
+          <p className="text-2xl font-semibold text-slate-950">{label}%</p>
           <p className="text-xs text-slate-500">disponível</p>
         </div>
       </div>
