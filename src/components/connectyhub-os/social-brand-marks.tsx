@@ -1,8 +1,11 @@
+import Image from "next/image";
 /** Marcas coloridas das redes para identificação visual; decorativas, o texto ao lado nomeia a rede. */
-export type SocialBrand = "instagram" | "facebook" | "whatsapp" | "youtube" | "tiktok" | "google";
+export type SocialBrand = "instagram" | "facebook" | "whatsapp" | "youtube" | "tiktok" | "google" | "bing";
 
 export function SocialBrandMark({ brand, size = 28 }: { brand: SocialBrand; size?: number }) {
   const common = { width: size, height: size, viewBox: "0 0 32 32", "aria-hidden": true as const, className: "shrink-0" };
+
+  if (brand === "bing") return <Image src="/brand/bing.svg" alt="" aria-hidden width={size} height={size} className="shrink-0 object-contain" style={{width:size,height:size}} unoptimized/>;
 
   if (brand === "google") {
     return <svg {...common} viewBox="0 0 48 48">

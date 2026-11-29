@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BingOverview, BingDimension } from '@/lib/bing/model';
+import { SocialBrandMark } from './social-brand-marks';
 
 export function BingConnectionStatus({admin=false,companyId,reports=false}:{admin?:boolean;companyId?:string;reports?:boolean}) {
   return <BingPanel key={`${admin}:${companyId??''}`} admin={admin} companyId={companyId} reports={reports}/>;
@@ -35,7 +36,7 @@ function BingPanel({admin,companyId,reports}:{admin:boolean;companyId?:string;re
   const report=!loading?data?.report:null;
   const format=(v:number|null|undefined,digits=0)=>v==null?'—':v.toLocaleString('pt-BR',{maximumFractionDigits:digits});
   return <section id="bing" className="mt-4 min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-busy={loading||busy}>
-    <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-semibold">Bing Webmaster Tools</h2><p className="mt-1 text-sm text-slate-600">{data?.companyName?`Bing de ${data.companyName}`:'Sites e buscas da sua empresa'}</p></div>
+    <div className="flex flex-wrap items-start justify-between gap-2"><div className="flex min-w-0 items-center gap-3"><SocialBrandMark brand="bing"/><div><h2 className="font-semibold">Bing Webmaster Tools</h2><p className="mt-1 text-sm text-slate-600">{data?.companyName?`Bing de ${data.companyName}`:'Sites e buscas da sua empresa'}</p></div></div>
       <button className="ch-btn ch-btn-secondary" disabled={loading||busy} onClick={()=>setRevision(v=>v+1)}>{loading?'Consultando…':'Atualizar'}</button></div>
     {outcome&&<p role="status" className="rounded-xl bg-blue-50 p-3 text-sm">{outcome==='connected'?'Bing conectado. Escolha o site desta empresa.':outcome==='denied'?'Conexão cancelada. A autorização anterior foi preservada.':'Não foi possível concluir a autorização. Inicie a conexão novamente nesta empresa.'}</p>}
     {error&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
