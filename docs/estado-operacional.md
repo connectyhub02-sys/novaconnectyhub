@@ -1,12 +1,14 @@
 # Estado operacional da ConnectyHub
 
-## YouTube Analytics — API ativada e correção em preparação, 29/11/2026
+## YouTube Analytics — API ativada e candidata validada, 29/11/2026
 
 - Proprietário autorizou **somente a ativação da YouTube Analytics API** no projeto `gen-lang-client-0089240657`. Console confirmou **Ativado**. OAuth, escopos solicitados, revisão Google e publicação de vídeos não foram alterados.
 - Diagnóstico anterior de consentimento obrigatório estava incompleto: as duas conexões existentes têm `youtube.readonly` + `youtube.upload`. A documentação atual aceita `youtube.readonly` para `reports.query` não monetário, confirmado por **HTTP 200 nos seis relatórios** em ConnectyHub Interno e Buffalo Mass, com canal pertencente à autorização verificado antes da consulta.
-- Código corrigido em preparação reconhece o grant existente, renova cache detalhado legado sem apagar grupos, interpreta colunas por nome e preserva relatórios independentes quando outro falha. Sem migration e sem mudança de flag OAuth. Produção da aplicação permanece **9cab97fd** até ativação expressa da candidata.
+- **614d39f42ee9f707b3178b0a6a04fa408dad4f34 preparada no slot b/3131, saudável, ainda não ativa no domínio**. Reconhece o grant existente, renova cache detalhado legado sem apagar grupos, interpreta colunas por nome e preserva relatórios independentes quando outro falha. Sem migration e sem mudança de flag OAuth. Produção da aplicação permanece **9cab97fd no slot a** até ativação expressa da candidata.
 - Fonte corrigida executada em diagnóstico somente leitura nas duas empresas: vídeo `OgWDua-Qv4k` retornou 27 visualizações, 300 segundos assistidos, média de 27 segundos, 100 pontos de retenção, quatro origens; países/demografia vazios. `jiFEewgUGZU`: uma visualização, métricas assistidas zero informado, retenção/países/demografia vazios. Não interpretar vazio como zero nem prometer paridade integral com YouTube Studio.
 - Google Console reconsultado: marca verificada; acesso a dados em análise. Esse estado de revisão permanece distinto da leitura funcional com as conexões existentes. Não foi feita nova submissão. [Diagnóstico, validação e limites](youtube-analytics-liberacao-2026-11-29.md).
+- **167 testes aprovados**, dois testes opt-in de binários grandes não reexecutados; TypeScript/ESLint e build VPS de **139 páginas** aprovados. Quatro cenários UI com APIs sintéticas (admin/cliente, desktop/celular), zero erros/overflow. Smoke candidata: SHA correto, duas páginas/307, seis APIs/401, 20 assets/200 e Inngest autenticado/64 funções. Não substitui conferência autenticada após eventual ativação.
+- Banco reconferido: **30 grupos / 68 membros** preservados. Piloto continua em duas empresas; Facebook convencional, sincronização de insights e OAuth adicionais desligados. Nenhuma nova migration, publicação nas redes, campanha ou upload.
 
 ## Histórico social agrupado e preservado — 28/11/2026, 23h17 BRT
 

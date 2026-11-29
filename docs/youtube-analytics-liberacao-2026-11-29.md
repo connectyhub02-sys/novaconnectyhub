@@ -31,6 +31,16 @@ Evidências locais sanitizadas: `tmp/youtube-analytics-results-20261129.jsonl` (
 
 ## Estado da entrega
 
-API **ativada**. Código **implementado localmente**, ainda sem ativação da aplicação. Sem nova migration. Resultados finais de build/candidata/UI serão registrados após verificação. Produção permanece na release `9cab97fd8be545d8505ec6694d1313bab5cc9b7d`.
+API **ativada**. Código **614d39f42ee9f707b3178b0a6a04fa408dad4f34 preparado e saudável no slot b/3131**, ainda sem ativação no domínio. Sem nova migration. Produção permanece na release `9cab97fd8be545d8505ec6694d1313bab5cc9b7d`, slot a, disponível para retorno após eventual troca.
+
+- **167 testes aprovados**, 37 arquivos; dois testes de binários grandes não executados nesta rodada (38 arquivos encontrados, um arquivo inteiro condicionado à flag). Cobertura de grant existente, grant de publicação insuficiente, TikTok independente, cache legado, troca de conta durante consulta, vídeo estrangeiro, colunas reordenadas, zeros reais e relatórios independentes. TypeScript e ESLint direcionado aprovados.
+- **Quatro cenários UI aprovados** (`node scripts/test-social-insights-ui.mjs`): admin/cliente × 1440/390 px. APIs sintéticas, total de 600/3 redes, cinco abas, tempo e média assistidos, retenção, origens, países, demografia vazia, ausência do falso aviso OAuth; zero erros de console e zero overflow. Fluxos sintéticos de variante de vídeo e pausa/retomada após reload preservados. O teste antigo buscava o rótulo “Facebook Reels”, já substituído por “Facebook” no editor; seletor atualizado e execução completa aprovada.
+- Evidências visuais e relatório local: `tmp/social-insights-ui/*-youtube-retention.png`, `*-youtube-audience.png`, `report.json`. Inspeção visual de admin móvel e cliente desktop realizada. Esses testes são de componentes com APIs controladas; as chamadas reais ao Google foram verificadas separadamente conforme acima. Não equivale a end-to-end autenticado da candidata em produção.
+- Build Docker/VPS concluído com TypeScript e **139 páginas**. Smoke candidata aprovado: SHA exato, duas páginas protegidas/307, seis APIs sem sessão/401, 20 assets/200, Inngest autenticado/64 funções. Evidência sanitizada `tmp/youtube-analytics-smoke-614d39f4.json`. Build em `/opt/connectyhub/app/releases/614d39f42ee9f707b3178b0a6a04fa408dad4f34/build.log`.
+- Flags confirmadas na candidata: upload retomável habilitado com duas organizações; Facebook convencional, sincronização e escopos OAuth adicionais desligados. Banco preservou **30 grupos / 68 membros**. A preparação não trocou o upstream público.
+
+## Próximo passo que exige decisão
+
+Ativar a release **614d39f4** no domínio e conferir, com a sessão autorizada, os painéis admin e cliente/Buffalo Mass após a renovação normal do cache. O pedido desta etapa autorizou expressamente **somente a API**, por isso a troca de aplicação aguarda aceite específico. Não há nova migration, reconexão, ampliação de OAuth ou submissão Google necessária para as consultas já comprovadas. Nenhuma publicação de conteúdo será usada para homologar.
 
 Google Console: marca verificada, acesso a dados em análise; não houve reenvio. Meta e TikTok não foram reconsultados nesta rodada; pendências registradas permanecem. Nenhum post/entrega social foi criado, nenhum upload ou campanha executado.
