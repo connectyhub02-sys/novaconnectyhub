@@ -13,6 +13,6 @@ export default async function SeoPage() {
   return <ConnectyShell mode="admin" activeHref="/admin/seo" isPlatformAdmin userLabel={workspace.profile.email ?? "Administrador"}>
     <PageHeader eyebrow="Divulgação" title="Busca orgânica" description="Consultas, páginas, indexação e desempenho da ConnectyHub nos buscadores."/>
     <SearchExplorerConsole endpoint="/api/admin/seo" admin/>
-    <BingConnectionStatus admin/>
+    <BingConnectionStatus admin reports/>
   </ConnectyShell>;
 }

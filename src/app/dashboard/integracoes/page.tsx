@@ -57,7 +57,7 @@ export default async function DashboardIntegracoesPage({ searchParams }: { searc
         googleAvailable={googleAvailable}
         social={social && organization ? <SocialAccountsConsole embedded cardsOnly overview={social} companyId={organization.id} shell="client" outcome={outcome} /> : null}
       />
-      <BingConnectionStatus />
+      {organization && <BingConnectionStatus companyId={organization.id} />}
     </ConnectyShell>
   );
 }

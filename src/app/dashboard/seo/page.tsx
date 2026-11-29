@@ -12,8 +12,8 @@ export default async function ClientSeoPage() {
   if (!workspace) redirect("/login?next=%2Fdashboard%2Fseo");
   if (!workspace.organization) redirect("/dashboard/empresa");
   return <ConnectyShell mode="client" activeHref="/dashboard/seo" isPlatformAdmin={workspace.profile.isPlatformAdmin} userLabel={workspace.profile.email ?? undefined} workspaceName={workspace.organization.name}>
-    <PageHeader eyebrow="Divulgação" title="Busca orgânica" description="Desempenho e indexação da propriedade Google da sua empresa."/>
+    <PageHeader eyebrow="Divulgação" title="Busca orgânica" description="Desempenho da sua empresa no Google e no Bing."/>
     <SearchExplorerConsole key={workspace.organization.id} endpoint={`/api/dashboard/seo?companyId=${encodeURIComponent(workspace.organization.id)}`}/>
-    <BingConnectionStatus/>
+    <BingConnectionStatus companyId={workspace.organization.id} reports/>
   </ConnectyShell>;
 }
