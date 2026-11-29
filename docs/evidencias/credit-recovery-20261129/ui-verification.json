@@ -1,0 +1,11 @@
+{
+  "observed_at_brt": "2026-11-29T19:10:00-03:00",
+  "available_header": 120888.62,
+  "available_card": 120888.62,
+  "total": 120989.21,
+  "reserved": 100.59,
+  "reference_warning_explained": true,
+  "session": "existing_authenticated_account",
+  "viewport": "desktop",
+  "note": "Live consumption continues; values are a sample, not a fixed balance."
+}

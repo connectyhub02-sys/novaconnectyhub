@@ -1,0 +1,24 @@
+{
+  "result": [
+    {
+      "id": "0737c22d3bfae812339732d14d8c7dbd6dc4e09c",
+      "op": "RunComplete",
+      "data": {
+        "stale": {
+          "review": 0,
+          "credits": 0,
+          "released": 0
+        },
+        "settlement": {
+          "pending": 0,
+          "released": 0,
+          "completed": 0,
+          "uncertain": 0
+        }
+      }
+    }
+  ],
+  "status": 300,
+  "ended_at_utc": "2026-11-29T22:15:03.354+00:00",
+  "started_at_utc": "2026-11-29T22:15:02.46+00:00"
+}

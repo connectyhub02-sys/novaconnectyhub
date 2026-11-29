@@ -1,11 +1,13 @@
 # Estado operacional da ConnectyHub
 
-## Recuperação de reservas de IA — 29/11/2026
+## Recuperação de reservas de IA — publicada, 29/11/2026
 
+- **Produção `6d67748583aaefbbf2df4aa128127160a0df22cc`, slot b/3131**, ativada às 19h09 BRT. Anterior `a70d222a404115a660a427dfc4359c1a65b958fc` preservada no slot a. Checkout isolado `C:/Users/conne/Documents/ConnectyHub-credit-recovery`, branch `codex/credit-recovery-20261129`. Não publicar o checkout principal antigo sobre essa linhagem.
 - Auditoria de 11 carteiras: uma com 407 gerações antigas em `uncertain`, sem resultado, consumo, débito vinculado ou recurso assíncrono. Backup privado de esquema e registros em `/var/backups/connectyhub/manual/credit-recovery-20261129/`; ensaio com rollback aprovado.
-- Migration 0238: liberação atômica, idempotente e exclusiva do servidor para gerações incertas há pelo menos 24 horas, sem evidência de consumo. Preserva reservas recentes, resultados recuperáveis, débitos existentes e recursos assíncronos; registra consumo do fornecedor desconhecido, risco assumido pela plataforma e cobrança zero. Liquidação tardia não reabre operação encerrada.
-- Painel preparado para distinguir saldo total, reservado e disponível; estimativa de respostas usa disponível. Percentual positivo inferior a 1% deixa de aparecer como zero. Regra existente de aviso abaixo de 20% da referência fica explícita.
-- Recuperação automática em cron próprio a cada cinco minutos, separada das notificações; resultados conhecidos continuam na liquidação normal. Testes SQL e de conta compartilhada aprovados. Publicação e verificação visual ainda em andamento nesta revisão.
+- **407 reservas liberadas**, totalizando **123.658,521600 créditos**, sem débito/estorno e sem mudar saldo total/consumo acumulado/outras carteiras. Disponível imediatamente após a recuperação: **123.673,436812 créditos**; consumo real posterior já alterou esse valor. Reexecução das mesmas 407 operações não liberou nem cobrou novamente.
+- Migration 0238 aplicada: liberação atômica, idempotente e exclusiva do servidor para gerações incertas há pelo menos 24 horas, sem evidência de consumo. Preserva reservas recentes, resultados recuperáveis, débitos existentes e recursos assíncronos; registra consumo do fornecedor desconhecido, risco assumido pela plataforma e cobrança zero. Liquidação tardia não reabre operação encerrada.
+- Painel publicado para distinguir saldo total, reservado e disponível; estimativa de respostas usa disponível. Percentual positivo inferior a 1% deixa de aparecer como zero. Regra existente de aviso abaixo de 20% da referência fica explícita.
+- Recuperação automática em cron próprio a cada cinco minutos, separada das notificações; resultados conhecidos continuam na liquidação normal. 34 testes em 7 arquivos, tipos, lint e build de 141 páginas aprovados. Smoke candidata e público: 30 rotas, 25 assets e Inngest autenticado/66 funções. Interface autenticada da conta afetada conferiu o mesmo disponível no topo e no cartão, com reservas de chamadas novas separadas. Cron registrado no app existente; execução natural de **19h15 BRT** concluída. Resultado verificado no trace: reservas antigas liberadas/revisão = 0/0; liquidações concluídas/pendentes = 0/0. As 407 antigas já haviam sido recuperadas pela transação auditada. Conferência final: 407 encerradas, zero débitos ligados e zero reservas incertas.
 - [Evidências e limites](recuperacao-reservas-ia-2026-11-29.md).
 
 
