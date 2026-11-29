@@ -12,7 +12,7 @@ function setup(admin = false, role = "owner", review = false) {
       if (requestedCompanyId && workspace.organization.id !== requestedCompanyId) throw Error("Empresa fora do workspace"); return workspace.organization.id;
     } },
     "@/lib/supabase/service": { createServiceClient: () => ({}) },
-    "@/lib/auth/meta-review-access": { readMetaReviewAccess: () => review ? {} : null },
+    "@/lib/auth/meta-review-access": { readMetaReviewAccess: () => review ? {active:true,organizationId:"customer"} : null },
     "@/lib/billing/trial": { assertBillableAccess: billing },
   });
   return { mod, billing };
@@ -36,6 +36,15 @@ it("requires billable access for mutations and rejects Meta-only review accounts
 it("exposes matching social navigation without widening the Meta review grant", () => {
   expect(socialNavigation("client").map(i => i.label)).toEqual(socialNavigation("admin").map(i => i.label));
   expect(isMetaReviewPath("/dashboard/redes-sociais/publicacoes")).toBe(true);
-  expect(isMetaReviewPath("/dashboard/redes-sociais/contas")).toBe(false);
+  expect(isMetaReviewPath("/dashboard/redes-sociais/contas")).toBe(true);
   expect(isMetaReviewPath("/api/dashboard/social/youtube")).toBe(false);
+});
+
+it("permits only active reviewer reads for owned Meta assets",async()=>{
+ const {mod}=setup(false,"owner",true);
+ expect((await mod.socialAccess("client","customer",false,"facebook")).canManage).toBe(false);
+ expect((await mod.socialAccess("client","customer",false,"instagram")).organizationId).toBe("customer");
+ for(const network of ["youtube","tiktok",undefined]) await expect(mod.socialAccess("client","customer",false,network)).rejects.toThrow(/exclusiva/);
+ await expect(mod.socialAccess("client","customer",true,"facebook")).rejects.toThrow(/exclusiva/);
+ await expect(mod.socialAccess("client","other",false,"facebook")).rejects.toThrow(/workspace/);
 });

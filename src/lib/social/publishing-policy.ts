@@ -5,9 +5,18 @@ export const targetLabels: Record<Target,string> = { instagram:'Instagram Reels'
 export type VideoCheck = { version: 1 | 2; duration: number; width: number; height: number; fps: number; videoCodec: string; audioCodec: string | null; sha256: string; warnings: string[]; sizeBytes?: number; videoBitrate?: number; rotation?: number; encodedWidth?: number; encodedHeight?: number };
 export type SocialDraft = { mediaId: string; title: string; caption: string; targets: Target[]; captions: Partial<Record<Target,string>>; mediaIds?: Partial<Record<Target,string>>; titles?: Partial<Record<Target,string>>;
  facebookFormat?: 'reel'|'video';
- youtube: {privacy: 'private'|'unlisted'|'public'; madeForKids: boolean; synthetic: boolean};
+ youtube: {privacy: 'private'|'unlisted'|'public'; madeForKids: boolean; synthetic: boolean; tags?: string[]};
  tiktok: {privacy: string; comments: boolean; duet: boolean; stitch: boolean; ownBrand: boolean; branded: boolean; consent: boolean; accountId?:string}; timezone: string };
 export type CreatorInfo = {creator_username:string;creator_nickname:string;privacy_level_options:string[];comment_disabled:boolean;duet_disabled:boolean;stitch_disabled:boolean;max_video_post_duration_sec:number};
+/** YouTube counts separators and implicit quotes around tags containing spaces. */
+export function youtubeTags(value: unknown): string[] | undefined {
+ if(value===undefined)return undefined;
+ if(!Array.isArray(value)||value.some(v=>typeof v!=='string'||/[<>\r\n]/.test(v)))throw Error('Informe tags válidas do YouTube, separadas por vírgula.');
+ const tags=[...new Set((value as string[]).map(v=>v.trim()).filter(Boolean))];
+ const length=tags.reduce((n,t)=>n+t.length+(t.includes(' ')?2:0),Math.max(0,tags.length-1));
+ if(length>500)throw Error('As tags do YouTube excedem 500 caracteres, incluindo separadores e aspas de termos com espaços.');
+ return tags;
+}
 export function captionIssue(target: Target, text: string) {
  const limit = target==='instagram'||target==='tiktok'?2200:5000;
  if(target==='youtube'&&(new TextEncoder().encode(text).length>5000||/[<>]/.test(text)))return 'A descrição do YouTube aceita até 5.000 bytes UTF-8, sem < ou >. Acentos e emojis podem ocupar mais de um byte.';
@@ -23,6 +32,7 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
  const captions: Partial<Record<Target,string>>={};
  for(const t of b.targets){const text=b.captions?.[t]??b.caption;if(typeof text!=='string')throw Error('Legenda inválida.');const issue=captionIssue(t,text);if(issue)throw Error(issue);if(b.captions?.[t]!==undefined)captions[t]=text;}
  if(b.targets.includes('youtube')&&(!['private','unlisted','public'].includes(b.youtube?.privacy)||typeof b.youtube?.madeForKids!=='boolean'||typeof b.youtube?.synthetic!=='boolean'))throw Error('Defina privacidade, público infantil e conteúdo sintético do YouTube.');
+ const tags=youtubeTags(b.youtube?.tags);
  const tt=b.tiktok;
  if(b.targets.includes('tiktok')&&(!tt||typeof tt.privacy!=='string'||['comments','duet','stitch','ownBrand','branded','consent'].some(k=>typeof tt[k as keyof typeof tt]!=='boolean')))throw Error('Defina as opções do TikTok.');
  const mediaIds:Partial<Record<Target,string>>={},titles:Partial<Record<Target,string>>={};
@@ -32,7 +42,7 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
   if(title!==undefined){if(typeof title!=='string'||!title.trim()||title.length>100||/[<>]/.test(title))throw Error('Título específico inválido.');titles[target]=title.trim();}
  }
  if(b.facebookFormat!==undefined&&!['reel','video'].includes(b.facebookFormat))throw Error('Formato Facebook inválido.');
- return {facebookFormat:b.facebookFormat??'reel',mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,targets:b.targets,captions,mediaIds,titles,timezone:b.timezone,youtube:b.youtube??{privacy:'private',madeForKids:false,synthetic:false},tiktok:tt??{privacy:'',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:false}};
+ return {facebookFormat:b.facebookFormat??'reel',mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,targets:b.targets,captions,mediaIds,titles,timezone:b.timezone,youtube:{...(b.youtube??{privacy:'private',madeForKids:false,synthetic:false}),...(tags!==undefined?{tags}:{})},tiktok:tt??{privacy:'',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:false}};
 }
 export const destinationMediaId=(draft:SocialDraft,target:Target)=>draft.mediaIds?.[target]??draft.mediaId;
 export function videoBlocks(check: VideoCheck, target: Target, facebookFormat:'reel'|'video'='reel'): string[] {

@@ -6,6 +6,7 @@ const org='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-
 beforeAll(async()=>{
  db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;create table organizations(id uuid primary key);insert into organizations values('${org}'),('${other}');create table social_connections(id uuid primary key default gen_random_uuid(),organization_id uuid,provider text,status text,selected_account_id text,scopes text[],updated_at timestamptz default now());create table organization_integrations(id uuid primary key default gen_random_uuid(),organization_id uuid,provider_id text,status text,metadata jsonb,scopes text[],updated_at timestamptz default now());`);
  await db.exec(readFileSync('supabase/migrations/0234_social_content_groups.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/0235_social_group_scope_order.sql','utf8'));
 },30000);
 beforeEach(async()=>{await db.exec('delete from social_content_groups;delete from social_connections;delete from organization_integrations;');});
 afterAll(async()=>{await db.close();});
@@ -40,4 +41,24 @@ it('denies browser roles read and RPC execution',async()=>{
  await expect(db.query('select * from social_content_groups')).rejects.toThrow('permission denied');
  await expect(db.query('select confirm_social_content_group(null,null,null)')).rejects.toThrow('permission denied');
  }finally{await db.exec('reset role');}}
+});
+
+it.each(['social_connections','organization_integrations'])('preserves %s groups when refresh only reorders the same grant',async(table)=>{
+ const m=await members();
+ const id=table==='social_connections'?m[0].connection:m[1].integration;
+ await db.query(`update ${table} set scopes=ARRAY['read','publish'] where id=$1`,[id]);
+ await save(m);
+ await db.query(`update ${table} set scopes=ARRAY['publish','read','read'],updated_at=now() where id=$1`,[id]);
+ expect((await db.query('select * from social_content_groups')).rows).toHaveLength(1);
+ await db.query(`update ${table} set scopes=ARRAY['publish'] where id=$1`,[id]);
+ expect((await db.query('select * from social_content_groups')).rows).toHaveLength(0);
+});
+
+it('still clears groups when an account is switched or access requires reconnection',async()=>{
+ let m=await members();await save(m);
+ await db.query("update social_connections set selected_account_id='another-channel' where id=$1",[m[0].connection]);
+ expect((await db.query('select * from social_content_groups')).rows).toHaveLength(0);
+ m=await members();await save(m);
+ await db.query("update social_connections set status='reconnect' where id=$1",[m[0].connection]);
+ expect((await db.query('select * from social_content_groups')).rows).toHaveLength(0);
 });

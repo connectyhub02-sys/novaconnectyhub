@@ -38,7 +38,7 @@ export async function socialAction(request: NextRequest, providerName: string) {
         expires_at: new Date(Date.now() + META_OAUTH_STATE_TTL_SECONDS * 1000).toISOString() }, { onConflict: "organization_id,provider" });
       if (saved.error) throw Error("Não foi possível iniciar a conexão. Confira a preparação do banco.");
       await access.client.from("social_oauth_attempts").delete().lt("expires_at", new Date().toISOString());
-      const response = NextResponse.json({ url: socialAuthorizationUrl(config, state) }, { headers: { "Cache-Control": "no-store" } });
+      const response = NextResponse.json({ url: socialAuthorizationUrl(config, state, access.organizationId) }, { headers: { "Cache-Control": "no-store" } });
       response.cookies.set({ ...socialCookie(providerName), value: state });
       return response;
     }

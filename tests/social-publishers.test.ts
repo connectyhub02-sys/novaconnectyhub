@@ -44,3 +44,14 @@ it('uploads a resumed multipart source in bounded ranges without reading the ful
 });
 it('does not send bearer credentials to an untrusted upload location',async()=>{const a=args('youtube',{session:'https://attacker.example/upload',phase:'uploading'});await expect(advanceSocialDelivery(a)).rejects.toThrow('inválida');expect(fetcher).not.toHaveBeenCalled();});
 it('does not report uploaded YouTube videos as published until processing completes',async()=>{const a=args('youtube',{videoId:'video',phase:'processing'});fetcher.mockResolvedValueOnce(response({items:[{status:{uploadStatus:'uploaded'},processingDetails:{processingStatus:'processing'}}]}));expect(await advanceSocialDelivery(a)).toEqual({done:false});});
+
+it('sends YouTube tags separately and preserves hashtags in the approved description',async()=>{
+ const a=args('youtube');
+ fetcher.mockResolvedValueOnce(response({items:[{id:'account'}]}))
+ .mockResolvedValueOnce(response(null,200,{location:'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=example'}))
+ .mockResolvedValueOnce(response(null,308))
+ .mockResolvedValueOnce(response({id:'video'}));
+ await advanceSocialDelivery({...a,draft:{...draft,caption:'Owned test #ConnectyHub',youtube:{...draft.youtube,tags:['ConnectyHub','social media']}}});
+ const init=fetcher.mock.calls.find(([url])=>String(url).includes('uploadType=resumable'));
+ expect(JSON.parse(init![1].body).snippet).toMatchObject({description:'Owned test #ConnectyHub',tags:['ConnectyHub','social media']});
+});

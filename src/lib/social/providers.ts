@@ -25,18 +25,20 @@ export async function loadSocialConfig(provider: SocialProvider, client: Supabas
   if (!clientId || !clientSecret || !process.env.CREDENTIAL_ENCRYPTION_KEY) return null;
   return { provider, clientId, clientSecret, redirectUri: `${getAppBaseUrl()}/api/dashboard/social/${provider}/callback` };
 }
-export function socialInsightConsentEnabled(provider: SocialProvider) {
-  // Enable only after the corresponding scope/product is approved in the app console.
-  return process.env[`${provider.toUpperCase()}_INSIGHTS_OAUTH_ENABLED`] === 'true';
+export function socialInsightConsentEnabled(provider: SocialProvider, organizationId?: string) {
+  // Global enablement follows production approval. A named sandbox pilot may
+  // request the scope first to record the real demonstration required for review.
+  return process.env[`${provider.toUpperCase()}_INSIGHTS_OAUTH_ENABLED`] === 'true'
+    || Boolean(organizationId && (process.env[`${provider.toUpperCase()}_INSIGHTS_OAUTH_ORGANIZATIONS`] ?? '').split(',').map(v=>v.trim()).filter(Boolean).includes(organizationId));
 }
-export function socialAuthorizationUrl(config: SocialConfig, state: string) {
+export function socialAuthorizationUrl(config: SocialConfig, state: string, organizationId?: string) {
   const youtube = config.provider === "youtube";
   const url = new URL(youtube ? "https://accounts.google.com/o/oauth2/v2/auth" : "https://www.tiktok.com/v2/auth/authorize/");
   url.searchParams.set(youtube ? "client_id" : "client_key", config.clientId);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("redirect_uri", config.redirectUri);
   url.searchParams.set("state", state);
-  const requested = [...socialScopes[config.provider], ...(socialInsightConsentEnabled(config.provider) ? socialInsightScopes[config.provider] : [])];
+  const requested = [...socialScopes[config.provider], ...(socialInsightConsentEnabled(config.provider, organizationId) ? socialInsightScopes[config.provider] : [])];
   url.searchParams.set("scope", requested.join(youtube ? " " : ","));
   if (youtube) { url.searchParams.set("access_type", "offline"); url.searchParams.set("prompt", "consent select_account"); }
   return url.toString();

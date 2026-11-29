@@ -17,7 +17,7 @@ it.each(['admin', 'client'])('uses tenant authorization and entitlement before i
   const f = fixture();
   const r = await f.route.GET(new NextRequest(`https://app.test/api/dashboard/social/insights?shell=${shell}&companyId=own&network=instagram&ids=1&detail=1`));
   expect(r.status).toBe(200); expect(r.headers.get('cache-control')).toBe('private, no-store');
-  expect(f.access).toHaveBeenCalledWith(shell, 'own'); expect(f.entitlement).toHaveBeenCalledWith({}, 'own'); expect(f.read).toHaveBeenCalledWith({}, 'own', 'instagram', ['1'], true);
+  expect(f.access).toHaveBeenCalledWith(shell, 'own', false, 'instagram'); expect(f.entitlement).toHaveBeenCalledWith({}, 'own'); expect(f.read).toHaveBeenCalledWith({}, 'own', 'instagram', ['1'], true);
 });
 it('never reads provider data for a denied tenant, invalid identifier or oversized detail request', async () => {
   for (const q of ['companyId=foreign&network=instagram&ids=1', 'companyId=own&network=youtube&ids=invalid', 'companyId=own&network=tiktok&ids=1,2,3,4,5&detail=1']) {

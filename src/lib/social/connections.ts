@@ -25,7 +25,7 @@ export async function socialAccountsOverview(client: SupabaseClient, organizatio
       const missingScopes = missingSocialInsightScopes(provider, row?.scopes ?? []);
       return { provider, configured: Boolean(provider === "youtube" ? youtube : tiktok), connected: row?.status === "connected", status: row?.status ?? "disconnected",
         accounts: row?.accounts ?? [], selectedAccountId: row?.selected_account_id ?? null, checkedAt: row?.checked_at ?? null,
-        insights: { granted: !missingScopes.length, requestEnabled: socialInsightConsentEnabled(provider), missingScopes } };
+        insights: { granted: !missingScopes.length, requestEnabled: socialInsightConsentEnabled(provider, organizationId), missingScopes } };
     }),
   };
 }

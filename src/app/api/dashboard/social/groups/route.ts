@@ -6,12 +6,14 @@ import { validatePublicWriteRequest } from '@/lib/security/public-request-guard'
 import { boundedBytes } from '@/lib/social/media';
 import { assertOrganicPublishingAccess } from '@/lib/meta/organic-publishing-access';
 import { confirmContentGroup, readContentGroups } from '@/lib/social/content-groups';
+import { readMetaReviewAccess } from '@/lib/auth/meta-review-access';
 export async function GET(request: NextRequest) {
   try {
     const q=request.nextUrl.searchParams,shell=q.get('shell');
     if(shell!=='admin'&&shell!=='client') throw Error('Painel inválido.');
-    const a=await socialAccess(shell,q.get('companyId')); await assertOrganicPublishingAccess(a.client,a.organizationId);
-    return NextResponse.json({groups:await readContentGroups(a.client,a.organizationId)},{headers:{'Cache-Control':'private, no-store'}});
+    const a=await socialAccess(shell,q.get('companyId'),false,'facebook'); await assertOrganicPublishingAccess(a.client,a.organizationId);
+    const groups=await readContentGroups(a.client,a.organizationId);
+    return NextResponse.json({groups:readMetaReviewAccess(a.workspace.user)?groups.filter(g=>g.members.every(m=>m.network==='facebook'||m.network==='instagram')):groups},{headers:{'Cache-Control':'private, no-store'}});
   } catch(e) {return socialFailure(e);}
 }
 export async function POST(request: NextRequest) {

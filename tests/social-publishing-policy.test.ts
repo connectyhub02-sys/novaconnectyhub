@@ -13,3 +13,14 @@ it('preserves common captions and validates per-network limits',()=>{expect(pars
 it('blocks incompatible files only for affected destinations',()=>{expect(videoBlocks({...check,duration:100},'facebook')).toHaveLength(1);expect(videoBlocks({...check,duration:100},'youtube')).toEqual([]);expect(videoBlocks({...check,audioCodec:null},'tiktok')).toEqual([]);expect(videoBlocks({...check,videoCodec:'hevc'},'youtube')).toHaveLength(1);});
 it('requires TikTok consent, current privacy and current interaction permissions',()=>{const draft=parseSocialDraft({...base,targets:['tiktok'],tiktok:{privacy:'SELF_ONLY',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:true}});const info={creator_username:'user',creator_nickname:'User',privacy_level_options:['SELF_ONLY'],comment_disabled:true,duet_disabled:true,stitch_disabled:true,max_video_post_duration_sec:60};expect(()=>validateCreator(draft,info,check)).not.toThrow();expect(()=>validateCreator({...draft,tiktok:{...draft.tiktok,comments:true}},info,check)).toThrow();expect(()=>validateCreator({...draft,tiktok:{...draft.tiktok,branded:true}},info,check)).toThrow();expect(()=>validateCreator(draft,{...info,privacy_level_options:['PUBLIC_TO_EVERYONE']},check)).toThrow();});
 it('reports partial publication without hiding unsuccessful destinations',()=>{expect(postStatus([{status:'published'},{status:'failed'}],'approved')).toBe('Publicação parcial');expect(postStatus([{status:'uncertain'}],'approved')).toBe('Conferência necessária');});
+
+it('normalizes YouTube tags and enforces the provider separator and quoted-space budget',()=>{
+ const withTags=(tags:unknown)=>({...base,youtube:{...base.youtube,tags}});
+ expect(parseSocialDraft(withTags([' marketing ','vendas online','marketing',''])).youtube.tags).toEqual(['marketing','vendas online']);
+ expect(()=>parseSocialDraft(withTags(['x'.repeat(500)]))).not.toThrow();
+ expect(()=>parseSocialDraft(withTags(['x'.repeat(498),'y']))).not.toThrow();
+ expect(()=>parseSocialDraft(withTags(['x'.repeat(499),'y']))).toThrow('500');
+ expect(()=>parseSocialDraft(withTags(['x'.repeat(497)+' y']))).toThrow('500');
+ expect(()=>parseSocialDraft(withTags([123]))).toThrow('tags');
+ expect(parseSocialDraft(base).caption).toBe(base.caption);
+});

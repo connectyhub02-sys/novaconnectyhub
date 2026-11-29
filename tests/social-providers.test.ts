@@ -14,6 +14,16 @@ function setup(responses: unknown[] = []) {
   return { mod, fetch };
 }
 describe("social provider contracts", () => {
+  it('limits pre-approval analytics consent to explicitly named sandbox organizations',()=>{
+    vi.stubEnv('TIKTOK_INSIGHTS_OAUTH_ENABLED','false');
+    vi.stubEnv('TIKTOK_INSIGHTS_OAUTH_ORGANIZATIONS',' sandbox-org ');
+    try {
+      const mod=setup().mod,tt={...config,provider:'tiktok' as const};
+      expect(new URL(mod.socialAuthorizationUrl(tt,'state','sandbox-org')).searchParams.get('scope')).toContain('video.list');
+      for(const org of [undefined,'other-org','sandbox']) expect(new URL(mod.socialAuthorizationUrl(tt,'state',org)).searchParams.get('scope')).not.toContain('video.list');
+      expect(new URL(mod.socialAuthorizationUrl(config,'state','sandbox-org')).searchParams.get('scope')).not.toContain('yt-analytics.readonly');
+    } finally {vi.unstubAllEnvs();}
+  });
   it('adds analytics scopes only after explicit platform enablement and keeps publication scopes sufficient', () => {
     vi.stubEnv('YOUTUBE_INSIGHTS_OAUTH_ENABLED', 'true');
     vi.stubEnv('TIKTOK_INSIGHTS_OAUTH_ENABLED', 'true');

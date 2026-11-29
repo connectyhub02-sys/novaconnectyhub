@@ -18,6 +18,7 @@ export function isMetaReviewPath(path: string) {
     "/api/dashboard/social-approvals", "/api/dashboard/meta-ads-leads", "/api/dashboard/meta-pixel",
     "/dashboard/trafego-organico", "/dashboard/meta/calendario", "/dashboard/meta/criativos",
     "/dashboard/redes-sociais/publicacoes", "/dashboard/redes-sociais/calendario", "/dashboard/redes-sociais/biblioteca",
+    "/dashboard/redes-sociais/contas", "/api/dashboard/social/content", "/api/dashboard/social/insights", "/api/dashboard/social/groups",
     "/api/dashboard/meta-organic", "/api/dashboard/meta-organic/media",
     "/dashboard/trafego/meta-ads", "/api/dashboard/meta-analytics"].includes(path);
 }

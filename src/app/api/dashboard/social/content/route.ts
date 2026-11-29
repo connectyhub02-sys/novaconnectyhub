@@ -11,7 +11,7 @@ export async function GET(request:NextRequest){try{
   if(network!=='facebook'&&network!=='instagram'&&network!=='youtube'&&network!=='tiktok')throw Error('Rede inválida.');
   const after=query.get('after')??'';if(after.length>2048)throw Error('Paginação inválida.');
   const ids=query.get('ids');if(ids!==null&&(ids.length>MAX_METRIC_IDS*40||ids.split(',').length>MAX_METRIC_IDS))throw Error('Consulte no máximo 25 publicações por vez.');
-  const a=await socialAccess(shell,query.get('companyId'));
+  const a=await socialAccess(shell,query.get('companyId'),false,network);
   await assertOrganicPublishingAccess(a.client,a.organizationId);
   if(network==='youtube'||network==='tiktok'){
     if(ids!==null){const insights=await readProviderInsights(a.client,a.organizationId,network,ids.split(','));return NextResponse.json({metrics:Object.fromEntries(Object.entries(insights).map(([id,v])=>[id,v.values])),missingPermissions:[...new Set(Object.values(insights).flatMap(v=>v.missingPermissions))]},{headers:{'Cache-Control':'private, no-store'}});}

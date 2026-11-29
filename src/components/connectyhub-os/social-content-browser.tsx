@@ -20,7 +20,7 @@ const secondary='inline-flex min-h-10 items-center justify-center gap-2 rounded-
 const select='mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-sm sm:w-auto sm:px-3';
 const PAGE_SIZE=25, AUTO_PAGES=8;
 const periods:{value:string;label:string;days:number|null}[]=[{value:'7',label:'Últimos 7 dias',days:7},{value:'30',label:'Últimos 30 dias',days:30},{value:'90',label:'Últimos 90 dias',days:90},{value:'365',label:'Últimos 12 meses',days:365},{value:'all',label:'Todo o período',days:null}];
-type Props={companyId:string;shell:SocialShell;calendar:boolean;posts:ContentPost[];deliveries:ContentDelivery[];media:{id:string;url:string}[];onOpen:(post:ContentPost)=>void;onCreate:()=>void;canManage:boolean};
+type Props={companyId:string;shell:SocialShell;calendar:boolean;posts:ContentPost[];deliveries:ContentDelivery[];media:{id:string;url:string}[];onOpen:(post:ContentPost)=>void;onCreate:()=>void;canManage:boolean;allowedTargets?:readonly Target[]};
 type MetricRef={network:InboxNetwork;id:string};
 type Row={key:string;groupId?:string;date:string;title:string;networks:Target[];kind:ContentKind;post:ContentPost|null;group:InboxPost[];refs:MetricRef[];thumb:string|null;video:string|null;comments:number|null;status:string};
 type MetricKey='views'|'reach'|'interactions'|'comments';
@@ -28,7 +28,7 @@ const metricColumns:{key:MetricKey;label:string;hint:string}[]=[{key:'views',lab
 const fmt=new Intl.NumberFormat('pt-BR');
 const sumOf=(values:(number|null|undefined)[])=>{const ok=values.filter((v):v is number=>typeof v==='number');return ok.length?ok.reduce((a,b)=>a+b,0):null;};
 export function SocialNetworkBadge({target}:{target:Target}) {return <span className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${tones[target]}`}>{names[target]}</span>;}
-export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,media,onOpen,onCreate,canManage}:Props){
+export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,media,onOpen,onCreate,canManage,allowedTargets=targets}:Props){
  const [tab,setTab]=useState<ContentTab>('published'),[search,setSearch]=useState(''),[network,setNetwork]=useState(''),[kind,setKind]=useState(''),[period,setPeriod]=useState('90'),[page,setPage]=useState(0);
  const [month,setMonth]=useState(()=>new Date()),[day,setDay]=useState<string|null>(null),[external,setExternal]=useState<InsightDestination[]|null>(null);
  const [remote,setRemote]=useState<Partial<Record<InboxNetwork,{posts:InboxPost[];after:string|null;pages:number;error?:string}>>>({});
@@ -43,7 +43,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
   const controller=new AbortController();setGroups([]);setChosen([]);setConfirmGroup(false);setGroupMessage('');
   if(!calendar)void fetch(base.replace('/content?','/groups?'),{signal:controller.signal,cache:'no-store'}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error);if(!controller.signal.aborted)setGroups(b.groups);}).catch(e=>{if(!controller.signal.aborted)setGroupMessage(e.message||'Agrupamento indisponível.');});
   return()=>controller.abort();
- },[base,calendar]);
+ },[base,calendar,allowedTargets]);
  async function changeGroup(action:'group'|'ungroup',id?:string){
   setGroupBusy(true);setGroupMessage('');
   try{
@@ -62,11 +62,11 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  useEffect(()=>{
   if(calendar)return;
   const controller=new AbortController();
-  for(const n of targets){
+  for(const n of allowedTargets){
    void fetch(`${base}&network=${n}`,{cache:'no-store',signal:controller.signal}).then(async response=>{const r=await response.json();if(!response.ok)throw Error(r.error||'Consulta indisponível.');return r;}).then(r=>setRemote(s=>({...s,[n]:{...r,pages:1}}))).catch(e=>{if(!controller.signal.aborted)setRemote(s=>({...s,[n]:{posts:[],after:null,pages:1,error:e.message}}));});
   }
   return()=>controller.abort();
- },[base,calendar]);
+ },[base,calendar,allowedTargets]);
  async function more(n:InboxNetwork){setLoading(s=>({...s,[n]:true}));try{
   const r=await fetch(`${base}&network=${n}&after=${encodeURIComponent(remote[n]?.after??'')}`,{cache:'no-store'}),result=await r.json();if(!r.ok)throw Error(result.error||'Consulta indisponível.');
   setRemote(s=>({...s,[n]:{posts:[...new Map([...(s[n]?.posts??[]),...result.posts].map((p:InboxPost)=>[p.id,p])).values()],after:result.after,pages:(s[n]?.pages??1)+1}}));
@@ -74,7 +74,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  // Busca páginas mais antigas automaticamente até cobrir o período escolhido (com limite).
  useEffect(()=>{
   if(calendar||periodDays===null)return;
-  for(const n of targets){
+  for(const n of allowedTargets){
    const r=remote[n];if(!r?.after||loading[n]||r.pages>=AUTO_PAGES)continue;
    const oldest=r.posts.reduce((min,p)=>Math.min(min,Date.parse(p.timestamp)),Infinity);
    if(Number.isFinite(oldest)&&inPeriod(new Date(oldest).toISOString(),periodDays,now))void more(n);
@@ -88,7 +88,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  const ownRows:Row[]=posts.filter(p=>(tab!=='published'||!history.hiddenPostIds.has(p.id))&&contentMatches(p,deliveries.filter(d=>d.post_id===p.id),tab,now)).map(p=>{
   const ds=deliveries.filter(d=>d.post_id===p.id),legacyMedia=p.legacy?.media??[];
   const k:ContentKind=p.legacy?(legacyMedia.length>1?'carousel':legacyMedia[0]?.type==='video'?'video':'image'):'video';
-  const refs=ds.filter(d=>d.status==='published'&&d.provider_id&&targets.includes(d.target)).map(d=>({network:d.target as InboxNetwork,id:d.provider_id!}));
+  const refs=ds.filter(d=>d.status==='published'&&d.provider_id&&allowedTargets.includes(d.target)).map(d=>({network:d.target as InboxNetwork,id:d.provider_id!}));
   return {key:`local:${p.id}`,date:p.scheduled_for??p.created_at,title:p.draft.title||p.draft.caption||'Publicação sem legenda',networks:p.draft.targets,kind:k,post:p,group:[],refs,thumb:legacyMedia[0]?.type==='image'?legacyMedia[0].url:null,video:media.find(m=>m.id===p.draft.mediaId)?.url??null,comments:null,status:contentStatus(p,ds,now)};
  }).filter(r=>matching(`${r.title} ${r.post!.draft.caption}`,r.date,r.networks,r.kind));
  const remoteRows:Row[]=tab!=='published'?[]:history.groups.map(({posts:group,groupId})=>{
@@ -101,7 +101,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  const visibleRefs=visible.flatMap(r=>r.refs).map(r=>`${r.network}:${r.id}`).join(',');
  useEffect(()=>{
   if(calendar||!visibleRefs)return;
-  for(const n of targets){
+  for(const n of allowedTargets){
    const ids=visibleRefs.split(',').filter(k=>k.startsWith(`${n}:`)&&!requested.current.has(k)).map(k=>k.slice(n.length+1));
    if(!ids.length)continue;
    ids.forEach(id=>requested.current.add(`${n}:${id}`));
@@ -109,7 +109,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
     .then(({metrics:m,missing})=>{setMissingPerms(s=>({...s,[n]:missing}));setMetrics(s=>({...s,...Object.fromEntries(Object.entries(m).map(([id,v])=>[`${n}:${id}`,v]))}));})
     .catch(()=>setMetrics(s=>({...s,...Object.fromEntries(ids.map(id=>[`${n}:${id}`,{views:null,reach:null,interactions:null,unavailable:true}]))})));
   }
- },[visibleRefs,base,calendar]);
+ },[visibleRefs,base,calendar,allowedTargets]);
  const perNetwork=(row:Row,key:MetricKey):{network:InboxNetwork;value:number|null}[]=>row.refs.map(r=>({network:r.network,value:metrics[`${r.network}:${r.id}`]?.[key]??(key==='comments'?row.group.find(p=>p.network===r.network&&p.id===r.id)?.commentsCount??null:null)}));
  const metricOf=(row:Row,key:MetricKey)=>(key==='reach'||key==='interactions')&&row.networks.length>1?null:sumOf(perNetwork(row,key).map(p=>p.value));
  const metricPending=(row:Row)=>row.refs.some(r=>!metrics[`${r.network}:${r.id}`]);
@@ -120,7 +120,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  const resetPage=<T,>(set:(v:T)=>void)=>(v:T)=>{set(v);setPage(0);};
  const scheduled=posts.filter(p=>p.scheduled_for&&p.state!=='draft'&&p.state!=='cancelled'&&matching(`${p.draft.title} ${p.draft.caption}`,p.scheduled_for,p.draft.targets,'video'));
  const agenda=day?scheduled.filter(p=>localDay(new Date(p.scheduled_for!))===day):scheduled.filter(p=>{const d=new Date(p.scheduled_for!);return d.getMonth()===month.getMonth()&&d.getFullYear()===month.getFullYear();});
- const loadingRemote=!calendar&&targets.some(n=>!remote[n]||loading[n]);
+ const loadingRemote=!calendar&&allowedTargets.some(n=>!remote[n]||loading[n]);
  const open=(row:Row)=>{if(row.post&&row.status!=='Publicada'&&row.status!=='Publicação parcial')return onOpen(row.post);setExternal(row.post?row.networks.map(network=>{const d=deliveries.find(d=>d.post_id===row.post!.id&&d.target===network);const file=media.find(m=>m.id===(row.post!.draft.mediaIds?.[network]??row.post!.draft.mediaId));return {network,id:d?.provider_id??null,status:d?.status??'draft',caption:row.post!.draft.captions[network]??row.post!.draft.caption,media:file?[{type:'video' as const,url:file.url,thumbnail:null}]:[],permalink:d?.result_url??null,timestamp:row.date};}):row.group.map(p=>({...p,status:'published'})));};
  return <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm">
   {!calendar&&groupMessage&&<p role="status" className="border-b bg-blue-50 p-3 text-sm">{groupMessage}</p>}
@@ -128,7 +128,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
   {!calendar&&<nav aria-label="Estado das publicações" className="flex gap-1 overflow-x-auto border-b border-slate-200 px-4 pt-3">{contentTabs.map(t=><button key={t.key} type="button" aria-current={tab===t.key?'page':undefined} onClick={()=>{setTab(t.key);setPage(0);}} className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium ${tab===t.key?'border-blue-600 text-blue-700':'border-transparent text-slate-600 hover:bg-slate-50'}`}>{t.label}</button>)}</nav>}
   <div className={`grid gap-2 p-3 sm:flex sm:flex-wrap sm:items-end sm:gap-3 sm:p-4 ${calendar?"grid-cols-1":"grid-cols-3"}`}>
    {!calendar&&<label className="min-w-0 text-xs text-slate-600">Tipo<select className={select} value={kind} onChange={e=>resetPage(setKind)(e.target.value)}><option value="">Todos os tipos</option>{(Object.keys(contentKindLabels) as ContentKind[]).map(k=><option key={k} value={k}>{contentKindLabels[k]}</option>)}</select></label>}
-   <label className="min-w-0 text-xs text-slate-600">Rede<select className={select} value={network} onChange={e=>resetPage(setNetwork)(e.target.value)}><option value="">Todas as redes</option>{targets.map(n=><option key={n} value={n}>{names[n]}</option>)}</select></label>
+   <label className="min-w-0 text-xs text-slate-600">Rede<select className={select} value={network} onChange={e=>resetPage(setNetwork)(e.target.value)}><option value="">Todas as redes</option>{allowedTargets.map(n=><option key={n} value={n}>{names[n]}</option>)}</select></label>
    <label className={`relative order-first min-w-0 sm:order-none sm:flex-1 sm:basis-56 ${calendar?"":"col-span-3"}`}><span className="sr-only">Buscar publicação</span><Search size={16} className="absolute left-3 top-3 text-slate-400"/><input className="min-h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm" placeholder="Pesquisar título ou legenda" value={search} onChange={e=>resetPage(setSearch)(e.target.value)}/></label>
    {!calendar&&<label className="min-w-0 text-xs text-slate-600">Período<select className={select} value={period} onChange={e=>resetPage(setPeriod)(e.target.value)}>{periods.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}</select></label>}
   </div>
@@ -163,7 +163,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
      {pageCount>1&&<div className="flex items-center gap-2"><button className={secondary} disabled={current===0} onClick={()=>setPage(current-1)} aria-label="Página anterior"><ChevronLeft size={16}/></button><span>Página {current+1} de {pageCount}</span><button className={secondary} disabled={current>=pageCount-1} onClick={()=>setPage(current+1)} aria-label="Próxima página"><ChevronRight size={16}/></button></div>}
     </div>
     <p>Conteúdos criados aqui são agrupados pelas entregas. Para unir publicações externas do mesmo conteúdo, use “Selecionar para agrupar” no menu de cada rede. Grupos confirmados aparecem juntos quando todos os seus posts estão carregados.</p>
-    {(targets).map(n=><div key={n}>{remote[n]?.error&&<p>{names[n]}: {remote[n]?.error} <Link className="underline" href={shell==='admin'?'/admin/redes-sociais/contas':'/dashboard/redes-sociais/contas'}>Ver conexão</Link></p>}{tab==='published'&&remote[n]?.after&&!loading[n]&&(periodDays===null||remote[n]!.pages>=AUTO_PAGES)&&<button className={`${secondary} mt-1`} onClick={()=>void more(n)}>Carregar publicações mais antigas do {names[n]}</button>}</div>)}
+    {allowedTargets.map(n=><div key={n}>{remote[n]?.error&&<p>{names[n]}: {remote[n]?.error} <Link className="underline" href={shell==='admin'?'/admin/redes-sociais/contas':'/dashboard/redes-sociais/contas'}>Ver conexão</Link></p>}{tab==='published'&&remote[n]?.after&&!loading[n]&&(periodDays===null||remote[n]!.pages>=AUTO_PAGES)&&<button className={`${secondary} mt-1`} onClick={()=>void more(n)}>Carregar publicações mais antigas do {names[n]}</button>}</div>)}
    </footer>
   </>}
   <Dialog.Root open={confirmGroup} onOpenChange={setConfirmGroup}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/50"/><Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-6 text-slate-900"><Dialog.Title className="text-lg font-semibold">Confirmar o mesmo conteúdo</Dialog.Title><Dialog.Description className="mt-2 text-sm">Confira se estas publicações representam o mesmo conteúdo. O agrupamento reúne as métricas na ConnectyHub e pode ser desfeito; os posts nas redes permanecem intactos.</Dialog.Description><ul className="my-4 space-y-3">{chosen.map(p=><li key={p.network} className="rounded-lg border p-3"><strong>{names[p.network]}</strong><p className="mt-1 line-clamp-3 break-words text-sm">{p.title||p.caption}</p><p className="mt-1 text-xs">{new Date(p.timestamp).toLocaleString('pt-BR')}</p></li>)}</ul>{groupMessage&&<p role="status" className="mb-3 text-sm">{groupMessage}</p>}<div className="flex flex-wrap gap-2"><button className={secondary} disabled={groupBusy} onClick={()=>void changeGroup('group')}>{groupBusy?'Confirmando…':'Confirmar agrupamento'}</button><Dialog.Close className={secondary} disabled={groupBusy}>Cancelar</Dialog.Close></div></Dialog.Content></Dialog.Portal></Dialog.Root>
