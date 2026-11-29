@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## Histórico social agrupado e preservado — 28/11/2026, 23h17 BRT
+
+- **9cab97fd8be545d8505ec6694d1313bab5cc9b7d ativa no slot a/3130 desde 22h56min08s BRT**. Slot b mantém faea4464 saudável. Sem nova migração; usa 0234. Build VPS/139 páginas, 177 testes/37 arquivos, TypeScript e ESLint direcionado aprovados. Smoke público repetido após a correção dos dados: versão exata, duas páginas protegidas/307, seis APIs/401, 20 assets/200, Inngest autenticado/64 funções.
+- Correção compartilhada admin/cliente reúne recibos locais válidos com importados em grupos explicitamente confirmados, sem inferir identidade pela legenda ou ocultar destinos adicionais. TikTok preparado na mesma linha/modal; quatro redes comprovadas com fixture sintética em ambos os painéis, inclusive cliente 390 px sem overflow. Isso não comprova aprovação nem publicação real nas quatro redes.
+- **30 grupos / 68 publicações persistidos na ConnectyHub Interno**, oito de três redes e 22 de duas. Diferentemente do ensaio histórico abaixo, os vínculos solicitados foram mantidos. Publicações originais preservadas. Exemplo DADOS: **368 visualizações = Instagram 115 + Facebook 252 + YouTube 1**, 9 curtidas + comentários, 2 comentários, visão geral e abas individuais verificadas.
+- Proprietário autorizou selecionar o canal YouTube ConnectyHub na conexão interna existente. Seleção salva pela UI; sem novo OAuth. Buffalo Mass conservou canal e versão da conexão. Contadores básicos YouTube disponíveis, Analytics/consentimento continuam pendentes.
+- Buffalo Mass/Luna conferida pelo acesso administrativo assistido, depois restaurado. **Três registros locais e 28 entradas após completar a leitura do provedor**; a observação anterior de somente três não cobria a lista importada. O par de teste de 03/11 não foi unido: recibo TikTok sem ID de vídeo utilizável e entrega YouTube com dados API removidos. Não restaurar dados removidos nem atribuir à conexão atual por semelhança do arquivo.
+- Zero novos posts/entregas desde 22h20 BRT; nenhum upload, publicação social, campanha ou gasto novo. Piloto permanece apenas Buffalo Mass + ConnectyHub Interno, 250 MiB. Facebook convencional, sincronização e OAuth adicionais desligados. TikTok interno não conectado; Buffalo sem `video.list`. Aprovações Meta/TikTok/YouTube e homologação de publicação continuam externas; portais não reconsultados nesta rodada.
+- [Relatório e evidências](agrupamento-historico-social-2026-11-28.md). Histórico abaixo registra etapas anteriores e não substitui este estado.
+
 ## Complemento social ativado e reconferido — 28/11/2026, 21h12 BRT
 
 - Com autorização explícita do proprietário, **0234_social_content_groups aplicada** e **faea4464f8fed70d2a3f925c984fe9eb5063aa80 ativa no slot b/3131**, desde aproximadamente 21h01 BRT. Health público `ok`; slot a mantém **502a7469** saudável para retorno. Backup privado do schema/tabelas afetadas, catálogo do dump conferido e ensaio transacional com rollback realizados antes da aplicação. Não foi ensaiada restauração integral.
