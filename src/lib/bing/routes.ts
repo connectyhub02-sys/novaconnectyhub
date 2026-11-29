@@ -129,7 +129,7 @@ export async function bingCallback(request:NextRequest) {
     const saved=await client.from('bing_connections').update({status:'connected',encrypted_tokens:encryptCredentialValue(JSON.stringify(tokens)),expires_at:tokens.expiresAt,site_url:null,pending_state_hash:null,refresh_lease:null,refresh_until:null,revision:randomUUID(),connected_by:ctx.workspace.user.id,connected_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('organization_id',ctx.organizationId).eq('pending_state_hash',hash).select('organization_id').maybeSingle();
     if(saved.error||!saved.data) throw new BingError('Autorização substituída ou cancelada.');
     await bingAudit(client,ctx.organizationId,ctx.workspace.user.id,'connected');outcome='connected';
-  } catch { if(outcome!=='denied') console.warn('bing_oauth_callback_failed', {stage}); /* Only a fixed stage identifier; never provider bodies/codes/tokens. */ }
+  } catch(error) { if(outcome!=='denied') console.warn('bing_oauth_callback_failed', {stage,reason:error instanceof BingError?error.message:'internal'}); /* Only our fixed messages; never provider bodies/codes/tokens. */ }
   const url=new URL(shell==='admin'?'/admin/conexoes':'/dashboard/integracoes',new URL(BING_REDIRECT).origin);
   url.searchParams.set('bing',outcome);url.hash='bing';
   const response=NextResponse.redirect(url,303);response.headers.set('Cache-Control','private, no-store');response.headers.set('Referrer-Policy','no-referrer');response.cookies.set(BING_COOKIE,'',{...cookieOptions,maxAge:0});return response;

@@ -29,6 +29,8 @@ export async function bingExchange(config:BingConfig,input:{code:string}|{refres
     ...(refreshing?{grant_type:'refresh_token',refresh_token:input.refreshToken}:{grant_type:'authorization_code',code:input.code})});
   const response=await fetch('https://www.bing.com/webmasters/oauth/token',{method:'POST',body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
   const data=await response.json().catch(()=>null);
+  // Only schema/status metadata, never token values or provider descriptions.
+  if(!response.ok||typeof data?.access_token!=='string'||!data?.refresh_token||!Number(data?.expires_in)) console.warn('bing_token_response_shape',{status:response.status,grant:refreshing?'refresh':'code',keys:data&&typeof data==='object'?Object.keys(data).filter(k=>/^[a-z_]+$/.test(k)):[],errorCode:typeof data?.error==='string'&&/^[a-z_]+$/.test(data.error)?data.error:undefined});
   if(!response.ok||typeof data?.access_token!=='string') throw new BingError(response.status===400||response.status===401?'A autorização Bing expirou ou foi recusada. Reconecte esta empresa.':'O Bing não respondeu à renovação. Tente novamente.',response.status===400||response.status===401?422:502);
   const refreshToken=typeof data.refresh_token==='string'?data.refresh_token:refreshing?input.refreshToken:'';
   const expires=Number(data.expires_in);
