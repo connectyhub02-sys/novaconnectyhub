@@ -194,7 +194,7 @@ export async function getClientMetaOrganicOverview(input: {
     }
     throw new Error("O mês excede 10 mil publicações. Reduza o período consultado.");
   };
-  const [postsResult, mediaResult] = await Promise.all([
+  const [postsResult, mediaResult, retentionResult] = await Promise.all([
     loadPosts(),
     client
       .from("content_pipeline_items")
@@ -205,19 +205,25 @@ export async function getClientMetaOrganicOverview(input: {
       .contains("metadata", { meta_organic_media: true })
       .order("created_at", { ascending: false })
       .limit(18),
+    client.from('social_media_retention').select('media_id,object_key,state').eq('organization_id',company.id).neq('state','available'),
   ]);
 
   if (postsResult.error) {
     throw new Error(`Nao foi possivel carregar publicacoes Meta: ${postsResult.error.message}`);
   }
 
+  if (retentionResult.error) throw new Error("Não foi possível consultar a disponibilidade dos arquivos.");
   if (mediaResult.error) {
     throw new Error(`Nao foi possivel carregar midias Meta: ${mediaResult.error.message}`);
   }
 
   return buildOverview(
-    ((postsResult.data ?? []) as ContentPipelineRow[]).map((row) => mapPost(row, company)),
-    ((mediaResult.data ?? []) as ContentPipelineRow[]).map((row) => mapMediaAsset(row, company)),
+    ((postsResult.data ?? []) as ContentPipelineRow[]).map((row) => {
+      const post=mapPost(row,company);
+      const removed=(url:string)=>retentionResult.data?.some(r=>url.includes(r.object_key));
+      return {...post,media:post.media.filter(m=>!removed(m.url)),mediaUrl:post.mediaUrl&&removed(post.mediaUrl)?null:post.mediaUrl};
+    }),
+    ((mediaResult.data ?? []) as ContentPipelineRow[]).filter(row => !row.metadata?.storage_removed_at && !retentionResult.data?.some(r=>r.media_id===row.id)).map((row) => mapMediaAsset(row, company)),
   );
 }
 
@@ -289,6 +295,7 @@ export async function uploadClientMetaOrganicMedia(input: {
   fileName: string;
   contentType: string;
   bytes: Uint8Array;
+  keepFile?: boolean;
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
@@ -370,6 +377,7 @@ export async function uploadClientMetaOrganicMedia(input: {
       published_at: uploadedAt,
       tags: ["meta", "organic", "media"],
       metadata: {
+        social_retention_choice: input.keepFile === false ? 'delete_after_publish' : 'keep',
         meta_organic_media: true,
         storage_provider: "cloudflare-r2",
         storage_key: uploadResult.objectKey,

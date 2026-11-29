@@ -1,5 +1,5 @@
 import { socialUploadPartBytes, type SocialUploadView } from './upload-policy';
-export async function resumableVideoUpload(file: File, url: string, signal: AbortSignal, progress: (message: string) => void) {
+export async function resumableVideoUpload(file: File, url: string, signal: AbortSignal, progress: (message: string) => void, keepFile = true) {
   const hashes: string[] = [];
   for (let offset = 0; offset < file.size; offset += socialUploadPartBytes) {
     signal.throwIfAborted();
@@ -15,7 +15,7 @@ export async function resumableVideoUpload(file: File, url: string, signal: Abor
     if (!response.ok) throw Error(result.error ?? 'Não foi possível confirmar o envio. Selecione o mesmo arquivo para retomar.');
     return result;
   };
-  let receipt = await request(url, JSON.stringify({ action: 'start', name: file.name, size: file.size, hashes }), 'application/json');
+  let receipt = await request(url, JSON.stringify({ action: 'start', name: file.name, size: file.size, hashes, keepFile }), 'application/json');
   if (['processing', 'ready'].includes(receipt.status)) return receipt;
   if (receipt.status !== 'uploading') throw Error(receipt.error ?? 'Este envio expirou ou foi interrompido. Remova-o para começar novamente.');
   const offset = receipt.received;

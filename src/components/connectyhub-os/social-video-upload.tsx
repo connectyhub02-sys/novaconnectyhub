@@ -1,4 +1,5 @@
 'use client';
+import { MediaRetentionChoice } from './media-retention-choice';
 import { useEffect, useRef, useState } from 'react';
 import type { SocialShell } from '@/lib/social/policy';
 import type { SocialUploadView } from '@/lib/social/upload-policy';
@@ -9,6 +10,7 @@ const mb = (n: number) => Math.round(n / 1024 / 1024);
 const labels: Record<string, string> = { initializing: 'Preparando', uploading: 'Aguardando envio ou retomada', processing: 'Validando integridade e formato', ready: 'Pronto na biblioteca', failed: 'Validação não concluída', cancelled: 'Removido' };
 type State = { enabled: boolean; maxBytes: number; availableBytes: number; uploads: SocialUploadView[] };
 export function SocialVideoUpload({ shell, companyId, canManage, onReady }: { shell: SocialShell; companyId: string; canManage: boolean; onReady: (id: string, name: string) => void }) {
+  const [keepFile,setKeepFile] = useState(false);
   const [state, setState] = useState<State | null>(null), [message, setMessage] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState<'upload' | 'cancel' | null>(null);
   const controller = useRef<AbortController | null>(null), selected = useRef<string | null>(null), ready = useRef(onReady);
   useEffect(() => { ready.current = onReady; }, [onReady]);
@@ -33,7 +35,7 @@ export function SocialVideoUpload({ shell, companyId, canManage, onReady }: { sh
     if (!state || file.size > state.maxBytes) { setError(`O limite deste plano é ${mb(state?.maxBytes ?? 0)} MB por vídeo.`); return; }
     setBusy('upload'); const abort = new AbortController(); controller.current = abort;
     try {
-      const result = await resumableVideoUpload(file, url, abort.signal, setMessage);
+      const result = await resumableVideoUpload(file, url, abort.signal, setMessage, keepFile);
       selected.current = result.id;
       if (result.status === 'ready') { ready.current(result.id, result.name); selected.current = null; }
       setState(s => s ? { ...s, uploads: [result, ...s.uploads.filter(u => u.id !== result.id)] } : s);
@@ -50,6 +52,7 @@ export function SocialVideoUpload({ shell, companyId, canManage, onReady }: { sh
   };
   return <div className="space-y-3">
     <p className="text-sm text-slate-600">MP4 de até {state ? mb(state.maxBytes) : '…'} MB por arquivo e até 60 minutos, sujeito à validação técnica e aos limites de cada rede. Para retomar após fechar a página, selecione o mesmo arquivo. Envios incompletos expiram em 48 horas.</p>
+    <MediaRetentionChoice keep={keepFile} disabled={Boolean(busy)||!canManage} onChange={setKeepFile}/>
     <SocialVideoFilePicker disabled={Boolean(busy) || !canManage || !state?.enabled} onSelect={file => void upload(file)}/>
     {!canManage && <p className="text-sm text-slate-600">Peça a um gestor desta empresa para carregar vídeos.</p>}
     {canManage && !state && !error && <p role="status" className="text-sm text-slate-600">Preparando o envio…</p>}

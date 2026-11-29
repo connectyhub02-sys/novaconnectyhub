@@ -15,15 +15,16 @@ import { socialToken,creatorInfo,advanceSocialDelivery,PublishError,type Deliver
 
 const deliveryFields='id,post_id,target,status,account_id,provider_id,result_url,error_message,updated_at,next_attempt_at,api_data_deleted_at';
 export async function publishingOverview(client:SupabaseClient,org:string){
- const [posts,deliveries,media,analyses,tariffs]=await Promise.all([
+ const [posts,deliveries,media,analyses,tariffs,retention]=await Promise.all([
   client.from('social_posts').select('id,revision,draft,state,scheduled_for,timezone,approved_at,created_at').eq('organization_id',org).order('created_at',{ascending:false}).limit(100),
   client.from('social_deliveries').select(deliveryFields).eq('organization_id',org).order('created_at',{ascending:false}).limit(400),
   client.from('content_pipeline_items').select('id,title,metadata,created_at').eq('organization_id',org).eq('scope','organization').eq('content_type','meta_organic_media').contains('metadata',{content_type:'video/mp4'}).order('created_at',{ascending:false}).limit(100),
   client.from('meta_creative_jobs').select('id,status,result,charge_credits,error_message,brief').eq('organization_id',org).eq('mode','analysis').order('created_at',{ascending:false}).limit(100),
   creativeTariffs(client,org).catch(()=>null),
+  client.from('social_media_retention').select('media_id,mode,state,due_at').eq('organization_id',org),
  ]);
- if(posts.error||deliveries.error||media.error||analyses.error)throw Error('Não foi possível carregar a área de publicação. Verifique a preparação do banco.');
- return {posts:posts.data,deliveries:deliveries.data,media:media.data.map(m=>({id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null})),analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,facebookVideoEnabled:process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED==='true',metaPaused:metaFeatureLaunchPaused,resumableUploads:largeUploadsEnabled(org)};
+ if(posts.error||deliveries.error||media.error||analyses.error||retention.error)throw Error('Não foi possível carregar a área de publicação. Verifique a preparação do banco.');
+ return {posts:posts.data,deliveries:deliveries.data,media:media.data.filter(m=>!m.metadata?.storage_removed_at&&!retention.data?.some(r=>r.media_id===m.id&&r.state!=='available')).map(m=>({retention:retention.data?.find(r=>r.media_id===m.id)??null,id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null})),analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,facebookVideoEnabled:process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED==='true',metaPaused:metaFeatureLaunchPaused,resumableUploads:largeUploadsEnabled(org)};
 }
 export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number){
  const draft=parseSocialDraft(raw);for(const id of new Set([draft.mediaId,...Object.values(draft.mediaIds??{})]))await socialMedia(client,org,id);

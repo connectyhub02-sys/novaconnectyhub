@@ -32,6 +32,7 @@ export async function POST(request: NextRequest) {
     const media = await uploadClientMetaOrganicMedia({
       bytes: new Uint8Array(await file.arrayBuffer()),
       contentType: file.type,
+      keepFile: formData?.get('keepFile') !== 'false',
       fileName: file.name || "meta-organic.jpg",
       organizationId: organizationId,
       userId: workspace.user.id,

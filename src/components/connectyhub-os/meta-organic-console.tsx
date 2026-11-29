@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- previews use user-uploaded public media URLs */
 
 import type { ReactNode } from "react";
+import { MediaRetentionChoice } from './media-retention-choice';
 import { useEffect, useMemo, useState } from "react";
 import {
   Archive,
@@ -65,6 +66,7 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
   const [draft, setDraft] = useState<DraftState>(emptyDraft);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [overview, setOverview] = useState(initialOverview);
+  const [keepFile,setKeepFile] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [workingAction, setWorkingAction] = useState<string | null>(null);
   const visibleItems = overview.items;
@@ -125,6 +127,7 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
     try {
       const formData = new FormData();
       formData.set("file", file);
+      formData.set("keepFile",String(keepFile));
       const response = await fetch(`/api/dashboard/meta-organic/media?companyId=${encodeURIComponent(companyId)}`, {
         body: formData,
         method: "POST",
@@ -272,6 +275,7 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
                 <div className="mt-2 flex items-center justify-between gap-1 text-xs"><span>{index+1}</span><button type="button" disabled={index===0} aria-label={`Mover mídia ${index+1} para antes`} onClick={()=>setDraft(current=>{const media=[...current.media];[media[index-1],media[index]]=[media[index],media[index-1]];return {...current,media};})}>← Mover</button><button type="button" onClick={()=>setDraft(current=>({...current,media:current.media.filter((_,i)=>i!==index)}))}>Remover</button></div>
               </div>)}
             </div>
+            <MediaRetentionChoice keep={keepFile} disabled={uploadingMedia} onChange={setKeepFile}/>
             <label className="grid gap-2 rounded-xl border border-slate-200 p-3 text-sm">
               <span>{uploadingMedia ? "Enviando mídia…" : `Adicionar mídia (${draft.media.length}/10)`}</span>
               <input accept="image/jpeg,image/png,image/webp,video/mp4" disabled={uploadingMedia || draft.media.length>=10} type="file" onChange={event=>{void uploadMedia(event.target.files?.[0] ?? null);event.target.value="";}} />

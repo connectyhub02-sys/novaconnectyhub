@@ -1,3 +1,4 @@
+import {setMediaRetention} from '@/lib/social/media-retention';
 import {NextResponse,type NextRequest} from 'next/server';
 import {socialAccess} from '@/lib/social/access';
 import {socialFailure} from '@/lib/social/oauth';
@@ -28,7 +29,8 @@ export async function POST(request:NextRequest){
   const a=await socialAccess(b.shell,b.companyId,true),{client,organizationId:org}=a,user=a.workspace.user.id;
   await assertOrganicPublishingAccess(client,org);await assertContractAccess(org,client);
   let result:unknown;
-  if(upload){if(!request.body)throw Error('Envie um vídeo.');result=await uploadSocialVideo(client,org,user,String(b.name??'video.mp4').slice(0,200),await boundedBytes(request.body));}
+  if(upload){if(!request.body)throw Error('Envie um vídeo.');result=await uploadSocialVideo(client,org,user,String(b.name??'video.mp4').slice(0,200),await boundedBytes(request.body),b.keepFile!=='false');}
+  else if(b.action==='retention')result=await setMediaRetention(client,org,b.mediaId,b.keepFile);
   else if(b.action==='save')result=await saveSocialDraft(client,org,user,b.draft,b.id,b.revision);
   else if(b.action==='approve')result=await approveSocialPost(client,org,user,b.id,b.revision,b.scheduledFor,b.accounts);
   else if(b.action==='review')result=await reviewSocialDestinations(client,org,b.id);

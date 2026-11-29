@@ -12,7 +12,7 @@ import { assertContractAccess } from '@/lib/billing/contract-access';
 import { inspectVideoFile } from './media';
 import { uploadManifest, uploadPartLength, socialUploadPartBytes, socialUploadMaxBytes, type SocialUploadView } from './upload-policy';
 
-type Upload = { id: string; organization_id: string; created_by: string; file_name: string; size_bytes: number; hashes: string[]; parts: string[]; object_key: string; upload_id: string | null; status: string; lease_id: string; lease_until: string | null; expires_at: string; error_message: string | null };
+type Upload = { id: string; organization_id: string; created_by: string; file_name: string; size_bytes: number; hashes: string[]; parts: string[]; object_key: string; upload_id: string | null; status: string; retention_choice?: string; lease_id: string; lease_until: string | null; expires_at: string; error_message: string | null };
 export const largeUploadsEnabled = (organizationId?: string) => {
   if (process.env.SOCIAL_LARGE_UPLOADS_ENABLED !== 'true') return false;
   const configured = process.env.SOCIAL_LARGE_UPLOAD_ORGANIZATIONS?.trim();
@@ -37,7 +37,7 @@ async function finish(client: SupabaseClient, u: Upload, action: string, payload
 }
 export async function socialUploadOverview(client: SupabaseClient, org: string) {
   if (!largeUploadsEnabled(org)) return { enabled: false, maxBytes: 0, availableBytes: 0, uploads: [] };
-  const [state, r] = await Promise.all([getOrganizationStorageState({ client, organizationId: org }), client.from('social_uploads').select('*').eq('organization_id', org).order('created_at', { ascending: false }).limit(20)]);
+  const [state, r] = await Promise.all([getOrganizationStorageState({ client, organizationId: org }), client.from('social_uploads').select('*').eq('organization_id', org).eq('capacity_released', false).order('created_at', { ascending: false }).limit(20)]);
   if (r.error) throw Error('O upload retomável ainda precisa da preparação do banco.');
   return { enabled: true, maxBytes: Math.min(socialUploadMaxBytes, state.entitlement.storageVideoMaxBytes), availableBytes: state.availableBytes, uploads: (r.data as Upload[]).map(view) };
 }
@@ -49,6 +49,11 @@ export async function startSocialUpload(client: SupabaseClient, org: string, use
   const r = await client.rpc('start_social_upload', { p_org: org, p_user: user, p_name: name, p_size: size, p_hashes: hashes, p_fingerprint: fingerprint });
   if (r.error) throw Error(r.error.message.includes('social_storage_limit') ? 'O vídeo ultrapassa o limite por arquivo ou o espaço disponível no seu plano.' : r.error.message.includes('social_upload_limit') ? 'Conclua ou remova um dos três envios em andamento.' : 'Não foi possível reservar espaço para o vídeo.');
   let u = r.data as Upload;
+  if (u.status === 'initializing' && !u.retention_choice) {
+    const choice = await client.from('social_uploads').update({retention_choice: body.keepFile === false ? 'delete_after_publish' : 'keep'}).eq('id',u.id).eq('organization_id',org).is('retention_choice',null).select('*').maybeSingle();
+    if (choice.error) throw Error('Não foi possível registrar a escolha de armazenamento.');
+    u = choice.data ?? await load(client,org,u.id);
+  }
   if (u.status === 'initializing') {
     const locked = await claim(client, org, u.id, 'initialize');
     if (!locked) throw Error('O envio está sendo preparado. Aguarde alguns instantes e retome.');
@@ -128,7 +133,7 @@ export async function inspectSocialUpload(client: SupabaseClient, org: string, i
     } finally { await reader.cancel().catch(() => {}); await file.close(); }
     if (length !== Number(u.size_bytes) || index !== u.hashes.length || header.subarray(4, 8).toString('ascii') !== 'ftyp') throw Error('Arquivo incompleto ou não reconhecido como MP4.');
     const check = await inspectVideoFile(path, length, full.digest('hex'), undefined, true);
-    const metadata = { meta_organic_media: true, storage_provider: 'cloudflare-r2', storage_key: u.object_key, storage_url: buildPublicObjectUrl(c.publicUrl, u.object_key), file_name: u.file_name, content_type: 'video/mp4', size: length, uploaded_at: new Date().toISOString(), uploaded_by: u.created_by, social_video_check: check, social_upload_hashes: u.hashes, storage_etag: etag };
+    const metadata = { social_retention_choice: u.retention_choice ?? 'keep', meta_organic_media: true, storage_provider: 'cloudflare-r2', storage_key: u.object_key, storage_url: buildPublicObjectUrl(c.publicUrl, u.object_key), file_name: u.file_name, content_type: 'video/mp4', size: length, uploaded_at: new Date().toISOString(), uploaded_by: u.created_by, social_video_check: check, social_upload_hashes: u.hashes, storage_etag: etag };
     await finish(client, u, 'ready', { metadata }); return { ready: true };
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Não foi possível validar o vídeo.';
