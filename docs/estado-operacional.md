@@ -1,5 +1,16 @@
 # Estado operacional da ConnectyHub
 
+## Retenção de criativos e interface móvel — ativos e verificados, 29/11/2026
+
+- **Produção `9685a33132ebd559772cd69e26225aa4ba4ab333`, slot a/3130**, ativada às 10h52 BRT. Anterior `1083e33c` no slot b para rollback. Migração aditiva 0236 aplicada após backup, RLS/RPCs e histórico conferidos. Piloto permanece nas duas empresas autorizadas, até 250 MiB; sem alterações OAuth nesta entrega.
+- Arrastar MP4 e escolha de manter/excluir disponíveis nos componentes compartilhados. Sem manter, arquivo elegível para remoção 24h após confirmação de todas as publicações, preservando rascunhos, agendamentos, falhas, resultados incertos e reutilizações. Arquivos antigos não inscritos. Posts e métricas permanecem. Não foi habilitada expiração global no R2.
+- Rotina automática a cada cinco minutos registrada no Inngest (65 funções). Cota liberada somente após exclusão real/HEAD 404, com recibo para impedir desconto duplicado. Às 13:45 UTC, cron real preservou os dois uploads sintéticos ainda não publicados. Ensaio posterior simulou elegibilidade somente nesses dois recibos: DELETE/HEAD 404 reais e cota retornando exatamente ao baseline das duas empresas. Prazo de 24h e entrega foram ensaiados em SQL com rollback, sem aguardar 24h nem publicar nas redes.
+- Uploads reais por seletor de arquivo no admin/ConnectyHub Interno e cliente/Buffalo Mass-Luna via acesso assistido; bibliotecas verificadas após limpeza. Nenhuma postagem, mensagem ou análise paga criada. Dados anteriores preservados. Acesso assistido encerrado. Correção final impede perder a escolha de retenção durante carregamento e foi conferida nos dois painéis.
+- Mobile a 390 px com quatro abas visíveis, ações compactas e ajuda expansível; sem sobreposição ou overflow observado. Aparelho físico e gesto nativo de arraste não testados; handlers de drop testados e seletor nativo usado em uploads reais.
+- Google Analytics da Buffalo usa sua própria autorização registrada em 24/11, cuja lista retorna apenas a propriedade `457488378`/connectyhub, ainda sem seleção. Não houve fallback para a conexão interna nem troca de conta. Titular precisa conectar uma conta Google que tenha acesso ao GA4 da Buffalo.
+- Bing: site ConnectyHub cadastrado e painel externo acessível; lista OAuth Client vazia na conta consultada. Integração OAuth por empresa ainda não implementada. Cliente recebeu acesso externo claramente identificado, sem falso estado de conexão. IndexNow/sitemap não substituem autorização para métricas.
+- 70 testes direcionados aprovados e um grande opt-in não executado; TypeScript/ESLint/diff-check e build VPS/139 páginas aprovados. Smoke final candidato/público: SHA, saúde, quatro páginas protegidas/307, seis APIs/401, vinte assets/200 e Inngest autenticado. [Retenção e evidências](retencao-midias-sociais-2026-11-29.md); [mobile, Google e Bing](mobile-google-bing-2026-11-29.md).
+
 ## Upload visível e status WhatsApp — ativos e verificados, 29/11/2026, 09h37 BRT
 
 - **Produção `a9ad04ce`, slot a/3130**, ativada às 09h32 BRT; anterior `70c7b006` preservada no slot b. Sem migration, troca de conexão ou alteração OAuth/flags. Piloto de upload permanece nas duas empresas autorizadas, até 250 MiB.

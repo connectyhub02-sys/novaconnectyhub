@@ -1,0 +1,47 @@
+{
+  "observedAt": "2026-11-29T13:43:50.931Z",
+  "syntheticOnly": true,
+  "filename": "connectyhub-teste-retencao-20261129.mp4",
+  "receipts": [
+    {
+      "id": "f3fbe673-ef4b-48b4-ad9b-4d974ca3459a",
+      "organization_id": "c5b8e371-b60d-4a17-94da-0a93e69a285d",
+      "status": "ready",
+      "size_bytes": 6707,
+      "object_key": "meta/organic/c5b8e371-b60d-4a17-94da-0a93e69a285d/f3fbe673-ef4b-48b4-ad9b-4d974ca3459a.mp4",
+      "r2Before": 200
+    },
+    {
+      "id": "678df3c0-25e6-4c8f-b1ef-a928ed7e6e6c",
+      "organization_id": "3f473c21-55aa-425a-a818-a5fa6d826748",
+      "status": "ready",
+      "size_bytes": 6707,
+      "object_key": "meta/organic/3f473c21-55aa-425a-a818-a5fa6d826748/678df3c0-25e6-4c8f-b1ef-a928ed7e6e6c.mp4",
+      "r2Before": 200
+    }
+  ],
+  "retention": [
+    {
+      "media_id": "f3fbe673-ef4b-48b4-ad9b-4d974ca3459a",
+      "mode": "delete_after_publish",
+      "state": "available"
+    },
+    {
+      "media_id": "678df3c0-25e6-4c8f-b1ef-a928ed7e6e6c",
+      "mode": "delete_after_publish",
+      "state": "available"
+    }
+  ],
+  "quotaBeforeRemoval": [
+    {
+      "organization_id": "c5b8e371-b60d-4a17-94da-0a93e69a285d",
+      "used_bytes": 28294243,
+      "billable_file_count": 160
+    },
+    {
+      "organization_id": "3f473c21-55aa-425a-a818-a5fa6d826748",
+      "used_bytes": 214622083,
+      "billable_file_count": 757
+    }
+  ]
+}
