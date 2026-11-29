@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## Conexões em cartões compactos — ativas e conferidas, 29/11/2026
+
+- **Produção `63efafa36895f9619541d1f64f4c34d6616f8ba5`, slot b/3131**, ativada às 13h29 BRT. Anterior `f051a34a` preservada no slot a. Sem migrações, alterações OAuth ou publicação social; piloto preservado.
+- Google e Bing entram na grade dos demais provedores, com marca/status/conta e somente “Gerenciar”. Configurações ficam em modais; relatório Bing continua na Busca orgânica. Cliente posiciona Bing imediatamente depois de Google, na mesma linha em desktop e celular. Aviso de privacidade vem após os cartões.
+- Conferência real autenticada em admin e Buffalo Mass por acesso assistido; sessão assistida encerrada. Em 390 px, área principal admin caiu de 1327,8 para 813,6 px (**38,7%**). Google/Bing com topo igual e largura igual. Emulação de 360 px: modais Google e Bing com clientWidth/scrollWidth de 328/328, sem transbordamento, tanto no admin como no cliente. Refresh de leitura, abertura/fechamento e link `#bing` testados. Link “Ver métricas” retornou 7 impressões/0 cliques em 28 dias após a mudança. Nenhuma reconexão/desconexão foi executada nos testes visuais.
+- ESLint, build/TypeScript e 141 páginas aprovados; smokes de candidato e produção confirmam páginas/APIs protegidas, 20 assets, marca Bing, 65 funções Inngest autenticadas e flags preservadas. Evidências sanitizadas em `docs/evidencias/conexoes-compactas-20261129/`. Capturas locais não versionadas por conterem detalhes das contas. Aba dedicada de emulação de celular deixada aberta conforme pedido; aba principal restaurada ao desktop.
+
 ## Bing por empresa e identificação das conexões — ativos e verificados, 29/11/2026
 
 - **Produção `f051a34ac464f874a814c5ffd7c2d620703a48b7`, slot a/3130**, ativada às 13h13 BRT. Anterior funcional `ccf05ebae4243d8afbedca38ad98e83cac067de6` no slot b. Migração aditiva 0237 aplicada após ensaio com rollback, backup e conferência de privilégios/RLS. Aplicativo Bing registrado com autorização; ID/segredo cifrados na configuração de plataforma, tokens separados por empresa.

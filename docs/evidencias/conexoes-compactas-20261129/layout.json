@@ -1,0 +1,78 @@
+{
+  "observedAt": "2026-11-29T16:32:58.956Z",
+  "admin390Before": {
+    "documentWidth": 375,
+    "mainHeight": 1327.8125,
+    "viewport": 390
+  },
+  "admin390After": {
+    "cards": [
+      {
+        "height": 199,
+        "title": "Instagram e Facebook",
+        "width": 165.5,
+        "x": 16,
+        "y": 136.59375
+      },
+      {
+        "height": 199,
+        "title": "WhatsApp oficial",
+        "width": 165.5,
+        "x": 193.5,
+        "y": 136.59375
+      },
+      {
+        "height": 179,
+        "title": "YouTube",
+        "width": 165.5,
+        "x": 16,
+        "y": 347.59375
+      },
+      {
+        "height": 179,
+        "title": "TikTok",
+        "width": 165.5,
+        "x": 193.5,
+        "y": 347.59375
+      },
+      {
+        "height": 179,
+        "title": "Google",
+        "width": 165.5,
+        "x": 16,
+        "y": 538.59375
+      },
+      {
+        "height": 179,
+        "title": "Bing",
+        "width": 165.5,
+        "x": 193.5,
+        "y": 538.59375
+      }
+    ],
+    "documentWidth": 375,
+    "mainHeight": 813.59375,
+    "viewport": 390
+  },
+  "heightReductionPercent": 38.72675923746764,
+  "admin360Dialogs": {
+    "google": {
+      "width": 328,
+      "scrollWidth": 328
+    },
+    "bing": {
+      "width": 328,
+      "scrollWidth": 328
+    }
+  },
+  "client360": {
+    "googleAndBingSameRow": true,
+    "dialogsNoHorizontalOverflow": true,
+    "bingConnected": false
+  },
+  "adminMetrics28Days": {
+    "impressions": 7,
+    "clicks": 0
+  },
+  "assistedSessionClosed": true
+}
