@@ -1,6 +1,7 @@
 "use client";
 import { MetaPixelPanel } from "./meta-pixel-panel";
 import { ClientConnectionCard } from "./client-connection-card";
+import { BingConnectionStatus } from "./bing-connection-status";
 import { summarizeOfficialConnections } from "@/lib/meta/whatsapp-connection-summary";
 import { GoogleTagPanel } from "./google-tag-panel";
 
@@ -1633,6 +1634,7 @@ export function ClientIntegrationsConsole({
           )}
           {selectedCompanyId ? <GoogleTagPanel key={selectedCompanyId} companyId={selectedCompanyId} /> : null}
           </ClientConnectionCard>
+          {selectedCompanyId && <BingConnectionStatus compact companyId={selectedCompanyId}/>}
           <ClientConnectionCard id="asaas-guiado" name="Asaas" icon={<CreditCard size={28} className="text-blue-600" />} status={asaasConnected ? "Conectada" : "Não conectada"} account={asaasConnection?.accountLabel} tone={asaasConnected ? "ok" : "idle"} feedback={notice ? <NoticeBar notice={notice} /> : null}>
           <AsaasGuidedCard
             accountLabel={asaasConnection?.accountLabel ?? null}

@@ -7,7 +7,6 @@ import { getClientIntegrationHub } from "@/lib/client-os/integrations";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { SocialAccountsConsole } from "@/components/connectyhub-os/social-accounts-console";
-import { BingConnectionStatus } from "@/components/connectyhub-os/bing-connection-status";
 import { socialAccess } from "@/lib/social/access";
 import { loadGoogleGuidedOAuthConfig } from "@/lib/client-os/guided-oauth";
 import { socialAccountsOverview } from "@/lib/social/connections";
@@ -57,7 +56,6 @@ export default async function DashboardIntegracoesPage({ searchParams }: { searc
         googleAvailable={googleAvailable}
         social={social && organization ? <SocialAccountsConsole embedded cardsOnly overview={social} companyId={organization.id} shell="client" outcome={outcome} /> : null}
       />
-      {organization && <BingConnectionStatus companyId={organization.id} />}
     </ConnectyShell>
   );
 }

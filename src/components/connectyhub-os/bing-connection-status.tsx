@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BingOverview, BingDimension } from '@/lib/bing/model';
 import { SocialBrandMark } from './social-brand-marks';
+import { ClientConnectionCard } from './client-connection-card';
 
-export function BingConnectionStatus({admin=false,companyId,reports=false}:{admin?:boolean;companyId?:string;reports?:boolean}) {
-  return <BingPanel key={`${admin}:${companyId??''}`} admin={admin} companyId={companyId} reports={reports}/>;
+export function BingConnectionStatus({admin=false,companyId,reports=false,compact=false}:{admin?:boolean;companyId?:string;reports?:boolean;compact?:boolean}) {
+  return <BingPanel key={`${admin}:${companyId??''}`} admin={admin} companyId={companyId} reports={reports} compact={compact}/>;
 }
-function BingPanel({admin,companyId,reports}:{admin:boolean;companyId?:string;reports:boolean}) {
+function BingPanel({admin,companyId,reports,compact}:{admin:boolean;companyId?:string;reports:boolean;compact:boolean}) {
   const [data,setData]=useState<BingOverview|null>(null),[error,setError]=useState(''),[selection,setSelection]=useState('');
   const [busy,setBusy]=useState(false),[revision,setRevision]=useState(0),[days,setDays]=useState('28'),[confirmDisconnect,setConfirmDisconnect]=useState(false);
   const [loadedKey,setLoadedKey]=useState(''),[outcome,setOutcome]=useState('');
@@ -35,15 +36,15 @@ function BingPanel({admin,companyId,reports}:{admin:boolean;companyId?:string;re
   }
   const report=!loading?data?.report:null;
   const format=(v:number|null|undefined,digits=0)=>v==null?'—':v.toLocaleString('pt-BR',{maximumFractionDigits:digits});
-  return <section id="bing" className="mt-4 min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-busy={loading||busy}>
-    <div className="flex flex-wrap items-start justify-between gap-2"><div className="flex min-w-0 items-center gap-3"><SocialBrandMark brand="bing"/><div><h2 className="font-semibold">Bing Webmaster Tools</h2><p className="mt-1 text-sm text-slate-600">{data?.companyName?`Bing de ${data.companyName}`:'Sites e buscas da sua empresa'}</p></div></div>
+  const content = <section id="bing" className={compact?'min-w-0 space-y-3':'mt-4 min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5'} aria-busy={loading||busy}>
+    <div className="flex flex-wrap items-start justify-between gap-2">{!compact&&<div className="flex min-w-0 items-center gap-3"><SocialBrandMark brand="bing"/><div><h2 className="font-semibold">Bing Webmaster Tools</h2><p className="mt-1 text-sm text-slate-600">{data?.companyName?`Bing de ${data.companyName}`:'Sites e buscas da sua empresa'}</p></div></div>}
       <button className="ch-btn ch-btn-secondary" disabled={loading||busy} onClick={()=>setRevision(v=>v+1)}>{loading?'Consultando…':'Atualizar'}</button></div>
     {outcome&&<p role="status" className="rounded-xl bg-blue-50 p-3 text-sm">{outcome==='connected'?'Bing conectado. Escolha o site desta empresa.':outcome==='denied'?'Conexão cancelada. A autorização anterior foi preservada.':'Não foi possível concluir a autorização. Inicie a conexão novamente nesta empresa.'}</p>}
     {error&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
     {data&&!loading&&<>
       <p className={`text-sm ${data.connected?'text-emerald-800':'text-slate-600'}`}>{data.connected?'Conectado':data.configured?'Não conectado':'Aplicativo em configuração'}{data.site&&<span className="mt-1 block break-all text-slate-600">{data.site}</span>}</p>
       {data.reportError&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{data.reportError}</p>}
-      {data.canManage&&<div className="flex flex-wrap gap-2"><button className="ch-btn ch-btn-primary" disabled={busy||!data.configured} onClick={()=>void mutate('connect')}>{busy?'Aguarde…':data.connected?'Trocar ou reconectar Bing':'Conectar Bing'}</button>
+      {data.canManage&&<div className="flex flex-wrap gap-2"><button className="ch-btn ch-btn-primary" disabled={busy||!data.configured} onClick={()=>void mutate('connect')}>{busy?'Aguarde…':data.connected?'Reconectar Bing':'Conectar Bing'}</button>
         {data.connected&&<button className="ch-btn ch-btn-secondary" disabled={busy} onClick={()=>setConfirmDisconnect(true)}>Desconectar</button>}
         {!reports&&data.connected&&<Link className="ch-btn ch-btn-secondary" href={`${admin?'/admin':'/dashboard'}/seo#bing`}>Ver métricas</Link>}</div>}
       {!data.canManage&&!data.connected&&<p className="text-sm text-slate-600">Um gestor da empresa precisa conectar o Bing e selecionar o site.</p>}
@@ -61,6 +62,8 @@ function BingPanel({admin,companyId,reports}:{admin:boolean;companyId?:string;re
     </>}
     <details className="text-sm text-slate-600"><summary className="cursor-pointer py-2">Sobre a conexão Bing</summary><p className="mt-2">Autorize somente a leitura e escolha o site desta empresa. A conexão Google é independente. IndexNow e sitemap informam URLs, mas não garantem indexação ou posição nos resultados.</p><a className="ch-link mt-2 inline-flex min-h-11 items-center" href="https://www.bing.com/webmasters/" target="_blank" rel="noreferrer">Acessar meus sites no Bing ↗</a></details>
   </section>;
+  if(!compact) return content;
+  return <ClientConnectionCard id="bing" name="Bing" brands={["bing"]} status={loading?'Consultando…':error?'Consulta indisponível':data?.connected?'Conectado':data?.configured?'Não conectado':'Em configuração'} account={data?.site??null} tone={error?'attention':data?.connected?'ok':'idle'}>{content}</ClientConnectionCard>;
 }
 function BingTable({title,rows}:{title:string;rows:BingDimension[]}) {
   return <details className="rounded-xl border p-3" open><summary className="cursor-pointer font-medium">{title}</summary>{!rows.length?<p className="mt-2 text-sm text-slate-500">Sem dados disponibilizados pelo Bing neste período.</p>:<div className="mt-3 overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr><th className="p-2">{title==='Consultas'?'Consulta':'Página'}</th><th className="p-2">Cliques</th><th className="p-2">Impressões</th><th className="p-2">Posição média</th></tr></thead><tbody>{rows.map(r=><tr key={r.label} className="border-t"><td className="max-w-72 break-words p-2">{r.label}</td><td className="p-2">{r.clicks.toLocaleString('pt-BR')}</td><td className="p-2">{r.impressions.toLocaleString('pt-BR')}</td><td className="p-2">{r.position?.toLocaleString('pt-BR',{maximumFractionDigits:1})??'—'}</td></tr>)}</tbody></table></div>}</details>;

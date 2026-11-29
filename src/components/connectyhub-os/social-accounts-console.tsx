@@ -78,7 +78,7 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
       })}
     </div>
 
-    <details className="col-span-full text-xs leading-5 text-slate-500"><summary className="cursor-pointer py-2">Privacidade e permissões das conexões</summary><p>
+    <details className="order-last col-span-full text-xs leading-5 text-slate-500"><summary className="cursor-pointer py-2">Privacidade e permissões das conexões</summary><p>
       As autorizações e os arquivos pertencem à empresa selecionada; gestores podem remover as conexões por esta tela. Antes de conectar, consulte os <Link href="/termos" className="underline">Termos de Uso</Link> e a <Link href="/privacidade" className="underline">Política de Privacidade</Link>. A conexão autoriza o acesso ao perfil e o envio das publicações que você aprovar; ao desconectar, você pode excluir os dados da integração.
     </p></details>
 
