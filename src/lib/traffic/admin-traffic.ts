@@ -1389,7 +1389,9 @@ function normalizeGoogleCustomerId(value: string) {
 
 function getCredential(credentials: CredentialMap, names: string[]) {
   for (const name of names) {
-    const value = credentials.get(name) ?? process.env[name];
+    // Environment defaults were already loaded before organization isolation.
+    // Re-reading them here would restore another operation's removed assets/tokens.
+    const value = credentials.get(name);
     if (value?.trim()) {
       return value.trim();
     }

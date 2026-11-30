@@ -4,7 +4,7 @@ const mock = vi.hoisted(() => ({ from: vi.fn(), reader: vi.fn(), credentials: []
 vi.mock("@/lib/security/credentials-crypto", () => ({ decryptCredentialValue: (value: string) => value }));
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: () => ({ from: mock.from }) }));
 vi.mock("@/lib/analytics/platform-analytics", () => ({ platformGoogleReaderAccount: mock.reader, platformGoogleReadToken: vi.fn() }));
-import { getAdminTrafficOverview } from "@/lib/traffic/admin-traffic";
+import { getAdminTrafficOverview, getClientTrafficOverview } from "@/lib/traffic/admin-traffic";
 import { buildTrafficManagerPlan } from "@/lib/traffic/traffic-ai-manager";
 const queries: { table: string; filters: unknown[][] }[] = [];
 beforeEach(() => {
@@ -18,8 +18,23 @@ beforeEach(() => {
     return query;
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 describe("own-operation traffic", () => {
+  it("never restores platform environment tokens or assets after client isolation", async () => {
+    for (const [key, value] of Object.entries({
+      GOOGLE_ADS_REFRESH_TOKEN: "platform-refresh", GOOGLE_ADS_CUSTOMER_ID: "2011480762",
+      GOOGLE_ADS_CLIENT_ID: "app-client", GOOGLE_ADS_CLIENT_SECRET: "app-secret",
+      GOOGLE_ADS_DEVELOPER_TOKEN: "developer", GOOGLE_ANALYTICS_MEASUREMENT_ID: "G-PLATFORM",
+      GOOGLE_SEARCH_CONSOLE_SITE_URL: "https://platform.example/", META_ACCESS_TOKEN: "platform-meta",
+      META_AD_ACCOUNT_ID: "act_123", FACEBOOK_PAGE_ID: "page-platform",
+    })) vi.stubEnv(key, value);
+    const providerFetch = vi.fn(() => { throw new Error("No company connection: provider must not be called"); });
+    vi.stubGlobal("fetch", providerFetch);
+    const result = await getClientTrafficOverview("5942ac0c-e39d-4fa9-a3cf-9caa5b55bff3");
+    expect(Object.values(result.tracking).every(value => value === null)).toBe(true);
+    expect(result.campaigns).toEqual([]);
+    expect(providerFetch).not.toHaveBeenCalled();
+  });
   it.each([null, "AW-123"])("keeps an online advertiser without activity separate from conversion setup (%s)", async (conversionId) => {
     const overview = await getAdminTrafficOverview(null);
     const google = overview.paidProviders.find(provider => provider.platform === "Google")!;
