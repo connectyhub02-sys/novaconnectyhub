@@ -51,6 +51,38 @@ describe("resolvePlanFeatureEntitlement", () => {
     expect(entitlement.allowed).toBe(false);
     expect(entitlement.reason).toBe("billing_blocked");
   });
+
+  it("makes Google available in all active plans despite legacy custom exclusions", () => {
+    for (const planCode of ["start", "starter", "pro", "scale"]) {
+      for (const billingState of [undefined, "paid_active", "paid_no_credits"] as const) {
+        expect(resolvePlanFeatureEntitlement("google_ads_analytics", {
+          planCode, organizationStatus: "active", billingState,
+          featureOverrides: { google_ads_analytics: false },
+        }).allowed).toBe(true);
+      }
+    }
+  });
+
+  it("keeps account restrictions and other contracted features when Google is shared", () => {
+    for (const billingState of ["paid_expired", "trial_expired", "inactive"] as const) {
+      expect(resolvePlanFeatureEntitlement("google_ads_analytics", {
+        planCode: "scale", organizationStatus: "active", billingState,
+        featureOverrides: { google_ads_analytics: true },
+      }).allowed).toBe(false);
+    }
+    expect(resolvePlanFeatureEntitlement("google_ads_analytics", {
+      planCode: "scale", organizationStatus: "suspended",
+      featureOverrides: { google_ads_analytics: false },
+    }).allowed).toBe(false);
+    expect(resolvePlanFeatureEntitlement("google_ads_analytics", {
+      planCode: "unknown", organizationStatus: "active",
+      featureOverrides: { google_ads_analytics: false },
+    }).allowed).toBe(false);
+    expect(resolvePlanFeatureEntitlement("meta_ads_analytics", {
+      planCode: "scale", organizationStatus: "active",
+      featureOverrides: { meta_ads_analytics: false },
+    }).allowed).toBe(false);
+  });
 });
 
 describe("resolveMetaSocialChannelsEntitlement", () => {

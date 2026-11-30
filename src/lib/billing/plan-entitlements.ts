@@ -183,6 +183,13 @@ export function resolvePlanFeatureEntitlement(
   const feature = planFeatureDefinitions[featureCode];
   const planCode = normalizePlanCode(input.planCode);
   const organizationStatus = normalizePlanCode(input.organizationStatus);
+  // 30/11/2026: Google is a shared function in every active plan, including
+  // custom contracts. Legacy per-contract exclusions no longer hide it.
+  // Account/billing checks below and each company's OAuth grant still apply.
+  const planAllowsFeature = isPlanAllowed(planCode, feature);
+  const featureEnabled = featureCode === "google_ads_analytics"
+    ? planAllowsFeature || input.featureOverrides?.[featureCode] === true
+    : (input.featureOverrides?.[featureCode] ?? planAllowsFeature);
 
   if (input.isPlatformAdmin || planCode === "internal" || organizationStatus === "internal") {
     return allowedEntitlement(feature, "allowed");
@@ -197,7 +204,7 @@ export function resolvePlanFeatureEntitlement(
       return blockedEntitlement(feature, "billing_blocked");
     }
 
-    return (input.featureOverrides?.[featureCode] ?? isPlanAllowed(planCode, feature))
+    return featureEnabled
       ? allowedEntitlement(feature, "allowed")
       : blockedEntitlement(feature, "plan_required");
   }
@@ -206,7 +213,7 @@ export function resolvePlanFeatureEntitlement(
     return allowedEntitlement(feature, "trial_active");
   }
 
-  if ((input.featureOverrides?.[featureCode] ?? isPlanAllowed(planCode, feature)) && !isBlockedPaidStatus(organizationStatus)) {
+  if (featureEnabled && !isBlockedPaidStatus(organizationStatus)) {
     return allowedEntitlement(feature, "allowed");
   }
 
