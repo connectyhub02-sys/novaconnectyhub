@@ -62,7 +62,8 @@ const paidPlanRank: Record<Exclude<CommercialPlanCode, "trial">, number> = {
 };
 
 // Decisão de 12/10/2026: recursos em todos os planos; segmentação comercial será revista depois.
-// Manter bloqueios de conta, contrato, saldo e restrições explícitas por organização.
+// 30/11/2026: contratos personalizados não retiram recursos incluídos no plano.
+// Manter bloqueios de conta, saldo, papéis e autorizações externas.
 export const planFeatureDefinitions: Record<PlanFeatureCode, PlanFeatureDefinition> = {
   voice_api: {
     code: "voice_api", name: "Voz", minimumPlanCode: "starter", minimumPlanLabel: "Start",
@@ -183,13 +184,11 @@ export function resolvePlanFeatureEntitlement(
   const feature = planFeatureDefinitions[featureCode];
   const planCode = normalizePlanCode(input.planCode);
   const organizationStatus = normalizePlanCode(input.organizationStatus);
-  // 30/11/2026: Google is a shared function in every active plan, including
-  // custom contracts. Legacy per-contract exclusions no longer hide it.
-  // Account/billing checks below and each company's OAuth grant still apply.
+  // Every customer receives the features included in their plan. Historical
+  // custom exclusions cannot subtract them; explicit grants can add features.
+  // Account/billing checks and each company's provider consent still apply.
   const planAllowsFeature = isPlanAllowed(planCode, feature);
-  const featureEnabled = featureCode === "google_ads_analytics"
-    ? planAllowsFeature || input.featureOverrides?.[featureCode] === true
-    : (input.featureOverrides?.[featureCode] ?? planAllowsFeature);
+  const featureEnabled = planAllowsFeature || input.featureOverrides?.[featureCode] === true;
 
   if (input.isPlatformAdmin || planCode === "internal" || organizationStatus === "internal") {
     return allowedEntitlement(feature, "allowed");

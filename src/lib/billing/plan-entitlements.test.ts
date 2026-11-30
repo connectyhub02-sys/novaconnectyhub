@@ -33,11 +33,10 @@ describe("resolvePlanFeatureEntitlement", () => {
       }
     }
   });
-  it("preserves inactive accounts, exhausted AI credits and explicit restrictions", () => {
+  it("preserves inactive accounts and exhausted AI credits", () => {
     for (const planCode of ["starter", "pro", "scale"]) {
       expect(resolvePlanFeatureEntitlement("ai_traffic_manager", {planCode, billingState: "paid_no_credits"}).allowed).toBe(false);
       expect(resolvePlanFeatureEntitlement("meta_ads_analytics", {planCode, organizationStatus: "suspended"}).allowed).toBe(false);
-      expect(resolvePlanFeatureEntitlement("meta_ads_analytics", {planCode, organizationStatus: "active", featureOverrides: {meta_ads_analytics: false}}).allowed).toBe(false);
     }
     expect(resolvePlanFeatureEntitlement("ai_traffic_manager", {planCode: "trial", organizationStatus: "trial_expired"}).allowed).toBe(false);
   });
@@ -64,7 +63,7 @@ describe("resolvePlanFeatureEntitlement", () => {
     }
   });
 
-  it("keeps account restrictions and other contracted features when Google is shared", () => {
+  it("keeps account restrictions while granting plan features to custom contracts", () => {
     for (const billingState of ["paid_expired", "trial_expired", "inactive"] as const) {
       expect(resolvePlanFeatureEntitlement("google_ads_analytics", {
         planCode: "scale", organizationStatus: "active", billingState,
@@ -82,15 +81,27 @@ describe("resolvePlanFeatureEntitlement", () => {
     expect(resolvePlanFeatureEntitlement("meta_ads_analytics", {
       planCode: "scale", organizationStatus: "active",
       featureOverrides: { meta_ads_analytics: false },
-    }).allowed).toBe(false);
+    }).allowed).toBe(true);
+  });
+
+  it("includes every plan feature even when a legacy custom contract excludes all of them", () => {
+    const featureOverrides = Object.fromEntries(allFeatureCodes.map(code => [code, false]));
+    for (const planCode of ["start", "starter", "pro", "scale"]) {
+      for (const featureCode of allFeatureCodes) {
+        for (const billingState of [undefined, "paid_active"] as const) {
+          expect(resolvePlanFeatureEntitlement(featureCode, { planCode, organizationStatus: "active", billingState, featureOverrides }).allowed, `${planCode}/${featureCode}`).toBe(true);
+        }
+        expect(resolvePlanFeatureEntitlement(featureCode, { planCode, billingState: "paid_expired", featureOverrides }).allowed).toBe(false);
+      }
+    }
   });
 });
 
 describe("Google traffic assistant access", () => {
   const input = { planCode: "scale", organizationStatus: "active", featureOverrides: { google_ads_analytics: false, ai_traffic_manager: false } };
-  it("includes the Google assistant without changing the Meta contract restriction", () => {
+  it("includes both traffic assistants in the active custom plan", () => {
     expect(resolveTrafficManagerEntitlement("google", input).allowed).toBe(true);
-    expect(resolveTrafficManagerEntitlement("meta", input).allowed).toBe(false);
+    expect(resolveTrafficManagerEntitlement("meta", input).allowed).toBe(true);
   });
   it("still requires credits and an active account for AI", () => {
     for (const billingState of ["paid_no_credits", "paid_expired", "inactive"] as const) {
