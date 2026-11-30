@@ -4,6 +4,10 @@ Referência de continuidade, criada em 11/09/2026. Estado e pendências ficam em
 
 ## Produto e usuários
 
+### Google em todos os painéis — decisão de 30/11/2026
+
+Google Ads/Central Google e o Gestor IA do Google devem ter a mesma disponibilidade em todos os planos ativos, incluindo contratos personalizados com exclusões antigas. Essas exclusões históricas não devem bloquear Google; os termos aceitos permanecem preservados. Mantêm-se acesso válido à conta, isolamento de empresa, papéis, autorização Google própria e cobrança do consumo de IA. A decisão não altera as permissões contratuais Meta. [Implementação, verificação e limites](google-acesso-uniforme-2026-11-30.md).
+
 Plataforma para agentes de atendimento e vendas, WhatsApp, CRM/leads, catálogo e checkout, agenda, follow-up, automações, integrações e APIs públicas WhatsApp e IA/LLM. Há administração da plataforma e painéis de organizações clientes. Clientes podem usar agentes no painel ou apenas integrar a API em sistemas externos. Usuários, organização de execução, organização responsável pela carteira, projeto de API e agente são identidades distintas.
 
 Decisão inicial de atendimento em 11/09: corretor de imóveis, imobiliária e revenda de veículos receberam bloqueio consultivo por atividade, após orçamento virar pedido de imóvel. Essa restrição absoluta foi refinada pelo titular no mesmo dia: profissão/empresa define identidade e ação sugerida, mas cada item revisado escolhe venda, agendamento ou site externo. Uma mercadoria explicitamente configurada para venda pode coexistir com serviços agendáveis. Orçamento/capacidade de pagar continuam sendo qualificação, não consentimento de compra. Itens antigos consultivos sem escolha explícita não devem herdar cobrança automaticamente. [Plano e estado da implementação local](plano-atendimento-por-atividade-2026-09-11.md).

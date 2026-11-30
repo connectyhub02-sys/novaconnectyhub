@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## Google uniforme nos painéis — publicado, 30/11/2026
+
+- Produção **c51b6e5ec0bbb786ba8913f7bb985337f926b2cd**, slot **a/3130**, às 20h40 BRT; fallback 35afcbda no b. Branch `codex/google-release-tiktok-20261130`, checkout isolado `ConnectyHub-google-release`, baseada na produção 5ce8b537. Sem migration; preserva correções de reservas IA e checkout Macedo.
+- Google Ads/Central Google e Gestor IA Google disponíveis em todos os planos ativos, incluindo exclusões antigas de contratos personalizados. Termos aceitos preservados; acesso da empresa, papel, OAuth próprio e créditos continuam exigidos. Meta não recebeu liberação contratual global. IDs de ações/rascunhos conferem empresa e plataforma.
+- Corrigido fallback de variáveis de ambiente que reaparecia após o isolamento da empresa. André, em acesso assistido, abriu Google sem upgrade e sem herdar identificadores Google da plataforma; precisa conectar sua conta. Operação própria segue online, anunciante 2011480762 ENABLED e conversão SIGNUP existente. Nenhuma campanha/gasto/consumo IA executado.
+- 72 testes distintos, lint e tipos aprovados; build 141 páginas. Smoke candidata/público: 30 rotas, 25 assets, Inngest autenticado/66 funções. Não equivale a homologação em sessão comum de cada usuário nem a teste de análise IA com campanhas.
+- Meta de 21/11 aprovado: permissões próprias presentes e leitura de posts/métricas observada; Buffalo Mass precisa renovar escopos e André tem bloqueio contratual Meta. Publicação atual pela nova fila não homologada. Novos `read_insights`/`instagram_manage_insights` em análise. TikTok recusado, roteiro manual pronto; captura humana e reenvio pendentes. [Relatório e evidências](google-acesso-uniforme-2026-11-30.md), [revisões externas](aprovacoes-apps-2026-11-30.md), [roteiro TikTok](tiktok-gravacao-manual-2026-11-30.md).
+
 ## Recuperação de reservas de IA — 29/11/2026
 
 - Auditoria de 11 carteiras: uma com 407 gerações antigas em `uncertain`, sem resultado, consumo, débito vinculado ou recurso assíncrono. Backup privado de esquema e registros em `/var/backups/connectyhub/manual/credit-recovery-20261129/`; ensaio com rollback aprovado.

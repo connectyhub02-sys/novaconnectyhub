@@ -14,7 +14,17 @@ Continuam necessários acesso válido à conta, vínculo à empresa, papel de ge
 
 ## Verificação local
 
-71 testes em sete arquivos aprovados, cobrindo todos os planos comerciais, exclusões antigas, contas bloqueadas, créditos de IA, isolamento entre empresas/plataformas e leitura da operação própria. A primeira candidata 138ecc1e compilou 141 páginas, mas não foi ativada: a conferência encontrou a restrição adicional do Gestor IA, corrigida antes da publicação. Publicação e conferência dos painéis ainda pendentes neste registro inicial.
+71 testes em sete arquivos aprovados, cobrindo todos os planos comerciais, exclusões antigas, contas bloqueadas, créditos de IA, isolamento entre empresas/plataformas e leitura da operação própria; tipos e lint aprovados. A primeira candidata 138ecc1e compilou 141 páginas, mas não foi ativada: a conferência encontrou a restrição adicional do Gestor IA, corrigida antes da publicação.
+
+Release 35afcbda publicada em 30/11 às 20h23 BRT, slot b. Build de 141 páginas, smoke da candidata e público com 30 rotas, 25 assets e Inngest autenticado/66 funções. André, em acesso assistido, abriu Google Ads/Central Google sem upgrade; a Central pediu conexão própria. A operação administrativa continuou com conta 2011480762 online, zero campanhas no período e Search Console com leitura disponível. IA não foi executada: faltam conexão/dados no cliente e atividade de anúncios na operação própria. Acesso assistido não equivale a sessão comum do cliente.
+
+### Ajuste adicional encontrado na conferência
+
+O cartão de rastreamento do cliente sem conexão ainda mostrava GA4/site da plataforma. A função `getCredential` voltava a consultar variáveis de ambiente depois de as credenciais terem sido isoladas por empresa, podendo reintroduzir configurações removidas. Esse segundo fallback foi eliminado: as variáveis já são carregadas antes do isolamento. Teste com tokens e ativos globais presentes confirma zero consultas ao fornecedor e campos de rastreamento vazios para cliente sem conexão. 18 testes em três arquivos e lint passaram nessa etapa; total de 72 testes distintos no trabalho.
+
+**Produção final c51b6e5ec0bbb786ba8913f7bb985337f926b2cd**, slot a/3130, ativada às **20h40 BRT**. Build e tipos aprovados, 141 páginas; candidata e público passaram nas 30 rotas, 25 assets e Inngest autenticado/66 funções. Fallback 35afcbda preservado no slot b. Conferência autenticada às 20h41: André mantém acesso ao Google, quatro identificadores Google do cartão aparecem como Não configurado e não herda os IDs da plataforma. Admin continua com anunciante 2011480762 ENABLED, ação SIGNUP ENABLED, Google Ads conectado/leitura disponível e Search Console online. GA4 no cartão próprio também só representa a configuração explícita da operação, sem reaproveitar o identificador global do site institucional. Nenhuma campanha, conexão, tag, crédito ou condição contratual foi alterada nesta conferência.
+
+Evidências técnicas sem credenciais: [smoke candidata](evidencias/google-acesso-2026-11-30/candidate.json) e [smoke público](evidencias/google-acesso-2026-11-30/production.json). Sessão real de cliente sem acesso assistido e análise IA com atividade de anúncios continuam sem homologação nesta rodada. [Roteiro TikTok pronto](tiktok-gravacao-manual-2026-11-30.md); gravação humana e reenvio continuam pendentes.
 
 ## Meta — resposta à consulta adicional
 
