@@ -3,7 +3,7 @@ import { readMetaReviewAccess } from "@/lib/auth/meta-review-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { meterGeminiGenerationUsage } from "@/lib/billing/gemini-metering";
-import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
+import { resolveTrafficManagerEntitlement } from "@/lib/billing/plan-entitlements";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
 import {
   resolveDashboardCompanyId,
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       companyId,
       client,
     });
-    const entitlement = resolvePlanFeatureEntitlement("ai_traffic_manager", {
+    const entitlement = resolveTrafficManagerEntitlement(platform, {
       isPlatformAdmin: workspace.profile.isPlatformAdmin,
       organizationStatus: company.status,
       planCode: company.planCode, featureOverrides: company.featureOverrides,

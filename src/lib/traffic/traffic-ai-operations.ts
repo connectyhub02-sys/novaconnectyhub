@@ -279,6 +279,7 @@ export async function createTrafficAiActionItem(input: {
 }
 
 export async function updateTrafficAiActionStatus(input: {
+  platform: TrafficManagerPlatform;
   actionItemId: string;
   client: SupabaseClient;
   organizationId: string;
@@ -291,6 +292,7 @@ export async function updateTrafficAiActionStatus(input: {
       completed_at: input.status === "done" ? new Date().toISOString() : null,
     })
     .eq("id", input.actionItemId)
+    .eq("platform", input.platform)
     .eq("organization_id", input.organizationId)
     .select("id, platform, recommendation_id, category, priority, status, title, detail, action, impact, metric_label, metric_value, created_at, updated_at, completed_at")
     .maybeSingle<TrafficAiActionRow>();
@@ -311,17 +313,20 @@ export async function updateTrafficAiActionStatus(input: {
 }
 
 export async function prepareTrafficAiExecutionDraft(input: {
+  platform: TrafficManagerPlatform;
   actionItemId: string;
   client: SupabaseClient;
   organizationId: string;
   userId?: string | null;
 }) {
   const actionItem = await loadTrafficAiActionItem({
+    platform: input.platform,
     actionItemId: input.actionItemId,
     client: input.client,
     organizationId: input.organizationId,
   });
   const existing = await findExistingExecutionDraft({
+    platform: input.platform,
     actionItemId: input.actionItemId,
     client: input.client,
     organizationId: input.organizationId,
@@ -365,6 +370,7 @@ export async function prepareTrafficAiExecutionDraft(input: {
     .from("traffic_ai_action_items")
     .update({ status: "in_progress" })
     .eq("id", actionItem.id)
+    .eq("platform", input.platform)
     .eq("organization_id", input.organizationId)
     .in("status", ["queued", "approved"]);
 
@@ -372,6 +378,7 @@ export async function prepareTrafficAiExecutionDraft(input: {
 }
 
 export async function updateTrafficAiExecutionDraftStatus(input: {
+  platform: TrafficManagerPlatform;
   client: SupabaseClient;
   draftId: string;
   organizationId: string;
@@ -395,6 +402,7 @@ export async function updateTrafficAiExecutionDraftStatus(input: {
     .from("traffic_ai_execution_drafts")
     .update(updates)
     .eq("id", input.draftId)
+    .eq("platform", input.platform)
     .eq("organization_id", input.organizationId)
     .select("id, action_item_id, platform, execution_type, status, risk_level, title, objective, steps, proposed_payload, rollback_plan, provider_notes, human_approval_required, created_at, updated_at, approved_at, applied_at")
     .maybeSingle<TrafficAiExecutionDraftRow>();
@@ -419,6 +427,7 @@ export async function updateTrafficAiExecutionDraftStatus(input: {
         status: "done",
       })
       .eq("id", data.action_item_id)
+      .eq("platform", input.platform)
       .eq("organization_id", input.organizationId);
   }
 
@@ -427,6 +436,7 @@ export async function updateTrafficAiExecutionDraftStatus(input: {
       .from("traffic_ai_action_items")
       .update({ status: "dismissed" })
       .eq("id", data.action_item_id)
+      .eq("platform", input.platform)
       .eq("organization_id", input.organizationId);
   }
 
@@ -462,6 +472,7 @@ async function findExistingOpenAction(input: {
 }
 
 async function loadTrafficAiActionItem(input: {
+  platform: TrafficManagerPlatform;
   actionItemId: string;
   client: SupabaseClient;
   organizationId: string;
@@ -470,6 +481,7 @@ async function loadTrafficAiActionItem(input: {
     .from("traffic_ai_action_items")
     .select("id, platform, recommendation_id, category, priority, status, title, detail, action, impact, metric_label, metric_value, created_at, updated_at, completed_at")
     .eq("id", input.actionItemId)
+    .eq("platform", input.platform)
     .eq("organization_id", input.organizationId)
     .maybeSingle<TrafficAiActionRow>();
 
@@ -485,6 +497,7 @@ async function loadTrafficAiActionItem(input: {
 }
 
 async function findExistingExecutionDraft(input: {
+  platform: TrafficManagerPlatform;
   actionItemId: string;
   client: SupabaseClient;
   organizationId: string;
@@ -494,6 +507,7 @@ async function findExistingExecutionDraft(input: {
     .select("id, action_item_id, platform, execution_type, status, risk_level, title, objective, steps, proposed_payload, rollback_plan, provider_notes, human_approval_required, created_at, updated_at, approved_at, applied_at")
     .eq("organization_id", input.organizationId)
     .eq("action_item_id", input.actionItemId)
+    .eq("platform", input.platform)
     .in("status", ["drafted", "approved"])
     .order("created_at", { ascending: false })
     .limit(1)

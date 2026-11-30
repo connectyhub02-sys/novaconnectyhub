@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
+import { resolveTrafficManagerEntitlement } from "@/lib/billing/plan-entitlements";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
 import { requireMetaCompanyAccess as requireClientCompanyAccess, getMetaWorkspace as getCurrentWorkspace } from "@/lib/meta/company-access";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -95,6 +95,7 @@ export async function POST(request: NextRequest) {
   try {
     const client = createServiceClient();
     const company = await requireWritableTrafficCompany({
+      platform,
       client,
       companyId,
       isPlatformAdmin: workspace.profile.isPlatformAdmin,
@@ -153,12 +154,14 @@ export async function PATCH(request: NextRequest) {
   try {
     const client = createServiceClient();
     const company = await requireWritableTrafficCompany({
+      platform,
       client,
       companyId,
       isPlatformAdmin: workspace.profile.isPlatformAdmin,
       userId: workspace.user.id,
     });
     const actionItem = await updateTrafficAiActionStatus({
+      platform,
       actionItemId,
       client,
       organizationId: company.id,
@@ -181,6 +184,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 async function requireWritableTrafficCompany(input: {
+  platform: TrafficManagerPlatform;
   client: ReturnType<typeof createServiceClient>;
   companyId: string;
   isPlatformAdmin: boolean;
@@ -191,7 +195,7 @@ async function requireWritableTrafficCompany(input: {
     companyId: input.companyId,
     client: input.client,
   });
-  const entitlement = resolvePlanFeatureEntitlement("ai_traffic_manager", {
+  const entitlement = resolveTrafficManagerEntitlement(input.platform, {
     isPlatformAdmin: input.isPlatformAdmin,
     organizationStatus: company.status,
     planCode: company.planCode, featureOverrides: company.featureOverrides,

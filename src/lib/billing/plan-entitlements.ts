@@ -227,6 +227,17 @@ export function resolvePlanEntitlements(input: PlanEntitlementInput): Record<Pla
   }, {} as Record<PlanFeatureCode, PlanFeatureEntitlement>);
 }
 
+/** Google includes its traffic assistant; metering and account restrictions remain. */
+export function resolveTrafficManagerEntitlement(platform: "google" | "meta", input: PlanEntitlementInput) {
+  return resolvePlanFeatureEntitlement("ai_traffic_manager", platform === "google" ? {
+    ...input,
+    featureOverrides: {
+      ...input.featureOverrides,
+      ai_traffic_manager: resolvePlanFeatureEntitlement("google_ads_analytics", input).allowed,
+    },
+  } : input);
+}
+
 export function getPlanFeatureDefinition(featureCode: PlanFeatureCode) {
   return planFeatureDefinitions[featureCode];
 }

@@ -3,6 +3,7 @@ import {
   planFeatureDefinitions,
   resolveMetaSocialChannelsEntitlement,
   resolvePlanFeatureEntitlement,
+  resolveTrafficManagerEntitlement,
 } from "./plan-entitlements";
 
 const allFeatureCodes = Object.keys(planFeatureDefinitions) as Array<keyof typeof planFeatureDefinitions>;
@@ -82,6 +83,20 @@ describe("resolvePlanFeatureEntitlement", () => {
       planCode: "scale", organizationStatus: "active",
       featureOverrides: { meta_ads_analytics: false },
     }).allowed).toBe(false);
+  });
+});
+
+describe("Google traffic assistant access", () => {
+  const input = { planCode: "scale", organizationStatus: "active", featureOverrides: { google_ads_analytics: false, ai_traffic_manager: false } };
+  it("includes the Google assistant without changing the Meta contract restriction", () => {
+    expect(resolveTrafficManagerEntitlement("google", input).allowed).toBe(true);
+    expect(resolveTrafficManagerEntitlement("meta", input).allowed).toBe(false);
+  });
+  it("still requires credits and an active account for AI", () => {
+    for (const billingState of ["paid_no_credits", "paid_expired", "inactive"] as const) {
+      expect(resolveTrafficManagerEntitlement("google", { ...input, billingState }).allowed).toBe(false);
+    }
+    expect(resolveTrafficManagerEntitlement("google", { ...input, organizationStatus: "suspended" }).allowed).toBe(false);
   });
 });
 
