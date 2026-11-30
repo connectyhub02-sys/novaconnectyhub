@@ -14331,13 +14331,16 @@ async function maybeSendExistingSalesCatalogCheckoutLink(input: {
   const cartText = buildRecentSalesCatalogCheckoutConfirmationPreviewText(input.context.messages, input.latestInbound)
     || buildRecentSalesCatalogCartSelectionText(input.context, input.latestInbound);
   const recoveredSelections = !cartText ? resolveRuntimeRecoverableCheckoutDraft(input.context, true) : [];
-  const cartItems = cartText ? selectSalesCatalogItemsForOrderText(input.context.salesCatalog, cartText)
-    : recoveredSelections.map(selection => selection.item);
   // Match an already-created order to the preview itself. A method switch or
   // missing-button complaint is not fresh purchase consent, so the new-order
   // intent resolver correctly returns no selections for these messages.
   const cartSelections = cartText ? selectSalesCatalogOrderSelectionsFromText(input.context.salesCatalog, cartText, "confirmation_preview")
     : recoveredSelections;
+  // The order's products come from the preview's item lines only. A loose scan of
+  // the whole preview also hits words inside a pizza's composition ("6/12 Frango
+  // com Catupiry" -> "Frango a Passarinho"), which made the existing order look
+  // like a different cart and lost the Pix -> card switch.
+  const cartItems = mergeRuntimeSalesCatalogItems(cartSelections.map(selection => selection.item));
   const draft = readRecord(readRecord(input.context.lead?.metadata)?.checkout_cart_draft);
   const recoveryBlock = buildRecentOutboundMessageBlocks(input.context.messages, input.latestInbound, runtimeCheckoutDraftLifetimeMs)
     .find(block => isSalesCatalogCheckoutConfirmationPreviewText(block.text) || isSalesCatalogCartDraftPreviewText(block.text));

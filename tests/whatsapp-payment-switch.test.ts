@@ -171,6 +171,24 @@ describe("payment method changes throughout the same WhatsApp conversation", () 
     expect(s.createPayment).not.toHaveBeenCalled();
   });
 
+  it("reopens a half-and-half pizza order when a flavor word also names another catalog item", async () => {
+    // Real case (Pizzaria Macedo&Dias, 30/11): "6/12 Frango com Catupiry" in the
+    // composition line also matched "Frango a Passarinho", so the order was lost.
+    const s = scenario();
+    s.ctx.salesCatalog[0].title = "Pizza Salgada";
+    s.ctx.salesCatalogOrders[0].items[0].title = "Pizza Salgada";
+    s.ctx.salesCatalog.push({ ...s.ctx.salesCatalog[0], id: "portion", title: "Frango a Passarinho", tag: "{{produto_frango}}", price: "45,00" });
+    s.ctx.messages = [
+      msg("outbound", "Antes de fechar, confirma se o pedido ficou assim:\n\n- 1x Pizza Salgada\n1. Gigante (12 fatias): 6/12 Frango com Catupiry + 6/12 Quatro Queijos; 1x Sem borda, 1x Tradicional — R$ 90,00\n\nTotal: R$ 90,00.\n\nPagamento: Pix.\n\nPosso fechar seu pedido e gerar o pagamento?", -3),
+      msg("inbound", "sim pode fechar", -2),
+      msg("outbound", "Pedido fechado. Gerei o Pix para você pagar direto por aqui.", 1),
+    ];
+    expect(await s.turn("puts tentei pagar mas estou sem saldo para pagar tem como pagar no cartão ?")).not.toBeNull();
+    expect(s.requests.at(-1)?.body.choices).toEqual([expect.stringContaining("payment_method=card")]);
+    expect(s.createPayment).not.toHaveBeenCalled();
+    expect(s.db.tables.sales_catalog_orders).toHaveLength(1);
+  });
+
   it.each(["muda o endereço", "troca a pizza", "cancela o pedido"])("does not reopen the old order after an unresolved change: %s", async text => {
     const s = scenario();
     s.ctx.messages.unshift(msg("outbound", "Antes de fechar, confirma se o pedido ficou assim:\n- 1x Pizza de queijo - R$ 90,00\nTotal: R$ 90,00.\nPosso fechar seu pedido e gerar o pagamento?", -3));

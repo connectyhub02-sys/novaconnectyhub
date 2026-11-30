@@ -27,7 +27,8 @@ export function buildActivityCommerceInstruction(journey: ActivityCommerceJourne
 /** Budget qualification must not activate checkout even when it contains 'pagar'. */
 export function isCommerceBudgetStatement(text: string) {
   const normalized = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const budget = /\b(?:orcamento|faixa de (?:valor|preco)|meu limite|posso (?:pagar|gastar|investir)|consigo (?:pagar|gastar|investir)|pretendo (?:gastar|investir)|tenho ate|no maximo|ate (?:r\$\s*)?(?:\d[\d.,]*|um milhao|cem mil))\b/.test(normalized);
+  // "posso pagar no cartão?" asks about a payment method, not a price range.
+  const budget = /\b(?:orcamento|faixa de (?:valor|preco)|meu limite|(?:posso|consigo) (?:pagar(?!\s+(?:(?:no|na|com|pelo|pela|via|em|de)\s+)?(?:o\s+)?(?:cartao|pix|boleto|credito|debito|dinheiro)\b)|gastar|investir)|pretendo (?:gastar|investir)|tenho ate|no maximo|ate (?:r\$\s*)?(?:\d[\d.,]*|um milhao|cem mil))\b/.test(normalized);
   // A clearly selected purchase can include a budget without being only qualification.
   const purchase = /\b(?:quero comprar (?:esse|essa|este|esta)|vou levar|pode fechar|pode finalizar|confirmo (?:o pedido|a compra)|manda o pix|envia o pix|gere o pagamento)\b/.test(normalized);
   return budget && !purchase;

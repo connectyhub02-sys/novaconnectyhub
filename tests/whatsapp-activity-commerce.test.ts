@@ -238,6 +238,10 @@ describe("budget qualification", () => {
     expect(isCommerceBudgetStatement(text)).toBe(true);
     expect(requiresCommerceConversationReply(text)).toBe(true);
   });
+  it.each(["não posso pagar no cartão\n?", "posso pagar no pix?", "consigo pagar com cartão de crédito?", "tem como pagar no cartão? não posso pagar pelo pix"])(
+    "does not treat a payment-method question as a budget: %s", text => {
+      expect(isCommerceBudgetStatement(text)).toBe(false);
+    });
   it("preserves a clearly chosen retail purchase alongside a budget", () => {
     expect(isCommerceBudgetStatement("Quero comprar essa televisão. Posso pagar 2000 reais")).toBe(false);
   });
