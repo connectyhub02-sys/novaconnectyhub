@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## Recursos aprovados para todos os painéis — publicado, 30/11/2026
+
+Produção **f6b45a2a76f084342c0bacfc8061d1db3213774c**, slot b/3131, às 21h11 BRT; fallback c51b6e5e no a. A correção anterior foi ampliada conforme esclarecimento do titular: exclusões históricas de contratos não retiram recursos do plano, incluindo Meta/WhatsApp no personalizado de André. Editor permite herança ou acréscimo, preservando histórico, preços, franquias, papéis, limites e créditos.
+
+Flags Merchant OAuth, Tag Manager OAuth e cadastro de lojas Merchant habilitadas; domínio confirmado na MCA. Cliente precisa autorizar sua conexão/subconta. Meta já estava em modo global live; consentimentos e ativações por conta preservados. Novas métricas Meta, TikTok e AdSense for Platforms continuam com suas pendências externas.
+
+80 testes, lint, tipos e build de 141 páginas aprovados. Smoke candidata/público: 30 rotas, 25 assets, Inngest autenticado/66 funções. André em acesso assistido: Meta Ads, Publicações, Novo agente WhatsApp e autorizações Merchant/GTM disponíveis, sem bloqueio de contrato. Sem envios ou criação de ativos. TikTok: recusa relida exige navegação humana e proíbe demonstração por agente/automação; vídeo novo não gravado nem enviado. [Evidências, escopo e limites](recursos-aprovados-todos-paineis-2026-11-30.md).
+
 ## Google uniforme nos painéis — publicado, 30/11/2026
 
 - Produção **c51b6e5ec0bbb786ba8913f7bb985337f926b2cd**, slot **a/3130**, às 20h40 BRT; fallback 35afcbda no b. Branch `codex/google-release-tiktok-20261130`, checkout isolado `ConnectyHub-google-release`, baseada na produção 5ce8b537. Sem migration; preserva correções de reservas IA e checkout Macedo.

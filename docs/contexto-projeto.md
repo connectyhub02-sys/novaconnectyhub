@@ -4,9 +4,9 @@ Referência de continuidade, criada em 11/09/2026. Estado e pendências ficam em
 
 ## Produto e usuários
 
-### Google em todos os painéis — decisão de 30/11/2026
+### Recursos em todos os painéis — decisão esclarecida em 30/11/2026
 
-Google Ads/Central Google e o Gestor IA do Google devem ter a mesma disponibilidade em todos os planos ativos, incluindo contratos personalizados com exclusões antigas. Essas exclusões históricas não devem bloquear Google; os termos aceitos permanecem preservados. Mantêm-se acesso válido à conta, isolamento de empresa, papéis, autorização Google própria e cobrança do consumo de IA. A decisão não altera as permissões contratuais Meta. [Implementação, verificação e limites](google-acesso-uniforme-2026-11-30.md).
+Os recursos incluídos no plano devem estar disponíveis igualmente, inclusive em contratos personalizados com exclusões antigas. O titular esclareceu que isso abrange Meta, Google e demais módulos; o plano personalizado de André deve ser completo. Concessões podem acrescentar recursos, mas exclusões contratuais históricas não retiram os incluídos no plano. Aprovações reais dos provedores devem ser refletidas nos painéis. Mantêm-se acesso válido à conta, isolamento de empresa, papéis, limites, autorização própria de cada conexão e cobrança do consumo de IA. Não reescrever preços, franquias ou termos aceitos. [Implementação, verificação e limites](recursos-aprovados-todos-paineis-2026-11-30.md).
 
 Plataforma para agentes de atendimento e vendas, WhatsApp, CRM/leads, catálogo e checkout, agenda, follow-up, automações, integrações e APIs públicas WhatsApp e IA/LLM. Há administração da plataforma e painéis de organizações clientes. Clientes podem usar agentes no painel ou apenas integrar a API em sistemas externos. Usuários, organização de execução, organização responsável pela carteira, projeto de API e agente são identidades distintas.
 
