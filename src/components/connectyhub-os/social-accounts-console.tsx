@@ -21,7 +21,7 @@ const dot: Record<Tone, string> = { ok: "bg-emerald-500", attention: "bg-amber-5
 export function SocialAccountsConsole({ overview, shell, companyId, outcome, embedded = false, cardsOnly = false }: { overview: SocialAccountsOverview; shell: SocialShell; companyId: string; outcome?: string; embedded?: boolean; cardsOnly?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState(outcome === "connected" ? "Autorização recebida. Abra Gerenciar e confirme a conta que deseja utilizar." : outcome === "cancelled" ? "A conexão foi cancelada. Você pode tentar novamente quando quiser." : outcome === "error" ? "Não foi possível concluir a conexão. Confirme sua sessão e tente conectar novamente." : "");
+  const [notice, setNotice] = useState(outcome === "connected" ? "Autorização recebida. Confira sua conexão abaixo." : outcome === "cancelled" ? "A conexão foi cancelada. Você pode tentar novamente quando quiser." : outcome === "error" ? "Não foi possível concluir a conexão. Confirme sua sessão e tente conectar novamente." : "");
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [disconnecting, setDisconnecting] = useState<SocialProvider | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -96,16 +96,16 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
       const accountName = account.accounts.find(a => a.id === account.selectedAccountId)?.name ?? null;
       return <AccountDialog key={account.provider} open={open === account.provider} onClose={() => { setOpen(null); setDisconnecting(null); }} brands={[account.provider]} title={name} status={providerStatus(account, ready).status} account={accountName}>
         <p>{account.provider === "youtube" ? "Conecte o canal pelo Google e confirme a conta autorizada. Esta conexão é independente do Google Ads." : "Autorize sua conta pelo TikTok. A publicação pública depende também da aprovação do aplicativo pelo TikTok."}</p>
-        <p className="text-slate-500">Escolha a conta de destino aqui e prepare o vídeo em Publicações. Cada envio depende da sua aprovação e das permissões da rede.</p>
+        <p className="text-slate-500">{account.provider === "tiktok" ? "A conta autorizada será usada nas suas publicações. Prepare o vídeo em Publicações." : "Escolha a conta de destino aqui e prepare o vídeo em Publicações."} Cada envio depende da sua aprovação e das permissões da rede.</p>
         {account.insights && <p className="rounded-lg bg-slate-50 p-3">{account.insights.granted ? 'Permissão de estatísticas registrada. A disponibilidade depende dos dados retornados pela rede.' : account.insights.requestEnabled ? 'As estatísticas adicionais estão disponíveis para autorização. Reconecte e autorize a leitura.' : 'A leitura de estatísticas adicionais ainda depende da habilitação do aplicativo. A conexão de publicação continua independente.'}{shell === 'admin' && account.insights.missingScopes.length > 0 && <span className="mt-1 block break-words text-xs">Permissões pendentes: {account.insights.missingScopes.join(', ')}</span>}</p>}
-        {account.accounts.length > 0 && <label className="block font-medium">{name === "YouTube" ? "Canal autorizado" : "Conta autorizada"}
+        {account.provider === "youtube" && account.accounts.length > 0 && <label className="block font-medium">Canal autorizado
           <select className="mt-2 w-full min-w-0 rounded-lg border border-slate-300 bg-white p-2 font-normal" value={selected[account.provider] ?? account.selectedAccountId ?? ""} disabled={disabled || !account.connected} onChange={e => setSelected(s => ({ ...s, [account.provider]: e.target.value }))}>
             <option value="">Selecione a conta</option>{account.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </label>}
         <div className="flex flex-wrap gap-2">
           {account.connected && <>
-            <button type="button" className={secondary} disabled={disabled || !(selected[account.provider] ?? account.selectedAccountId)} onClick={() => void act(account.provider, "select")}>Salvar escolha</button>
+            {account.provider === "youtube" && <button type="button" className={secondary} disabled={disabled || !(selected[account.provider] ?? account.selectedAccountId)} onClick={() => void act(account.provider, "select")}>Salvar escolha</button>}
             <button type="button" className={secondary} disabled={disabled || !ready} onClick={() => void act(account.provider, "check")}>Verificar conexão</button>
           </>}
           <button type="button" className={secondary} disabled={disabled || !ready} onClick={() => void act(account.provider, "connect")}>
@@ -126,7 +126,7 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
 function providerStatus(account: SocialConnectionCard, ready: boolean): { tone: Tone; status: string } {
   if (account.status === "checking") return { tone: "attention", status: "Verificando" };
   if (account.status === "reconnect") return { tone: "attention", status: "Reconectar" };
-  if (account.connected && !account.selectedAccountId) return { tone: "attention", status: "Selecione uma conta" };
+  if (account.connected && !account.selectedAccountId) return { tone: "attention", status: account.provider === "tiktok" ? "Verifique a conexão" : "Selecione uma conta" };
   if (account.connected) return { tone: "ok", status: "Conectada" };
   return { tone: "idle", status: ready ? "Não conectada" : "Em preparação" };
 }
