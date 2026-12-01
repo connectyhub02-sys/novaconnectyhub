@@ -1,0 +1,30 @@
+import { parseSocialDraft, type CreatorInfo, type SocialDraft } from './publishing-policy';
+
+export type ComposerIssue = { field: string; message: string };
+export function composerIssues(draft: SocialDraft, options: {
+  mediaReady: boolean; compatibilityBlocks: string[]; creator: CreatorInfo | null;
+  creatorLoading: boolean; commercialIncomplete: boolean;
+}): ComposerIssue[] {
+  const issues: ComposerIssue[] = [];
+  if (!draft.mediaId || !options.mediaReady) issues.push({ field: 'publication-video', message: 'Escolha um vídeo e aguarde a validação do arquivo.' });
+  if (!draft.title.trim()) issues.push({ field: 'publication-title', message: 'Informe o título do vídeo.' });
+  if (!draft.targets.length) issues.push({ field: 'publication-targets', message: 'Escolha pelo menos uma rede para publicar.' });
+  for (const message of new Set(options.compatibilityBlocks)) issues.push({ field: 'publication-video', message });
+  if (draft.targets.includes('tiktok')) {
+    if (!options.creator) issues.push({ field: 'publication-tiktok', message: options.creatorLoading ? 'Aguarde a consulta da conta TikTok.' : 'Selecione a conta em Contas conectadas e clique em Atualizar opções da conta.' });
+    else if (!options.creator.privacy_level_options.includes(draft.tiktok.privacy)) issues.push({ field: 'publication-privacy', message: 'Escolha quem pode assistir ao vídeo no TikTok.' });
+    if (options.commercialIncomplete) issues.push({ field: 'publication-tiktok', message: 'Informe se o conteúdo comercial promove sua marca ou uma parceria paga.' });
+    if (draft.tiktok.branded && draft.tiktok.privacy === 'SELF_ONLY') issues.push({ field: 'publication-privacy', message: 'Parceria paga não pode usar a privacidade Somente eu.' });
+    if (!draft.tiktok.consent) issues.push({ field: 'publication-consent', message: 'Confirme a autorização de envio deste conteúdo ao TikTok.' });
+  }
+  if (!issues.length) {
+    try { parseSocialDraft(draft); }
+    catch (error) { issues.push({ field: draft.targets.includes('youtube') ? 'publication-youtube' : 'publication-title', message: error instanceof Error ? error.message : 'Confira os dados da publicação.' }); }
+  }
+  return issues;
+}
+
+/** A delayed upload must never replace a title the author has already entered. */
+export function selectUploadedVideo(draft: SocialDraft, id: string, name: string): SocialDraft {
+  return { ...draft, mediaId: id, title: draft.title.trim() ? draft.title : name.replace(/\.[^.]+$/, '').slice(0, 100), tiktok: { ...draft.tiktok, consent: false } };
+}

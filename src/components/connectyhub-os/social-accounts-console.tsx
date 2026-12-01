@@ -126,6 +126,7 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
 function providerStatus(account: SocialConnectionCard, ready: boolean): { tone: Tone; status: string } {
   if (account.status === "checking") return { tone: "attention", status: "Verificando" };
   if (account.status === "reconnect") return { tone: "attention", status: "Reconectar" };
+  if (account.connected && !account.selectedAccountId) return { tone: "attention", status: "Selecione uma conta" };
   if (account.connected) return { tone: "ok", status: "Conectada" };
   return { tone: "idle", status: ready ? "Não conectada" : "Em preparação" };
 }
