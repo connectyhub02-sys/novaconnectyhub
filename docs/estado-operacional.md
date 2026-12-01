@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## Publicação de vídeo simplificada — publicada, 01/12/2026
+
+Produção **9c69985e2d6477d7a34ce8288abed93356d034d8**, slot b/3131, às 12h18 BRT; fallback ac668a53 no a/3130. Continuar para revisão agora valida e salva o rascunho numa ação; pendências indicam o campo a completar. Upload preserva título/legenda, alterações invalidam revisão/consentimento e contas autorizadas sem seleção mostram orientação explícita. Confirmação final preservada, sem escolha automática de privacidade ou consentimento. Correção compartilhada dos painéis; sem migration.
+
+43 testes, lint, tipos/build de 141 páginas e smoke candidata/público aprovados (30 rotas, 26 assets, Inngest autenticado/66 funções). Prévia local com APIs simuladas chegou à revisão com um salvamento e invalidou consentimento após edição; celular 390 px sem overflow. Produção autenticada Buffalo Mass carregou vídeo existente e opções reais da Veste Brasil, exibindo privacidade e autorização faltantes. Nenhum post enviado; publicação externa e vídeo completo de revisão TikTok continuam pendentes. Branch `codex/video-publishing-flow-20261201`, checkout isolado `ConnectyHub-video-flow`; código não sobreposto à árvore principal com alterações anteriores. [Evidências](publicacao-video-fluxo-2026-12-01.md).
+
 ## Aviso de cookies visível — publicado, 01/12/2026
 
 Produção **ac668a53b2086b34b689672e97a1af1b2ceebc9a**, slot a/3130, às 11h42 BRT; fallback f6b45a2a no b. Aviso e botão Cookies agora ficam acima da barra fixa de atendimento, com margens seguras, altura limitada e quebra de linha nos botões. Regras de consentimento preservadas. Build/tipos, cinco testes de Analytics, lint e smoke candidata/público aprovados (30 rotas, 26 assets, Inngest/66 funções). UI publicada conferida em desktop e duas larguras de celular, incluindo recusa e reabertura. Sem migration. [Evidências](cookies-visibilidade-2026-12-01.md).
