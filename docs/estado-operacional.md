@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## TikTok conectado sem seletor — publicado, 01/12/2026
+
+Produção **c612a6d002ac601115975001bee904fa64f526b6**, slot a/3130, às 13h00 BRT; fallback 9c69985e no b. Removidos seletor e Salvar escolha apenas do TikTok no componente compartilhado cliente/admin. Migration 0239 vincula atomicamente o perfil único no OAuth/verificação e corrige seleção ausente em conexão ativa; não amplia permissões nem publica conteúdo. Backup privado e ensaio com rollback aprovados; aplicação alterou uma linha. YouTube preservado.
+
+26 testes, lint, build/tipos e 141 páginas aprovados; smoke candidata/público: 30 rotas, 26 assets, Inngest autenticado/66 funções. UI publicada Buffalo Mass: Conectada · vestebrasilshop.com.br, sem seletor ou Salvar escolha. OAuth real novo e publicação externa não executados. Mudança global de empresa segue pendente e separada. Branch `codex/video-publishing-flow-20261201`, checkout isolado `ConnectyHub-video-flow`. [Evidências](tiktok-conta-unica-2026-12-01.md).
+
 ## Publicação de vídeo simplificada — publicada, 01/12/2026
 
 Produção **9c69985e2d6477d7a34ce8288abed93356d034d8**, slot b/3131, às 12h18 BRT; fallback ac668a53 no a/3130. Continuar para revisão agora valida e salva o rascunho numa ação; pendências indicam o campo a completar. Upload preserva título/legenda, alterações invalidam revisão/consentimento e contas autorizadas sem seleção mostram orientação explícita. Confirmação final preservada, sem escolha automática de privacidade ou consentimento. Correção compartilhada dos painéis; sem migration.
