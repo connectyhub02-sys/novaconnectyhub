@@ -1,5 +1,9 @@
 # Estado operacional da ConnectyHub
 
+## Aviso de cookies visível — publicado, 01/12/2026
+
+Produção **ac668a53b2086b34b689672e97a1af1b2ceebc9a**, slot a/3130, às 11h42 BRT; fallback f6b45a2a no b. Aviso e botão Cookies agora ficam acima da barra fixa de atendimento, com margens seguras, altura limitada e quebra de linha nos botões. Regras de consentimento preservadas. Build/tipos, cinco testes de Analytics, lint e smoke candidata/público aprovados (30 rotas, 26 assets, Inngest/66 funções). UI publicada conferida em desktop e duas larguras de celular, incluindo recusa e reabertura. Sem migration. [Evidências](cookies-visibilidade-2026-12-01.md).
+
 ## Recursos aprovados para todos os painéis — publicado, 30/11/2026
 
 Produção **f6b45a2a76f084342c0bacfc8061d1db3213774c**, slot b/3131, às 21h11 BRT; fallback c51b6e5e no a. A correção anterior foi ampliada conforme esclarecimento do titular: exclusões históricas de contratos não retiram recursos do plano, incluindo Meta/WhatsApp no personalizado de André. Editor permite herança ou acréscimo, preservando histórico, preços, franquias, papéis, limites e créditos.
