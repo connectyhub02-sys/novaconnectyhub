@@ -1,0 +1,16 @@
+.surface {
+  --consent-bottom: max(1rem, env(safe-area-inset-bottom));
+  position: fixed;
+  z-index: 10000;
+  bottom: var(--consent-bottom);
+  left: max(1rem, env(safe-area-inset-left));
+  max-width: min(28rem, calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: calc(100dvh - var(--consent-bottom) - 1rem - env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Keep both the notice and its reopen button above the homepage contact bar. */
+:global(body:has(.whatsapp-dock)) .surface {
+  --consent-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
