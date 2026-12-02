@@ -31,11 +31,10 @@ Reformulação do fluxo de criação de publicação de vídeos (compartilhado e
 
 ## Publicação e limites
 
-- **Produção:** commit `c6003c90d35e28dc911bda283e0865becd924eba`, branch `feat/video-publishing-studio-20261202`, checkout isolado `ConnectyHub-video-flow`.
-- **Ativação:** **02/12/2026 às 02h59 BRT**, **slot b / porta 3131**; fallback `c612a6d002ac601115975001bee904fa64f526b6` preservado e saudável no **slot a / porta 3130**.
+- **Produção atual:** commit `082872f49b4e8e9e1d7cb54abb72236a743ae643` (refinamento UX: cards das redes em 2 colunas, Meta unida, seletor de quadro da capa logo abaixo do celular de prévia, balões informativos `(i)` em cada controle e mensagens sem o termo "API"), ativado em **02/12/2026 às 15h54 BRT** no **slot a / porta 3130**; fallback `c6003c90d35e28dc911bda283e0865becd924eba` (publicado às 02h59 BRT) preservado e saudável no **slot b / porta 3131**. Branch `feat/video-publishing-studio-20261202`, checkout isolado `ConnectyHub-video-flow`.
 - **Build Docker na VPS:** compilação Next.js 16.3.2 (`--webpack`), TypeScript e `141/141` páginas aprovadas.
 - **Smoke checks:**
-  - Candidata (`127.0.0.1:3131`): `/api/health` 200 com SHA exato, 6 rotas públicas 200, 30 assets estáticos 200, 4 rotas protegidas 307, 2 APIs sociais 401/403, Inngest sem assinatura 401 e GET autenticado 200 com **66 funções**.
+  - Candidata (`127.0.0.1:3130`): `/api/health` 200 com SHA exato, 6 rotas públicas 200, 30 assets estáticos 200, 4 rotas protegidas 307, 2 APIs sociais 401/403, Inngest sem assinatura 401 e GET autenticado 200 com **66 funções**.
   - HTTPS público (`https://www.connectyhub.com.br`): `/api/health` 200 com SHA exato, 6 rotas públicas 200, 30 assets 200, proteção de rotas/APIs e Inngest 401 sem assinatura confirmados; IndexNow aceito.
 - **Pendente / limites:**
   - Nenhum vídeo foi publicado em contas reais nem permissões externas foram alteradas durante esta entrega.
