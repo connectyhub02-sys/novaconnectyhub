@@ -13,6 +13,7 @@ import {
   Eye,
   Film,
   Hash,
+  Info,
   Loader2,
   Pause,
   RefreshCw,
@@ -118,6 +119,36 @@ const ytPrivacyLabels: Record<string, string> = {
   unlisted: 'Não listado',
   public: 'Público',
 };
+
+function InfoHint({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="group relative inline-flex items-center align-middle">
+      <button
+        type="button"
+        aria-label={text}
+        aria-expanded={open}
+        onClick={e => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(v => !v);
+        }}
+        onBlur={() => setOpen(false)}
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-[#2F5BEA] focus:outline-none focus:ring-2 focus:ring-[#2F5BEA]/30"
+      >
+        <Info size={13} aria-hidden="true" />
+      </button>
+      <span
+        role="tooltip"
+        className={`pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 w-60 -translate-x-1/2 rounded-xl bg-[#0F1B33] px-3 py-2 text-[11px] font-normal leading-relaxed text-white shadow-lg transition-opacity ${
+          open ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+        }`}
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
 
 export function SocialVideoStudioComposer({
   shell,
@@ -890,9 +921,9 @@ export function SocialVideoStudioComposer({
             )}
           </div>
 
-          {/* Mobile collapsible preview */}
+          {/* Mobile collapsible preview + cover frame right next to video */}
           {showMobilePreview && (
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs lg:hidden">
+            <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs lg:hidden">
               <SocialVideoPhonePreview
                 videoUrl={activeVideoUrl}
                 coverTimestampMs={currentCoverMs}
@@ -904,6 +935,36 @@ export function SocialVideoStudioComposer({
                 captionText={composeNetworkCaption(draft, previewTarget)}
                 onMetadataLoaded={setLocalMeta}
               />
+              {showCoverSelector && (
+                <div className="rounded-xl border border-slate-200 bg-[#F3F5F9]/70 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#101828]">
+                      <span>Quadro da capa</span>
+                      <InfoHint text="Define o segundo exato do vídeo usado como capa no TikTok e no Instagram Reels. Arraste olhando o vídeo acima." />
+                    </span>
+                    <span className="rounded-md bg-white px-2 py-0.5 text-xs font-semibold text-[#2F5BEA] ring-1 ring-slate-200">
+                      {formatTimestampClock(currentCoverMs)}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="Selecionar quadro da capa do vídeo"
+                    min={0}
+                    max={Math.max(0, Math.floor((effectiveDurationSec ?? 0) * 1000))}
+                    step={250}
+                    value={Math.min(currentCoverMs, Math.floor((effectiveDurationSec ?? 0) * 1000))}
+                    onChange={e => handleCoverChange(Number(e.target.value))}
+                    className="mt-2.5 w-full accent-[#2F5BEA]"
+                  />
+                  <div className="mt-1 flex justify-between text-[11px] text-slate-500">
+                    <span>00:00</span>
+                    <span>
+                      {[draft.targets.includes('tiktok') && 'TikTok', draft.targets.includes('instagram') && 'Instagram'].filter(Boolean).join(' e ')}
+                    </span>
+                    <span>{formatTimestampClock((effectiveDurationSec ?? 0) * 1000)}</span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -980,11 +1041,20 @@ export function SocialVideoStudioComposer({
 
               {/* 2. Content: Title, Description, Hashtags, Cover Frame */}
               <section className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                <h2 className="text-base font-semibold text-[#101828]">Detalhes da publicação</h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold text-[#101828]">Detalhes da publicação</h2>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                    Como o texto é publicado
+                    <InfoHint text="No YouTube, o Título vai no título do vídeo e Descrição + Hashtags vão na descrição. No TikTok, Instagram e Facebook, Descrição + Hashtags são publicados juntos como legenda." />
+                  </span>
+                </div>
 
                 {showTitleProminent && (
                   <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
-                    <span>Título do vídeo {draft.targets.includes('youtube') ? '(YouTube)' : ''}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>Título do vídeo {draft.targets.includes('youtube') ? '(YouTube)' : ''}</span>
+                      <InfoHint text="Exibido como título principal no YouTube e usado para identificar o post no seu histórico. No TikTok, Instagram e Facebook, apenas a Descrição e as Hashtags são publicadas." />
+                    </span>
                     <input
                       id="publication-title"
                       className={inputClass}
@@ -998,8 +1068,9 @@ export function SocialVideoStudioComposer({
                 )}
 
                 <div className="space-y-1.5">
-                  <label htmlFor="publication-caption" className="block text-sm font-medium text-[#101828]">
-                    Descrição
+                  <label htmlFor="publication-caption" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#101828]">
+                    <span>Descrição</span>
+                    <InfoHint text="Texto principal da legenda no TikTok, Instagram e Facebook, e campo de descrição do vídeo no YouTube." />
                   </label>
                   <div className="overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:border-[#2F5BEA] focus-within:ring-2 focus-within:ring-[#2F5BEA]/20">
                     <textarea
@@ -1027,7 +1098,10 @@ export function SocialVideoStudioComposer({
                 </div>
 
                 <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
-                  <span>Hashtags (opcional)</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>Hashtags (opcional)</span>
+                    <InfoHint text="São adicionadas automaticamente ao final da descrição em todas as redes selecionadas (separadas das tags internas do YouTube)." />
+                  </span>
                   <input
                     id="publication-hashtags"
                     className={inputClass}
@@ -1059,381 +1133,401 @@ export function SocialVideoStudioComposer({
                     </div>
                   </details>
                 )}
-
-                {/* Cover frame selector (TikTok & Instagram Reels) */}
-                {showCoverSelector && (
-                  <div id="publication-cover" tabIndex={-1} className="rounded-xl border border-slate-200 bg-[#F3F5F9]/60 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-[#101828]">Quadro da capa</p>
-                        <p className="text-xs text-slate-500">
-                          Escolha o momento do vídeo usado como capa no{' '}
-                          {[draft.targets.includes('tiktok') && 'TikTok', draft.targets.includes('instagram') && 'Instagram Reels']
-                            .filter(Boolean)
-                            .join(' e ')}.
-                        </p>
-                      </div>
-                      <span className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#2F5BEA] ring-1 ring-slate-200">
-                        {formatTimestampClock(currentCoverMs)}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      aria-label="Selecionar quadro da capa do vídeo"
-                      min={0}
-                      max={Math.max(0, Math.floor((effectiveDurationSec ?? 0) * 1000))}
-                      step={250}
-                      value={Math.min(currentCoverMs, Math.floor((effectiveDurationSec ?? 0) * 1000))}
-                      onChange={e => handleCoverChange(Number(e.target.value))}
-                      className="mt-3 w-full accent-[#2F5BEA]"
-                    />
-                    <div className="mt-1 flex justify-between text-[11px] text-slate-500">
-                      <span>00:00</span>
-                      <span>{formatTimestampClock((effectiveDurationSec ?? 0) * 1000)}</span>
-                    </div>
-                  </div>
-                )}
               </section>
 
-              {/* 3. Network-specific settings (ONLY for selected networks) */}
-              {draft.targets.includes('tiktok') && (
-                <section id="publication-tiktok" tabIndex={-1} className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <SocialBrandMark brand="tiktok" size={24} />
-                      <div>
-                        <h3 className="text-sm font-semibold text-[#101828]">Configurações do TikTok</h3>
-                        {creator && (
-                          <p className="text-xs text-slate-500">
-                            @{creator.creator_username} · vídeos de até {formatDurationShort(creator.max_video_post_duration_sec)}
+              {/* 3. Network-specific settings side-by-side on desktop (ONLY for selected networks; Meta unified) */}
+              {draft.targets.length > 0 && (() => {
+                const hasTikTok = draft.targets.includes('tiktok');
+                const hasYouTube = draft.targets.includes('youtube');
+                const hasInstagram = draft.targets.includes('instagram');
+                const hasFacebook = draft.targets.includes('facebook');
+                const hasMeta = hasInstagram || hasFacebook;
+                const cardCount = Number(hasTikTok) + Number(hasYouTube) + Number(hasMeta);
+                return (
+                  <div className={`grid items-start gap-4 ${cardCount > 1 ? 'md:grid-cols-2' : 'grid-cols-1'}`}>
+                    {hasTikTok && (
+                      <section id="publication-tiktok" tabIndex={-1} className="space-y-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <SocialBrandMark brand="tiktok" size={22} />
+                            <div>
+                              <h3 className="text-sm font-semibold text-[#101828]">TikTok</h3>
+                              {creator && (
+                                <p className="text-xs text-slate-500">
+                                  @{creator.creator_username} · até {formatDurationShort(creator.max_video_post_duration_sec)}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="text-xs font-semibold text-[#2F5BEA] hover:underline disabled:opacity-50"
+                            disabled={Boolean(busy) || creatorLoading || !canManage}
+                            onClick={onReloadCreator}
+                          >
+                            Atualizar
+                          </button>
+                        </div>
+
+                        {creatorLoading && (
+                          <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+                            <Loader2 size={15} className="animate-spin text-[#2F5BEA]" /> Consultando conta TikTok…
                           </p>
                         )}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="text-xs font-semibold text-[#2F5BEA] hover:underline disabled:opacity-50"
-                      disabled={Boolean(busy) || creatorLoading || !canManage}
-                      onClick={onReloadCreator}
-                    >
-                      Atualizar opções
-                    </button>
-                  </div>
 
-                  {creatorLoading && (
-                    <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
-                      <Loader2 size={15} className="animate-spin text-[#2F5BEA]" /> Consultando opções da sua conta TikTok…
-                    </p>
-                  )}
-
-                  {!creator && !creatorLoading && (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-950">
-                      Conecte ou confirme sua conta TikTok em{' '}
-                      <Link href={socialPath(shell, 'contas')} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
-                        Contas conectadas
-                      </Link>{' '}
-                      e depois clique em <strong>Atualizar opções</strong>. Seu conteúdo continua salvo aqui.
-                    </div>
-                  )}
-
-                  {creator && (
-                    <>
-                      <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
-                        <span>Quem pode assistir?</span>
-                        <select
-                          id="publication-privacy"
-                          aria-invalid={showIssues && !draft.tiktok.privacy}
-                          className={inputClass}
-                          value={draft.tiktok.privacy}
-                          onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, privacy: e.target.value, consent: false } })}
-                        >
-                          <option value="">Escolha a privacidade</option>
-                          {creator.privacy_level_options.map(opt => (
-                            <option key={opt} value={opt} disabled={draft.tiktok.branded && opt === 'SELF_ONLY'}>
-                              {privacyLabels[opt] ?? opt}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-
-                      <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-sm">
-                        <span className="flex items-center gap-2 font-medium text-[#101828]">
-                          <Sparkles size={16} className="text-[#2F5BEA]" aria-hidden="true" />
-                          Conteúdo gerado ou alterado por IA
-                        </span>
-                        <input
-                          type="checkbox"
-                          className="h-4 w-4 accent-[#2F5BEA]"
-                          checked={Boolean(draft.tiktok.isAigc)}
-                          onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, isAigc: e.target.checked, consent: false } })}
-                        />
-                      </label>
-
-                      <details className="rounded-xl border border-slate-200/80 px-4 py-3" open={commercial || commercialIncomplete || undefined}>
-                        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-[#101828]">
-                          <span>Exibir mais · interações e divulgação comercial</span>
-                          <ChevronDown size={16} className="text-slate-500" aria-hidden="true" />
-                        </summary>
-                        <div className="mt-4 space-y-3 border-t border-slate-100 pt-3 text-sm">
-                          <div className="grid gap-2 sm:grid-cols-3">
-                            {(['comments', 'duet', 'stitch'] as const).map(key => {
-                              const disabled = creator[key === 'comments' ? 'comment_disabled' : key === 'duet' ? 'duet_disabled' : 'stitch_disabled'];
-                              return (
-                                <label
-                                  key={key}
-                                  className={`flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium ${disabled ? 'opacity-50' : 'cursor-pointer'}`}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    className="h-4 w-4 accent-[#2F5BEA]"
-                                    checked={draft.tiktok[key]}
-                                    disabled={disabled}
-                                    onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, [key]: e.target.checked, consent: false } })}
-                                  />
-                                  <span>{({ comments: 'Comentários', duet: 'Dueto', stitch: 'Costurar' })[key]}</span>
-                                </label>
-                              );
-                            })}
+                        {!creator && !creatorLoading && (
+                          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                            Conecte sua conta TikTok em{' '}
+                            <Link href={socialPath(shell, 'contas')} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                              Contas conectadas
+                            </Link>{' '}
+                            e clique em <strong>Atualizar</strong>.
                           </div>
+                        )}
 
-                          <div className="border-t border-slate-100 pt-3">
-                            <label className="flex cursor-pointer items-center justify-between gap-3">
-                              <span>
-                                <span className="block font-medium text-[#101828]">Divulgar conteúdo comercial</span>
-                                <span className="block text-xs text-slate-500">Ative se o vídeo promove uma marca, produto ou serviço.</span>
+                        {creator && (
+                          <>
+                            <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span>Quem pode assistir?</span>
+                                <InfoHint text="Define quem pode ver este vídeo no TikTok, conforme as opções liberadas para a sua conta." />
+                              </span>
+                              <select
+                                id="publication-privacy"
+                                aria-invalid={showIssues && !draft.tiktok.privacy}
+                                className={inputClass}
+                                value={draft.tiktok.privacy}
+                                onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, privacy: e.target.value, consent: false } })}
+                              >
+                                <option value="">Escolha a privacidade</option>
+                                {creator.privacy_level_options.map(opt => (
+                                  <option key={opt} value={opt} disabled={draft.tiktok.branded && opt === 'SELF_ONLY'}>
+                                    {privacyLabels[opt] ?? opt}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3 py-2.5 text-xs sm:text-sm">
+                              <span className="inline-flex items-center gap-1.5 font-medium text-[#101828]">
+                                <Sparkles size={15} className="shrink-0 text-[#2F5BEA]" aria-hidden="true" />
+                                <span>Conteúdo gerado por IA</span>
+                                <InfoHint text="Aplica o aviso oficial do TikTok indicando que o vídeo teve cenas, voz ou imagem geradas ou alteradas por IA." />
+                              </span>
+                              <input
+                                type="checkbox"
+                                className="h-4 w-4 shrink-0 accent-[#2F5BEA]"
+                                checked={Boolean(draft.tiktok.isAigc)}
+                                onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, isAigc: e.target.checked, consent: false } })}
+                              />
+                            </label>
+
+                            <details className="rounded-xl border border-slate-200/80 px-3.5 py-2.5" open={commercial || commercialIncomplete || undefined}>
+                              <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-[#101828] sm:text-sm">
+                                <span>Interações e conteúdo comercial</span>
+                                <ChevronDown size={15} className="text-slate-500" aria-hidden="true" />
+                              </summary>
+                              <div className="mt-3 space-y-3 border-t border-slate-100 pt-3 text-xs">
+                                <div className="space-y-1.5">
+                                  <p className="font-semibold text-slate-600">Permitir interações no vídeo:</p>
+                                  <div className="flex flex-wrap gap-2">
+                                    {([
+                                      { key: 'comments' as const, label: 'Comentários', hint: 'Permite que o público comente no seu vídeo no TikTok.' },
+                                      { key: 'duet' as const, label: 'Dueto', hint: 'Permite que outros usuários gravem um vídeo lado a lado com o seu.' },
+                                      { key: 'stitch' as const, label: 'Costurar', hint: 'Permite que outros usuários usem até 5 segundos do seu vídeo para continuar o assunto.' },
+                                    ]).map(item => {
+                                      const disabled = creator[item.key === 'comments' ? 'comment_disabled' : item.key === 'duet' ? 'duet_disabled' : 'stitch_disabled'];
+                                      return (
+                                        <label
+                                          key={item.key}
+                                          className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium ${disabled ? 'opacity-50' : 'cursor-pointer hover:bg-slate-50'}`}
+                                        >
+                                          <input
+                                            type="checkbox"
+                                            className="h-3.5 w-3.5 accent-[#2F5BEA]"
+                                            checked={draft.tiktok[item.key]}
+                                            disabled={disabled}
+                                            onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, [item.key]: e.target.checked, consent: false } })}
+                                          />
+                                          <span>{item.label}</span>
+                                          <InfoHint text={item.hint} />
+                                        </label>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+
+                                <div className="border-t border-slate-100 pt-3">
+                                  <label className="flex cursor-pointer items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1.5 font-medium text-[#101828]">
+                                      <span>Divulgar conteúdo comercial</span>
+                                      <InfoHint text="Obrigatório no TikTok quando o vídeo divulga sua própria marca/produto ou uma parceria paga com terceiros." />
+                                    </span>
+                                    <input
+                                      type="checkbox"
+                                      role="switch"
+                                      className="h-4 w-4 shrink-0 accent-[#2F5BEA]"
+                                      checked={commercial}
+                                      onChange={e => {
+                                        onCommercialChange(e.target.checked);
+                                        onChangeDraft({ tiktok: { ...draft.tiktok, ownBrand: false, branded: false, consent: false } });
+                                      }}
+                                    />
+                                  </label>
+
+                                  {commercial && (
+                                    <div className="mt-2.5 space-y-2 border-l-2 border-[#2F5BEA]/30 pl-3">
+                                      <label className="flex cursor-pointer items-center gap-2">
+                                        <input
+                                          type="checkbox"
+                                          className="h-3.5 w-3.5 accent-[#2F5BEA]"
+                                          checked={draft.tiktok.ownBrand}
+                                          onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, ownBrand: e.target.checked, consent: false } })}
+                                        />
+                                        <span><strong>Sua marca:</strong> promove meu negócio</span>
+                                      </label>
+                                      <label className="flex cursor-pointer items-center gap-2">
+                                        <input
+                                          type="checkbox"
+                                          className="h-3.5 w-3.5 accent-[#2F5BEA]"
+                                          checked={draft.tiktok.branded}
+                                          onChange={e =>
+                                            onChangeDraft({
+                                              tiktok: {
+                                                ...draft.tiktok,
+                                                branded: e.target.checked,
+                                                privacy: e.target.checked && draft.tiktok.privacy === 'SELF_ONLY' ? '' : draft.tiktok.privacy,
+                                                consent: false,
+                                              },
+                                            })
+                                          }
+                                        />
+                                        <span><strong>Parceria paga:</strong> promove terceiros</span>
+                                      </label>
+                                      {commercialIncomplete ? (
+                                        <p className="text-amber-800">Selecione pelo menos uma opção comercial.</p>
+                                      ) : (
+                                        <p role="status" className="text-slate-600">
+                                          Rótulo: <strong>{draft.tiktok.branded ? 'Parceria paga' : 'Conteúdo promocional'}</strong>.
+                                        </p>
+                                      )}
+                                      {draft.tiktok.branded && (
+                                        <p className="text-amber-800">Parceria paga não pode usar “Somente eu”.</p>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </details>
+                          </>
+                        )}
+                      </section>
+                    )}
+
+                    {hasYouTube && (
+                      <section id="publication-youtube" tabIndex={-1} className="space-y-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5">
+                        <div className="flex items-center gap-2.5">
+                          <SocialBrandMark brand="youtube" size={22} />
+                          <div>
+                            <h3 className="text-sm font-semibold text-[#101828]">YouTube</h3>
+                            <p className="text-xs text-slate-500">{youtubeFormat(serverMedia?.check)}</p>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          <label className="block space-y-1 text-xs font-medium text-[#101828] sm:text-sm">
+                            <span className="inline-flex items-center gap-1">
+                              <span>Visibilidade</span>
+                              <InfoHint text="Público: qualquer pessoa encontra. Não listado: só quem tiver o link. Privado: apenas você vê." />
+                            </span>
+                            <select
+                              className={inputClass}
+                              value={draft.youtube.privacy}
+                              onChange={e => onChangeDraft({ youtube: { ...draft.youtube, privacy: e.target.value as SocialDraft['youtube']['privacy'] } })}
+                            >
+                              <option value="private">Privado</option>
+                              <option value="unlisted">Não listado</option>
+                              <option value="public">Público</option>
+                            </select>
+                          </label>
+
+                          <label className="block space-y-1 text-xs font-medium text-[#101828] sm:text-sm">
+                            <span className="inline-flex items-center gap-1">
+                              <span>Para crianças?</span>
+                              <InfoHint text="Obrigatório pelo YouTube. Marque Sim apenas se o vídeo for direcionado ao público infantil." />
+                            </span>
+                            <select
+                              className={inputClass}
+                              value={draft.youtube.madeForKids === undefined ? '' : String(draft.youtube.madeForKids)}
+                              onChange={e => onChangeDraft({ youtube: { ...draft.youtube, madeForKids: e.target.value === 'true' } })}
+                            >
+                              <option value="" disabled>Escolha</option>
+                              <option value="false">Não</option>
+                              <option value="true">Sim</option>
+                            </select>
+                          </label>
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3 py-2.5 text-xs sm:text-sm">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-[#101828]">
+                              <Sparkles size={15} className="shrink-0 text-[#2F5BEA]" aria-hidden="true" />
+                              <span>Conteúdo alterado por IA</span>
+                              <InfoHint text="Declaração do YouTube para vídeos com imagem, voz ou cena realista criada ou alterada por IA." />
+                            </span>
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4 shrink-0 accent-[#2F5BEA]"
+                              checked={draft.youtube.synthetic}
+                              onChange={e => onChangeDraft({ youtube: { ...draft.youtube, synthetic: e.target.checked } })}
+                            />
+                          </label>
+
+                          <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3 py-2.5 text-xs sm:text-sm">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-[#101828]">
+                              <span>Contém promoção paga</span>
+                              <InfoHint text="Exibe o aviso oficial do YouTube quando o vídeo tem patrocínio, publicidade ou produto divulgado mediante pagamento." />
+                            </span>
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4 shrink-0 accent-[#2F5BEA]"
+                              checked={Boolean(draft.youtube.paidPromotion)}
+                              onChange={e => onChangeDraft({ youtube: { ...draft.youtube, paidPromotion: e.target.checked } })}
+                            />
+                          </label>
+                        </div>
+
+                        <details className="rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+                          <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-[#101828] sm:text-sm">
+                            <span>Categoria e tags</span>
+                            <ChevronDown size={15} className="text-slate-500" aria-hidden="true" />
+                          </summary>
+                          <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+                            <label className="block space-y-1 text-xs font-medium text-[#101828] sm:text-sm">
+                              <span className="inline-flex items-center gap-1">
+                                <span>Categoria</span>
+                                <InfoHint text="Ajuda o YouTube a classificar o assunto do seu vídeo nas buscas e recomendações." />
+                              </span>
+                              <select
+                                className={inputClass}
+                                value={draft.youtube.categoryId ?? '22'}
+                                onChange={e => onChangeDraft({ youtube: { ...draft.youtube, categoryId: e.target.value } })}
+                              >
+                                {youtubeCategories.map(cat => (
+                                  <option key={cat.id} value={cat.id}>{cat.label}</option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <label className="block space-y-1 text-xs font-medium text-[#101828] sm:text-sm">
+                              <span className="inline-flex items-center gap-1">
+                                <span>Tags do YouTube (opcional)</span>
+                                <InfoHint text="Palavras-chave internas do YouTube separadas por vírgula. São diferentes das #hashtags que vão na descrição." />
+                              </span>
+                              <input
+                                className={inputClass}
+                                value={(draft.youtube.tags ?? []).join(',')}
+                                placeholder="Ex.: marketing, vendas online"
+                                onChange={e => onChangeDraft({ youtube: { ...draft.youtube, tags: e.target.value.split(',') } })}
+                              />
+                            </label>
+                          </div>
+                        </details>
+                      </section>
+                    )}
+
+                    {hasMeta && (
+                      <section className={`space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 ${cardCount === 3 ? 'md:col-span-2' : ''}`}>
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center -space-x-1">
+                            {hasInstagram && <SocialBrandMark brand="instagram" size={22} />}
+                            {hasFacebook && <SocialBrandMark brand="facebook" size={22} />}
+                          </div>
+                          <div>
+                            <h3 className="text-sm font-semibold text-[#101828]">
+                              {hasInstagram && hasFacebook
+                                ? 'Meta · Instagram e Facebook'
+                                : hasInstagram
+                                  ? 'Instagram Reels'
+                                  : 'Facebook Reels'}
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Opções rápidas das redes Meta selecionadas
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className={`grid gap-2.5 ${hasInstagram && hasFacebook && cardCount === 3 ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
+                          {hasInstagram && (
+                            <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-xs sm:text-sm">
+                              <span className="inline-flex items-center gap-1.5 font-medium text-[#101828]">
+                                <SocialBrandMark brand="instagram" size={16} />
+                                <span>Compartilhar também no feed</span>
+                                <InfoHint text="O vídeo sempre entra na aba Reels do Instagram. Com esta opção ativada, ele também aparece na grade principal (feed) do perfil." />
                               </span>
                               <input
                                 type="checkbox"
                                 role="switch"
-                                className="h-4 w-4 accent-[#2F5BEA]"
-                                checked={commercial}
-                                onChange={e => {
-                                  onCommercialChange(e.target.checked);
-                                  onChangeDraft({ tiktok: { ...draft.tiktok, ownBrand: false, branded: false, consent: false } });
-                                }}
+                                className="h-4 w-4 shrink-0 accent-[#2F5BEA]"
+                                checked={draft.instagram?.shareToFeed !== false}
+                                onChange={e => onChangeDraft({ instagram: { ...(draft.instagram ?? {}), shareToFeed: e.target.checked } })}
                               />
                             </label>
+                          )}
 
-                            {commercial && (
-                              <div className="mt-3 space-y-2.5 border-l-2 border-[#2F5BEA]/30 pl-3.5 text-xs">
-                                <label className="flex cursor-pointer items-center gap-2">
-                                  <input
-                                    type="checkbox"
-                                    className="h-4 w-4 accent-[#2F5BEA]"
-                                    checked={draft.tiktok.ownBrand}
-                                    onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, ownBrand: e.target.checked, consent: false } })}
-                                  />
-                                  <span><strong>Sua marca:</strong> promove meu próprio negócio</span>
-                                </label>
-                                <label className="flex cursor-pointer items-center gap-2">
-                                  <input
-                                    type="checkbox"
-                                    className="h-4 w-4 accent-[#2F5BEA]"
-                                    checked={draft.tiktok.branded}
-                                    onChange={e =>
-                                      onChangeDraft({
-                                        tiktok: {
-                                          ...draft.tiktok,
-                                          branded: e.target.checked,
-                                          privacy: e.target.checked && draft.tiktok.privacy === 'SELF_ONLY' ? '' : draft.tiktok.privacy,
-                                          consent: false,
-                                        },
-                                      })
-                                    }
-                                  />
-                                  <span><strong>Parceria paga:</strong> promove terceiros em parceria paga</span>
-                                </label>
-                                {commercialIncomplete ? (
-                                  <p className="text-amber-800">Selecione pelo menos uma opção comercial para continuar.</p>
-                                ) : (
-                                  <p role="status" className="text-slate-600">
-                                    Rótulo aplicado pelo TikTok: <strong>{draft.tiktok.branded ? 'Parceria paga' : 'Conteúdo promocional'}</strong>.
-                                  </p>
-                                )}
-                                {draft.tiktok.branded && (
-                                  <p className="text-amber-800">Parceria paga não pode usar privacidade “Somente eu”.</p>
-                                )}
-                              </div>
-                            )}
-                          </div>
+                          {hasFacebook && (
+                            <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-xs sm:text-sm">
+                              <span className="inline-flex items-center gap-1.5 font-medium text-[#101828]">
+                                <SocialBrandMark brand="facebook" size={16} />
+                                <span>Conteúdo gerado por IA</span>
+                                <InfoHint text="Informa ao Facebook se o vídeo possui imagem, voz ou cenas realistas criadas ou alteradas por Inteligência Artificial." />
+                              </span>
+                              <input
+                                type="checkbox"
+                                className="h-4 w-4 shrink-0 accent-[#2F5BEA]"
+                                checked={Boolean(draft.facebook?.isAiGenerated)}
+                                onChange={e => onChangeDraft({ facebook: { ...(draft.facebook ?? {}), isAiGenerated: e.target.checked } })}
+                              />
+                            </label>
+                          )}
                         </div>
-                      </details>
-                    </>
-                  )}
-                </section>
-              )}
 
-              {draft.targets.includes('youtube') && (
-                <section id="publication-youtube" tabIndex={-1} className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <SocialBrandMark brand="youtube" size={24} />
-                      <div>
-                        <h3 className="text-sm font-semibold text-[#101828]">Configurações do YouTube</h3>
-                        <p className="text-xs text-slate-500">{youtubeFormat(serverMedia?.check)}</p>
-                      </div>
-                    </div>
+                        {hasFacebook && (data?.facebookVideoEnabled || draft.facebookFormat === 'video') && (
+                          <details className="rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+                            <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-slate-700">
+                              <span>Formato na Página do Facebook</span>
+                              <ChevronDown size={15} aria-hidden="true" />
+                            </summary>
+                            <label className="mt-3 block space-y-1.5 text-sm font-medium text-[#101828]">
+                              <span>Formato Facebook</span>
+                              <select
+                                className={inputClass}
+                                value={draft.facebookFormat ?? 'reel'}
+                                onChange={e => onChangeDraft({ facebookFormat: e.target.value as 'reel' | 'video' })}
+                              >
+                                <option value="reel">Reel</option>
+                                <option value="video">Vídeo convencional da Página</option>
+                              </select>
+                            </label>
+                          </details>
+                        )}
+                      </section>
+                    )}
                   </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
-                      <span>Visibilidade</span>
-                      <select
-                        className={inputClass}
-                        value={draft.youtube.privacy}
-                        onChange={e => onChangeDraft({ youtube: { ...draft.youtube, privacy: e.target.value as SocialDraft['youtube']['privacy'] } })}
-                      >
-                        <option value="private">Privado</option>
-                        <option value="unlisted">Não listado</option>
-                        <option value="public">Público</option>
-                      </select>
-                    </label>
-
-                    <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
-                      <span>Feito para crianças?</span>
-                      <select
-                        className={inputClass}
-                        value={draft.youtube.madeForKids === undefined ? '' : String(draft.youtube.madeForKids)}
-                        onChange={e => onChangeDraft({ youtube: { ...draft.youtube, madeForKids: e.target.value === 'true' } })}
-                      >
-                        <option value="" disabled>Escolha uma opção</option>
-                        <option value="false">Não</option>
-                        <option value="true">Sim</option>
-                      </select>
-                    </label>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-sm">
-                      <span className="flex items-center gap-2 font-medium text-[#101828]">
-                        <Sparkles size={16} className="text-[#2F5BEA]" aria-hidden="true" />
-                        Conteúdo sintético ou alterado por IA
-                      </span>
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 accent-[#2F5BEA]"
-                        checked={draft.youtube.synthetic}
-                        onChange={e => onChangeDraft({ youtube: { ...draft.youtube, synthetic: e.target.checked } })}
-                      />
-                    </label>
-
-                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-sm">
-                      <span className="font-medium text-[#101828]">Contém promoção paga ou patrocínio</span>
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 accent-[#2F5BEA]"
-                        checked={Boolean(draft.youtube.paidPromotion)}
-                        onChange={e => onChangeDraft({ youtube: { ...draft.youtube, paidPromotion: e.target.checked } })}
-                      />
-                    </label>
-                  </div>
-
-                  <details className="rounded-xl border border-slate-200/80 px-4 py-3">
-                    <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-[#101828]">
-                      <span>Exibir mais · categoria e tags do YouTube</span>
-                      <ChevronDown size={16} className="text-slate-500" aria-hidden="true" />
-                    </summary>
-                    <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
-                      <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
-                        <span>Categoria</span>
-                        <select
-                          className={inputClass}
-                          value={draft.youtube.categoryId ?? '22'}
-                          onChange={e => onChangeDraft({ youtube: { ...draft.youtube, categoryId: e.target.value } })}
-                        >
-                          {youtubeCategories.map(cat => (
-                            <option key={cat.id} value={cat.id}>{cat.label}</option>
-                          ))}
-                        </select>
-                      </label>
-
-                      <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
-                        <span>Tags do YouTube (opcional)</span>
-                        <input
-                          className={inputClass}
-                          value={(draft.youtube.tags ?? []).join(',')}
-                          placeholder="Ex.: marketing, vendas online"
-                          onChange={e => onChangeDraft({ youtube: { ...draft.youtube, tags: e.target.value.split(',') } })}
-                        />
-                        <span className="block text-xs font-normal text-slate-500">
-                          Separe por vírgulas (até 500 caracteres). São palavras-chave do YouTube, diferentes das hashtags da legenda.
-                        </span>
-                      </label>
-                    </div>
-                  </details>
-                </section>
-              )}
-
-              {draft.targets.includes('instagram') && (
-                <section className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                  <div className="flex items-center gap-2.5">
-                    <SocialBrandMark brand="instagram" size={24} />
-                    <h3 className="text-sm font-semibold text-[#101828]">Configurações do Instagram Reels</h3>
-                  </div>
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-sm">
-                    <span>
-                      <span className="block font-medium text-[#101828]">Compartilhar também no feed</span>
-                      <span className="block text-xs text-slate-500">Mostra o Reel na grade principal do perfil além da aba Reels.</span>
-                    </span>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      className="h-4 w-4 accent-[#2F5BEA]"
-                      checked={draft.instagram?.shareToFeed !== false}
-                      onChange={e => onChangeDraft({ instagram: { ...(draft.instagram ?? {}), shareToFeed: e.target.checked } })}
-                    />
-                  </label>
-                </section>
-              )}
-
-              {draft.targets.includes('facebook') && (
-                <section className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                  <div className="flex items-center gap-2.5">
-                    <SocialBrandMark brand="facebook" size={24} />
-                    <h3 className="text-sm font-semibold text-[#101828]">Configurações do Facebook</h3>
-                  </div>
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-sm">
-                    <span className="flex items-center gap-2 font-medium text-[#101828]">
-                      <Sparkles size={16} className="text-[#2F5BEA]" aria-hidden="true" />
-                      Conteúdo gerado ou alterado por IA
-                    </span>
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 accent-[#2F5BEA]"
-                      checked={Boolean(draft.facebook?.isAiGenerated)}
-                      onChange={e => onChangeDraft({ facebook: { ...(draft.facebook ?? {}), isAiGenerated: e.target.checked } })}
-                    />
-                  </label>
-                  {(data?.facebookVideoEnabled || draft.facebookFormat === 'video') && (
-                    <details className="rounded-xl border border-slate-200/80 px-4 py-3">
-                      <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-slate-700">
-                        <span>Exibir mais · formato na Página</span>
-                        <ChevronDown size={15} aria-hidden="true" />
-                      </summary>
-                      <label className="mt-3 block space-y-1.5 text-sm font-medium text-[#101828]">
-                        <span>Formato Facebook</span>
-                        <select
-                          className={inputClass}
-                          value={draft.facebookFormat ?? 'reel'}
-                          onChange={e => onChangeDraft({ facebookFormat: e.target.value as 'reel' | 'video' })}
-                        >
-                          <option value="reel">Reel</option>
-                          <option value="video">Vídeo convencional da Página</option>
-                        </select>
-                      </label>
-                    </details>
-                  )}
-                </section>
-              )}
+                );
+              })()}
 
               {/* Optional per-network text overrides (hidden unless user expands) */}
               {draft.targets.length > 1 && (
                 <details className="rounded-2xl border border-slate-200/90 bg-white px-5 py-4 shadow-xs">
                   <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-[#101828]">
-                    <span>Personalizar legenda por rede (opcional)</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>Personalizar legenda por rede (opcional)</span>
+                      <InfoHint text="Use apenas se quiser escrever um texto diferente para uma rede específica. Se deixar em branco, todas usam a Descrição + Hashtags acima." />
+                    </span>
                     <ChevronDown size={16} className="text-slate-500" aria-hidden="true" />
                   </summary>
-                  <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                  <div className="mt-4 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-2">
                     {draft.targets.map(t => {
                       const text = composeNetworkCaption(draft, t);
                       const issue = captionIssue(t, text);
@@ -1573,9 +1667,9 @@ export function SocialVideoStudioComposer({
               </div>
             </div>
 
-            {/* Right column: sticky phone preview on desktop */}
+            {/* Right column: sticky phone preview + cover frame right beneath the video */}
             <div className="hidden lg:sticky lg:top-6 lg:block">
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+              <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
                 <SocialVideoPhonePreview
                   videoUrl={activeVideoUrl}
                   coverTimestampMs={currentCoverMs}
@@ -1587,6 +1681,36 @@ export function SocialVideoStudioComposer({
                   captionText={composeNetworkCaption(draft, previewTarget)}
                   onMetadataLoaded={setLocalMeta}
                 />
+                {showCoverSelector && (
+                  <div id="publication-cover" tabIndex={-1} className="rounded-xl border border-slate-200 bg-[#F3F5F9]/70 p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#101828]">
+                        <span>Quadro da capa</span>
+                        <InfoHint text="Define o segundo exato do vídeo usado como capa no TikTok e no Instagram Reels. Arraste olhando o vídeo acima." />
+                      </span>
+                      <span className="rounded-md bg-white px-2 py-0.5 text-xs font-semibold text-[#2F5BEA] ring-1 ring-slate-200">
+                        {formatTimestampClock(currentCoverMs)}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Selecionar quadro da capa do vídeo"
+                      min={0}
+                      max={Math.max(0, Math.floor((effectiveDurationSec ?? 0) * 1000))}
+                      step={250}
+                      value={Math.min(currentCoverMs, Math.floor((effectiveDurationSec ?? 0) * 1000))}
+                      onChange={e => handleCoverChange(Number(e.target.value))}
+                      className="mt-2.5 w-full accent-[#2F5BEA]"
+                    />
+                    <div className="mt-1 flex justify-between text-[11px] text-slate-500">
+                      <span>00:00</span>
+                      <span>
+                        {[draft.targets.includes('tiktok') && 'TikTok', draft.targets.includes('instagram') && 'Instagram'].filter(Boolean).join(' e ')}
+                      </span>
+                      <span>{formatTimestampClock((effectiveDurationSec ?? 0) * 1000)}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

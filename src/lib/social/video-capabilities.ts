@@ -28,13 +28,13 @@ export function videoCompatibility(check: VideoCheck, target: Target, creator?: 
     recommendations.push('Vídeo convencional da Página. Envio depende de liberação e homologação deste formato; o arquivo não será recortado.');
   }
   if (target === 'facebook' && facebookFormat === 'reel') {
-    if (duration > 90) blocks.push('A API Facebook Reels aceita até 90 segundos. Use um corte para este destino.');
+    if (duration > 90) blocks.push('Facebook Reels aceita vídeos de até 90 segundos. Use um corte mais curto ou desmarque o Facebook.');
     if ((check.sizeBytes ?? 0) > 2 * 1024 ** 3) blocks.push('Facebook Reels aceita arquivos de até 2 GB.');
     if (Math.abs(width / height - 9 / 16) > 0.002 || width < 540 || height < 960) blocks.push('Facebook Reels exige proporção 9:16 e resolução mínima de 540 × 960.');
     if (fps < 24 || fps > 60) blocks.push('Facebook Reels aceita de 24 a 60 quadros/s.');
   }
   if (target === 'instagram') {
-    if (duration > 900) blocks.push('A API Instagram Reels aceita até 15 minutos.');
+    if (duration > 900) blocks.push('Instagram Reels aceita vídeos de até 15 minutos.');
     if (width > 1920 || width / height < 0.01 || width / height > 10) blocks.push('Instagram Reels: largura máxima de 1920 pixels e proporção entre 0,01:1 e 10:1.');
     if (fps < 23 || fps > 60) blocks.push('Instagram Reels aceita de 23 a 60 quadros/s.');
     if ((check.sizeBytes ?? 0) > 300 * 1024 * 1024) blocks.push('Instagram Reels aceita arquivos de até 300 MB.');
