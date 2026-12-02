@@ -37,7 +37,7 @@ function readMetaAccountLabels(metaData: { status?: string | null; external_acco
  const matchedPage = pageId ? pages.find(item => item?.id === pageId) : null;
  const pageName = (typeof matchedPage?.name === 'string' && matchedPage.name)
   || (typeof meta.selected_facebook_page_name === 'string' && meta.selected_facebook_page_name)
-  || (typeof metaData?.external_account_label === 'string' && metaData.external_account_label)
+  || (typeof meta.facebook_page_name === 'string' && meta.facebook_page_name)
   || null;
  const igFromPage = matchedPage?.instagram_business_account as Record<string, unknown> | undefined;
  const igAccounts = Array.isArray(meta.instagram_accounts) ? meta.instagram_accounts as Array<Record<string, unknown>> : [];
@@ -45,11 +45,11 @@ function readMetaAccountLabels(metaData: { status?: string | null; external_acco
  const igUsername = (typeof matchedIg?.username === 'string' && matchedIg.username)
   || (typeof igFromPage?.username === 'string' && igFromPage.username)
   || (typeof meta.selected_instagram_username === 'string' && meta.selected_instagram_username)
+  || (typeof meta.instagram_username === 'string' && meta.instagram_username)
   || null;
  const igName = (typeof matchedIg?.name === 'string' && matchedIg.name)
   || (typeof igFromPage?.name === 'string' && igFromPage.name)
   || (igUsername ? `@${igUsername.replace(/^@/, '')}` : null)
-  || pageName
   || null;
  return {
   facebook: {
@@ -57,7 +57,7 @@ function readMetaAccountLabels(metaData: { status?: string | null; external_acco
    connected,
    ready: connected && Boolean(pageId),
    accountId: pageId,
-   label: pageName ?? (pageId ? `Página ${pageId}` : null),
+   label: pageName,
    username: null,
    needsSelection: connected && !pageId,
   },
@@ -66,7 +66,7 @@ function readMetaAccountLabels(metaData: { status?: string | null; external_acco
    connected,
    ready: connected && Boolean(igId),
    accountId: igId,
-   label: igName ?? (igId ? `Instagram ${igId}` : null),
+   label: igName,
    username: igUsername ? igUsername.replace(/^@/, '') : null,
    needsSelection: connected && !igId,
   },

@@ -113,9 +113,10 @@ export function SocialVideoPhonePreview({
               role="tab"
               aria-selected={active}
               onClick={() => onSelectTarget(target)}
+              style={active ? { backgroundColor: '#2F5BEA', color: '#FFFFFF' } : undefined}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                 active
-                  ? 'bg-[#0F1B33] text-white shadow-sm'
+                  ? 'shadow-sm'
                   : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
               }`}
             >
@@ -127,7 +128,10 @@ export function SocialVideoPhonePreview({
       </div>
 
       {/* Realistic smartphone mockup */}
-      <div className="relative w-full max-w-[272px] overflow-hidden rounded-[34px] border-[7px] border-[#0F1B33] bg-[#0B1220] text-white shadow-xl aspect-[9/17]">
+      <div
+        style={{ color: '#FFFFFF' }}
+        className="relative w-full max-w-[272px] overflow-hidden rounded-[34px] border-[7px] border-[#0F1B33] bg-[#0B1220] shadow-xl aspect-[9/17]"
+      >
         {/* Dynamic island */}
         <div className="pointer-events-none absolute left-1/2 top-2 z-30 h-4 w-20 -translate-x-1/2 rounded-full bg-black/80" aria-hidden="true" />
 
@@ -154,20 +158,23 @@ export function SocialVideoPhonePreview({
           />
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-b from-[#172540] to-[#0B1220] px-6 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-blue-200">
+            <div style={{ color: '#DBEAFE' }} className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10">
               <Clapperboard size={24} aria-hidden="true" />
             </div>
-            <p className="text-xs text-slate-300">Seu vídeo aparece aqui assim que você selecionar o arquivo.</p>
+            <p style={{ color: '#CBD5E1' }} className="text-xs">Seu vídeo aparece aqui assim que você selecionar o arquivo.</p>
           </div>
         )}
 
         {/* Top gradient & network header */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/65 via-black/25 to-transparent px-4 pb-6 pt-8">
+        <div
+          style={{ color: '#FFFFFF' }}
+          className="pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/65 via-black/25 to-transparent px-4 pb-6 pt-8"
+        >
           <div className="flex items-center justify-between text-[11px] font-semibold">
             {displayTarget === 'tiktok' && (
               <>
-                <span className="text-white/65">Seguindo</span>
-                <span className="border-b-2 border-white pb-0.5 text-white">Para você</span>
+                <span style={{ color: 'rgba(255,255,255,0.7)' }}>Seguindo</span>
+                <span style={{ color: '#FFFFFF' }} className="border-b-2 border-white pb-0.5">Para você</span>
                 <Search size={14} aria-hidden="true" />
               </>
             )}
@@ -199,7 +206,8 @@ export function SocialVideoPhonePreview({
               type="button"
               onClick={togglePlay}
               aria-label={playing ? 'Pausar prévia' : 'Reproduzir prévia'}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75"
+              style={{ color: '#FFFFFF' }}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm transition hover:bg-black/75"
             >
               {playing ? <Pause size={14} /> : <Play size={14} className="translate-x-[1px]" />}
             </button>
@@ -207,7 +215,8 @@ export function SocialVideoPhonePreview({
               type="button"
               onClick={toggleMute}
               aria-label={muted ? 'Ativar som da prévia' : 'Silenciar prévia'}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75"
+              style={{ color: '#FFFFFF' }}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm transition hover:bg-black/75"
             >
               {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
             </button>
@@ -217,11 +226,12 @@ export function SocialVideoPhonePreview({
         {/* Right illustrative action rail per network */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-20 right-2.5 z-20 flex flex-col items-center gap-3.5 text-white drop-shadow"
+          style={{ color: '#FFFFFF' }}
+          className="pointer-events-none absolute bottom-20 right-2.5 z-20 flex flex-col items-center gap-3.5 drop-shadow"
         >
           {displayTarget === 'tiktok' && (
             <>
-              <div className="flex h-8 w-8 items-center justify-center rounded-full border border-white bg-[#2F5BEA] text-[10px] font-semibold">
+              <div style={{ color: '#FFFFFF' }} className="flex h-8 w-8 items-center justify-center rounded-full border border-white bg-[#2F5BEA] text-[10px] font-semibold">
                 {displayHandle.replace(/^@/, '').slice(0, 2).toUpperCase()}
               </div>
               <div className="flex flex-col items-center gap-0.5"><Heart size={20} /><span className="text-[9px]">Curtir</span></div>
@@ -257,20 +267,23 @@ export function SocialVideoPhonePreview({
         </div>
 
         {/* Bottom caption & account overlay */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3.5 pb-12 pt-10">
+        <div
+          style={{ color: '#FFFFFF' }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3.5 pb-12 pt-10"
+        >
           <div className="pr-11">
             <div className="flex items-center gap-1.5">
-              <span className="truncate text-xs font-semibold text-white">{displayHandle}</span>
+              <span style={{ color: '#FFFFFF' }} className="truncate text-xs font-semibold">{displayHandle}</span>
               {(displayTarget === 'instagram' || displayTarget === 'youtube') && (
-                <span className="shrink-0 rounded-full border border-white/60 px-2 py-0.5 text-[9px] font-semibold">
+                <span style={{ color: '#FFFFFF' }} className="shrink-0 rounded-full border border-white/60 px-2 py-0.5 text-[9px] font-semibold">
                   {displayTarget === 'youtube' ? 'Inscrever-se' : 'Seguir'}
                 </span>
               )}
             </div>
-            <p className="mt-1 line-clamp-3 break-words text-[11px] leading-snug text-white/95">
+            <p style={{ color: 'rgba(255,255,255,0.95)' }} className="mt-1 line-clamp-3 break-words text-[11px] leading-snug">
               {displayCopy}
             </p>
-            <div className="mt-1.5 flex items-center gap-1 text-[10px] text-white/75">
+            <div style={{ color: 'rgba(255,255,255,0.78)' }} className="mt-1.5 flex items-center gap-1 text-[10px]">
               <Music2 size={11} aria-hidden="true" />
               <span className="truncate">Áudio original · {displayHandle}</span>
             </div>
@@ -280,11 +293,12 @@ export function SocialVideoPhonePreview({
         {/* Bottom illustrative app bar */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-white/10 bg-black/90 px-3 py-2 text-white/80"
+          style={{ color: 'rgba(255,255,255,0.85)' }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-white/10 bg-black/90 px-3 py-2"
         >
           <Home size={15} />
           <Search size={15} />
-          <PlusSquare size={17} className="text-white" />
+          <PlusSquare size={17} style={{ color: '#FFFFFF' }} />
           <MessageCircle size={15} />
           <User size={15} />
         </div>

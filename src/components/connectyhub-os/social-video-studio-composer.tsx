@@ -98,7 +98,7 @@ const inputClass =
 const secondaryButtonClass =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50';
 const primaryButtonClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#2F5BEA] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#234AD4] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#2F5BEA] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] shadow-sm transition hover:bg-[#234AD4] disabled:cursor-not-allowed disabled:opacity-50';
 
 const networkShortNames: Record<Target, string> = {
   tiktok: 'TikTok',
@@ -134,13 +134,14 @@ function InfoHint({ text }: { text: string }) {
           setOpen(v => !v);
         }}
         onBlur={() => setOpen(false)}
-        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-[#2F5BEA] focus:outline-none focus:ring-2 focus:ring-[#2F5BEA]/30"
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition hover:bg-[#2F5BEA]/10 hover:text-[#2F5BEA] focus:outline-none focus:ring-2 focus:ring-[#2F5BEA]/30"
       >
         <Info size={13} aria-hidden="true" />
       </button>
       <span
         role="tooltip"
-        className={`pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 w-60 -translate-x-1/2 rounded-xl bg-[#0F1B33] px-3 py-2 text-[11px] font-normal leading-relaxed text-white shadow-lg transition-opacity ${
+        style={{ backgroundColor: '#2F5BEA', color: '#FFFFFF' }}
+        className={`pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-64 -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-xs font-medium leading-relaxed shadow-lg ring-1 ring-blue-700/20 transition-opacity ${
           open ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
         }`}
       >
@@ -713,11 +714,12 @@ export function SocialVideoStudioComposer({
                 } disabled:cursor-default`}
               >
                 <span
+                  style={active || completed ? { color: '#FFFFFF' } : undefined}
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
                     active
-                      ? 'bg-[#2F5BEA] text-white'
+                      ? 'bg-[#2F5BEA]'
                       : completed
-                        ? 'bg-emerald-600 text-white'
+                        ? 'bg-emerald-600'
                         : 'bg-slate-200 text-slate-600'
                   }`}
                 >
@@ -1021,8 +1023,9 @@ export function SocialVideoStudioComposer({
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-semibold text-[#101828]">{networkShortNames[target]}</span>
                             <span
+                              style={checked ? { color: '#FFFFFF' } : undefined}
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                                checked ? 'border-[#2F5BEA] bg-[#2F5BEA] text-white' : 'border-slate-300 bg-white'
+                                checked ? 'border-[#2F5BEA] bg-[#2F5BEA]' : 'border-slate-300 bg-white'
                               }`}
                               aria-hidden="true"
                             >
@@ -1462,8 +1465,8 @@ export function SocialVideoStudioComposer({
                             <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-xs sm:text-sm">
                               <span className="inline-flex items-center gap-1.5 font-medium text-[#101828]">
                                 <SocialBrandMark brand="instagram" size={16} />
-                                <span>Compartilhar também no feed</span>
-                                <InfoHint text="O vídeo sempre entra na aba Reels do Instagram. Com esta opção ativada, ele também aparece na grade principal (feed) do perfil." />
+                                <span>Exibir também no feed do perfil</span>
+                                <InfoHint text="Por padrão, todo Reel vai para a aba Reels e para o feed principal (por isso já vem marcado). Desmarque apenas se quiser publicar somente na aba Reels, sem aparecer na grade do perfil." />
                               </span>
                               <input
                                 type="checkbox"
