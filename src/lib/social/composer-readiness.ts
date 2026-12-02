@@ -22,6 +22,9 @@ export function composerIssues(draft: SocialDraft, options: {
   if (draft.targets.includes('youtube') && typeof draft.youtube.madeForKids !== 'boolean') {
     issues.push({ field: 'publication-youtube', message: 'Informe se o vídeo do YouTube foi feito para crianças.' });
   }
+  if (draft.targets.includes('whatsapp_groups') && !(draft.whatsapp?.targetIds?.length)) {
+    issues.push({ field: 'publication-whatsapp', message: 'Selecione pelo menos um grupo ou canal do WhatsApp.' });
+  }
   if (draft.targets.includes('tiktok')) {
     if (!options.creator) issues.push({ field: 'publication-tiktok', message: options.creatorLoading ? 'Aguarde a consulta da conta TikTok.' : 'Selecione a conta em Contas conectadas e clique em Atualizar opções da conta.' });
     else if (!options.creator.privacy_level_options.includes(draft.tiktok.privacy)) issues.push({ field: 'publication-privacy', message: 'Escolha quem pode assistir ao vídeo no TikTok.' });

@@ -33,6 +33,11 @@ export function videoCompatibility(check: VideoCheck, target: Target, creator?: 
     if (Math.abs(width / height - 9 / 16) > 0.002 || width < 540 || height < 960) blocks.push('Facebook Reels exige proporção 9:16 e resolução mínima de 540 × 960.');
     if (fps < 24 || fps > 60) blocks.push('Facebook Reels aceita de 24 a 60 quadros/s.');
   }
+  if (target === 'facebook_story') {
+    if (duration > 60) blocks.push('Facebook Stories aceita vídeos de até 60 segundos. Use um corte mais curto ou desmarque Facebook Stories.');
+    if (Math.abs(width / height - 9 / 16) > 0.002 || width < 540 || height < 960) blocks.push('Facebook Stories exige proporção 9:16 e resolução mínima de 540 × 960.');
+    if (fps < 24 || fps > 60) blocks.push('Facebook Stories aceita de 24 a 60 quadros/s.');
+  }
   if (target === 'instagram') {
     if (duration > 900) blocks.push('Instagram Reels aceita vídeos de até 15 minutos.');
     if (width > 1920 || width / height < 0.01 || width / height > 10) blocks.push('Instagram Reels: largura máxima de 1920 pixels e proporção entre 0,01:1 e 10:1.');
@@ -40,6 +45,20 @@ export function videoCompatibility(check: VideoCheck, target: Target, creator?: 
     if ((check.sizeBytes ?? 0) > 300 * 1024 * 1024) blocks.push('Instagram Reels aceita arquivos de até 300 MB.');
     if ((check.videoBitrate ?? 0) > 25_000_000) blocks.push('Instagram Reels aceita bitrate de vídeo de até 25 Mbps.');
     if (Math.abs(width / height - 9 / 16) > 0.002) recommendations.push('9:16 é recomendado para ocupar a tela; o formato atual não será recortado automaticamente.');
+  }
+  if (target === 'instagram_story') {
+    if (duration > 60) blocks.push('Instagram Stories aceita vídeos de até 60 segundos. Use um corte mais curto ou desmarque Instagram Stories.');
+    if (width > 1920 || width / height < 0.01 || width / height > 10) blocks.push('Instagram Stories: largura máxima de 1920 pixels.');
+    if (fps < 23 || fps > 60) blocks.push('Instagram Stories aceita de 23 a 60 quadros/s.');
+    if ((check.sizeBytes ?? 0) > 100 * 1024 * 1024) blocks.push('Instagram Stories aceita arquivos de até 100 MB.');
+    if ((check.videoBitrate ?? 0) > 25_000_000) blocks.push('Instagram Stories aceita bitrate de vídeo de até 25 Mbps.');
+  }
+  if (target === 'whatsapp_status') {
+    if (duration > 90) blocks.push('WhatsApp Status aceita vídeos de até 90 segundos. Use um corte mais curto ou desmarque Status.');
+    if ((check.sizeBytes ?? 0) > 64 * 1024 * 1024) blocks.push('WhatsApp Status aceita vídeos de até 64 MB.');
+  }
+  if (target === 'whatsapp_groups') {
+    if ((check.sizeBytes ?? 0) > 64 * 1024 * 1024) blocks.push('WhatsApp Grupos e Canais aceita vídeos de até 64 MB.');
   }
   if (target === 'tiktok') {
     if (Math.min(width, height) < 360 || Math.max(width, height) > 4096 || fps < 23 || fps > 60) blocks.push('TikTok: dimensões entre 360 e 4096 e taxa entre 23 e 60 quadros/s.');

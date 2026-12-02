@@ -15,7 +15,7 @@ export async function GET(request:NextRequest){try{
  const shell=request.nextUrl.searchParams.get('shell');if(shell!=='client'&&shell!=='admin')throw Error('Painel inválido.');
  const a=await socialAccess(shell,request.nextUrl.searchParams.get('companyId'));
  await assertOrganicPublishingAccess(a.client,a.organizationId);
- return NextResponse.json(await publishingOverview(a.client,a.organizationId),{headers:{'Cache-Control':'no-store'}});
+ return NextResponse.json(await publishingOverview(a.client,a.organizationId,shell),{headers:{'Cache-Control':'no-store'}});
 }catch(e){return socialFailure(e);}}
 export async function POST(request:NextRequest){
  if(!isSameOriginRequest(request))return NextResponse.json({error:'Origem não autorizada.'},{status:403});
@@ -32,8 +32,8 @@ export async function POST(request:NextRequest){
   if(upload){if(!request.body)throw Error('Envie um vídeo.');result=await uploadSocialVideo(client,org,user,String(b.name??'video.mp4').slice(0,200),await boundedBytes(request.body),b.keepFile!=='false');}
   else if(b.action==='retention')result=await setMediaRetention(client,org,b.mediaId,b.keepFile);
   else if(b.action==='save')result=await saveSocialDraft(client,org,user,b.draft,b.id,b.revision);
-  else if(b.action==='approve')result=await approveSocialPost(client,org,user,b.id,b.revision,b.scheduledFor,b.accounts);
-  else if(b.action==='review')result=await reviewSocialDestinations(client,org,b.id);
+  else if(b.action==='approve')result=await approveSocialPost(client,org,user,b.id,b.revision,b.scheduledFor,b.accounts,b.shell);
+  else if(b.action==='review')result=await reviewSocialDestinations(client,org,b.id,b.shell);
   else if(b.action==='check')result=await checkStoredVideo(client,org,b.mediaId);
   else if(b.action==='analyze')result=await analyzeSocialVideo(client,org,user,b.mediaId);
   else if(b.action==='creator'){const c=await socialToken(client,org,'tiktok');result={accountId:c.accountId,info:await creatorInfo(c.token)};}

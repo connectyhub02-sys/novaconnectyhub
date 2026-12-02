@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
 import { MetaCreativeStudio } from "./meta-creative-studio";
 import Link from "next/link";
 import { socialPath, type SocialShell } from "@/lib/social/policy";
+import type { WhatsappPublishingOverview } from "@/lib/social/whatsapp-delivery";
+import { SocialBrandMark } from "./social-brand-marks";
 import type {
   ClientMetaOrganicMediaAsset,
   ClientMetaOrganicOverview,
@@ -69,8 +71,74 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
   const [keepFile,setKeepFile] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [workingAction, setWorkingAction] = useState<string | null>(null);
+  const [waOverview, setWaOverview] = useState<WhatsappPublishingOverview | null>(null);
+  const [waInstanceId, setWaInstanceId] = useState("");
+  const [waSendStatus, setWaSendStatus] = useState(false);
+  const [waTargetIds, setWaTargetIds] = useState<string[]>([]);
+  const [waBusy, setWaBusy] = useState(false);
   const visibleItems = overview.items;
   const apiUrl = `/api/dashboard/meta-organic?companyId=${encodeURIComponent(companyId)}`;
+
+  useEffect(() => {
+    if (!socialShell) return;
+    const controller = new AbortController();
+    void fetch(`/api/dashboard/social/whatsapp-share?shell=${socialShell}&companyId=${encodeURIComponent(companyId)}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async res => {
+        if (!res.ok) return;
+        const body = (await res.json()) as { whatsapp?: WhatsappPublishingOverview };
+        if (controller.signal.aborted || !body.whatsapp) return;
+        setWaOverview(body.whatsapp);
+        setWaInstanceId(prev => prev || body.whatsapp?.instances[0]?.id || "");
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [companyId, socialShell]);
+
+  async function publishToWhatsapp() {
+    if (!socialShell) return;
+    const primaryMedia = draft.media[0];
+    if (!primaryMedia) {
+      setNotice({ message: "Adicione uma foto ou vídeo antes de publicar no WhatsApp.", tone: "error" });
+      return;
+    }
+    if (!waSendStatus && waTargetIds.length === 0) {
+      setNotice({ message: "Marque Status ou selecione pelo menos um grupo/canal do WhatsApp.", tone: "error" });
+      return;
+    }
+    setWaBusy(true);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/dashboard/social/whatsapp-share", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          shell: socialShell,
+          companyId,
+          instanceId: waInstanceId || undefined,
+          sendStatus: waSendStatus,
+          targetIds: waTargetIds,
+          mediaUrl: primaryMedia.url,
+          mediaType: primaryMedia.type,
+          caption: draft.caption,
+        }),
+      });
+      const body = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
+      if (!response.ok) {
+        throw new Error(body.error ?? "Não foi possível publicar no WhatsApp.");
+      }
+      setNotice({ message: body.message ?? "Publicado no WhatsApp.", tone: "success" });
+    } catch (error) {
+      setNotice({
+        message: error instanceof Error ? error.message : "Erro ao publicar no WhatsApp.",
+        tone: "error",
+      });
+    } finally {
+      setWaBusy(false);
+    }
+  }
   function addAsset(asset: ClientMetaOrganicMediaAsset) { setDraft(current => ({ ...current, media: [...current.media, { url: asset.storageUrl, type: asset.contentType.startsWith("video/") ? "video" : "image" }].slice(0, 10) as MetaOrganicMedia[] })); }
 
   async function submitDraft() {
@@ -333,6 +401,129 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
               Salvar rascunho
             </button>
             <p className="text-xs leading-5 text-slate-500">Horário local do navegador. Salvar não publica. Revise e aprove para ativar o agendamento. A publicação exige a conexão e as permissões de publicação concedidas pela Meta.</p>
+
+            {socialShell ? (
+              <div className="mt-1 space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-slate-900">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#101828]">
+                    <SocialBrandMark brand="whatsapp" size={18} />
+                    <span>Também publicar no WhatsApp</span>
+                  </span>
+                  <Link
+                    href={socialShell === "admin" ? "/admin/automacoes" : "/dashboard/automacoes"}
+                    className="text-[11px] font-semibold text-[#2F5BEA] hover:underline"
+                  >
+                    Gerenciar grupos
+                  </Link>
+                </div>
+
+                {!waOverview?.instances.length ? (
+                  <p className="text-xs text-slate-600">
+                    Nenhuma instância WhatsApp conectada. Conecte em{" "}
+                    <Link
+                      href={socialShell === "admin" ? "/admin/automacoes" : "/dashboard/whatsapp"}
+                      className="font-semibold text-[#2F5BEA] underline"
+                    >
+                      {socialShell === "admin" ? "Automações da plataforma" : "Conexão WhatsApp"}
+                    </Link>{" "}
+                    para publicar fotos ou vídeos no Status, Grupos e Canais.
+                  </p>
+                ) : (
+                  <>
+                    {waOverview.instances.length > 1 ? (
+                      <select
+                        aria-label="Instância WhatsApp"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900"
+                        value={waInstanceId}
+                        onChange={e => {
+                          setWaInstanceId(e.target.value);
+                          setWaTargetIds([]);
+                        }}
+                      >
+                        {waOverview.instances.map(inst => (
+                          <option key={inst.id} value={inst.id}>
+                            {inst.label}{inst.phoneNumber ? ` (${inst.phoneNumber})` : ""}
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
+
+                    <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#101828]">
+                      <input
+                        type="checkbox"
+                        className="h-3.5 w-3.5 accent-[#2F5BEA]"
+                        checked={waSendStatus}
+                        onChange={e => setWaSendStatus(e.target.checked)}
+                      />
+                      <span>Publicar no Status do WhatsApp</span>
+                    </label>
+
+                    {(() => {
+                      const availableTargets = waOverview.targets.filter(t => !waInstanceId || t.instanceId === waInstanceId);
+                      if (!availableTargets.length) {
+                        return (
+                          <p className="text-[11px] text-slate-500">
+                            Para enviar em grupos ou canais, habilite os destinos em Automações → Grupos, canais e status.
+                          </p>
+                        );
+                      }
+                      return (
+                        <div className="space-y-1.5">
+                          <p className="text-[11px] font-semibold text-slate-600">
+                            Grupos e canais ({waTargetIds.length}/{availableTargets.length})
+                          </p>
+                          <div className="max-h-36 space-y-1 overflow-y-auto pr-1">
+                            {availableTargets.map(targetItem => {
+                              const picked = waTargetIds.includes(targetItem.id);
+                              return (
+                                <label
+                                  key={targetItem.id}
+                                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                                >
+                                  <span className="flex min-w-0 items-center gap-2">
+                                    <input
+                                      type="checkbox"
+                                      className="h-3.5 w-3.5 shrink-0 accent-[#2F5BEA]"
+                                      checked={picked}
+                                      onChange={() =>
+                                        setWaTargetIds(prev =>
+                                          picked ? prev.filter(id => id !== targetItem.id) : [...prev, targetItem.id].slice(0, 50),
+                                        )
+                                      }
+                                    />
+                                    <span className="truncate font-medium text-[#101828]">{targetItem.name}</span>
+                                  </span>
+                                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                                    {targetItem.type === "newsletter" ? "Canal" : "Grupo"}
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {draft.media.length > 1 ? (
+                      <p className="text-[11px] text-slate-500">
+                        No WhatsApp, a primeira mídia selecionada será enviada junto com a legenda.
+                      </p>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      disabled={waBusy || uploadingMedia || !draft.media.length || (!waSendStatus && waTargetIds.length === 0)}
+                      onClick={() => void publishToWhatsapp()}
+                      style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold shadow-xs transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {waBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                      Publicar mídia atual no WhatsApp
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : null}
           </div>
         </Panel>
 

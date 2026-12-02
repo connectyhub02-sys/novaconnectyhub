@@ -10,6 +10,7 @@ import type { Target } from './publishing-policy';
 
 export async function readSocialInsights(client: SupabaseClient, org: string, network: Target, ids: string[], detailed = false): Promise<Record<string, SocialInsight>> {
   if (network === 'youtube' || network === 'tiktok') return readProviderInsights(client, org, network, ids, detailed);
+  if (network !== 'facebook' && network !== 'instagram') return {};
   const ctx = await loadInboxContext(client, org), accountId = inboxAsset(ctx, network);
   const basic = await readContentMetrics(ctx, network, ids);
   const result: Record<string, SocialInsight> = {};

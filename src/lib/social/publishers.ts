@@ -10,9 +10,11 @@ import { loadMetaOrganicCredentials,sendMetaOrganicGraphRequest } from '@/lib/me
 import { advanceOrganicDelivery,OrganicGraphRejected,type OrganicDelivery } from '@/lib/meta/organic-publishing-runner';
 import { metaFeatureLaunchPaused } from '@/lib/meta/launch-status';
 import { advanceFacebookVideo, type FacebookVideoProgress } from './facebook-video';
+import { advanceWhatsappSocialDelivery, type WhatsappDeliveryProgress } from './whatsapp-delivery';
+import type { Target } from './publishing-policy';
 
-export type Progress = {phase?:string;publishId?:string;session?:string;videoId?:string;offset?:number;meta?:OrganicDelivery;facebookVideo?:FacebookVideoProgress;creatorUsername?:string;previousIds?:string[]};
-export type Delivery = {id:string;organization_id:string;post_id:string;target:'youtube'|'tiktok'|'facebook'|'instagram';account_id:string;connection_id:string|null;progress:Progress;lease_id:string;attempts:number;created_at:string};
+export type Progress = {phase?:string;publishId?:string;session?:string;videoId?:string;offset?:number;meta?:OrganicDelivery;facebookVideo?:FacebookVideoProgress;whatsapp?:WhatsappDeliveryProgress;creatorUsername?:string;previousIds?:string[]};
+export type Delivery = {id:string;organization_id:string;post_id:string;target:Target;account_id:string;connection_id:string|null;progress:Progress;lease_id:string;attempts:number;created_at:string};
 export class PublishError extends Error {constructor(message:string,public retryable=false,public restartSafe=false){super(message);}}
 export async function socialToken(client:SupabaseClient,org:string,provider:SocialProvider,connectionId?:string|null,accountId?:string){
  let row=await client.from('social_connections').select('*').eq('organization_id',org).eq('provider',provider).single();
@@ -127,10 +129,28 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
   }
   return {done:false};
  }
+ if(d.target==='whatsapp_status'||d.target==='whatsapp_groups'){
+  p.whatsapp??={phase:'ready'};
+  return advanceWhatsappSocialDelivery({
+   client,
+   organizationId:d.organization_id,
+   target:d.target,
+   instanceId:d.account_id,
+   targetIds:draft.whatsapp?.targetIds,
+   mediaUrl:media.url,
+   mediaType:'video',
+   caption,
+   postId:d.post_id,
+   progress:p.whatsapp,
+   save:async next=>{p.whatsapp=next;await save(p);},
+  });
+ }
  if(metaFeatureLaunchPaused)throw new PublishError('A publicação Meta ainda está aguardando liberação.');
  if(d.target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw new PublishError('Vídeo convencional Facebook aguarda homologação. Use Reels ou outro destino.');
- const credentials=await loadMetaOrganicCredentials(client,d.organization_id),surface=d.target==='facebook'?'facebook_page':'instagram_feed';
- if(d.account_id!==(d.target==='facebook'?credentials.pageId:credentials.instagramBusinessId))throw new PublishError('O ativo Meta mudou. Reconecte a conta original.');
+ const isFacebookTarget=d.target==='facebook'||d.target==='facebook_story';
+ const isStoryTarget=d.target==='facebook_story'||d.target==='instagram_story';
+ const credentials=await loadMetaOrganicCredentials(client,d.organization_id),surface=isFacebookTarget?'facebook_page':'instagram_feed';
+ if(d.account_id!==(isFacebookTarget?credentials.pageId:credentials.instagramBusinessId))throw new PublishError('O ativo Meta mudou. Reconecte a conta original.');
  const graph=async (s:'facebook_page'|'instagram_feed',path:string,body:Record<string,string>,method:'GET'|'POST'='POST')=>{
   const token=s==='facebook_page'?credentials.pageAccessToken:credentials.accessToken;if(!token)throw new PublishError('Reconecte a conta Meta.');
   const r=await sendMetaOrganicGraphRequest({credentials,token,endpointPath:path,body,method});
@@ -143,12 +163,12 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
   });
  }
  p.meta??={surface,accountId:d.account_id,phase:'preparing',children:[]};
- const done=await advanceOrganicDelivery({delivery:p.meta,format:'reel',media:[{url:media.url,type:'video'}],caption,options:{instagramShareToFeed:draft.instagram?.shareToFeed,instagramThumbOffsetMs:draft.instagram?.thumbOffsetMs,facebookIsAiGenerated:draft.facebook?.isAiGenerated},graph,save:()=>save(p),upload:async(url,fileUrl)=>{
+ const done=await advanceOrganicDelivery({delivery:p.meta,format:isStoryTarget?'story':'reel',media:[{url:media.url,type:'video'}],caption:isStoryTarget?'':caption,options:isStoryTarget?undefined:{instagramShareToFeed:draft.instagram?.shareToFeed,instagramThumbOffsetMs:draft.instagram?.thumbOffsetMs,facebookIsAiGenerated:draft.facebook?.isAiGenerated},graph,save:()=>save(p),upload:async(url,fileUrl)=>{
   const target=new URL(url);if(target.protocol!=='https:'||target.hostname!=='rupload.facebook.com'||target.username||target.password)throw Error('Upload Meta inválido.');
   const r=await fetch(target,{method:'POST',headers:{Authorization:`OAuth ${credentials.pageAccessToken}`,file_url:fileUrl},redirect:'error',signal:AbortSignal.timeout(60000)});
   if(!r.ok||(await r.json()).success!==true)throw Error('O recebimento do vídeo pela Meta não foi confirmado.');
  }}).catch(error=>{if(error instanceof OrganicGraphRejected)throw new PublishError(error.message);throw error;});
  let url:string|null=null;
- if(done&&p.meta.id){if(d.target==='facebook')url=`https://www.facebook.com/${encodeURIComponent(p.meta.id)}`;else{const item=await graph(surface,`/${p.meta.id}`,{fields:'permalink'},'GET').catch(()=>null);if(typeof item?.permalink==='string'&&item.permalink.startsWith('https://www.instagram.com/'))url=item.permalink;}}
+ if(done&&p.meta.id){if(isFacebookTarget)url=`https://www.facebook.com/${encodeURIComponent(p.meta.id)}`;else{const item=await graph(surface,`/${p.meta.id}`,{fields:'permalink'},'GET').catch(()=>null);if(typeof item?.permalink==='string'&&item.permalink.startsWith('https://www.instagram.com/'))url=item.permalink;}}
  return {done,id:p.meta.id,url};
 }

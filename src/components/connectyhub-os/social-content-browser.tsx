@@ -7,15 +7,16 @@ import {CalendarDays,ChevronLeft,ChevronRight,Columns3,Film,MoreHorizontal,Searc
 import {DropdownMenu,DropdownMenuCheckboxItem,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
 import type {ContentMetrics} from '@/lib/meta/content-metrics';
 import {contentKindLabels,contentMatches,contentStatus,contentTabs,inPeriod,localDay,monthDays,remoteKind,type ContentKind,type ContentTab,type ContentPost,type ContentDelivery} from '@/lib/social/content-view';
-import {targets,type Target} from '@/lib/social/publishing-policy';
+import {type Target} from '@/lib/social/publishing-policy';
 import type {SocialShell} from '@/lib/social/policy';
 import type {SocialRemotePost as InboxPost} from '@/lib/social/insights-model';
 type InboxNetwork = Target;
 import {SocialPostInsights,type InsightDestination} from './social-post-insights';
 import {SocialBrandMark} from './social-brand-marks';
 import {groupedPublicationHistory,contentReferenceKey,type ConfirmedContentGroup,type ContentReference} from '@/lib/social/content-groups-model';
-const names:Record<Target,string>={facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok'};
-const tones:Record<Target,string>={facebook:'bg-blue-50 text-blue-700',instagram:'bg-fuchsia-50 text-fuchsia-700',youtube:'bg-red-50 text-red-700',tiktok:'bg-slate-100 text-slate-800'};
+const feedTargets: readonly Target[] = ['facebook','instagram','youtube','tiktok'];
+const names:Record<Target,string>={facebook:'Facebook',facebook_story:'Facebook Stories',instagram:'Instagram',instagram_story:'Instagram Stories',youtube:'YouTube',tiktok:'TikTok',whatsapp_status:'WhatsApp Status',whatsapp_groups:'WhatsApp Grupos'};
+const tones:Record<Target,string>={facebook:'bg-blue-50 text-blue-700',facebook_story:'bg-blue-50 text-blue-700',instagram:'bg-fuchsia-50 text-fuchsia-700',instagram_story:'bg-fuchsia-50 text-fuchsia-700',youtube:'bg-red-50 text-red-700',tiktok:'bg-slate-100 text-slate-800',whatsapp_status:'bg-emerald-50 text-emerald-700',whatsapp_groups:'bg-emerald-50 text-emerald-700'};
 const secondary='inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 const select='mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-sm sm:w-auto sm:px-3';
 const PAGE_SIZE=25, AUTO_PAGES=8;
@@ -28,7 +29,7 @@ const metricColumns:{key:MetricKey;label:string;hint:string}[]=[{key:'views',lab
 const fmt=new Intl.NumberFormat('pt-BR');
 const sumOf=(values:(number|null|undefined)[])=>{const ok=values.filter((v):v is number=>typeof v==='number');return ok.length?ok.reduce((a,b)=>a+b,0):null;};
 export function SocialNetworkBadge({target}:{target:Target}) {return <span className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${tones[target]}`}>{names[target]}</span>;}
-export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,media,onOpen,onCreate,canManage,allowedTargets=targets}:Props){
+export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,media,onOpen,onCreate,canManage,allowedTargets=feedTargets}:Props){
  const [tab,setTab]=useState<ContentTab>('published'),[search,setSearch]=useState(''),[network,setNetwork]=useState(''),[kind,setKind]=useState(''),[period,setPeriod]=useState('90'),[page,setPage]=useState(0);
  const [month,setMonth]=useState(()=>new Date()),[day,setDay]=useState<string|null>(null),[external,setExternal]=useState<InsightDestination[]|null>(null);
  const [remote,setRemote]=useState<Partial<Record<InboxNetwork,{posts:InboxPost[];after:string|null;pages:number;error?:string}>>>({});

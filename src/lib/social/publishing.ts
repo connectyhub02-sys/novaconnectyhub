@@ -8,11 +8,13 @@ import { loadMetaOrganicCredentials } from '@/lib/meta/organic-publishing';
 import { metaFeatureLaunchPaused } from '@/lib/meta/launch-status';
 import { runCreativeJob,creativeTariffs } from '@/lib/meta/creative-studio';
 import { parseCreativeBrief } from '@/lib/meta/creative-policy';
-import { parseSocialDraft,targets,validateCreator,videoBlocks,destinationMediaId,type Target } from './publishing-policy';
+import { parseSocialDraft,validateCreator,videoBlocks,destinationMediaId,type Target } from './publishing-policy';
+import type { SocialShell } from './policy';
 import { computeMediaRetentionDueAt,type RetentionRecord } from './retention-schedule';
 import { socialMedia,checkStoredVideo } from './media';
 import { largeUploadsEnabled } from './uploads';
 import { socialToken,creatorInfo,advanceSocialDelivery,PublishError,type Delivery,type Progress } from './publishers';
+import { listWhatsappPublishingOverview,loadAuthorizedWhatsappInstance } from './whatsapp-delivery';
 
 export type SocialDestinationAccountSummary = {
  target: Target;
@@ -74,8 +76,8 @@ function readMetaAccountLabels(metaData: { status?: string | null; external_acco
 }
 
 const deliveryFields='id,post_id,target,status,account_id,provider_id,result_url,error_message,updated_at,next_attempt_at,api_data_deleted_at';
-export async function publishingOverview(client:SupabaseClient,org:string){
- const [posts,deliveries,media,analyses,tariffs,retention,connections,metaIntegration]=await Promise.all([
+export async function publishingOverview(client:SupabaseClient,org:string,shell:SocialShell='client'){
+ const [posts,deliveries,media,analyses,tariffs,retention,connections,metaIntegration,whatsappOverview]=await Promise.all([
   client.from('social_posts').select('id,revision,draft,state,scheduled_for,timezone,approved_at,created_at').eq('organization_id',org).order('created_at',{ascending:false}).limit(100),
   client.from('social_deliveries').select(deliveryFields).eq('organization_id',org).order('created_at',{ascending:false}).limit(400),
   client.from('content_pipeline_items').select('id,title,metadata,created_at').eq('organization_id',org).eq('scope','organization').eq('content_type','meta_organic_media').contains('metadata',{content_type:'video/mp4'}).order('created_at',{ascending:false}).limit(100),
@@ -83,7 +85,13 @@ export async function publishingOverview(client:SupabaseClient,org:string){
   creativeTariffs(client,org).catch(()=>null),
   client.from('social_media_retention').select('media_id,mode,state,selected_at,due_at,deleted_at').eq('organization_id',org),
   client.from('social_connections').select('provider,status,accounts,selected_account_id').eq('organization_id',org),
-  client.from('organization_integrations').select('status,external_account_label,metadata').eq('organization_id',org).eq('provider_id','meta-ads').maybeSingle(),
+  (async():Promise<{data:{status?:string|null;external_account_label?:string|null;metadata?:Record<string,unknown>|null}|null;error:unknown}>=>{
+   try{
+    const q=client.from('organization_integrations').select('status,external_account_label,metadata').eq('organization_id',org).eq('provider_id','meta-ads');
+    return typeof q.maybeSingle==='function'?await q.maybeSingle():{data:null,error:null};
+   }catch{return {data:null,error:true};}
+  })(),
+  typeof listWhatsappPublishingOverview==='function'?listWhatsappPublishingOverview(client,org,shell).catch(()=>({instances:[],targets:[]})):Promise.resolve({instances:[],targets:[]}),
  ]);
  if(posts.error||deliveries.error||media.error||analyses.error||retention.error)throw Error('Não foi possível carregar a área de publicação. Verifique a preparação do banco.');
  const retentionRows=(retention.data??[]) as RetentionRecord[];
@@ -114,11 +122,25 @@ export async function publishingOverview(client:SupabaseClient,org:string){
    needsSelection:connected&&!ready,
   };
  };
+ const primaryWa=whatsappOverview.instances[0]??null;
+ const waSummary=(target:'whatsapp_status'|'whatsapp_groups'):SocialDestinationAccountSummary=>({
+  target,
+  connected:Boolean(primaryWa),
+  ready:Boolean(primaryWa),
+  accountId:primaryWa?.id??null,
+  label:primaryWa?.label??null,
+  username:primaryWa?.phoneNumber??null,
+  needsSelection:false,
+ });
  const accounts:Record<Target,SocialDestinationAccountSummary>={
   instagram:metaAccounts.instagram,
+  instagram_story:{...metaAccounts.instagram,target:'instagram_story'},
   facebook:metaAccounts.facebook,
+  facebook_story:{...metaAccounts.facebook,target:'facebook_story'},
   tiktok:providerSummary('tiktok'),
   youtube:providerSummary('youtube'),
+  whatsapp_status:waSummary('whatsapp_status'),
+  whatsapp_groups:waSummary('whatsapp_groups'),
  };
  return {
   posts:posts.data,
@@ -129,6 +151,7 @@ export async function publishingOverview(client:SupabaseClient,org:string){
   })),
   retentionByMediaId,
   accounts,
+  whatsapp:whatsappOverview,
   analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),
   tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,
   facebookVideoEnabled:process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED==='true',
@@ -146,17 +169,33 @@ export async function saveSocialDraft(client:SupabaseClient,org:string,user:stri
  const r=await client.from('social_posts').insert({id:randomUUID(),organization_id:org,created_by:user,draft,timezone:draft.timezone}).select('id,revision').single();
  if(r.error)throw Error('Não foi possível salvar o rascunho.');return r.data;
 }
-export async function reviewSocialDestinations(client:SupabaseClient,org:string,id:string){
+export async function reviewSocialDestinations(client:SupabaseClient,org:string,id:string,shell:SocialShell='client'){
  const post=await client.from('social_posts').select('draft,state').eq('organization_id',org).eq('id',id).single();
  if(post.error||post.data.state!=='draft')throw Error('Selecione um rascunho desta empresa.');
  const draft=parseSocialDraft(post.data.draft),results=[];
+ const hasMeta=draft.targets.some(t=>t==='facebook'||t==='facebook_story'||t==='instagram'||t==='instagram_story');
+ const hasWhatsapp=draft.targets.some(t=>t==='whatsapp_status'||t==='whatsapp_groups');
  let metaLabels:ReturnType<typeof readMetaAccountLabels>|null=null;
- if(draft.targets.includes('facebook')||draft.targets.includes('instagram')){
+ if(hasMeta){
   const metaRow=await Promise.resolve().then(()=>{
    const q=client.from('organization_integrations').select('status,external_account_label,metadata').eq('organization_id',org).eq('provider_id','meta-ads');
    return typeof q.maybeSingle==='function'?q.maybeSingle():q.single();
   }).catch(()=>({error:true,data:null}));
   metaLabels=readMetaAccountLabels(metaRow.error?null:metaRow.data);
+ }
+ let waResolved:{id:string;label:string}|null=null;
+ if(hasWhatsapp){
+  const waOverview=await listWhatsappPublishingOverview(client,org,shell);
+  const chosen=draft.whatsapp?.instanceId
+   ? waOverview.instances.find(i=>i.id===draft.whatsapp?.instanceId)
+   : waOverview.instances[0];
+  if(!chosen)throw Error('Conecte uma instância WhatsApp antes de publicar em Status, Grupos ou Canais.');
+  if(draft.targets.includes('whatsapp_groups')){
+   const allowed=new Set(waOverview.targets.filter(t=>t.instanceId===chosen.id).map(t=>t.id));
+   const selectedIds=draft.whatsapp?.targetIds??[];
+   if(!selectedIds.length||selectedIds.some(tid=>!allowed.has(tid)))throw Error('Selecione grupos ou canais habilitados da instância WhatsApp conectada.');
+  }
+  waResolved={id:chosen.id,label:chosen.label};
  }
  for(const target of draft.targets){
   if(target==='youtube'||target==='tiktok'){
@@ -164,15 +203,19 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
    const account=r.data?.accounts?.find((a:{id:string})=>a.id===r.data?.selected_account_id);
    if(r.error||r.data.status!=='connected'||!account)throw Error(`Selecione a conta ${target} em Contas conectadas.`);
    results.push({target,accountId:account.id as string,connectionId:r.data.id as string,label:account.name as string});
+  }else if(target==='whatsapp_status'||target==='whatsapp_groups'){
+   const extra=target==='whatsapp_groups'?` · ${(draft.whatsapp?.targetIds??[]).length} grupo(s)/canal(is)`:'';
+   results.push({target,accountId:waResolved!.id,connectionId:null,label:`WhatsApp · ${waResolved!.label}${extra}`});
   }else{
-   const config=await loadMetaOrganicCredentials(client,org),accountId=target==='facebook'?config.pageId:config.instagramBusinessId;
+   const isFb=target==='facebook'||target==='facebook_story';
+   const config=await loadMetaOrganicCredentials(client,org),accountId=isFb?config.pageId:config.instagramBusinessId;
    if(!accountId)throw Error('Selecione os ativos Meta.');
-   const friendly=target==='facebook'?metaLabels?.facebook.label:metaLabels?.instagram.label;
-   results.push({target,accountId,connectionId:null,label:friendly?`${target==='facebook'?'Facebook':'Instagram'} · ${friendly}`:`${target} · ${accountId}`});
+   const friendly=isFb?metaLabels?.facebook.label:metaLabels?.instagram.label;
+   results.push({target,accountId,connectionId:null,label:friendly?`${isFb?'Facebook':'Instagram'} · ${friendly}`:`${isFb?'Facebook':'Instagram'} · ${accountId}`});
   }
  }return results;
 }
-export async function approveSocialPost(client:SupabaseClient,org:string,user:string,id:string,revision:number,when:unknown,reviewed:unknown){
+export async function approveSocialPost(client:SupabaseClient,org:string,user:string,id:string,revision:number,when:unknown,reviewed:unknown,shell:SocialShell='client'){
  await assertOrganicPublishingAccess(client,org);await assertContractAccess(org,client);
  const post=await client.from('social_posts').select('draft,revision,state').eq('organization_id',org).eq('id',id).single();
  if(post.error||post.data.state!=='draft'||post.data.revision!==revision)throw Error('O rascunho mudou. Confira antes de aprovar.');
@@ -180,7 +223,7 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
  let scheduled:string|null=null;
  if(when){if(typeof when!=='string'||!Number.isFinite(Date.parse(when))||Date.parse(when)<Date.now()+60000||Date.parse(when)>Date.now()+28*86400000)throw Error('Agende entre um minuto e 28 dias no futuro.');scheduled=new Date(when).toISOString();}
  const deliveries=[];
- const expected=await reviewSocialDestinations(client,org,id);
+ const expected=await reviewSocialDestinations(client,org,id,shell);
  if(!Array.isArray(reviewed)||expected.length!==reviewed.length||expected.some(e=>!reviewed.some(r=>r.target===e.target&&r.accountId===e.accountId&&r.connectionId===e.connectionId)))throw Error('As contas de destino mudaram. Revise novamente.');
  for(const target of draft.targets){
   const check=await checkStoredVideo(client,org,destinationMediaId(draft,target));
@@ -192,9 +235,15 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
    if(!expected.some(e=>e.target===target&&e.accountId===connection.accountId&&e.connectionId===connection.connectionId))throw Error('A conta mudou durante a revisão. Confira novamente.');
    if(target==='tiktok'){if(draft.tiktok.accountId!==connection.accountId)throw Error('Carregue as opções atuais e confirme a conta TikTok.');validateCreator(draft,await creatorInfo(connection.token),check);}
    deliveries.push({target,accountId:connection.accountId,connectionId:connection.connectionId});
+  }else if(target==='whatsapp_status'||target==='whatsapp_groups'){
+   const exp=expected.find(e=>e.target===target);
+   if(!exp)throw Error('A instância WhatsApp mudou durante a revisão.');
+   await loadAuthorizedWhatsappInstance(client,org,exp.accountId,shell==='admin');
+   deliveries.push({target,accountId:exp.accountId});
   }else{
    if(metaFeatureLaunchPaused)throw Error('A publicação Meta ainda aguarda liberação. Desmarque as redes Meta para testar as demais.');
-   const config=await loadMetaOrganicCredentials(client,org),accountId=target==='facebook'?config.pageId:config.instagramBusinessId;
+   const isFb=target==='facebook'||target==='facebook_story';
+   const config=await loadMetaOrganicCredentials(client,org),accountId=isFb?config.pageId:config.instagramBusinessId;
    if(!accountId)throw Error('Selecione a Página e o Instagram em Contas conectadas.');
    if(!expected.some(e=>e.target===target&&e.accountId===accountId))throw Error('O ativo Meta mudou durante a revisão.');deliveries.push({target,accountId});
   }
@@ -207,8 +256,9 @@ export async function analyzeSocialVideo(client:SupabaseClient,org:string,user:s
  const check=await checkStoredVideo(client,org,mediaId);
  if((check.sizeBytes??0)>100*1024*1024)throw Error('A análise com IA aceita vídeos de até 100 MB nesta etapa. A publicação e a verificação técnica continuam disponíveis.');
  // The same file uses the same request identity across all four platforms and across retries.
- const brief={...parseCreativeBrief({mode:'analysis',mediaId,prompt:'Avalie este vídeo para publicação orgânica em Instagram Reels, Facebook Reels, TikTok e YouTube. Não crie roteiro.',goal:'Publicação orgânica multiplataforma'}),socialPlatforms:[...targets]};
- const existing=await client.from('meta_creative_jobs').select('id').eq('organization_id',org).eq('mode','analysis').contains('brief',{mediaId,socialPlatforms:[...targets]}).order('created_at',{ascending:false}).limit(1).maybeSingle();
+ const analysisPlatforms=['instagram','facebook','tiktok','youtube'];
+ const brief={...parseCreativeBrief({mode:'analysis',mediaId,prompt:'Avalie este vídeo para publicação orgânica em Instagram Reels, Facebook Reels, TikTok e YouTube. Não crie roteiro.',goal:'Publicação orgânica multiplataforma'}),socialPlatforms:analysisPlatforms};
+ const existing=await client.from('meta_creative_jobs').select('id').eq('organization_id',org).eq('mode','analysis').contains('brief',{mediaId,socialPlatforms:analysisPlatforms}).order('created_at',{ascending:false}).limit(1).maybeSingle();
  if(existing.error)throw Error('Não foi possível consultar as análises existentes.');
  // A deterministic UUID serializes concurrent requests, even from separate browser tabs.
  const {createHash}=await import('node:crypto');const h=createHash('sha256').update(`${org}:${mediaId}:social-video-v1`).digest('hex');
@@ -236,7 +286,7 @@ export async function processSocialDeliveries(){
    return {id:d.id,status:result.done?'published':'processing'};
   }catch(error){
    if(error instanceof PublishError&&error.restartSafe)d.progress={phase:'ready',previousIds:[...(d.progress.previousIds??[]),d.progress.publishId??d.progress.videoId??''].filter(Boolean)};
-   const uncertain=d.progress.phase==='sending'||d.progress.meta?.phase==='sending'||d.progress.facebookVideo?.phase==='sending';
+   const uncertain=d.progress.phase==='sending'||d.progress.meta?.phase==='sending'||d.progress.facebookVideo?.phase==='sending'||d.progress.whatsapp?.phase==='sending';
    const resumable=Boolean(d.progress.session||d.progress.publishId||d.progress.videoId||d.progress.facebookVideo?.id||(d.progress.meta&&d.progress.meta.phase!=='sending'));
    const retry=!uncertain&&d.attempts<200&&(error instanceof PublishError?error.retryable:resumable);
    const status=uncertain?'uncertain':retry?'processing':'failed';
