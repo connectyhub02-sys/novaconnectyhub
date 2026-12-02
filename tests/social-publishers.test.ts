@@ -8,7 +8,7 @@ vi.mock('@/lib/meta/launch-status',()=>({metaFeatureLaunchPaused:false}));
 import {advanceSocialDelivery,type Delivery,type Progress} from '@/lib/social/publishers';
 import {socialVideoBytes,socialVideoRange} from '@/lib/social/media';
 import {parseSocialDraft,type VideoCheck} from '@/lib/social/publishing-policy';
-import {loadMetaOrganicCredentials} from '@/lib/meta/organic-publishing';
+import {loadMetaOrganicCredentials,sendMetaOrganicGraphRequest} from '@/lib/meta/organic-publishing';
 const fetcher=vi.fn();
 beforeEach(()=>{vi.stubGlobal('fetch',fetcher);fetcher.mockReset();vi.mocked(socialVideoBytes).mockClear();vi.mocked(socialVideoRange).mockClear();});
 const draft=parseSocialDraft({mediaId:'11111111-1111-4111-8111-111111111111',title:'Vídeo',caption:'Legenda',targets:['youtube'],timezone:'America/Sao_Paulo',youtube:{privacy:'private',madeForKids:false,synthetic:false},tiktok:{privacy:'SELF_ONLY',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:true}});
@@ -54,4 +54,74 @@ it('sends YouTube tags separately and preserves hashtags in the approved descrip
  await advanceSocialDelivery({...a,draft:{...draft,caption:'Owned test #ConnectyHub',youtube:{...draft.youtube,tags:['ConnectyHub','social media']}}});
  const init=fetcher.mock.calls.find(([url])=>String(url).includes('uploadType=resumable'));
  expect(JSON.parse(init![1].body).snippet).toMatchObject({description:'Owned test #ConnectyHub',tags:['ConnectyHub','social media']});
+});
+
+it('sends TikTok AI label, cover frame timestamp and combined hashtags in video/init',async()=>{
+ const a=args('tiktok');
+ fetcher
+  .mockResolvedValueOnce(response({error:{code:'ok'},data:{creator_username:'loja',creator_nickname:'Loja',privacy_level_options:['SELF_ONLY'],comment_disabled:false,duet_disabled:false,stitch_disabled:false,max_video_post_duration_sec:60}}))
+  .mockResolvedValueOnce(response({error:{code:'ok'},data:{publish_id:'pub-123'}}));
+ await advanceSocialDelivery({
+  ...a,
+  draft:{...draft,caption:'Lançamento',hashtags:'#connectyhub',tiktok:{...draft.tiktok,isAigc:true,coverTimestampMs:2500}},
+ });
+ const initCall=fetcher.mock.calls.find(([url])=>String(url).includes('video/init'));
+ expect(JSON.parse(initCall![1].body).post_info).toMatchObject({
+  title:'Lançamento\n\n#connectyhub',
+  is_aigc:true,
+  video_cover_timestamp_ms:2500,
+ });
+});
+
+it('sends YouTube paidProductPlacementDetails and selected categoryId',async()=>{
+ const a=args('youtube');
+ fetcher.mockResolvedValueOnce(response({items:[{id:'account'}]}))
+  .mockResolvedValueOnce(response(null,200,{location:'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=example'}))
+  .mockResolvedValueOnce(response(null,308))
+  .mockResolvedValueOnce(response({id:'video'}));
+ await advanceSocialDelivery({
+  ...a,
+  draft:{...draft,youtube:{...draft.youtube,paidPromotion:true,categoryId:'28'}},
+ });
+ const init=fetcher.mock.calls.find(([url])=>String(url).includes('uploadType=resumable'));
+ expect(String(init![0])).toContain('part=snippet,status,paidProductPlacementDetails');
+ expect(JSON.parse(init![1].body)).toMatchObject({
+  snippet:{categoryId:'28'},
+  paidProductPlacementDetails:{hasPaidProductPlacement:true},
+ });
+});
+
+it('sends Instagram share_to_feed=false and thumb_offset and Facebook is_ai_generated=true',async()=>{
+ vi.mocked(loadMetaOrganicCredentials).mockResolvedValue({
+  accessToken:'ig-token',pageAccessToken:'page-token',pageId:'page-1',instagramBusinessId:'ig-1',appSecret:'secret',graphVersion:'v22.0',
+ });
+ vi.mocked(sendMetaOrganicGraphRequest).mockReset()
+  .mockResolvedValueOnce({ok:true,httpStatus:200,data:{id:'container-1'}} as never)
+  .mockResolvedValueOnce({ok:true,httpStatus:200,data:{status_code:'IN_PROGRESS'}} as never);
+ const a=args('youtube');
+ await advanceSocialDelivery({
+  ...a,
+  delivery:{...a.delivery,target:'instagram',account_id:'ig-1',progress:{}},
+  draft:{...draft,targets:['instagram'],instagram:{shareToFeed:false,thumbOffsetMs:3500}},
+ });
+ expect(vi.mocked(sendMetaOrganicGraphRequest).mock.calls[0][0].body).toMatchObject({
+  media_type:'REELS',
+  share_to_feed:'false',
+  thumb_offset:'3500',
+ });
+
+ vi.mocked(sendMetaOrganicGraphRequest).mockReset()
+  .mockResolvedValueOnce({ok:true,httpStatus:200,data:{status:{uploading_phase:{status:'complete'}}}} as never)
+  .mockResolvedValueOnce({ok:true,httpStatus:200,data:{success:true}} as never);
+ await advanceSocialDelivery({
+  ...a,
+  delivery:{...a.delivery,target:'facebook',account_id:'page-1',progress:{meta:{surface:'facebook_page',accountId:'page-1',phase:'processing',children:[],videoId:'vid-1',uploaded:true}}},
+  draft:{...draft,targets:['facebook'],facebookFormat:'reel',facebook:{isAiGenerated:true}},
+ });
+ expect(vi.mocked(sendMetaOrganicGraphRequest).mock.calls[1][0].body).toMatchObject({
+  video_id:'vid-1',
+  upload_phase:'finish',
+  video_state:'PUBLISHED',
+  is_ai_generated:'true',
+ });
 });

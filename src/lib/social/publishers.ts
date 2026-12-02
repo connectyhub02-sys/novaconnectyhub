@@ -4,7 +4,7 @@ import { decryptCredentialValue } from '@/lib/security/credentials-crypto';
 import { changeSocialConnection } from './connections';
 import type { SocialTokens } from './providers';
 import type { SocialProvider } from './policy';
-import { validateCreator,type CreatorInfo,type SocialDraft } from './publishing-policy';
+import { composeNetworkCaption,validateCreator,type CreatorInfo,type SocialDraft } from './publishing-policy';
 import { socialVideoBytes,socialVideoRange,type socialMedia } from './media';
 import { loadMetaOrganicCredentials,sendMetaOrganicGraphRequest } from '@/lib/meta/organic-publishing';
 import { advanceOrganicDelivery,OrganicGraphRejected,type OrganicDelivery } from '@/lib/meta/organic-publishing-runner';
@@ -49,7 +49,7 @@ async function youtubeResponse(r:Response){
 }
 export async function advanceSocialDelivery(input:{client:SupabaseClient;delivery:Delivery;draft:SocialDraft;media:Awaited<ReturnType<typeof socialMedia>>;save:(progress:Progress)=>Promise<void>}){
  const {client,delivery:d,draft,media,save}=input,p=d.progress;
- const caption=draft.captions[d.target]??draft.caption;
+ const caption=composeNetworkCaption(draft,d.target);
  if(d.target==='tiktok'){
   const {token}=await socialToken(client,d.organization_id,'tiktok',d.connection_id,d.account_id);
   if(p.publishId){
@@ -62,7 +62,18 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
   const info=await creatorInfo(token);validateCreator(draft,info,media.check!);
   p.phase='sending';p.creatorUsername=info.creator_username;await save(p);
   try{
-   const result=await tiktokCall(token,'video/init',{post_info:{title:caption,privacy_level:draft.tiktok.privacy,disable_comment:!draft.tiktok.comments,disable_duet:!draft.tiktok.duet,disable_stitch:!draft.tiktok.stitch,brand_organic_toggle:draft.tiktok.ownBrand,brand_content_toggle:draft.tiktok.branded},source_info:{source:'PULL_FROM_URL',video_url:media.url}});
+   const postInfo:Record<string,unknown>={
+    title:caption,
+    privacy_level:draft.tiktok.privacy,
+    disable_comment:!draft.tiktok.comments,
+    disable_duet:!draft.tiktok.duet,
+    disable_stitch:!draft.tiktok.stitch,
+    brand_organic_toggle:draft.tiktok.ownBrand,
+    brand_content_toggle:draft.tiktok.branded,
+    ...(draft.tiktok.isAigc?{is_aigc:true}:{}),
+    ...(typeof draft.tiktok.coverTimestampMs==='number'&&draft.tiktok.coverTimestampMs>0?{video_cover_timestamp_ms:Math.floor(draft.tiktok.coverTimestampMs)}:{}),
+   };
+   const result=await tiktokCall(token,'video/init',{post_info:postInfo,source_info:{source:'PULL_FROM_URL',video_url:media.url}});
    if(!result?.publish_id)throw Error('TikTok não retornou o identificador do envio.');
    p.publishId=result.publish_id;p.phase='processing';await save(p);return {done:false};
   }catch(error){if(error instanceof PublishError){p.phase='ready';await save(p);}throw error;}
@@ -81,7 +92,14 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
    // A regular OAuth token uploads to its own channel; never pretend a channelId in the snippet selects a different channel.
    const channels=await youtubeResponse(await fetch('https://www.googleapis.com/youtube/v3/channels?part=id&mine=true',{headers,redirect:'error',signal:AbortSignal.timeout(20000)}));
    if(channels.items?.length!==1||channels.items[0].id!==d.account_id)throw new PublishError('Autorize especificamente o canal de destino do YouTube.');
-   const r=await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',{method:'POST',headers:{...headers,'Content-Type':'application/json','X-Upload-Content-Type':'video/mp4','X-Upload-Content-Length':String(media.size)},body:JSON.stringify({snippet:{title:draft.titles?.youtube??draft.title,description:caption,...(draft.youtube.tags?.length?{tags:draft.youtube.tags}:{}),categoryId:'22'},status:{privacyStatus:draft.youtube.privacy,selfDeclaredMadeForKids:draft.youtube.madeForKids,containsSyntheticMedia:draft.youtube.synthetic}}),redirect:'error',signal:AbortSignal.timeout(30000)});
+   const includePaid=typeof draft.youtube.paidPromotion==='boolean';
+   const parts=includePaid?'snippet,status,paidProductPlacementDetails':'snippet,status';
+   const payload:Record<string,unknown>={
+    snippet:{title:draft.titles?.youtube??draft.title,description:caption,...(draft.youtube.tags?.length?{tags:draft.youtube.tags}:{}),categoryId:draft.youtube.categoryId??'22'},
+    status:{privacyStatus:draft.youtube.privacy,selfDeclaredMadeForKids:draft.youtube.madeForKids,containsSyntheticMedia:draft.youtube.synthetic},
+    ...(includePaid?{paidProductPlacementDetails:{hasPaidProductPlacement:draft.youtube.paidPromotion}}:{}),
+   };
+   const r=await fetch(`https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=${parts}`,{method:'POST',headers:{...headers,'Content-Type':'application/json','X-Upload-Content-Type':'video/mp4','X-Upload-Content-Length':String(media.size)},body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(30000)});
    if(!r.ok)await youtubeResponse(r);
    const location=r.headers.get('location');if(!location)throw new PublishError('Não foi possível iniciar a sessão do YouTube.',true);
    p.session=sessionUrl(location);p.offset=0;p.phase='uploading';await save(p);
@@ -125,7 +143,7 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
   });
  }
  p.meta??={surface,accountId:d.account_id,phase:'preparing',children:[]};
- const done=await advanceOrganicDelivery({delivery:p.meta,format:'reel',media:[{url:media.url,type:'video'}],caption,graph,save:()=>save(p),upload:async(url,fileUrl)=>{
+ const done=await advanceOrganicDelivery({delivery:p.meta,format:'reel',media:[{url:media.url,type:'video'}],caption,options:{instagramShareToFeed:draft.instagram?.shareToFeed,instagramThumbOffsetMs:draft.instagram?.thumbOffsetMs,facebookIsAiGenerated:draft.facebook?.isAiGenerated},graph,save:()=>save(p),upload:async(url,fileUrl)=>{
   const target=new URL(url);if(target.protocol!=='https:'||target.hostname!=='rupload.facebook.com'||target.username||target.password)throw Error('Upload Meta inválido.');
   const r=await fetch(target,{method:'POST',headers:{Authorization:`OAuth ${credentials.pageAccessToken}`,file_url:fileUrl},redirect:'error',signal:AbortSignal.timeout(60000)});
   if(!r.ok||(await r.json()).success!==true)throw Error('O recebimento do vídeo pela Meta não foi confirmado.');

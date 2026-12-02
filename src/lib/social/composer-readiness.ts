@@ -3,13 +3,25 @@ import { parseSocialDraft, type CreatorInfo, type SocialDraft } from './publishi
 export type ComposerIssue = { field: string; message: string };
 export function composerIssues(draft: SocialDraft, options: {
   mediaReady: boolean; compatibilityBlocks: string[]; creator: CreatorInfo | null;
-  creatorLoading: boolean; commercialIncomplete: boolean;
+  creatorLoading: boolean; commercialIncomplete: boolean; mediaDurationSec?: number | null;
 }): ComposerIssue[] {
   const issues: ComposerIssue[] = [];
   if (!draft.mediaId || !options.mediaReady) issues.push({ field: 'publication-video', message: 'Escolha um vídeo e aguarde a validação do arquivo.' });
   if (!draft.title.trim()) issues.push({ field: 'publication-title', message: 'Informe o título do vídeo.' });
   if (!draft.targets.length) issues.push({ field: 'publication-targets', message: 'Escolha pelo menos uma rede para publicar.' });
   for (const message of new Set(options.compatibilityBlocks)) issues.push({ field: 'publication-video', message });
+  if (typeof options.mediaDurationSec === 'number' && Number.isFinite(options.mediaDurationSec) && options.mediaDurationSec > 0) {
+    const maxMs = Math.floor(options.mediaDurationSec * 1000);
+    if (draft.targets.includes('tiktok') && typeof draft.tiktok.coverTimestampMs === 'number' && draft.tiktok.coverTimestampMs > maxMs) {
+      issues.push({ field: 'publication-cover', message: 'O quadro escolhido para a capa do TikTok ultrapassa a duração do vídeo.' });
+    }
+    if (draft.targets.includes('instagram') && typeof draft.instagram?.thumbOffsetMs === 'number' && draft.instagram.thumbOffsetMs > maxMs) {
+      issues.push({ field: 'publication-cover', message: 'O quadro escolhido para a capa do Instagram ultrapassa a duração do vídeo.' });
+    }
+  }
+  if (draft.targets.includes('youtube') && typeof draft.youtube.madeForKids !== 'boolean') {
+    issues.push({ field: 'publication-youtube', message: 'Informe se o vídeo do YouTube foi feito para crianças.' });
+  }
   if (draft.targets.includes('tiktok')) {
     if (!options.creator) issues.push({ field: 'publication-tiktok', message: options.creatorLoading ? 'Aguarde a consulta da conta TikTok.' : 'Selecione a conta em Contas conectadas e clique em Atualizar opções da conta.' });
     else if (!options.creator.privacy_level_options.includes(draft.tiktok.privacy)) issues.push({ field: 'publication-privacy', message: 'Escolha quem pode assistir ao vídeo no TikTok.' });

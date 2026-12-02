@@ -23,6 +23,11 @@ export async function advanceOrganicDelivery(input: {
   media: MetaOrganicMedia[];
   caption: string;
   linkUrl?: string | null;
+  options?: {
+    instagramShareToFeed?: boolean;
+    instagramThumbOffsetMs?: number;
+    facebookIsAiGenerated?: boolean;
+  };
   graph: Graph;
   upload: (url: string, fileUrl: string) => Promise<void>;
   save: (delivery: OrganicDelivery) => Promise<void>;
@@ -66,7 +71,15 @@ export async function advanceOrganicDelivery(input: {
       const m = media[0];
       const body: Record<string, string> = format === "carousel" ? { media_type: "CAROUSEL", children: d.children.join(","), caption }
         : format === "story" ? { media_type: "STORIES", [m.type === "video" ? "video_url" : "image_url"]: m.url }
-        : m.type === "video" ? { media_type: "REELS", video_url: m.url, caption, share_to_feed: "true" }
+        : m.type === "video" ? {
+            media_type: "REELS",
+            video_url: m.url,
+            caption,
+            share_to_feed: input.options?.instagramShareToFeed === false ? "false" : "true",
+            ...(typeof input.options?.instagramThumbOffsetMs === "number" && input.options.instagramThumbOffsetMs > 0
+              ? { thumb_offset: String(Math.floor(input.options.instagramThumbOffsetMs)) }
+              : {}),
+          }
         : { image_url: m.url, caption };
       await write("container", () => graph(`${base}/media`, body), data => { d.containerId = requiredId(data); });
     }
@@ -104,7 +117,13 @@ export async function advanceOrganicDelivery(input: {
         || status?.processing_phase?.status === "complete"
         || status?.video_status === "ready";
       if (!transferred) return false;
-      await write("video-finish", () => graph(`${base}/${edge}`, { video_id: d.videoId!, upload_phase: "finish", video_state: "PUBLISHED", description: caption }), data => {
+      await write("video-finish", () => graph(`${base}/${edge}`, {
+        video_id: d.videoId!,
+        upload_phase: "finish",
+        video_state: "PUBLISHED",
+        description: caption,
+        ...(edge === "video_reels" && input.options?.facebookIsAiGenerated ? { is_ai_generated: "true" } : {}),
+      }), data => {
         if (data.success !== true) throw new Error("A Meta não confirmou a finalização do vídeo.");
         d.finished = true;
       });

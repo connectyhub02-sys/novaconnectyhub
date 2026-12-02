@@ -10,13 +10,17 @@ function findChoice(node:ReactNode):ReactElement<{disabled:boolean}>|undefined {
  return element.type===Choice?element:findChoice(element.props.children);
 }
 function hooks(overview:unknown){let calls=0;return {useState:(initial:unknown)=>[calls++===1?overview:typeof initial==='function'?initial():initial,vi.fn()],useEffect:()=>{},useCallback:(fn:unknown)=>fn,useRef:(current:unknown)=>({current})};}
-it('cannot select a retention policy in the temporary composer before upload capabilities arrive',()=>{
+it('removes manual retention choices from the video publishing composer and keeps it disabled in biblioteca until capabilities arrive',()=>{
  const subject=serverModuleHarness<typeof import('@/components/connectyhub-os/social-publishing-console')>('src/components/connectyhub-os/social-publishing-console.tsx',{
   react:hooks(null),'react/jsx-runtime':jsxRuntime,'./media-retention-choice':{MediaRetentionChoice:Choice},
+  './social-video-studio-composer':{SocialVideoStudioComposer:()=>null},
+  '@/lib/social/policy':{socialPath:()=>'/admin/redes-sociais/contas'},
   'radix-ui':{Dialog:{}},'next/navigation':{useRouter:()=>({})},'@/lib/social/publishing-policy':{targets:[]},'@/lib/social/content-view':{legacyContent:()=>[]},
  });
- const tree=subject.SocialPublishingConsole({shell:'admin',companyId:'fixture',area:'publicacoes',canManage:true,initialCompose:true});
- expect(findChoice(tree)?.props.disabled).toBe(true);
+ const composerTree=subject.SocialPublishingConsole({shell:'admin',companyId:'fixture',area:'publicacoes',canManage:true,initialCompose:true});
+ expect(findChoice(composerTree)).toBeUndefined();
+ const libraryTree=subject.SocialPublishingConsole({shell:'admin',companyId:'fixture',area:'biblioteca',canManage:true,initialCompose:false});
+ expect(findChoice(libraryTree)?.props.disabled).toBe(true);
 });
 it.each([null,{enabled:false,maxBytes:1,uploads:[]}])('keeps retention disabled until resumable upload is available (%j)',state=>{
  const subject=serverModuleHarness<typeof import('@/components/connectyhub-os/social-video-upload')>('src/components/connectyhub-os/social-video-upload.tsx',{

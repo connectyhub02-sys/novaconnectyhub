@@ -29,6 +29,7 @@ export function videoCompatibility(check: VideoCheck, target: Target, creator?: 
   }
   if (target === 'facebook' && facebookFormat === 'reel') {
     if (duration > 90) blocks.push('A API Facebook Reels aceita até 90 segundos. Use um corte para este destino.');
+    if ((check.sizeBytes ?? 0) > 2 * 1024 ** 3) blocks.push('Facebook Reels aceita arquivos de até 2 GB.');
     if (Math.abs(width / height - 9 / 16) > 0.002 || width < 540 || height < 960) blocks.push('Facebook Reels exige proporção 9:16 e resolução mínima de 540 × 960.');
     if (fps < 24 || fps > 60) blocks.push('Facebook Reels aceita de 24 a 60 quadros/s.');
   }

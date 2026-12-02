@@ -36,21 +36,28 @@ async function finish(client: SupabaseClient, u: Upload, action: string, payload
   if (r.error) throw Error('A confirmação do envio está pendente. Atualize e retome.'); return r.data as Upload;
 }
 export async function socialUploadOverview(client: SupabaseClient, org: string) {
-  if (!largeUploadsEnabled(org)) return { enabled: false, maxBytes: 0, availableBytes: 0, uploads: [] };
+  if (!largeUploadsEnabled(org)) return { enabled: false, maxBytes: 0, temporaryMaxBytes: 0, availableBytes: 0, uploads: [] };
   const [state, r] = await Promise.all([getOrganizationStorageState({ client, organizationId: org }), client.from('social_uploads').select('*').eq('organization_id', org).eq('capacity_released', false).order('created_at', { ascending: false }).limit(20)]);
   if (r.error) throw Error('O upload retomável ainda precisa da preparação do banco.');
-  return { enabled: true, maxBytes: Math.min(socialUploadMaxBytes, state.entitlement.storageVideoMaxBytes), availableBytes: state.availableBytes, uploads: (r.data as Upload[]).map(view) };
+  return {
+    enabled: true,
+    maxBytes: Math.min(socialUploadMaxBytes, state.entitlement.storageVideoMaxBytes),
+    temporaryMaxBytes: state.entitlement.totalStorageLimitBytes > 0 ? socialUploadMaxBytes : 0,
+    availableBytes: state.availableBytes,
+    uploads: (r.data as Upload[]).map(view),
+  };
 }
 export async function startSocialUpload(client: SupabaseClient, org: string, user: string, body: Record<string, unknown>) {
   const { size, hashes } = uploadManifest(body.size, body.hashes);
   const name = typeof body.name === 'string' ? body.name.replace(/[\x00-\x1f]/g, '').slice(0, 200).trim() : '';
   if (!name || !/\.mp4$/i.test(name)) throw Error('Selecione um arquivo MP4.');
   const fingerprint = createHash('sha256').update(`${size}:${hashes.join(':')}`).digest('hex');
-  const r = await client.rpc('start_social_upload', { p_org: org, p_user: user, p_name: name, p_size: size, p_hashes: hashes, p_fingerprint: fingerprint });
+  const retentionChoice = body.keepFile === false ? 'delete_after_publish' : 'keep';
+  const r = await client.rpc('start_social_upload', { p_org: org, p_user: user, p_name: name, p_size: size, p_hashes: hashes, p_fingerprint: fingerprint, p_retention_choice: retentionChoice });
   if (r.error) throw Error(r.error.message.includes('social_storage_limit') ? 'O vídeo ultrapassa o limite por arquivo ou o espaço disponível no seu plano.' : r.error.message.includes('social_upload_limit') ? 'Conclua ou remova um dos três envios em andamento.' : 'Não foi possível reservar espaço para o vídeo.');
   let u = r.data as Upload;
   if (u.status === 'initializing' && !u.retention_choice) {
-    const choice = await client.from('social_uploads').update({retention_choice: body.keepFile === false ? 'delete_after_publish' : 'keep'}).eq('id',u.id).eq('organization_id',org).is('retention_choice',null).select('*').maybeSingle();
+    const choice = await client.from('social_uploads').update({retention_choice: retentionChoice}).eq('id',u.id).eq('organization_id',org).is('retention_choice',null).select('*').maybeSingle();
     if (choice.error) throw Error('Não foi possível registrar a escolha de armazenamento.');
     u = choice.data ?? await load(client,org,u.id);
   }

@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest';
-import {parseSocialDraft,videoBlocks,validateCreator,postStatus,type VideoCheck} from '@/lib/social/publishing-policy';
+import {parseSocialDraft,videoBlocks,validateCreator,postStatus,composeNetworkCaption,type VideoCheck} from '@/lib/social/publishing-policy';
 const base={mediaId:'11111111-1111-4111-8111-111111111111',title:'Vídeo',caption:'Legenda',targets:['youtube'],timezone:'America/Sao_Paulo',youtube:{privacy:'private',madeForKids:false,synthetic:false}};
 const check:VideoCheck={version:1,duration:30,width:1080,height:1920,fps:30,videoCodec:'h264',audioCodec:'aac',sha256:'hash',warnings:[]};
 it('validates YouTube descriptions in UTF-8 bytes and respects per-network overrides',()=>{
@@ -23,4 +23,29 @@ it('normalizes YouTube tags and enforces the provider separator and quoted-space
  expect(()=>parseSocialDraft(withTags(['x'.repeat(497)+' y']))).toThrow('500');
  expect(()=>parseSocialDraft(withTags([123]))).toThrow('tags');
  expect(parseSocialDraft(base).caption).toBe(base.caption);
+});
+
+it('combines hashtags into network captions without mixing with YouTube tags and validates new per-network options',()=>{
+ const draft=parseSocialDraft({
+  ...base,
+  caption:'Nova coleção',
+  hashtags:'#moda #verao',
+  targets:['tiktok','youtube','instagram','facebook'],
+  youtube:{privacy:'public',madeForKids:false,synthetic:true,paidPromotion:true,categoryId:'28',tags:['tecnologia']},
+  tiktok:{privacy:'SELF_ONLY',comments:true,duet:false,stitch:false,ownBrand:true,branded:false,consent:true,isAigc:true,coverTimestampMs:2500},
+  instagram:{shareToFeed:false,thumbOffsetMs:1500},
+  facebook:{isAiGenerated:true},
+ });
+ expect(composeNetworkCaption(draft,'tiktok')).toBe('Nova coleção\n\n#moda #verao');
+ expect(draft.youtube.tags).toEqual(['tecnologia']);
+ expect(draft.youtube.paidPromotion).toBe(true);
+ expect(draft.youtube.categoryId).toBe('28');
+ expect(draft.tiktok.isAigc).toBe(true);
+ expect(draft.tiktok.coverTimestampMs).toBe(2500);
+ expect(draft.instagram).toEqual({shareToFeed:false,thumbOffsetMs:1500});
+ expect(draft.facebook).toEqual({isAiGenerated:true});
+ expect(()=>parseSocialDraft({...base,youtube:{...base.youtube,categoryId:'999'}})).toThrow('categoria');
+ const info={creator_username:'user',creator_nickname:'User',privacy_level_options:['SELF_ONLY'],comment_disabled:false,duet_disabled:false,stitch_disabled:false,max_video_post_duration_sec:60};
+ expect(()=>validateCreator({...draft,tiktok:{...draft.tiktok,coverTimestampMs:35000}},info,check)).toThrow('ultrapassa a duração');
+ expect(()=>parseSocialDraft({...base,targets:['instagram'],caption:'x'.repeat(2195),hashtags:'#123456'})).toThrow('2200');
 });

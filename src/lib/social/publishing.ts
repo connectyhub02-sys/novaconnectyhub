@@ -8,23 +8,133 @@ import { loadMetaOrganicCredentials } from '@/lib/meta/organic-publishing';
 import { metaFeatureLaunchPaused } from '@/lib/meta/launch-status';
 import { runCreativeJob,creativeTariffs } from '@/lib/meta/creative-studio';
 import { parseCreativeBrief } from '@/lib/meta/creative-policy';
-import { parseSocialDraft,targets,validateCreator,videoBlocks,destinationMediaId } from './publishing-policy';
+import { parseSocialDraft,targets,validateCreator,videoBlocks,destinationMediaId,type Target } from './publishing-policy';
+import { computeMediaRetentionDueAt,type RetentionRecord } from './retention-schedule';
 import { socialMedia,checkStoredVideo } from './media';
 import { largeUploadsEnabled } from './uploads';
 import { socialToken,creatorInfo,advanceSocialDelivery,PublishError,type Delivery,type Progress } from './publishers';
 
+export type SocialDestinationAccountSummary = {
+ target: Target;
+ connected: boolean;
+ ready: boolean;
+ accountId: string | null;
+ label: string | null;
+ username: string | null;
+ needsSelection: boolean;
+};
+
+function readMetaAccountLabels(metaData: { status?: string | null; external_account_label?: string | null; metadata?: Record<string, unknown> | null } | null) {
+ const connected = metaData?.status === 'connected';
+ const meta = (metaData?.metadata ?? {}) as Record<string, unknown>;
+ const pageId = (typeof meta.selected_facebook_page_id === 'string' && meta.selected_facebook_page_id)
+  || (typeof meta.facebook_page_id === 'string' && meta.facebook_page_id)
+  || null;
+ const igId = (typeof meta.selected_instagram_business_id === 'string' && meta.selected_instagram_business_id)
+  || (typeof meta.instagram_business_id === 'string' && meta.instagram_business_id)
+  || null;
+ const pages = Array.isArray(meta.facebook_pages) ? meta.facebook_pages as Array<Record<string, unknown>> : [];
+ const matchedPage = pageId ? pages.find(item => item?.id === pageId) : null;
+ const pageName = (typeof matchedPage?.name === 'string' && matchedPage.name)
+  || (typeof meta.selected_facebook_page_name === 'string' && meta.selected_facebook_page_name)
+  || (typeof metaData?.external_account_label === 'string' && metaData.external_account_label)
+  || null;
+ const igFromPage = matchedPage?.instagram_business_account as Record<string, unknown> | undefined;
+ const igAccounts = Array.isArray(meta.instagram_accounts) ? meta.instagram_accounts as Array<Record<string, unknown>> : [];
+ const matchedIg = igId ? igAccounts.find(item => item?.id === igId) : null;
+ const igUsername = (typeof matchedIg?.username === 'string' && matchedIg.username)
+  || (typeof igFromPage?.username === 'string' && igFromPage.username)
+  || (typeof meta.selected_instagram_username === 'string' && meta.selected_instagram_username)
+  || null;
+ const igName = (typeof matchedIg?.name === 'string' && matchedIg.name)
+  || (typeof igFromPage?.name === 'string' && igFromPage.name)
+  || (igUsername ? `@${igUsername.replace(/^@/, '')}` : null)
+  || pageName
+  || null;
+ return {
+  facebook: {
+   target: 'facebook' as const,
+   connected,
+   ready: connected && Boolean(pageId),
+   accountId: pageId,
+   label: pageName ?? (pageId ? `Página ${pageId}` : null),
+   username: null,
+   needsSelection: connected && !pageId,
+  },
+  instagram: {
+   target: 'instagram' as const,
+   connected,
+   ready: connected && Boolean(igId),
+   accountId: igId,
+   label: igName ?? (igId ? `Instagram ${igId}` : null),
+   username: igUsername ? igUsername.replace(/^@/, '') : null,
+   needsSelection: connected && !igId,
+  },
+ };
+}
+
 const deliveryFields='id,post_id,target,status,account_id,provider_id,result_url,error_message,updated_at,next_attempt_at,api_data_deleted_at';
 export async function publishingOverview(client:SupabaseClient,org:string){
- const [posts,deliveries,media,analyses,tariffs,retention]=await Promise.all([
+ const [posts,deliveries,media,analyses,tariffs,retention,connections,metaIntegration]=await Promise.all([
   client.from('social_posts').select('id,revision,draft,state,scheduled_for,timezone,approved_at,created_at').eq('organization_id',org).order('created_at',{ascending:false}).limit(100),
   client.from('social_deliveries').select(deliveryFields).eq('organization_id',org).order('created_at',{ascending:false}).limit(400),
   client.from('content_pipeline_items').select('id,title,metadata,created_at').eq('organization_id',org).eq('scope','organization').eq('content_type','meta_organic_media').contains('metadata',{content_type:'video/mp4'}).order('created_at',{ascending:false}).limit(100),
   client.from('meta_creative_jobs').select('id,status,result,charge_credits,error_message,brief').eq('organization_id',org).eq('mode','analysis').order('created_at',{ascending:false}).limit(100),
   creativeTariffs(client,org).catch(()=>null),
-  client.from('social_media_retention').select('media_id,mode,state,due_at').eq('organization_id',org),
+  client.from('social_media_retention').select('media_id,mode,state,selected_at,due_at,deleted_at').eq('organization_id',org),
+  client.from('social_connections').select('provider,status,accounts,selected_account_id').eq('organization_id',org),
+  client.from('organization_integrations').select('status,external_account_label,metadata').eq('organization_id',org).eq('provider_id','meta-ads').maybeSingle(),
  ]);
  if(posts.error||deliveries.error||media.error||analyses.error||retention.error)throw Error('Não foi possível carregar a área de publicação. Verifique a preparação do banco.');
- return {posts:posts.data,deliveries:deliveries.data,media:media.data.filter(m=>!m.metadata?.storage_removed_at&&!retention.data?.some(r=>r.media_id===m.id&&r.state!=='available')).map(m=>({retention:retention.data?.find(r=>r.media_id===m.id)??null,id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null})),analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,facebookVideoEnabled:process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED==='true',metaPaused:metaFeatureLaunchPaused,resumableUploads:largeUploadsEnabled(org)};
+ const retentionRows=(retention.data??[]) as RetentionRecord[];
+ const retentionByMediaId:Record<string,{mode:string;state:string;due_at:string|null;deleted_at:string|null}>={};
+ for(const row of retentionRows){
+  retentionByMediaId[row.media_id]={
+   mode:row.mode,
+   state:row.state,
+   due_at:computeMediaRetentionDueAt(row,posts.data,deliveries.data),
+   deleted_at:row.deleted_at??null,
+  };
+ }
+ const metaAccounts=readMetaAccountLabels(metaIntegration.error?null:metaIntegration.data);
+ const connRows=(connections.error?[]:connections.data??[]) as Array<{provider:string;status:string;accounts?:Array<{id:string;name:string;handle?:string|null}>;selected_account_id?:string|null}>;
+ const providerSummary=(provider:'youtube'|'tiktok'):SocialDestinationAccountSummary=>{
+  const row=connRows.find(r=>r.provider===provider);
+  const connected=row?.status==='connected';
+  const accountList=Array.isArray(row?.accounts)?row.accounts:[];
+  const selected=row?.selected_account_id?accountList.find(a=>a.id===row.selected_account_id):accountList.length===1?accountList[0]:null;
+  const ready=connected&&Boolean(row?.selected_account_id&&selected);
+  return {
+   target:provider,
+   connected,
+   ready,
+   accountId:selected?.id??null,
+   label:selected?.name??null,
+   username:selected?.handle?selected.handle.replace(/^@/,''):null,
+   needsSelection:connected&&!ready,
+  };
+ };
+ const accounts:Record<Target,SocialDestinationAccountSummary>={
+  instagram:metaAccounts.instagram,
+  facebook:metaAccounts.facebook,
+  tiktok:providerSummary('tiktok'),
+  youtube:providerSummary('youtube'),
+ };
+ return {
+  posts:posts.data,
+  deliveries:deliveries.data,
+  media:media.data.filter(m=>!m.metadata?.storage_removed_at&&!retentionRows.some(r=>r.media_id===m.id&&r.state!=='available')).map(m=>({
+   retention:retentionByMediaId[m.id]??null,
+   id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null,
+  })),
+  retentionByMediaId,
+  accounts,
+  analyses:analyses.data.filter(a=>a.brief?.socialPlatforms?.length),
+  tariff:tariffs?.find(t=>t.feature==='media_video_analysis')??null,
+  facebookVideoEnabled:process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED==='true',
+  metaPaused:metaFeatureLaunchPaused,
+  resumableUploads:largeUploadsEnabled(org),
+ };
 }
 export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number){
  const draft=parseSocialDraft(raw);for(const id of new Set([draft.mediaId,...Object.values(draft.mediaIds??{})]))await socialMedia(client,org,id);
@@ -40,13 +150,26 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
  const post=await client.from('social_posts').select('draft,state').eq('organization_id',org).eq('id',id).single();
  if(post.error||post.data.state!=='draft')throw Error('Selecione um rascunho desta empresa.');
  const draft=parseSocialDraft(post.data.draft),results=[];
+ let metaLabels:ReturnType<typeof readMetaAccountLabels>|null=null;
+ if(draft.targets.includes('facebook')||draft.targets.includes('instagram')){
+  const metaRow=await Promise.resolve().then(()=>{
+   const q=client.from('organization_integrations').select('status,external_account_label,metadata').eq('organization_id',org).eq('provider_id','meta-ads');
+   return typeof q.maybeSingle==='function'?q.maybeSingle():q.single();
+  }).catch(()=>({error:true,data:null}));
+  metaLabels=readMetaAccountLabels(metaRow.error?null:metaRow.data);
+ }
  for(const target of draft.targets){
   if(target==='youtube'||target==='tiktok'){
    const r=await client.from('social_connections').select('id,status,accounts,selected_account_id').eq('organization_id',org).eq('provider',target).single();
    const account=r.data?.accounts?.find((a:{id:string})=>a.id===r.data?.selected_account_id);
    if(r.error||r.data.status!=='connected'||!account)throw Error(`Selecione a conta ${target} em Contas conectadas.`);
    results.push({target,accountId:account.id as string,connectionId:r.data.id as string,label:account.name as string});
-  }else{const config=await loadMetaOrganicCredentials(client,org),accountId=target==='facebook'?config.pageId:config.instagramBusinessId;if(!accountId)throw Error('Selecione os ativos Meta.');results.push({target,accountId,connectionId:null,label:`${target} · ${accountId}`});}
+  }else{
+   const config=await loadMetaOrganicCredentials(client,org),accountId=target==='facebook'?config.pageId:config.instagramBusinessId;
+   if(!accountId)throw Error('Selecione os ativos Meta.');
+   const friendly=target==='facebook'?metaLabels?.facebook.label:metaLabels?.instagram.label;
+   results.push({target,accountId,connectionId:null,label:friendly?`${target==='facebook'?'Facebook':'Instagram'} · ${friendly}`:`${target} · ${accountId}`});
+  }
  }return results;
 }
 export async function approveSocialPost(client:SupabaseClient,org:string,user:string,id:string,revision:number,when:unknown,reviewed:unknown){
@@ -62,6 +185,7 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
  for(const target of draft.targets){
   const check=await checkStoredVideo(client,org,destinationMediaId(draft,target));
   if(target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw Error('Vídeo convencional Facebook aguarda homologação. Escolha Reels ou outro destino.');
+  if(target==='instagram'&&typeof draft.instagram?.thumbOffsetMs==='number'&&draft.instagram.thumbOffsetMs>Math.floor(check.duration*1000))throw Error('O quadro escolhido para a capa do Instagram ultrapassa a duração do vídeo.');
   const blocks=videoBlocks(check,target,draft.facebookFormat);if(blocks.length)throw Error(blocks.join(' '));
   if(target==='youtube'||target==='tiktok'){
    const connection=await socialToken(client,org,target);

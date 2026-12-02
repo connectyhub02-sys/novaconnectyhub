@@ -1,0 +1,1761 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Eye,
+  Film,
+  Hash,
+  Loader2,
+  Pause,
+  RefreshCw,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Upload,
+} from 'lucide-react';
+import { socialPath, type SocialShell } from '@/lib/social/policy';
+import {
+  captionIssue,
+  composeNetworkCaption,
+  targetLabels,
+  youtubeCategories,
+  type CreatorInfo,
+  type SocialDraft,
+  type Target,
+  type VideoCheck,
+} from '@/lib/social/publishing-policy';
+import { composerIssues } from '@/lib/social/composer-readiness';
+import { resumableVideoUpload } from '@/lib/social/resumable-upload-client';
+import { videoCompatibility } from '@/lib/social/video-capabilities';
+import { youtubeFormat } from '@/lib/social/content-view';
+import type { SocialUploadView } from '@/lib/social/upload-policy';
+import type { SocialDestinationAccountSummary } from '@/lib/social/publishing';
+import {
+  clearPendingUpload,
+  formatBytesCompact,
+  formatDurationShort,
+  formatTimestampClock,
+  readPendingUpload,
+  savePendingUpload,
+} from '@/lib/social/upload-session';
+import { SocialBrandMark } from './social-brand-marks';
+import { SocialVideoFilePicker } from './social-video-file-picker';
+import { SocialVideoPhonePreview } from './social-video-phone-preview';
+
+export type StudioMediaItem = {
+  id: string;
+  title: string;
+  url: string;
+  check: VideoCheck | null;
+  retention?: { mode: string; state: string; due_at: string | null; deleted_at?: string | null } | null;
+};
+
+export type StudioOverview = {
+  facebookVideoEnabled?: boolean;
+  resumableUploads?: boolean;
+  media: StudioMediaItem[];
+  accounts?: Record<Target, SocialDestinationAccountSummary>;
+  metaPaused: boolean;
+};
+
+type UploadStage = 'idle' | 'hashing' | 'uploading' | 'validating' | 'ready' | 'paused' | 'error';
+
+type UploadState = {
+  stage: UploadStage;
+  uploadId: string | null;
+  fileName: string;
+  sizeBytes: number;
+  receivedBytes: number;
+  percent: number;
+  statusText: string;
+  errorText: string;
+};
+
+type ReviewAccount = { target: string; accountId: string; connectionId: string | null; label: string };
+
+const emptyUploadState = (): UploadState => ({
+  stage: 'idle',
+  uploadId: null,
+  fileName: '',
+  sizeBytes: 0,
+  receivedBytes: 0,
+  percent: 0,
+  statusText: '',
+  errorText: '',
+});
+
+const inputClass =
+  'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#101828] placeholder:text-slate-400 focus:border-[#2F5BEA] focus:outline-none focus:ring-2 focus:ring-[#2F5BEA]/20';
+const secondaryButtonClass =
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50';
+const primaryButtonClass =
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#2F5BEA] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#234AD4] disabled:cursor-not-allowed disabled:opacity-50';
+
+const networkShortNames: Record<Target, string> = {
+  tiktok: 'TikTok',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  youtube: 'YouTube',
+};
+
+const privacyLabels: Record<string, string> = {
+  PUBLIC_TO_EVERYONE: 'Todos',
+  MUTUAL_FOLLOW_FRIENDS: 'Amigos',
+  FOLLOWER_OF_CREATOR: 'Seguidores',
+  SELF_ONLY: 'Somente eu',
+};
+
+const ytPrivacyLabels: Record<string, string> = {
+  private: 'Privado',
+  unlisted: 'Não listado',
+  public: 'Público',
+};
+
+export function SocialVideoStudioComposer({
+  shell,
+  companyId,
+  canManage,
+  data,
+  draft,
+  selected,
+  dirty,
+  busy,
+  error,
+  message,
+  schedule,
+  commercial,
+  creator,
+  creatorLoading,
+  commercialIncomplete,
+  onChangeDraft,
+  onSelectUploadedVideo,
+  onCommercialChange,
+  onReloadCreator,
+  onScheduleChange,
+  onSaveDraft,
+  onPrepareReview,
+  onApprovePost,
+  onLeave,
+  onRefreshOverview,
+  onClearFeedback,
+}: {
+  shell: SocialShell;
+  companyId: string;
+  canManage: boolean;
+  data: StudioOverview | null;
+  draft: SocialDraft;
+  selected: { id: string; revision: number } | null;
+  dirty: boolean;
+  busy: string;
+  error: string;
+  message: string;
+  schedule: string;
+  commercial: boolean;
+  creator: CreatorInfo | null;
+  creatorLoading: boolean;
+  commercialIncomplete: boolean;
+  onChangeDraft: (patch: Partial<SocialDraft>) => void;
+  onSelectUploadedVideo: (id: string, name: string) => void;
+  onCommercialChange: (enabled: boolean) => void;
+  onReloadCreator: () => void;
+  onScheduleChange: (value: string) => void;
+  onSaveDraft: () => Promise<void>;
+  onPrepareReview: (draftOverride?: SocialDraft) => Promise<ReviewAccount[] | null>;
+  onApprovePost: (args: {
+    accounts: ReviewAccount[];
+    scheduledFor: string | null;
+    tiktokConsent?: boolean;
+  }) => Promise<void>;
+  onLeave: () => void;
+  onRefreshOverview: () => Promise<void>;
+  onClearFeedback: () => void;
+}) {
+  const replaceInputRef = useRef<HTMLInputElement>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
+  const uploadAttemptRef = useRef(0);
+  const pendingReadyRef = useRef<{ id: string; name: string } | null>(null);
+  const blobUrlRef = useRef<string | null>(null);
+
+  const [step, setStep] = useState<1 | 2 | 3>(() => (draft.mediaId ? 2 : 1));
+  const [localBlobUrl, setLocalBlobUrl] = useState<string | null>(null);
+  const [localMeta, setLocalMeta] = useState<{ duration: number; width: number; height: number } | null>(null);
+  const [uploadLimits, setUploadLimits] = useState<{ enabled: boolean; maxBytes: number } | null>(null);
+  const [uploadState, setUploadState] = useState<UploadState>(emptyUploadState);
+  const [previewTarget, setPreviewTarget] = useState<Target>(() => draft.targets[0] ?? 'tiktok');
+  const [showMobilePreview, setShowMobilePreview] = useState(false);
+  const [showIssues, setShowIssues] = useState(false);
+  const [scheduleMode, setScheduleMode] = useState<'now' | 'schedule'>(() => (schedule ? 'schedule' : 'now'));
+  const [reviewAccounts, setReviewAccounts] = useState<ReviewAccount[]>([]);
+  const [finalConfirm, setFinalConfirm] = useState(false);
+  const [refreshRetryNeeded, setRefreshRetryNeeded] = useState(false);
+
+  const uploadsUrl = `/api/dashboard/social/uploads?shell=${shell}&companyId=${encodeURIComponent(companyId)}`;
+  const publishingUrl = `/api/dashboard/social/publishing?shell=${shell}&companyId=${encodeURIComponent(companyId)}`;
+
+  const serverMedia = data?.media.find(m => m.id === draft.mediaId) ?? null;
+  const activeVideoUrl = localBlobUrl ?? serverMedia?.url ?? null;
+  const effectiveDurationSec = serverMedia?.check?.duration ?? localMeta?.duration ?? null;
+  const effectiveHeight = serverMedia?.check?.height ?? localMeta?.height ?? null;
+
+  // Clean up local object URL on unmount.
+  useEffect(() => {
+    return () => {
+      uploadAbortRef.current?.abort();
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    };
+  }, []);
+
+  // Keep preview tab aligned with chosen targets.
+  useEffect(() => {
+    if (draft.targets.length > 0 && !draft.targets.includes(previewTarget)) {
+      setPreviewTarget(draft.targets[0]);
+    }
+  }, [draft.targets, previewTarget]);
+
+  // If an existing draft with media is opened, move directly to Step 2 and mark ready.
+  useEffect(() => {
+    if (draft.mediaId && serverMedia && step === 1 && uploadState.stage === 'idle') {
+      setStep(2);
+      setUploadState({
+        stage: 'ready',
+        uploadId: serverMedia.id,
+        fileName: serverMedia.title,
+        sizeBytes: serverMedia.check?.sizeBytes ?? 0,
+        receivedBytes: serverMedia.check?.sizeBytes ?? 0,
+        percent: 100,
+        statusText: 'Vídeo validado e pronto para publicar',
+        errorText: '',
+      });
+    }
+  }, [draft.mediaId, serverMedia, step, uploadState.stage]);
+
+  // Restore pending upload after page reload so the user does not lose selection.
+  useEffect(() => {
+    if (draft.mediaId) return;
+    const saved = readPendingUpload(shell, companyId);
+    if (!saved) return;
+    setStep(2);
+    setUploadState({
+      stage: 'validating',
+      uploadId: saved.id,
+      fileName: saved.name,
+      sizeBytes: saved.size,
+      receivedBytes: saved.size,
+      percent: 100,
+      statusText: 'Retomando verificação do vídeo enviado…',
+      errorText: '',
+    });
+  }, [shell, companyId, draft.mediaId]);
+
+  // Helper that completes automatic selection even if the overview refresh fails transiently.
+  const finalizeReadyMedia = useCallback(
+    async (id: string, name: string, attempt: number) => {
+      pendingReadyRef.current = { id, name };
+      try {
+        await onRefreshOverview();
+        if (uploadAttemptRef.current !== attempt) return;
+        onSelectUploadedVideo(id, name);
+        clearPendingUpload(shell, companyId);
+        pendingReadyRef.current = null;
+        setRefreshRetryNeeded(false);
+        setUploadState(prev => ({
+          ...prev,
+          stage: 'ready',
+          uploadId: id,
+          fileName: prev.fileName || name,
+          percent: 100,
+          statusText: 'Pronto para publicar',
+          errorText: '',
+        }));
+      } catch {
+        if (uploadAttemptRef.current !== attempt) return;
+        setRefreshRetryNeeded(true);
+        setUploadState(prev => ({
+          ...prev,
+          stage: 'validating',
+          uploadId: id,
+          statusText: 'Vídeo validado no servidor. Atualizando seleção…',
+          errorText: 'Falha temporária ao atualizar os dados. Tentando novamente automaticamente.',
+        }));
+      }
+    },
+    [companyId, onRefreshOverview, onSelectUploadedVideo, shell],
+  );
+
+  // Poll resumable upload status and also retry pendingReady selection if overview refresh failed.
+  useEffect(() => {
+    if (!data?.resumableUploads) return;
+    let alive = true;
+    const abort = new AbortController();
+
+    const poll = async () => {
+      const attempt = uploadAttemptRef.current;
+      // Retry overview refresh if media was already ready but refresh failed earlier.
+      if (pendingReadyRef.current) {
+        const { id, name } = pendingReadyRef.current;
+        await finalizeReadyMedia(id, name, attempt);
+        return;
+      }
+      try {
+        const res = await fetch(uploadsUrl, { cache: 'no-store', signal: abort.signal });
+        const payload = await res.json();
+        if (!res.ok || !alive) return;
+        setUploadLimits({
+          enabled: Boolean(payload.enabled),
+          maxBytes: Number(payload.temporaryMaxBytes || payload.maxBytes) || 2 * 1024 * 1024 * 1024,
+        });
+
+        const trackedId = uploadState.uploadId;
+        if (!trackedId || uploadState.stage === 'ready' || uploadState.stage === 'idle' || uploadState.stage === 'hashing' || uploadState.stage === 'uploading') {
+          return;
+        }
+        const match = (payload.uploads as SocialUploadView[] | undefined)?.find(u => u.id === trackedId);
+        if (!match || !alive || uploadAttemptRef.current !== attempt) return;
+
+        if (match.status === 'ready') {
+          await finalizeReadyMedia(match.id, match.name, attempt);
+        } else if (match.status === 'failed') {
+          clearPendingUpload(shell, companyId);
+          setUploadState(prev => ({
+            ...prev,
+            stage: 'error',
+            statusText: 'Validação não concluída',
+            errorText: match.error ?? 'O arquivo não passou na validação técnica. Escolha outro vídeo MP4.',
+          }));
+        } else if (match.status === 'cancelled') {
+          clearPendingUpload(shell, companyId);
+          setUploadState(emptyUploadState());
+          setStep(1);
+        } else if (match.status === 'processing') {
+          setUploadState(prev => ({
+            ...prev,
+            stage: 'validating',
+            percent: 100,
+            statusText: 'Validando formato e integridade no servidor…',
+            errorText: '',
+          }));
+        }
+      } catch {
+        // Silent retry on next poll tick unless user explicitly acts.
+      }
+    };
+
+    void poll();
+    const timer = setInterval(() => {
+      if (!document.hidden) void poll();
+    }, 4000);
+    return () => {
+      alive = false;
+      abort.abort();
+      clearInterval(timer);
+    };
+  }, [companyId, data?.resumableUploads, finalizeReadyMedia, shell, uploadState.stage, uploadState.uploadId, uploadsUrl]);
+
+  const startUpload = async (file: File) => {
+    onClearFeedback();
+    setShowIssues(false);
+    setFinalConfirm(false);
+    setRefreshRetryNeeded(false);
+
+    // Abort any previous upload and invalidate stale async responses.
+    const attempt = ++uploadAttemptRef.current;
+    uploadAbortRef.current?.abort();
+    pendingReadyRef.current = null;
+    clearPendingUpload(shell, companyId);
+
+    // Create immediate local preview URL and enter Step 2 right away (TikTok Studio style).
+    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    const nextBlobUrl = URL.createObjectURL(file);
+    blobUrlRef.current = nextBlobUrl;
+    setLocalBlobUrl(nextBlobUrl);
+    setLocalMeta(null);
+    setStep(2);
+
+    // Clear previous mediaId while the new file uploads so stale video cannot be submitted.
+    const baseName = file.name.replace(/\.[^.]+$/, '').slice(0, 100);
+    onChangeDraft({
+      mediaId: '',
+      title: draft.title.trim() ? draft.title : baseName,
+      tiktok: { ...draft.tiktok, consent: false, coverTimestampMs: undefined },
+      instagram: { ...(draft.instagram ?? { shareToFeed: true }), thumbOffsetMs: undefined },
+    });
+
+    const maxBytes = data?.resumableUploads ? (uploadLimits?.maxBytes ?? 2 * 1024 * 1024 * 1024) : 100 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      const limitLabel = maxBytes >= 1024 * 1024 * 1024
+        ? `${(maxBytes / (1024 * 1024 * 1024)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
+        : `${Math.round(maxBytes / 1024 / 1024)} MB`;
+      setUploadState({
+        stage: 'error',
+        uploadId: null,
+        fileName: file.name,
+        sizeBytes: file.size,
+        receivedBytes: 0,
+        percent: 0,
+        statusText: 'Arquivo acima do limite',
+        errorText: `O limite atual para este envio é ${limitLabel}.`,
+      });
+      return;
+    }
+
+    const abort = new AbortController();
+    uploadAbortRef.current = abort;
+    setUploadState({
+      stage: 'hashing',
+      uploadId: null,
+      fileName: file.name,
+      sizeBytes: file.size,
+      receivedBytes: 0,
+      percent: 0,
+      statusText: 'Preparando envio…',
+      errorText: '',
+    });
+
+    // Always apply 24h auto-removal (`keepFile = false`) for new uploads in this publishing flow.
+    if (data?.resumableUploads) {
+      try {
+        const result = await resumableVideoUpload(
+          file,
+          uploadsUrl,
+          abort.signal,
+          () => {},
+          false,
+          progress => {
+            if (uploadAttemptRef.current !== attempt) return;
+            setUploadState(prev => ({
+              ...prev,
+              stage: progress.phase === 'hashing' ? 'hashing' : 'uploading',
+              receivedBytes: progress.receivedBytes,
+              percent: progress.percent,
+              statusText: progress.phase === 'hashing' ? `Preparando arquivo (${progress.percent}%)…` : `Enviando vídeo (${progress.percent}%)…`,
+              errorText: '',
+            }));
+          },
+        );
+        if (uploadAttemptRef.current !== attempt) return;
+
+        savePendingUpload(shell, companyId, { id: result.id, name: result.name, size: file.size });
+        setUploadState(prev => ({
+          ...prev,
+          uploadId: result.id,
+          receivedBytes: file.size,
+          percent: 100,
+        }));
+
+        if (result.status === 'ready') {
+          await finalizeReadyMedia(result.id, result.name, attempt);
+        } else if (result.status === 'failed') {
+          clearPendingUpload(shell, companyId);
+          setUploadState(prev => ({
+            ...prev,
+            stage: 'error',
+            statusText: 'Validação não concluída',
+            errorText: result.error ?? 'O vídeo não pôde ser validado pelo servidor.',
+          }));
+        } else {
+          setUploadState(prev => ({
+            ...prev,
+            stage: 'validating',
+            statusText: 'Validando formato e integridade no servidor…',
+            errorText: '',
+          }));
+        }
+      } catch (e) {
+        if (uploadAttemptRef.current !== attempt) return;
+        if (abort.signal.aborted) {
+          setUploadState(prev => ({
+            ...prev,
+            stage: 'paused',
+            statusText: 'Envio pausado',
+            errorText: 'Selecione o mesmo arquivo em Trocar vídeo para retomar de onde parou.',
+          }));
+        } else {
+          setUploadState(prev => ({
+            ...prev,
+            stage: 'error',
+            statusText: 'Envio interrompido',
+            errorText: e instanceof Error ? e.message : 'Conexão interrompida. Selecione o mesmo arquivo para retomar.',
+          }));
+        }
+      } finally {
+        if (uploadAttemptRef.current === attempt) uploadAbortRef.current = null;
+      }
+      return;
+    }
+
+    // Direct upload fallback (when resumable uploads are disabled for this org/env).
+    try {
+      setUploadState(prev => ({ ...prev, stage: 'uploading', statusText: 'Enviando vídeo (0%)…' }));
+      const uploaded = await new Promise<{ id: string }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `${publishingUrl}&upload=1&keepFile=false&name=${encodeURIComponent(file.name)}`);
+        xhr.setRequestHeader('Content-Type', 'video/mp4');
+        xhr.timeout = 240000;
+        abort.signal.addEventListener('abort', () => xhr.abort());
+        xhr.upload.onprogress = ev => {
+          if (!ev.lengthComputable || uploadAttemptRef.current !== attempt) return;
+          const pct = Math.round((ev.loaded / ev.total) * 100);
+          setUploadState(prev => ({
+            ...prev,
+            stage: pct >= 100 ? 'validating' : 'uploading',
+            receivedBytes: ev.loaded,
+            percent: pct,
+            statusText: pct >= 100 ? 'Validando formato e integridade no servidor…' : `Enviando vídeo (${pct}%)…`,
+          }));
+        };
+        xhr.onerror = () => reject(Error('Envio interrompido. Tente selecionar o arquivo novamente.'));
+        xhr.ontimeout = () => reject(Error('O envio demorou mais que o esperado. Tente novamente.'));
+        xhr.onabort = () => reject(Error('ABORTED'));
+        xhr.onload = () => {
+          try {
+            const parsed = JSON.parse(xhr.responseText);
+            if (xhr.status >= 400) reject(Error(parsed.error ?? 'Não foi possível validar o vídeo.'));
+            else resolve(parsed);
+          } catch {
+            reject(Error('Não foi possível confirmar o envio. Tente novamente.'));
+          }
+        };
+        xhr.send(file);
+      });
+      if (uploadAttemptRef.current !== attempt) return;
+      await finalizeReadyMedia(uploaded.id, file.name, attempt);
+    } catch (e) {
+      if (uploadAttemptRef.current !== attempt) return;
+      if (e instanceof Error && e.message === 'ABORTED') {
+        setUploadState(prev => ({ ...prev, stage: 'paused', statusText: 'Envio cancelado', errorText: 'Selecione um vídeo para enviar.' }));
+      } else {
+        setUploadState(prev => ({
+          ...prev,
+          stage: 'error',
+          statusText: 'Envio não concluído',
+          errorText: e instanceof Error ? e.message : 'Não foi possível enviar o vídeo.',
+        }));
+      }
+    } finally {
+      if (uploadAttemptRef.current === attempt) uploadAbortRef.current = null;
+    }
+  };
+
+  // Compatibility checks only for chosen networks.
+  const compatibilityBlocks = draft.targets.flatMap(t => {
+    if (!serverMedia) return [];
+    if (serverMedia.check?.version !== 2) return ['Aguardando verificação técnica do arquivo.'];
+    return [
+      ...videoCompatibility(serverMedia.check, t, t === 'tiktok' ? creator : null, draft.facebookFormat).blocks,
+      ...(t === 'facebook' && draft.facebookFormat === 'video' && !data?.facebookVideoEnabled
+        ? ['Vídeo convencional Facebook aguarda homologação. Use Reels ou outro destino.']
+        : []),
+    ];
+  });
+
+  // For Step 2 validation, TikTok consent is confirmed in Step 3 (Review), so we validate it there!
+  const step2DraftForValidation: SocialDraft = {
+    ...draft,
+    title: draft.title.trim() || uploadState.fileName.replace(/\.[^.]+$/, '').slice(0, 100) || 'Publicação de vídeo',
+    tiktok: { ...draft.tiktok, consent: true },
+  };
+  const step2Issues = composerIssues(step2DraftForValidation, {
+    mediaReady: Boolean(serverMedia && uploadState.stage !== 'hashing' && uploadState.stage !== 'uploading' && uploadState.stage !== 'validating'),
+    compatibilityBlocks,
+    creator,
+    creatorLoading,
+    commercialIncomplete,
+    mediaDurationSec: effectiveDurationSec,
+  });
+
+  const isVideoReadyOnServer = Boolean(serverMedia && draft.mediaId && uploadState.stage !== 'hashing' && uploadState.stage !== 'uploading' && uploadState.stage !== 'validating');
+  const maxCaptionLimit = draft.targets.some(t => t === 'tiktok' || t === 'instagram') ? 2200 : 5000;
+  const combinedCaptionLength = composeNetworkCaption(draft, draft.targets[0] ?? 'tiktok').length;
+  const showTitleProminent = draft.targets.includes('youtube') || (draft.targets.includes('facebook') && draft.facebookFormat === 'video');
+  const showCoverSelector = (draft.targets.includes('tiktok') || draft.targets.includes('instagram')) && effectiveDurationSec !== null && effectiveDurationSec > 0;
+  const currentCoverMs = draft.tiktok.coverTimestampMs ?? draft.instagram?.thumbOffsetMs ?? 0;
+
+  const focusField = (fieldId: string) => {
+    const el = document.getElementById(fieldId);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.focus({ preventScroll: true });
+  };
+
+  const toggleTarget = (target: Target) => {
+    const exists = draft.targets.includes(target);
+    const nextTargets = exists ? draft.targets.filter(t => t !== target) : [...draft.targets, target];
+    onChangeDraft({ targets: nextTargets });
+    if (!exists) setPreviewTarget(target);
+  };
+
+  const handleCoverChange = (ms: number) => {
+    const clamped = Math.max(0, Math.floor(ms));
+    onChangeDraft({
+      tiktok: { ...draft.tiktok, coverTimestampMs: clamped },
+      instagram: { ...(draft.instagram ?? { shareToFeed: true }), thumbOffsetMs: clamped },
+    });
+  };
+
+  const handleContinueToReview = async () => {
+    setShowIssues(true);
+    onClearFeedback();
+    if (!isVideoReadyOnServer) {
+      focusField('publication-video');
+      return;
+    }
+    if (scheduleMode === 'schedule' && !schedule) {
+      focusField('publication-schedule');
+      return;
+    }
+    if (step2Issues.length > 0) {
+      focusField(step2Issues[0].field);
+      return;
+    }
+    // Auto-fill title cleanly from filename if user didn't need to edit it (e.g., TikTok/Instagram only).
+    const ensuredTitle = draft.title.trim() || serverMedia?.title.replace(/\.[^.]+$/, '').slice(0, 100) || 'Vídeo';
+    const nextDraft = ensuredTitle !== draft.title ? { ...draft, title: ensuredTitle } : draft;
+    if (ensuredTitle !== draft.title) onChangeDraft({ title: ensuredTitle });
+
+    const accounts = await onPrepareReview(nextDraft);
+    if (accounts) {
+      setReviewAccounts(accounts);
+      setFinalConfirm(false);
+      setShowIssues(false);
+      setStep(3);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleFinalPublish = async () => {
+    if (!finalConfirm) return;
+    if (draft.targets.includes('tiktok') && !draft.tiktok.consent) return;
+    const scheduledIso = scheduleMode === 'schedule' && schedule ? new Date(schedule).toISOString() : null;
+    await onApprovePost({
+      accounts: reviewAccounts,
+      scheduledFor: scheduledIso,
+      tiktokConsent: draft.targets.includes('tiktok') ? draft.tiktok.consent : undefined,
+    });
+  };
+
+  const accountForPreview = (() => {
+    if (previewTarget === 'tiktok' && creator?.creator_username) return `@${creator.creator_username}`;
+    const summary = data?.accounts?.[previewTarget];
+    if (summary?.username) return `@${summary.username}`;
+    if (summary?.label) return summary.label;
+    return '@suaempresa';
+  })();
+
+  const maxLimitBytes = data?.resumableUploads ? (uploadLimits?.maxBytes ?? 2 * 1024 * 1024 * 1024) : 100 * 1024 * 1024;
+  const maxLimitLabel = maxLimitBytes >= 1024 * 1024 * 1024
+    ? `${(maxLimitBytes / (1024 * 1024 * 1024)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
+    : `${Math.round(maxLimitBytes / 1024 / 1024)} MB`;
+
+  return (
+    <div className="space-y-5">
+      {/* Clean 3-step indicator — single horizontal row on mobile (only active step shows title) */}
+      <nav aria-label="Etapas da publicação" className="flex items-center justify-between gap-1.5 rounded-2xl border border-slate-200/90 bg-white px-3 py-2.5 shadow-xs sm:justify-start sm:gap-2 sm:px-4 sm:py-3">
+        {[
+          { num: 1 as const, label: 'Vídeo' },
+          { num: 2 as const, label: 'Detalhes e redes' },
+          { num: 3 as const, label: 'Revisar e publicar' },
+        ].map((item, idx) => {
+          const active = step === item.num;
+          const completed = step > item.num;
+          const clickable = item.num === 1 || (item.num === 2 && Boolean(activeVideoUrl || draft.mediaId)) || (item.num === 3 && reviewAccounts.length > 0 && !dirty);
+          return (
+            <div key={item.num} className={`flex items-center gap-1.5 sm:gap-2 ${idx < 2 ? 'min-w-0 flex-1 sm:flex-none' : 'shrink-0'}`}>
+              <button
+                type="button"
+                disabled={!clickable || Boolean(busy)}
+                onClick={() => clickable && setStep(item.num)}
+                aria-current={active ? 'step' : undefined}
+                aria-label={`${item.num}. ${item.label}`}
+                className={`inline-flex min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-semibold transition sm:px-3 ${
+                  active
+                    ? 'bg-[#2F5BEA]/10 text-[#2F5BEA]'
+                    : completed
+                      ? 'text-[#101828] hover:bg-slate-100'
+                      : 'text-slate-400'
+                } disabled:cursor-default`}
+              >
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
+                    active
+                      ? 'bg-[#2F5BEA] text-white'
+                      : completed
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {completed ? <Check size={12} /> : item.num}
+                </span>
+                <span className={active ? 'truncate' : 'hidden sm:inline'}>{item.label}</span>
+              </button>
+              {idx < 2 && (
+                <>
+                  <span className={`h-px flex-1 sm:hidden ${completed ? 'bg-emerald-300' : 'bg-slate-200'}`} aria-hidden="true" />
+                  <span className="hidden text-slate-300 sm:inline" aria-hidden="true">/</span>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* Global alerts */}
+      {error && (
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
+      {message && !error && (
+        <div role="status" className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <CheckCircle2 size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>{message}</span>
+        </div>
+      )}
+
+      {/* Hidden replace file input */}
+      <input
+        ref={replaceInputRef}
+        type="file"
+        accept="video/mp4,.mp4"
+        aria-label="Trocar arquivo de vídeo"
+        hidden
+        onChange={e => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void startUpload(f);
+        }}
+      />
+
+      {/* ================= STEP 1: CLEAN UPLOAD (TIKTOK STUDIO STYLE) ================= */}
+      {step === 1 && (
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-8">
+          <SocialVideoFilePicker
+            variant="hero"
+            disabled={!canManage || !data || Boolean(busy)}
+            maxLabel={`MP4 · até ${maxLimitLabel} · até 60 minutos`}
+            onSelect={file => void startUpload(file)}
+          />
+          {!canManage && (
+            <p className="mt-4 text-center text-sm text-slate-600">
+              Peça a um gestor desta empresa para carregar e publicar vídeos.
+            </p>
+          )}
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { icon: Film, title: 'Tamanho e duração', desc: `Até ${maxLimitLabel} (Instagram Reels: até 300 MB) · até 60 min.` },
+              { icon: Upload, title: 'Formato aceito', desc: 'Vídeo MP4 (H.264 e áudio AAC) com retomada automática.' },
+              { icon: Smartphone, title: 'Proporção ideal', desc: '9:16 vertical para Reels, TikTok e Shorts, ou 16:9 no YouTube.' },
+              { icon: Clock, title: 'Exclusão em 24h', desc: 'Removido da ConnectyHub 24h após confirmação em todas as redes.' },
+            ].map(spec => (
+              <div key={spec.title} className="rounded-xl border border-slate-200/80 bg-[#F3F5F9]/60 p-3.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#101828]">
+                  <spec.icon size={15} className="text-[#2F5BEA]" aria-hidden="true" />
+                  <span>{spec.title}</span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{spec.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ================= STEP 2: EDITOR + LIVE TOP UPLOAD BAR + STICKY PHONE ================= */}
+      {step === 2 && (
+        <div className="space-y-4">
+          {/* Thin top file & upload status bar (TikTok Studio style) */}
+          <div
+            id="publication-video"
+            tabIndex={-1}
+            className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-sm font-semibold text-[#101828]">
+                    {uploadState.fileName || serverMedia?.title || 'Vídeo selecionado'}
+                  </p>
+                  {effectiveHeight ? (
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                      {effectiveHeight >= 2160 ? '4K' : effectiveHeight >= 1080 ? '1080p' : `${effectiveHeight}p`}
+                    </span>
+                  ) : null}
+                  {uploadState.stage === 'ready' && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                      <CheckCircle2 size={13} aria-hidden="true" /> Pronto
+                    </span>
+                  )}
+                  {(uploadState.stage === 'hashing' || uploadState.stage === 'uploading' || uploadState.stage === 'validating') && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-[#2F5BEA]">
+                      <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                      {uploadState.stage === 'validating' ? 'Validando…' : `${uploadState.percent}%`}
+                    </span>
+                  )}
+                  {uploadState.stage === 'error' && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                      <AlertCircle size={13} aria-hidden="true" /> Falhou
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-1 text-xs text-slate-600" role="status">
+                  {uploadState.sizeBytes > 0 && (
+                    <span>
+                      {uploadState.stage === 'uploading'
+                        ? `${formatBytesCompact(uploadState.receivedBytes)} / ${formatBytesCompact(uploadState.sizeBytes)}`
+                        : formatBytesCompact(uploadState.sizeBytes)}
+                      {' · '}
+                    </span>
+                  )}
+                  {effectiveDurationSec ? <span>Duração: {formatDurationShort(effectiveDurationSec)} · </span> : null}
+                  <span>{uploadState.statusText || (isVideoReadyOnServer ? 'Pronto para publicar' : 'Aguardando vídeo')}</span>
+                </p>
+
+                {uploadState.errorText && (
+                  <p role="alert" className="mt-1.5 text-xs font-medium text-red-700">
+                    {uploadState.errorText}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {refreshRetryNeeded && (
+                  <button
+                    type="button"
+                    className={secondaryButtonClass}
+                    onClick={() => pendingReadyRef.current && void finalizeReadyMedia(pendingReadyRef.current.id, pendingReadyRef.current.name, uploadAttemptRef.current)}
+                  >
+                    <RefreshCw size={15} /> Atualizar agora
+                  </button>
+                )}
+                {(uploadState.stage === 'hashing' || uploadState.stage === 'uploading') && (
+                  <button
+                    type="button"
+                    className={secondaryButtonClass}
+                    onClick={() => uploadAbortRef.current?.abort()}
+                  >
+                    <Pause size={15} /> Pausar
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={!canManage || Boolean(busy)}
+                  className={secondaryButtonClass}
+                  onClick={() => replaceInputRef.current?.click()}
+                >
+                  <Upload size={15} /> Trocar vídeo
+                </button>
+                <button
+                  type="button"
+                  className={`${secondaryButtonClass} lg:hidden`}
+                  onClick={() => setShowMobilePreview(v => !v)}
+                >
+                  <Eye size={15} /> {showMobilePreview ? 'Ocultar prévia' : 'Ver prévia'}
+                </button>
+              </div>
+            </div>
+
+            {/* Bottom progress line */}
+            <div className="h-1 w-full bg-slate-100">
+              <div
+                className={`h-full transition-all duration-300 ${
+                  uploadState.stage === 'ready'
+                    ? 'bg-emerald-500'
+                    : uploadState.stage === 'error'
+                      ? 'bg-red-500'
+                      : uploadState.stage === 'validating'
+                        ? 'animate-pulse bg-[#2F5BEA]'
+                        : 'bg-[#2F5BEA]'
+                }`}
+                style={{ width: `${uploadState.stage === 'idle' ? 0 : Math.max(6, uploadState.percent)}%` }}
+              />
+            </div>
+
+            {/* Technical compatibility warnings ONLY when there is a real block */}
+            {compatibilityBlocks.length > 0 && (
+              <div role="alert" className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950 sm:px-5">
+                <p className="font-semibold">Ajuste necessário para as redes escolhidas:</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                  {[...new Set(compatibilityBlocks)].map(block => (
+                    <li key={block}>{block}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {/* Mobile collapsible preview */}
+          {showMobilePreview && (
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs lg:hidden">
+              <SocialVideoPhonePreview
+                videoUrl={activeVideoUrl}
+                coverTimestampMs={currentCoverMs}
+                activeTarget={previewTarget}
+                selectedTargets={draft.targets}
+                onSelectTarget={setPreviewTarget}
+                accountLabel={accountForPreview}
+                title={draft.titles?.[previewTarget] ?? draft.title}
+                captionText={composeNetworkCaption(draft, previewTarget)}
+                onMetadataLoaded={setLocalMeta}
+              />
+            </div>
+          )}
+
+          {/* Main 2-column layout */}
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_310px]">
+            {/* Left column: details & networks */}
+            <div className="space-y-5">
+              {/* 1. Destinations / connected accounts */}
+              <section id="publication-targets" tabIndex={-1} className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-semibold text-[#101828]">Onde publicar</h2>
+                    <p className="mt-0.5 text-xs text-slate-500">Selecione uma ou mais redes. As opções aparecem somente para os destinos marcados.</p>
+                  </div>
+                  <Link
+                    href={socialPath(shell, 'contas')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-semibold text-[#2F5BEA] hover:underline"
+                  >
+                    Gerenciar contas
+                  </Link>
+                </div>
+
+                <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                  {(['tiktok', 'instagram', 'facebook', 'youtube'] as const).map(target => {
+                    const checked = draft.targets.includes(target);
+                    const account = data?.accounts?.[target];
+                    const disabledByPause = (target === 'facebook' || target === 'instagram') && Boolean(data?.metaPaused);
+                    const statusBadge = disabledByPause
+                      ? { text: 'Aguardando liberação', tone: 'text-amber-700 bg-amber-50' }
+                      : account?.ready
+                        ? { text: account.username ? `@${account.username}` : account.label ?? 'Conectada', tone: 'text-emerald-700 bg-emerald-50' }
+                        : account?.needsSelection
+                          ? { text: 'Selecionar conta', tone: 'text-amber-700 bg-amber-50' }
+                          : { text: 'Não conectada', tone: 'text-slate-500 bg-slate-100' };
+
+                    return (
+                      <button
+                        key={target}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        disabled={disabledByPause}
+                        onClick={() => toggleTarget(target)}
+                        className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${
+                          checked
+                            ? 'border-[#2F5BEA] bg-[#2F5BEA]/[0.05] ring-1 ring-[#2F5BEA]'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+                        } disabled:cursor-not-allowed disabled:opacity-55`}
+                      >
+                        <SocialBrandMark brand={target} size={28} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-semibold text-[#101828]">{networkShortNames[target]}</span>
+                            <span
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                                checked ? 'border-[#2F5BEA] bg-[#2F5BEA] text-white' : 'border-slate-300 bg-white'
+                              }`}
+                              aria-hidden="true"
+                            >
+                              {checked && <Check size={13} />}
+                            </span>
+                          </div>
+                          <span className={`mt-1 inline-block max-w-full truncate rounded-md px-2 py-0.5 text-[11px] font-medium ${statusBadge.tone}`}>
+                            {statusBadge.text}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* 2. Content: Title, Description, Hashtags, Cover Frame */}
+              <section className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                <h2 className="text-base font-semibold text-[#101828]">Detalhes da publicação</h2>
+
+                {showTitleProminent && (
+                  <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
+                    <span>Título do vídeo {draft.targets.includes('youtube') ? '(YouTube)' : ''}</span>
+                    <input
+                      id="publication-title"
+                      className={inputClass}
+                      value={draft.title}
+                      maxLength={100}
+                      placeholder="Ex.: Conheça a nova coleção"
+                      onChange={e => onChangeDraft({ title: e.target.value })}
+                    />
+                    <span className="block text-right text-xs font-normal text-slate-400">{draft.title.length}/100</span>
+                  </label>
+                )}
+
+                <div className="space-y-1.5">
+                  <label htmlFor="publication-caption" className="block text-sm font-medium text-[#101828]">
+                    Descrição
+                  </label>
+                  <div className="overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:border-[#2F5BEA] focus-within:ring-2 focus-within:ring-[#2F5BEA]/20">
+                    <textarea
+                      id="publication-caption"
+                      rows={4}
+                      maxLength={5000}
+                      placeholder="Escreva a legenda do seu vídeo…"
+                      value={draft.caption}
+                      onChange={e => onChangeDraft({ caption: e.target.value })}
+                      className="w-full resize-y border-0 bg-transparent px-3.5 py-2.5 text-sm text-[#101828] placeholder:text-slate-400 focus:outline-none"
+                    />
+                    <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-500">
+                      <button
+                        type="button"
+                        onClick={() => document.getElementById('publication-hashtags')?.focus()}
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-slate-600 hover:bg-slate-200/70 hover:text-[#101828]"
+                      >
+                        <Hash size={13} aria-hidden="true" /> Hashtags
+                      </button>
+                      <span className={combinedCaptionLength > maxCaptionLimit ? 'font-semibold text-red-600' : ''}>
+                        {combinedCaptionLength}/{maxCaptionLimit}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
+                  <span>Hashtags (opcional)</span>
+                  <input
+                    id="publication-hashtags"
+                    className={inputClass}
+                    value={draft.hashtags ?? ''}
+                    maxLength={1000}
+                    placeholder="#novacolecao #suamarca #reels"
+                    onChange={e => onChangeDraft({ hashtags: e.target.value })}
+                  />
+                  <span className="block text-xs font-normal text-slate-500">
+                    Anexadas automaticamente ao final da descrição nas redes escolhidas.
+                  </span>
+                </label>
+
+                {!showTitleProminent && (
+                  <details className="rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-2.5">
+                    <summary className="cursor-pointer list-none text-xs font-semibold text-slate-600 flex items-center justify-between">
+                      <span>Nome interno da publicação ({draft.title || 'automático'})</span>
+                      <ChevronDown size={15} aria-hidden="true" />
+                    </summary>
+                    <div className="mt-3">
+                      <input
+                        id="publication-title"
+                        className={inputClass}
+                        value={draft.title}
+                        maxLength={100}
+                        placeholder="Nome para identificar no histórico"
+                        onChange={e => onChangeDraft({ title: e.target.value })}
+                      />
+                    </div>
+                  </details>
+                )}
+
+                {/* Cover frame selector (TikTok & Instagram Reels) */}
+                {showCoverSelector && (
+                  <div id="publication-cover" tabIndex={-1} className="rounded-xl border border-slate-200 bg-[#F3F5F9]/60 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold text-[#101828]">Quadro da capa</p>
+                        <p className="text-xs text-slate-500">
+                          Escolha o momento do vídeo usado como capa no{' '}
+                          {[draft.targets.includes('tiktok') && 'TikTok', draft.targets.includes('instagram') && 'Instagram Reels']
+                            .filter(Boolean)
+                            .join(' e ')}.
+                        </p>
+                      </div>
+                      <span className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#2F5BEA] ring-1 ring-slate-200">
+                        {formatTimestampClock(currentCoverMs)}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Selecionar quadro da capa do vídeo"
+                      min={0}
+                      max={Math.max(0, Math.floor((effectiveDurationSec ?? 0) * 1000))}
+                      step={250}
+                      value={Math.min(currentCoverMs, Math.floor((effectiveDurationSec ?? 0) * 1000))}
+                      onChange={e => handleCoverChange(Number(e.target.value))}
+                      className="mt-3 w-full accent-[#2F5BEA]"
+                    />
+                    <div className="mt-1 flex justify-between text-[11px] text-slate-500">
+                      <span>00:00</span>
+                      <span>{formatTimestampClock((effectiveDurationSec ?? 0) * 1000)}</span>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* 3. Network-specific settings (ONLY for selected networks) */}
+              {draft.targets.includes('tiktok') && (
+                <section id="publication-tiktok" tabIndex={-1} className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <SocialBrandMark brand="tiktok" size={24} />
+                      <div>
+                        <h3 className="text-sm font-semibold text-[#101828]">Configurações do TikTok</h3>
+                        {creator && (
+                          <p className="text-xs text-slate-500">
+                            @{creator.creator_username} · vídeos de até {formatDurationShort(creator.max_video_post_duration_sec)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="text-xs font-semibold text-[#2F5BEA] hover:underline disabled:opacity-50"
+                      disabled={Boolean(busy) || creatorLoading || !canManage}
+                      onClick={onReloadCreator}
+                    >
+                      Atualizar opções
+                    </button>
+                  </div>
+
+                  {creatorLoading && (
+                    <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+                      <Loader2 size={15} className="animate-spin text-[#2F5BEA]" /> Consultando opções da sua conta TikTok…
+                    </p>
+                  )}
+
+                  {!creator && !creatorLoading && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-950">
+                      Conecte ou confirme sua conta TikTok em{' '}
+                      <Link href={socialPath(shell, 'contas')} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                        Contas conectadas
+                      </Link>{' '}
+                      e depois clique em <strong>Atualizar opções</strong>. Seu conteúdo continua salvo aqui.
+                    </div>
+                  )}
+
+                  {creator && (
+                    <>
+                      <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
+                        <span>Quem pode assistir?</span>
+                        <select
+                          id="publication-privacy"
+                          aria-invalid={showIssues && !draft.tiktok.privacy}
+                          className={inputClass}
+                          value={draft.tiktok.privacy}
+                          onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, privacy: e.target.value, consent: false } })}
+                        >
+                          <option value="">Escolha a privacidade</option>
+                          {creator.privacy_level_options.map(opt => (
+                            <option key={opt} value={opt} disabled={draft.tiktok.branded && opt === 'SELF_ONLY'}>
+                              {privacyLabels[opt] ?? opt}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-sm">
+                        <span className="flex items-center gap-2 font-medium text-[#101828]">
+                          <Sparkles size={16} className="text-[#2F5BEA]" aria-hidden="true" />
+                          Conteúdo gerado ou alterado por IA
+                        </span>
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 accent-[#2F5BEA]"
+                          checked={Boolean(draft.tiktok.isAigc)}
+                          onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, isAigc: e.target.checked, consent: false } })}
+                        />
+                      </label>
+
+                      <details className="rounded-xl border border-slate-200/80 px-4 py-3" open={commercial || commercialIncomplete || undefined}>
+                        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-[#101828]">
+                          <span>Exibir mais · interações e divulgação comercial</span>
+                          <ChevronDown size={16} className="text-slate-500" aria-hidden="true" />
+                        </summary>
+                        <div className="mt-4 space-y-3 border-t border-slate-100 pt-3 text-sm">
+                          <div className="grid gap-2 sm:grid-cols-3">
+                            {(['comments', 'duet', 'stitch'] as const).map(key => {
+                              const disabled = creator[key === 'comments' ? 'comment_disabled' : key === 'duet' ? 'duet_disabled' : 'stitch_disabled'];
+                              return (
+                                <label
+                                  key={key}
+                                  className={`flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium ${disabled ? 'opacity-50' : 'cursor-pointer'}`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    className="h-4 w-4 accent-[#2F5BEA]"
+                                    checked={draft.tiktok[key]}
+                                    disabled={disabled}
+                                    onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, [key]: e.target.checked, consent: false } })}
+                                  />
+                                  <span>{({ comments: 'Comentários', duet: 'Dueto', stitch: 'Costurar' })[key]}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+
+                          <div className="border-t border-slate-100 pt-3">
+                            <label className="flex cursor-pointer items-center justify-between gap-3">
+                              <span>
+                                <span className="block font-medium text-[#101828]">Divulgar conteúdo comercial</span>
+                                <span className="block text-xs text-slate-500">Ative se o vídeo promove uma marca, produto ou serviço.</span>
+                              </span>
+                              <input
+                                type="checkbox"
+                                role="switch"
+                                className="h-4 w-4 accent-[#2F5BEA]"
+                                checked={commercial}
+                                onChange={e => {
+                                  onCommercialChange(e.target.checked);
+                                  onChangeDraft({ tiktok: { ...draft.tiktok, ownBrand: false, branded: false, consent: false } });
+                                }}
+                              />
+                            </label>
+
+                            {commercial && (
+                              <div className="mt-3 space-y-2.5 border-l-2 border-[#2F5BEA]/30 pl-3.5 text-xs">
+                                <label className="flex cursor-pointer items-center gap-2">
+                                  <input
+                                    type="checkbox"
+                                    className="h-4 w-4 accent-[#2F5BEA]"
+                                    checked={draft.tiktok.ownBrand}
+                                    onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, ownBrand: e.target.checked, consent: false } })}
+                                  />
+                                  <span><strong>Sua marca:</strong> promove meu próprio negócio</span>
+                                </label>
+                                <label className="flex cursor-pointer items-center gap-2">
+                                  <input
+                                    type="checkbox"
+                                    className="h-4 w-4 accent-[#2F5BEA]"
+                                    checked={draft.tiktok.branded}
+                                    onChange={e =>
+                                      onChangeDraft({
+                                        tiktok: {
+                                          ...draft.tiktok,
+                                          branded: e.target.checked,
+                                          privacy: e.target.checked && draft.tiktok.privacy === 'SELF_ONLY' ? '' : draft.tiktok.privacy,
+                                          consent: false,
+                                        },
+                                      })
+                                    }
+                                  />
+                                  <span><strong>Parceria paga:</strong> promove terceiros em parceria paga</span>
+                                </label>
+                                {commercialIncomplete ? (
+                                  <p className="text-amber-800">Selecione pelo menos uma opção comercial para continuar.</p>
+                                ) : (
+                                  <p role="status" className="text-slate-600">
+                                    Rótulo aplicado pelo TikTok: <strong>{draft.tiktok.branded ? 'Parceria paga' : 'Conteúdo promocional'}</strong>.
+                                  </p>
+                                )}
+                                {draft.tiktok.branded && (
+                                  <p className="text-amber-800">Parceria paga não pode usar privacidade “Somente eu”.</p>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </details>
+                    </>
+                  )}
+                </section>
+              )}
+
+              {draft.targets.includes('youtube') && (
+                <section id="publication-youtube" tabIndex={-1} className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <SocialBrandMark brand="youtube" size={24} />
+                      <div>
+                        <h3 className="text-sm font-semibold text-[#101828]">Configurações do YouTube</h3>
+                        <p className="text-xs text-slate-500">{youtubeFormat(serverMedia?.check)}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
+                      <span>Visibilidade</span>
+                      <select
+                        className={inputClass}
+                        value={draft.youtube.privacy}
+                        onChange={e => onChangeDraft({ youtube: { ...draft.youtube, privacy: e.target.value as SocialDraft['youtube']['privacy'] } })}
+                      >
+                        <option value="private">Privado</option>
+                        <option value="unlisted">Não listado</option>
+                        <option value="public">Público</option>
+                      </select>
+                    </label>
+
+                    <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
+                      <span>Feito para crianças?</span>
+                      <select
+                        className={inputClass}
+                        value={draft.youtube.madeForKids === undefined ? '' : String(draft.youtube.madeForKids)}
+                        onChange={e => onChangeDraft({ youtube: { ...draft.youtube, madeForKids: e.target.value === 'true' } })}
+                      >
+                        <option value="" disabled>Escolha uma opção</option>
+                        <option value="false">Não</option>
+                        <option value="true">Sim</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-sm">
+                      <span className="flex items-center gap-2 font-medium text-[#101828]">
+                        <Sparkles size={16} className="text-[#2F5BEA]" aria-hidden="true" />
+                        Conteúdo sintético ou alterado por IA
+                      </span>
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-[#2F5BEA]"
+                        checked={draft.youtube.synthetic}
+                        onChange={e => onChangeDraft({ youtube: { ...draft.youtube, synthetic: e.target.checked } })}
+                      />
+                    </label>
+
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-sm">
+                      <span className="font-medium text-[#101828]">Contém promoção paga ou patrocínio</span>
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-[#2F5BEA]"
+                        checked={Boolean(draft.youtube.paidPromotion)}
+                        onChange={e => onChangeDraft({ youtube: { ...draft.youtube, paidPromotion: e.target.checked } })}
+                      />
+                    </label>
+                  </div>
+
+                  <details className="rounded-xl border border-slate-200/80 px-4 py-3">
+                    <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-[#101828]">
+                      <span>Exibir mais · categoria e tags do YouTube</span>
+                      <ChevronDown size={16} className="text-slate-500" aria-hidden="true" />
+                    </summary>
+                    <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+                      <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
+                        <span>Categoria</span>
+                        <select
+                          className={inputClass}
+                          value={draft.youtube.categoryId ?? '22'}
+                          onChange={e => onChangeDraft({ youtube: { ...draft.youtube, categoryId: e.target.value } })}
+                        >
+                          {youtubeCategories.map(cat => (
+                            <option key={cat.id} value={cat.id}>{cat.label}</option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="block space-y-1.5 text-sm font-medium text-[#101828]">
+                        <span>Tags do YouTube (opcional)</span>
+                        <input
+                          className={inputClass}
+                          value={(draft.youtube.tags ?? []).join(',')}
+                          placeholder="Ex.: marketing, vendas online"
+                          onChange={e => onChangeDraft({ youtube: { ...draft.youtube, tags: e.target.value.split(',') } })}
+                        />
+                        <span className="block text-xs font-normal text-slate-500">
+                          Separe por vírgulas (até 500 caracteres). São palavras-chave do YouTube, diferentes das hashtags da legenda.
+                        </span>
+                      </label>
+                    </div>
+                  </details>
+                </section>
+              )}
+
+              {draft.targets.includes('instagram') && (
+                <section className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                  <div className="flex items-center gap-2.5">
+                    <SocialBrandMark brand="instagram" size={24} />
+                    <h3 className="text-sm font-semibold text-[#101828]">Configurações do Instagram Reels</h3>
+                  </div>
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-sm">
+                    <span>
+                      <span className="block font-medium text-[#101828]">Compartilhar também no feed</span>
+                      <span className="block text-xs text-slate-500">Mostra o Reel na grade principal do perfil além da aba Reels.</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      className="h-4 w-4 accent-[#2F5BEA]"
+                      checked={draft.instagram?.shareToFeed !== false}
+                      onChange={e => onChangeDraft({ instagram: { ...(draft.instagram ?? {}), shareToFeed: e.target.checked } })}
+                    />
+                  </label>
+                </section>
+              )}
+
+              {draft.targets.includes('facebook') && (
+                <section className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                  <div className="flex items-center gap-2.5">
+                    <SocialBrandMark brand="facebook" size={24} />
+                    <h3 className="text-sm font-semibold text-[#101828]">Configurações do Facebook</h3>
+                  </div>
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-3 text-sm">
+                    <span className="flex items-center gap-2 font-medium text-[#101828]">
+                      <Sparkles size={16} className="text-[#2F5BEA]" aria-hidden="true" />
+                      Conteúdo gerado ou alterado por IA
+                    </span>
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-[#2F5BEA]"
+                      checked={Boolean(draft.facebook?.isAiGenerated)}
+                      onChange={e => onChangeDraft({ facebook: { ...(draft.facebook ?? {}), isAiGenerated: e.target.checked } })}
+                    />
+                  </label>
+                  {(data?.facebookVideoEnabled || draft.facebookFormat === 'video') && (
+                    <details className="rounded-xl border border-slate-200/80 px-4 py-3">
+                      <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-slate-700">
+                        <span>Exibir mais · formato na Página</span>
+                        <ChevronDown size={15} aria-hidden="true" />
+                      </summary>
+                      <label className="mt-3 block space-y-1.5 text-sm font-medium text-[#101828]">
+                        <span>Formato Facebook</span>
+                        <select
+                          className={inputClass}
+                          value={draft.facebookFormat ?? 'reel'}
+                          onChange={e => onChangeDraft({ facebookFormat: e.target.value as 'reel' | 'video' })}
+                        >
+                          <option value="reel">Reel</option>
+                          <option value="video">Vídeo convencional da Página</option>
+                        </select>
+                      </label>
+                    </details>
+                  )}
+                </section>
+              )}
+
+              {/* Optional per-network text overrides (hidden unless user expands) */}
+              {draft.targets.length > 1 && (
+                <details className="rounded-2xl border border-slate-200/90 bg-white px-5 py-4 shadow-xs">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-[#101828]">
+                    <span>Personalizar legenda por rede (opcional)</span>
+                    <ChevronDown size={16} className="text-slate-500" aria-hidden="true" />
+                  </summary>
+                  <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                    {draft.targets.map(t => {
+                      const text = composeNetworkCaption(draft, t);
+                      const issue = captionIssue(t, text);
+                      return (
+                        <div key={t} className="space-y-1.5">
+                          <label className="flex items-center gap-2 text-xs font-semibold text-[#101828]">
+                            <SocialBrandMark brand={t} size={16} />
+                            <span>Legenda específica para {networkShortNames[t]}</span>
+                          </label>
+                          <textarea
+                            rows={2}
+                            className={inputClass}
+                            placeholder="Deixe vazio para usar a descrição principal + hashtags"
+                            value={draft.captions[t] ?? ''}
+                            onChange={e => {
+                              const captions = { ...draft.captions };
+                              if (e.target.value) captions[t] = e.target.value;
+                              else delete captions[t];
+                              onChangeDraft({ captions });
+                            }}
+                          />
+                          {issue && <p className="text-xs text-red-700">{issue}</p>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </details>
+              )}
+
+              {/* 4. When to publish */}
+              <section className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                <h2 className="text-base font-semibold text-[#101828]">Quando publicar</h2>
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    aria-pressed={scheduleMode === 'now'}
+                    onClick={() => {
+                      setScheduleMode('now');
+                      onScheduleChange('');
+                    }}
+                    className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
+                      scheduleMode === 'now'
+                        ? 'border-[#2F5BEA] bg-[#2F5BEA]/10 text-[#2F5BEA]'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Check size={15} className={scheduleMode === 'now' ? 'opacity-100' : 'opacity-0'} />
+                    Agora
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={scheduleMode === 'schedule'}
+                    onClick={() => setScheduleMode('schedule')}
+                    className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
+                      scheduleMode === 'schedule'
+                        ? 'border-[#2F5BEA] bg-[#2F5BEA]/10 text-[#2F5BEA]'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Calendar size={15} />
+                    Agendar
+                  </button>
+                </div>
+
+                {scheduleMode === 'schedule' && (
+                  <label className="block space-y-1.5 pt-1 text-sm font-medium text-[#101828]">
+                    <span>Data e horário (até 28 dias)</span>
+                    <input
+                      id="publication-schedule"
+                      type="datetime-local"
+                      className={inputClass}
+                      value={schedule}
+                      onChange={e => onScheduleChange(e.target.value)}
+                    />
+                    <span className="block text-xs font-normal text-slate-500">Fuso horário: {draft.timezone}</span>
+                  </label>
+                )}
+              </section>
+
+              {/* Validation summary & footer actions */}
+              <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                {showIssues && (step2Issues.length > 0 || (scheduleMode === 'schedule' && !schedule)) && (
+                  <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-950">
+                    <p className="font-semibold">Falta completar antes da revisão:</p>
+                    <ul className="mt-2 space-y-1.5">
+                      {step2Issues.map((issue, idx) => (
+                        <li key={`${issue.field}:${idx}`}>
+                          <button type="button" className="text-left underline underline-offset-2" onClick={() => focusField(issue.field)}>
+                            {issue.message}
+                          </button>
+                        </li>
+                      ))}
+                      {scheduleMode === 'schedule' && !schedule && (
+                        <li>
+                          <button type="button" className="text-left underline underline-offset-2" onClick={() => focusField('publication-schedule')}>
+                            Informe a data e o horário do agendamento.
+                          </button>
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={Boolean(busy) || !canManage || !isVideoReadyOnServer}
+                      onClick={() => void handleContinueToReview()}
+                      className={primaryButtonClass}
+                    >
+                      {!isVideoReadyOnServer && (uploadState.stage === 'hashing' || uploadState.stage === 'uploading' || uploadState.stage === 'validating') ? (
+                        <>
+                          <Loader2 size={16} className="animate-spin" /> Aguardando validação…
+                        </>
+                      ) : (
+                        'Continuar para revisão'
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={Boolean(busy) || !canManage || !isVideoReadyOnServer}
+                      onClick={() => void onSaveDraft()}
+                      className={secondaryButtonClass}
+                    >
+                      Salvar rascunho
+                    </button>
+                  </div>
+
+                  <button type="button" disabled={Boolean(busy)} onClick={onLeave} className="text-sm font-medium text-slate-500 hover:text-slate-800">
+                    Descartar
+                  </button>
+                </div>
+                <p className="text-xs text-slate-500">
+                  O vídeo só será enviado às redes após sua confirmação final na próxima etapa.
+                </p>
+              </div>
+            </div>
+
+            {/* Right column: sticky phone preview on desktop */}
+            <div className="hidden lg:sticky lg:top-6 lg:block">
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                <SocialVideoPhonePreview
+                  videoUrl={activeVideoUrl}
+                  coverTimestampMs={currentCoverMs}
+                  activeTarget={previewTarget}
+                  selectedTargets={draft.targets}
+                  onSelectTarget={setPreviewTarget}
+                  accountLabel={accountForPreview}
+                  title={draft.titles?.[previewTarget] ?? draft.title}
+                  captionText={composeNetworkCaption(draft, previewTarget)}
+                  onMetadataLoaded={setLocalMeta}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= STEP 3: REVIEW & CONFIRM ================= */}
+      {step === 3 && (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_310px]">
+          <div className="space-y-5 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
+            <div>
+              <h2 className="text-lg font-semibold text-[#101828]">Confira antes de publicar</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Revise as contas, configurações e prévia em cada rede. Cada rede processa a publicação de forma independente.
+              </p>
+            </div>
+
+            {/* Destination accounts summary */}
+            <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {draft.targets.map(target => {
+                const confirmed = reviewAccounts.find(a => a.target === target);
+                const details: string[] = [];
+                if (target === 'tiktok') {
+                  details.push(`Público: ${privacyLabels[draft.tiktok.privacy] ?? draft.tiktok.privacy}`);
+                  if (draft.tiktok.isAigc) details.push('Conteúdo IA');
+                  if (draft.tiktok.branded) details.push('Parceria paga');
+                  else if (draft.tiktok.ownBrand) details.push('Promoção própria');
+                  if (draft.tiktok.coverTimestampMs) details.push(`Capa: ${formatTimestampClock(draft.tiktok.coverTimestampMs)}`);
+                } else if (target === 'youtube') {
+                  details.push(`Visibilidade: ${ytPrivacyLabels[draft.youtube.privacy] ?? draft.youtube.privacy}`);
+                  details.push(draft.youtube.madeForKids ? 'Para crianças' : 'Não infantil');
+                  if (draft.youtube.synthetic) details.push('Mídia sintética');
+                  if (draft.youtube.paidPromotion) details.push('Promoção paga');
+                  const cat = youtubeCategories.find(c => c.id === (draft.youtube.categoryId ?? '22'));
+                  if (cat) details.push(cat.label);
+                } else if (target === 'instagram') {
+                  details.push(draft.instagram?.shareToFeed === false ? 'Somente aba Reels' : 'Reels + Feed');
+                  if (draft.instagram?.thumbOffsetMs) details.push(`Capa: ${formatTimestampClock(draft.instagram.thumbOffsetMs)}`);
+                } else if (target === 'facebook') {
+                  details.push(draft.facebookFormat === 'video' ? 'Vídeo da Página' : 'Reels');
+                  if (draft.facebook?.isAiGenerated) details.push('Conteúdo IA');
+                }
+                return (
+                  <div key={target} className="flex flex-wrap items-center justify-between gap-3 p-3.5">
+                    <div className="flex items-center gap-3">
+                      <SocialBrandMark brand={target} size={24} />
+                      <div>
+                        <p className="text-sm font-semibold text-[#101828]">{targetLabels[target]}</p>
+                        <p className="text-xs text-slate-600">{confirmed?.label ?? 'Conta confirmada'}</p>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-600">{details.join(' · ')}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Schedule review */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F3F5F9] px-4 py-3 text-sm">
+              <span className="font-medium text-[#101828]">Quando publicar</span>
+              <span className="font-semibold text-[#2F5BEA]">
+                {scheduleMode === 'schedule' && schedule
+                  ? `${new Date(schedule).toLocaleString('pt-BR')} (${draft.timezone})`
+                  : 'Publicar imediatamente após aprovação'}
+              </span>
+            </div>
+
+            {/* 24h auto-retention notice */}
+            <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-700">
+              <Clock size={16} className="mt-0.5 shrink-0 text-[#2F5BEA]" aria-hidden="true" />
+              <span>
+                <strong>Armazenamento automático:</strong> o arquivo será excluído da ConnectyHub 24 horas após a publicação ser confirmada em todas as redes escolhidas. Agendamentos, falhas ou pendências preservam o arquivo; o histórico, métricas e links permanecem.
+              </span>
+            </div>
+
+            {/* Mandatory consents */}
+            <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+              {draft.targets.includes('tiktok') && (
+                <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[#101828]">
+                  <input
+                    id="publication-consent"
+                    type="checkbox"
+                    className="mt-1 h-4 w-4 shrink-0 accent-[#2F5BEA]"
+                    checked={draft.tiktok.consent}
+                    disabled={!creator || creatorLoading || commercialIncomplete}
+                    onChange={e => onChangeDraft({ tiktok: { ...draft.tiktok, consent: e.target.checked } })}
+                  />
+                  <span>
+                    Autorizo o envio deste conteúdo ao TikTok e concordo com a{' '}
+                    <a
+                      className="font-medium text-[#2F5BEA] underline"
+                      href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      confirmação de uso de música
+                    </a>
+                    {draft.tiktok.branded && (
+                      <>
+                        {' '}e com a{' '}
+                        <a
+                          className="font-medium text-[#2F5BEA] underline"
+                          href="https://www.tiktok.com/legal/page/global/bc-policy/en"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          política de conteúdo de marca
+                        </a>
+                      </>
+                    )}
+                    .
+                  </span>
+                </label>
+              )}
+
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[#101828]">
+                <input
+                  id="publication-final-confirm"
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 shrink-0 accent-[#2F5BEA]"
+                  checked={finalConfirm}
+                  onChange={e => setFinalConfirm(e.target.checked)}
+                />
+                <span>
+                  Confirmo a revisão do vídeo, da legenda e das contas selecionadas e autorizo {scheduleMode === 'schedule' && schedule ? 'o agendamento' : 'a publicação'}.
+                </span>
+              </label>
+            </div>
+
+            {/* Final action bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button type="button" disabled={Boolean(busy)} onClick={() => setStep(2)} className={secondaryButtonClass}>
+                <ArrowLeft size={15} /> Voltar para editar
+              </button>
+              <button
+                type="button"
+                disabled={
+                  Boolean(busy) ||
+                  !selected ||
+                  !finalConfirm ||
+                  creatorLoading ||
+                  commercialIncomplete ||
+                  (draft.targets.includes('tiktok') && (!creator || !draft.tiktok.consent))
+                }
+                onClick={() => void handleFinalPublish()}
+                className={primaryButtonClass}
+              >
+                <ShieldCheck size={17} />
+                {scheduleMode === 'schedule' && schedule ? 'Aprovar e agendar' : 'Aprovar e publicar agora'}
+              </button>
+            </div>
+          </div>
+
+          {/* Phone preview in Step 3 (always visible on both desktop and mobile!) */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs lg:sticky lg:top-6">
+            <SocialVideoPhonePreview
+              videoUrl={activeVideoUrl}
+              coverTimestampMs={currentCoverMs}
+              activeTarget={previewTarget}
+              selectedTargets={draft.targets}
+              onSelectTarget={setPreviewTarget}
+              accountLabel={accountForPreview}
+              title={draft.titles?.[previewTarget] ?? draft.title}
+              captionText={composeNetworkCaption(draft, previewTarget)}
+              onMetadataLoaded={setLocalMeta}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
