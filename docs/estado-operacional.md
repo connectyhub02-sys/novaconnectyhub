@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## Histórico sem respostas e agentes desligados — publicado, 03/12/2026
+
+Release **33274835f3e1d81b58da0578c4489621244c4641** ativa em **a/3130**, às **16h52 BRT**, confirmada por HTTPS. Fallback **bbb4f6435d0f5c63b44b224c550399b02b8108ee** em **b/3131**. Fonte: branch `codex/whatsapp-history-safety-20261203`, checkout `ConnectyHub-whatsapp-history`; não publicar o checkout principal antigo sobre esta versão.
+
+- Lotes de histórico (inclusive `event=messages` com `batchHistoryStatus`) não acionam respostas, notificações ou retomada automática. Mensagens sem horário válido, anteriores à criação da instância ou atrasadas mais de 15 minutos não iniciam atendimento. Opt-out explícito preservado. Horários de IA configurados podem aguardar mensagens que eram novas ao chegar; nunca liberam histórico importado.
+- Estado atual de agente/instância/execução conferido antes de geração e envio. Desativação, desconexão ou cancelamento interrompem o próximo envio; pedidos já aceitos pelo provedor não são desfeitos.
+- Novos agentes cliente/interno, cópias e novas instâncias/instâncias recuperadas começam desligados, preservando as demais preferências. Configurar e ativar em Comportamento é uma ação explícita; conectar o número não ativa o atendimento.
+- **Ivan:** execução pendente cancelada com backup privado; agente e instância permanecem desligados. Às 16h52: zero execuções pendentes/em andamento; último envio da IA às 16h02min57s, 23 saídas em 11 conversas no incidente. Não reativado nesta correção.
+- **309 testes direcionados**, ESLint, TypeScript e build aprovados; candidata/público com autenticação preservada e Inngest autenticado/66 funções. Sem mensagens reais de teste, novas gerações, migration ou ajuste financeiro. Consumo do incidente ainda sem conciliação nesta intervenção. Uma falha textual preexistente de teste de interface está documentada.
+
+[Diagnóstico, contenção, limites e publicação](whatsapp-historico-ativacao-2026-12-03.md).
+
 ## Landing compacta e menus públicos unificados — publicado, 03/12/2026
 
 Release **bbb4f6435d0f5c63b44b224c550399b02b8108ee** ativa no **slot b/3131**, às **13h41 BRT**, com SHA confirmado por HTTPS. Fallback **3ba3791f76ba0d6d7fec445add72560c6e8a4e51** em **a/3130**, já compatível com os contratos de vídeo/publicação. Branch `codex/video-orders-20261203`, checkout `ConnectyHub-video-orders`.
