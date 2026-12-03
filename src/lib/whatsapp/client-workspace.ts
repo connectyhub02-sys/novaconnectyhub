@@ -1481,7 +1481,7 @@ async function createProviderInstance(
       created_from: "client_dashboard",
       provider_name: name,
       ...buildAgentInstanceMetadata(organization, agent),
-      behavior_config: defaultWhatsappBehaviorConfig,
+      behavior_config: { ...normalizeWhatsappBehaviorSettings(readRecord(agent.metadata)?.whatsapp_behavior_config), agentEnabled: false },
       ...(profileImageUrl ? { profile_image_url: profileImageUrl, profile_image_synced_at: now } : {}),
       webhook_status: webhookResult.ok ? "configured" : "not_configured",
       webhook_error: webhookResult.ok ? null : webhookResult.reason,
@@ -1889,7 +1889,7 @@ async function upsertRecoveredClientInstance(
       created_from: "client_dashboard",
       provider_name: findString(providerData, ["name", "instanceName", "instance_name"]),
       ...buildAgentInstanceMetadata(organization, agent),
-      behavior_config: defaultWhatsappBehaviorConfig,
+      behavior_config: { ...normalizeWhatsappBehaviorSettings(readRecord(agent.metadata)?.whatsapp_behavior_config), agentEnabled: false },
       ...(profileImageUrl ? { profile_image_url: profileImageUrl, profile_image_synced_at: now } : {}),
       webhook_status: webhookResult.ok ? "configured" : "not_configured",
       webhook_error: webhookResult.ok ? null : webhookResult.reason,
@@ -2205,7 +2205,7 @@ async function getOrCreateWorkspaceGlobalAgent(client: SupabaseClient, organizat
       metadata: {
         created_from: "client_dashboard",
         controls_all_whatsapp_agents: true,
-        whatsapp_behavior_config: defaultWhatsappBehaviorConfig,
+        whatsapp_behavior_config: { ...defaultWhatsappBehaviorConfig, agentEnabled: false },
       },
     })
     .select(agentSelectColumns)

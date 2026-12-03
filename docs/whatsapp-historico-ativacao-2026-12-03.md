@@ -17,4 +17,4 @@ Execução pendente do Ivan cancelada condicionalmente enquanto ainda estava `qu
 
 ## Verificação e publicação
 
-238 testes direcionados passaram, incluindo histórico, fila, transporte simulado, persistência de configuração e criação/cópia. ESLint aprovado. Compilação final pendente. Publicação ainda pendente nesta versão do registro. Não reativar o Ivan como parte do deploy. A verificação não envia mensagens a contatos reais nem homologa atendimento externo.
+306 testes direcionados em 14 arquivos passaram, incluindo histórico, fila, transporte simulado, persistência de configuração e criação/cópia. ESLint e TypeScript local aprovados. Um teste textual adicional de interface já falha na base `33624544`: procura a antiga aba `channels` após `behavior`, que não existe mais. Não é falha do atendimento; comprovado contra a fonte da base. Build Docker e smoke finais pendentes. Publicação ainda pendente nesta versão do registro. Não reativar o Ivan como parte do deploy. A verificação não envia mensagens a contatos reais nem homologa atendimento externo.
