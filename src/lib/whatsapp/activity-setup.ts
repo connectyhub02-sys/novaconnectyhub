@@ -50,6 +50,7 @@ export function createActivityBehavior(templateId: unknown): WhatsappBehaviorCon
   const preset = getAgentActivityPreset(templateId);
   return normalizeWhatsappBehaviorSettings({
     ...defaultWhatsappBehaviorConfig,
+    agentEnabled: false,
     conversationStyle: preset.style, textEmojis: true,
     emojiReactions: true, reactionProbability: preset.style === "warm" ? 25 : 10,
     spontaneousAudio: false,

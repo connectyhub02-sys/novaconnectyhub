@@ -1329,7 +1329,7 @@ export function WhatsAppConsole({
       setConnectPhone("");
       setConnectMode("qr");
       setActiveTab("prompt");
-      setNotice({ tone: "success", message: "Agente criado com o perfil da atividade pronto. Conecte o WhatsApp para começar a receber mensagens." });
+      setNotice({ tone: "success", message: "Agente criado desligado. Conecte o WhatsApp, termine as configurações e ative em Comportamento quando estiver pronto." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao criar agente." });
     } finally {

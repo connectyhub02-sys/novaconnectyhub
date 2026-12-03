@@ -17,6 +17,7 @@ describe("responsible gates at real attendance boundaries", () => {
       "./agent-behavior": behavior,
     });
     expect(await api.enqueueWhatsappAgentRun(db.client, {
+      eventType: "messages", senderPayload: { message: { messageTimestamp: Date.now() } },
       organizationId: "org", whatsappInstanceId: "instance", conversationId: "conversation", phoneNumber: "551187654321", providerChatId: "551187654321@s.whatsapp.net", isGroupChat: false,
     })).toBeNull();
     expect(db.tables.agent_runs ?? []).toHaveLength(0);

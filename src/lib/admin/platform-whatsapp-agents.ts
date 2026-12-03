@@ -192,7 +192,7 @@ export async function createPlatformWhatsappAgent(input: {
     [leadQualificationConfigKey]: setup.qualification,
     whatsapp_behavior_config: setup.behavior,
   });
-  Object.assign(metadata, internalAgentResponsiblePatch(input.responsibleHumans, metadata.whatsapp_behavior_config));
+  Object.assign(metadata, internalAgentResponsiblePatch(input.responsibleHumans, { ...readRecord(metadata.whatsapp_behavior_config), agentEnabled: false }));
 
   const { data, error } = await client
     .from("agent_registry")

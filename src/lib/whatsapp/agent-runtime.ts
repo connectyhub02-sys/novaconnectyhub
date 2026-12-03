@@ -16,6 +16,7 @@ import { fetchWhatsappOutbound } from "@/lib/whatsapp/outbound-delivery";
 import { optOutLeadContact } from "@/lib/automations/lead-contact-preferences";
 import {loadLeadCommercialContext} from "@/lib/commerce/lead-context";
 import "server-only";
+import { AgentExecutionBlocked, assertWhatsappExecutionEnabled, assertWhatsappRunIsLive } from "./agent-execution-guard";
 import { assertAgentAttendanceAllowed, ResponsibleAttendanceBlocked } from "./responsible-attendance";
 import { applyActivityQualification, resolveWhatsappBehavior } from "./activity-setup";
 import { conversationClosingText, conversationEnding, conversationEndingAction } from "./conversation-ending";
@@ -646,7 +647,14 @@ async function processWhatsappAgentRunWithScope(input: {
       isGroupChat: isWhatsappGroupChatContext(context),
       payload: findLatestInbound(context.messages)?.payload,
     };
-    const assertAttendance = () => assertAgentAttendanceAllowed(client, attendanceInput);
+    const assertAttendance = async () => {
+      await assertWhatsappExecutionEnabled(client, { organizationId: organization.id, agentId: agent.id,
+        instanceId: context.instance.id, runId: run.id, platformAgent: isPlatformWhatsappContext(context) });
+      await assertWhatsappRunIsLive(client, { organizationId: organization.id, instanceId: context.instance.id,
+        providerMessageId: asString(run.metadata?.providerMessageId),
+        webhookEventId: asString(run.metadata?.webhookEventId), eventType: asString(run.metadata?.providerEventType) ?? "messages" });
+      await assertAgentAttendanceAllowed(client, attendanceInput);
+    };
     if (outboundScope) outboundScope.assertAttendance = assertAttendance;
     await assertAttendance();
     if (!behavior.agentEnabled) {
@@ -1294,6 +1302,12 @@ async function processWhatsappAgentRunWithScope(input: {
       text_usage_charge_credits: textMetering?.chargeCredits ?? null,
     });
   } catch (error) {
+    if (error instanceof AgentExecutionBlocked) {
+      const stopped = await client.from("agent_runs").update({ run_status: "cancelled", finished_at: new Date().toISOString(),
+        output_summary: error.message }).eq("id", run.id).eq("organization_id", organization.id).eq("run_status", "running");
+      if (stopped.error) throw new Error("Não foi possível registrar a interrupção do atendimento.");
+      return { status: "cancelled", reason: error.reason };
+    }
     if (error instanceof ResponsibleAttendanceBlocked) {
       return await completeRun(client, run.id, error.message, { skipped: true, reason: "agent_responsible" });
     }

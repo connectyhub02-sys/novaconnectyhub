@@ -97,14 +97,14 @@ it("creates an internal agent with the same activity, qualification and personal
     createAgentCode: () => "agent", defaultAgentChannelConfig, defaultWhatsappBehaviorConfig,
     defaultWhatsappCloneProfile: {}, defaultWhatsappCloneMemory: {}, defaultLeadQualificationConfig: {},
     leadQualificationConfigKey: "lead_qualification_config", promptBuilderMetadataKey,
-    internalAgentResponsiblePatch, defaultGeminiModel: "model", mapAgent: (value: unknown) => value,
+    readRecord: (value: unknown) => value, internalAgentResponsiblePatch, defaultGeminiModel: "model", mapAgent: (value: unknown) => value,
   }) as (input: Record<string, unknown>) => Promise<unknown>;
   await create({ client, sectorId: "sector", name: "Ana", templateId: "academia_suplementos", responsibleHumans: [first], userId: "admin" });
   const expected = createActivitySetup("academia_suplementos", "Ana");
   expect(inserted).toMatchObject({ scope: "platform", organization_id: null, metadata: {
     [promptBuilderMetadataKey]: expected.config, whatsapp_clone_profile: expected.cloneProfile,
     lead_qualification_config: expected.qualification,
-    whatsapp_behavior_config: { humanHandoffNotificationNumbers: first.phone },
+    whatsapp_behavior_config: { agentEnabled: false, humanHandoffNotificationNumbers: first.phone },
   } });
   expect(inserted.prompt).toBe(buildAgentPromptFromTemplate({ config: expected.config, companyName: "Support", agentName: "Ana" }));
 });

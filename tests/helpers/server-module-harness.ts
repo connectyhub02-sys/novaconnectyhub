@@ -1,3 +1,6 @@
+import * as inboundFreshness from "../../src/lib/whatsapp/inbound-freshness";
+import * as executionGuard from "../../src/lib/whatsapp/agent-execution-guard";
+import * as contactMessage from "../../src/lib/automations/lead-contact-message";
 import * as speechOptions from '../../src/lib/voice-api/speech-options';
 import * as messageText from '../../src/lib/whatsapp/message-text';
 import * as speechPerformance from '../../src/lib/voice-api/performance';
@@ -34,6 +37,9 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       if (name === "@/lib/gemini/models") return { ...geminiModels, ...(imports[name] as object | undefined) };
       if (name === "@/lib/billing/cost-optimizations" && !(name in imports)) return costOptimizations;
       if (name in imports) return imports[name];
+      if (name === "./inbound-freshness") return inboundFreshness;
+      if (name === "./agent-execution-guard") return executionGuard;
+      if (name === "@/lib/automations/lead-contact-message") return contactMessage;
       if (name === "./responsible-attendance" || name === "@/lib/whatsapp/responsible-attendance") return responsibleAttendance;
       if (name === "./food-composition" || name === "@/lib/sales-catalog/food-composition") return foodComposition;
       if (name === "./food-payment-guard" || name === "@/lib/sales-catalog/food-payment-guard") return serverModuleHarness("src/lib/sales-catalog/food-payment-guard.ts", imports, [], globals);

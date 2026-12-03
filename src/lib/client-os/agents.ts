@@ -238,7 +238,7 @@ export async function createClientAgent(input: {
   }, { requireAtLeastOne: true, requireName: true });
   const responsibleHuman = responsibleHumans[0] as AgentResponsibleHuman;
   const setup = applyActivitySetup({ config: promptTemplateConfig, agentName: name });
-  const behaviorConfig = mergeResponsibleHumansIntoBehaviorConfig(setup.behavior, responsibleHumans);
+  const behaviorConfig = mergeResponsibleHumansIntoBehaviorConfig({ ...setup.behavior, agentEnabled: false }, responsibleHumans);
 
   const { data, error } = await client
     .from("agent_registry")
@@ -468,7 +468,7 @@ export async function cloneClientAgent(input: {
     cloned_at: new Date().toISOString(),
     [agentResponsibleHumanMetadataKey]: serializeAgentResponsibleHuman(responsibleHuman),
     [agentResponsibleHumansMetadataKey]: serializeAgentResponsibleHumans(responsibleHumans),
-    whatsapp_behavior_config: mergeResponsibleHumansIntoBehaviorConfig(setup.behavior, responsibleHumans),
+    whatsapp_behavior_config: mergeResponsibleHumansIntoBehaviorConfig({ ...setup.behavior, agentEnabled: false }, responsibleHumans),
     ...(promptTemplateConfig.profileVersion ? { whatsapp_clone_profile: setup.cloneProfile, [leadQualificationConfigKey]: setup.qualification } : {}),
     [promptBuilderMetadataKey]: promptTemplateConfig,
   });

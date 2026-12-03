@@ -1,4 +1,5 @@
 import "server-only";
+import { historicalWhatsappPayload, whatsappInboundBlockReason } from "./inbound-freshness";
 import { readHumanMessageText, readProviderMessageText, readSerializedMediaRecord } from './message-text';
 import { optOutLeadContact } from "@/lib/automations/lead-contact-preferences";
 import { isExplicitLeadOptOut, leadOptOutButtonReply } from "@/lib/automations/lead-contact-message";
@@ -55,6 +56,7 @@ type WhatsappInstanceRow = {
   phone_number: string | null;
   instance_token_encrypted: string | null;
   status: string | null;
+  created_at: string | null;
   disconnected_at: string | null;
   last_message_at: string | null;
   metadata: JsonRecord | null;
@@ -115,8 +117,10 @@ export async function ingestUazapiWebhook(input: {
   const providerInstanceId = extractProviderInstanceId(payload, input.requestUrl);
   let message = extractMessageSnapshot(payload);
   const instance = providerInstanceId ? await findWhatsappInstance(client, providerInstanceId) : null;
+  const archiveOnlyReason = whatsappInboundBlockReason({ payload, eventType,
+    occurredAt: message.providerOccurredAt, instanceCreatedAt: instance?.created_at });
   // A contact's status post is not a conversation: it only feeds the status interaction.
-  if (instance && isStatusBroadcastChat(message.providerChatId ?? extractStatusChatId(payload))) {
+  if (!archiveOnlyReason && instance && isStatusBroadcastChat(message.providerChatId ?? extractStatusChatId(payload))) {
     const { captureStatusFromWebhook } = await import("./lead-status-watch");
     await captureStatusFromWebhook(client, instance, payload as JsonRecord).catch(() => 0);
     return { eventId: null, eventType, duplicate: false, organizationId: instance.organization_id, whatsappInstanceId: instance.id,
@@ -167,7 +171,7 @@ export async function ingestUazapiWebhook(input: {
     }
   }
   // Apply explicit consent even on a provider retry; duplicate event handling must not swallow it.
-  if (instance && isConversationMessageWebhookEvent(eventType) && message.direction === "inbound" && !message.isGroupChat && message.phoneNumber && isExplicitLeadOptOut(message.textContent)) {
+  if (!archiveOnlyReason && instance && isConversationMessageWebhookEvent(eventType) && message.direction === "inbound" && !message.isGroupChat && message.phoneNumber && isExplicitLeadOptOut(message.textContent)) {
     const recipient = await client.from("leads").select("id").eq("organization_id", instance.organization_id).eq("phone_number", message.phoneNumber).limit(1).maybeSingle();
     if (recipient.error) throw new Error("Não foi possível conferir a preferência do lead.");
     if (recipient.data) await optOutLeadContact(client, instance.organization_id, recipient.data.id, "whatsapp_agent");
@@ -238,7 +242,8 @@ export async function ingestUazapiWebhook(input: {
   }
 
   // A ringing call becomes an inbound event of the conversation, answered by message like a person would.
-  const incomingCall = isCallWebhookEvent(eventType) ? readIncomingCallOffer(payload) : null;
+  const incomingCall = isCallWebhookEvent(eventType) && !historicalWhatsappPayload(payload, eventType)
+    && !["old_message", "before_instance_created"].includes(archiveOnlyReason ?? "") ? readIncomingCallOffer(payload) : null;
   if (incomingCall) {
     message = {
       providerMessageId: `call:${incomingCall.callId}`, providerChatId: incomingCall.providerChatId, phoneNumber: incomingCall.phoneNumber,
@@ -299,7 +304,7 @@ export async function ingestUazapiWebhook(input: {
         })
       : null;
     if (
-      lead &&
+      !archiveOnlyReason && lead &&
       message.direction === "inbound" &&
       shouldAttemptLeadAvatarSync(lead.metadata)
     ) {
@@ -331,6 +336,13 @@ export async function ingestUazapiWebhook(input: {
       message,
       payload,
     });
+    // Preserve imported history for the inbox, but do not trigger AI, consent
+    // changes, handoff/resume, polls, notifications or other live side effects.
+    if (archiveOnlyReason && !incomingCall) {
+      await markWebhookEvent(client, eventResult.eventId, "processed", `Somente histórico: ${archiveOnlyReason}`);
+      return { ...baseResult, status: "processed", leadId: lead?.id ?? null,
+        conversationId: conversation.id, messageId: savedMessage.id };
+    }
     // A vote in a poll posted by one of our agents goes into the voter's lead file and queues a private call.
     const providerMessage = readRecord(payload.message);
     if (message.isGroupChat && message.direction === "inbound" && providerMessage?.messageType === "PollUpdateMessage") {
@@ -458,7 +470,7 @@ export async function ingestUazapiWebhook(input: {
 async function findWhatsappInstance(client: SupabaseClient, providerInstanceId: string) {
   const { data } = await client
     .from("whatsapp_instances")
-    .select("id, organization_id, connectyhub_api_client_id, provider_instance_id, phone_number, instance_token_encrypted, status, disconnected_at, last_message_at, metadata")
+    .select("id, organization_id, connectyhub_api_client_id, provider_instance_id, phone_number, instance_token_encrypted, status, created_at, disconnected_at, last_message_at, metadata")
     .eq("provider", "uazapi")
     .eq("provider_instance_id", providerInstanceId)
     .neq("status", "archived")
@@ -472,7 +484,7 @@ async function findWhatsappInstance(client: SupabaseClient, providerInstanceId: 
 
   const { data: byProviderName } = await client
     .from("whatsapp_instances")
-    .select("id, organization_id, connectyhub_api_client_id, provider_instance_id, phone_number, instance_token_encrypted, status, disconnected_at, last_message_at, metadata")
+    .select("id, organization_id, connectyhub_api_client_id, provider_instance_id, phone_number, instance_token_encrypted, status, created_at, disconnected_at, last_message_at, metadata")
     .eq("provider", "uazapi")
     .contains("metadata", { provider_name: providerInstanceId })
     .neq("status", "archived")
@@ -1161,6 +1173,11 @@ export async function enqueueWhatsappAgentRun(
     metadata?: JsonRecord | null;
   },
 ) {
+  if (historicalWhatsappPayload(input.senderPayload, input.eventType)) return null;
+  const triggerPayload = normalizePayload(input.senderPayload);
+  const trigger = findMessageRecord(triggerPayload) ?? triggerPayload;
+  if (whatsappInboundBlockReason({ payload: input.senderPayload, eventType: input.eventType,
+    occurredAt: parseOccurredAt(findUnknown(trigger, ["timestamp", "messageTimestamp", "date", "created", "createdAt"]), "") }) && !isCallWebhookEvent(input.eventType)) return null;
   const instanceMetadata = await loadWhatsappInstanceMetadata(client, input.whatsappInstanceId);
   const sectorId = asString(instanceMetadata?.sector_id);
   const clientAgentId = asString(instanceMetadata?.agent_id);
@@ -1179,6 +1196,7 @@ export async function enqueueWhatsappAgentRun(
     agent,
     isPlatformWhatsapp,
   });
+  if (!behavior.agentEnabled) return null;
   const isGroupChat = input.isGroupChat || isWhatsappGroupChatId(input.providerChatId);
 
   if (isGroupChat && !behavior.allowGroupChats) {

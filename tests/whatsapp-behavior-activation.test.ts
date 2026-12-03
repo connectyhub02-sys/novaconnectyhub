@@ -6,7 +6,7 @@ describe("WhatsApp activation preferences", () => {
   it("starts with the requested panel preset without copying the example's private voice", () => {
     for (const activity of ["corretor_imoveis", "advogado", "contador"]) {
       const { behavior } = createActivitySetup(activity, "Lia");
-      expect(behavior).toMatchObject({ agentEnabled: true, presenceMode: "always", alwaysOnline: true,
+      expect(behavior).toMatchObject({ agentEnabled: false, presenceMode: "always", alwaysOnline: true,
         markAsRead: true, responseMode: "mirror", adaptiveRapportMode: "soft", quoteReplyMode: "smart",
         emojiReactions: true, textEmojis: true, sendStickers: true, proactiveMedia: true, smallTalk: true,
         cloneMemory: true, qualityMetrics: true, smartTiming: true, aiScheduleEnabled: false,
@@ -18,7 +18,7 @@ describe("WhatsApp activation preferences", () => {
 
   it("preserves all editable preferences through pause, storage, reload and reactivation", () => {
     const selected = normalizeWhatsappBehaviorSettings({ ...createActivitySetup("corretor_imoveis", "Lia").behavior,
-      emojiReactions: false, textEmojis: false, sendStickers: false, proactiveMedia: false, smallTalk: false,
+      agentEnabled: true, emojiReactions: false, textEmojis: false, sendStickers: false, proactiveMedia: false, smallTalk: false,
       cloneMemory: false, qualityMetrics: false, markAsRead: false, responseMode: "text", presenceMode: "focused",
       adaptiveRapportMode: "off", quoteReplyMode: "off", smartTiming: true, timingTextSeconds: 17,
       aiScheduleEnabled: true, aiScheduleStart: "09:00", aiScheduleEnd: "17:00",

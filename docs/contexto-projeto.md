@@ -4,6 +4,12 @@ Referência de continuidade, criada em 11/09/2026. Estado e pendências ficam em
 
 ## Produto e usuários
 
+### Agentes começam desligados e histórico não gera atendimento — 03/12/2026
+
+Novos agentes de atendimento, inclusive internos e cópias de agentes ativos, começam desligados. O usuário conecta os canais e termina as configurações antes de ativar explicitamente o atendimento. Não reativar agentes existentes durante conexão, edição de perfil ou correção técnica.
+
+Sincronização/importação de histórico não representa uma solicitação nova: preservar o registro sem disparar IA, notificações ou retomada automática. Mensagens sem data válida, anteriores à criação da instância ou entregues com mais de 15 minutos de atraso não iniciam atendimento automático. A recuperação após reconexão apenas arquiva; não responde ao passado. Cada geração/envio deve conferir o estado atual do agente, conexão e execução, respeitando cancelamentos. [Incidente, correção e validação](whatsapp-historico-ativacao-2026-12-03.md).
+
 ### Recursos em todos os painéis — decisão esclarecida em 30/11/2026
 
 Os recursos incluídos no plano devem estar disponíveis igualmente, inclusive em contratos personalizados com exclusões antigas. O titular esclareceu que isso abrange Meta, Google e demais módulos; o plano personalizado de André deve ser completo. Concessões podem acrescentar recursos, mas exclusões contratuais históricas não retiram os incluídos no plano. Aprovações reais dos provedores devem ser refletidas nos painéis. Mantêm-se acesso válido à conta, isolamento de empresa, papéis, limites, autorização própria de cada conexão e cobrança do consumo de IA. Não reescrever preços, franquias ou termos aceitos. [Implementação, verificação e limites](recursos-aprovados-todos-paineis-2026-11-30.md).

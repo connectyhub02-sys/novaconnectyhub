@@ -87,7 +87,7 @@ describe("activity-specific agent setup", () => {
     expect(setup.qualification.questions.reduce((total, question) => total + question.weight, 0)).toBe(100);
     expect(setup.qualification.questions.find((question) => question.id === "objection")?.required).toBe(false);
     expect(setup.config.fulfillmentRules).toBe(preset.fulfillment);
-    expect(setup.behavior.agentEnabled).toBe(true);
+    expect(setup.behavior.agentEnabled).toBe(false);
     expect(setup.behavior.responseMode).toBe("mirror");
   });
 
@@ -232,7 +232,8 @@ describe("activity-specific agent setup", () => {
 
   it.each([undefined, "Atenda exclusivamente conforme estas instruções personalizadas."])("persists the activity setup and respects an explicit prompt (%s)", async (customPrompt) => {
     const db = commerceDatabase({ agent_registry: [] });
-    const api = serverModuleHarness<{ createClientAgent: (input: Record<string, unknown>) => Promise<unknown> }>("src/lib/client-os/agents.ts", {
+    const api = serverModuleHarness<{ createClientAgent: (input: Record<string, unknown>) => Promise<unknown>; cloneClientAgent: (input: Record<string, unknown>) => Promise<unknown> }>("src/lib/client-os/agents.ts", {
+      "@/lib/agents/channel-availability-server": { validateAgentChannelSelection: async () => ({ whatsapp: true }) },
       "@/lib/leads/qualification": qualificationModule,
       "@/lib/whatsapp/activity-setup": setupModule,
       "@/lib/whatsapp/agent-prompt-templates": templatesModule,
@@ -240,7 +241,7 @@ describe("activity-specific agent setup", () => {
       "@/lib/agents/responsible-human": responsiblesModule,
       "@/lib/agents/multichannel": channelModule,
       "@/lib/billing/trial": { assertBillableAccess: async () => {}, getOrganizationPlanLimits: async () => ({ agentLimit: 10 }) },
-      "./companies": { requireClientCompanyAccess: async () => ({ id: "company-1", name: "Nome do profissional" }) },
+      "./companies": { requireClientCompanyAccess: async () => ({ id: "company-1", name: "Nome do profissional" }), listClientCompanies: async () => [{ id: "company-1", name: "Nome do profissional" }] },
     });
     await api.createClientAgent({ client: db.client, userId: "owner", companyId: "company-1", name: "Lia", prompt: customPrompt, promptTemplateConfig: createActivityPromptConfig("contador"), responsibleHumans: [{ name: "Responsável", phone: "5511999999999" }] });
     expect(db.tables.agent_registry).toHaveLength(1);
@@ -252,6 +253,13 @@ describe("activity-specific agent setup", () => {
     expect(normalizeWhatsappCloneProfile(metadata.whatsapp_clone_profile).enabled).toBe(true);
     expect(normalizeWhatsappCloneProfile(metadata.whatsapp_clone_profile).objectionStyle).toBe(activityPresets.contador.objection);
     expect(normalizeLeadQualificationConfig(metadata.lead_qualification_config, { persisted: true }).activityTemplateId).toBe("contador");
-    expect(normalizeWhatsappBehaviorConfig(metadata.whatsapp_behavior_config).emojiReactions).toBe(true);
+    expect(behaviorModule.normalizeWhatsappBehaviorSettings(metadata.whatsapp_behavior_config).emojiReactions).toBe(true);
+    expect(normalizeWhatsappBehaviorConfig(metadata.whatsapp_behavior_config).agentEnabled).toBe(false);
+    // A copy of an active agent must also wait for its own explicit activation.
+    (metadata.whatsapp_behavior_config as Record<string, unknown>).agentEnabled = true;
+    await api.cloneClientAgent({ client: db.client, userId: "owner", sourceAgentId: row.id, companyId: "company-1", name: "Cópia" });
+    expect(db.tables.agent_registry).toHaveLength(2);
+    expect((db.tables.agent_registry[1].metadata as Record<string, unknown>).whatsapp_behavior_config).toMatchObject({ agentEnabled: false });
+    expect((db.tables.agent_registry[0].metadata as Record<string, unknown>).whatsapp_behavior_config).toMatchObject({ agentEnabled: true });
   });
 });

@@ -182,7 +182,7 @@ export function ClientAgentsConsole() {
       setResponsibleHumans([createResponsibleHumanDraft()]);
       setPrompt(defaultPrompt);
       setShowForm(false);
-      setNotice({ tone: "success", message: "Agente criado." });
+      setNotice({ tone: "success", message: "Agente criado desligado. Termine a configuração e ative em Comportamento." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao criar agente." });
     } finally {
