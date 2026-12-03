@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## Ícones no menu Soluções — publicado, 03/12/2026
+
+Release **1059d39bd1b091a44e63c660826ce17230bc16ea** ativa em **b/3131**, às **20h23 BRT**, confirmada por HTTPS. Base preservada **33274835** (correções de histórico/ativação WhatsApp); fallback dessa versão em **a/3130**. Branch `codex/public-solution-icons-20261203`, checkout `ConnectyHub-menu-icons`.
+
+- Cabeçalho público compartilhado: símbolo de código verde em Desenvolvimento sob medida e claquete turquesa em Produção e edição de vídeos. Ícones SVG decorativos, com nomes e descrições mantidos, em desktop e celular; menu continua com duas opções.
+- ESLint, build e TypeScript aprovados. Navegador local e HTTPS em 320/400/1440px: ambos os ícones presentes, textos e links visíveis, sem transbordamento do menu nem erros JS; Escape fecha o menu. Candidata: páginas e assets 200, áreas protegidas 307, APIs 401; Inngest assinado autenticado com 66 funções. Captura pública: `C:/Users/conne/.codex/visualizations/menu-solution-icons-1440-public.png`. Sem mudanças no banco, cobranças, preços ou comportamento dos agentes.
+
 ## Histórico sem respostas e agentes desligados — publicado, 03/12/2026
 
 Release **33274835f3e1d81b58da0578c4489621244c4641** ativa em **a/3130**, às **16h52 BRT**, confirmada por HTTPS. Fallback **bbb4f6435d0f5c63b44b224c550399b02b8108ee** em **b/3131**. Fonte: branch `codex/whatsapp-history-safety-20261203`, checkout `ConnectyHub-whatsapp-history`; não publicar o checkout principal antigo sobre esta versão.
