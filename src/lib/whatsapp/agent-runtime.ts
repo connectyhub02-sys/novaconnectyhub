@@ -652,7 +652,8 @@ async function processWhatsappAgentRunWithScope(input: {
         instanceId: context.instance.id, runId: run.id, platformAgent: isPlatformWhatsappContext(context) });
       await assertWhatsappRunIsLive(client, { organizationId: organization.id, instanceId: context.instance.id,
         providerMessageId: asString(run.metadata?.providerMessageId),
-        webhookEventId: asString(run.metadata?.webhookEventId), eventType: asString(run.metadata?.providerEventType) ?? "messages" });
+        webhookEventId: asString(run.metadata?.webhookEventId), eventType: asString(run.metadata?.providerEventType) ?? "messages",
+        scheduled: run.metadata?.ai_schedule_deferred === true });
       await assertAgentAttendanceAllowed(client, attendanceInput);
     };
     if (outboundScope) outboundScope.assertAttendance = assertAttendance;

@@ -32,6 +32,21 @@ describe("history must never initiate an automatic reply", () => {
       organizationId: "org", instanceId: "instance", providerMessageId: "message", webhookEventId: "event", eventType: "messages",
     })).rejects.toMatchObject({ reason: "history_sync" });
   });
+  it("preserves an intentional AI schedule only for a message that was fresh on arrival", async () => {
+    const yesterday = new Date(Date.now() - 24 * 3600_000).toISOString();
+    const db = commerceDatabase({
+      conversation_messages: [{ organization_id: "org", whatsapp_instance_id: "instance", provider_message_id: "message", direction: "inbound", occurred_at: yesterday, created_at: yesterday }],
+      whatsapp_webhook_events: [{ id: "event", organization_id: "org", event_type: "messages", received_at: yesterday, payload: {} }],
+    });
+    const input = { organizationId: "org", instanceId: "instance", providerMessageId: "message", webhookEventId: "event", eventType: "messages", scheduled: true };
+    await expect(guard.assertWhatsappRunIsLive(db.client as unknown as SupabaseClient, input)).resolves.toBeUndefined();
+    await expect(guard.assertWhatsappRunIsLive(db.client as unknown as SupabaseClient, { ...input, scheduled: false })).rejects.toMatchObject({ reason: "old_message" });
+    db.tables.whatsapp_webhook_events[0].payload = { batchHistoryStatus: "loading" };
+    await expect(guard.assertWhatsappRunIsLive(db.client as unknown as SupabaseClient, input)).rejects.toMatchObject({ reason: "history_sync" });
+    db.tables.whatsapp_webhook_events[0].payload = {};
+    db.tables.whatsapp_webhook_events[0].received_at = new Date().toISOString();
+    await expect(guard.assertWhatsappRunIsLive(db.client as unknown as SupabaseClient, input)).rejects.toMatchObject({ reason: "old_message" });
+  });
   it("enqueues a fresh message only while enabled, and never enqueues imported history or old calls", async () => {
     const db = commerceDatabase({
       whatsapp_instances: [{ id: "instance", metadata: { agent_id: "agent", behavior_config: { agentEnabled: true } } }],

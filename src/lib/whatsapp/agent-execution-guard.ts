@@ -32,17 +32,21 @@ export async function assertWhatsappExecutionEnabled(client: SupabaseClient, inp
 
 export async function assertWhatsappRunIsLive(client: SupabaseClient, input: {
   organizationId: string; instanceId: string; providerMessageId: string | null;
-  webhookEventId: string | null; eventType: string;
+  webhookEventId: string | null; eventType: string; scheduled?: boolean;
 }) {
   const message = input.providerMessageId ? await client.from("conversation_messages")
-    .select("occurred_at,payload").eq("organization_id", input.organizationId)
+    .select("occurred_at,created_at,payload").eq("organization_id", input.organizationId)
     .eq("whatsapp_instance_id", input.instanceId).eq("provider_message_id", input.providerMessageId)
     .eq("direction", "inbound").limit(1).maybeSingle() : null;
   if (message?.error) throw new Error("Não foi possível conferir a mensagem que iniciou o atendimento.");
-  const event = input.webhookEventId ? await client.from("whatsapp_webhook_events").select("payload,event_type")
+  const event = input.webhookEventId ? await client.from("whatsapp_webhook_events").select("payload,event_type,received_at")
     .eq("id", input.webhookEventId).eq("organization_id", input.organizationId).maybeSingle() : null;
   if (event?.error) throw new Error("Não foi possível conferir a origem da mensagem.");
+  // An explicitly deferred AI schedule may wait overnight. Check that its
+  // trigger was fresh on arrival; never exempt a history batch or an old import.
+  const receivedAt = Date.parse(event?.data?.received_at ?? message?.data?.created_at ?? "");
   const reason = whatsappInboundBlockReason({ payload: event?.data?.payload ?? message?.data?.payload,
-    eventType: event?.data?.event_type ?? input.eventType, occurredAt: message?.data?.occurred_at });
+    eventType: event?.data?.event_type ?? input.eventType, occurredAt: message?.data?.occurred_at,
+    ...(input.scheduled && Number.isFinite(receivedAt) ? { now: receivedAt } : {}) });
   if (reason) throw new AgentExecutionBlocked(reason);
 }
