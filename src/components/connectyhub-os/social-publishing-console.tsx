@@ -27,11 +27,11 @@ const empty=():SocialDraft=>({mediaId:'',title:'',caption:'',hashtags:'',targets
 const statusLabels:Record<string,string>={queued:'Na fila',processing:'Processando',published:'Publicada',failed:'Falhou',uncertain:'Conferir na rede',cancelled:'Cancelada'};
 const inputClass='w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900';
 const buttonClass='rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 disabled:opacity-50';
-export function SocialPublishingConsole({companyId,shell,area,canManage,initialCompose=false,metaComposer,legacyPosts=[]}:{companyId:string;shell:SocialShell;area:string;canManage:boolean;initialCompose?:boolean;metaComposer?:ReactNode;legacyPosts?:ClientMetaOrganicPost[]}){
+export function SocialPublishingConsole({companyId,shell,area,canManage,initialCompose=false,initialMediaId,metaComposer,legacyPosts=[]}:{companyId:string;shell:SocialShell;area:string;canManage:boolean;initialCompose?:boolean;initialMediaId?:string;metaComposer?:ReactNode;legacyPosts?:ClientMetaOrganicPost[]}){
  const router=useRouter();
  const editVersion=useRef(0),reviewLock=useRef(false),refreshSeq=useRef(0);
  const [keepFile,setKeepFile]=useState(false);
- const [data,setData]=useState<Overview|null>(null),[draft,setDraft]=useState<SocialDraft>(empty),[selected,setSelected]=useState<{id:string;revision:number}|null>(null),[dirty,setDirty]=useState(true),[busy,setBusy]=useState(''),[message,setMessage]=useState(''),[error,setError]=useState(''),[schedule,setSchedule]=useState(''),[creatorResult,setCreatorResult]=useState<{info:CreatorInfo;key:string}|null>(null),[uploadPercent,setUploadPercent]=useState<number|null>(null);
+ const [data,setData]=useState<Overview|null>(null),[draft,setDraft]=useState<SocialDraft>(()=>({...empty(),mediaId:initialMediaId??""})),[selected,setSelected]=useState<{id:string;revision:number}|null>(null),[dirty,setDirty]=useState(true),[busy,setBusy]=useState(''),[message,setMessage]=useState(''),[error,setError]=useState(''),[schedule,setSchedule]=useState(''),[creatorResult,setCreatorResult]=useState<{info:CreatorInfo;key:string}|null>(null),[uploadPercent,setUploadPercent]=useState<number|null>(null);
  const [composer,setComposer]=useState<'video'|'meta'|null>(initialCompose?'video':null),[detailId,setDetailId]=useState<string|null>(null),[confirmLeave,setConfirmLeave]=useState(false);
  const [creatorReload,setCreatorReload]=useState(0),[creatorFailure,setCreatorFailure]=useState<string|null>(null),[commercial,setCommercial]=useState(false);
  const url=`/api/dashboard/social/publishing?shell=${shell}&companyId=${encodeURIComponent(companyId)}`;

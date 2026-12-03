@@ -24,6 +24,10 @@ Pessoa física completa sua conta sem empresa automática baseada no nome pessoa
 
 Cadastro incompleto conserva a conclusão obrigatória; ausência de empresa é uma etapa válida com menus de conta e criação; plano vencido mantém restrição operacional. A criação tardia não reinicia o prazo inicial de teste nem concede bônus vencido. [Implementação, publicação e limites](cadastro-pf-pj-2026-11-23.md).
 
+### Produção de vídeos como serviço independente — 03/12/2026
+
+Cadastro e pagamento precedem a entrada em Meus vídeos, tanto no avulso como na assinatura. O cliente envia originais, informações e observações; a equipe recebe no administrativo e devolve os vídeos editados. Saldo contado por produção, protegido em transação. A conta de serviços não recebe os recursos do plano do agente. Publicação nas redes reaproveita as permissões existentes e pode oferecer outro produto/plano. Oferta comercial permanece desabilitada até aprovação dos termos. [Implementação e limites](servicos-videos-2026-12-03.md).
+
 ## Arquitetura de referência
 
 ### Expansão social e WhatsApp oficial — decisão de 11/10/2026

@@ -171,6 +171,8 @@ export async function updateSession(request: NextRequest) {
           if (isProtectedApi) return NextResponse.json({ error: "Crie sua primeira empresa para utilizar este recurso.", code: "workspace_required", setupUrl: "/dashboard/empresa" }, { status: 409 });
           return NextResponse.redirect(new URL("/dashboard/empresa", request.url));
         }
+        if (access.plan_code === "services" && pathname === "/dashboard") return NextResponse.redirect(new URL("/dashboard/meus-videos", request.url));
+        if (access.plan_code === "services" && !isProtectedApi) return NextResponse.redirect(new URL("/dashboard/conhecer?recurso=" + encodeURIComponent(pathname), request.url));
         if (isProtectedApi) return NextResponse.json({ error: "Regularize o plano para utilizar este recurso.", code: "billing_access_required", checkoutUrl: "/dashboard/planos" }, { status: 402 });
         return NextResponse.redirect(new URL("/dashboard/planos?regularizar=1", request.url));
       }

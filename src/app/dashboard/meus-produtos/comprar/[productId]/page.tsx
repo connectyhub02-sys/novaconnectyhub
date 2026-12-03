@@ -13,10 +13,11 @@ export default async function ProductOfferPage({ params }: { params: Promise<{ p
   const workspace = await getCurrentWorkspace({ allowRestricted: true });
   if (!workspace) redirect(`/login?next=${encodeURIComponent(`/dashboard/meus-produtos/comprar/${productId}`)}`);
   if (!/^[0-9a-f-]{36}$/i.test(productId)) notFound();
-  const { data: product, error } = await createServiceClient().from("platform_products").select("id,name,short_description,price,offer,billing_cycle,billing_interval")
+  const { data: product, error } = await createServiceClient().from("platform_products").select("id,name,short_description,price,offer,billing_cycle,billing_interval,metadata")
     .eq("id", productId).eq("status", "active").eq("owner_type", "connectyhub").eq("sales_channel_type", "direct").maybeSingle();
   if (error) throw new Error("Não foi possível consultar esta oferta.");
   if (!product) notFound();
+  if (product.metadata?.product_kind === "video_service") redirect(`/contratar/videos?edit=${product.metadata.video_kind === "clone" ? 0 : 1}&clone=${product.metadata.video_kind === "clone" ? 1 : 0}`);
   const price = normalizeCurrencyAmount(product.offer?.sale_price ?? product.offer?.salePrice ?? product.price) ?? 0;
   return <main className="mx-auto max-w-xl space-y-5 p-5 sm:p-8">
     <Link href="/dashboard/meus-produtos" className="text-sm text-blue-600">Meus produtos</Link>

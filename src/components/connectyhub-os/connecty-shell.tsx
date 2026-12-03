@@ -162,6 +162,7 @@ export function useConnectyShellNotifications() {
 // ─── Navigation ───────────────────────────────────────────────────────────────
 
 const adminSections: NavSection[] = [
+ {label:"Produção",items:[{label:"Vídeos dos clientes",href:"/admin/producao-videos",icon:Globe2,tone:"blue"}]},
   {
     label: "Operação",
     items: [
@@ -229,6 +230,7 @@ const adminSections: NavSection[] = [
 ];
 
 const restrictedClientSections: NavSection[] = [{ label: "Sua conta", items: [
+  { label: "Meus vídeos", href: "/dashboard/meus-videos", icon: Globe2, tone: "blue" },
   { label: "Minha Conta", href: "/dashboard/minha-conta", icon: CreditCard, tone: "blue" },
   { label: "Minha infraestrutura", href: "/dashboard/infraestrutura", icon: Server, tone: "teal" },
   { label: "Meus produtos", href: "/dashboard/meus-produtos", icon: ShoppingBag, tone: "sky" },
@@ -249,7 +251,7 @@ const clientSections: NavSection[] = [
   {
     label: "Redes sociais",
     // Connected accounts live in Conexões; this group only keeps publishing areas.
-    items: socialNavigation("client").filter(item => item.key !== "contas").map(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : item.key === "whatsapp" ? MessageCircle : item.key === "contas" ? PlugZap : Globe2, tone: item.key === "whatsapp" ? "emerald" : "blue" })),
+    items: [{label:"Meus vídeos",href:"/dashboard/meus-videos",icon:Globe2,tone:"blue"}, ...socialNavigation("client").filter(item => item.key !== "contas").map<NavItem>(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : item.key === "whatsapp" ? MessageCircle : item.key === "contas" ? PlugZap : Globe2, tone: item.key === "whatsapp" ? "emerald" : "blue" }))],
   },
   {
     label: "Meta",
@@ -351,11 +353,12 @@ function ConnectyShellRoot({
   const active    = activeHref ?? pathname ?? "/";
   const [billingAccess, setBillingAccess] = useState<BillingAccessClientStatus | null>(null);
   const [workspaceRequired, setWorkspaceRequired] = useState(false);
+  const [serviceUpgrade, setServiceUpgrade] = useState(false);
   const restricted = !isPlatformAdmin && (!billingAccess || ["paid_expired", "trial_expired", "inactive"].includes(billingAccess.state));
   const accountSections = workspaceRequired
     ? [{ label: "Sua conta", items: [{ label: "Criar empresa", href: "/dashboard/empresa", icon: Building2 }, ...restrictedClientSections[0].items] }]
     : restrictedClientSections;
-  const sections = groupPanelNavigation(mode === "admin" ? adminSections : restricted ? accountSections : clientSections, mode);
+  const sections = groupPanelNavigation(mode === "admin" ? adminSections : workspaceRequired ? accountSections : clientSections, mode);
   const activeItem = resolveActiveItem(sections, active);
   // Restricted (expired) accounts keep their few account links visible.
   const sidebarSections = restricted ? sections : sidebarNavigation(sections, mode);
@@ -724,6 +727,14 @@ function ConnectyShellRoot({
     <ConnectyShellNotificationsContext.Provider value={shellNotificationContext}>
       {mode === "client" && !isPlatformAdmin && accountCompletion?.isComplete && accountCompletion.signupCompletedAt && <GoogleSignupMeasurement key={accountCompletion.signupCompletedAt} completedAt={accountCompletion.signupCompletedAt} />}
       <div
+        onClickCapture={(event) => {
+          if (mode !== "client" || !restricted || !billingAccess) return;
+          const link = (event.target as HTMLElement).closest('a');
+          const href = link?.getAttribute('href') ?? '';
+          if (href.startsWith('/dashboard') && !isClientBillingRecoveryPage(href.split('?')[0])) {
+            event.preventDefault(); event.stopPropagation(); setServiceUpgrade(true);
+          }
+        }}
         className="connecty-shell flex min-h-svh"
         data-connecty-accent={activeTone}
         data-connecty-mode={mode}
@@ -1137,6 +1148,7 @@ function ConnectyShellRoot({
           </div>
         </main>
       </div>
+      {serviceUpgrade && <DialogFrame onClose={()=>setServiceUpgrade(false)} role="dialog" aria-modal="true" aria-label="Conhecer recursos ConnectyHub" className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/40 p-4"><div className="max-w-md space-y-4 rounded-2xl bg-white p-6 text-slate-900"><h2 className="text-xl font-semibold">Adicione mais recursos à sua conta</h2><p>Seus vídeos contratados continuam disponíveis. Conheça os planos para usar agentes, publicação nas redes e outras ferramentas.</p><Link href="/dashboard/conhecer" onClick={()=>setServiceUpgrade(false)} className="inline-block rounded-lg bg-blue-700 px-4 py-3 text-white">Conhecer os recursos</Link><button onClick={()=>setServiceUpgrade(false)} className="ml-3 p-3">Agora não</button></div></DialogFrame>}
       {mode === "client" && !accountCompletionGateActive && !isBillingRecoveryPage ? (
         <BillingAccessLockOverlay status={billingAccess} />
       ) : null}

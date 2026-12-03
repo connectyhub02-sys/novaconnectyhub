@@ -28,6 +28,7 @@ import { InfinityMark } from "./infinity-loader";
 import { cn } from "@/lib/utils";
 
 type BillingPlanCheckoutProps = {
+  successPath?: string;
   contractScope?: ReactNode;
   purchaseKind?: "plan" | "product";
   renewal?: boolean;
@@ -108,6 +109,7 @@ type CheckoutStatusResponse = {
 };
 
 export function BillingPlanCheckout({
+  successPath,
   contractScope,
   purchaseKind = "plan",
   renewal = false,
@@ -220,6 +222,9 @@ export function BillingPlanCheckout({
   }, [router]);
 
   const openApprovedFeedback = useCallback(() => {
+    if (successPath) { router.replace(successPath); return; }
+    const resume=sessionStorage.getItem('connectyhub:after-plan-purchase');
+    if (purchaseKind === 'plan' && resume && /^\/dashboard\/meus-videos\/publicar\?asset=[0-9a-f-]{36}$/i.test(resume)) { sessionStorage.removeItem('connectyhub:after-plan-purchase');router.replace(resume);return; }
     const feedbackKey = `approved:${providerPaymentId ?? subscriptionId}`;
     if (shownFeedbackKeysRef.current.has(feedbackKey)) return;
 
@@ -232,7 +237,7 @@ export function BillingPlanCheckout({
       credits: includedCredits,
       amountBrl: totalAmount,
     });
-  }, [includedCredits, planName, providerPaymentId, subscriptionId, totalAmount]);
+  }, [includedCredits, planName, providerPaymentId, subscriptionId, totalAmount, successPath, router, purchaseKind]);
 
   const openRejectedFeedback = useCallback((rejection?: RejectedPaymentCopy | null) => {
     if (rejection) {

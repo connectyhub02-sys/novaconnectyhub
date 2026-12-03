@@ -30,7 +30,7 @@ import {
   listClientSalesCatalogWhatsappInstances,
 } from "@/lib/client-os/sales-catalog";
 
-export async function SocialWorkspacePage({ shell, area, outcome, initialCompose = false }: { shell: SocialShell; area: string; outcome?: string; initialCompose?: boolean }) {
+export async function SocialWorkspacePage({ shell, area, outcome, initialCompose = false, initialMediaId }: { shell: SocialShell; area: string; outcome?: string; initialCompose?: boolean; initialMediaId?: string }) {
   await connection();
   if (!socialAreas.includes(area as SocialArea)) notFound();
   if (shell === "admin" && area === "contas") redirect(`/admin/conexoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ""}`);
@@ -140,7 +140,7 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
     if (!entitlement.allowed) content = <FeatureUpgradePanel entitlement={entitlement} title="Publicações" description="Disponível nos planos ativos, conforme as permissões da conta."/>;
     else {
       const overview = await getClientMetaOrganicOverview({ userId: workspace.user.id, organizationId: company.id }).catch(() => null);
-      content = isMetaReview ? (overview ? <>{area === "publicacoes" && <MetaReviewInsights companyId={company.id}/>}<MetaOrganicConsole overview={overview} companyId={company.id} initialView={area === "calendario" ? "calendar" : area === "biblioteca" ? "library" : "compose"}/></> : <p role="alert">Não foi possível carregar o histórico Meta.</p>) : <SocialPublishingConsole key={`${company.id}:${area}`} companyId={company.id} shell={shell} area={area} initialCompose={initialCompose} canManage={["owner","admin"].includes(company.role)} legacyPosts={overview?.items ?? []} metaComposer={area !== "biblioteca" ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="mb-4 text-sm text-slate-600">Fotos, carrosséis, stories e histórico dos formatos Meta. Para o mesmo vídeo em várias redes, use a aba Vídeo.</p>{overview ? <MetaOrganicConsole overview={overview} companyId={company.id} initialView="compose" socialShell={shell}/> : <p role="alert">Não foi possível consultar os formatos Meta. Atualize a página.</p>}</div> : undefined}/>;
+      content = isMetaReview ? (overview ? <>{area === "publicacoes" && <MetaReviewInsights companyId={company.id}/>}<MetaOrganicConsole overview={overview} companyId={company.id} initialView={area === "calendario" ? "calendar" : area === "biblioteca" ? "library" : "compose"}/></> : <p role="alert">Não foi possível carregar o histórico Meta.</p>) : <SocialPublishingConsole key={`${company.id}:${area}`} companyId={company.id} shell={shell} area={area} initialCompose={initialCompose} initialMediaId={initialMediaId} canManage={["owner","admin"].includes(company.role)} legacyPosts={overview?.items ?? []} metaComposer={area !== "biblioteca" ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="mb-4 text-sm text-slate-600">Fotos, carrosséis, stories e histórico dos formatos Meta. Para o mesmo vídeo em várias redes, use a aba Vídeo.</p>{overview ? <MetaOrganicConsole overview={overview} companyId={company.id} initialView="compose" socialShell={shell}/> : <p role="alert">Não foi possível consultar os formatos Meta. Atualize a página.</p>}</div> : undefined}/>;
     }
   }
   const navItems = isMetaReview ? socialNavigation(shell).filter((item) => item.key !== "whatsapp") : socialNavigation(shell);

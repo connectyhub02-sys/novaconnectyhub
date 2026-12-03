@@ -24,11 +24,13 @@ export function AuthCard({
   supabaseConfigured,
   nextPath = "/dashboard",
   initialEmail = "",
+  purpose = "platform",
 }: {
   mode: AuthMode;
   supabaseConfigured: boolean;
   nextPath?: string;
   initialEmail?: string;
+  purpose?: "platform" | "video";
 }) {
   const router = useRouter();
   const [email, setEmail] = useState(initialEmail);
@@ -40,11 +42,11 @@ export function AuthCard({
   const [documentValue, setDocumentValue] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
   const [awaitingPhoneVerification, setAwaitingPhoneVerification] = useState(false);
-  const [trialWhatsappOptIn, setTrialWhatsappOptIn] = useState(true);
+  const [trialWhatsappOptIn, setTrialWhatsappOptIn] = useState(purpose !== "video");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
   const [remoteWhatsappCheck, setRemoteWhatsappCheck] = useState<WhatsappCheckState | null>(null);
-  const [manualCredentialsOpen, setManualCredentialsOpen] = useState(false);
+  const [manualCredentialsOpen, setManualCredentialsOpen] = useState(purpose === "video");
 
   const isSignup = mode === "signup";
   const benefitItems = ["Sessao persistente", "Painel do cliente", "Credenciais seguras"];
@@ -228,6 +230,7 @@ export function AuthCard({
           options: {
             emailRedirectTo: redirectTo,
             data: {
+              signup_intent: purpose === "video" ? "video_service" : "platform",
               full_name: fullName,
               account_type: accountType,
               company_name: accountType === "company" ? companyName : null,
@@ -267,7 +270,7 @@ export function AuthCard({
           await requestPhoneVerification(phoneForVerification);
           setAwaitingPhoneVerification(true);
           setStatus("success");
-          setMessage("Enviamos um codigo para seu WhatsApp. Confirme para liberar o teste gratis.");
+          setMessage(purpose === "video" ? "Confirme o código enviado ao WhatsApp para continuar ao pagamento." : "Enviamos um codigo para seu WhatsApp. Confirme para liberar o teste gratis.");
           return;
         }
 
@@ -364,13 +367,13 @@ export function AuthCard({
           </Link>
 
           <p className="mt-10 font-mono text-[10px] uppercase text-[#0aff0a]">
-            {isSignup ? "Ativar teste gratis" : "Entrar no painel"}
+            {purpose === "video" ? "1 · Sua conta — 2 · Pagamento — 3 · Meus vídeos" : isSignup ? "Ativar teste gratis" : "Entrar no painel"}
           </p>
           <h1 className="display-type mt-3 max-w-3xl text-4xl leading-tight text-white md:text-6xl">
-            {isSignup ? "Crie sua empresa digital no WhatsApp." : "Volte para sua operacao digital."}
+            {purpose === "video" ? "Crie sua conta para contratar seus vídeos." : isSignup ? "Crie sua empresa digital no WhatsApp." : "Volte para sua operacao digital."}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-8 text-zinc-400">
-            {isSignup
+            {purpose === "video" ? "Seu pedido permanece selecionado. Após confirmar o cadastro, você segue para o pagamento e recebe acesso a Meus vídeos." : isSignup
               ? "O primeiro acesso cria o usuario do lead. Depois disso, o painel pode ativar WhatsApp, agentes, rastreamento e creditos de IA."
               : "Se este navegador ja tiver uma sessao ativa, a ConnectyHub entra automaticamente no painel."}
           </p>
@@ -392,7 +395,7 @@ export function AuthCard({
                 {isSignup ? "Novo acesso" : "Acesso existente"}
               </p>
               <h2 className="mt-1 text-xl font-semibold text-white">
-                {isSignup ? "Comecar teste gratis" : "Entrar na ConnectyHub"}
+                {purpose === "video" ? "Criar meu acesso" : isSignup ? "Comecar teste gratis" : "Entrar na ConnectyHub"}
               </h2>
             </div>
             <span className="grid h-10 w-10 place-items-center rounded-md border border-[#0aff0a]/35 bg-[#0aff0a]/8 text-[#0aff0a]">
@@ -406,7 +409,7 @@ export function AuthCard({
             </div>
           ) : null}
 
-          {supabaseConfigured ? (
+          {supabaseConfigured && purpose !== "video" ? (
             <button
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-white bg-white px-4 text-sm font-bold text-slate-950 shadow-[0_0_28px_rgba(255,255,255,0.10)] transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60"
               disabled={status === "loading"}

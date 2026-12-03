@@ -48,7 +48,7 @@ export async function POST(
     subscriptionId,
   });
 
-  const availableBumps = await loadBillingCheckoutBumps(client, intent ?? undefined);
+  const availableBumps = intent?.plan.plan_code.startsWith("video_") ? [] : await loadBillingCheckoutBumps(client, intent ?? undefined);
   const selectedBumpCodes = normalizeBillingCheckoutBumpCodesForCatalog(body.selectedBumpCodes, availableBumps);
   if (!intent) {
     return NextResponse.json({ error: "Checkout de plano nao encontrado." }, { status: 404 });

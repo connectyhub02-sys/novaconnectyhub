@@ -5,5 +5,5 @@ export function isBillingRecoveryPath(path: string) {
 }
 
 export function isClientBillingRecoveryPage(path: string) {
-  return ["/dashboard/planos", "/dashboard/meus-produtos", "/dashboard/minha-conta", "/dashboard/infraestrutura"].some(prefix => path === prefix || path.startsWith(prefix + "/"));
+  return ["/dashboard/meus-videos", "/dashboard/conhecer", "/dashboard/planos", "/dashboard/meus-produtos", "/dashboard/minha-conta", "/dashboard/infraestrutura"].some(prefix => path === prefix || path.startsWith(prefix + "/"));
 }

@@ -191,6 +191,12 @@ export async function ensureStarterOrganization() {
     return null;
   }
 
+  if (workspace.user.user_metadata?.signup_intent === "video_service") {
+    const result = await supabase.rpc("ensure_video_service_workspace", { p_user: workspace.user.id });
+    if (result.error) throw new Error("Não foi possível preparar a conta de serviços.");
+    return result.data ? mapOwnedOrganization(result.data) : null;
+  }
+
   const starterOrganization = await createInitialCompany({
     client: supabase, userId: workspace.user.id, automatic: true,
   });

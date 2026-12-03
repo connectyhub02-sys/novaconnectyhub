@@ -220,6 +220,10 @@ export async function preparePlatformCampaign(
     throw new Error("Não foi possível conferir a oferta desta cobrança.");
   const p = payment.data,
     payload = (p.payload ?? {}) as Json;
+  if ((payload.commercial_terms as Json | undefined)?.video_service) {
+    if (selection) throw new Error("A produção de vídeos segue os descontos definidos na própria oferta.");
+    return null;
+  }
   if ((payload.commercial_terms as Json | undefined)?.custom_contract_id) {
     if (selection) throw new Error("Este contrato possui condições individuais e não acumula campanhas públicas.");
     return null;
