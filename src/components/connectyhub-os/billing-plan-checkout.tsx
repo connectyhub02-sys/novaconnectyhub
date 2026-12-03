@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 
 type BillingPlanCheckoutProps = {
   successPath?: string;
+  serviceSummary?: string;
+  renewalScheduleLabel?: string;
   contractScope?: ReactNode;
   purchaseKind?: "plan" | "product";
   renewal?: boolean;
@@ -110,6 +112,8 @@ type CheckoutStatusResponse = {
 
 export function BillingPlanCheckout({
   successPath,
+  serviceSummary,
+  renewalScheduleLabel,
   contractScope,
   purchaseKind = "plan",
   renewal = false,
@@ -651,12 +655,12 @@ export function BillingPlanCheckout({
           </div>
           <div className="mt-2 border-t border-slate-200 pt-3">
             <div className="flex items-center justify-between gap-3"><span className="text-sm font-semibold text-slate-900">Total hoje</span><strong aria-live="polite" className="ch-checkout-total text-2xl font-extrabold">{formatMoney(totalAmount)}</strong></div>
-            {renewalPlanAmountBrl !== null ? <p className="mt-1 text-xs leading-5 text-slate-500">Próximos ciclos: {formatMoney(renewalPlanAmountBrl + selectedBumps.filter(bump => bump.recurrence !== "one_time").reduce((sum, bump) => sum + bump.priceBrl, 0))}{commercialLabel ? " · " + commercialLabel.toLowerCase() : ""}.{firstPurchaseDiscountPercent > 0 ? " Sem o desconto inicial." : ""}</p> : null}
+            {renewalScheduleLabel ? <p className="mt-1 text-xs leading-5 text-slate-500">{renewalScheduleLabel}</p> : renewalPlanAmountBrl !== null ? <p className="mt-1 text-xs leading-5 text-slate-500">Próximos ciclos: {formatMoney(renewalPlanAmountBrl + selectedBumps.filter(bump => bump.recurrence !== "one_time").reduce((sum, bump) => sum + bump.priceBrl, 0))}{commercialLabel ? " · " + commercialLabel.toLowerCase() : ""}.{firstPurchaseDiscountPercent > 0 ? " Sem o desconto inicial." : ""}</p> : null}
             {selectedBumps.some(bump => bump.recurrence === "one_time") ? <p className="mt-1 text-xs leading-5 text-slate-500">Adicionais avulsos são cobrados só hoje.</p> : null}
           </div>
           <details className="mt-3 border-t border-slate-200 pt-2 text-xs text-slate-600">
             <summary className="cursor-pointer py-1 font-medium">O que está incluído</summary>
-            <p className="mt-2 leading-5">{formatCredits(includedCredits)} créditos{storageLimitBytes > 0 ? " · " + formatStorageBytes(storageLimitBytes) + " de armazenamento" : ""}. {purchaseKind === "product" ? "Não altera seu plano." : "Válidos no período contratado."}</p>
+            <p className="mt-2 leading-5">{serviceSummary ?? <>{formatCredits(includedCredits)} créditos{storageLimitBytes > 0 ? " · " + formatStorageBytes(storageLimitBytes) + " de armazenamento" : ""}. {purchaseKind === "product" ? "Não altera seu plano." : "Válidos no período contratado."}</>}</p>
             {storageLimitBytes > 0 ? <CheckoutStorageSummary storageLimitBytes={storageLimitBytes} storageFileLimit={storageFileLimit} storageImageMaxBytes={storageImageMaxBytes} storageVideoMaxBytes={storageVideoMaxBytes} storageFileMaxBytes={storageFileMaxBytes} /> : null}
           </details>
           {contractScope ? <details className="mt-3 border-t border-slate-200 pt-2 text-sm text-slate-700">

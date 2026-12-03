@@ -73,6 +73,9 @@ export default async function DashboardBillingCheckoutPage({
     subscriptionId,
   });
   if (intent) await recordPlatformCustomerEvent(client, { userId: workspace.user.id, eventType: "checkout_viewed", sourceId: intent.payment.id, payload: { subscription_id: intent.subscription.id, product_id: intent.payment.payload?.purchase_product_id ?? null } });
+  const videoTerms=(intent?.payment.payload?.commercial_terms??{}) as Record<string,unknown>;
+  const nextVideoCycle=Number(videoTerms.video_paid_cycle??1)+1;
+  const videoRenewal=(cycle:number)=>(Math.round(Number(videoTerms.video_base_brl)*(videoTerms.video_progressive?100-Math.min(cycle*5,15):100))/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
   const isVideo = intent?.plan.plan_code.startsWith("video_") === true;
   const availableBumps = isVideo ? [] : await loadBillingCheckoutBumps(client, intent ?? undefined);
   const billingProvider = resolveBillingCheckoutProvider(intent);
@@ -149,8 +152,10 @@ export default async function DashboardBillingCheckoutPage({
 
           {!isVideo && (intent.payment.payload?.campaign_pricing ? <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">{campaignPriceNotice(intent.payment.payload.campaign_pricing as CampaignPricing)}</p> : ["pending", "rejected"].includes(intent.payment.status) ? <PlatformOffers planCode={String(intent.payment.payload?.purchase_product_id ?? intent.targetPlanCode)} subscriptionId={subscriptionId}/> : null) }
           <BillingPlanCheckout
+            serviceSummary={isVideo ? `${videoTerms.video_edit_quantity} edições + ${videoTerms.video_clone_quantity} clones. Produção contratada separadamente do plano do agente.` : undefined}
+            renewalScheduleLabel={isVideo && videoTerms.billing_cycle === "recurring" ? `Próximo ciclo: ${videoRenewal(nextVideoCycle)}. ${nextVideoCycle<3?`A partir do 3º ciclo pago: ${videoRenewal(3)} por mês.`:"Por mês, conforme as condições aceitas."}` : undefined}
             successPath={intent.plan.plan_code.startsWith("video_") ? "/dashboard/meus-videos" : undefined}
-            contractScope={isVideo ? <p className="rounded-lg bg-blue-50 p-4 text-sm">Produção de vídeos contratada separadamente do plano do agente. Após a confirmação do pagamento, você poderá enviar seus materiais em Meus vídeos.</p> : developmentScope ? <ContractDevelopmentSummary scope={developmentScope} title="Desenvolvimento incluído nesta cobrança" /> : null}
+            contractScope={isVideo ? <div className="space-y-3 rounded-lg bg-blue-50 p-4 text-sm"><p>{String(videoTerms.video_edit_quantity)} edições + {String(videoTerms.video_clone_quantity)} clones. Após a confirmação do pagamento, envie seus materiais em Meus vídeos.</p><details><summary>Condições da produção aceitas nesta compra</summary><p className="mt-2 whitespace-pre-wrap">{String(videoTerms.video_terms??"")}</p></details></div> : developmentScope ? <ContractDevelopmentSummary scope={developmentScope} title="Desenvolvimento incluído nesta cobrança" /> : null}
             purchaseKind={intent.payment.payload?.purchase_kind === "product" ? "product" : "plan"}
             renewal={intent.checkoutKind === "renewal"}
             commercialLabel={billingTermsLabel(readCheckoutCommercialTerms(intent))}
