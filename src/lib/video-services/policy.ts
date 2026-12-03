@@ -18,7 +18,7 @@ export function videoSelection(input: Record<string,unknown>) {
 }
 export function videoTotal(edit:number,clone:number,editPrice:number,clonePrice:number,mode:VideoMode,cycle=1,progressive=true){
  const base=Math.round((edit*editPrice+clone*clonePrice)*100);
- const discount=mode==='recurring'&&progressive?Math.min(Math.max(cycle,1)*5,15):0;
+ const discount=mode==='recurring'&&progressive?Math.min(Math.max(cycle,1)*5,15):mode==='one_time'?(edit+clone>=8?8:edit+clone>=4?5:0):0;
  return {base:base/100,discount,total:Math.round(base*(100-discount)/100)/100};
 }
 export function videoBalance(purchase:{edit_quantity:number;clone_quantity:number;used_edit?:number;used_clone?:number},jobs:{kind:string;state:string}[]){

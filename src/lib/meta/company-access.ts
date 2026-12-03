@@ -5,8 +5,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 
 const internalSlug = "connectyhub-platform-whatsapp";
 
-export async function getMetaWorkspace() {
-  const workspace = await getCurrentWorkspace();
+export async function getMetaWorkspace(options: {allowRestricted?:boolean} = {}) {
+  const workspace = await getCurrentWorkspace(options);
   if (!workspace?.profile.isPlatformAdmin) return workspace;
   const result = await createServiceClient().from("organizations").select("id,name,slug,status")
     .eq("slug", internalSlug).eq("plan_code", "internal").eq("status", "active").single();

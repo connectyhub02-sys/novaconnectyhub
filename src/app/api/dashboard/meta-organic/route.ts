@@ -6,7 +6,9 @@ import {
   getClientMetaOrganicOverview,
   publishClientMetaOrganicPost,
 } from "@/lib/meta/organic-publishing";
-import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
+import {BillingAccessError} from "@/lib/billing/trial";
+import {assertPublishingWrite} from "@/lib/billing/publishing-service-access";
+import {createServiceClient} from "@/lib/supabase/service";
 import { metaOrganicAccess, OrganicAccessError } from "@/lib/meta/organic-access";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +16,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   let access: Awaited<ReturnType<typeof metaOrganicAccess>>;
-  try { access = await metaOrganicAccess(request); }
+  try { access = await metaOrganicAccess(request,{publishing:true}); }
   catch (error) { return NextResponse.json(formatError(error), { status: error instanceof OrganicAccessError ? error.status : error instanceof BillingAccessError ? 402 : 403 }); }
   const { workspace, organizationId } = access;
 
@@ -35,7 +37,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   let access: Awaited<ReturnType<typeof metaOrganicAccess>>;
-  try { access = await metaOrganicAccess(request); }
+  try { access = await metaOrganicAccess(request,{publishing:true}); }
   catch (error) { return NextResponse.json(formatError(error), { status: error instanceof OrganicAccessError ? error.status : error instanceof BillingAccessError ? 402 : 403 }); }
   const { workspace, organizationId } = access;
 
@@ -59,7 +61,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    await assertBillableAccess({ organizationId: organizationId });
+    await assertPublishingWrite({organizationId,client:createServiceClient()});
 
     let result: unknown;
 

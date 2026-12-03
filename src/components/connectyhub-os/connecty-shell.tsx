@@ -351,6 +351,7 @@ function ConnectyShellRoot({
 }: ConnectyShellProps) {
   const pathname  = usePathname();
   const active    = activeHref ?? pathname ?? "/";
+  const [publishingService,setPublishingService]=useState(false);
   const [billingAccess, setBillingAccess] = useState<BillingAccessClientStatus | null>(null);
   const [workspaceRequired, setWorkspaceRequired] = useState(false);
   const [serviceUpgrade, setServiceUpgrade] = useState(false);
@@ -376,7 +377,7 @@ function ConnectyShellRoot({
   const logoTone  = "blue";
   const isAccountPage = active === "/dashboard/minha-conta" || active.startsWith("/dashboard/minha-conta/");
   const isAttendancePage = active === "/dashboard/atendimento" || active === "/admin/whatsapp/atendimento";
-  const isBillingRecoveryPage = isClientBillingRecoveryPage(active) || (workspaceRequired && active === "/dashboard/empresa");
+  const isBillingRecoveryPage = (publishingService && /^\/dashboard\/redes-sociais(?:\/(?:publicacoes|calendario|biblioteca|contas))?$/.test(active)) || isClientBillingRecoveryPage(active) || (workspaceRequired && active === "/dashboard/empresa");
   const [avatarUrl, setAvatarUrl] = useState(userAvatarUrl ?? null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -515,10 +516,11 @@ function ConnectyShellRoot({
     async function loadBillingAccess() {
       try {
         const response = await fetch("/api/dashboard/billing/status", { cache: "no-store" });
-        const data = (await response.json().catch(() => null)) as { billingAccess?: BillingAccessClientStatus; workspaceRequired?: boolean } | null;
+        const data = (await response.json().catch(() => null)) as { publishingService?:boolean; billingAccess?: BillingAccessClientStatus; workspaceRequired?: boolean } | null;
 
         if (!cancelled && response.ok && data?.billingAccess) {
           setBillingAccess(data.billingAccess);
+          setPublishingService(data.publishingService===true);
           setWorkspaceRequired(data.workspaceRequired === true);
         } else if (!cancelled) {
           setBillingAccess(null);
@@ -731,6 +733,7 @@ function ConnectyShellRoot({
           if (mode !== "client" || !restricted || !billingAccess) return;
           const link = (event.target as HTMLElement).closest('a');
           const href = link?.getAttribute('href') ?? '';
+          if (publishingService && /^\/dashboard\/redes-sociais(?:\/(?:publicacoes|calendario|biblioteca|contas))?$/.test(href.split('?')[0])) return;
           if (href.startsWith('/dashboard') && !isClientBillingRecoveryPage(href.split('?')[0])) {
             event.preventDefault(); event.stopPropagation(); setServiceUpgrade(true);
           }

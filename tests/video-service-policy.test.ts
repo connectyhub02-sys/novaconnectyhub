@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {videoSelection,videoTotal,videoBalance,videoTransition,videoFile,videoRange} from '../src/lib/video-services/policy';
 describe('video service offers and work units',()=>{
  it('quotes mixed one-time and progressive recurring without stacking discounts',()=>{
-  expect(videoTotal(4,4,250,600,'one_time').total).toBe(3400);
+  expect(videoTotal(4,4,250,600,'one_time').total).toBe(3128);
   expect([1,2,3,4].map(c=>videoTotal(4,4,250,600,'recurring',c).total)).toEqual([3230,3060,2890,2890]);
  });
  it('matches proposed price calculations',()=>{

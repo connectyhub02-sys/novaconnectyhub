@@ -10,7 +10,7 @@ function fixture({ allowed = true, enabled = true, pilotAllowed = true, sameOrig
     'next/server': { NextResponse }, '@/lib/social/access': { socialAccess: access },
     '@/lib/social/oauth': { socialFailure: (e: Error) => NextResponse.json({ error: e.message }, { status: 403 }) },
     '@/lib/security/same-origin-request': { isSameOriginRequest: () => sameOrigin }, '@/lib/security/public-request-guard': { validatePublicWriteRequest: guard },
-    '@/lib/meta/organic-publishing-access': { assertOrganicPublishingAccess: vi.fn() }, '@/lib/billing/contract-access': { assertContractAccess: contract },
+    '@/lib/meta/organic-publishing-access': { assertOrganicPublishingAccess: vi.fn() }, '@/lib/billing/publishing-service-access': { assertPublishingContract: contract },
     '@/lib/social/media': { boundedBytes: async (body: ReadableStream) => Buffer.from(await new Response(body).arrayBuffer()) },
     '@/lib/social/upload-policy': { socialUploadPartBytes },
     '@/lib/social/uploads': { largeUploadsEnabled: (org?: string) => enabled && (!org || pilotAllowed), socialUploadOverview: read, startSocialUpload: start, writeSocialUploadPart: write },

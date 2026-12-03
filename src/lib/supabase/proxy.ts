@@ -1,3 +1,4 @@
+import {isPublishingServicePath} from "@/lib/billing/publishing-service-paths";
 import { isBillingRecoveryPath } from "@/lib/billing/recovery-paths";
 import { isFirstCompanySetupRequest } from "@/lib/account/workspace-required";
 import { createServerClient } from "@supabase/ssr";
@@ -166,6 +167,7 @@ export async function updateSession(request: NextRequest) {
       const { data: access, error } = await supabase.rpc("my_workspace_contract_access");
       if (error || !access) return NextResponse.json({ error: "Não foi possível verificar o contrato. Tente novamente." }, { status: 503 });
       if (!access.allowed) {
+        if(isPublishingServicePath(pathname)){const grant=await supabase.rpc("my_social_publishing_service");if(!grant.error&&grant.data===true)return response;}
         if (access.reason === "workspace_required") {
           if (isFirstCompanySetupRequest(pathname, request.method)) return response;
           if (isProtectedApi) return NextResponse.json({ error: "Crie sua primeira empresa para utilizar este recurso.", code: "workspace_required", setupUrl: "/dashboard/empresa" }, { status: 409 });

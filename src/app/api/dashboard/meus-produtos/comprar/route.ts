@@ -23,7 +23,8 @@ export async function POST(request: NextRequest) {
       .eq("id", body.productId).eq("status", "active").eq("owner_type", "connectyhub").eq("sales_channel_type", "direct").maybeSingle();
     if (error) throw new Error("Não foi possível consultar a oferta.");
     if (!product) return NextResponse.json({ error: "Oferta indisponível." }, { status: 404 });
-    if (product.metadata?.product_kind === "video_service") return NextResponse.json({checkoutUrl:`/contratar/videos?edit=${product.metadata.video_kind === "clone" ? 0 : 1}&clone=${product.metadata.video_kind === "clone" ? 1 : 0}`});
+    if (product.metadata?.product_kind === "social_publishing") return NextResponse.json({checkoutUrl:"/dashboard/meus-videos/publicacao"});
+  if (product.metadata?.product_kind === "video_service") return NextResponse.json({checkoutUrl:`/contratar/videos?edit=${product.metadata.video_kind === "clone" ? 0 : 1}&clone=${product.metadata.video_kind === "clone" ? 1 : 0}`});
     const owned = await client.from("platform_product_entitlements").select("id").eq("buyer_user_id", workspace.user.id).eq("product_id", product.id).eq("state", "active")
       .or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`).limit(1).maybeSingle();
     if (owned.error) throw new Error("Não foi possível conferir suas compras.");

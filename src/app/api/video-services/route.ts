@@ -1,4 +1,5 @@
 import {NextRequest,NextResponse} from 'next/server';
+import {assertOrganicPublishingAccess} from '@/lib/meta/organic-publishing-access';
 import {randomUUID} from 'node:crypto';
 import {isSameOriginRequest} from '@/lib/security/same-origin-request';
 import {validatePublicWriteRequest} from '@/lib/security/public-request-guard';
@@ -20,6 +21,16 @@ export async function POST(request:NextRequest){
   if(body.action==='cancelRenewals'){
    const r=await client.rpc('cancel_video_renewals',{p_user:user,p_subscription:body.subscriptionId});if(r.error)throw Error(r.error.message.includes('IN_PROGRESS')?'Existe uma cobrança em conferência. Fale com a equipe para concluir o cancelamento com segurança.':'Não foi possível cancelar as renovações.');return NextResponse.json({ok:true});
   }
+  if(body.action==='publishingCheckout'){
+   if(!/^[0-9a-f-]{36}$/i.test(body.requestId??'')||!/^[0-9a-f-]{36}$/i.test(body.companyId??''))throw Error('Dados da contratação inválidos.');
+   if(body.companyId!==a.workspace.organization?.id)throw Error('Selecione a empresa atual antes de contratar a publicação.');
+   const company=await client.from('organizations').select('id').eq('id',body.companyId).eq('owner_id',user).single();if(company.error)throw Error('Empresa indisponível.');
+   const already=await assertOrganicPublishingAccess(client,company.data.id).then(()=>true).catch(()=>false);
+   if(already)return NextResponse.json({url:'/dashboard/redes-sociais/publicacoes'});
+   const r=await client.rpc('create_publishing_service_checkout',{p_user:user,p_org:company.data.id,p_request:body.requestId,p_accepted_terms:body.acceptedTerms});
+   if(r.error){if(r.error.message.includes('PUBLISHING_EXISTING_CHECKOUT')){const pending=await client.from('organization_subscriptions').select('id').eq('organization_id',company.data.id).eq('plan_code','social_publishing').in('status',['pending','past_due','active']).order('created_at',{ascending:false}).limit(1).single();if(pending.data)return NextResponse.json({url:'/dashboard/meus-produtos/checkout/'+pending.data.id});}throw Error('Não foi possível contratar. Confira as condições atuais da oferta.');}
+   return NextResponse.json({url:'/dashboard/meus-produtos/checkout/'+r.data});
+  }
   if(body.action==='checkout'){
    const s=videoSelection(body);if(!/^[0-9a-f-]{36}$/i.test(body.requestId??''))throw Error('Atualize a página para iniciar a compra.');
    const org=await client.rpc('ensure_video_service_workspace',{p_user:user});if(org.error)throw Error('Não foi possível preparar sua conta.');
@@ -38,7 +49,9 @@ export async function POST(request:NextRequest){
   if(body.action==='settings'&&admin){
    const edit=Number(body.editPrice),clone=Number(body.clonePrice),terms=String(body.terms??'').trim();
    if(!Number.isFinite(edit)||!Number.isFinite(clone)||edit<=0||clone<=0||edit>100000||clone>100000||terms.length>16000||(body.enabled&&terms.length<20))throw Error('Informe preços e condições válidos.');
-   const r=await client.from('video_service_settings').update({enabled:body.enabled===true,edit_price:edit,clone_price:clone,progressive:body.progressive===true,terms,updated_at:new Date().toISOString()}).eq('id',true);if(r.error)throw Error('Não foi possível salvar a oferta.');return NextResponse.json({ok:true});
+   const publishingPrice=Number(body.publishingPrice),publishingTerms=String(body.publishingTerms??'').trim();
+   if(!Number.isFinite(publishingPrice)||publishingPrice<=0||publishingPrice>100000||publishingTerms.length>16000||(body.publishingEnabled&&publishingTerms.length<20))throw Error('Confira o preço e as condições da publicação.');
+   const r=await client.from('video_service_settings').update({publishing_price:publishingPrice,publishing_terms:publishingTerms,publishing_enabled:body.publishingEnabled===true,enabled:body.enabled===true,edit_price:edit,clone_price:clone,progressive:body.progressive===true,terms,updated_at:new Date().toISOString()}).eq('id',true);if(r.error)throw Error('Não foi possível salvar a oferta.');return NextResponse.json({ok:true});
   }
   const job=await videoJob(a,String(body.jobId??''));
   if(body.action==='brief'){

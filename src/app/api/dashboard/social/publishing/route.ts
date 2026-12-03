@@ -5,7 +5,7 @@ import {socialFailure} from '@/lib/social/oauth';
 import {isSameOriginRequest} from '@/lib/security/same-origin-request';
 import {validatePublicWriteRequest} from '@/lib/security/public-request-guard';
 import {assertOrganicPublishingAccess} from '@/lib/meta/organic-publishing-access';
-import {assertContractAccess} from '@/lib/billing/contract-access';
+import {assertPublishingContract} from '@/lib/billing/publishing-service-access';
 import {publishingOverview,saveSocialDraft,approveSocialPost,analyzeSocialVideo,reviewSocialDestinations} from '@/lib/social/publishing';
 import {socialToken,creatorInfo} from '@/lib/social/publishers';
 import {boundedBytes,uploadSocialVideo,checkStoredVideo,maxVideoBytes} from '@/lib/social/media';
@@ -27,7 +27,7 @@ export async function POST(request:NextRequest){
   const b=upload?Object.fromEntries(request.nextUrl.searchParams):JSON.parse(raw!.toString());
   if(!['client','admin'].includes(b.shell))throw Error('Painel inválido.');
   const a=await socialAccess(b.shell,b.companyId,true),{client,organizationId:org}=a,user=a.workspace.user.id;
-  await assertOrganicPublishingAccess(client,org);await assertContractAccess(org,client);
+  await assertOrganicPublishingAccess(client,org);await assertPublishingContract(org,client);
   let result:unknown;
   if(upload){if(!request.body)throw Error('Envie um vídeo.');result=await uploadSocialVideo(client,org,user,String(b.name??'video.mp4').slice(0,200),await boundedBytes(request.body),b.keepFile!=='false');}
   else if(b.action==='retention')result=await setMediaRetention(client,org,b.mediaId,b.keepFile);

@@ -1,3 +1,5 @@
+import {assertOrganicPublishingAccess} from "@/lib/meta/organic-publishing-access";
+import {hasPublishingService} from "@/lib/billing/publishing-service-access";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
@@ -35,14 +37,16 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
   if (!socialAreas.includes(area as SocialArea)) notFound();
   if (shell === "admin" && area === "contas") redirect(`/admin/conexoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ""}`);
   // Client connected accounts moved into Conexões; keep OAuth outcomes and old links working.
-  if (shell === "client" && area === "contas") redirect(`/dashboard/integracoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ""}#redes-sociais`);
-  const workspace = shell === "admin" ? await getMetaWorkspace() : await getCurrentWorkspace();
+  if (shell === "client" && area === "contas" && !await hasPublishingService(createServiceClient(),(await getCurrentWorkspace({allowRestricted:true}))?.organization?.id??"00000000-0000-0000-0000-000000000000")) redirect(`/dashboard/integracoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ""}#redes-sociais`);
+  const workspace = shell === "admin" ? await getMetaWorkspace({allowRestricted:true}) : await getCurrentWorkspace({allowRestricted:true});
   if (!workspace) redirect(`/login?next=${encodeURIComponent(socialPath(shell, area as SocialArea))}`);
   if (shell === "admin" && !workspace.profile.isPlatformAdmin) return <AccessDenied/>;
   if (!workspace.organization) redirect("/dashboard/empresa");
   const isMetaReview = Boolean(readMetaReviewAccess(workspace.user));
   if (area === "whatsapp" && isMetaReview) notFound();
-  const company = await requireMetaCompanyAccess({ userId: workspace.user.id, companyId: workspace.organization.id });
+  const publishingOnly=await hasPublishingService(createServiceClient(),workspace.organization.id) && workspace.organization.planCode==="services";
+  if(publishingOnly&&area==="whatsapp")redirect("/dashboard/conhecer?recurso=WhatsApp");
+  const company = await requireMetaCompanyAccess({publishing:true, userId: workspace.user.id, companyId: workspace.organization.id });
   let content;
   if (area === "contas") {
     const access = await socialAccess(shell);
@@ -136,14 +140,14 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
       );
     }
   } else {
-    const entitlement = resolvePlanFeatureEntitlement("meta_organic_insights", { isPlatformAdmin: workspace.profile.isPlatformAdmin, organizationStatus: company.status, planCode: company.planCode, featureOverrides: company.featureOverrides });
+    const entitlement = await assertOrganicPublishingAccess(createServiceClient(),company.id).then(r=>r.entitlement).catch(()=>resolvePlanFeatureEntitlement("meta_organic_insights", {isPlatformAdmin:workspace.profile.isPlatformAdmin,organizationStatus:company.status,planCode:company.planCode}));
     if (!entitlement.allowed) content = <FeatureUpgradePanel entitlement={entitlement} title="Publicações" description="Disponível nos planos ativos, conforme as permissões da conta."/>;
     else {
       const overview = await getClientMetaOrganicOverview({ userId: workspace.user.id, organizationId: company.id }).catch(() => null);
       content = isMetaReview ? (overview ? <>{area === "publicacoes" && <MetaReviewInsights companyId={company.id}/>}<MetaOrganicConsole overview={overview} companyId={company.id} initialView={area === "calendario" ? "calendar" : area === "biblioteca" ? "library" : "compose"}/></> : <p role="alert">Não foi possível carregar o histórico Meta.</p>) : <SocialPublishingConsole key={`${company.id}:${area}`} companyId={company.id} shell={shell} area={area} initialCompose={initialCompose} initialMediaId={initialMediaId} canManage={["owner","admin"].includes(company.role)} legacyPosts={overview?.items ?? []} metaComposer={area !== "biblioteca" ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="mb-4 text-sm text-slate-600">Fotos, carrosséis, stories e histórico dos formatos Meta. Para o mesmo vídeo em várias redes, use a aba Vídeo.</p>{overview ? <MetaOrganicConsole overview={overview} companyId={company.id} initialView="compose" socialShell={shell}/> : <p role="alert">Não foi possível consultar os formatos Meta. Atualize a página.</p>}</div> : undefined}/>;
     }
   }
-  const navItems = isMetaReview ? socialNavigation(shell).filter((item) => item.key !== "whatsapp") : socialNavigation(shell);
+  const navItems = (isMetaReview||publishingOnly) ? socialNavigation(shell).filter((item) => item.key !== "whatsapp") : socialNavigation(shell);
   return <ConnectyShell mode={shell} activeHref={socialPath(shell, area as SocialArea)} isPlatformAdmin={workspace.profile.isPlatformAdmin} userAvatarUrl={workspace.profile.avatarUrl} userLabel={workspace.profile.email ?? undefined} workspaceName={company.name}>
     <nav aria-label="Redes sociais" className="mb-3 flex gap-1.5 overflow-x-auto pb-1 sm:mb-5 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0">{navItems.map(item => <Link key={item.key} href={item.href} aria-current={area === item.key ? "page" : undefined} className={`shrink-0 rounded-xl border px-3 py-2.5 text-center text-xs font-medium sm:py-2 sm:text-sm ${area === item.key ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}><span className="sm:hidden">{({publicacoes:"Posts",whatsapp:"WhatsApp",calendario:"Agenda",biblioteca:"Mídias",contas:"Contas"} as Record<string,string>)[item.key]}</span><span className="hidden sm:inline">{item.label}</span></Link>)}</nav>
     {shell === "admin" && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}

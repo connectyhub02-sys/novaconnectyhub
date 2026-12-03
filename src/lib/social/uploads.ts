@@ -8,7 +8,7 @@ import { loadR2Config, buildPublicObjectUrl } from '@/lib/storage/r2';
 import { beginR2Multipart, putR2Part, completeR2Multipart, removeR2Multipart, r2Request, multipartEtag } from '@/lib/storage/r2-multipart';
 import { getOrganizationStorageState } from '@/lib/storage/quotas';
 import { assertOrganicPublishingAccess } from '@/lib/meta/organic-publishing-access';
-import { assertContractAccess } from '@/lib/billing/contract-access';
+import { assertPublishingContract } from '@/lib/billing/publishing-service-access';
 import { inspectVideoFile } from './media';
 import { uploadManifest, uploadPartLength, socialUploadPartBytes, socialUploadMaxBytes, type SocialUploadView } from './upload-policy';
 
@@ -37,7 +37,7 @@ async function finish(client: SupabaseClient, u: Upload, action: string, payload
 }
 export async function socialUploadOverview(client: SupabaseClient, org: string) {
   if (!largeUploadsEnabled(org)) return { enabled: false, maxBytes: 0, temporaryMaxBytes: 0, availableBytes: 0, uploads: [] };
-  const [state, r] = await Promise.all([getOrganizationStorageState({ client, organizationId: org }), client.from('social_uploads').select('*').eq('organization_id', org).eq('capacity_released', false).order('created_at', { ascending: false }).limit(20)]);
+  const [state, r] = await Promise.all([getOrganizationStorageState({ client, organizationId: org, publishing:true }), client.from('social_uploads').select('*').eq('organization_id', org).eq('capacity_released', false).order('created_at', { ascending: false }).limit(20)]);
   if (r.error) throw Error('O upload retomável ainda precisa da preparação do banco.');
   return {
     enabled: true,
@@ -110,7 +110,7 @@ export async function inspectSocialUpload(client: SupabaseClient, org: string, i
   const u = await claim(client, org, id, 'inspect'); if (!u) return { skipped: true };
   let directory: string | undefined;
   try {
-    await assertOrganicPublishingAccess(client, org); await assertContractAccess(org, client);
+    await assertOrganicPublishingAccess(client, org); await assertPublishingContract(org, client);
     const disk = await statfs(tmpdir());
     if (disk.bavail * disk.bsize < Number(u.size_bytes) + 1024 * 1024 * 1024) throw Error('Validação aguardando espaço no servidor.');
     directory = await mkdtemp(join(tmpdir(), 'connecty-social-upload-'));

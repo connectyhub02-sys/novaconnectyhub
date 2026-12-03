@@ -90,12 +90,13 @@ export class StorageQuotaError extends Error {
 }
 
 export async function getOrganizationStorageState(input: {
+  publishing?: boolean;
   client?: SupabaseClient;
   organizationId: string;
 }): Promise<OrganizationStorageState> {
   const client = input.client ?? createServiceClient();
   const { data: entitlementData, error: entitlementError } = await client.rpc(
-    "get_organization_storage_entitlement",
+    input.publishing ? "get_social_storage_entitlement" : "get_organization_storage_entitlement",
     { p_organization_id: input.organizationId },
   );
 
@@ -155,6 +156,7 @@ export async function getOrganizationStorageState(input: {
 }
 
 export async function assertStorageUploadAllowed(input: {
+  publishing?: boolean;
   client?: SupabaseClient;
   organizationId: string;
   category: StorageUploadCategory;
@@ -169,7 +171,7 @@ export async function assertStorageUploadAllowed(input: {
   }
 
   const state = await getOrganizationStorageState({
-    client: input.client,
+    client: input.client, publishing:input.publishing,
     organizationId: input.organizationId,
   });
   const totalBytes = files.reduce((total, file) => total + file.sizeBytes, 0);

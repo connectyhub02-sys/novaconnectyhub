@@ -224,6 +224,7 @@ export async function updateClientCompany(input: {
 }
 
 export async function requireClientCompanyAccess(input: {
+  publishing?: boolean;
   userId: string;
   companyId: string;
   client?: SupabaseClient;
@@ -246,7 +247,8 @@ export async function requireClientCompanyAccess(input: {
     throw new Error("Escolha uma empresa vinculada a sua conta.");
   }
 
-  await assertContractAccess(company.id, client);
+  if(input.publishing){const {assertPublishingContract}=await import("@/lib/billing/publishing-service-access");await assertPublishingContract(company.id,client);}
+  else await assertContractAccess(company.id, client);
   const terms=await loadAcceptedCustomTerms(client,company.id);
   if(terms)company.featureOverrides=terms.features;
   return company;

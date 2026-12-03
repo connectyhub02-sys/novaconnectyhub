@@ -1,4 +1,5 @@
 import "server-only";
+import {hasPublishingService} from "@/lib/billing/publishing-service-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AccountCompletionRequiredError } from "@/lib/account/signup-completion";
 import { readMetaReviewAccess } from "@/lib/auth/meta-review-access";
@@ -13,6 +14,7 @@ export async function assertOrganicPublishingAccess(client: SupabaseClient, orga
   try {
     return await assertOrganizationFeatureAccess({ client, organizationId, featureCode: "meta_organic_insights" });
   } catch (error) {
+    if(error instanceof PlanFeatureAccessError && await hasPublishingService(client,organizationId)) return {billingAccess:error.billingAccess,entitlement:{...error.entitlement,allowed:true,reason:"allowed" as const,title:"Publicação contratada",description:"Assinatura de publicação ativa para esta empresa."}};
     if (!(error instanceof AccountCompletionRequiredError)) throw error;
     const { data: organization, error: ownerError } = await client.from("organizations")
       .select("owner_id").eq("id", organizationId).maybeSingle<{ owner_id: string | null }>();

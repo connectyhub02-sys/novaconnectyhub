@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, Check, Clapperboard, Film, MessageCircle, Scissors, Volume2, WandSparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, MessageCircle } from "lucide-react";
 import { VideoServiceBuilder } from '@/components/connectyhub-os/video-service-builder';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getCurrentWorkspace } from '@/lib/supabase/profile';
@@ -9,8 +9,9 @@ import { PublicSiteHeader } from "@/components/seo/public-site-header";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildCanonicalUrl } from "@/lib/seo/site";
 import { videoContactPath, videoServicePath } from "@/lib/marketing/video-service";
-import { VideoExamples, VslPlayer } from "./video-players";
-import { MotionShowcaseProvider, HeroVideoRail, StyleFilmstrip, AudioShowcase, CreativeMosaic } from "./motion-showcase";
+import { VslPlayer } from "./video-players";
+import { MotionShowcaseProvider, HeroVideoRail } from "./motion-showcase";
+import {VideoPortfolio} from "./portfolio";
 import styles from "./video-services.module.css";
 
 const title = "Produção e edição de vídeos para sua marca | ConnectyHub";
@@ -24,7 +25,7 @@ const faq = [
   ["O que está incluído na edição?", "A edição profissional transforma as gravações que você envia em um vídeo de até 90 segundos, entregue em Full HD, em um formato escolhido. Inclui os recursos de edição apresentados nesta página, aplicados conforme a necessidade da narrativa: cortes, motion graphics, imagens de apoio, tratamento de áudio, cor e identidade visual. Materiais, direção e condições de ajustes são alinhados antes de começar."],
   ["O vídeo de 90 segundos será todo feito com avatar ou IA?", "Os 90 segundos se referem à duração do vídeo final, que pode combinar avatar, cenas de IA, imagens reais, B-rolls e edição profissional. A quantidade e a duração das cenas geradas por IA são definidas na proposta. Consulte os valores no configurador; mais cenas ou maior complexidade recebem orçamento específico."],
   ["Como funciona o avatar com minha imagem e voz?", "Planejamos as cenas, orientamos sobre as referências necessárias e utilizamos sua imagem e voz com sua autorização. O avatar aparece em cenas selecionadas, integrado a demonstrações, imagens de apoio e motion graphics, conforme a proposta aprovada."],
-  ["Vocês entregam cinco vídeos por dia?", "Essa é uma capacidade de produção para escopos compatíveis, com planejamento e materiais disponíveis. O volume e o prazo de cada projeto são combinados antes do início. Não é uma promessa de entrega imediata para qualquer produção."],
+  ["Qual é o prazo de entrega?", "O prazo depende do escopo, da fila de produção e dos materiais enviados. A equipe combina o prazo de cada projeto antes de começar."],
   ["Posso escolher o estilo e enviar referências?", "Sim. Os exemplos ajudam a conversar sobre ritmo, linguagem visual e formato. Você também pode enviar suas referências. Definimos uma direção própria para sua marca e avaliamos o que cabe no escopo, nos materiais e no orçamento."],
   ["Vocês fazem vídeos verticais e horizontais?", "Sim. Podemos preparar vídeos para Reels, Shorts, anúncios, YouTube e páginas de apresentação. Formatos e versões adicionais são combinados na proposta."],
   ["Como funcionam os ajustes?", "Você recebe uma prévia para revisar. A quantidade de rodadas, o tipo de ajuste e as condições de aprovação ficam definidos na proposta, antes da produção."],
@@ -53,12 +54,12 @@ export default async function VideoServicesPage() {
           <p className={styles.badge}><span/> SUA MARCA MERECE DAR PLAY</p>
           <h1>Você cuida do negócio.<br/><em>A gente cuida do vídeo.</em></h1>
           <p className={styles.heroLead}>Transforme suas ideias e gravações em conteúdo que dá vontade de assistir. Edição profissional e produção com IA, do primeiro corte ao último detalhe.</p>
-          <div className={styles.heroActions}><Link href="#valores" className={styles.primary}>Escolher meus vídeos <ArrowRight size={17}/></Link><Contact variant="secondary">Tirar dúvidas</Contact><a href="#estilos" className={styles.textAction}>Explore os estilos <ArrowDown size={16}/></a></div>
+          <div className={styles.heroActions}><Link href="#valores" className={styles.primary}>Escolher meus vídeos <ArrowRight size={17}/></Link><Contact variant="secondary">Tirar dúvidas</Contact><a href="#estilos" className={styles.textAction}>Veja nossos trabalhos <ArrowDown size={16}/></a></div>
           <div className={styles.heroNotes}><span><Check size={14}/>Edição do seu material</span><span><Check size={14}/>Proposta para a sua rotina</span></div>
         </div>
         <HeroVideoRail/>
         </div>
-        <div className={styles.commercialFacts}><div><strong>{Number(settings.data.edit_price).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong><span>edição de vídeos</span></div><div><strong>{Number(settings.data.clone_price).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}+</strong><span>clone e IA, conforme escopo</span></div><div><strong>{settings.data.enabled?'Monte':'Proposta'}</strong><span>{settings.data.enabled?'seu pacote de vídeos':'valores em validação'}</span></div></div>
+        <div className={styles.commercialFacts}><div><strong>{Number(settings.data.edit_price).toLocaleString("pt-BR",{style:"currency",currency:"BRL",minimumFractionDigits:0})}</strong><span>edição de vídeos</span></div><div><strong>{Number(settings.data.clone_price).toLocaleString("pt-BR",{style:"currency",currency:"BRL",minimumFractionDigits:0})}+</strong><span>clone e IA, conforme escopo</span></div><div><strong>{settings.data.enabled?'Monte':'Proposta'}</strong><span>{settings.data.enabled?'seu pacote de vídeos':'valores em validação'}</span></div></div>
         <p className={styles.factNote}>Gravação não incluída. Escopo, formatos e duração de IA definidos na oferta.</p>
         <div className={styles.miniSteps}><span><b>01</b> Você traz a ideia</span><span><b>02</b> A gente produz</span><span><b>03</b> Sua marca dá play</span></div>
       </section>
@@ -68,68 +69,27 @@ export default async function VideoServicesPage() {
         <div className={styles.vslWrap}><VslPlayer mediaBase={mediaBase}/><p className={styles.vslCaption}>Dê play. São 90 segundos para conhecer o que podemos criar juntos.</p></div>
       </section>
 
-      <section className={`${styles.section} ${styles.styleSection}`} id="estilos">
-        <div className={styles.centerHead}><p className={styles.kicker}>UM ESTILO PARA CADA IDEIA</p><h2>Imagine o que a sua marca<br/><em>pode colocar no mundo.</em></h2><p>Explore linguagens, cenas e possibilidades para o seu próximo vídeo.</p></div>
-        <StyleFilmstrip/>
-      </section>
-
-      <section className={`${styles.section} ${styles.audioSection}`}>
-        <div className={styles.centerHead}><p className={styles.kicker}>O IMPACTO VAI ALÉM DA IMAGEM</p><h2>Tem ritmo. Tem voz.<br/><em>Tem a sua mensagem.</em></h2><p>Narração, trilha e desenho de som dão presença a cada cena.</p></div>
-        <AudioShowcase/>
-      </section>
-
-      <section className={styles.visualPanel}>
-        <div className={styles.visualCopy}><p className={styles.kicker}>PESSOAS, HISTÓRIAS E PERSONALIDADE</p><h2>Sua marca.<br/>Seu universo.<br/><em>Novas possibilidades.</em></h2><p>Uma apresentação, um anúncio ou um conteúdo para as redes. Encontramos a linguagem que aproxima sua ideia de quem precisa conhecê-la.</p><p className={styles.visualDetail}>Direção criativa · Apresentação · Conteúdo social</p><Contact style="apresentador">Vamos criar o seu vídeo</Contact></div>
-        <CreativeMosaic/>
-      </section>
-
-      <section className={`${styles.visualPanel} ${styles.visualPanelReverse}`}>
-        <div className={styles.visualCopy}><p className={styles.kicker}>DO DETALHE À CENA INTEIRA</p><h2>Um toque de surpresa.<br/><em>Um vídeo que fica.</em></h2><p>Cenas com IA, movimento e efeitos visuais abrem espaço para ideias que pedem algo diferente. Nós planejamos os recursos de acordo com o seu projeto.</p><p className={styles.visualDetail}>Efeitos visuais · Cenas com IA · Finalização</p><Contact variant="secondary" style="especial">Conversar sobre uma ideia</Contact></div>
-        <CreativeMosaic kind="effects"/>
-      </section>
-
-      <section className={`${styles.section} ${styles.completeExamples}`}>
-        <div className={styles.centerHead}><p className={styles.kicker}>DO CONCEITO AO VÍDEO COMPLETO</p><h2>Encontre uma direção.<br/><em>Crie a sua versão.</em></h2><p>Referências de edição, publicidade e motion para começar nossa conversa.</p></div>
-        <VideoExamples/>
-        <p className={styles.sectionNote}>Cada projeto ganha uma linguagem própria. Técnica, complexidade e entregas são definidas na proposta.</p>
-      </section>
-
-      <section className={styles.painSection}>
-        <div className={styles.centerHead}><p className={styles.kicker}>MAIS IDEIAS PUBLICADAS. MENOS MATERIAL PARADO.</p><h2>Sua próxima ideia<br/><em>não precisa entrar na fila.</em></h2></div>
-        <div className={styles.painPoints}><p><span>01</span> Gravações esperando uma edição.</p><p><span>02</span> Conteúdo sem ritmo ou identidade.</p><p><span>03</span> Boas ideias que nunca saem do papel.</p><p><span>04</span> Frequência de publicação que não acompanha o negócio.</p></div>
-        <p className={styles.painEnding}>Você foca no que faz.<br/><strong>A ConnectyHub cuida da produção.</strong></p><Contact>Quero colocar minhas ideias em movimento</Contact>
-      </section>
-
-      <section className={styles.section}>
-        <div className={styles.centerHead}><p className={styles.kicker}>CADA DETALHE TRABALHA JUNTO</p><h2>Mais intenção.<br/><em>Em cada segundo.</em></h2></div>
-        <div className={styles.craftGrid}>{[
-          { icon: Scissors, title: "Cortes com ritmo", text: "Uma edição que valoriza o que importa e mantém sua mensagem em movimento." },
-          { icon: Film, title: "Imagens que contam", text: "B-rolls e cenas de apoio conectam o que você fala ao que o público vê." },
-          { icon: WandSparkles, title: "Motion com propósito", text: "Textos, destaques e gráficos tornam a sua explicação mais clara e visual." },
-          { icon: Volume2, title: "Som que faz sentir", text: "Voz, trilha e efeitos se encontram para dar presença a cada cena." },
-        ].map(item => <article key={item.title}><item.icon size={25}/><h3>{item.title}</h3><p>{item.text}</p></article>)}</div>
-        <div className={styles.capacity}><div className={styles.capacityNumber}><span>ATÉ</span><strong>5</strong></div><div><h3>vídeos por dia.<br/><em>Uma rotina com mais possibilidades.</em></h3><p>Capacidade conforme escopo, planejamento e disponibilidade dos materiais. Prazo e volume são combinados para cada projeto.</p></div><span className={styles.capacityIcon}><Clapperboard size={42}/></span></div>
-      </section>
+      <VideoPortfolio/>
 
       <section className={`${styles.section} ${styles.processSection}`} id="processo">
-        <div className={styles.sectionHead}><div><p className={styles.kicker}>DO “TENHO UMA IDEIA” AO PLAY</p><h2>Próximo passo?<br/><em>Uma conversa.</em></h2></div><p>Você não precisa chegar com tudo resolvido. Nós organizamos a produção com você.</p></div>
+        <div className={styles.sectionHead}><div><p className={styles.kicker}>DO “TENHO UMA IDEIA” AO PLAY</p><h2>Do primeiro envio<br/><em>ao vídeo pronto.</em></h2></div><p>Escolha a produção, crie sua conta e acompanhe tudo no seu painel.</p></div>
         <ol className={styles.steps}>{[
-          ["Conte o que precisa", "Fale com a Eliane no WhatsApp. Conte seu objetivo, onde vai publicar e o que já tem de material."],
-          ["Aprove a direção", "Definimos o estilo, os formatos, o prazo, as revisões e o investimento da produção."],
+          ["Contrate seus vídeos", "Monte o pacote, crie sua conta e conclua o pagamento. Seu painel abre após a confirmação."],
+          ["Envie seu material", "Carregue as gravações, as informações do conteúdo ou imóvel e suas observações."],
           ["A gente produz", "Seu conteúdo ganha edição, elementos visuais e som conforme o escopo aprovado."],
-          ["Revise e dê play", "Você recebe a prévia, alinhamos os ajustes previstos e entregamos os arquivos finais."],
+          ["Receba e publique", "Revise a prévia e baixe o vídeo pronto. A publicação nas redes pode ser contratada separadamente."],
         ].map(([heading, copy], index) => <li key={heading}><span>0{index + 1}</span><h3>{heading}</h3><p>{copy}</p></li>)}</ol>
       </section>
 
       <section className={styles.section} id="valores">
         <div className={styles.centerHead}><p className={styles.kicker}>PRODUÇÃO QUE CABE NO SEU MOMENTO</p><h2>Seu próximo vídeo<br/><em>começa aqui.</em></h2><p>Do material que você já gravou a uma ideia criada do zero.</p></div>
-        <VideoServiceBuilder settings={settings.data} authenticated={Boolean(workspace)}/>
+        <div className={styles.commercialBuilder}><VideoServiceBuilder settings={settings.data} authenticated={Boolean(workspace)}/></div><p className={styles.sectionNote}>Quer publicar e agendar pelas ferramentas da ConnectyHub? Publicação separada por {Number(settings.data.publishing_price).toLocaleString("pt-BR", {style:"currency",currency:"BRL"})}/mês por empresa. O acesso já incluído em um plano completo é preservado.</p>
 
       </section>
 
       <section className={`${styles.section} ${styles.faq}`} id="perguntas"><div><p className={styles.kicker}>ANTES DO PRIMEIRO PLAY</p><h2>Vamos deixar<br/><em>tudo claro.</em></h2><p>Ficou com outra dúvida?<br/>A conversa continua no WhatsApp.</p></div><div className={styles.questions}>{faq.map(([question, answer]) => <details key={question}><summary>{question}<span>+</span></summary><p>{answer}</p></details>)}</div></section>
 
-      <section className={styles.finalCta}><p className={styles.kicker}>MENOS IDEIAS PARADAS. MAIS CONTEÚDO NO MUNDO.</p><h2>Seu próximo vídeo<br/>pode começar <em>agora.</em></h2><p>Conte o que você tem em mente.<br/>Vamos montar uma proposta para a sua rotina.</p><Contact>Falar com a Eliane no WhatsApp</Contact><small>Atendimento pelo WhatsApp da ConnectyHub.</small></section>
+      <section className={styles.finalCta}><p className={styles.kicker}>MENOS IDEIAS PARADAS. MAIS CONTEÚDO NO MUNDO.</p><h2>Seu próximo vídeo<br/>pode começar <em>agora.</em></h2><p>Conte o que você tem em mente.<br/>Vamos montar uma proposta para a sua rotina.</p><Link className={styles.primary} href="#valores">Contratar meus vídeos <ArrowRight size={17}/></Link><Contact variant="secondary">Tirar dúvidas no WhatsApp</Contact><small>Atendimento pelo WhatsApp da ConnectyHub.</small></section>
     </main>
     </MotionShowcaseProvider>
     <footer className={styles.footer}><div><Link href="/" aria-label="ConnectyHub, início"><ConnectyLogo type="full" tone="white" className="h-6 w-40"/></Link><p>Tecnologia, criatividade e negócios conectados.</p></div><nav aria-label="Rodapé"><Link href="/solucoes">Soluções</Link><Link href="/solucoes-personalizadas">Desenvolvimento</Link><Link href="/privacidade">Privacidade</Link><Link href="/termos">Termos</Link></nav><small>© {new Date().getFullYear()} ConnectyHub</small></footer>

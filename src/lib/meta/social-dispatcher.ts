@@ -1,6 +1,6 @@
 import "server-only";
 import { storedCommentAutomation } from "./comment-automations";
-import { assertContractAccess } from "@/lib/billing/contract-access";
+import { assertPublishingContract } from "@/lib/billing/publishing-service-access";
 
 import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -288,7 +288,7 @@ export async function processApprovedMetaSocialDispatch(input: {
       throw new Error("Token Meta ausente para envio social.");
     }
 
-    await assertContractAccess(organizationId, client);
+    await assertPublishingContract(organizationId, client);
     const graph = await sendMetaGraphRequest({
       credentials,
       target,

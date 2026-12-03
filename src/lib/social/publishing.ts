@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
 import { assertOrganicPublishingAccess } from '@/lib/meta/organic-publishing-access';
-import { assertContractAccess } from '@/lib/billing/contract-access';
+import { assertPublishingContract } from '@/lib/billing/publishing-service-access';
 import { loadMetaOrganicCredentials } from '@/lib/meta/organic-publishing';
 import { metaFeatureLaunchPaused } from '@/lib/meta/launch-status';
 import { runCreativeJob,creativeTariffs } from '@/lib/meta/creative-studio';
@@ -218,7 +218,7 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
  }return results;
 }
 export async function approveSocialPost(client:SupabaseClient,org:string,user:string,id:string,revision:number,when:unknown,reviewed:unknown,shell:SocialShell='client'){
- await assertOrganicPublishingAccess(client,org);await assertContractAccess(org,client);
+ await assertOrganicPublishingAccess(client,org);await assertPublishingContract(org,client);
  const post=await client.from('social_posts').select('draft,revision,state').eq('organization_id',org).eq('id',id).single();
  if(post.error||post.data.state!=='draft'||post.data.revision!==revision)throw Error('O rascunho mudou. Confira antes de aprovar.');
  const draft=parseSocialDraft(post.data.draft);
@@ -279,7 +279,7 @@ export async function processSocialDeliveries(){
    if(r.error||!r.data)throw Error('Não foi possível registrar o progresso.');
   };
   try{
-   await assertOrganicPublishingAccess(client,d.organization_id);await assertContractAccess(d.organization_id,client);
+   await assertOrganicPublishingAccess(client,d.organization_id);await assertPublishingContract(d.organization_id,client);
    const post=await client.from('social_posts').select('draft,state,created_by').eq('id',d.post_id).eq('organization_id',d.organization_id).single();
    if(post.error||post.data.state!=='approved')throw new PublishError('A publicação não está aprovada.');
    const draft=parseSocialDraft(post.data.draft);

@@ -4,7 +4,7 @@ import { socialFailure } from '@/lib/social/oauth';
 import { isSameOriginRequest } from '@/lib/security/same-origin-request';
 import { validatePublicWriteRequest } from '@/lib/security/public-request-guard';
 import { assertOrganicPublishingAccess } from '@/lib/meta/organic-publishing-access';
-import { assertContractAccess } from '@/lib/billing/contract-access';
+import { assertPublishingContract } from '@/lib/billing/publishing-service-access';
 import { boundedBytes } from '@/lib/social/media';
 import { socialUploadPartBytes } from '@/lib/social/upload-policy';
 import { largeUploadsEnabled, socialUploadOverview, startSocialUpload, writeSocialUploadPart, completeSocialUpload, cancelSocialUpload } from '@/lib/social/uploads';
@@ -15,7 +15,7 @@ async function access(request: NextRequest, write = false) {
   if (shell !== 'client' && shell !== 'admin') throw Error('Painel inválido.');
   const a = await socialAccess(shell, request.nextUrl.searchParams.get('companyId'), write);
   await assertOrganicPublishingAccess(a.client, a.organizationId);
-  if (write) await assertContractAccess(a.organizationId, a.client);
+  if (write) await assertPublishingContract(a.organizationId, a.client);
   return a;
 }
 const json = (data: unknown) => NextResponse.json(data, { headers: { 'Cache-Control': 'no-store' } });

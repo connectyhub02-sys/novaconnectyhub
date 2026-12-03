@@ -57,7 +57,7 @@ export async function socialCallback(request: NextRequest, providerName: string)
     if (!matchesMetaOAuthCookie(state, request.cookies.get(cookie.name)?.value)) throw Error("Estado inválido.");
     // Authenticate before querying/consuming any authorization attempt.
     const { getCurrentWorkspace } = await import("@/lib/supabase/profile");
-    const workspace = await getCurrentWorkspace();
+    const workspace = await getCurrentWorkspace({allowRestricted:true});
     if (!workspace) throw Error("Sessão expirada.");
     const { createServiceClient } = await import("@/lib/supabase/service");
     const client = createServiceClient();

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { assertBillableAccess } from "@/lib/billing/trial";
+import { assertPublishingWrite as assertBillableAccess } from "@/lib/billing/publishing-service-access";
 import { requireMetaCompanyAccess as requireClientCompanyAccess } from "@/lib/meta/company-access";
 import { resolveDashboardCompanyId } from "@/lib/client-os/dashboard-route-scope";
 import {
@@ -25,8 +25,8 @@ export async function GET(request: NextRequest) {
     return new NextResponse(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
   }
   const baseUrl = getAppBaseUrl();
-  const returnUrl = new URL("/dashboard/integracoes", baseUrl);
-  const workspace = await getCurrentWorkspace();
+  const returnUrl = new URL("/dashboard/redes-sociais/contas", baseUrl);
+  const workspace = await getCurrentWorkspace({allowRestricted:true});
   if (workspace?.profile.isPlatformAdmin) returnUrl.pathname = "/admin/meta/social";
 
   if (!workspace) {
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
       workspace,
       requestedCompanyId,
     });
-    const company = await requireClientCompanyAccess({ userId: workspace.user.id, companyId, client });
+    const company = await requireClientCompanyAccess({publishing:true, userId: workspace.user.id, companyId, client });
     await assertBillableAccess({ organizationId: company.id, client });
 
     if (!["owner", "admin"].includes(company.role)) {

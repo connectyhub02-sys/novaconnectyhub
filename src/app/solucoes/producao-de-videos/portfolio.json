@@ -1,0 +1,218 @@
+[
+  {
+    "id": 0,
+    "name": "Magno - IA Compra",
+    "duration": 89,
+    "category": "clone"
+  },
+  {
+    "id": 4,
+    "name": "Eliane - IA Empresas",
+    "duration": 63,
+    "category": "clone"
+  },
+  {
+    "id": 18,
+    "name": "Fabiana - Moratta V1.6",
+    "duration": 89,
+    "category": "clone"
+  },
+  {
+    "id": 13,
+    "name": "Ivan - Bombinhas V9",
+    "duration": 69,
+    "category": "clone"
+  },
+  {
+    "id": 15,
+    "name": "Renata - Village V2",
+    "duration": 85,
+    "category": "clone"
+  },
+  {
+    "id": 25,
+    "name": "André - Porto V3",
+    "duration": 47,
+    "category": "edit"
+  },
+  {
+    "id": 9,
+    "name": "Dupla - Coringa V5.1",
+    "duration": 105,
+    "category": "clone"
+  },
+  {
+    "id": 17,
+    "name": "Fabiana - Brava V2.3",
+    "duration": 101,
+    "category": "clone"
+  },
+  {
+    "id": 1,
+    "name": "Magno - Edição IA",
+    "duration": 75,
+    "category": "clone"
+  },
+  {
+    "id": 5,
+    "name": "Eliane - Serviços V2",
+    "duration": 84,
+    "category": "clone"
+  },
+  {
+    "id": 14,
+    "name": "Ivan - Zermatt",
+    "duration": 63,
+    "category": "clone"
+  },
+  {
+    "id": 16,
+    "name": "Renata - Água Branca V2",
+    "duration": 80,
+    "category": "clone"
+  },
+  {
+    "id": 23,
+    "name": "André - Aston V5",
+    "duration": 68,
+    "category": "edit"
+  },
+  {
+    "id": 24,
+    "name": "André - Corvette V5",
+    "duration": 73,
+    "category": "edit"
+  },
+  {
+    "id": 26,
+    "name": "André - Como Chegar V7",
+    "duration": 87,
+    "category": "edit"
+  },
+  {
+    "id": 27,
+    "name": "Porsche - André V4",
+    "duration": 63,
+    "category": "edit"
+  },
+  {
+    "id": 19,
+    "name": "Fabiana - Home Trailer V2",
+    "duration": 107,
+    "category": "clone"
+  },
+  {
+    "id": 20,
+    "name": "Fabiana - Select roteiro1",
+    "duration": 61,
+    "category": "clone"
+  },
+  {
+    "id": 21,
+    "name": "Fabiana - Select roteiro2",
+    "duration": 71,
+    "category": "clone"
+  },
+  {
+    "id": 22,
+    "name": "Fabiana - Select roteiro3",
+    "duration": 70,
+    "category": "clone"
+  },
+  {
+    "id": 2,
+    "name": "Magno - Formado V3",
+    "duration": 86,
+    "category": "clone"
+  },
+  {
+    "id": 3,
+    "name": "Magno - Revolucao",
+    "duration": 154,
+    "category": "special"
+  },
+  {
+    "id": 6,
+    "name": "Eliane - Substituição V2",
+    "duration": 91,
+    "category": "clone"
+  },
+  {
+    "id": 7,
+    "name": "Eliane - Profissões V5",
+    "duration": 90,
+    "category": "clone"
+  },
+  {
+    "id": 8,
+    "name": "ConnectyHub - Corretores",
+    "duration": 83,
+    "category": "clone"
+  },
+  {
+    "id": 10,
+    "name": "Dupla - Outro Lado V4",
+    "duration": 105,
+    "category": "clone"
+  },
+  {
+    "id": 11,
+    "name": "Oráculo V7",
+    "duration": 38,
+    "category": "special"
+  },
+  {
+    "id": 12,
+    "name": "VSL própria",
+    "duration": 90,
+    "category": "clone"
+  },
+  {
+    "id": 28,
+    "name": "Comex - Redeye",
+    "duration": 55,
+    "category": "edit"
+  },
+  {
+    "id": 29,
+    "name": "Comex - Demon",
+    "duration": 53,
+    "category": "edit"
+  },
+  {
+    "id": 30,
+    "name": "Comex - Custo Real V8",
+    "duration": 86,
+    "category": "edit"
+  },
+  {
+    "id": 31,
+    "name": "Comex - Origem Entrega",
+    "duration": 48,
+    "category": "edit"
+  },
+  {
+    "id": 32,
+    "name": "Comex - Ferrari V2",
+    "duration": 33,
+    "category": "edit"
+  },
+  {
+    "id": 33,
+    "name": "Evento - Wellness V4",
+    "duration": 92,
+    "category": "edit"
+  },
+  {
+    "id": 34,
+    "name": "Lamborghini - logo V2",
+    "duration": 17,
+    "category": "special"
+  },
+  {
+    "id": 35,
+    "name": "AtivaMe - Força Oculta",
+    "duration": 64,
+    "category": "special"
+  }
+]

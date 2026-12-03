@@ -13,7 +13,7 @@ function setup(admin = false, role = "owner", review = false) {
     } },
     "@/lib/supabase/service": { createServiceClient: () => ({}) },
     "@/lib/auth/meta-review-access": { readMetaReviewAccess: () => review ? {active:true,organizationId:"customer"} : null },
-    "@/lib/billing/trial": { assertBillableAccess: billing },
+    "@/lib/billing/publishing-service-access": { assertPublishingWrite: billing },
   });
   return { mod, billing };
 }

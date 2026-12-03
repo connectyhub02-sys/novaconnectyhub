@@ -2,7 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { advanceOrganicDelivery, OrganicGraphRejected, type OrganicDelivery } from "./organic-publishing-runner";
 import { listMetaGrantedPermissions } from "./oauth-permissions";
-import { assertContractAccess } from "@/lib/billing/contract-access";
+import { assertPublishingContract } from "@/lib/billing/publishing-service-access";
 
 import { createHmac, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -162,7 +162,7 @@ export async function getClientMetaOrganicOverview(input: {
   until?: string;
 }): Promise<ClientMetaOrganicOverview> {
   const client = input.client ?? createServiceClient();
-  const company = await requireClientCompanyAccess({
+  const company = await requireClientCompanyAccess({publishing:true,
     userId: input.userId,
     companyId: input.organizationId,
     client,
@@ -241,7 +241,7 @@ export async function createClientMetaOrganicDraft(input: {
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
-  const company = await requireClientCompanyAccess({
+  const company = await requireClientCompanyAccess({publishing:true,
     userId: input.userId,
     companyId: input.organizationId,
     client,
@@ -299,7 +299,7 @@ export async function uploadClientMetaOrganicMedia(input: {
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
-  const company = await requireClientCompanyAccess({
+  const company = await requireClientCompanyAccess({publishing:true,
     userId: input.userId,
     companyId: input.organizationId,
     client,
@@ -325,7 +325,7 @@ export async function uploadClientMetaOrganicMedia(input: {
     throw new Error("Arquivo MP4 inválido.");
   }
 
-  await assertStorageUploadAllowed({
+  await assertStorageUploadAllowed({publishing:true,
     client,
     organizationId: company.id,
     category: "other",
@@ -720,7 +720,7 @@ async function publishClaimedMetaOrganicPost(
     return data;
   };
   const graph = async (surface: MetaOrganicSurface, path: string, body: Record<string, string>, method: "GET" | "POST" = "POST") => {
-    await assertContractAccess(organizationId, client);
+    await assertPublishingContract(organizationId, client);
     const token = surface === "facebook_page" ? credentials.pageAccessToken : credentials.accessToken;
     if (!token) throw new Error("Reconecte a Página em Integrações.");
     const result = await sendMetaOrganicGraphRequest({ credentials, token, endpointPath: path, body, method });
@@ -747,7 +747,7 @@ async function publishClaimedMetaOrganicPost(
     const done = await advanceOrganicDelivery({ delivery, format, media, caption: item.body ?? "", linkUrl: readString(metadata.link_url), graph,
       save: async () => { await persist(); },
       upload: async (url, fileUrl) => {
-        await assertContractAccess(organizationId, client);
+        await assertPublishingContract(organizationId, client);
         const target = new URL(url);
         if (target.protocol !== "https:" || target.hostname !== "rupload.facebook.com" || target.username || target.password) throw new Error("Upload Meta inválido.");
         const response = await fetch(target, { method: "POST", redirect: "error", headers: { Authorization: `OAuth ${credentials.pageAccessToken}`, file_url: fileUrl }, signal: AbortSignal.timeout(60000) });
@@ -778,7 +778,7 @@ async function loadClientMetaOrganicItem(
     itemId: string;
   },
 ) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireClientCompanyAccess({publishing:true,
     userId: input.userId,
     companyId: input.organizationId,
     client,

@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { assertBillableAccess } from "@/lib/billing/trial";
+import { assertPublishingWrite as assertBillableAccess } from "@/lib/billing/publishing-service-access";
 import { requireMetaCompanyAccess as requireClientCompanyAccess } from "@/lib/meta/company-access";
 import { resolveDashboardCompanyId } from "@/lib/client-os/dashboard-route-scope";
 import {
@@ -32,14 +32,14 @@ type IntegrationRow = {
 
 export async function GET(request: NextRequest) {
   const baseUrl = getAppBaseUrl();
-  const returnUrl = new URL("/dashboard/integracoes", baseUrl);
+  const returnUrl = new URL("/dashboard/redes-sociais/contas", baseUrl);
   const finish = () => {
     const response = NextResponse.redirect(returnUrl);
     response.cookies.set({ ...metaOAuthCookie(baseUrl), value: "", maxAge: 0 });
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   };
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getCurrentWorkspace({allowRestricted:true});
   if (workspace?.profile.isPlatformAdmin) returnUrl.pathname = "/admin/meta/social";
 
   if (!workspace) {
@@ -84,7 +84,7 @@ export async function GET(request: NextRequest) {
       workspace,
       requestedCompanyId: integration.organization_id,
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireClientCompanyAccess({publishing:true,
       userId: workspace.user.id,
       companyId,
       client,

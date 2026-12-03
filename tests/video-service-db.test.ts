@@ -11,7 +11,7 @@ beforeAll(async()=>{
  alter table organization_members add column role text;
  alter table platform_products add column product_code text unique,add column slug text,add column agent_tag text,add column price text,add column fulfillment jsonb,add column metadata jsonb;
  alter table storage.buckets add column file_size_limit bigint;
- `);await db.exec(readFileSync('supabase/migrations/0243_video_service_orders.sql','utf8'));await db.exec(readFileSync('supabase/migrations/0244_video_cancel_issued_payment_guard.sql','utf8'));
+ `);await db.exec(readFileSync('supabase/migrations/0243_video_service_orders.sql','utf8'));await db.exec(readFileSync('supabase/migrations/0244_video_cancel_issued_payment_guard.sql','utf8'));await db.exec(readFileSync('supabase/migrations/0245_video_commercial_and_publishing_service.sql','utf8'));await db.exec(readFileSync('supabase/migrations/0247_publishing_primary_membership.sql','utf8'));
  for(const id of [user,other,admin]){await db.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@example.test']);await db.query("insert into profiles(id,full_name,phone_verified_at,signup_completed_at,cpf_hash,is_platform_admin) values($1,'Test',now(),now(),'test',$2)",[id,id===admin]);}
  org=(await db.query<{r:{id:string}}>('select ensure_video_service_workspace($1) r',[user])).rows[0].r.id;
 },60000);afterAll(async()=>{await db?.close();});
@@ -51,4 +51,27 @@ it('does not report renewal cancellation while an issued provider charge is stil
  await db.query("update billing_payments set provider_payment_id='pay_test_existing' where subscription_id=$1 and status='pending'",[sub]);
  await expect(db.query('select cancel_video_renewals($1,$2)',[user,sub])).rejects.toThrow('VIDEO_PAYMENT_IN_PROGRESS');
  expect((await db.query('select status from organization_subscriptions where id=$1',[sub])).rows[0]).toEqual({status:'active'});
+});
+
+it('prices mixed one-time bundles with volume discount and no progressive stacking',async()=>{
+ for(const [edit,clone,expected] of [[4,0,'950.00'],[8,0,'1840.00'],[0,4,'2280.00'],[0,8,'4416.00'],[4,4,'3128.00']]){
+  const sub=await checkout('one_time',Number(edit),Number(clone));expect((await db.query<{amount_brl:string}>('select amount_brl from billing_payments where subscription_id=$1',[sub])).rows[0].amount_brl).toBe(expected);
+ }
+});
+it('publishing grants only its exact company after fulfillment and preserves paid access on cancellation',async()=>{
+ await db.exec("update video_service_settings set publishing_enabled=true,publishing_terms='Publicação mensal aprovada para este teste.'");
+ const args=[user,org,randomUUID(),'Publicação mensal aprovada para este teste.'];
+ const sub=(await db.query<{id:string}>('select create_publishing_service_checkout($1,$2,$3,$4) id',args)).rows[0].id;
+ expect((await db.query<{id:string}>('select create_publishing_service_checkout($1,$2,$3,$4) id',args)).rows[0].id).toBe(sub);
+ expect((await db.query<{ok:boolean}>('select has_social_publishing_service($1) ok',[org])).rows[0].ok).toBe(false);
+ const payment=await pay(sub);
+ expect((await db.query<{ok:boolean}>('select has_social_publishing_service($1) ok',[org])).rows[0].ok).toBe(true);
+ expect((await db.query<{ok:boolean}>('select has_social_publishing_service($1) ok',[randomUUID()])).rows[0].ok).toBe(false);
+ expect((await db.query('select plan_code from organizations where id=$1',[org])).rows[0]).toEqual({plan_code:'services'});
+ expect((await db.query('select * from video_service_purchases where payment_id=$1',[payment])).rows).toHaveLength(0);
+ expect((await db.query('select * from test_credit_grants')).rows).toHaveLength(0);
+ await db.query('select cancel_video_renewals($1,$2)',[user,sub]);
+ expect((await db.query<{ok:boolean}>('select has_social_publishing_service($1) ok',[org])).rows[0].ok).toBe(true);
+ await db.query("update billing_payments set status='refunded' where id=$1",[payment]);
+ expect((await db.query<{ok:boolean}>('select has_social_publishing_service($1) ok',[org])).rows[0].ok).toBe(false);
 });
