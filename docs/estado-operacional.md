@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## Grupos, canais e status unificados dentro de Publicações — publicado, 02/12/2026
+
+Produção **eeef3b399083f023af052e51437a6052b66ecfb9**, slot **b/3131**, às 21h18 BRT; fallback **fb83a50c** preservado no **a/3130**. Sem nova migration (preserva migration `0241`). Reorganização de navegação nos painéis Admin e Cliente conforme decisão do titular:
+
+- **Nova aba dedicada em Redes sociais / Publicações:** `/admin/redes-sociais/whatsapp` e `/dashboard/redes-sociais/whatsapp` (**Grupos, canais e status**) reúnem a gestão de grupos/canais, publicação no Status e criação de automações exclusivas de WhatsApp ao lado de Publicações, Calendário, Biblioteca e Contas conectadas (também listado no menu lateral em Redes sociais e como 3ª opção em **Criar publicação → Somente WhatsApp**). Conta de revisão Meta segue isolada sem acesso à rota `/dashboard/redes-sociais/whatsapp`.
+- **Remoção da duplicidade em Automações:** removida a aba de grupos/canais/status de `/admin/automacoes` e `/dashboard/automacoes`, mantendo Automações focada em relacionamento/cobrança/pedidos e unificando todo conteúdo de redes sociais (incluindo WhatsApp) em Publicações.
+- **Verificações:** `tsc --noEmit` (0 erros), ESLint `--max-warnings=0` (0 avisos), `tests/social-access.test.ts` (6/6) e testes sociais/WhatsApp aprovados; smoke candidata (`3131`) e HTTPS público (`www.connectyhub.com.br`) com 4 rotas públicas `200`, 6 rotas protegidas `307` (incluindo `/admin/redes-sociais/whatsapp` e `/dashboard/redes-sociais/whatsapp`), APIs `401` e Inngest autenticado (`200`, 66 funções). Nenhum disparo externo realizado. Branch `feat/stories-and-whatsapp-publishing-20261202`, checkout `ConnectyHub-video-flow`.
+
 ## Stories (Instagram/Facebook), WhatsApp em Publicações e paridade no Admin Automações — publicado, 02/12/2026
 
 Produção **fb83a50c547992ff72317c33ed0d107279e73086**, slot **a/3130**, às 19h37 BRT; fallback **b04ec139** preservado no **b/3131**. Entrega das 4 fases aprovadas no fluxo compartilhado cliente/admin:
