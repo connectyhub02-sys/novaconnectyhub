@@ -11,7 +11,7 @@ beforeAll(async()=>{
  alter table organization_members add column role text;
  alter table platform_products add column product_code text unique,add column slug text,add column agent_tag text,add column price text,add column fulfillment jsonb,add column metadata jsonb;
  alter table storage.buckets add column file_size_limit bigint;
- `);await db.exec(readFileSync('supabase/migrations/0243_video_service_orders.sql','utf8'));
+ `);await db.exec(readFileSync('supabase/migrations/0243_video_service_orders.sql','utf8'));await db.exec(readFileSync('supabase/migrations/0244_video_cancel_issued_payment_guard.sql','utf8'));
  for(const id of [user,other,admin]){await db.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@example.test']);await db.query("insert into profiles(id,full_name,phone_verified_at,signup_completed_at,cpf_hash,is_platform_admin) values($1,'Test',now(),now(),'test',$2)",[id,id===admin]);}
  org=(await db.query<{r:{id:string}}>('select ensure_video_service_workspace($1) r',[user])).rows[0].r.id;
 },60000);afterAll(async()=>{await db?.close();});
@@ -43,4 +43,12 @@ it('cancels future recurring charges while preserving paid video balances and gu
  expect((await db.query('select status,next_billing_at from organization_subscriptions where id=$1',[sub])).rows[0]).toEqual({status:'canceled',next_billing_at:null});
  const purchase=(await db.query<{id:string}>('select id from video_service_purchase_balances where subscription_id=$1',[sub])).rows[0].id;
  expect((await db.query("select create_video_job($1,$2,'edit') id",[user,purchase])).rows).toHaveLength(1);
+});
+
+it('does not report renewal cancellation while an issued provider charge is still payable',async()=>{
+ const sub=await checkout('recurring',1,0);await pay(sub);
+ await db.query("select prepare_contract_renewal(id,current_period_end,current_period_end,current_period_end+interval '1 month','asaas','{}') from organization_subscriptions where id=$1",[sub]);
+ await db.query("update billing_payments set provider_payment_id='pay_test_existing' where subscription_id=$1 and status='pending'",[sub]);
+ await expect(db.query('select cancel_video_renewals($1,$2)',[user,sub])).rejects.toThrow('VIDEO_PAYMENT_IN_PROGRESS');
+ expect((await db.query('select status from organization_subscriptions where id=$1',[sub])).rows[0]).toEqual({status:'active'});
 });
