@@ -1,4 +1,19 @@
-import {createHmac,timingSafeEqual} from 'node:crypto';
+import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
+
+/** Receipt contains no user identifier, token or profile data. */
+export function socialDeletionReceipt(secret:string,now=Date.now()) {
+  const code=randomUUID(),body=Buffer.from(JSON.stringify({code,completedAt:now})).toString('base64url');
+  return {code,receipt:`${body}.${createHmac('sha256',secret).update(`deletion-receipt:${body}`).digest('base64url')}`};
+}
+export function verifySocialDeletionReceipt(receipt:string,secret:string,now=Date.now()) {
+  const [body,signature,...extra]=receipt.split('.');
+  if(!body||!signature||extra.length||receipt.length>1024)throw Error('Invalid receipt');
+  const supplied=Buffer.from(signature,'base64url'),expected=createHmac('sha256',secret).update(`deletion-receipt:${body}`).digest();
+  if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))throw Error('Invalid receipt');
+  const value=JSON.parse(Buffer.from(body,'base64url').toString('utf8'));
+  if(typeof value.code!=='string'||!/^[0-9a-f-]{36}$/.test(value.code)||!Number.isFinite(value.completedAt)||value.completedAt>now+300000||value.completedAt<now-30*86400000)throw Error('Expired receipt');
+  return {code:value.code as string,completedAt:value.completedAt as number};
+}
 
 export function verifySocialSignedRequest(value:string,secret:string,now=Date.now()) {
   const parts=value.split('.');
