@@ -1,4 +1,7 @@
+import {socialProviderAvailability} from "./provider-availability";
 import 'server-only';
+import {advanceExtendedDelivery,type ExtendedProgress} from './extended-publishing';
+import {isExtendedProvider} from './extended-providers';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decryptCredentialValue } from '@/lib/security/credentials-crypto';
 import { changeSocialConnection } from './connections';
@@ -13,16 +16,18 @@ import { advanceFacebookVideo, type FacebookVideoProgress } from './facebook-vid
 import { advanceWhatsappSocialDelivery, type WhatsappDeliveryProgress } from './whatsapp-delivery';
 import type { Target } from './publishing-policy';
 
-export type Progress = {phase?:string;publishId?:string;session?:string;videoId?:string;offset?:number;adaptedMediaId?:string;meta?:OrganicDelivery;facebookVideo?:FacebookVideoProgress;whatsapp?:WhatsappDeliveryProgress;creatorUsername?:string;previousIds?:string[]};
+export type Progress = {extended?:ExtendedProgress;phase?:string;publishId?:string;session?:string;videoId?:string;offset?:number;adaptedMediaId?:string;meta?:OrganicDelivery;facebookVideo?:FacebookVideoProgress;whatsapp?:WhatsappDeliveryProgress;creatorUsername?:string;previousIds?:string[]};
 export type Delivery = {id:string;organization_id:string;post_id:string;target:Target;account_id:string;connection_id:string|null;progress:Progress;lease_id:string;attempts:number;created_at:string};
 export class PublishError extends Error {constructor(message:string,public retryable=false,public restartSafe=false){super(message);}}
 export async function socialToken(client:SupabaseClient,org:string,provider:SocialProvider,connectionId?:string|null,accountId?:string){
+ const availability=socialProviderAvailability(provider,org);
+ if(!availability.enabled)throw new PublishError(availability.reason!);
  let row=await client.from('social_connections').select('*').eq('organization_id',org).eq('provider',provider).single();
  if(row.data?.status==='checking')throw new PublishError('A conta está sendo verificada. O envio aguardará a conclusão.',true);
  const valid=()=>!row.error&&row.data?.status==='connected'&&row.data.selected_account_id&&(!connectionId||row.data.id===connectionId)&&(!accountId||row.data.selected_account_id===accountId);
  if(!valid())throw new PublishError('Conecte e selecione novamente a conta original em Contas conectadas.');
  let tokens=JSON.parse(decryptCredentialValue(row.data.encrypted_tokens)) as SocialTokens;
- if(tokens.expiresAt<Date.now()+120000){
+ if(tokens.expiresAt<Date.now()+(provider==='threads'?7*86400000:120000)){
   await changeSocialConnection(client,org,provider,'check');
   row=await client.from('social_connections').select('*').eq('organization_id',org).eq('provider',provider).single();
   if(!valid())throw new PublishError('A conexão mudou durante a renovação. Revise a conta.');
@@ -52,6 +57,11 @@ async function youtubeResponse(r:Response){
 export async function advanceSocialDelivery(input:{client:SupabaseClient;delivery:Delivery;draft:SocialDraft;media:Awaited<ReturnType<typeof socialMedia>>;save:(progress:Progress)=>Promise<void>}){
  const {client,delivery:d,draft,media,save}=input,p=d.progress;
  const caption=composeNetworkCaption(draft,d.target);
+ if(isExtendedProvider(d.target)){
+  const {token}=await socialToken(client,d.organization_id,d.target,d.connection_id,d.account_id);
+  p.extended??={};
+  return advanceExtendedDelivery({provider:d.target,token,accountId:d.account_id,caption,title:draft.titles?.[d.target]??draft.title,media,progress:p.extended,save:async next=>{p.extended=next;await save(p);}});
+ }
  if(d.target==='tiktok'){
   const {token}=await socialToken(client,d.organization_id,'tiktok',d.connection_id,d.account_id);
   if(p.publishId){

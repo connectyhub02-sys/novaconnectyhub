@@ -33,7 +33,7 @@ export function aggregateInsights(items: Pick<SocialInsight, 'values' | 'period'
   };
 }
 export function validSocialId(network: Target, id: string) {
-  return network === 'youtube' ? /^[A-Za-z0-9_-]{11}$/.test(id) : network === 'facebook' ? /^\d+(?:_\d+)?$/.test(id) : /^\d+$/.test(id);
+  return network === 'linkedin' ? /^urn:li:(share|ugcPost):\d+$/.test(id) : network === 'youtube' ? /^[A-Za-z0-9_-]{11}$/.test(id) : network === 'facebook' ? /^\d+(?:_\d+)?$/.test(id) : /^\d+$/.test(id);
 }
 export function formatInsightValue(key: InsightKey, value: number | null) {
   if (value === null) return '—';

@@ -1,4 +1,5 @@
 import 'server-only';
+import {isSocialProvider} from './policy';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadInboxContext, inboxAsset, inboxGraph, readInboxPost } from '@/lib/meta/inbox-content';
 import { readContentMetrics, readInsightValues, missingInsightPermissions } from '@/lib/meta/content-metrics';
@@ -9,7 +10,7 @@ import { emptyInsightValues, finiteMetric, type SocialInsight, type InsightKey }
 import type { Target } from './publishing-policy';
 
 export async function readSocialInsights(client: SupabaseClient, org: string, network: Target, ids: string[], detailed = false): Promise<Record<string, SocialInsight>> {
-  if (network === 'youtube' || network === 'tiktok') return readProviderInsights(client, org, network, ids, detailed);
+  if (isSocialProvider(network)) return readProviderInsights(client, org, network, ids, detailed);
   if (network !== 'facebook' && network !== 'instagram') return {};
   const ctx = await loadInboxContext(client, org), accountId = inboxAsset(ctx, network);
   const basic = await readContentMetrics(ctx, network, ids);

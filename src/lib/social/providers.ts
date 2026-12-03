@@ -1,4 +1,5 @@
 import "server-only";
+import {isExtendedProvider, extendedAuthorizationUrl, exchangeExtendedTokens, extendedAccounts, revokeExtendedTokens} from "./extended-providers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { getAppBaseUrl } from "@/lib/client-os/guided-oauth";
@@ -11,7 +12,7 @@ export class SocialProviderError extends Error {
 }
 export async function loadSocialConfig(provider: SocialProvider, client: SupabaseClient): Promise<SocialConfig | null> {
   const prefix = provider.toUpperCase();
-  const idKey = provider === "tiktok" ? "TIKTOK_CLIENT_KEY" : "YOUTUBE_CLIENT_ID";
+  const idKey = provider === "tiktok" ? "TIKTOK_CLIENT_KEY" : `${prefix}_CLIENT_ID`;
   const names = [idKey, `${prefix}_CLIENT_SECRET`];
   const result = await client.from("integration_credentials").select("env_name,encrypted_value")
     .eq("scope", "platform").is("organization_id", null).eq("integration_id", provider).in("env_name", names).order("updated_at", { ascending: false });
@@ -32,6 +33,7 @@ export function socialInsightConsentEnabled(provider: SocialProvider, organizati
     || Boolean(organizationId && (process.env[`${provider.toUpperCase()}_INSIGHTS_OAUTH_ORGANIZATIONS`] ?? '').split(',').map(v=>v.trim()).filter(Boolean).includes(organizationId));
 }
 export function socialAuthorizationUrl(config: SocialConfig, state: string, organizationId?: string) {
+  if (isExtendedProvider(config.provider)) return extendedAuthorizationUrl(config,state,socialInsightConsentEnabled(config.provider,organizationId));
   const youtube = config.provider === "youtube";
   const url = new URL(youtube ? "https://accounts.google.com/o/oauth2/v2/auth" : "https://www.tiktok.com/v2/auth/authorize/");
   url.searchParams.set(youtube ? "client_id" : "client_key", config.clientId);
@@ -49,7 +51,8 @@ async function providerJson(url: string, init: RequestInit) {
   if (!response.ok || !data || (data.error && data.error.code !== "ok")) throw new SocialProviderError();
   return data;
 }
-export async function exchangeSocialTokens(config: SocialConfig, code: string, previous?: SocialTokens): Promise<SocialTokens> {
+export async function exchangeSocialTokens(config: SocialConfig, code: string, previous?: SocialTokens, state?: string): Promise<SocialTokens> {
+  if (isExtendedProvider(config.provider)) return exchangeExtendedTokens(config,code,previous,state);
   const youtube = config.provider === "youtube";
   const form = new URLSearchParams({ [youtube ? "client_id" : "client_key"]: config.clientId, client_secret: config.clientSecret,
     grant_type: previous ? "refresh_token" : "authorization_code" });
@@ -67,6 +70,7 @@ export async function exchangeSocialTokens(config: SocialConfig, code: string, p
     scopes, subject: typeof data.open_id === "string" ? data.open_id : previous?.subject ?? null };
 }
 export async function readSocialAccounts(provider: SocialProvider, tokens: SocialTokens): Promise<SocialAccount[]> {
+  if (isExtendedProvider(provider)) return extendedAccounts(provider,tokens);
   const headers = { Authorization: `Bearer ${tokens.accessToken}` };
   if (provider === "youtube") {
     const data = await providerJson("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true&maxResults=50", { headers });
@@ -81,6 +85,7 @@ export async function readSocialAccounts(provider: SocialProvider, tokens: Socia
   return [{ id: user.open_id, name: user.display_name }];
 }
 export async function revokeSocialTokens(config: SocialConfig, tokens: SocialTokens) {
+  if (isExtendedProvider(config.provider)) return revokeExtendedTokens(config,tokens);
   const youtube = config.provider === "youtube";
   const body = youtube ? new URLSearchParams({ token: tokens.refreshToken }) : new URLSearchParams({ client_key: config.clientId, client_secret: config.clientSecret, token: tokens.accessToken });
   const response = await fetch(youtube ? "https://oauth2.googleapis.com/revoke" : "https://open.tiktokapis.com/v2/oauth/revoke/", {

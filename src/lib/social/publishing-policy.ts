@@ -4,6 +4,9 @@ export const targets = [
  'instagram_story',
  'facebook',
  'facebook_story',
+ 'threads',
+ 'x',
+ 'linkedin',
  'tiktok',
  'youtube',
  'whatsapp_status',
@@ -15,6 +18,9 @@ export const targetLabels: Record<Target,string> = {
  instagram_story: 'Instagram Stories',
  facebook: 'Facebook Reels',
  facebook_story: 'Facebook Stories',
+ threads: 'Threads',
+ x: 'X',
+ linkedin: 'LinkedIn',
  tiktok: 'TikTok',
  youtube: 'YouTube',
  whatsapp_status: 'WhatsApp Status',
@@ -82,7 +88,7 @@ export function youtubeTags(value: unknown): string[] | undefined {
 }
 export function captionIssue(target: Target, text: string) {
  if(target==='instagram_story'||target==='facebook_story')return null;
- const limit = target==='instagram'||target==='tiktok'||target==='whatsapp_status'||target==='whatsapp_groups'?2200:5000;
+ const limit = target==='threads'?500:target==='x'?280:target==='linkedin'?3000:target==='instagram'||target==='tiktok'||target==='whatsapp_status'||target==='whatsapp_groups'?2200:5000;
  if(target==='youtube'&&(new TextEncoder().encode(text).length>5000||/[<>]/.test(text)))return 'A descrição do YouTube aceita até 5.000 bytes UTF-8, sem < ou >. Acentos e emojis podem ocupar mais de um byte.';
  return text.length>limit?`A legenda de ${targetLabels[target]} deve ter até ${limit} caracteres.`:null;
 }

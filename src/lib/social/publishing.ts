@@ -1,4 +1,6 @@
 import 'server-only';
+import {socialProviderAvailability} from './provider-availability';
+import {isSocialProvider,type SocialProvider} from './policy';
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -26,6 +28,7 @@ export type SocialDestinationAccountSummary = {
  label: string | null;
  username: string | null;
  needsSelection: boolean;
+ availability?: {enabled:boolean;reason:string|null};
 };
 
 function readMetaAccountLabels(metaData: { status?: string | null; external_account_label?: string | null; metadata?: Record<string, unknown> | null } | null) {
@@ -108,7 +111,7 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
  }
  const metaAccounts=readMetaAccountLabels(metaIntegration.error?null:metaIntegration.data);
  const connRows=(connections.error?[]:connections.data??[]) as Array<{provider:string;status:string;accounts?:Array<{id:string;name:string;handle?:string|null}>;selected_account_id?:string|null}>;
- const providerSummary=(provider:'youtube'|'tiktok'):SocialDestinationAccountSummary=>{
+ const providerSummary=(provider:SocialProvider):SocialDestinationAccountSummary=>{
   const row=connRows.find(r=>r.provider===provider);
   const connected=row?.status==='connected';
   const accountList=Array.isArray(row?.accounts)?row.accounts:[];
@@ -116,6 +119,7 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
   const ready=connected&&Boolean(row?.selected_account_id&&selected);
   return {
    target:provider,
+   availability:socialProviderAvailability(provider,org),
    connected,
    ready,
    accountId:selected?.id??null,
@@ -139,6 +143,9 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
   instagram_story:{...metaAccounts.instagram,target:'instagram_story'},
   facebook:metaAccounts.facebook,
   facebook_story:{...metaAccounts.facebook,target:'facebook_story'},
+  threads:providerSummary('threads'),
+  x:providerSummary('x'),
+  linkedin:providerSummary('linkedin'),
   tiktok:providerSummary('tiktok'),
   youtube:providerSummary('youtube'),
   whatsapp_status:waSummary('whatsapp_status'),
@@ -200,7 +207,7 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
   waResolved={id:chosen.id,label:chosen.label};
  }
  for(const target of draft.targets){
-  if(target==='youtube'||target==='tiktok'){
+  if(isSocialProvider(target)){
    const r=await client.from('social_connections').select('id,status,accounts,selected_account_id').eq('organization_id',org).eq('provider',target).single();
    const account=r.data?.accounts?.find((a:{id:string})=>a.id===r.data?.selected_account_id);
    if(r.error||r.data.status!=='connected'||!account)throw Error(`Selecione a conta ${target} em Contas conectadas.`);
@@ -234,7 +241,7 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
   if(typeof draft.trims?.[target]?.startSec==='number'&&draft.trims[target]!.startSec>Math.max(0,check.duration-3))throw Error('O início do corte ultrapassa a duração disponível do vídeo.');
   const allowAutoAdapt=!draft.mediaIds?.[target];
   const blocks=videoBlocks(check,target,draft.facebookFormat,allowAutoAdapt);if(blocks.length)throw Error(blocks.join(' '));
-  if(target==='youtube'||target==='tiktok'){
+  if(isSocialProvider(target)){
    const connection=await socialToken(client,org,target);
    if(!expected.some(e=>e.target===target&&e.accountId===connection.accountId&&e.connectionId===connection.connectionId))throw Error('A conta mudou durante a revisão. Confira novamente.');
    if(target==='tiktok'){if(draft.tiktok.accountId!==connection.accountId)throw Error('Carregue as opções atuais e confirme a conta TikTok.');validateCreator(draft,await creatorInfo(connection.token),check);}
@@ -308,8 +315,8 @@ export async function processSocialDeliveries(){
    return {id:d.id,status:result.done?'published':'processing'};
   }catch(error){
    if(error instanceof PublishError&&error.restartSafe)d.progress={phase:'ready',previousIds:[...(d.progress.previousIds??[]),d.progress.publishId??d.progress.videoId??''].filter(Boolean)};
-   const uncertain=d.progress.phase==='sending'||d.progress.meta?.phase==='sending'||d.progress.facebookVideo?.phase==='sending'||d.progress.whatsapp?.phase==='sending';
-   const resumable=Boolean(d.progress.session||d.progress.publishId||d.progress.videoId||d.progress.facebookVideo?.id||(d.progress.meta&&d.progress.meta.phase!=='sending'));
+   const uncertain=d.progress.extended?.phase==='sending'||d.progress.phase==='sending'||d.progress.meta?.phase==='sending'||d.progress.facebookVideo?.phase==='sending'||d.progress.whatsapp?.phase==='sending';
+   const resumable=Boolean(d.progress.extended?.mediaId||d.progress.session||d.progress.publishId||d.progress.videoId||d.progress.facebookVideo?.id||(d.progress.meta&&d.progress.meta.phase!=='sending'));
    const retry=!uncertain&&d.attempts<200&&(error instanceof PublishError?error.retryable:resumable);
    const status=uncertain?'uncertain':retry?'processing':'failed';
    const message=error instanceof Error?error.message:'Não foi possível concluir o envio.';

@@ -1,4 +1,5 @@
 import 'server-only';
+import {isSocialProvider} from './policy';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { selectedMetaAsset } from '@/lib/meta/ads-leads-context';
 import { assertOrganicPublishingAccess } from '@/lib/meta/organic-publishing-access';
@@ -7,7 +8,7 @@ import type { SocialInsight } from './insights-model';
 import type { Target } from './publishing-policy';
 
 export async function insightAuthorization(client: SupabaseClient, org: string, network: Target) {
-  const social = network === 'youtube' || network === 'tiktok';
+  const social = isSocialProvider(network);
   const row = await client.from(social ? 'social_connections' : 'organization_integrations')
     .select(social ? 'id,status,selected_account_id,updated_at' : 'id,status,metadata,updated_at')
     .eq('organization_id', org).eq(social ? 'provider' : 'provider_id', social ? network : 'meta-ads').eq('status', 'connected').single();

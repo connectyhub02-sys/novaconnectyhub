@@ -6,7 +6,7 @@ import { cachedSocialInsights } from '@/lib/social/insights-storage';
 import { type Target } from '@/lib/social/publishing-policy';
 import { validSocialId } from '@/lib/social/insights-model';
 
-const insightNetworks: readonly Target[] = ['facebook', 'instagram', 'youtube', 'tiktok'];
+const insightNetworks: readonly Target[] = ['facebook', 'instagram', 'youtube', 'tiktok','threads','x','linkedin'];
 
 export async function GET(request: NextRequest) {
   try {

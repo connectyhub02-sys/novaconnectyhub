@@ -74,6 +74,9 @@ export function videoCompatibility(
   const { width, height, fps, duration } = check;
   if (![1, 2].includes(check.version) || check.videoCodec !== 'h264' || (check.audioCodec && check.audioCodec !== 'aac')) blocks.push('Neste conector, use MP4 com vídeo H.264 e áudio AAC.');
   if (![width, height, fps, duration].every(v => Number.isFinite(v) && v > 0)) blocks.push('Verifique novamente as características do arquivo.');
+  if (target === 'threads' && (duration > 300 || (check.sizeBytes ?? 0) > 1024**3)) blocks.push('Threads: use vídeo de até 5 minutos e 1 GB.');
+  if (target === 'x' && (duration > 140 || (check.sizeBytes ?? 0) > 512*1024**2)) blocks.push('X: este conector aceita até 140 segundos e 512 MB.');
+  if (target === 'linkedin' && (duration > 1800 || (check.sizeBytes ?? 0) > 500*1024**2)) blocks.push('LinkedIn: use vídeo de até 30 minutos e 500 MB.');
   if (duration < (target === 'youtube' ? 0.1 : 3)) blocks.push('O vídeo é mais curto que o mínimo aceito neste destino.');
   if (target === 'facebook' && facebookFormat === 'video') {
     // Conservative connector pilot limits, not a statement of Meta native limits.

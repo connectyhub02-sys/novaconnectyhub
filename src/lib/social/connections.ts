@@ -1,17 +1,18 @@
+import {socialProviderAvailability} from "./provider-availability";
 import "server-only";
 import { officialConnectionSummaries } from "@/lib/meta/whatsapp-connection-overview";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { encryptCredentialValue, decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { loadSocialConfig, exchangeSocialTokens, readSocialAccounts, revokeSocialTokens, socialInsightConsentEnabled, type SocialTokens } from "./providers";
-import { hasSocialScopes, missingSocialInsightScopes, type SocialAccountsOverview, type SocialProvider, type SocialAccount } from "./policy";
+import { socialProviders, hasSocialScopes, missingSocialInsightScopes, type SocialAccountsOverview, type SocialProvider, type SocialAccount } from "./policy";
 
 type ConnectionRow = { id: string; provider: SocialProvider; status: string; encrypted_tokens: string; scopes: string[]; accounts: SocialAccount[]; selected_account_id: string | null; checked_at: string | null };
 export async function socialAccountsOverview(client: SupabaseClient, organizationId: string, canManage: boolean): Promise<SocialAccountsOverview> {
-  const [rows, meta, youtube, tiktok, whatsapp] = await Promise.all([
+  const [rows, meta, configs, whatsapp] = await Promise.all([
     client.from("social_connections").select("provider,status,accounts,selected_account_id,checked_at,scopes").eq("organization_id", organizationId),
     client.from("organization_integrations").select("status,external_account_label,scopes,metadata").eq("organization_id", organizationId).eq("provider_id", "meta-ads").maybeSingle(),
-    loadSocialConfig("youtube", client), loadSocialConfig("tiktok", client),
+    Promise.all(socialProviders.map(p => loadSocialConfig(p,client))),
     officialConnectionSummaries(client, [organizationId]),
   ]);
   if (rows.error && !["42P01", "PGRST205"].includes(rows.error.code)) throw Error("Não foi possível consultar suas contas. Tente novamente.");
@@ -23,10 +24,10 @@ export async function socialAccountsOverview(client: SupabaseClient, organizatio
     whatsapp: whatsapp[organizationId],
     meta: { connected: !meta.error && metaData?.status === "connected", account: typeof page === "string" ? page : metaData?.external_account_label ?? null,
       available: !meta.error, missingInsightScopes: ['read_insights', 'instagram_manage_insights'].filter(s => !metaData?.scopes?.includes(s)), publishingScopes: ["pages_manage_posts", "instagram_content_publish"].every(s => metaData?.scopes?.includes(s)) },
-    connections: (["youtube", "tiktok"] as const).map(provider => {
+    connections: socialProviders.map((provider, index) => {
       const row = (rows.data ?? []).find(r => r.provider === provider);
       const missingScopes = missingSocialInsightScopes(provider, row?.scopes ?? []);
-      return { provider, configured: Boolean(provider === "youtube" ? youtube : tiktok), connected: row?.status === "connected", status: row?.status ?? "disconnected",
+      return { provider, availability:socialProviderAvailability(provider,organizationId), configured: Boolean(configs[index]), connected: row?.status === "connected", status: row?.status ?? "disconnected",
         accounts: row?.accounts ?? [], selectedAccountId: row?.selected_account_id ?? null, checkedAt: row?.checked_at ?? null,
         insights: { granted: !missingScopes.length, requestEnabled: socialInsightConsentEnabled(provider, organizationId), missingScopes } };
     }),
@@ -63,6 +64,8 @@ export async function changeSocialConnection(client: SupabaseClient, organizatio
     return { message: revoked ? "Conta desconectada e autorização revogada." : "Conta removida da ConnectyHub. A revogação externa não foi confirmada; remova também o acesso nas configurações da plataforma." };
   }
   if (!row) throw Error("Conecte a conta antes de continuar.");
+  const availability=socialProviderAvailability(provider,organizationId);
+  if(!availability.enabled)throw Error(availability.reason!);
   if (action === "select") {
     if (row.status !== "connected" || !row.accounts.some(a => a.id === accountId)) throw Error("Selecione uma conta desta autorização ativa.");
     const updated = await client.from("social_connections").update({ selected_account_id: accountId, updated_at: new Date().toISOString() })
@@ -78,7 +81,7 @@ export async function changeSocialConnection(client: SupabaseClient, organizatio
   if (claimed.error || !claimed.data) throw Error("A conexão exige reconexão ou já está sendo verificada. Atualize a página.");
   try {
     let tokens = JSON.parse(decryptCredentialValue(row.encrypted_tokens)) as SocialTokens;
-    if (tokens.expiresAt <= Date.now() + 60000) {
+    if (tokens.expiresAt <= Date.now() + (provider === "threads" ? 7*86400000 : 60000)) {
       if (tokens.refreshExpiresAt !== null && tokens.refreshExpiresAt <= Date.now()) throw Error("Autorização expirada.");
       tokens = await exchangeSocialTokens(config, "", tokens);
       // Preserve rotating refresh tokens before the subsequent profile request.

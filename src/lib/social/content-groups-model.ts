@@ -2,13 +2,13 @@ import { type Target } from './publishing-policy';
 import { validSocialId, type SocialRemotePost } from './insights-model';
 import type { ContentPost, ContentDelivery } from './content-view';
 
-const groupableNetworks: readonly Target[] = ['facebook', 'instagram', 'youtube', 'tiktok'];
+const groupableNetworks: readonly Target[] = ['facebook', 'instagram', 'youtube', 'tiktok','threads','x','linkedin'];
 
 export type ContentReference = { network: Target; id: string; accountId: string };
 export type ConfirmedContentGroup = { id: string; members: ContentReference[] };
 export const contentReferenceKey = (p: ContentReference) => `${p.network}:${p.accountId}:${p.id}`;
 export function parseContentReferences(value: unknown): ContentReference[] {
-  if (!Array.isArray(value) || value.length < 2 || value.length > 4) throw Error('Selecione de duas a quatro publicações, uma por rede.');
+  if (!Array.isArray(value) || value.length < 2 || value.length > 7) throw Error('Selecione de duas a sete publicações, uma por rede.');
   const members = value.map(p => {
     if (!p || !groupableNetworks.includes(p.network) || typeof p.id !== 'string' || !validSocialId(p.network, p.id)
       || typeof p.accountId !== 'string' || !p.accountId || p.accountId.length > 200) throw Error('Publicação inválida. Atualize a lista.');

@@ -30,6 +30,9 @@ import { SocialBrandMark } from './social-brand-marks';
 
 const defaultTabs: Target[] = ['tiktok', 'instagram', 'facebook', 'youtube'];
 const orderedTargets: Target[] = [
+  'threads',
+  'x',
+  'linkedin',
   'tiktok',
   'instagram',
   'instagram_story',
@@ -42,6 +45,9 @@ const orderedTargets: Target[] = [
 
 function tabLabel(target: Target, selected: Target[]): string {
   switch (target) {
+    case 'threads':return 'Threads';
+    case 'x':return 'X';
+    case 'linkedin':return 'LinkedIn';
     case 'tiktok':
       return 'TikTok';
     case 'instagram':

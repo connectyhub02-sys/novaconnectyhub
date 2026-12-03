@@ -10,6 +10,9 @@ export type SocialBrand =
   | "whatsapp_groups"
   | "youtube"
   | "tiktok"
+  | "threads"
+  | "x"
+  | "linkedin"
   | "google"
   | "bing";
 
@@ -22,6 +25,7 @@ export function SocialBrandMark({ brand: rawBrand, size = 28 }: { brand: SocialB
         : rawBrand === "whatsapp_status" || rawBrand === "whatsapp_groups"
           ? "whatsapp"
           : rawBrand;
+  if (brand === 'threads' || brand === 'x' || brand === 'linkedin') return <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-md bg-slate-900 font-bold text-white" style={{width:size,height:size,fontSize:size*0.5}}>{brand==='linkedin'?'in':brand==='threads'?'@':'X'}</span>;
   const common = { width: size, height: size, viewBox: "0 0 32 32", "aria-hidden": true as const, className: "shrink-0" };
 
   if (brand === "bing") return <Image src="/brand/bing.svg" alt="" aria-hidden width={size} height={size} className="shrink-0 object-contain" style={{width:size,height:size}} unoptimized/>;

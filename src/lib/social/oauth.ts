@@ -1,3 +1,4 @@
+import {socialProviderAvailability} from "./provider-availability";
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { createMetaOAuthState, hashMetaOAuthState, matchesMetaOAuthCookie, META_OAUTH_STATE_TTL_SECONDS } from "@/lib/meta/oauth-state";
@@ -29,6 +30,8 @@ export async function socialAction(request: NextRequest, providerName: string) {
     if (!["client", "admin"].includes(body.shell) || (body.companyId !== undefined && typeof body.companyId !== "string")) throw Error("Painel inválido.");
     const access = await socialAccess(body.shell, body.companyId, true);
     if (body.action === "connect") {
+      const availability=socialProviderAvailability(providerName,access.organizationId);
+      if (!availability.enabled) throw Error(availability.reason!);
       const config = await loadSocialConfig(providerName, access.client);
       if (!config) throw Error("Esta conexão ainda está em preparação. O administrador precisa configurar o aplicativo.");
       const state = createMetaOAuthState();
@@ -75,7 +78,9 @@ export async function socialCallback(request: NextRequest, providerName: string)
       if (!code || code.length > 4096) throw Error("Código inválido.");
       const config = await loadSocialConfig(providerName, client);
       if (!config) throw Error("Configuração indisponível.");
-      const tokens = await exchangeSocialTokens(config, code);
+      const availability=socialProviderAvailability(providerName,access.organizationId);
+      if(!availability.enabled)throw Error(availability.reason!);
+      const tokens = await exchangeSocialTokens(config, code, undefined, state);
       const accounts = await readSocialAccounts(providerName, tokens);
       await saveSocialConnection(client, access.organizationId, workspace.user.id, providerName, hashMetaOAuthState(state!), tokens, accounts);
       outcome = "connected";

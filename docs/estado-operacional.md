@@ -1,5 +1,9 @@
 # Estado operacional da ConnectyHub
 
+## Expansão social — 03/12/2026, preparação e banco
+
+Conectores Threads, X e LinkedIn implementados no checkout isolado `ConnectyHub-social-expansion`, condicionados à aprovação/configuração. **0248 aplicada e registrada** após backup e ensaio com rollback. Credenciais X/LinkedIn importadas no cofre e verificadas, sem habilitar uso pago. Google Business Profile preparado até a declaração dos 60 dias de perfil verificado. Threads exige reautenticação para obter o segredo e piloto; LinkedIn permanece em análise. **Código preparado para deploy; nenhuma publicação real confirmada nesta etapa.** [Plano e pendências](expansao-redes-sociais-2026-12-03.md).
+
 ## Histórico sem respostas e agentes desligados — publicado, 03/12/2026
 
 Release **33274835f3e1d81b58da0578c4489621244c4641** ativa em **a/3130**, às **16h52 BRT**, confirmada por HTTPS. Fallback **bbb4f6435d0f5c63b44b224c550399b02b8108ee** em **b/3131**. Fonte: branch `codex/whatsapp-history-safety-20261203`, checkout `ConnectyHub-whatsapp-history`; não publicar o checkout principal antigo sobre esta versão.

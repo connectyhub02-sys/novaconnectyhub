@@ -10,7 +10,7 @@ import { Link2, Loader2, Settings2, X } from "lucide-react";
 import { MetaSocialConnectionActions } from "./meta-social-connection-actions";
 import { PageHeader } from "./panel-primitives";
 import { SocialBrandMark, type SocialBrand } from "./social-brand-marks";
-import type { SocialAccountsOverview, SocialConnectionCard, SocialProvider, SocialShell } from "@/lib/social/policy";
+import { socialProviderLabels, type SocialAccountsOverview, SocialConnectionCard, SocialProvider, SocialShell } from "@/lib/social/policy";
 
 const primary = "inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-[13px] font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
 const secondary = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 hover:bg-slate-50 disabled:opacity-50";
@@ -63,8 +63,8 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
       </AccountTile>}
 
       {overview.connections.map(account => {
-        const name = account.provider === "youtube" ? "YouTube" : "TikTok";
-        const ready = overview.schemaReady && account.configured;
+        const name = socialProviderLabels[account.provider];
+        const ready = overview.schemaReady && account.configured && account.availability?.enabled !== false;
         const { tone, status } = providerStatus(account, ready);
         const accountName = account.accounts.find(a => a.id === account.selectedAccountId)?.name ?? null;
         const canConnect = ready && overview.canManage && account.status === "disconnected";
@@ -90,22 +90,23 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
     </AccountDialog>}
 
     {overview.connections.map(account => {
-      const name = account.provider === "youtube" ? "YouTube" : "TikTok";
-      const ready = overview.schemaReady && account.configured;
+      const name = socialProviderLabels[account.provider];
+      const ready = overview.schemaReady && account.configured && account.availability?.enabled !== false;
       const disabled = Boolean(busy) || !overview.canManage;
       const accountName = account.accounts.find(a => a.id === account.selectedAccountId)?.name ?? null;
       return <AccountDialog key={account.provider} open={open === account.provider} onClose={() => { setOpen(null); setDisconnecting(null); }} brands={[account.provider]} title={name} status={providerStatus(account, ready).status} account={accountName}>
-        <p>{account.provider === "youtube" ? "Conecte o canal pelo Google e confirme a conta autorizada. Esta conexão é independente do Google Ads." : "Autorize sua conta pelo TikTok. A publicação pública depende também da aprovação do aplicativo pelo TikTok."}</p>
+        <p>{account.provider === "youtube" ? "Conecte o canal pelo Google e confirme a conta autorizada. Esta conexão é independente do Google Ads." : `Autorize sua conta no ${name}. A publicação depende das permissões e da aprovação do aplicativo pela rede.`}</p>
         <p className="text-slate-500">{account.provider === "tiktok" ? "A conta autorizada será usada nas suas publicações. Prepare o vídeo em Publicações." : "Escolha a conta de destino aqui e prepare o vídeo em Publicações."} Cada envio depende da sua aprovação e das permissões da rede.</p>
+        {account.availability?.reason && <p className="rounded-lg bg-amber-50 p-3 text-amber-900">{account.availability.reason}</p>}
         {account.insights && <p className="rounded-lg bg-slate-50 p-3">{account.insights.granted ? 'Permissão de estatísticas registrada. A disponibilidade depende dos dados retornados pela rede.' : account.insights.requestEnabled ? 'As estatísticas adicionais estão disponíveis para autorização. Reconecte e autorize a leitura.' : 'A leitura de estatísticas adicionais ainda depende da habilitação do aplicativo. A conexão de publicação continua independente.'}{shell === 'admin' && account.insights.missingScopes.length > 0 && <span className="mt-1 block break-words text-xs">Permissões pendentes: {account.insights.missingScopes.join(', ')}</span>}</p>}
-        {account.provider === "youtube" && account.accounts.length > 0 && <label className="block font-medium">Canal autorizado
+        {(account.provider === "youtube" || account.provider === "linkedin") && account.accounts.length > 0 && <label className="block font-medium">Canal autorizado
           <select className="mt-2 w-full min-w-0 rounded-lg border border-slate-300 bg-white p-2 font-normal" value={selected[account.provider] ?? account.selectedAccountId ?? ""} disabled={disabled || !account.connected} onChange={e => setSelected(s => ({ ...s, [account.provider]: e.target.value }))}>
             <option value="">Selecione a conta</option>{account.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </label>}
         <div className="flex flex-wrap gap-2">
           {account.connected && <>
-            {account.provider === "youtube" && <button type="button" className={secondary} disabled={disabled || !(selected[account.provider] ?? account.selectedAccountId)} onClick={() => void act(account.provider, "select")}>Salvar escolha</button>}
+            {(account.provider === "youtube" || account.provider === "linkedin") && <button type="button" className={secondary} disabled={disabled || !(selected[account.provider] ?? account.selectedAccountId)} onClick={() => void act(account.provider, "select")}>Salvar escolha</button>}
             <button type="button" className={secondary} disabled={disabled || !ready} onClick={() => void act(account.provider, "check")}>Verificar conexão</button>
           </>}
           <button type="button" className={secondary} disabled={disabled || !ready} onClick={() => void act(account.provider, "connect")}>

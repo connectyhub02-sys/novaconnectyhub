@@ -1,4 +1,6 @@
 import 'server-only';
+import {isExtendedProvider} from './extended-providers';
+import {extendedContent,extendedInsights} from './extended-content';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { socialToken } from './publishers';
 import { emptyInsightValues, finiteMetric, validSocialId, type SocialInsight, type SocialRemotePost } from './insights-model';
@@ -36,6 +38,7 @@ function youtubePost(item: Record<string, unknown>, accountId: string): SocialRe
   return { network: 'youtube', accountId, id: text(item.id), title: text(snippet.title), caption: text(snippet.description) || text(snippet.title), timestamp: text(snippet.publishedAt), permalink: `https://www.youtube.com/watch?v=${encodeURIComponent(text(item.id))}`, media: [{ type: 'video', url: null, thumbnail: safeImage(thumb.url) }], commentsCount: count(record(item.statistics).commentCount) };
 }
 export async function readProviderContent(client: SupabaseClient, org: string, provider: SocialProvider, after = '') {
+  if(isExtendedProvider(provider))return extendedContent(client,org,provider,after);
   const auth = await socialToken(client, org, provider);
   if (provider === 'tiktok') {
     if (!auth.scopes.includes('video.list')) return { posts: [], after: null, missingPermissions: ['video.list'], error: 'A leitura de vídeos do TikTok depende da permissão video.list. A conexão de publicação foi preservada.' };
@@ -56,6 +59,7 @@ export async function readProviderContent(client: SupabaseClient, org: string, p
 }
 
 export async function readProviderInsights(client: SupabaseClient, org: string, provider: SocialProvider, ids: string[], detailed = false) {
+  if(isExtendedProvider(provider))return extendedInsights(client,org,provider,ids);
   const auth = await socialToken(client, org, provider);
   const unique = [...new Set(ids)].filter(id => validSocialId(provider, id)).slice(0, 25);
   const missing = missingSocialInsightScopes(provider, auth.scopes);

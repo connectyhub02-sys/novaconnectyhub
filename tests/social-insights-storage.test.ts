@@ -7,7 +7,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); create table organizations(id uuid primary key); insert into organizations values('${org}'),('${other}');
   create table organization_integrations(id uuid primary key default gen_random_uuid(), organization_id uuid references organizations(id), provider_id text, status text, metadata jsonb, scopes text[] default '{}', updated_at timestamptz default now());`);
-  for (const name of ['0220_social_connections.sql', '0221_social_publishing.sql', '0222_social_api_data_retention.sql', '0232_social_insights.sql']) await db.exec(readFileSync(`supabase/migrations/${name}`, 'utf8'));
+  for (const name of ['0220_social_connections.sql', '0221_social_publishing.sql', '0222_social_api_data_retention.sql', '0232_social_insights.sql','0234_social_content_groups.sql','0239_tiktok_single_account.sql','0241_social_stories_and_whatsapp_targets.sql','0248_social_extended_providers.sql']) await db.exec(readFileSync(`supabase/migrations/${name}`, 'utf8'));
 }, 30000);
 beforeEach(async () => { await db.exec('delete from social_connections; delete from organization_integrations;'); });
 afterAll(async () => { await db.close(); });
@@ -52,4 +52,28 @@ it('denies metric reads and writes to browser roles', async () => {
       await expect(db.query('select save_social_insight(null,null,null,null,null,null,null,null,false)')).rejects.toThrow(/permission denied/);
     } finally { await db.exec('reset role'); }
   }
+});
+
+it('supports new networks while preserving account isolation and disconnect erasure', async () => {
+  for(const provider of ['threads','x','linkedin']) {
+    const c=(await db.query<{id:string;updated_at:string}>(`insert into social_connections(organization_id,provider,encrypted_tokens,accounts,selected_account_id) values($1,$2,'fixture','[{"id":"own","name":"Own"}]','own') returning id,updated_at::text`,[org,provider])).rows[0];
+    const args=[org,provider,'own','123',c.id,null,c.updated_at,JSON.stringify({network:provider,id:'123',accountId:'own',values:{views:10}}),true];
+    await db.query('select save_social_insight($1,$2,$3,$4,$5,$6,$7,$8,$9)',args);
+    await expect(db.query('select save_social_insight($1,$2,$3,$4,$5,$6,$7,$8,$9)',[other,...args.slice(1)])).rejects.toThrow('authorization changed');
+    await db.query('delete from social_connections where id=$1',[c.id]);
+    expect((await db.query('select * from social_insight_cache where network=$1',[provider])).rows).toHaveLength(0);
+  }
+});
+
+it('groups five authorized networks and erases the group when any grant is removed',async()=>{
+ await db.query('insert into auth.users(id) values($1) on conflict do nothing',[org]);
+ const members=[];
+ for(const provider of ['youtube','tiktok','threads','x','linkedin']){
+  const c=(await db.query<{id:string;updated_at:string}>(`insert into social_connections(organization_id,provider,encrypted_tokens,accounts,selected_account_id) values($1,$2,'fixture','[{"id":"own","name":"Own"}]','own') returning id,updated_at::text`,[org,provider])).rows[0];
+  members.push({network:provider,id:'post',accountId:'own',connection:c.id,version:c.updated_at});
+ }
+ await db.query('select confirm_social_content_group($1,$1,$2)',[org,JSON.stringify(members)]);
+ expect((await db.query('select * from social_content_groups')).rows).toHaveLength(1);
+ await db.query('delete from social_connections where id=$1',[members[2].connection]);
+ expect((await db.query('select * from social_content_groups')).rows).toHaveLength(0);
 });

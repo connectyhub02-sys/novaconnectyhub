@@ -14,6 +14,7 @@ function fixture(raw = draft) {
   const media = vi.fn(async (_client, org, id) => { if (org !== 'own' || ![original, cut].includes(id)) throw Error('Arquivo de outra empresa'); return {}; });
   const client = { from, rpc };
   const mod = serverModuleHarness<typeof import('@/lib/social/publishing')>('src/lib/social/publishing.ts', {
+    '@/lib/billing/publishing-service-access': {assertPublishingContract:async()=>{}},
     './publishing-policy': policy, './media': { checkStoredVideo: inspect, socialMedia: media },
     './publishers': { socialToken: async () => ({ accountId: 'channel', connectionId: 'connection' }) },
     '@/lib/meta/organic-publishing-access': { assertOrganicPublishingAccess: async () => {} }, '@/lib/billing/contract-access': { assertContractAccess: async () => {} },

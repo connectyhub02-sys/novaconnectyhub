@@ -105,6 +105,7 @@ const primaryButtonClass =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#2F5BEA] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] shadow-sm transition hover:bg-[#234AD4] disabled:cursor-not-allowed disabled:opacity-50';
 
 const networkShortNames: Record<Target, string> = {
+  threads: 'Threads', x: 'X', linkedin: 'LinkedIn',
   tiktok: 'TikTok',
   instagram: 'Instagram Reels',
   instagram_story: 'Instagram Stories',
@@ -628,7 +629,9 @@ export function SocialVideoStudioComposer({
   });
 
   const isVideoReadyOnServer = Boolean(serverMedia && draft.mediaId && uploadState.stage !== 'hashing' && uploadState.stage !== 'uploading' && uploadState.stage !== 'validating');
-  const maxCaptionLimit = draft.targets.some(t => t === 'tiktok' || t === 'instagram' || t === 'whatsapp_status' || t === 'whatsapp_groups') ? 2200 : 5000;
+  const maxCaptionLimit = Math.min(5000, ...draft.targets.map(t =>
+    t === 'x' ? 280 : t === 'threads' ? 500 : t === 'linkedin' ? 3000 :
+    ['tiktok', 'instagram', 'instagram_story', 'whatsapp_status', 'whatsapp_groups'].includes(t) ? 2200 : 5000));
   const combinedCaptionLength = composeNetworkCaption(draft, draft.targets[0] ?? 'tiktok').length;
   const showTitleProminent = draft.targets.includes('youtube') || (draft.targets.includes('facebook') && draft.facebookFormat === 'video');
   const showCoverSelector = (draft.targets.includes('tiktok') || draft.targets.includes('instagram')) && effectiveDurationSec !== null && effectiveDurationSec > 0;
@@ -700,7 +703,7 @@ export function SocialVideoStudioComposer({
   };
 
   const selectAllAvailableTargets = () => {
-    const next: Target[] = ['tiktok', 'youtube'];
+    const next: Target[] = ['tiktok', 'youtube', ...(['threads','x','linkedin'] as const).filter(p=>data?.accounts?.[p]?.availability?.enabled)];
     if (!data?.metaPaused) {
       next.push('instagram', 'instagram_story', 'facebook', 'facebook_story');
     }
@@ -731,8 +734,8 @@ export function SocialVideoStudioComposer({
     if (!exists) setPreviewTarget(target);
   };
 
-  const toggleDestinationFamily = (family: 'tiktok' | 'instagram' | 'facebook' | 'youtube' | 'whatsapp') => {
-    if (family === 'tiktok' || family === 'youtube') {
+  const toggleDestinationFamily = (family: 'threads' | 'x' | 'linkedin' | 'tiktok' | 'instagram' | 'facebook' | 'youtube' | 'whatsapp') => {
+    if (family === 'threads' || family === 'x' || family === 'linkedin' || family === 'tiktok' || family === 'youtube') {
       toggleTarget(family);
       return;
     }
@@ -1239,6 +1242,9 @@ export function SocialVideoStudioComposer({
                         { target: 'facebook_story' as const, label: 'Stories (30s)', active: draft.targets.includes('facebook_story') },
                       ],
                     },
+                    {id: 'threads' as const,label:'Threads',checked:draft.targets.includes('threads'),account:data?.accounts?.threads,disabled:data?.accounts?.threads?.availability?.enabled!==true,pills:null as Array<{target:Target;label:string;active:boolean}>|null},
+                    {id: 'x' as const,label:'X',checked:draft.targets.includes('x'),account:data?.accounts?.x,disabled:data?.accounts?.x?.availability?.enabled!==true,pills:null as Array<{target:Target;label:string;active:boolean}>|null},
+                    {id: 'linkedin' as const,label:'LinkedIn',checked:draft.targets.includes('linkedin'),account:data?.accounts?.linkedin,disabled:data?.accounts?.linkedin?.availability?.enabled!==true,pills:null as Array<{target:Target;label:string;active:boolean}>|null},
                     {
                       id: 'youtube' as const,
                       label: 'YouTube',

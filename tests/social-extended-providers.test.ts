@@ -1,0 +1,73 @@
+import {afterEach,describe,expect,it,vi} from 'vitest';
+import * as crypto from 'node:crypto';
+import {serverModuleHarness} from './helpers/server-module-harness';
+import * as policy from '../src/lib/social/policy';
+import type {SocialConfig} from '../src/lib/social/providers';
+import type {ExtendedProgress} from '../src/lib/social/extended-publishing';
+const config:SocialConfig={provider:'x',clientId:'client',clientSecret:'secret',redirectUri:'https://example.com/api/dashboard/social/x/callback'};
+afterEach(()=>vi.unstubAllEnvs());
+function provider(responses:unknown[]=[]) {
+  const fetch=vi.fn(async()=>Response.json(responses.shift()??{}));
+  const mod=serverModuleHarness<typeof import('../src/lib/social/extended-providers')>('src/lib/social/extended-providers.ts',{'./policy':policy,'node:crypto':crypto},[],{fetch,URLSearchParams});
+  return {mod,fetch};
+}
+describe('new social authorizations',()=>{
+  it('binds X PKCE to secret state and excludes client secrets from authorization URLs',()=>{
+    vi.stubEnv('CREDENTIAL_ENCRYPTION_KEY','test-encryption-key');
+    const {mod}=provider(),a=new URL(mod.extendedAuthorizationUrl(config,'state-a',false)),b=new URL(mod.extendedAuthorizationUrl(config,'state-b',false));
+    expect(a.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(a.searchParams.get('code_challenge')).not.toBe(b.searchParams.get('code_challenge'));
+    expect(a.href).not.toContain('secret');
+    expect(a.href).not.toContain(mod.socialPkceVerifier('state-a'));
+    expect(a.searchParams.get('scope')).toContain('media.write');
+  });
+  it('rejects an incomplete X grant and missing offline renewal',async()=>{
+    vi.stubEnv('CREDENTIAL_ENCRYPTION_KEY','test-key');
+    const {mod}=provider([{access_token:'private',expires_in:7200,scope:'tweet.read'}]);
+    await expect(mod.exchangeExtendedTokens(config,'code',undefined,'state')).rejects.toThrow('incompleta');
+  });
+  it('uses granted Threads permissions rather than assuming the requested scopes',async()=>{
+    const {mod}=provider([{access_token:'short',user_id:'1'},{access_token:'long',expires_in:500000},{data:{is_valid:true,user_id:'1',scopes:['threads_basic']}}]);
+    await expect(mod.exchangeExtendedTokens({...config,provider:'threads'},'code')).rejects.toThrow('Autorize');
+  });
+  it('gates X cost separately from OAuth readiness and scopes pilots by exact organization',()=>{
+    const mod=serverModuleHarness<typeof import('../src/lib/social/provider-availability')>('src/lib/social/provider-availability.ts');
+    vi.stubEnv('X_OAUTH_ENABLED','true');vi.stubEnv('X_API_CONSUMPTION_ENABLED','false');
+    expect(mod.socialProviderAvailability('x','org').enabled).toBe(false);
+    vi.stubEnv('THREADS_OAUTH_ORGANIZATIONS','one-org');vi.stubEnv('THREADS_OAUTH_ENABLED','false');
+    expect(mod.socialProviderAvailability('threads','one-org').enabled).toBe(true);
+    expect(mod.socialProviderAvailability('threads','org').enabled).toBe(false);
+  });
+});
+describe('publication recovery',()=>{
+  class PublishError extends Error {}
+  const media={url:'https://media.example/video.mp4',size:20} as never;
+  function publisher(responses:Response[]=[]) {
+    const fetch=vi.fn(async()=>responses.shift()??Response.json({}));
+    const mod=serverModuleHarness<typeof import('../src/lib/social/extended-publishing')>('src/lib/social/extended-publishing.ts',{'./publishers':{PublishError},'./media':{socialVideoRange:async()=>Buffer.from('media')},'./extended-providers':{linkedinHeaders:()=>({})}},[],{fetch,URLSearchParams,Uint8Array});
+    return {mod,fetch};
+  }
+  it('never retries the final post after an ambiguous sending phase',async()=>{
+    for(const network of ['threads','x','linkedin'] as const){
+      const {mod,fetch}=publisher();
+      await expect(mod.advanceExtendedDelivery({provider:network,token:'private',accountId:'1',caption:'test',title:'test',media,progress:{phase:'sending',mediaId:'1'},save:async()=>{}})).rejects.toThrow('incerto');
+      expect(fetch).not.toHaveBeenCalled();
+    }
+  });
+  it('persists the Threads receipt before a permalink read can fail',async()=>{
+    const {mod,fetch}=publisher([Response.json({status:'FINISHED'}),Response.json({id:'123'}),new Response('',{status:503})]);
+    const progress:ExtendedProgress={mediaId:'container',phase:'processing'},save=vi.fn(async()=>{});
+    const input={provider:'threads' as const,token:'private',accountId:'1',caption:'test',title:'test',media,progress,save};
+    await expect(mod.advanceExtendedDelivery(input)).rejects.toThrow();
+    expect(progress.postId).toBe('123');
+    const calls=fetch.mock.calls.length;
+    expect((await mod.advanceExtendedDelivery(input)).id).toBe('123');
+    expect(fetch.mock.calls).toHaveLength(calls);
+  });
+  it('rejects signed upload redirects outside the observed LinkedIn endpoint',()=>{
+    const {mod}=publisher();
+    expect(()=>mod.linkedinUploadUrl('http://127.0.0.1/dms-uploads/x')).toThrow();
+    expect(()=>mod.linkedinUploadUrl('https://linkedin.com.evil.example/dms-uploads/x')).toThrow();
+    expect(mod.linkedinUploadUrl('https://www.linkedin.com/dms-uploads/x?sig=value')).toContain('/dms-uploads/');
+  });
+});

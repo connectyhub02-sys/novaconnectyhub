@@ -1,4 +1,6 @@
-export type SocialProvider = "youtube" | "tiktok";
+export const socialProviders = ['youtube','tiktok','threads','x','linkedin'] as const;
+export type SocialProvider = typeof socialProviders[number];
+export const socialProviderLabels: Record<SocialProvider,string> = {youtube:'YouTube',tiktok:'TikTok',threads:'Threads',x:'X',linkedin:'LinkedIn'};
 export type SocialShell = "client" | "admin";
 export const socialAreas = ["publicacoes", "whatsapp", "calendario", "biblioteca", "contas"] as const;
 export type SocialArea = typeof socialAreas[number];
@@ -11,14 +13,20 @@ export function socialPath(shell: SocialShell, area: SocialArea = "publicacoes")
 export function socialNavigation(shell: SocialShell) {
   return socialAreas.map(key => ({ key, label: socialLabels[key], href: socialPath(shell, key) }));
 }
-export function isSocialProvider(value: string): value is SocialProvider { return value === "youtube" || value === "tiktok"; }
+export function isSocialProvider(value: string): value is SocialProvider { return socialProviders.some(p => p === value); }
 export const socialScopes: Record<SocialProvider, string[]> = {
   youtube: ["https://www.googleapis.com/auth/youtube.readonly", "https://www.googleapis.com/auth/youtube.upload"],
   tiktok: ["user.info.basic", "video.publish"],
+  threads: ['threads_basic','threads_content_publish'],
+  x: ['tweet.read','tweet.write','users.read','media.write','offline.access'],
+  linkedin: ['rw_organization_admin','w_organization_social','r_organization_social'],
 };
 export const socialInsightScopes: Record<SocialProvider, string[]> = {
   youtube: ['https://www.googleapis.com/auth/yt-analytics.readonly'],
   tiktok: ['video.list'],
+  threads: ['threads_manage_insights'],
+  x: [],
+  linkedin: ['r_organization_social'],
 };
 /** reports.query accepts youtube.readonly for non-monetary reports.
  * Accept existing grants without expanding the scopes requested by OAuth.
@@ -32,6 +40,7 @@ export type SocialAccount = { id: string; name: string };
 export type SocialConnectionCard = {
   provider: SocialProvider;
   configured: boolean;
+  availability?: {enabled:boolean;reason:string|null};
   connected: boolean;
   status: string;
   accounts: SocialAccount[];

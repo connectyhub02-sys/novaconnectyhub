@@ -11,12 +11,12 @@ import { SocialBrandMark } from './social-brand-marks';
 import { SocialAdvancedInsights } from './social-advanced-insights';
 
 export type InsightDestination = { network: Target; id: string | null; status: string; caption: string; media: InboxMedia[]; permalink: string | null; timestamp: string };
-const names: Record<Target, string> = { facebook: 'Facebook', facebook_story: 'Facebook Stories', instagram: 'Instagram', instagram_story: 'Instagram Stories', youtube: 'YouTube', tiktok: 'TikTok', whatsapp_status: 'WhatsApp Status', whatsapp_groups: 'WhatsApp Grupos' };
+const names: Record<Target, string> = { threads:'Threads', x:'X', linkedin:'LinkedIn', facebook: 'Facebook', facebook_story: 'Facebook Stories', instagram: 'Instagram', instagram_story: 'Instagram Stories', youtube: 'YouTube', tiktok: 'TikTok', whatsapp_status: 'WhatsApp Status', whatsapp_groups: 'WhatsApp Grupos' };
 const statuses: Record<string, string> = { published: 'Publicada', processing: 'Processando na rede', queued: 'Na fila', failed: 'Falhou', cancelled: 'Cancelada', uncertain: 'Conferir na rede', draft: 'Rascunho' };
 const cardKeys: InsightKey[] = ['views', 'reach', 'likes', 'comments', 'shares', 'saved', 'commonInteractions', 'interactions', 'watchSeconds', 'averageWatchSeconds', 'subscribers'];
 const overviewKeys: InsightKey[] = ['views', 'commonInteractions', 'comments', 'shares'];
-const colors: Record<Target, string> = { instagram: '#a21caf', instagram_story: '#c026d3', facebook: '#2563eb', facebook_story: '#3b82f6', tiktok: '#0f766e', youtube: '#dc2626', whatsapp_status: '#16a34a', whatsapp_groups: '#15803d' };
-const insightCapableTargets: readonly Target[] = ['facebook', 'instagram', 'youtube', 'tiktok'];
+const colors: Record<Target, string> = { threads:'#334155',x:'#111827',linkedin:'#0a66c2',instagram: '#a21caf', instagram_story: '#c026d3', facebook: '#2563eb', facebook_story: '#3b82f6', tiktok: '#0f766e', youtube: '#dc2626', whatsapp_status: '#16a34a', whatsapp_groups: '#15803d' };
+const insightCapableTargets: readonly Target[] = ['facebook', 'instagram', 'youtube', 'tiktok','threads','x','linkedin'];
 const button = 'inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:opacity-50';
 
 export function SocialPostInsights({ companyId, shell, destinations }: { companyId: string; shell: SocialShell; destinations: InsightDestination[] }) {

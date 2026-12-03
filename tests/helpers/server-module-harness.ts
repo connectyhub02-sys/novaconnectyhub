@@ -1,3 +1,5 @@
+import * as socialPolicy from "../../src/lib/social/policy";
+import * as nodeCrypto from "node:crypto";
 import * as inboundFreshness from "../../src/lib/whatsapp/inbound-freshness";
 import * as executionGuard from "../../src/lib/whatsapp/agent-execution-guard";
 import * as contactMessage from "../../src/lib/automations/lead-contact-message";
@@ -37,6 +39,9 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       if (name === "@/lib/gemini/models") return { ...geminiModels, ...(imports[name] as object | undefined) };
       if (name === "@/lib/billing/cost-optimizations" && !(name in imports)) return costOptimizations;
       if (name in imports) return imports[name];
+      if (name === "./policy" || name === "@/lib/social/policy") return socialPolicy;
+      if (name === './extended-providers' || name === './provider-availability') return serverModuleHarness('src/lib/social/'+name.slice(2)+'.ts', {...imports, './policy': socialPolicy, 'node:crypto': nodeCrypto}, [], globals);
+      if (name === './extended-publishing') return serverModuleHarness('src/lib/social/extended-publishing.ts', imports, [], globals);
       if (name === "./inbound-freshness") return inboundFreshness;
       if (name === "./agent-execution-guard") return executionGuard;
       if (name === "@/lib/automations/lead-contact-message") return contactMessage;

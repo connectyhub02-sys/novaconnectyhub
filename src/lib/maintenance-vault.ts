@@ -337,6 +337,30 @@ export const maintenanceIntegrations: IntegrationDefinition[] = [
     ],
   },
   {
+    id: "threads", name: "Threads · publicação social", sector: "Redes sociais", owner: "Administrador da plataforma",
+    description: "Credenciais OAuth. A publicação depende das permissões e aprovação da rede; cadastro não comprova liberação.",
+    tone: "cyan", modules: ["Redes sociais"], fields: [
+      {label:"Client ID",env:"THREADS_CLIENT_ID",kind:"identifier",requirement:"required",help:"Retorno HTTPS: domínio + /api/dashboard/social/threads/callback."},
+      {label:"Client Secret",env:"THREADS_CLIENT_SECRET",kind:"secret",requirement:"required",help:"Segredo criptografado no servidor; não aparece no painel do cliente."},
+    ],
+  },
+  {
+    id: "x", name: "X · publicação social", sector: "Redes sociais", owner: "Administrador da plataforma",
+    description: "Credenciais OAuth. A publicação depende das permissões e aprovação da rede; cadastro não comprova liberação.",
+    tone: "cyan", modules: ["Redes sociais"], fields: [
+      {label:"Client ID",env:"X_CLIENT_ID",kind:"identifier",requirement:"required",help:"Retorno HTTPS: domínio + /api/dashboard/social/x/callback."},
+      {label:"Client Secret",env:"X_CLIENT_SECRET",kind:"secret",requirement:"required",help:"Segredo criptografado no servidor; não aparece no painel do cliente."},
+    ],
+  },
+  {
+    id: "linkedin", name: "LinkedIn · publicação social", sector: "Redes sociais", owner: "Administrador da plataforma",
+    description: "Credenciais OAuth. A publicação depende das permissões e aprovação da rede; cadastro não comprova liberação.",
+    tone: "cyan", modules: ["Redes sociais"], fields: [
+      {label:"Client ID",env:"LINKEDIN_CLIENT_ID",kind:"identifier",requirement:"required",help:"Retorno HTTPS: domínio + /api/dashboard/social/linkedin/callback."},
+      {label:"Client Secret",env:"LINKEDIN_CLIENT_SECRET",kind:"secret",requirement:"required",help:"Segredo criptografado no servidor; não aparece no painel do cliente."},
+    ],
+  },
+  {
     id: "youtube",
     name: "YouTube · publicação social",
     sector: "Redes sociais",
