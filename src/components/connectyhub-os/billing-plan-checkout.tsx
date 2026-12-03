@@ -226,9 +226,9 @@ export function BillingPlanCheckout({
   }, [router]);
 
   const openApprovedFeedback = useCallback(() => {
-    if (successPath) { router.replace(successPath); return; }
     const resume=sessionStorage.getItem('connectyhub:after-plan-purchase');
-    if (purchaseKind === 'plan' && resume && /^\/dashboard\/meus-videos\/publicar\?asset=[0-9a-f-]{36}$/i.test(resume)) { sessionStorage.removeItem('connectyhub:after-plan-purchase');router.replace(resume);return; }
+    if ((purchaseKind === 'plan' || successPath === '/dashboard/meus-videos/publicacao') && resume && /^\/dashboard\/meus-videos\/publicar\?asset=[0-9a-f-]{36}$/i.test(resume)) { sessionStorage.removeItem('connectyhub:after-plan-purchase');router.replace(resume);return; }
+    if (successPath) { router.replace(successPath); return; }
     const feedbackKey = `approved:${providerPaymentId ?? subscriptionId}`;
     if (shownFeedbackKeysRef.current.has(feedbackKey)) return;
 
