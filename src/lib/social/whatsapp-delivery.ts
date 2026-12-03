@@ -65,6 +65,17 @@ function instanceLabel(row: InstanceRow): string {
   return 'WhatsApp conectado';
 }
 
+function mapTargetRow(t: TargetRow): WhatsappPublishingTarget {
+  return {
+    id: t.id,
+    instanceId: t.whatsapp_instance_id,
+    type: t.target_type === 'newsletter' ? 'newsletter' : 'group',
+    jid: t.provider_jid,
+    name: (t.display_name ?? '').trim() || t.provider_jid,
+    participantCount: t.participant_count ?? null,
+  };
+}
+
 export async function listWhatsappPublishingOverview(
   client: SupabaseClient,
   organizationId: string,
@@ -120,19 +131,10 @@ export async function listWhatsappPublishingOverview(
     .select('id, whatsapp_instance_id, target_type, provider_jid, display_name, participant_count, enabled')
     .in('whatsapp_instance_id', instances.map(i => i.id))
     .in('target_type', ['group', 'newsletter'])
-    .eq('enabled', true)
     .order('display_name', { ascending: true })
-    .limit(120);
+    .limit(250);
 
-  const targets: WhatsappPublishingTarget[] = (targetRes.error ? [] : (targetRes.data ?? []) as TargetRow[]).map(t => ({
-    id: t.id,
-    instanceId: t.whatsapp_instance_id,
-    type: t.target_type === 'newsletter' ? 'newsletter' : 'group',
-    jid: t.provider_jid,
-    name: (t.display_name ?? '').trim() || t.provider_jid,
-    participantCount: t.participant_count ?? null,
-  }));
-
+  const targets: WhatsappPublishingTarget[] = (targetRes.error ? [] : (targetRes.data ?? []) as TargetRow[]).map(mapTargetRow);
   return { instances, targets };
 }
 
@@ -167,6 +169,174 @@ export async function loadAuthorizedWhatsappInstance(
     baseUrl: creds.baseUrl.replace(/\/$/, ''),
     label: instanceLabel(row),
   };
+}
+
+type ExtractedTarget = {
+  jid: string;
+  name: string;
+  description: string | null;
+  participantCount: number | null;
+  isAdmin: boolean | null;
+  isAnnouncement: boolean | null;
+};
+
+function readStringField(record: Record<string, unknown>, keys: string[]): string | null {
+  for (const key of keys) {
+    const val = record[key];
+    if (typeof val === 'string' && val.trim()) return val.trim();
+  }
+  return null;
+}
+
+function readNumberField(record: Record<string, unknown>, keys: string[]): number | null {
+  for (const key of keys) {
+    const val = record[key];
+    if (typeof val === 'number' && Number.isFinite(val)) return Math.round(val);
+    if (Array.isArray(val)) return val.length;
+  }
+  return null;
+}
+
+function extractTargetsFromProvider(payload: unknown, type: 'group' | 'newsletter'): ExtractedTarget[] {
+  const candidates: unknown[] = [];
+  if (Array.isArray(payload)) {
+    candidates.push(...payload);
+  } else if (payload && typeof payload === 'object') {
+    const obj = payload as Record<string, unknown>;
+    for (const key of ['groups', 'newsletters', 'channels', 'data', 'items', 'list', 'results']) {
+      if (Array.isArray(obj[key])) candidates.push(...(obj[key] as unknown[]));
+    }
+  }
+
+  const byJid = new Map<string, ExtractedTarget>();
+  for (const raw of candidates) {
+    if (!raw || typeof raw !== 'object') continue;
+    const rec = raw as Record<string, unknown>;
+    const nestedMeta = rec.thread_metadata && typeof rec.thread_metadata === 'object' ? (rec.thread_metadata as Record<string, unknown>) : null;
+    const nestedNameObj = nestedMeta?.name && typeof nestedMeta.name === 'object' ? (nestedMeta.name as Record<string, unknown>) : null;
+    const nestedDescObj = nestedMeta?.description && typeof nestedMeta.description === 'object' ? (nestedMeta.description as Record<string, unknown>) : null;
+
+    const rawJid = readStringField(rec, ['JID', 'jid', 'id', 'chatid', 'chatId', 'groupJid', 'newsletterJid']);
+    if (!rawJid) continue;
+    const jid = rawJid.includes('@')
+      ? rawJid
+      : type === 'newsletter'
+        ? `${rawJid}@newsletter`
+        : `${rawJid}@g.us`;
+    if (type === 'group' && !jid.endsWith('@g.us')) continue;
+    if (type === 'newsletter' && !jid.endsWith('@newsletter')) continue;
+
+    const name =
+      readStringField(rec, ['Name', 'name', 'Subject', 'subject', 'title', 'displayName']) ??
+      (nestedNameObj ? readStringField(nestedNameObj, ['text', 'name']) : null) ??
+      (nestedMeta ? readStringField(nestedMeta, ['name', 'subject', 'title']) : null) ??
+      jid;
+
+    const description =
+      readStringField(rec, ['Topic', 'topic', 'Description', 'description']) ??
+      (nestedDescObj ? readStringField(nestedDescObj, ['text', 'description']) : null) ??
+      null;
+
+    const participantCount =
+      readNumberField(rec, ['ParticipantCount', 'participantCount', 'size', 'Size', 'SubscribersCount', 'subscribers_count', 'Participants', 'participants']) ??
+      (nestedMeta ? readNumberField(nestedMeta, ['subscribers_count', 'subscribersCount']) : null);
+
+    const isAdmin = typeof rec.IsAdmin === 'boolean' ? rec.IsAdmin : typeof rec.isAdmin === 'boolean' ? rec.isAdmin : null;
+    const isAnnouncement = typeof rec.IsAnnounce === 'boolean' ? rec.IsAnnounce : typeof rec.announce === 'boolean' ? rec.announce : null;
+
+    byJid.set(jid, { jid, name: name.slice(0, 180), description: description?.slice(0, 500) ?? null, participantCount, isAdmin, isAnnouncement });
+  }
+  return Array.from(byJid.values());
+}
+
+async function callUazapiGet(baseUrl: string, token: string, path: string): Promise<unknown> {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method: 'GET',
+    headers: { token, Accept: 'application/json' },
+    signal: AbortSignal.timeout(25000),
+    cache: 'no-store',
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return data;
+}
+
+export async function syncWhatsappPublishingTargets(
+  client: SupabaseClient,
+  organizationId: string,
+  instanceId: string,
+  allowPlatformAdminInstance = false,
+): Promise<{ instanceId: string; targets: WhatsappPublishingTarget[]; warnings: string[] }> {
+  const { instance, token, baseUrl } = await loadAuthorizedWhatsappInstance(
+    client,
+    organizationId,
+    instanceId,
+    allowPlatformAdminInstance,
+  );
+
+  const [groupsRes, newslettersRes] = await Promise.allSettled([
+    callUazapiGet(baseUrl, token, '/group/list?noparticipants=true'),
+    callUazapiGet(baseUrl, token, '/newsletter/list'),
+  ]);
+
+  const warnings: string[] = [];
+  const isPlatform = Boolean(instance.metadata?.admin_whatsapp);
+  const scope = isPlatform ? 'platform' : 'organization';
+  const agentId = typeof instance.metadata?.agent_id === 'string' ? instance.metadata.agent_id : null;
+  const now = new Date().toISOString();
+
+  const upsertItems = async (type: 'group' | 'newsletter', items: ExtractedTarget[]) => {
+    if (!items.length) return;
+    const rows = items.map(item => ({
+      scope,
+      organization_id: scope === 'organization' ? instance.organization_id : null,
+      whatsapp_instance_id: instance.id,
+      agent_id: agentId,
+      provider: 'uazapi',
+      target_type: type,
+      provider_jid: item.jid,
+      display_name: item.name,
+      description: item.description,
+      participant_count: item.participantCount,
+      is_admin: item.isAdmin,
+      is_announcement: item.isAnnouncement,
+      last_synced_at: now,
+    }));
+    const res = await client
+      .from('whatsapp_channel_targets')
+      .upsert(rows, {
+        onConflict: 'whatsapp_instance_id,target_type,provider_jid',
+        ignoreDuplicates: false,
+      });
+    if (res.error) {
+      warnings.push(`Não foi possível atualizar a lista local de ${type === 'group' ? 'grupos' : 'canais'}.`);
+    }
+  };
+
+  if (groupsRes.status === 'fulfilled') {
+    await upsertItems('group', extractTargetsFromProvider(groupsRes.value, 'group'));
+  } else {
+    warnings.push('Não foi possível consultar grupos novos neste instante; exibindo os já sincronizados.');
+  }
+
+  if (newslettersRes.status === 'fulfilled') {
+    await upsertItems('newsletter', extractTargetsFromProvider(newslettersRes.value, 'newsletter'));
+  } else {
+    warnings.push('Não foi possível consultar canais novos neste instante; exibindo os já sincronizados.');
+  }
+
+  const listRes = await client
+    .from('whatsapp_channel_targets')
+    .select('id, whatsapp_instance_id, target_type, provider_jid, display_name, participant_count, enabled')
+    .eq('whatsapp_instance_id', instance.id)
+    .in('target_type', ['group', 'newsletter'])
+    .order('display_name', { ascending: true })
+    .limit(250);
+
+  const targets = (listRes.error ? [] : (listRes.data ?? []) as TargetRow[]).map(mapTargetRow);
+  return { instanceId: instance.id, targets, warnings };
 }
 
 async function callUazapiPost(
@@ -258,15 +428,14 @@ export async function advanceWhatsappSocialDelivery(input: {
     .from('whatsapp_channel_targets')
     .select('id, whatsapp_instance_id, target_type, provider_jid, display_name, enabled')
     .eq('whatsapp_instance_id', instance.id)
-    .in('id', requestedIds)
-    .eq('enabled', true);
+    .in('id', requestedIds);
 
   if (targetsRes.error) {
     throw new Error('Não foi possível consultar os grupos e canais selecionados.');
   }
   const rows = (targetsRes.data ?? []) as TargetRow[];
   if (!rows.length) {
-    throw new Error('Os grupos ou canais selecionados não estão mais habilitados nesta instância WhatsApp.');
+    throw new Error('Os grupos ou canais selecionados não pertencem à instância WhatsApp conectada.');
   }
 
   const sent = new Set(progress.sentTargetIds ?? []);

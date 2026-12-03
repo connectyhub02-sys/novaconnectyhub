@@ -26,8 +26,9 @@ import {
   type VideoCheck,
 } from '@/lib/social/publishing-policy';
 import { composerIssues } from '@/lib/social/composer-readiness';
-import { videoCompatibility } from '@/lib/social/video-capabilities';
+import { autoAdaptSpec, videoCompatibility } from '@/lib/social/video-capabilities';
 import { advanceSocialDelivery, type Delivery, type Progress } from '@/lib/social/publishers';
+import { syncWhatsappPublishingTargets } from '@/lib/social/whatsapp-delivery';
 import { loadMetaOrganicCredentials, sendMetaOrganicGraphRequest } from '@/lib/meta/organic-publishing';
 import { fetchWhatsappOutbound } from '@/lib/whatsapp/outbound-delivery';
 
@@ -111,11 +112,12 @@ describe('Stories & WhatsApp policy and capabilities', () => {
     );
   });
 
-  it('enforces duration, size and aspect ratio limits for Stories and WhatsApp', () => {
-    expect(videoCompatibility(verticalShortCheck, 'instagram_story').blocks).toEqual([]);
-    expect(videoCompatibility(verticalShortCheck, 'facebook_story').blocks).toEqual([]);
-    expect(videoCompatibility(verticalShortCheck, 'whatsapp_status').blocks).toEqual([]);
-    expect(videoCompatibility(verticalShortCheck, 'whatsapp_groups').blocks).toEqual([]);
+  it('enforces duration, size and aspect ratio limits and computes automatic adaptation specs', () => {
+    const short25 = { ...verticalShortCheck, duration: 25 };
+    expect(videoCompatibility(short25, 'instagram_story').blocks).toEqual([]);
+    expect(videoCompatibility(short25, 'facebook_story').blocks).toEqual([]);
+    expect(videoCompatibility(short25, 'whatsapp_status').blocks).toEqual([]);
+    expect(videoCompatibility(short25, 'whatsapp_groups').blocks).toEqual([]);
 
     expect(
       videoCompatibility({ ...verticalShortCheck, duration: 70 }, 'instagram_story').blocks.join(' '),
@@ -127,11 +129,39 @@ describe('Stories & WhatsApp policy and capabilities', () => {
       videoCompatibility({ ...verticalShortCheck, width: 1920, height: 1080 }, 'facebook_story').blocks.join(' '),
     ).toMatch(/9:16/);
     expect(
-      videoCompatibility({ ...verticalShortCheck, duration: 95 }, 'whatsapp_status').blocks.join(' '),
-    ).toMatch(/90 segundos/);
+      videoCompatibility({ ...verticalShortCheck, duration: 35 }, 'facebook_story').blocks.join(' '),
+    ).toMatch(/30 segundos/);
+    expect(
+      videoCompatibility({ ...verticalShortCheck, duration: 35 }, 'whatsapp_status').blocks.join(' '),
+    ).toMatch(/30 segundos/);
     expect(
       videoCompatibility({ ...verticalShortCheck, sizeBytes: 70 * 1024 * 1024 }, 'whatsapp_groups').blocks.join(' '),
     ).toMatch(/64 MB/);
+
+    // Long 1m45s / 185 MB vertical video should auto-adapt (0 blocks with allowAutoAdapt=true), while keeping 9:16 check strict.
+    const bigVertical: VideoCheck = { ...verticalShortCheck, duration: 105, sizeBytes: 185 * 1024 * 1024 };
+    expect(autoAdaptSpec(bigVertical, 'whatsapp_status')).toMatchObject({ needsTrim: true, maxSeconds: 30, needsCompress: true });
+    expect(autoAdaptSpec(bigVertical, 'whatsapp_groups')).toMatchObject({ needsTrim: false, maxSeconds: null, needsCompress: true });
+    expect(autoAdaptSpec(bigVertical, 'facebook_story')).toMatchObject({ needsTrim: true, maxSeconds: 30, needsCompress: false });
+    expect(autoAdaptSpec(bigVertical, 'instagram_story')).toMatchObject({ needsTrim: true, maxSeconds: 60, needsCompress: true });
+    expect(autoAdaptSpec(bigVertical, 'facebook', 'reel')).toMatchObject({ needsTrim: true, maxSeconds: 90, needsCompress: false });
+    expect(autoAdaptSpec(bigVertical, 'youtube')).toBeNull();
+    expect(videoCompatibility(bigVertical, 'whatsapp_status', null, 'reel', { allowAutoAdapt: true }).blocks).toEqual([]);
+    expect(videoCompatibility(bigVertical, 'whatsapp_groups', null, 'reel', { allowAutoAdapt: true }).blocks).toEqual([]);
+    expect(videoCompatibility(bigVertical, 'instagram_story', null, 'reel', { allowAutoAdapt: true }).blocks).toEqual([]);
+    expect(videoCompatibility(bigVertical, 'facebook_story', null, 'reel', { allowAutoAdapt: true }).blocks).toEqual([]);
+    expect(videoCompatibility(bigVertical, 'facebook', null, 'reel', { allowAutoAdapt: true }).blocks).toEqual([]);
+    // Horizontal video still blocked for Facebook Stories even with allowAutoAdapt=true.
+    expect(
+      videoCompatibility({ ...bigVertical, width: 1920, height: 1080 }, 'facebook_story', null, 'reel', { allowAutoAdapt: true }).blocks.join(' '),
+    ).toMatch(/9:16/);
+
+    // Draft parses per-target trim offsets cleanly.
+    const trimmed = parseSocialDraft({
+      ...baseDraft,
+      trims: { whatsapp_status: { startSec: 12.5 }, instagram_story: { startSec: 5 } },
+    });
+    expect(trimmed.trims).toEqual({ whatsapp_status: { startSec: 12.5 }, instagram_story: { startSec: 5 } });
   });
 });
 
@@ -330,14 +360,12 @@ describe('Stories & WhatsApp publishers', () => {
     const targetsQuery = {
       select: () => targetsQuery,
       eq: () => targetsQuery,
-      in: () => ({
-        eq: async () => ({
-          data: [
-            { id: groupId1, whatsapp_instance_id: instanceId, provider_jid: '120363001@g.us', display_name: 'Grupo VIP', target_type: 'group', enabled: true },
-            { id: groupId2, whatsapp_instance_id: instanceId, provider_jid: '120363002@newsletter', display_name: 'Canal Oficial', target_type: 'newsletter', enabled: true },
-          ],
-          error: null,
-        }),
+      in: async () => ({
+        data: [
+          { id: groupId1, whatsapp_instance_id: instanceId, provider_jid: '120363001@g.us', display_name: 'Grupo VIP', target_type: 'group', enabled: false },
+          { id: groupId2, whatsapp_instance_id: instanceId, provider_jid: '120363002@newsletter', display_name: 'Canal Oficial', target_type: 'newsletter', enabled: false },
+        ],
+        error: null,
       }),
     };
     const client = {
@@ -395,5 +423,70 @@ describe('Stories & WhatsApp publishers', () => {
       }),
     ).rejects.toThrow(/incerto/i);
     expect(vi.mocked(fetchWhatsappOutbound)).not.toHaveBeenCalled();
+  });
+
+  it('automatically syncs groups and channels from UAZAPI for the connected WhatsApp number', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ groups: [{ JID: '120363001@g.us', Name: 'Grupo Clientes', ParticipantCount: 42 }] }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ newsletters: [{ id: '120363002@newsletter', name: 'Canal Novidades', subscribers_count: 150 }] }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const upsertedRows: unknown[] = [];
+    const instanceQuery = {
+      select: () => instanceQuery,
+      eq: () => instanceQuery,
+      maybeSingle: async () => ({
+        data: {
+          id: instanceId,
+          organization_id: 'org-1',
+          display_name: 'Loja',
+          phone_number: '5511999990000',
+          instance_token_encrypted: 'tok-secret',
+          status: 'connected',
+          metadata: {},
+        },
+        error: null,
+      }),
+    };
+    const targetsQuery = {
+      upsert: async (rows: unknown[]) => {
+        upsertedRows.push(...rows);
+        return { error: null };
+      },
+      select: () => targetsQuery,
+      eq: () => targetsQuery,
+      in: () => targetsQuery,
+      order: () => targetsQuery,
+      limit: async () => ({
+        data: [
+          { id: groupId1, whatsapp_instance_id: instanceId, provider_jid: '120363001@g.us', display_name: 'Grupo Clientes', target_type: 'group', participant_count: 42, enabled: false },
+          { id: groupId2, whatsapp_instance_id: instanceId, provider_jid: '120363002@newsletter', display_name: 'Canal Novidades', target_type: 'newsletter', participant_count: 150, enabled: false },
+        ],
+        error: null,
+      }),
+    };
+    const synced = await syncWhatsappPublishingTargets(
+      { from: (t: string) => (t === 'whatsapp_channel_targets' ? targetsQuery : instanceQuery) } as never,
+      'org-1',
+      instanceId,
+      false,
+    );
+
+    expect(upsertedRows).toHaveLength(2);
+    expect(synced.targets).toEqual([
+      expect.objectContaining({ id: groupId1, type: 'group', name: 'Grupo Clientes' }),
+      expect.objectContaining({ id: groupId2, type: 'newsletter', name: 'Canal Novidades' }),
+    ]);
+    vi.unstubAllGlobals();
   });
 });

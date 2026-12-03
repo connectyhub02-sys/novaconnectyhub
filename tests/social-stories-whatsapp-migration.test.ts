@@ -44,6 +44,7 @@ beforeAll(async () => {
     '0222_social_api_data_retention.sql',
     '0236_social_media_retention.sql',
     '0241_social_stories_and_whatsapp_targets.sql',
+    '0242_social_adapted_media_retention.sql',
   ]) {
     await db.exec(readFileSync('supabase/migrations/' + name, 'utf8'));
   }
@@ -127,7 +128,28 @@ it('allows approving a post with all 8 targets and preserves 24h media retention
   );
   expect(inserted.rows).toHaveLength(8);
 
-  // Mark 7 deliveries published while whatsapp_groups is still queued -> media MUST remain protected (due = null).
+  // Attach a derived auto-trimmed cut to whatsapp_status delivery and confirm its 24h retention follows the post.
+  const adaptedCutId = '55555555-5555-4555-8555-555555555555';
+  await db.query(
+    `insert into content_pipeline_items(id,organization_id,content_type,metadata)
+     values($1,$2,'meta_organic_media',$3::jsonb)`,
+    [
+      adaptedCutId,
+      org,
+      JSON.stringify({
+        storage_provider: 'cloudflare-r2',
+        storage_key: `meta/organic/${org}/video-30s.mp4`,
+        size: 524288,
+        social_retention_choice: 'delete_after_publish',
+      }),
+    ],
+  );
+  await db.query(
+    `update social_deliveries set progress=$2::jsonb where post_id=$1 and target='whatsapp_status'`,
+    [postId, JSON.stringify({ adaptedMediaId: adaptedCutId })],
+  );
+
+  // Mark 7 deliveries published while whatsapp_groups is still queued -> both original and derived cut MUST remain protected.
   await db.query(
     `update social_deliveries set status='published', updated_at=now() where post_id=$1 and target<>'whatsapp_groups'`,
     [postId],
@@ -136,9 +158,14 @@ it('allows approving a post with all 8 targets and preserves 24h media retention
     `select social_media_retention_due($1) as due`,
     [mediaId],
   );
+  const cutDueWhilePending = await db.query<{ due: string | null }>(
+    `select social_media_retention_due($1) as due`,
+    [adaptedCutId],
+  );
   expect(dueWhilePending.rows[0].due).toBeNull();
+  expect(cutDueWhilePending.rows[0].due).toBeNull();
 
-  // Once the 8th delivery (whatsapp_groups) is published -> 24h retention countdown starts.
+  // Once the 8th delivery (whatsapp_groups) is published -> 24h retention countdown starts for both original and adapted cut.
   await db.query(
     `update social_deliveries set status='published', updated_at=now() where post_id=$1 and target='whatsapp_groups'`,
     [postId],
@@ -147,5 +174,10 @@ it('allows approving a post with all 8 targets and preserves 24h media retention
     `select social_media_retention_due($1) as due`,
     [mediaId],
   );
+  const cutDueWhenComplete = await db.query<{ due: string | null }>(
+    `select social_media_retention_due($1) as due`,
+    [adaptedCutId],
+  );
   expect(dueWhenComplete.rows[0].due).toBeTruthy();
+  expect(cutDueWhenComplete.rows[0].due).toBeTruthy();
 });

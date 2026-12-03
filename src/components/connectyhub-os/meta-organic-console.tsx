@@ -76,8 +76,32 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
   const [waSendStatus, setWaSendStatus] = useState(false);
   const [waTargetIds, setWaTargetIds] = useState<string[]>([]);
   const [waBusy, setWaBusy] = useState(false);
+  const [waSyncing, setWaSyncing] = useState(false);
   const visibleItems = overview.items;
   const apiUrl = `/api/dashboard/meta-organic?companyId=${encodeURIComponent(companyId)}`;
+
+  async function syncMetaWhatsappTargets(instanceId: string) {
+    if (!socialShell || !instanceId) return;
+    setWaSyncing(true);
+    try {
+      const res = await fetch("/api/dashboard/social/whatsapp-targets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shell: socialShell, companyId, instanceId }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { targets?: WhatsappPublishingOverview["targets"] };
+      if (!res.ok || !body.targets) return;
+      setWaOverview(prev => {
+        if (!prev) return prev;
+        const others = prev.targets.filter(t => t.instanceId !== instanceId);
+        return { ...prev, targets: [...others, ...body.targets!] };
+      });
+    } catch {
+      // Preserve cached targets silently.
+    } finally {
+      setWaSyncing(false);
+    }
+  }
 
   useEffect(() => {
     if (!socialShell) return;
@@ -91,7 +115,27 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
         const body = (await res.json()) as { whatsapp?: WhatsappPublishingOverview };
         if (controller.signal.aborted || !body.whatsapp) return;
         setWaOverview(body.whatsapp);
-        setWaInstanceId(prev => prev || body.whatsapp?.instances[0]?.id || "");
+        const firstId = body.whatsapp.instances[0]?.id || "";
+        setWaInstanceId(prev => prev || firstId);
+        if (firstId) {
+          void fetch("/api/dashboard/social/whatsapp-targets", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ shell: socialShell, companyId, instanceId: firstId }),
+            signal: controller.signal,
+          })
+            .then(async syncRes => {
+              if (!syncRes.ok) return;
+              const syncBody = (await syncRes.json()) as { targets?: WhatsappPublishingOverview["targets"] };
+              if (controller.signal.aborted || !syncBody.targets) return;
+              setWaOverview(prev => {
+                if (!prev) return prev;
+                const others = prev.targets.filter(t => t.instanceId !== firstId);
+                return { ...prev, targets: [...others, ...syncBody.targets!] };
+              });
+            })
+            .catch(() => {});
+        }
       })
       .catch(() => {});
     return () => controller.abort();
@@ -409,12 +453,16 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
                     <SocialBrandMark brand="whatsapp" size={18} />
                     <span>Também publicar no WhatsApp</span>
                   </span>
-                  <Link
-                    href={socialPath(socialShell, "whatsapp")}
-                    className="text-[11px] font-semibold text-[#2F5BEA] hover:underline"
-                  >
-                    Gerenciar grupos
-                  </Link>
+                  {waInstanceId ? (
+                    <button
+                      type="button"
+                      disabled={waSyncing}
+                      onClick={() => void syncMetaWhatsappTargets(waInstanceId)}
+                      className="text-[11px] font-semibold text-[#2F5BEA] hover:underline disabled:opacity-50"
+                    >
+                      {waSyncing ? "Buscando…" : "Atualizar grupos"}
+                    </button>
+                  ) : null}
                 </div>
 
                 {!waOverview?.instances.length ? (
@@ -438,6 +486,7 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
                         onChange={e => {
                           setWaInstanceId(e.target.value);
                           setWaTargetIds([]);
+                          void syncMetaWhatsappTargets(e.target.value);
                         }}
                       >
                         {waOverview.instances.map(inst => (

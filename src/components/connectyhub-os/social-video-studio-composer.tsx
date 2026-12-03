@@ -17,6 +17,7 @@ import {
   Loader2,
   Pause,
   RefreshCw,
+  Scissors,
   Search,
   ShieldCheck,
   Smartphone,
@@ -36,11 +37,11 @@ import {
 } from '@/lib/social/publishing-policy';
 import { composerIssues } from '@/lib/social/composer-readiness';
 import { resumableVideoUpload } from '@/lib/social/resumable-upload-client';
-import { videoCompatibility } from '@/lib/social/video-capabilities';
+import { autoAdaptSpec, videoCompatibility } from '@/lib/social/video-capabilities';
 import { youtubeFormat } from '@/lib/social/content-view';
 import type { SocialUploadView } from '@/lib/social/upload-policy';
 import type { SocialDestinationAccountSummary } from '@/lib/social/publishing';
-import type { WhatsappPublishingOverview } from '@/lib/social/whatsapp-delivery';
+import type { WhatsappPublishingOverview, WhatsappPublishingTarget } from '@/lib/social/whatsapp-delivery';
 import {
   clearPendingUpload,
   formatBytesCompact,
@@ -236,6 +237,12 @@ export function SocialVideoStudioComposer({
   const [finalConfirm, setFinalConfirm] = useState(false);
   const [refreshRetryNeeded, setRefreshRetryNeeded] = useState(false);
   const [waSearch, setWaSearch] = useState('');
+  const [waTypeFilter, setWaTypeFilter] = useState<'all' | 'group' | 'newsletter'>('all');
+  const [syncedWaTargets, setSyncedWaTargets] = useState<Record<string, WhatsappPublishingTarget[]>>({});
+  const [waSyncingId, setWaSyncingId] = useState<string | null>(null);
+  const [waSyncNotice, setWaSyncNotice] = useState('');
+  const [previewSeekMs, setPreviewSeekMs] = useState<number | null>(null);
+  const syncedWaOnceRef = useRef<Set<string>>(new Set());
 
   const uploadsUrl = `/api/dashboard/social/uploads?shell=${shell}&companyId=${encodeURIComponent(companyId)}`;
   const publishingUrl = `/api/dashboard/social/publishing?shell=${shell}&companyId=${encodeURIComponent(companyId)}`;
@@ -584,17 +591,26 @@ export function SocialVideoStudioComposer({
     }
   };
 
-  // Compatibility checks only for chosen networks.
+  // Compatibility checks only for chosen networks (allowing automatic server-side trim/compression where supported).
   const compatibilityBlocks = draft.targets.flatMap(t => {
     if (!serverMedia) return [];
     if (serverMedia.check?.version !== 2) return ['Aguardando verificação técnica do arquivo.'];
     return [
-      ...videoCompatibility(serverMedia.check, t, t === 'tiktok' ? creator : null, draft.facebookFormat).blocks,
+      ...videoCompatibility(serverMedia.check, t, t === 'tiktok' ? creator : null, draft.facebookFormat, { allowAutoAdapt: true }).blocks,
       ...(t === 'facebook' && draft.facebookFormat === 'video' && !data?.facebookVideoEnabled
         ? ['Vídeo convencional Facebook aguarda homologação. Use Reels ou outro destino.']
         : []),
     ];
   });
+
+  const effectiveCheckForAdapt = serverMedia?.check
+    ?? (effectiveDurationSec ? { duration: effectiveDurationSec, sizeBytes: uploadState.sizeBytes || undefined } : null);
+  const activeAdaptations = draft.targets
+    .map(target => ({
+      target,
+      spec: autoAdaptSpec(effectiveCheckForAdapt, target, draft.facebookFormat),
+    }))
+    .filter((entry): entry is { target: Target; spec: NonNullable<ReturnType<typeof autoAdaptSpec>> } => Boolean(entry.spec));
 
   // For Step 2 validation, TikTok consent is confirmed in Step 3 (Review), so we validate it there!
   const step2DraftForValidation: SocialDraft = {
@@ -624,8 +640,79 @@ export function SocialVideoStudioComposer({
       ? draft.whatsapp.instanceId
       : waInstances[0]?.id ?? '';
   const activeWaInstance = waInstances.find(i => i.id === activeWaInstanceId) ?? null;
-  const waInstanceTargets = (data?.whatsapp?.targets ?? []).filter(t => !activeWaInstanceId || t.instanceId === activeWaInstanceId);
+  const waInstanceTargets: WhatsappPublishingTarget[] =
+    (activeWaInstanceId ? syncedWaTargets[activeWaInstanceId] : undefined)
+    ?? (data?.whatsapp?.targets ?? []).filter(t => !activeWaInstanceId || t.instanceId === activeWaInstanceId);
+  const waGroupTargets = waInstanceTargets.filter(t => t.type === 'group');
+  const waChannelTargets = waInstanceTargets.filter(t => t.type === 'newsletter');
   const selectedWaTargetIds = (draft.whatsapp?.targetIds ?? []).filter(id => waInstanceTargets.some(t => t.id === id));
+  const waSelected = draft.targets.includes('whatsapp_status') || draft.targets.includes('whatsapp_groups');
+
+  const syncWhatsappTargetsForInstance = useCallback(
+    async (instanceId: string, force = false) => {
+      if (!instanceId) return;
+      if (!force && syncedWaOnceRef.current.has(instanceId)) return;
+      syncedWaOnceRef.current.add(instanceId);
+      setWaSyncingId(instanceId);
+      setWaSyncNotice('');
+      try {
+        const res = await fetch('/api/dashboard/social/whatsapp-targets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ shell, companyId, instanceId }),
+        });
+        const payload = (await res.json().catch(() => ({}))) as {
+          targets?: WhatsappPublishingTarget[];
+          warnings?: string[];
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(payload.error ?? 'Não foi possível buscar grupos e canais deste WhatsApp.');
+        }
+        setSyncedWaTargets(prev => ({ ...prev, [instanceId]: payload.targets ?? [] }));
+        if (payload.warnings?.length) setWaSyncNotice(payload.warnings[0]);
+      } catch (e) {
+        if (force) syncedWaOnceRef.current.delete(instanceId);
+        setWaSyncNotice(e instanceof Error ? e.message : 'Não foi possível atualizar a lista agora.');
+      } finally {
+        setWaSyncingId(prev => (prev === instanceId ? null : prev));
+      }
+    },
+    [companyId, shell],
+  );
+
+  // Automatically discover groups & channels linked to the connected number the moment WhatsApp is selected.
+  useEffect(() => {
+    if (!waSelected || !activeWaInstanceId) return;
+    void syncWhatsappTargetsForInstance(activeWaInstanceId, false);
+  }, [activeWaInstanceId, syncWhatsappTargetsForInstance, waSelected]);
+
+  const handleTrimStartChange = (target: Target, startSec: number) => {
+    const rounded = Math.max(0, Math.round(startSec * 10) / 10);
+    onChangeDraft({
+      trims: {
+        ...(draft.trims ?? {}),
+        [target]: { startSec: rounded },
+      },
+    });
+    setPreviewTarget(target);
+    setPreviewSeekMs(Math.round(rounded * 1000));
+  };
+
+  const selectAllAvailableTargets = () => {
+    const next: Target[] = ['tiktok', 'youtube'];
+    if (!data?.metaPaused) {
+      next.push('instagram', 'instagram_story', 'facebook', 'facebook_story');
+    }
+    if (activeWaInstanceId) {
+      next.push('whatsapp_status');
+      if (selectedWaTargetIds.length > 0) next.push('whatsapp_groups');
+    }
+    onChangeDraft({
+      targets: next,
+      ...(activeWaInstanceId ? { whatsapp: { instanceId: activeWaInstanceId, targetIds: selectedWaTargetIds } } : {}),
+    });
+  };
 
   const focusField = (fieldId: string) => {
     const el = document.getElementById(fieldId);
@@ -680,6 +767,7 @@ export function SocialVideoStudioComposer({
 
   const handleCoverChange = (ms: number) => {
     const clamped = Math.max(0, Math.floor(ms));
+    setPreviewSeekMs(null);
     onChangeDraft({
       tiktok: { ...draft.tiktok, coverTimestampMs: clamped },
       instagram: { ...(draft.instagram ?? { shareToFeed: true }), thumbOffsetMs: clamped },
@@ -968,7 +1056,66 @@ export function SocialVideoStudioComposer({
               />
             </div>
 
-            {/* Technical compatibility warnings ONLY when there is a real block */}
+            {/* Automatic per-destination trimming & size optimization info strip */}
+            {activeAdaptations.length > 0 && (
+              <div className="border-t border-blue-200/80 bg-[#2F5BEA]/[0.04] px-4 py-3 text-xs text-[#101828] sm:px-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="inline-flex items-center gap-1.5 font-semibold text-[#2F5BEA]">
+                    <Scissors size={14} aria-hidden="true" />
+                    <span>Adaptação automática por rede (o vídeo original permanece intacto para as demais redes)</span>
+                  </p>
+                </div>
+                <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                  {activeAdaptations.map(({ target, spec }) => {
+                    const maxStart = spec.needsTrim && spec.maxSeconds && effectiveDurationSec
+                      ? Math.max(0, Math.floor(effectiveDurationSec - spec.maxSeconds))
+                      : 0;
+                    const startSec = Math.min(draft.trims?.[target]?.startSec ?? 0, maxStart);
+                    const endSec = spec.maxSeconds ? Math.min(effectiveDurationSec ?? spec.maxSeconds, startSec + spec.maxSeconds) : effectiveDurationSec ?? 0;
+                    return (
+                      <div key={target} className="rounded-xl border border-blue-200/70 bg-white p-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#101828]">
+                            <SocialBrandMark brand={target} size={15} />
+                            <span>{networkShortNames[target]}</span>
+                          </span>
+                          <span className="rounded-md bg-[#2F5BEA]/10 px-2 py-0.5 text-[11px] font-semibold text-[#2F5BEA]">
+                            {spec.needsTrim && spec.maxSeconds
+                              ? `${formatTimestampClock(startSec * 1000)} – ${formatTimestampClock(endSec * 1000)} (${spec.maxSeconds}s)`
+                              : `Otimizado ≤ ${Math.round((spec.maxBytes ?? 0) / 1024 / 1024)} MB`}
+                          </span>
+                        </div>
+                        {spec.needsTrim && spec.needsCompress && spec.maxBytes && (
+                          <p className="mt-1 text-[11px] text-slate-500">
+                            Também otimizado automaticamente para até {Math.round(spec.maxBytes / 1024 / 1024)} MB.
+                          </p>
+                        )}
+                        {spec.needsTrim && maxStart > 0 && (
+                          <div className="mt-2">
+                            <div className="flex items-center justify-between text-[11px] text-slate-500">
+                              <span>Ajustar início do corte</span>
+                              <span>início em {formatTimestampClock(startSec * 1000)}</span>
+                            </div>
+                            <input
+                              type="range"
+                              aria-label={`Início do corte para ${networkShortNames[target]}`}
+                              min={0}
+                              max={maxStart}
+                              step={1}
+                              value={Math.round(startSec)}
+                              onChange={e => handleTrimStartChange(target, Number(e.target.value))}
+                              className="mt-1 w-full accent-[#2F5BEA]"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Technical compatibility warnings ONLY when there is a real non-adaptable block */}
             {compatibilityBlocks.length > 0 && (
               <div role="alert" className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950 sm:px-5">
                 <p className="font-semibold">Ajuste necessário para as redes escolhidas:</p>
@@ -986,7 +1133,7 @@ export function SocialVideoStudioComposer({
             <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs lg:hidden">
               <SocialVideoPhonePreview
                 videoUrl={activeVideoUrl}
-                coverTimestampMs={currentCoverMs}
+                coverTimestampMs={previewSeekMs ?? currentCoverMs}
                 activeTarget={previewTarget}
                 selectedTargets={draft.targets}
                 onSelectTarget={setPreviewTarget}
@@ -1032,24 +1179,35 @@ export function SocialVideoStudioComposer({
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_310px]">
             {/* Left column: details & networks */}
             <div className="space-y-5">
-              {/* 1. Destinations / connected accounts */}
+              {/* 1. Destinations / connected accounts — all networks & inline WhatsApp side panel */}
               <section id="publication-targets" tabIndex={-1} className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-base font-semibold text-[#101828]">Onde publicar</h2>
-                    <p className="mt-0.5 text-xs text-slate-500">Selecione uma ou mais redes. As opções aparecem somente para os destinos marcados.</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Escolha apenas uma rede (como só WhatsApp) ou marque todas juntas. Cada destino respeita o seu limite automaticamente.
+                    </p>
                   </div>
-                  <Link
-                    href={socialPath(shell, 'contas')}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs font-semibold text-[#2F5BEA] hover:underline"
-                  >
-                    Gerenciar contas
-                  </Link>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => (draft.targets.length > 0 ? onChangeDraft({ targets: [] }) : selectAllAvailableTargets())}
+                      className="text-xs font-semibold text-slate-600 hover:text-[#2F5BEA] hover:underline"
+                    >
+                      {draft.targets.length > 0 ? 'Limpar seleção' : 'Selecionar todas'}
+                    </button>
+                    <Link
+                      href={socialPath(shell, 'contas')}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-[#2F5BEA] hover:underline"
+                    >
+                      Gerenciar contas
+                    </Link>
+                  </div>
                 </div>
 
-                <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                <div className="mt-4 grid items-start gap-2.5 sm:grid-cols-2">
                   {([
                     {
                       id: 'tiktok' as const,
@@ -1057,7 +1215,7 @@ export function SocialVideoStudioComposer({
                       checked: draft.targets.includes('tiktok'),
                       account: data?.accounts?.tiktok,
                       disabled: false,
-                      subFormats: null as string | null,
+                      pills: null as Array<{ target: Target; label: string; active: boolean }> | null,
                     },
                     {
                       id: 'instagram' as const,
@@ -1065,10 +1223,10 @@ export function SocialVideoStudioComposer({
                       checked: draft.targets.includes('instagram') || draft.targets.includes('instagram_story'),
                       account: data?.accounts?.instagram,
                       disabled: Boolean(data?.metaPaused),
-                      subFormats: [
-                        draft.targets.includes('instagram') && 'Reels',
-                        draft.targets.includes('instagram_story') && 'Stories',
-                      ].filter(Boolean).join(' + ') || null,
+                      pills: [
+                        { target: 'instagram' as const, label: 'Reels', active: draft.targets.includes('instagram') },
+                        { target: 'instagram_story' as const, label: 'Stories (60s)', active: draft.targets.includes('instagram_story') },
+                      ],
                     },
                     {
                       id: 'facebook' as const,
@@ -1076,10 +1234,10 @@ export function SocialVideoStudioComposer({
                       checked: draft.targets.includes('facebook') || draft.targets.includes('facebook_story'),
                       account: data?.accounts?.facebook,
                       disabled: Boolean(data?.metaPaused),
-                      subFormats: [
-                        draft.targets.includes('facebook') && (draft.facebookFormat === 'video' ? 'Vídeo' : 'Reels'),
-                        draft.targets.includes('facebook_story') && 'Stories',
-                      ].filter(Boolean).join(' + ') || null,
+                      pills: [
+                        { target: 'facebook' as const, label: draft.facebookFormat === 'video' ? 'Vídeo' : 'Reels (90s)', active: draft.targets.includes('facebook') },
+                        { target: 'facebook_story' as const, label: 'Stories (30s)', active: draft.targets.includes('facebook_story') },
+                      ],
                     },
                     {
                       id: 'youtube' as const,
@@ -1087,18 +1245,15 @@ export function SocialVideoStudioComposer({
                       checked: draft.targets.includes('youtube'),
                       account: data?.accounts?.youtube,
                       disabled: false,
-                      subFormats: null as string | null,
+                      pills: null as Array<{ target: Target; label: string; active: boolean }> | null,
                     },
                     {
                       id: 'whatsapp' as const,
                       label: 'WhatsApp',
-                      checked: draft.targets.includes('whatsapp_status') || draft.targets.includes('whatsapp_groups'),
+                      checked: waSelected,
                       account: data?.accounts?.whatsapp_status,
                       disabled: false,
-                      subFormats: [
-                        draft.targets.includes('whatsapp_status') && 'Status',
-                        draft.targets.includes('whatsapp_groups') && (selectedWaTargetIds.length ? `${selectedWaTargetIds.length} grupo(s)` : 'Grupos'),
-                      ].filter(Boolean).join(' + ') || null,
+                      pills: null as Array<{ target: Target; label: string; active: boolean }> | null,
                     },
                   ]).map(item => {
                     const statusBadge = item.disabled
@@ -1113,48 +1268,312 @@ export function SocialVideoStudioComposer({
                             ? { text: 'Selecionar conta', tone: 'text-amber-700 bg-amber-50' }
                             : { text: 'Não conectada', tone: 'text-slate-500 bg-slate-100' };
 
+                    const waSubSummary =
+                      item.id === 'whatsapp' && waSelected
+                        ? [
+                            draft.targets.includes('whatsapp_status') && 'Status',
+                            selectedWaTargetIds.length > 0 && `${selectedWaTargetIds.length} destino(s)`,
+                          ]
+                            .filter(Boolean)
+                            .join(' + ') || 'Escolha ao lado'
+                        : null;
+
                     return (
-                      <button
+                      <div
                         key={item.id}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={item.checked}
-                        disabled={item.disabled}
-                        onClick={() => toggleDestinationFamily(item.id)}
-                        className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${
+                        className={`rounded-xl border p-3.5 transition ${
                           item.checked
                             ? 'border-[#2F5BEA] bg-[#2F5BEA]/[0.05] ring-1 ring-[#2F5BEA]'
                             : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
-                        } disabled:cursor-not-allowed disabled:opacity-55`}
+                        } ${item.disabled ? 'opacity-55' : ''}`}
                       >
-                        <SocialBrandMark brand={item.id} size={28} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-semibold text-[#101828]">{item.label}</span>
-                            <span
-                              style={item.checked ? { color: '#FFFFFF' } : undefined}
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                                item.checked ? 'border-[#2F5BEA] bg-[#2F5BEA]' : 'border-slate-300 bg-white'
-                              }`}
-                              aria-hidden="true"
-                            >
-                              {item.checked && <Check size={13} />}
-                            </span>
-                          </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                            <span className={`inline-block max-w-full truncate rounded-md px-2 py-0.5 text-[11px] font-medium ${statusBadge.tone}`}>
-                              {statusBadge.text}
-                            </span>
-                            {item.subFormats && (
-                              <span className="inline-block rounded-md bg-[#2F5BEA]/10 px-2 py-0.5 text-[11px] font-semibold text-[#2F5BEA]">
-                                {item.subFormats}
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={item.checked}
+                          disabled={item.disabled}
+                          onClick={() => toggleDestinationFamily(item.id)}
+                          className="flex w-full items-center gap-3 text-left disabled:cursor-not-allowed"
+                        >
+                          <SocialBrandMark brand={item.id} size={28} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-semibold text-[#101828]">{item.label}</span>
+                              <span
+                                style={item.checked ? { color: '#FFFFFF' } : undefined}
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                                  item.checked ? 'border-[#2F5BEA] bg-[#2F5BEA]' : 'border-slate-300 bg-white'
+                                }`}
+                                aria-hidden="true"
+                              >
+                                {item.checked && <Check size={13} />}
                               </span>
-                            )}
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              <span className={`inline-block max-w-full truncate rounded-md px-2 py-0.5 text-[11px] font-medium ${statusBadge.tone}`}>
+                                {statusBadge.text}
+                              </span>
+                              {waSubSummary && (
+                                <span className="inline-block rounded-md bg-emerald-600/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                                  {waSubSummary}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </button>
+                        </button>
+
+                        {item.pills && !item.disabled && (
+                          <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-slate-200/70 pt-2.5">
+                            {item.pills.map(pill => (
+                              <button
+                                key={pill.target}
+                                type="button"
+                                aria-pressed={pill.active}
+                                onClick={() => toggleTarget(pill.target)}
+                                style={pill.active ? { backgroundColor: '#2F5BEA', color: '#FFFFFF' } : undefined}
+                                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                                  pill.active
+                                    ? 'shadow-xs'
+                                    : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-[#101828]'
+                                }`}
+                              >
+                                {pill.active && <Check size={11} aria-hidden="true" />}
+                                <span>{pill.label}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
+
+                  {/* Inline WhatsApp destinations panel RIGHT NEXT TO the WhatsApp card */}
+                  {waSelected && (() => {
+                    const hasWaStatus = draft.targets.includes('whatsapp_status');
+                    const normalizedWaQuery = waSearch.trim().toLocaleLowerCase('pt-BR');
+                    const typedTargets =
+                      waTypeFilter === 'group'
+                        ? waGroupTargets
+                        : waTypeFilter === 'newsletter'
+                          ? waChannelTargets
+                          : waInstanceTargets;
+                    const filteredWaTargets = normalizedWaQuery
+                      ? typedTargets.filter(t => t.name.toLocaleLowerCase('pt-BR').includes(normalizedWaQuery))
+                      : typedTargets;
+                    const whatsappConnectHref = shell === 'admin' ? '/admin/agentes' : '/dashboard/whatsapp';
+
+                    const toggleWaTargetItem = (targetId: string) => {
+                      const exists = selectedWaTargetIds.includes(targetId);
+                      const nextIds = exists
+                        ? selectedWaTargetIds.filter(id => id !== targetId)
+                        : [...selectedWaTargetIds, targetId].slice(0, 50);
+                      let nextTargets = draft.targets;
+                      if (nextIds.length > 0 && !nextTargets.includes('whatsapp_groups')) {
+                        nextTargets = [...nextTargets, 'whatsapp_groups'];
+                        setPreviewTarget('whatsapp_groups');
+                      } else if (nextIds.length === 0 && nextTargets.includes('whatsapp_groups') && hasWaStatus) {
+                        nextTargets = nextTargets.filter(t => t !== 'whatsapp_groups');
+                      }
+                      onChangeDraft({
+                        targets: nextTargets,
+                        whatsapp: { instanceId: activeWaInstanceId, targetIds: nextIds },
+                      });
+                    };
+
+                    return (
+                      <div
+                        id="publication-whatsapp"
+                        tabIndex={-1}
+                        className="space-y-2.5 rounded-xl border border-emerald-300/80 bg-emerald-50/40 p-3.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[#101828]">
+                            Destinos neste WhatsApp
+                          </span>
+                          {activeWaInstanceId && (
+                            <button
+                              type="button"
+                              disabled={waSyncingId === activeWaInstanceId}
+                              onClick={() => void syncWhatsappTargetsForInstance(activeWaInstanceId, true)}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F5BEA] hover:underline disabled:opacity-50"
+                            >
+                              <RefreshCw size={11} className={waSyncingId === activeWaInstanceId ? 'animate-spin' : ''} aria-hidden="true" />
+                              {waSyncingId === activeWaInstanceId ? 'Buscando…' : 'Atualizar'}
+                            </button>
+                          )}
+                        </div>
+
+                        {waInstances.length === 0 ? (
+                          <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-950">
+                            Conecte um WhatsApp em{' '}
+                            <Link href={whatsappConnectHref} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                              {shell === 'admin' ? 'Agentes internos' : 'Conexão WhatsApp'}
+                            </Link>{' '}
+                            para carregar Status, grupos e canais aqui.
+                          </div>
+                        ) : (
+                          <>
+                            {waInstances.length > 1 && (
+                              <select
+                                aria-label="Escolher número do WhatsApp"
+                                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-[#101828]"
+                                value={activeWaInstanceId}
+                                onChange={e =>
+                                  onChangeDraft({
+                                    whatsapp: { instanceId: e.target.value, targetIds: [] },
+                                  })
+                                }
+                              >
+                                {waInstances.map(inst => (
+                                  <option key={inst.id} value={inst.id}>
+                                    {inst.label}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+
+                            {/* Status toggle (always available on connected number) */}
+                            <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-[#101828]">
+                              <span className="inline-flex items-center gap-1.5">
+                                <input
+                                  type="checkbox"
+                                  className="h-3.5 w-3.5 accent-[#2F5BEA]"
+                                  checked={hasWaStatus}
+                                  onChange={() => toggleTarget('whatsapp_status')}
+                                />
+                                <span>Status (até 30s)</span>
+                                <InfoHint text="Publica no Status do WhatsApp conectado. Se o vídeo passar de 30 segundos, cortamos automaticamente em 30s (você pode ajustar o início no topo)." />
+                              </span>
+                              <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">24h</span>
+                            </label>
+
+                            {/* Groups & Channels discovered automatically for this number */}
+                            {waSyncingId === activeWaInstanceId && waInstanceTargets.length === 0 ? (
+                              <p className="flex items-center gap-2 py-2 text-xs text-slate-600" role="status">
+                                <Loader2 size={13} className="animate-spin text-[#2F5BEA]" />
+                                Buscando grupos e canais deste número…
+                              </p>
+                            ) : waInstanceTargets.length === 0 ? (
+                              <p className="text-[11px] leading-relaxed text-slate-600">
+                                Nenhum grupo ou canal encontrado neste número. O Status já está pronto para publicar.
+                              </p>
+                            ) : (
+                              <div className="space-y-2">
+                                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                  <div className="flex flex-wrap gap-1">
+                                    {([
+                                      { key: 'all' as const, label: `Todos (${waInstanceTargets.length})` },
+                                      ...(waGroupTargets.length > 0 ? [{ key: 'group' as const, label: `Grupos (${waGroupTargets.length})` }] : []),
+                                      ...(waChannelTargets.length > 0 ? [{ key: 'newsletter' as const, label: `Canais (${waChannelTargets.length})` }] : []),
+                                    ]).map(tab => (
+                                      <button
+                                        key={tab.key}
+                                        type="button"
+                                        onClick={() => setWaTypeFilter(tab.key)}
+                                        style={waTypeFilter === tab.key ? { backgroundColor: '#2F5BEA', color: '#FFFFFF' } : undefined}
+                                        className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
+                                          waTypeFilter === tab.key ? '' : 'border border-slate-200 bg-white text-slate-600 hover:text-[#101828]'
+                                        }`}
+                                      >
+                                        {tab.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <div className="flex items-center gap-2 text-[11px] font-semibold text-[#2F5BEA]">
+                                    <button
+                                      type="button"
+                                      className="hover:underline"
+                                      onClick={() => {
+                                        const ids = typedTargets.slice(0, 50).map(t => t.id);
+                                        const nextTargets = draft.targets.includes('whatsapp_groups')
+                                          ? draft.targets
+                                          : [...draft.targets, 'whatsapp_groups' as const];
+                                        onChangeDraft({
+                                          targets: nextTargets,
+                                          whatsapp: { instanceId: activeWaInstanceId, targetIds: ids },
+                                        });
+                                      }}
+                                    >
+                                      Todos
+                                    </button>
+                                    {selectedWaTargetIds.length > 0 && (
+                                      <button
+                                        type="button"
+                                        className="text-slate-500 hover:underline"
+                                        onClick={() =>
+                                          onChangeDraft({
+                                            targets: hasWaStatus ? draft.targets.filter(t => t !== 'whatsapp_groups') : draft.targets,
+                                            whatsapp: { instanceId: activeWaInstanceId, targetIds: [] },
+                                          })
+                                        }
+                                      >
+                                        Limpar
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {waInstanceTargets.length > 4 && (
+                                  <div className="relative">
+                                    <Search size={12} className="pointer-events-none absolute left-2.5 top-2 text-slate-400" aria-hidden="true" />
+                                    <input
+                                      type="search"
+                                      value={waSearch}
+                                      onChange={e => setWaSearch(e.target.value)}
+                                      placeholder="Filtrar grupos e canais…"
+                                      className="w-full rounded-lg border border-slate-200 bg-white py-1 pl-7 pr-2.5 text-xs text-[#101828] placeholder:text-slate-400 focus:border-[#2F5BEA] focus:outline-none"
+                                    />
+                                  </div>
+                                )}
+
+                                <div className="max-h-40 space-y-1 overflow-y-auto pr-0.5">
+                                  {filteredWaTargets.map(targetItem => {
+                                    const isPicked = selectedWaTargetIds.includes(targetItem.id);
+                                    return (
+                                      <label
+                                        key={targetItem.id}
+                                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs transition ${
+                                          isPicked ? 'border-[#2F5BEA]/50 bg-white ring-1 ring-[#2F5BEA]/30' : 'border-slate-200 bg-white hover:bg-slate-50'
+                                        }`}
+                                      >
+                                        <span className="flex min-w-0 items-center gap-2">
+                                          <input
+                                            type="checkbox"
+                                            className="h-3.5 w-3.5 shrink-0 accent-[#2F5BEA]"
+                                            checked={isPicked}
+                                            onChange={() => toggleWaTargetItem(targetItem.id)}
+                                          />
+                                          <span className="truncate font-medium text-[#101828]">{targetItem.name}</span>
+                                        </span>
+                                        <span
+                                          className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                            targetItem.type === 'newsletter'
+                                              ? 'bg-blue-50 text-[#2F5BEA]'
+                                              : 'bg-slate-100 text-slate-600'
+                                          }`}
+                                        >
+                                          {targetItem.type === 'newsletter' ? 'Canal' : 'Grupo'}
+                                        </span>
+                                      </label>
+                                    );
+                                  })}
+                                  {filteredWaTargets.length === 0 && (
+                                    <p className="py-2 text-center text-[11px] text-slate-500">
+                                      Nenhum resultado para “{waSearch}”.
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+
+                            {waSyncNotice && (
+                              <p className="text-[11px] text-amber-800">{waSyncNotice}</p>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               </section>
 
@@ -1254,7 +1673,7 @@ export function SocialVideoStudioComposer({
                 )}
               </section>
 
-              {/* 3. Network-specific settings side-by-side on desktop (ONLY for selected networks; Meta unified + WhatsApp) */}
+              {/* 3. Network-specific settings side-by-side on desktop (ONLY for TikTok, YouTube and Meta; WhatsApp lives inline above) */}
               {draft.targets.length > 0 && (() => {
                 const hasTikTok = draft.targets.includes('tiktok');
                 const hasYouTube = draft.targets.includes('youtube');
@@ -1265,16 +1684,8 @@ export function SocialVideoStudioComposer({
                 const hasFacebookStory = draft.targets.includes('facebook_story');
                 const hasFacebook = hasFacebookReel || hasFacebookStory;
                 const hasMeta = hasInstagram || hasFacebook;
-                const hasWaStatus = draft.targets.includes('whatsapp_status');
-                const hasWaGroups = draft.targets.includes('whatsapp_groups');
-                const hasWhatsapp = hasWaStatus || hasWaGroups;
-                const cardCount = Number(hasTikTok) + Number(hasYouTube) + Number(hasMeta) + Number(hasWhatsapp);
-                const normalizedWaQuery = waSearch.trim().toLocaleLowerCase('pt-BR');
-                const filteredWaTargets = normalizedWaQuery
-                  ? waInstanceTargets.filter(t => t.name.toLocaleLowerCase('pt-BR').includes(normalizedWaQuery))
-                  : waInstanceTargets;
-                const automationsHref = socialPath(shell, 'whatsapp');
-                const whatsappConnectHref = shell === 'admin' ? '/admin/agentes' : '/dashboard/whatsapp';
+                const cardCount = Number(hasTikTok) + Number(hasYouTube) + Number(hasMeta);
+                if (cardCount === 0) return null;
                 return (
                   <div className={`grid items-start gap-4 ${cardCount > 1 ? 'md:grid-cols-2' : 'grid-cols-1'}`}>
                     {hasTikTok && (
@@ -1572,7 +1983,7 @@ export function SocialVideoStudioComposer({
                     )}
 
                     {hasMeta && (
-                      <section className={`space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 ${cardCount === 3 && !hasWhatsapp ? 'md:col-span-2' : ''}`}>
+                      <section className={`space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 ${cardCount === 3 ? 'md:col-span-2' : ''}`}>
                         <div className="flex items-center gap-2">
                           <div className="flex items-center -space-x-1">
                             {hasInstagram && <SocialBrandMark brand="instagram" size={22} />}
@@ -1664,7 +2075,7 @@ export function SocialVideoStudioComposer({
                                     onChange={() => toggleTarget('facebook_story')}
                                   />
                                   <span>Stories</span>
-                                  <InfoHint text="Publica nos Stories da sua Página do Facebook (vídeo vertical 9:16 de 3s a 60s, dura 24h, sem legenda escrita)." />
+                                  <InfoHint text="Publica nos Stories da sua Página do Facebook (vídeo vertical 9:16; vídeos acima de 30s são cortados automaticamente em 30s, sem legenda escrita)." />
                                 </label>
                               </div>
                               {hasFacebookReel && (
@@ -1703,194 +2114,6 @@ export function SocialVideoStudioComposer({
                               </select>
                             </label>
                           </details>
-                        )}
-                      </section>
-                    )}
-
-                    {hasWhatsapp && (
-                      <section id="publication-whatsapp" tabIndex={-1} className={`space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 ${cardCount === 3 && !hasMeta ? 'md:col-span-2' : ''}`}>
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <SocialBrandMark brand="whatsapp" size={22} />
-                            <div>
-                              <h3 className="text-sm font-semibold text-[#101828]">WhatsApp</h3>
-                              <p className="text-xs text-slate-500">
-                                {activeWaInstance ? `${activeWaInstance.label}${activeWaInstance.phoneNumber ? ` · ${activeWaInstance.phoneNumber}` : ''}` : 'Status, Grupos e Canais'}
-                              </p>
-                            </div>
-                          </div>
-                          <Link
-                            href={automationsHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs font-semibold text-[#2F5BEA] hover:underline"
-                          >
-                            Gerenciar grupos
-                          </Link>
-                        </div>
-
-                        {waInstances.length === 0 ? (
-                          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
-                            Conecte uma instância do WhatsApp em{' '}
-                            <Link href={whatsappConnectHref} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
-                              {shell === 'admin' ? 'Agentes internos' : 'Conexão WhatsApp'}
-                            </Link>{' '}
-                            para publicar em Status, Grupos ou Canais.
-                          </div>
-                        ) : (
-                          <>
-                            {waInstances.length > 1 && (
-                              <label className="block space-y-1 text-xs font-medium text-[#101828]">
-                                <span>Número do WhatsApp</span>
-                                <select
-                                  className={inputClass}
-                                  value={activeWaInstanceId}
-                                  onChange={e =>
-                                    onChangeDraft({
-                                      whatsapp: {
-                                        instanceId: e.target.value,
-                                        targetIds: [],
-                                      },
-                                    })
-                                  }
-                                >
-                                  {waInstances.map(inst => (
-                                    <option key={inst.id} value={inst.id}>
-                                      {inst.label}{inst.phoneNumber ? ` (${inst.phoneNumber})` : ''}
-                                    </option>
-                                  ))}
-                                </select>
-                              </label>
-                            )}
-
-                            <div className="flex flex-wrap gap-2">
-                              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F3F5F9]/60 px-3 py-2 text-xs font-medium text-[#101828]">
-                                <input
-                                  type="checkbox"
-                                  className="h-3.5 w-3.5 accent-[#2F5BEA]"
-                                  checked={hasWaStatus}
-                                  onChange={() => toggleTarget('whatsapp_status')}
-                                />
-                                <span>Publicar no Status</span>
-                                <InfoHint text="Publica o vídeo no Status do WhatsApp conectado (até 90 segundos e 64 MB) junto com a descrição." />
-                              </label>
-                              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F3F5F9]/60 px-3 py-2 text-xs font-medium text-[#101828]">
-                                <input
-                                  type="checkbox"
-                                  className="h-3.5 w-3.5 accent-[#2F5BEA]"
-                                  checked={hasWaGroups}
-                                  onChange={() => toggleTarget('whatsapp_groups')}
-                                />
-                                <span>Enviar em Grupos e Canais</span>
-                                <InfoHint text="Envia o vídeo (até 64 MB) com legenda para os grupos e canais habilitados que você marcar abaixo." />
-                              </label>
-                            </div>
-
-                            {hasWaGroups && (
-                              <div className="space-y-2 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 p-3">
-                                {waInstanceTargets.length === 0 ? (
-                                  <p className="text-xs text-slate-600">
-                                    Nenhum grupo ou canal habilitado ainda. Acesse a aba{' '}
-                                    <Link href={automationsHref} className="font-semibold text-[#2F5BEA] underline">
-                                      Grupos, canais e status
-                                    </Link>{' '}
-                                    para sincronizar e habilitar os destinos.
-                                  </p>
-                                ) : (
-                                  <>
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                      <span className="text-xs font-semibold text-[#101828]">
-                                        Grupos e canais ({selectedWaTargetIds.length}/{waInstanceTargets.length})
-                                      </span>
-                                      <div className="flex items-center gap-2 text-[11px] font-semibold text-[#2F5BEA]">
-                                        <button
-                                          type="button"
-                                          className="hover:underline"
-                                          onClick={() =>
-                                            onChangeDraft({
-                                              whatsapp: {
-                                                instanceId: activeWaInstanceId,
-                                                targetIds: waInstanceTargets.slice(0, 50).map(t => t.id),
-                                              },
-                                            })
-                                          }
-                                        >
-                                          Marcar todos
-                                        </button>
-                                        {selectedWaTargetIds.length > 0 && (
-                                          <button
-                                            type="button"
-                                            className="text-slate-500 hover:underline"
-                                            onClick={() =>
-                                              onChangeDraft({
-                                                whatsapp: {
-                                                  instanceId: activeWaInstanceId,
-                                                  targetIds: [],
-                                                },
-                                              })
-                                            }
-                                          >
-                                            Limpar
-                                          </button>
-                                        )}
-                                      </div>
-                                    </div>
-                                    {waInstanceTargets.length > 5 && (
-                                      <div className="relative">
-                                        <Search size={13} className="pointer-events-none absolute left-2.5 top-2.5 text-slate-400" aria-hidden="true" />
-                                        <input
-                                          type="search"
-                                          value={waSearch}
-                                          onChange={e => setWaSearch(e.target.value)}
-                                          placeholder="Filtrar grupos e canais…"
-                                          className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-[#101828] placeholder:text-slate-400 focus:border-[#2F5BEA] focus:outline-none"
-                                        />
-                                      </div>
-                                    )}
-                                    <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
-                                      {filteredWaTargets.map(targetItem => {
-                                        const isPicked = selectedWaTargetIds.includes(targetItem.id);
-                                        return (
-                                          <label
-                                            key={targetItem.id}
-                                            className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition ${
-                                              isPicked ? 'border-[#2F5BEA]/50 bg-[#2F5BEA]/[0.05]' : 'border-slate-200 bg-white hover:bg-slate-50'
-                                            }`}
-                                          >
-                                            <span className="flex min-w-0 items-center gap-2">
-                                              <input
-                                                type="checkbox"
-                                                className="h-3.5 w-3.5 shrink-0 accent-[#2F5BEA]"
-                                                checked={isPicked}
-                                                onChange={() => {
-                                                  const nextIds = isPicked
-                                                    ? selectedWaTargetIds.filter(id => id !== targetItem.id)
-                                                    : [...selectedWaTargetIds, targetItem.id].slice(0, 50);
-                                                  onChangeDraft({
-                                                    whatsapp: {
-                                                      instanceId: activeWaInstanceId,
-                                                      targetIds: nextIds,
-                                                    },
-                                                  });
-                                                }}
-                                              />
-                                              <span className="truncate font-medium text-[#101828]">{targetItem.name}</span>
-                                            </span>
-                                            <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                                              {targetItem.type === 'newsletter' ? 'Canal' : 'Grupo'}
-                                            </span>
-                                          </label>
-                                        );
-                                      })}
-                                      {filteredWaTargets.length === 0 && (
-                                        <p className="py-2 text-center text-xs text-slate-500">Nenhum destino encontrado para “{waSearch}”.</p>
-                                      )}
-                                    </div>
-                                  </>
-                                )}
-                              </div>
-                            )}
-                          </>
                         )}
                       </section>
                     )}
@@ -2057,7 +2280,7 @@ export function SocialVideoStudioComposer({
               <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
                 <SocialVideoPhonePreview
                   videoUrl={activeVideoUrl}
-                  coverTimestampMs={currentCoverMs}
+                  coverTimestampMs={previewSeekMs ?? currentCoverMs}
                   activeTarget={previewTarget}
                   selectedTargets={draft.targets}
                   onSelectTarget={setPreviewTarget}
@@ -2144,7 +2367,24 @@ export function SocialVideoStudioComposer({
                 } else if (target === 'whatsapp_status') {
                   details.push('Status do WhatsApp (24h)');
                 } else if (target === 'whatsapp_groups') {
-                  details.push(`${selectedWaTargetIds.length} grupo(s)/canal(is)`);
+                  const pickedGroups = selectedWaTargetIds.filter(id => waGroupTargets.some(t => t.id === id)).length;
+                  const pickedChannels = selectedWaTargetIds.filter(id => waChannelTargets.some(t => t.id === id)).length;
+                  const parts = [
+                    pickedGroups > 0 && `${pickedGroups} grupo(s)`,
+                    pickedChannels > 0 && `${pickedChannels} canal(is)`,
+                  ].filter(Boolean);
+                  details.push(parts.length ? parts.join(' e ') : `${selectedWaTargetIds.length} destino(s)`);
+                }
+                const adapt = autoAdaptSpec(effectiveCheckForAdapt, target, draft.facebookFormat);
+                if (adapt) {
+                  if (adapt.needsTrim && adapt.maxSeconds) {
+                    const startSec = draft.trims?.[target]?.startSec ?? 0;
+                    const endSec = Math.min(effectiveDurationSec ?? adapt.maxSeconds, startSec + adapt.maxSeconds);
+                    details.push(`Corte automático: ${formatTimestampClock(startSec * 1000)}–${formatTimestampClock(endSec * 1000)}`);
+                  }
+                  if (adapt.needsCompress && adapt.maxBytes) {
+                    details.push(`Otimizado ≤ ${Math.round(adapt.maxBytes / 1024 / 1024)} MB`);
+                  }
                 }
                 return (
                   <div key={target} className="flex flex-wrap items-center justify-between gap-3 p-3.5">

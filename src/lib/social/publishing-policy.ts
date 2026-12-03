@@ -41,6 +41,7 @@ export type VideoCheck = { version: 1 | 2; duration: number; width: number; heig
 export type SocialDraft = {
  mediaId: string; title: string; caption: string; hashtags?: string; targets: Target[];
  captions: Partial<Record<Target,string>>; mediaIds?: Partial<Record<Target,string>>; titles?: Partial<Record<Target,string>>;
+ trims?: Partial<Record<Target,{ startSec: number }>>;
  facebookFormat?: 'reel'|'video';
  facebook?: { isAiGenerated?: boolean };
  instagram?: { shareToFeed?: boolean; thumbOffsetMs?: number };
@@ -124,11 +125,15 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
   waTargetIds=[...new Set(wa.targetIds)];
  }
  if(b.targets.includes('whatsapp_groups')&&(!waTargetIds||!waTargetIds.length))throw Error('Selecione pelo menos um grupo ou canal do WhatsApp.');
- const mediaIds:Partial<Record<Target,string>>={},titles:Partial<Record<Target,string>>={};
+ const mediaIds:Partial<Record<Target,string>>={},titles:Partial<Record<Target,string>>={},trims:Partial<Record<Target,{startSec:number}>>={};
  for(const target of b.targets){
-  const id=b.mediaIds?.[target],title=b.titles?.[target];
+  const id=b.mediaIds?.[target],title=b.titles?.[target],trim=b.trims?.[target];
   if(id!==undefined){if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))throw Error('Arquivo específico inválido.');mediaIds[target]=id;}
   if(title!==undefined){if(typeof title!=='string'||!title.trim()||title.length>100||/[<>]/.test(title))throw Error('Título específico inválido.');titles[target]=title.trim();}
+  if(trim!==undefined){
+   if(!trim||typeof trim!=='object'||typeof trim.startSec!=='number'||!Number.isFinite(trim.startSec)||trim.startSec<0||trim.startSec>3600)throw Error('Ponto inicial do corte inválido.');
+   trims[target]={startSec:Math.round(trim.startSec*10)/10};
+  }
  }
  if(b.facebookFormat!==undefined&&!['reel','video'].includes(b.facebookFormat))throw Error('Formato Facebook inválido.');
  return {
@@ -136,14 +141,15 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
   ...(fb?{facebook:{...(fb.isAiGenerated!==undefined?{isAiGenerated:fb.isAiGenerated}:{})}}:{}),
   ...(ig?{instagram:{...(ig.shareToFeed!==undefined?{shareToFeed:ig.shareToFeed}:{}),...(igThumbOffsetMs!==undefined?{thumbOffsetMs:igThumbOffsetMs}:{})}}:{}),
   ...(waInstanceId||waTargetIds?{whatsapp:{...(waInstanceId?{instanceId:waInstanceId}:{}),...(waTargetIds?{targetIds:waTargetIds}:{})}}:{}),
+  ...(Object.keys(trims).length?{trims}:{}),
   mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,...(hashtags?{hashtags}:{}),targets:b.targets,captions,mediaIds,titles,timezone:b.timezone,
   youtube:{...(b.youtube??{privacy:'private',madeForKids:false,synthetic:false}),...(tags!==undefined?{tags}:{})},
   tiktok:tt?{...tt,...(tiktokCoverMs!==undefined?{coverTimestampMs:tiktokCoverMs}:{})}:{privacy:'',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:false},
  };
 }
 export const destinationMediaId=(draft:SocialDraft,target:Target)=>draft.mediaIds?.[target]??draft.mediaId;
-export function videoBlocks(check: VideoCheck, target: Target, facebookFormat:'reel'|'video'='reel'): string[] {
- return videoCompatibility(check,target,null,facebookFormat).blocks;
+export function videoBlocks(check: VideoCheck, target: Target, facebookFormat:'reel'|'video'='reel', allowAutoAdapt=false): string[] {
+ return videoCompatibility(check,target,null,facebookFormat,{allowAutoAdapt}).blocks;
 }
 export function validateCreator(draft: SocialDraft,info: CreatorInfo,check: VideoCheck){
  const t=draft.tiktok;

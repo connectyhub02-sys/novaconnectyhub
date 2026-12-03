@@ -2,39 +2,98 @@ import type { CreatorInfo, Target, VideoCheck } from './publishing-policy';
 
 /** API rules, not native-app limits. Updating these rules requires boundary tests. */
 export const videoPolicy = {
-  version: '2026-11-28',
+  version: '2026-12-02',
   facebook: { source: 'https://developers.facebook.com/documentation/video-api/guides/reels-publishing', maxSeconds: 90 },
+  facebook_story: { source: 'https://developers.facebook.com/documentation/video-api/guides/stories-publishing', maxSeconds: 30 },
   instagram: { source: 'https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media', maxSeconds: 900 },
+  instagram_story: { source: 'https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media', maxSeconds: 60 },
+  whatsapp_status: { maxSeconds: 30, maxBytes: 64 * 1024 * 1024 },
+  whatsapp_groups: { maxSeconds: null, maxBytes: 64 * 1024 * 1024 },
   tiktok: { source: 'https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide', maxSeconds: null },
   youtube: { source: 'https://support.google.com/youtube/answer/15424877', maxSeconds: null },
 } as const;
 
+export type VideoAdaptSpec = {
+  needsTrim: boolean;
+  maxSeconds: number | null;
+  needsCompress: boolean;
+  maxBytes: number | null;
+  summary: string;
+};
+
+export function targetAutoAdaptLimits(target: Target, facebookFormat: 'reel' | 'video' = 'reel'): { maxSeconds: number | null; maxBytes: number | null } | null {
+  if (target === 'whatsapp_status') return { maxSeconds: 30, maxBytes: 64 * 1024 * 1024 };
+  if (target === 'whatsapp_groups') return { maxSeconds: null, maxBytes: 64 * 1024 * 1024 };
+  if (target === 'facebook_story') return { maxSeconds: 30, maxBytes: null };
+  if (target === 'instagram_story') return { maxSeconds: 60, maxBytes: 100 * 1024 * 1024 };
+  if (target === 'facebook' && facebookFormat === 'reel') return { maxSeconds: 90, maxBytes: null };
+  return null;
+}
+
+export function autoAdaptSpec(
+  check: Pick<VideoCheck, 'duration' | 'sizeBytes'> | null | undefined,
+  target: Target,
+  facebookFormat: 'reel' | 'video' = 'reel',
+): VideoAdaptSpec | null {
+  if (!check || !Number.isFinite(check.duration) || check.duration <= 0) return null;
+  const limits = targetAutoAdaptLimits(target, facebookFormat);
+  if (!limits) return null;
+  const needsTrim = limits.maxSeconds !== null && check.duration > limits.maxSeconds + 0.25;
+  const needsCompress = limits.maxBytes !== null && (check.sizeBytes ?? 0) > limits.maxBytes;
+  if (!needsTrim && !needsCompress) return null;
+  const parts: string[] = [];
+  if (needsTrim && limits.maxSeconds) parts.push(`corte automático em ${limits.maxSeconds}s`);
+  if (needsCompress && limits.maxBytes) parts.push(`otimização para até ${Math.round(limits.maxBytes / 1024 / 1024)} MB`);
+  return {
+    needsTrim,
+    maxSeconds: limits.maxSeconds,
+    needsCompress,
+    maxBytes: limits.maxBytes,
+    summary: parts.join(' e '),
+  };
+}
+
 export function videoOrientation(check: Pick<VideoCheck, 'width' | 'height'>) {
   return check.width === check.height ? 'Quadrado' : check.width > check.height ? 'Horizontal' : 'Vertical';
 }
+
 export function videoDescription(check: Pick<VideoCheck, 'width' | 'height' | 'duration'>) {
   const seconds = Math.round(check.duration);
   return `${videoOrientation(check)} · ${check.width} × ${check.height} · ${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
-export function videoCompatibility(check: VideoCheck, target: Target, creator?: CreatorInfo | null, facebookFormat:'reel'|'video'='reel') {
+
+export function videoCompatibility(
+  check: VideoCheck,
+  target: Target,
+  creator?: CreatorInfo | null,
+  facebookFormat: 'reel' | 'video' = 'reel',
+  options?: { allowAutoAdapt?: boolean },
+) {
   const blocks: string[] = [], recommendations: string[] = [];
+  const allowAutoAdapt = Boolean(options?.allowAutoAdapt);
   const { width, height, fps, duration } = check;
   if (![1, 2].includes(check.version) || check.videoCodec !== 'h264' || (check.audioCodec && check.audioCodec !== 'aac')) blocks.push('Neste conector, use MP4 com vídeo H.264 e áudio AAC.');
   if (![width, height, fps, duration].every(v => Number.isFinite(v) && v > 0)) blocks.push('Verifique novamente as características do arquivo.');
   if (duration < (target === 'youtube' ? 0.1 : 3)) blocks.push('O vídeo é mais curto que o mínimo aceito neste destino.');
   if (target === 'facebook' && facebookFormat === 'video') {
     // Conservative connector pilot limits, not a statement of Meta native limits.
-    if(duration>1200||(check.sizeBytes??0)>250*1024*1024)blocks.push('O piloto de vídeo convencional Facebook aceita até 20 minutos e 250 MB.');
+    if (duration > 1200 || (check.sizeBytes ?? 0) > 250 * 1024 * 1024) blocks.push('O piloto de vídeo convencional Facebook aceita até 20 minutos e 250 MB.');
     recommendations.push('Vídeo convencional da Página. Envio depende de liberação e homologação deste formato; o arquivo não será recortado.');
   }
   if (target === 'facebook' && facebookFormat === 'reel') {
-    if (duration > 90) blocks.push('Facebook Reels aceita vídeos de até 90 segundos. Use um corte mais curto ou desmarque o Facebook.');
+    if (duration > 90) {
+      if (allowAutoAdapt) recommendations.push('Facebook Reels: corte automático de 90 segundos será gerado no envio.');
+      else blocks.push('Facebook Reels aceita vídeos de até 90 segundos. Use um corte mais curto ou desmarque o Facebook.');
+    }
     if ((check.sizeBytes ?? 0) > 2 * 1024 ** 3) blocks.push('Facebook Reels aceita arquivos de até 2 GB.');
     if (Math.abs(width / height - 9 / 16) > 0.002 || width < 540 || height < 960) blocks.push('Facebook Reels exige proporção 9:16 e resolução mínima de 540 × 960.');
     if (fps < 24 || fps > 60) blocks.push('Facebook Reels aceita de 24 a 60 quadros/s.');
   }
   if (target === 'facebook_story') {
-    if (duration > 60) blocks.push('Facebook Stories aceita vídeos de até 60 segundos. Use um corte mais curto ou desmarque Facebook Stories.');
+    if (duration > 30) {
+      if (allowAutoAdapt) recommendations.push('Facebook Stories: corte automático de 30 segundos será gerado no envio.');
+      else blocks.push('Facebook Stories aceita vídeos de até 30 segundos. Use um corte mais curto ou desmarque Facebook Stories.');
+    }
     if (Math.abs(width / height - 9 / 16) > 0.002 || width < 540 || height < 960) blocks.push('Facebook Stories exige proporção 9:16 e resolução mínima de 540 × 960.');
     if (fps < 24 || fps > 60) blocks.push('Facebook Stories aceita de 24 a 60 quadros/s.');
   }
@@ -47,18 +106,33 @@ export function videoCompatibility(check: VideoCheck, target: Target, creator?: 
     if (Math.abs(width / height - 9 / 16) > 0.002) recommendations.push('9:16 é recomendado para ocupar a tela; o formato atual não será recortado automaticamente.');
   }
   if (target === 'instagram_story') {
-    if (duration > 60) blocks.push('Instagram Stories aceita vídeos de até 60 segundos. Use um corte mais curto ou desmarque Instagram Stories.');
+    if (duration > 60) {
+      if (allowAutoAdapt) recommendations.push('Instagram Stories: corte automático de 60 segundos será gerado no envio.');
+      else blocks.push('Instagram Stories aceita vídeos de até 60 segundos. Use um corte mais curto ou desmarque Instagram Stories.');
+    }
     if (width > 1920 || width / height < 0.01 || width / height > 10) blocks.push('Instagram Stories: largura máxima de 1920 pixels.');
     if (fps < 23 || fps > 60) blocks.push('Instagram Stories aceita de 23 a 60 quadros/s.');
-    if ((check.sizeBytes ?? 0) > 100 * 1024 * 1024) blocks.push('Instagram Stories aceita arquivos de até 100 MB.');
+    if ((check.sizeBytes ?? 0) > 100 * 1024 * 1024) {
+      if (allowAutoAdapt) recommendations.push('Instagram Stories: o vídeo será otimizado automaticamente para até 100 MB no envio.');
+      else blocks.push('Instagram Stories aceita arquivos de até 100 MB.');
+    }
     if ((check.videoBitrate ?? 0) > 25_000_000) blocks.push('Instagram Stories aceita bitrate de vídeo de até 25 Mbps.');
   }
   if (target === 'whatsapp_status') {
-    if (duration > 90) blocks.push('WhatsApp Status aceita vídeos de até 90 segundos. Use um corte mais curto ou desmarque Status.');
-    if ((check.sizeBytes ?? 0) > 64 * 1024 * 1024) blocks.push('WhatsApp Status aceita vídeos de até 64 MB.');
+    if (duration > 30) {
+      if (allowAutoAdapt) recommendations.push('WhatsApp Status: corte automático de 30 segundos será gerado no envio.');
+      else blocks.push('WhatsApp Status aceita vídeos de até 30 segundos. Use um corte mais curto ou desmarque Status.');
+    }
+    if ((check.sizeBytes ?? 0) > 64 * 1024 * 1024) {
+      if (allowAutoAdapt) recommendations.push('WhatsApp Status: o vídeo será otimizado automaticamente para até 64 MB no envio.');
+      else blocks.push('WhatsApp Status aceita vídeos de até 64 MB.');
+    }
   }
   if (target === 'whatsapp_groups') {
-    if ((check.sizeBytes ?? 0) > 64 * 1024 * 1024) blocks.push('WhatsApp Grupos e Canais aceita vídeos de até 64 MB.');
+    if ((check.sizeBytes ?? 0) > 64 * 1024 * 1024) {
+      if (allowAutoAdapt) recommendations.push('WhatsApp Grupos e Canais: o vídeo será otimizado automaticamente para até 64 MB no envio.');
+      else blocks.push('WhatsApp Grupos e Canais aceita vídeos de até 64 MB.');
+    }
   }
   if (target === 'tiktok') {
     if (Math.min(width, height) < 360 || Math.max(width, height) > 4096 || fps < 23 || fps > 60) blocks.push('TikTok: dimensões entre 360 e 4096 e taxa entre 23 e 60 quadros/s.');

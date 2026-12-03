@@ -13,7 +13,7 @@ import { advanceFacebookVideo, type FacebookVideoProgress } from './facebook-vid
 import { advanceWhatsappSocialDelivery, type WhatsappDeliveryProgress } from './whatsapp-delivery';
 import type { Target } from './publishing-policy';
 
-export type Progress = {phase?:string;publishId?:string;session?:string;videoId?:string;offset?:number;meta?:OrganicDelivery;facebookVideo?:FacebookVideoProgress;whatsapp?:WhatsappDeliveryProgress;creatorUsername?:string;previousIds?:string[]};
+export type Progress = {phase?:string;publishId?:string;session?:string;videoId?:string;offset?:number;adaptedMediaId?:string;meta?:OrganicDelivery;facebookVideo?:FacebookVideoProgress;whatsapp?:WhatsappDeliveryProgress;creatorUsername?:string;previousIds?:string[]};
 export type Delivery = {id:string;organization_id:string;post_id:string;target:Target;account_id:string;connection_id:string|null;progress:Progress;lease_id:string;attempts:number;created_at:string};
 export class PublishError extends Error {constructor(message:string,public retryable=false,public restartSafe=false){super(message);}}
 export async function socialToken(client:SupabaseClient,org:string,provider:SocialProvider,connectionId?:string|null,accountId?:string){

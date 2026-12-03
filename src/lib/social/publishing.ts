@@ -15,6 +15,8 @@ import { socialMedia,checkStoredVideo } from './media';
 import { largeUploadsEnabled } from './uploads';
 import { socialToken,creatorInfo,advanceSocialDelivery,PublishError,type Delivery,type Progress } from './publishers';
 import { listWhatsappPublishingOverview,loadAuthorizedWhatsappInstance } from './whatsapp-delivery';
+import { autoAdaptSpec } from './video-capabilities';
+import { ensureAdaptedVideoForDelivery } from './video-trim';
 
 export type SocialDestinationAccountSummary = {
  target: Target;
@@ -145,7 +147,7 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
  return {
   posts:posts.data,
   deliveries:deliveries.data,
-  media:media.data.filter(m=>!m.metadata?.storage_removed_at&&!retentionRows.some(r=>r.media_id===m.id&&r.state!=='available')).map(m=>({
+  media:media.data.filter(m=>!m.metadata?.storage_removed_at&&!m.metadata?.social_hidden_from_library&&!retentionRows.some(r=>r.media_id===m.id&&r.state!=='available')).map(m=>({
    retention:retentionByMediaId[m.id]??null,
    id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null,
   })),
@@ -193,7 +195,7 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
   if(draft.targets.includes('whatsapp_groups')){
    const allowed=new Set(waOverview.targets.filter(t=>t.instanceId===chosen.id).map(t=>t.id));
    const selectedIds=draft.whatsapp?.targetIds??[];
-   if(!selectedIds.length||selectedIds.some(tid=>!allowed.has(tid)))throw Error('Selecione grupos ou canais habilitados da instância WhatsApp conectada.');
+   if(!selectedIds.length||selectedIds.some(tid=>!allowed.has(tid)))throw Error('Selecione grupos ou canais da instância WhatsApp conectada.');
   }
   waResolved={id:chosen.id,label:chosen.label};
  }
@@ -229,7 +231,9 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
   const check=await checkStoredVideo(client,org,destinationMediaId(draft,target));
   if(target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw Error('Vídeo convencional Facebook aguarda homologação. Escolha Reels ou outro destino.');
   if(target==='instagram'&&typeof draft.instagram?.thumbOffsetMs==='number'&&draft.instagram.thumbOffsetMs>Math.floor(check.duration*1000))throw Error('O quadro escolhido para a capa do Instagram ultrapassa a duração do vídeo.');
-  const blocks=videoBlocks(check,target,draft.facebookFormat);if(blocks.length)throw Error(blocks.join(' '));
+  if(typeof draft.trims?.[target]?.startSec==='number'&&draft.trims[target]!.startSec>Math.max(0,check.duration-3))throw Error('O início do corte ultrapassa a duração disponível do vídeo.');
+  const allowAutoAdapt=!draft.mediaIds?.[target];
+  const blocks=videoBlocks(check,target,draft.facebookFormat,allowAutoAdapt);if(blocks.length)throw Error(blocks.join(' '));
   if(target==='youtube'||target==='tiktok'){
    const connection=await socialToken(client,org,target);
    if(!expected.some(e=>e.target===target&&e.accountId===connection.accountId&&e.connectionId===connection.connectionId))throw Error('A conta mudou durante a revisão. Confira novamente.');
@@ -276,10 +280,28 @@ export async function processSocialDeliveries(){
   };
   try{
    await assertOrganicPublishingAccess(client,d.organization_id);await assertContractAccess(d.organization_id,client);
-   const post=await client.from('social_posts').select('draft,state').eq('id',d.post_id).eq('organization_id',d.organization_id).single();
+   const post=await client.from('social_posts').select('draft,state,created_by').eq('id',d.post_id).eq('organization_id',d.organization_id).single();
    if(post.error||post.data.state!=='approved')throw new PublishError('A publicação não está aprovada.');
-   const draft=parseSocialDraft(post.data.draft),media=await socialMedia(client,d.organization_id,destinationMediaId(draft,d.target));
-   if(!media.check||videoBlocks(media.check,d.target,draft.facebookFormat).length)throw new PublishError('O vídeo exige nova validação técnica.');
+   const draft=parseSocialDraft(post.data.draft);
+   let media=await socialMedia(client,d.organization_id,destinationMediaId(draft,d.target));
+   if(!media.check||videoBlocks(media.check,d.target,draft.facebookFormat,true).length)throw new PublishError('O vídeo exige nova validação técnica.');
+   if(d.progress.adaptedMediaId){
+    media=await socialMedia(client,d.organization_id,d.progress.adaptedMediaId);
+   }else if(typeof ensureAdaptedVideoForDelivery==='function'&&autoAdaptSpec(media.check,d.target,draft.facebookFormat)){
+    media=await ensureAdaptedVideoForDelivery({
+     client,
+     organizationId:d.organization_id,
+     userId:String(post.data.created_by??d.organization_id),
+     postId:d.post_id,
+     target:d.target,
+     media,
+     facebookFormat:draft.facebookFormat,
+     startSec:draft.trims?.[d.target]?.startSec,
+    });
+    d.progress.adaptedMediaId=media.id;
+    await save(d.progress);
+   }
+   if(!media.check||videoBlocks(media.check,d.target,draft.facebookFormat,false).length)throw new PublishError('O vídeo adaptado exige nova validação técnica.');
    if(Date.now()-Date.parse(d.created_at)>100*86400000||d.attempts>200)throw Error('O acompanhamento excedeu o limite. Confira o resultado na plataforma.');
    const result=await advanceSocialDelivery({client,delivery:d,draft,media,save});
    await save(d.progress,{status:result.done?'published':'processing',provider_id:result.id??null,result_url:result.url??null,error_message:null,lease_id:null,lease_until:null,next_attempt_at:new Date(Date.now()+60000).toISOString()});
