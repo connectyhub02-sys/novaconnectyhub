@@ -13,7 +13,9 @@ export function PublicSiteHeader({ active, fixed = false }: PublicSiteHeaderProp
   const root = useRef<HTMLElement>(null);
   const solutionsButton = useRef<HTMLButtonElement>(null);
   const mobileButton = useRef<HTMLButtonElement>(null);
-  const items = publicSiteNavItems;
+  const items = publicSiteNavItems.map(item => active === "video" && item.href === "/#planos"
+    ? { ...item, href: "#valores" }
+    : item);
   function closeMenus() { setMobileOpen(false); setSolutionsOpen(false); }
   useEffect(() => {
     function dismiss(event: PointerEvent) {
