@@ -3,6 +3,18 @@ import { videoCompatibility, videoOrientation } from '@/lib/social/video-capabil
 import { displayDimensions } from '@/lib/social/video-inspection';
 import { parseSocialDraft, destinationMediaId, type VideoCheck } from '@/lib/social/publishing-policy';
 const video: VideoCheck = { version: 2, width: 1080, height: 1920, duration: 90, fps: 30, videoCodec: 'h264', audioCodec: 'aac', sha256: 'fixture', warnings: [], sizeBytes: 1_000_000 };
+it('enforces current Threads, X and LinkedIn boundaries independently',()=>{
+ for(const [target,duration,sizeBytes] of [['threads',300,1024**3],['x',1200,2*1024**3],['linkedin',1800,500*1024**2]] as const){
+  expect(videoCompatibility({...video,duration,sizeBytes},target).blocks).toEqual([]);
+  expect(videoCompatibility({...video,duration:duration+0.1,sizeBytes},target).blocks).toHaveLength(1);
+  expect(videoCompatibility({...video,duration,sizeBytes:sizeBytes+1},target).blocks).toHaveLength(1);
+ }
+ expect(videoCompatibility({...video,duration:0.5},'x').blocks).toEqual([]);
+ expect(videoCompatibility({...video,duration:1},'threads').blocks).toEqual([]);
+ expect(videoCompatibility({...video,duration:2.99},'linkedin').blocks).toHaveLength(1);
+ expect(videoCompatibility({...video,sizeBytes:75*1024-1},'linkedin').blocks).toHaveLength(1);
+ expect(videoCompatibility({...video,fps:22},'threads').blocks).toHaveLength(1);
+});
 it('recognizes rotated and anamorphic videos by display geometry', () => {
   const rotated = displayDimensions({ width: 1920, height: 1080, side_data_list: [{ rotation: -90 }] });
   expect(rotated).toMatchObject({ width: 1080, height: 1920, rotation: 270 });

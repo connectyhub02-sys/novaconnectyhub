@@ -2,7 +2,10 @@ import type { CreatorInfo, Target, VideoCheck } from './publishing-policy';
 
 /** API rules, not native-app limits. Updating these rules requires boundary tests. */
 export const videoPolicy = {
-  version: '2026-12-02',
+  version: '2026-12-03',
+  threads: {source:'https://developers.facebook.com/documentation/threads/posts',maxSeconds:300},
+  x: {source:'https://docs.x.com/x-api/media/quickstart/best-practices',maxSeconds:1200},
+  linkedin: {source:'https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/videos-api',maxSeconds:1800},
   facebook: { source: 'https://developers.facebook.com/documentation/video-api/guides/reels-publishing', maxSeconds: 90 },
   facebook_story: { source: 'https://developers.facebook.com/documentation/video-api/guides/stories-publishing', maxSeconds: 30 },
   instagram: { source: 'https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media', maxSeconds: 900 },
@@ -75,9 +78,13 @@ export function videoCompatibility(
   if (![1, 2].includes(check.version) || check.videoCodec !== 'h264' || (check.audioCodec && check.audioCodec !== 'aac')) blocks.push('Neste conector, use MP4 com vídeo H.264 e áudio AAC.');
   if (![width, height, fps, duration].every(v => Number.isFinite(v) && v > 0)) blocks.push('Verifique novamente as características do arquivo.');
   if (target === 'threads' && (duration > 300 || (check.sizeBytes ?? 0) > 1024**3)) blocks.push('Threads: use vídeo de até 5 minutos e 1 GB.');
-  if (target === 'x' && (duration > 140 || (check.sizeBytes ?? 0) > 512*1024**2)) blocks.push('X: este conector aceita até 140 segundos e 512 MB.');
+  // X now allows 20-minute default Post video; our existing media pipeline caps files at 2 GB.
+  if (target === 'x' && (duration > 1200 || (check.sizeBytes ?? 0) > 2*1024**3)) blocks.push('X: este conector aceita até 20 minutos e 2 GB.');
   if (target === 'linkedin' && (duration > 1800 || (check.sizeBytes ?? 0) > 500*1024**2)) blocks.push('LinkedIn: use vídeo de até 30 minutos e 500 MB.');
-  if (duration < (target === 'youtube' ? 0.1 : 3)) blocks.push('O vídeo é mais curto que o mínimo aceito neste destino.');
+  if(target==='threads'&&(width>1920||width/height<0.01||width/height>10||fps<23||fps>60))blocks.push('Threads: largura máxima 1920, proporção entre 0,01:1 e 10:1 e 23 a 60 quadros/s.');
+  if(target==='x'&&(fps>60||width/height<1/3||width/height>3))blocks.push('X: use até 60 quadros/s e proporção entre 1:3 e 3:1.');
+  if(target==='linkedin'&&check.sizeBytes!==undefined&&check.sizeBytes<75*1024)blocks.push('LinkedIn: o arquivo precisa ter pelo menos 75 KB.');
+  if (duration < (target === 'youtube'||target==='threads' ? 0.1 : target==='x'?0.5:3)) blocks.push('O vídeo é mais curto que o mínimo aceito neste destino.');
   if (target === 'facebook' && facebookFormat === 'video') {
     // Conservative connector pilot limits, not a statement of Meta native limits.
     if (duration > 1200 || (check.sizeBytes ?? 0) > 250 * 1024 * 1024) blocks.push('O piloto de vídeo convencional Facebook aceita até 20 minutos e 250 MB.');
