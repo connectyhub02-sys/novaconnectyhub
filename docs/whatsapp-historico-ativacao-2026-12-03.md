@@ -10,7 +10,7 @@ Execução pendente do Ivan cancelada condicionalmente enquanto ainda estava `qu
 
 ## Correção
 
-- Lotes de histórico, inclusive identificados como `messages` ou chamadas, ficam sem efeitos de atendimento. Mensagens antigas permanecem no arquivo e não geram IA, opt-in, notificações, convites de enquete ou retomada por handoff.
+- Lotes de histórico, inclusive identificados como `messages` ou chamadas, ficam sem efeitos de atendimento. Mensagens antigas permanecem no arquivo e não geram IA, opt-in, notificações, convites de enquete ou retomada por handoff. Opt-out explícito continua sendo respeitado, sem reinscrever contatos a partir de mensagens antigas.
 - Mensagens sem horário válido, anteriores à criação da instância ou recebidas com mais de 15 minutos de atraso não iniciam respostas. O envio de execuções antigas também é barrado. Catch-up não inicia respostas ao histórico.
 - Antes de gerar ou enviar, recarregar agente, instância e execução; desativação, desconexão e cancelamento barram o próximo envio. Requisição já aceita pelo provedor não pode ser desfeita por esta verificação.
 - Criação de agentes cliente/interno e cópia de agente ativo salva desligado; demais preferências são preservadas. Fluxos auxiliares Meta começam pausados. Mensagem de criação explica configurar e ativar em Comportamento.

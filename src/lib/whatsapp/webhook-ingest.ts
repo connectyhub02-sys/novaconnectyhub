@@ -171,7 +171,7 @@ export async function ingestUazapiWebhook(input: {
     }
   }
   // Apply explicit consent even on a provider retry; duplicate event handling must not swallow it.
-  if (!archiveOnlyReason && instance && isConversationMessageWebhookEvent(eventType) && message.direction === "inbound" && !message.isGroupChat && message.phoneNumber && isExplicitLeadOptOut(message.textContent)) {
+  if (instance && isConversationMessageWebhookEvent(eventType) && message.direction === "inbound" && !message.isGroupChat && message.phoneNumber && isExplicitLeadOptOut(message.textContent)) {
     const recipient = await client.from("leads").select("id").eq("organization_id", instance.organization_id).eq("phone_number", message.phoneNumber).limit(1).maybeSingle();
     if (recipient.error) throw new Error("Não foi possível conferir a preferência do lead.");
     if (recipient.data) await optOutLeadContact(client, instance.organization_id, recipient.data.id, "whatsapp_agent");
@@ -337,7 +337,7 @@ export async function ingestUazapiWebhook(input: {
       payload,
     });
     // Preserve imported history for the inbox, but do not trigger AI, consent
-    // changes, handoff/resume, polls, notifications or other live side effects.
+    // reinstatement, handoff/resume, polls, notifications or other live side effects.
     if (archiveOnlyReason && !incomingCall) {
       await markWebhookEvent(client, eventResult.eventId, "processed", `Somente histórico: ${archiveOnlyReason}`);
       return { ...baseResult, status: "processed", leadId: lead?.id ?? null,
