@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Clapperboard, CodeXml, Menu, X } from "lucide-react";
 import { ConnectyLogo } from "@/components/brand/connecty-logo";
 import { publicSiteNavItems, solutionNavItems } from "./public-site-nav";
 import styles from "./public-site-header.module.css";
@@ -34,7 +34,10 @@ export function PublicSiteHeader({ active, fixed = false }: PublicSiteHeaderProp
     setSolutionsOpen(value => !value);
   };
   const solutionLinks = solutionNavItems.map(solution => <Link key={solution.key} href={solution.href} onClick={closeMenus} aria-current={active === solution.key ? "page" : undefined}>
-    <strong>{solution.label}</strong><span>{solution.description}</span>
+    <span className={`${styles.solutionIcon} ${solution.key === "video" ? styles.videoIcon : ""}`} aria-hidden="true">
+      {solution.key === "video" ? <Clapperboard size={20} strokeWidth={1.8}/> : <CodeXml size={20} strokeWidth={1.8}/>}
+    </span>
+    <div className={styles.solutionText}><strong>{solution.label}</strong><span>{solution.description}</span></div>
   </Link>);
   return <header ref={root} className={`${styles.header} ${fixed ? "fixed" : "sticky"} left-0 right-0 top-0 z-50 border-b border-white/[0.05] bg-black/70 px-4 py-3 backdrop-blur-md md:px-12 lg:px-16`}>
     <div className="mx-auto flex max-w-[1760px] items-center justify-between gap-3">
