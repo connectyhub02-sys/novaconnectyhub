@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## Landing compacta e menus públicos unificados — publicado, 03/12/2026
+
+Release **bbb4f6435d0f5c63b44b224c550399b02b8108ee** ativa no **slot b/3131**, às **13h41 BRT**, com SHA confirmado por HTTPS. Fallback **3ba3791f76ba0d6d7fec445add72560c6e8a4e51** em **a/3130**, já compatível com os contratos de vídeo/publicação. Branch `codex/video-orders-20261203`, checkout `ConnectyHub-video-orders`.
+
+- Landing com cards e espaçamentos menores, comparação referência/clone lado a lado no celular e botão de ampliação, quantidades de edição/clone em duas colunas. Medição pública: 400px de largura, altura 7.736 → 5.370px (~31% menor); 1440px, 6.996 → 5.253px (~25% menor).
+- Soluções agora tem apenas Desenvolvimento sob medida e Produção e edição de vídeos. Planos na landing de vídeos aponta para #valores; demais páginas preservam /#planos. API usa o mesmo PublicSiteHeader da home, soluções, desenvolvimento e vídeos, incluindo menu móvel, Entrar e Teste grátis.
+- ESLint e build/TypeScript aprovados. Navegador real no domínio público em 320/400/768/1440px: sem overflow horizontal nem erros JS; ampliação e valores mistos conferidos. Menus das cinco páginas públicos conferidos em 400/1440px; clique Planos permanece na landing e mostra contratação. Candidata/público: páginas/asset 200, áreas protegidas 307 e APIs 401; API docs 200, fixture QA 404. Inngest assinado 200, autenticado, 66 funções. Sem novas migrations, mudanças comerciais, cobranças ou postagens.
+
+[Escopo e evidências](layout-videos-menu-publico-2026-12-03.md).
+
 ## Portfólio, oferta de vídeos e publicação separada — publicado, 03/12/2026
 
 Release **3ba3791f76ba0d6d7fec445add72560c6e8a4e51** ativa no **slot a/3130**, às **13h11 BRT**. HTTPS público confirmou a versão; fallback **c2c93e1a500fad26e249b597626829cf583fdd53** preservado em **b/3131**. Branch `codex/video-orders-20261203`, checkout `ConnectyHub-video-orders`. Esta entrega substitui as pendências comerciais e de portfólio do registro inicial de hoje; não publicar o checkout principal antigo sobre esta versão.
