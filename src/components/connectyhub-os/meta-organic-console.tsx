@@ -410,7 +410,7 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
                     <span>Também publicar no WhatsApp</span>
                   </span>
                   <Link
-                    href={socialShell === "admin" ? "/admin/automacoes" : "/dashboard/automacoes"}
+                    href={socialPath(socialShell, "whatsapp")}
                     className="text-[11px] font-semibold text-[#2F5BEA] hover:underline"
                   >
                     Gerenciar grupos
@@ -421,10 +421,10 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
                   <p className="text-xs text-slate-600">
                     Nenhuma instância WhatsApp conectada. Conecte em{" "}
                     <Link
-                      href={socialShell === "admin" ? "/admin/automacoes" : "/dashboard/whatsapp"}
+                      href={socialShell === "admin" ? "/admin/agentes" : "/dashboard/whatsapp"}
                       className="font-semibold text-[#2F5BEA] underline"
                     >
-                      {socialShell === "admin" ? "Automações da plataforma" : "Conexão WhatsApp"}
+                      {socialShell === "admin" ? "Agentes internos" : "Conexão WhatsApp"}
                     </Link>{" "}
                     para publicar fotos ou vídeos no Status, Grupos e Canais.
                   </p>
@@ -463,7 +463,7 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
                       if (!availableTargets.length) {
                         return (
                           <p className="text-[11px] text-slate-500">
-                            Para enviar em grupos ou canais, habilite os destinos em Automações → Grupos, canais e status.
+                            Para enviar em grupos ou canais, habilite os destinos na aba Grupos, canais e status.
                           </p>
                         );
                       }

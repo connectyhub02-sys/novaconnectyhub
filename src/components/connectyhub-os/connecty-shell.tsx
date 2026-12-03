@@ -179,7 +179,7 @@ const adminSections: NavSection[] = [
   },
   {
     label: "Redes sociais",
-    items: socialNavigation("admin").filter(item => item.key !== "contas").map(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : Globe2, tone: "blue" })),
+    items: socialNavigation("admin").filter(item => item.key !== "contas").map(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : item.key === "whatsapp" ? MessageCircle : Globe2, tone: item.key === "whatsapp" ? "emerald" : "blue" })),
   },
   {
     label: "Meta e tráfego",
@@ -249,7 +249,7 @@ const clientSections: NavSection[] = [
   {
     label: "Redes sociais",
     // Connected accounts live in Conexões; this group only keeps publishing areas.
-    items: socialNavigation("client").filter(item => item.key !== "contas").map(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : item.key === "contas" ? PlugZap : Globe2, tone: "blue" })),
+    items: socialNavigation("client").filter(item => item.key !== "contas").map(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : item.key === "whatsapp" ? MessageCircle : item.key === "contas" ? PlugZap : Globe2, tone: item.key === "whatsapp" ? "emerald" : "blue" })),
   },
   {
     label: "Meta",

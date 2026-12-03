@@ -11,7 +11,7 @@ import Link from "next/link";
 import { TaskSections } from "./task-sections";
 import { AgentPhoto } from "./agent-photo";
 import { MetaCommentAutomations } from "./meta-comment-automations";
-import { ClientWhatsappAutomationStudio, type ClientAutomationAgent } from "./client-whatsapp-automation-studio";
+import type { ClientAutomationAgent } from "./client-whatsapp-automation-studio";
 import { NeonBadge, PageHeader, Panel } from "./panel-primitives";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import {
@@ -67,7 +67,6 @@ export function ClientAutomationsCenter({
   agents,
   companies,
   initialSettings,
-  products: _products,
   whatsappInstances,
   initialCompanyId,
 }: ClientAutomationsCenterProps) {
@@ -78,7 +77,6 @@ export function ClientAutomationsCenter({
   const [notice, setNotice] = useState<Notice | null>(null);
   const selectedCompany = companies.find((company) => company.id === selectedCompanyId) ?? null;
   const selectedSettings = findSettings(settings, selectedCompanyId);
-  const companyProducts = _products.filter((product) => product.companyId === selectedCompanyId && product.status === "active");
   const companyWhatsappInstances = whatsappInstances.filter((instance) => instance.companyId === selectedCompanyId);
   const selectedWhatsapp = companyWhatsappInstances.find((instance) => instance.id === draft.automationSettings.defaultWhatsappInstanceId) ?? null;
   const [companyDrafts, setCompanyDrafts] = useState<Record<string, AutomationsDraft>>({});
@@ -214,21 +212,6 @@ export function ClientAutomationsCenter({
         </> },
         { id: "redes-sociais", title: "Comentários e Direct", description: "Instagram e Facebook", content: <>
       <MetaCommentAutomations key={`meta-${selectedCompanyId}`} companyId={selectedCompanyId} agents={agents} />
-
-        </> },
-        { id: "whatsapp", title: "Grupos e status", description: "Campanhas, canais e publicações no WhatsApp", content: <>
-      <ClientWhatsappAutomationStudio
-        key={`${selectedCompanyId}:${draft.automationSettings.defaultAgentId ?? "conversation"}`}
-        agents={agents}
-        companyId={selectedCompanyId}
-        companyName={selectedCompany?.name ?? "Workspace"}
-        products={companyProducts}
-        selectedAutomationAgentId={draft.automationSettings.defaultAgentId ?? selectedWhatsapp?.agentId ?? null}
-        selectedAutomationWhatsappLabel={selectedWhatsapp?.label ?? null}
-        whatsappOptions={companyWhatsappInstances.filter((instance) => instance.agentId && instance.status !== "archived")
-          .map((instance) => ({ agentId: instance.agentId as string, label: instance.label, status: instance.status,
-            avatarUrl: agents.find((agent) => agent.id === instance.agentId)?.avatarUrl ?? null }))}
-      />
 
         </> },
         { id: "pedidos", title: "Avisos de pedidos", description: "Remetente e mensagens de pagamento", content: <form onSubmit={saveAutomations}>

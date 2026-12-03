@@ -1273,8 +1273,8 @@ export function SocialVideoStudioComposer({
                 const filteredWaTargets = normalizedWaQuery
                   ? waInstanceTargets.filter(t => t.name.toLocaleLowerCase('pt-BR').includes(normalizedWaQuery))
                   : waInstanceTargets;
-                const automationsHref = shell === 'admin' ? '/admin/automacoes' : '/dashboard/automacoes';
-                const whatsappConnectHref = shell === 'admin' ? '/admin/automacoes' : '/dashboard/whatsapp';
+                const automationsHref = socialPath(shell, 'whatsapp');
+                const whatsappConnectHref = shell === 'admin' ? '/admin/agentes' : '/dashboard/whatsapp';
                 return (
                   <div className={`grid items-start gap-4 ${cardCount > 1 ? 'md:grid-cols-2' : 'grid-cols-1'}`}>
                     {hasTikTok && (
@@ -1733,7 +1733,7 @@ export function SocialVideoStudioComposer({
                           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
                             Conecte uma instância do WhatsApp em{' '}
                             <Link href={whatsappConnectHref} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
-                              {shell === 'admin' ? 'Automações da plataforma' : 'Conexão WhatsApp'}
+                              {shell === 'admin' ? 'Agentes internos' : 'Conexão WhatsApp'}
                             </Link>{' '}
                             para publicar em Status, Grupos ou Canais.
                           </div>
@@ -1790,9 +1790,9 @@ export function SocialVideoStudioComposer({
                               <div className="space-y-2 rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 p-3">
                                 {waInstanceTargets.length === 0 ? (
                                   <p className="text-xs text-slate-600">
-                                    Nenhum grupo ou canal habilitado ainda. Acesse{' '}
-                                    <Link href={automationsHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2F5BEA] underline">
-                                      Automações → Grupos, canais e status
+                                    Nenhum grupo ou canal habilitado ainda. Acesse a aba{' '}
+                                    <Link href={automationsHref} className="font-semibold text-[#2F5BEA] underline">
+                                      Grupos, canais e status
                                     </Link>{' '}
                                     para sincronizar e habilitar os destinos.
                                   </p>

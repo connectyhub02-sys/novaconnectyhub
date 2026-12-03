@@ -1,9 +1,9 @@
 export type SocialProvider = "youtube" | "tiktok";
 export type SocialShell = "client" | "admin";
-export const socialAreas = ["publicacoes", "calendario", "biblioteca", "contas"] as const;
+export const socialAreas = ["publicacoes", "whatsapp", "calendario", "biblioteca", "contas"] as const;
 export type SocialArea = typeof socialAreas[number];
 export const socialLabels: Record<SocialArea, string> = {
-  publicacoes: "Publicações", calendario: "Calendário de posts", biblioteca: "Biblioteca de mídias", contas: "Contas conectadas",
+  publicacoes: "Publicações", whatsapp: "Grupos, canais e status", calendario: "Calendário de posts", biblioteca: "Biblioteca de mídias", contas: "Contas conectadas",
 };
 export function socialPath(shell: SocialShell, area: SocialArea = "publicacoes") {
   return `/${shell === "admin" ? "admin" : "dashboard"}/redes-sociais/${area}`;

@@ -8,7 +8,10 @@ import { MetaOrganicConsole } from "./meta-organic-console";
 import { SocialAccountsConsole } from "./social-accounts-console";
 import { FeatureUpgradePanel } from "./feature-upgrade-panel";
 import { SocialPublishingConsole } from "./social-publishing-console";
+import { AdminWhatsappCampaignsConsole, type AdminWhatsappCampaignsWorkspace } from "./admin-whatsapp-campaigns-console";
+import { ClientWhatsappAutomationStudio } from "./client-whatsapp-automation-studio";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { createServiceClient } from "@/lib/supabase/service";
 import { getMetaWorkspace, requireMetaCompanyAccess } from "@/lib/meta/company-access";
 import { getClientMetaOrganicOverview } from "@/lib/meta/organic-publishing";
 import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
@@ -16,6 +19,16 @@ import { socialAccess } from "@/lib/social/access";
 import { readMetaReviewAccess } from "@/lib/auth/meta-review-access";
 import { socialAccountsOverview } from "@/lib/social/connections";
 import { socialAreas, socialNavigation, socialPath, type SocialArea, type SocialShell } from "@/lib/social/policy";
+import { getPlatformWhatsappAgentsWorkspace } from "@/lib/admin/platform-whatsapp-agents";
+import { getAdminPlatformProductCatalog } from "@/lib/platform-products";
+import { mapPlatformProductToClientSalesCatalogItem } from "@/lib/platform-products-sales-catalog";
+import { getClientAgentsWorkspace } from "@/lib/client-os/agents";
+import { currentOrganizationToClientCompany } from "@/lib/client-os/current-company";
+import {
+  listClientSalesCatalog,
+  listClientSalesCatalogSettings,
+  listClientSalesCatalogWhatsappInstances,
+} from "@/lib/client-os/sales-catalog";
 
 export async function SocialWorkspacePage({ shell, area, outcome, initialCompose = false }: { shell: SocialShell; area: string; outcome?: string; initialCompose?: boolean }) {
   await connection();
@@ -27,6 +40,8 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
   if (!workspace) redirect(`/login?next=${encodeURIComponent(socialPath(shell, area as SocialArea))}`);
   if (shell === "admin" && !workspace.profile.isPlatformAdmin) return <AccessDenied/>;
   if (!workspace.organization) redirect("/dashboard/empresa");
+  const isMetaReview = Boolean(readMetaReviewAccess(workspace.user));
+  if (area === "whatsapp" && isMetaReview) notFound();
   const company = await requireMetaCompanyAccess({ userId: workspace.user.id, companyId: workspace.organization.id });
   let content;
   if (area === "contas") {
@@ -35,16 +50,102 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
     content = overview
       ? <SocialAccountsConsole overview={overview} companyId={company.id} shell={shell} outcome={outcome}/>
       : <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-900">Não foi possível consultar as conexões. Atualize a página para tentar novamente.</p>;
+  } else if (area === "whatsapp") {
+    if (shell === "admin") {
+      const [agentsWorkspace, productCatalog] = await Promise.all([
+        getPlatformWhatsappAgentsWorkspace().catch(() => ({ sectors: [], agents: [] })),
+        getAdminPlatformProductCatalog().catch(() => ({ products: [] })),
+      ]);
+      const sectorByCode = new Map(agentsWorkspace.sectors.map((sector) => [sector.sectorCode, sector.id]));
+      const fallbackSectorId = agentsWorkspace.sectors[0]?.id ?? "";
+      const whatsappWorkspace: AdminWhatsappCampaignsWorkspace = {
+        sectors: agentsWorkspace.sectors.map((sector) => ({
+          id: sector.id,
+          name: sector.name,
+          description: sector.description,
+          status: sector.status,
+        })),
+        agents: agentsWorkspace.agents.map((agent) => ({
+          id: agent.id,
+          companyId: agent.sectorId ?? sectorByCode.get(agent.sectorCode) ?? fallbackSectorId,
+          name: agent.name,
+          personaName: agent.personaName,
+          roleTitle: agent.roleTitle,
+          status: agent.status,
+        })),
+        products: productCatalog.products
+          .filter((product) => product.status === "active")
+          .map((product) => mapPlatformProductToClientSalesCatalogItem(product, fallbackSectorId || "connectyhub-platform")),
+      };
+      content = (
+        <div className="space-y-4">
+          <header>
+            <p className="text-xs font-semibold text-[#2F5BEA]">Redes sociais · WhatsApp</p>
+            <h1 className="mt-1 text-xl font-semibold text-[#101828] sm:text-2xl">Grupos, canais e status</h1>
+            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+              Gerencie grupos e canais habilitados, publique no Status e crie automações exclusivas para o WhatsApp da plataforma.
+            </p>
+          </header>
+          <AdminWhatsappCampaignsConsole workspace={whatsappWorkspace} />
+        </div>
+      );
+    } else {
+      const client = createServiceClient();
+      const [agentWorkspace, settings, products, whatsappInstances] = await Promise.all([
+        getClientAgentsWorkspace({
+          userId: workspace.user.id,
+          organizationId: workspace.organization.id,
+          company: currentOrganizationToClientCompany(workspace.organization),
+        }).catch(() => null),
+        listClientSalesCatalogSettings({ userId: workspace.user.id, client }).catch(() => []),
+        listClientSalesCatalog({ userId: workspace.user.id, client }).catch(() => []),
+        listClientSalesCatalogWhatsappInstances({ userId: workspace.user.id, client }).catch(() => []),
+      ]);
+      const companyProducts = products.filter((product) => product.companyId === company.id && product.status === "active");
+      const companyInstances = whatsappInstances.filter((instance) => instance.companyId === company.id);
+      const companySettings = settings.find((item) => item.companyId === company.id) ?? null;
+      const selectedWhatsapp = companyInstances.find((instance) => instance.id === companySettings?.automationSettings.defaultWhatsappInstanceId) ?? null;
+      const agents = agentWorkspace?.agents ?? [];
+      content = (
+        <div className="space-y-4">
+          <header>
+            <p className="text-xs font-semibold text-[#2F5BEA]">Redes sociais · WhatsApp</p>
+            <h1 className="mt-1 text-xl font-semibold text-[#101828] sm:text-2xl">Grupos, canais e status</h1>
+            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+              Sincronize seus grupos e canais, publique no Status e crie automações exclusivas para o WhatsApp da sua empresa.
+            </p>
+          </header>
+          <ClientWhatsappAutomationStudio
+            key={`${company.id}:${companySettings?.automationSettings.defaultAgentId ?? "whatsapp"}`}
+            agents={agents}
+            companyId={company.id}
+            companyName={company.name}
+            products={companyProducts}
+            selectedAutomationAgentId={companySettings?.automationSettings.defaultAgentId ?? selectedWhatsapp?.agentId ?? null}
+            selectedAutomationWhatsappLabel={selectedWhatsapp?.label ?? null}
+            whatsappOptions={companyInstances
+              .filter((instance) => instance.agentId && instance.status !== "archived")
+              .map((instance) => ({
+                agentId: instance.agentId as string,
+                label: instance.label,
+                status: instance.status,
+                avatarUrl: agents.find((agent) => agent.id === instance.agentId)?.avatarUrl ?? null,
+              }))}
+          />
+        </div>
+      );
+    }
   } else {
     const entitlement = resolvePlanFeatureEntitlement("meta_organic_insights", { isPlatformAdmin: workspace.profile.isPlatformAdmin, organizationStatus: company.status, planCode: company.planCode, featureOverrides: company.featureOverrides });
     if (!entitlement.allowed) content = <FeatureUpgradePanel entitlement={entitlement} title="Publicações" description="Disponível nos planos ativos, conforme as permissões da conta."/>;
     else {
       const overview = await getClientMetaOrganicOverview({ userId: workspace.user.id, organizationId: company.id }).catch(() => null);
-      content = readMetaReviewAccess(workspace.user) ? (overview ? <>{area === "publicacoes" && <MetaReviewInsights companyId={company.id}/>}<MetaOrganicConsole overview={overview} companyId={company.id} initialView={area === "calendario" ? "calendar" : area === "biblioteca" ? "library" : "compose"}/></> : <p role="alert">Não foi possível carregar o histórico Meta.</p>) : <SocialPublishingConsole key={`${company.id}:${area}`} companyId={company.id} shell={shell} area={area} initialCompose={initialCompose} canManage={["owner","admin"].includes(company.role)} legacyPosts={overview?.items ?? []} metaComposer={area !== "biblioteca" ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="mb-4 text-sm text-slate-600">Fotos, carrosséis, stories e histórico dos formatos Meta. Para o mesmo vídeo em quatro redes, use a aba Vídeo.</p>{overview ? <MetaOrganicConsole overview={overview} companyId={company.id} initialView="compose" socialShell={shell}/> : <p role="alert">Não foi possível consultar os formatos Meta. Atualize a página.</p>}</div> : undefined}/>;
+      content = isMetaReview ? (overview ? <>{area === "publicacoes" && <MetaReviewInsights companyId={company.id}/>}<MetaOrganicConsole overview={overview} companyId={company.id} initialView={area === "calendario" ? "calendar" : area === "biblioteca" ? "library" : "compose"}/></> : <p role="alert">Não foi possível carregar o histórico Meta.</p>) : <SocialPublishingConsole key={`${company.id}:${area}`} companyId={company.id} shell={shell} area={area} initialCompose={initialCompose} canManage={["owner","admin"].includes(company.role)} legacyPosts={overview?.items ?? []} metaComposer={area !== "biblioteca" ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="mb-4 text-sm text-slate-600">Fotos, carrosséis, stories e histórico dos formatos Meta. Para o mesmo vídeo em várias redes, use a aba Vídeo.</p>{overview ? <MetaOrganicConsole overview={overview} companyId={company.id} initialView="compose" socialShell={shell}/> : <p role="alert">Não foi possível consultar os formatos Meta. Atualize a página.</p>}</div> : undefined}/>;
     }
   }
+  const navItems = isMetaReview ? socialNavigation(shell).filter((item) => item.key !== "whatsapp") : socialNavigation(shell);
   return <ConnectyShell mode={shell} activeHref={socialPath(shell, area as SocialArea)} isPlatformAdmin={workspace.profile.isPlatformAdmin} userAvatarUrl={workspace.profile.avatarUrl} userLabel={workspace.profile.email ?? undefined} workspaceName={company.name}>
-    <nav aria-label="Redes sociais" className="mb-3 grid grid-cols-4 gap-1 sm:mb-5 sm:flex sm:gap-2">{socialNavigation(shell).map(item => <Link key={item.key} href={item.href} aria-current={area === item.key ? "page" : undefined} className={`min-w-0 rounded-xl border px-1 py-3 text-center text-xs sm:px-3 sm:py-2 sm:text-sm ${area === item.key ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-300 bg-white text-slate-600"}`}>{<><span className="sm:hidden">{({publicacoes:"Posts",calendario:"Agenda",biblioteca:"Mídias",contas:"Contas"} as Record<string,string>)[item.key]}</span><span className="hidden sm:inline">{item.label}</span></>}</Link>)}</nav>
+    <nav aria-label="Redes sociais" className="mb-3 flex gap-1.5 overflow-x-auto pb-1 sm:mb-5 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0">{navItems.map(item => <Link key={item.key} href={item.href} aria-current={area === item.key ? "page" : undefined} className={`shrink-0 rounded-xl border px-3 py-2.5 text-center text-xs font-medium sm:py-2 sm:text-sm ${area === item.key ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}><span className="sm:hidden">{({publicacoes:"Posts",whatsapp:"WhatsApp",calendario:"Agenda",biblioteca:"Mídias",contas:"Contas"} as Record<string,string>)[item.key]}</span><span className="hidden sm:inline">{item.label}</span></Link>)}</nav>
     {shell === "admin" && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
     {content}
   </ConnectyShell>;

@@ -31,7 +31,6 @@ import type {
 } from "@/lib/automations/platform-automations";
 import { cn } from "@/lib/utils";
 import { ConnectyShell } from "./connecty-shell";
-import { AdminWhatsappCampaignsConsole, type AdminWhatsappCampaignsWorkspace } from "./admin-whatsapp-campaigns-console";
 import { DataTable, NeonBadge, PageHeader, Panel } from "./panel-primitives";
 
 type ActionState = {
@@ -76,11 +75,9 @@ type RenewalPolicyDraft = {
 export function PlatformAutomationsCenter({
   catalog,
   userLabel = "CEO_HUMAN_ADM",
-  whatsappWorkspace,
 }: {
   catalog: PlatformAutomationsCatalog;
   userLabel?: string;
-  whatsappWorkspace?: AdminWhatsappCampaignsWorkspace;
 }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
@@ -237,12 +234,6 @@ export function PlatformAutomationsCenter({
       </details>
 
       <TaskSections label="Automações da plataforma" sections={[
-        ...(whatsappWorkspace ? [{
-          id: "whatsapp-canais",
-          title: "Grupos, canais e status",
-          description: "Publicação em status, grupos, canais e rotinas WhatsApp da ConnectyHub",
-          content: <AdminWhatsappCampaignsConsole workspace={whatsappWorkspace} />,
-        }] : []),
         { id: "fluxos", title: "Relacionamento", description: "Mensagens por etapa do cliente", content: <>
       <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
         <Panel
