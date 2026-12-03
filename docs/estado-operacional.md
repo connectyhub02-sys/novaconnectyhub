@@ -1,5 +1,18 @@
 # Estado operacional da ConnectyHub
 
+## Serviços de vídeo — publicado para testes, 03/12/2026
+
+Release **c2c93e1a500fad26e249b597626829cf583fdd53** ativa no **slot b/3131**, às 10h29 BRT. Saúde HTTPS pública confirmou o SHA; **ae5db575402d8f0ebbafb3fddd4c8205fe99e939** preservada no **slot a/3130**. Código na branch `codex/video-orders-20261203`, worktree `C:/Users/conne/Documents/ConnectyHub-video-orders`; não publicar o checkout principal antigo sobre esta versão.
+
+- Cadastro específico de serviços → checkout existente fora do painel → Meus vídeos após aprovação. Compra única e mensal, mistura de edição e clone; conta de serviços sem concessão de SaaS/teste de agente. CTA/configurador integrados à landing, topo e VSL preservados.
+- Cliente `/dashboard/meus-videos`: materiais originais, informações do conteúdo/imóvel, observações, envio, acompanhamento e entregas. Admin `/admin/producao-videos`: fila de pedidos enviados, briefing e devolução de prévias/finais. Saldo pago contado por produção e protegido em transação, sem duplicar por anexos ou ajustes.
+- Migrations **0243 e 0244** aplicadas e registradas. Bucket `video-service` privado; uploads em blocos de 8 MB, download autenticado com Range. Backup anterior em `/var/backups/connectyhub/manual/video-services-20261203/` (schema e catálogo). Ensaio 0243 com ROLLBACK antes da aplicação. 0244 exige reconciliação de cobrança emitida antes de cancelar renovações.
+- **108 testes focados** passaram, incluindo SQL isolado, quota, idempotência, cancelamento, privacidade/download, navegação e regressões de cobrança/cadastro. ESLint e build de produção aprovados. Interface com fixtures e candidato real conferida em desktop e 390 px. Candidato e HTTPS público: páginas 200, protegidas 307, APIs 401/403, 19 assets 200, rota temporária de QA 404. Inngest GET assinado: autenticado, 66 funções; sem executar funções.
+- Storage real: upload assinado de 8 MB, download com hash idêntico, acesso público bloqueado e remoção do objeto de teste confirmada (zero objetos verification remanescentes). Nenhum arquivo original de cliente foi modificado.
+- **Oferta desabilitada**, preços ainda propostos, condições vazias e produtos VIDEO_EDIT/VIDEO_CLONE em rascunho/direct. Zero compras e pedidos reais gerados no teste. Admin pode configurar a oferta após a aprovação comercial. Não houve pagamento real, envio de mensagem ou postagem social. Cadastro completo/OTP e compra real por cliente comum ainda precisam de homologação.
+- Publicação social reaproveita o acesso dos planos existentes e abre o estúdio com cópia da entrega; produto separado de publicação depende de preço/termos. Portfólio completo aprovado em prévia permanece separado desta publicação; não foram publicadas mídias privadas de clientes. [Fluxo, implementação e limites](servicos-videos-2026-12-03.md).
+
+
 ## Grupos, canais e status unificados dentro de Publicações — publicado, 02/12/2026
 
 Produção **eeef3b399083f023af052e51437a6052b66ecfb9**, slot **b/3131**, às 21h18 BRT; fallback **fb83a50c** preservado no **a/3130**. Sem nova migration (preserva migration `0241`). Reorganização de navegação nos painéis Admin e Cliente conforme decisão do titular:

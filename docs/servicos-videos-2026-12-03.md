@@ -29,6 +29,8 @@ Ainda decidir: publicação separada, prazo/capacidade, escopo de clone e duraç
 
 Testes SQL isolados: conta sem SaaS, oferta fechada, titularidade, pagamento idempotente, compras repetidas, quota de produção, entrega, renovação mista e cancelamento. Testes de intervalo HTTP, tipos/tamanho de arquivos, navegação e regressão financeira/cadastro. Interface com dados fictícios, desktop e 390 px: etapas do briefing, fila administrativa e preços mistos.
 
-A simulação SQL na VPS foi encerrada com ROLLBACK antes da aplicação. Estado final da publicação e evidências externas serão registrados em estado-operacional.md. Testes locais não comprovam pagamento real, SMS/WhatsApp, produção humana entregue ou postagem em rede social. Nenhuma mensagem ou postagem foi enviada para testar.
+A simulação SQL na VPS foi encerrada com ROLLBACK antes da aplicação. Publicação confirmada em 03/12, 10h29 BRT, release c2c93e1a500fad26e249b597626829cf583fdd53, slot B; fallback A preservado. Estado e evidências em estado-operacional.md. Migration 0244 também aplicada para impedir cancelamento enquanto existir cobrança emitida pendente. Testes locais não comprovam pagamento real, SMS/WhatsApp, produção humana entregue ou postagem em rede social. Nenhuma mensagem ou postagem foi enviada para testar.
 
 Esta entrega implementa contratação e operação dos serviços. Topo e VSL existentes preservados; CTA e configurador comercial integrados. O redesenho completo do portfólio aprovado em prévia continua separado: mídia de clientes e autorizações públicas não foram promovidas automaticamente a produção nesta mudança.
+
+Verificação do Storage real: bloco de 8 MB enviado por URL assinada, bytes conferidos por hash, acesso público bloqueado e objeto de teste removido. A conferência final no domínio confirmou a nova versão, páginas públicas e bloqueios de acesso.
