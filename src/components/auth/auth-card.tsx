@@ -421,7 +421,7 @@ export function AuthCard({
             </button>
           ) : null}
 
-          {!awaitingPhoneVerification ? (
+          {!awaitingPhoneVerification && purpose !== "video" ? (
             <div className="my-4">
               <button
                 className={cn(
@@ -515,7 +515,7 @@ export function AuthCard({
                         placeholder={accountType === "company" ? "00.000.000/0000-00" : "000.000.000-00"}
                         value={documentValue}
                       />
-                      <label className="flex gap-3 rounded-md border border-white/[0.08] bg-black/25 p-3 text-left">
+                      {purpose !== "video" && <label className="flex gap-3 rounded-md border border-white/[0.08] bg-black/25 p-3 text-left">
                         <input
                           checked={trialWhatsappOptIn}
                           className="mt-0.5 h-4 w-4 accent-[#0aff0a]"
@@ -525,7 +525,7 @@ export function AuthCard({
                         <span className="text-xs leading-5 text-zinc-400">
                           Aceito receber avisos importantes sobre meu teste gratis, creditos e assinatura pelo WhatsApp.
                         </span>
-                      </label>
+                      </label>}
                     </>
                   ) : (
                     <>
