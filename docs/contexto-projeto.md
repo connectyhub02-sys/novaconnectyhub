@@ -26,7 +26,11 @@ Cadastro incompleto conserva a conclusão obrigatória; ausência de empresa é 
 
 ### Produção de vídeos como serviço independente — 03/12/2026
 
-Cadastro e pagamento precedem a entrada em Meus vídeos, tanto no avulso como na assinatura. O cliente envia originais, informações e observações; a equipe recebe no administrativo e devolve os vídeos editados. Saldo contado por produção, protegido em transação. A conta de serviços não recebe os recursos do plano do agente. Publicação nas redes reaproveita as permissões existentes e pode oferecer outro produto/plano. Oferta comercial permanece desabilitada até aprovação dos termos. [Implementação e limites](servicos-videos-2026-12-03.md).
+Cadastro e pagamento precedem a entrada em Meus vídeos, tanto no avulso como na assinatura. O cliente envia originais, informações e observações; a equipe recebe no administrativo e devolve os vídeos editados. Saldo contado por produção, protegido em transação. A conta de serviços não recebe os recursos do plano do agente.
+
+Magno aprovou edição R$250, clone a partir de R$600, compra única com 5% a partir de quatro e 8% a partir de oito produções (somando tipos), assinatura com 5%/10%/15% consecutivos, sem acumular. Pacotes mistos são permitidos. Publicação separada custa R$99/mês por empresa e libera somente as ferramentas sociais contratadas, sem gestão humana, agente ou consumo de IA incluídos. O acesso depende do pagamento confirmado e vigente, preservando contas, papéis e permissões das redes. Clientes de planos que já incluem publicação não precisam comprá-la novamente. Não há fidelização obrigatória ou perda automática do saldo de vídeos.
+
+O titular confirmou autorização de portfólio para os materiais da pasta Edição video AI; referências/folhas e clones são identificados, começando por Magno e Eliane. [Fluxo inicial](servicos-videos-2026-12-03.md) e [oferta aprovada, portfólio e publicação separada](videos-portfolio-publicacao-2026-12-03.md).
 
 ## Arquitetura de referência
 

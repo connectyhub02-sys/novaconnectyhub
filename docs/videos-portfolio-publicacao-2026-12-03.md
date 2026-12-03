@@ -73,3 +73,13 @@ Pasta-base: C:/Users/conne/Documents/Edição video AI. URL pública versionada:
 - 33: Evento - Wellness V4 — `vision-evento-20261121/v4/Vision-Luxury-Wellness-V4-Trailer.mp4`
 - 34: Lamborghini - logo V2 — `vision-comex-beat-logo/pinterest-1115274295227910844/v2/Vision-Lamborghini-Logo-Batidas-V2.mp4`
 - 35: AtivaMe - Forca Oculta — `forca-oculta/AtivaMe-Forca-Oculta-V1.mp4`
+
+## Retorno de versão
+
+O slot anterior c2c93e1a não conhece o produto separado de publicação. Se for necessário retornar a essa versão, desabilitar primeiro enabled/publishing_enabled em video_service_settings e colocar VIDEO_EDIT, VIDEO_CLONE e SOCIAL_PUBLISHING em draft; então ativar o slot anterior. Preservar compras, pagamentos, saldo e migrations. Não restaurar banco para desfazer a aplicação. Reabilitar vendas somente numa versão que suporte estes contratos.
+
+## Publicação confirmada
+
+Em 03/12/2026 às 13h11 BRT, release 3ba3791f76ba0d6d7fec445add72560c6e8a4e51 ativada no slot a/3130; fallback c2c93e1a no b/3131. Saúde HTTPS, páginas, assets, áreas protegidas, APIs e Inngest assinado aprovados. Oferta de vídeos e publicação habilitadas; três produtos direct e planos correspondentes ativos. IndexNow aceitou a notificação da release, sem garantia de indexação. Limites de homologação externa continuam os descritos acima.
+
+Conferência final no domínio público, após habilitar a oferta: galeria/filtros/referências e reprodução completa passaram sem erros JS; pacote misto 4+4 manteve R$3.128 avulso e R$3.230 no primeiro mês. CTA com aceite levou a /contratar/videos/conta?edit=4&clone=4&mode=recurring, preservando a seleção e exibindo nome, WhatsApp, CPF, email e senha. Nenhum cadastro foi enviado. Capturas em .codex/visualizations/video-public-{desktop,mobile}-20261203.png e video-signup-public-20261203.png.

@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## Portfólio, oferta de vídeos e publicação separada — publicado, 03/12/2026
+
+Release **3ba3791f76ba0d6d7fec445add72560c6e8a4e51** ativa no **slot a/3130**, às **13h11 BRT**. HTTPS público confirmou a versão; fallback **c2c93e1a500fad26e249b597626829cf583fdd53** preservado em **b/3131**. Branch `codex/video-orders-20261203`, checkout `ConnectyHub-video-orders`. Esta entrega substitui as pendências comerciais e de portfólio do registro inicial de hoje; não publicar o checkout principal antigo sobre esta versão.
+
+- Topo e VSL mantidos; corpo reduzido com **36 produções completas**, começando por Magno/Eliane, categorias distintas, carrossel e comparação de fotografias/folhas/referências com clones. Autorização pública confirmada pelo titular para a pasta Edição video AI. **79 assets públicos e 36 respostas Range** verificados; originais preservados.
+- **Oferta habilitada** e catálogo direto ativo: VIDEO_EDIT R$250, VIDEO_CLONE a partir de R$600 e SOCIAL_PUBLISHING R$99/mês por empresa. Compra única: 5% a partir de 4, 8% a partir de 8, somando tipos; mensal: 5%/10%/15% consecutivos, sem acumular. Termos aceitos são registrados na compra. Gravação não incluída; sem promessa de 90s integrais de geração, fidelização ou expiração automática de saldo.
+- Cliente e admin mantêm fluxos separados de materiais/briefing, produção, revisão, entrega e saldo pago por produção. Publicação é produto independente: pagamento confirmado e vigente libera somente as ferramentas sociais da empresa, com biblioteca de 2 GB/100 arquivos, sem agente/IA/gestão humana. Planos que já incluem publicação não exigem compra duplicada. O checkout retorna ao vídeo selecionado quando veio de uma entrega.
+- Migrations **0245, 0246 e 0247** aplicadas e registradas. Backup prévio `/var/backups/connectyhub/manual/video-completion-20261203/`. SQL, TypeScript, ESLint e build aprovados; **151 testes passaram**, um preexistente ignorado. Candidata e HTTPS público: páginas 200, áreas privadas 307, APIs 401, assets acessíveis. Inngest GET assinado autenticado com **66 funções**, sem execução de eventos. Interface real conferida em desktop/390px, 36 trabalhos/11 edições, valores mistos e sem erros JS.
+- **Limite de homologação:** não houve pagamento real, cadastro com envio de OTP ou postagem em rede; esses resultados externos permanecem pendentes de teste real. Disponibilidade das redes depende das permissões/aprovações vigentes dos provedores. Em rollback para c2c, desabilitar as ofertas e produtos novos antes da troca, preservando dados e migrations.
+
+[Detalhes, valores e acervo](videos-portfolio-publicacao-2026-12-03.md).
+
 ## Serviços de vídeo — publicado para testes, 03/12/2026
 
 Release **c2c93e1a500fad26e249b597626829cf583fdd53** ativa no **slot b/3131**, às 10h29 BRT. Saúde HTTPS pública confirmou o SHA; **ae5db575402d8f0ebbafb3fddd4c8205fe99e939** preservada no **slot a/3130**. Código na branch `codex/video-orders-20261203`, worktree `C:/Users/conne/Documents/ConnectyHub-video-orders`; não publicar o checkout principal antigo sobre esta versão.
