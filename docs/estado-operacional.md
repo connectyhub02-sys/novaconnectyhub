@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## Threads e LinkedIn — conferência dos portais, 04/12/2026
+
+Titular reafirmou **X exclusivo do admin** e autorizou concluir liberações Threads/LinkedIn para clientes. Portais autenticados conferidos, sem nova submissão possível nesta consulta e sem alterar flags globais, credenciais ou acessos de clientes.
+
+- **Threads:** Meta contabiliza `threads_basic` 18 chamadas, `threads_content_publish` 3 e `threads_manage_insights` 4; os três constam **Completed** em Testing. O agregado do caso de uso permanece Testing in progress por permissões adicionais não implementadas, que não integram o escopo desta fase. `Add to App Review` continua desabilitado. A revisão `1123065153928058` permanece **Review in progress** para `read_insights` e `instagram_manage_insights`, sem Threads na solicitação. A coexistência com a revisão atual sugere bloqueio de nova submissão, mas o painel não apresentou justificativa explícita para o botão desabilitado. Não cancelar a análise existente nem forçar o botão. Falta gravação própria do fluxo Threads e envio das três permissões quando disponível; não reutilizar a demonstração TikTok.
+- **LinkedIn:** app `265201065`, Community Management API **Development Tier / Review in progress**, etapa **1 of 2 — Access Form Review**. Portal informa possível contato no e-mail empresarial em 10–14 dias úteis para documentação adicional; isso não é prazo garantido de aprovação. Não há complemento solicitado na tela. Tentativa de abrir `Share on LinkedIn` mostrou restrição: outro produto solicitado/adicionado exige exclusividade por motivos legais e de segurança; nenhum acesso foi solicitado ou concedido por esse clique.
+- **Etapa posterior LinkedIn:** documentação oficial exige Development aprovado, integração demonstrada e gravação para solicitar **Standard**, destinado à produção. Desenvolvimento limita 500 chamadas/app/dia e 100/membro/dia. Conector atual implementa Páginas, não perfis pessoais. Faltam aprovação inicial, OAuth/piloto real e pedido Standard; não ligar globalmente apenas com a aprovação Development.
+- Preparação e textos de revisão: [liberacoes-threads-linkedin-2026-12-04.md](liberacoes-threads-linkedin-2026-12-04.md). Nenhuma nova publicação, cobrança ou mensagem ao suporte nesta conferência.
+
 ## TikTok — revisão reenviada e recebida, 04/12/2026 às 09h36 BRT
 
 Solicitação de produção do app ConnectyHub `7702129647836678196` enviada com autorização explícita do titular. Portal confirmou **“Seu aplicativo foi enviado para análise”**, banner **“Esta versão do ConnectyHub está em análise”** e histórico de Rejeitado para Em análise em 04/12 às 09h36. [Solicitação](https://developers.tiktok.com/app/7702129647836678196/pending#app-review).
