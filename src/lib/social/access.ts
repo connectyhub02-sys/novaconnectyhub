@@ -5,7 +5,7 @@ import { resolveDashboardCompanyId } from "@/lib/client-os/dashboard-route-scope
 import { createServiceClient } from "@/lib/supabase/service";
 import { readMetaReviewAccess } from "@/lib/auth/meta-review-access";
 import { assertPublishingWrite as assertBillableAccess } from "@/lib/billing/publishing-service-access";
-import type { SocialShell } from "./policy";
+import { socialNetworkVisible, type SocialShell } from "./policy";
 
 export class SocialAccessError extends Error {
   constructor(message: string, public status = 403) { super(message); }
@@ -14,6 +14,7 @@ export async function socialAccess(shell: SocialShell, requestedCompanyId?: stri
   const workspace = shell === "admin" ? await getMetaWorkspace({allowRestricted:true}) : await getCurrentWorkspace({allowRestricted:true});
   if (!workspace) throw new SocialAccessError("Entre na sua conta para continuar.", 401);
   if (shell === "admin" && !workspace.profile.isPlatformAdmin) throw new SocialAccessError("Acesso administrativo necessário.");
+  if (metaReadNetwork && !socialNetworkVisible(metaReadNetwork, shell)) throw new SocialAccessError("X é exclusivo do painel administrativo da ConnectyHub.");
   const review = readMetaReviewAccess(workspace.user);
   if (review && (!review.active || shell !== 'client' || write || !['facebook','instagram'].includes(metaReadNetwork ?? ''))) throw new SocialAccessError("Esta conta é exclusiva para avaliação Meta.");
   const organizationId = resolveDashboardCompanyId({ workspace, requestedCompanyId });

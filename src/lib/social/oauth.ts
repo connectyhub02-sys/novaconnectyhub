@@ -29,7 +29,7 @@ export async function socialAction(request: NextRequest, providerName: string) {
     if (raw.length > 4096) throw Error("Solicitação muito grande.");
     const body = JSON.parse(raw);
     if (!["client", "admin"].includes(body.shell) || (body.companyId !== undefined && typeof body.companyId !== "string")) throw Error("Painel inválido.");
-    const access = await socialAccess(body.shell, body.companyId, true);
+    const access = await socialAccess(body.shell, body.companyId, true, providerName);
     if (body.action === "connect") {
       const availability=socialProviderAvailability(providerName,access.organizationId);
       if (!availability.enabled) throw Error(availability.reason!);
@@ -71,7 +71,7 @@ export async function socialCallback(request: NextRequest, providerName: string)
       .eq("state_hash", hashMetaOAuthState(state!)).eq("user_id", workspace.user.id).gt("expires_at", new Date().toISOString()).maybeSingle();
     if (attempt.error || !attempt.data) throw Error("Autorização expirada.");
     shell = attempt.data.shell;
-    const access = await socialAccess(shell, attempt.data.organization_id, true);
+    const access = await socialAccess(shell, attempt.data.organization_id, true, providerName);
     const consumed = await client.from("social_oauth_attempts").update({ consumed_at: new Date().toISOString() }).eq("provider", providerName).eq("organization_id", access.organizationId)
       .eq("state_hash", hashMetaOAuthState(state!)).eq("user_id", workspace.user.id).is("consumed_at", null).gt("expires_at", new Date().toISOString()).select("organization_id").maybeSingle();
     if (consumed.error || !consumed.data) throw Error("Autorização já utilizada.");

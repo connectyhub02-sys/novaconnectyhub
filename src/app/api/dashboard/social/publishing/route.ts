@@ -31,7 +31,7 @@ export async function POST(request:NextRequest){
   let result:unknown;
   if(upload){if(!request.body)throw Error('Envie um vídeo.');result=await uploadSocialVideo(client,org,user,String(b.name??'video.mp4').slice(0,200),await boundedBytes(request.body),b.keepFile!=='false');}
   else if(b.action==='retention')result=await setMediaRetention(client,org,b.mediaId,b.keepFile);
-  else if(b.action==='save')result=await saveSocialDraft(client,org,user,b.draft,b.id,b.revision);
+  else if(b.action==='save')result=await saveSocialDraft(client,org,user,b.draft,b.id,b.revision,b.shell);
   else if(b.action==='approve')result=await approveSocialPost(client,org,user,b.id,b.revision,b.scheduledFor,b.accounts,b.shell);
   else if(b.action==='review')result=await reviewSocialDestinations(client,org,b.id,b.shell);
   else if(b.action==='check')result=await checkStoredVideo(client,org,b.mediaId);
@@ -39,6 +39,11 @@ export async function POST(request:NextRequest){
   else if(b.action==='creator'){const c=await socialToken(client,org,'tiktok');result={accountId:c.accountId,info:await creatorInfo(c.token)};}
   else if(b.action==='cancel'){const r=await client.rpc('cancel_social_post',{p_org:org,p_id:b.id});if(r.error)throw Error('Não foi possível cancelar: pode haver um envio em andamento.');result={message:'Envios pendentes cancelados. Publicações já entregues permanecem nas redes.'};}
   else if(b.action==='retry'){
+   if(b.shell==='client'){
+    const delivery=await client.from('social_deliveries').select('target').eq('organization_id',org).eq('id',b.id).single();
+    if(delivery.error||!delivery.data)throw Error('Entrega não localizada.');
+    if(delivery.data.target==='x')throw Error('X é exclusivo do painel administrativo da ConnectyHub.');
+   }
    const r=await client.rpc('retry_social_delivery',{p_org:org,p_id:b.id});
    if(r.error)throw Error('Somente falhas confirmadas de publicações aprovadas podem ser retomadas. Envios incertos exigem conferência.');result={message:'Entrega recolocada na fila. As demais redes foram preservadas.'};
   }else throw Error('Ação inválida.');

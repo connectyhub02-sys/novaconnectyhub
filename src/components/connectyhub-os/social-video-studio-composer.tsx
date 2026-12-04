@@ -24,7 +24,7 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
-import { socialPath, type SocialShell } from '@/lib/social/policy';
+import { socialNetworkVisible, socialPath, type SocialShell } from '@/lib/social/policy';
 import {
   captionIssue,
   composeNetworkCaption,
@@ -703,7 +703,7 @@ export function SocialVideoStudioComposer({
   };
 
   const selectAllAvailableTargets = () => {
-    const next: Target[] = ['tiktok', 'youtube', ...(['threads','x','linkedin'] as const).filter(p=>data?.accounts?.[p]?.availability?.enabled)];
+    const next: Target[] = ['youtube', ...(['tiktok','threads','x','linkedin'] as const).filter(p=>socialNetworkVisible(p,shell)&&data?.accounts?.[p]?.availability?.enabled)];
     if (!data?.metaPaused) {
       next.push('instagram', 'instagram_story', 'facebook', 'facebook_story');
     }
@@ -1217,7 +1217,7 @@ export function SocialVideoStudioComposer({
                       label: 'TikTok',
                       checked: draft.targets.includes('tiktok'),
                       account: data?.accounts?.tiktok,
-                      disabled: false,
+                      disabled: data?.accounts?.tiktok?.availability?.enabled !== true,
                       pills: null as Array<{ target: Target; label: string; active: boolean }> | null,
                     },
                     {
@@ -1261,9 +1261,9 @@ export function SocialVideoStudioComposer({
                       disabled: false,
                       pills: null as Array<{ target: Target; label: string; active: boolean }> | null,
                     },
-                  ]).map(item => {
+                  ]).filter(item => socialNetworkVisible(item.id, shell)).map(item => {
                     const statusBadge = item.disabled
-                      ? { text: 'Aguardando liberação', tone: 'text-amber-700 bg-amber-50' }
+                      ? { text: 'Em breve · aguardando liberação', tone: 'text-amber-700 bg-amber-50' }
                       : item.id === 'whatsapp'
                         ? activeWaInstance
                           ? { text: activeWaInstance.label, tone: 'text-emerald-700 bg-emerald-50' }

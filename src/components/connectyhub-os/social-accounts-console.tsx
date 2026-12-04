@@ -10,7 +10,7 @@ import { Link2, Loader2, Settings2, X } from "lucide-react";
 import { MetaSocialConnectionActions } from "./meta-social-connection-actions";
 import { PageHeader } from "./panel-primitives";
 import { SocialBrandMark, type SocialBrand } from "./social-brand-marks";
-import { socialProviderLabels, type SocialAccountsOverview, SocialConnectionCard, SocialProvider, SocialShell } from "@/lib/social/policy";
+import { socialNetworkVisible, socialProviderLabels, type SocialAccountsOverview, SocialConnectionCard, SocialProvider, SocialShell } from "@/lib/social/policy";
 
 const primary = "inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-[13px] font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
 const secondary = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 hover:bg-slate-50 disabled:opacity-50";
@@ -20,6 +20,7 @@ const dot: Record<Tone, string> = { ok: "bg-emerald-500", attention: "bg-amber-5
 /** embedded: dentro de Conexões do cliente, onde Meta e WhatsApp já têm cartões próprios. */
 export function SocialAccountsConsole({ overview, shell, companyId, outcome, embedded = false, cardsOnly = false }: { overview: SocialAccountsOverview; shell: SocialShell; companyId: string; outcome?: string; embedded?: boolean; cardsOnly?: boolean }) {
   const router = useRouter();
+  const visibleConnections = overview.connections.filter(account => socialNetworkVisible(account.provider, shell));
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState(outcome === "connected" ? "Autorização recebida. Confira sua conexão abaixo." : outcome === "cancelled" ? "A conexão foi cancelada. Você pode tentar novamente quando quiser." : outcome === "error" ? "Não foi possível concluir a conexão. Confirme sua sessão e tente conectar novamente." : "");
   const [selected, setSelected] = useState<Record<string, string>>({});
@@ -46,7 +47,7 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
   const metaConnectHref = `/api/dashboard/integrations/meta/connect?companyId=${encodeURIComponent(companyId)}`;
 
   return <section className={cardsOnly ? "contents" : "space-y-4"}>
-    {!cardsOnly && (embedded ? <h2 className="text-[16px] font-semibold" style={{ color: "var(--ch-text)" }}>YouTube e TikTok</h2> : <PageHeader eyebrow="Redes sociais" title="Contas conectadas" description="As contas da sua empresa em cada rede. Toque em Gerenciar para reconectar, trocar ou desconectar." />)}
+    {!cardsOnly && (embedded ? <h2 className="text-[16px] font-semibold" style={{ color: "var(--ch-text)" }}>Redes sociais</h2> : <PageHeader eyebrow="Redes sociais" title="Contas conectadas" description="Conecte as redes disponíveis. As opções em breve aguardam aprovação da rede para publicação." />)}
     {notice && <p role="status" className="col-span-full rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
     {!overview.schemaReady && <p role="status" className="col-span-full rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">As conexões YouTube e TikTok estão em preparação. {shell === "admin" ? "Aplique a migration 0220 para habilitar o armazenamento seguro das autorizações." : "Você poderá conectar suas contas assim que a configuração for concluída."}</p>}
     {!overview.canManage && <p className="col-span-full text-sm text-slate-500">Você pode consultar as contas. Peça a um gestor da empresa para conectar ou alterar uma conta.</p>}
@@ -62,7 +63,7 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
         <Link className={secondary + " w-full"} href={shell === "admin" ? "/admin/meta" : "/dashboard/chat-meta"}><Settings2 size={14}/>Gerenciar</Link>
       </AccountTile>}
 
-      {overview.connections.map(account => {
+      {visibleConnections.map(account => {
         const name = socialProviderLabels[account.provider];
         const ready = overview.schemaReady && account.configured && account.availability?.enabled !== false;
         const { tone, status } = providerStatus(account, ready);
@@ -89,7 +90,7 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
       <Link className="inline-block text-blue-700 underline" href={shell === "admin" ? "/admin/meta/social" : "/dashboard/integracoes#meta-ads-guiado"}>Ver perfis e permissões</Link>
     </AccountDialog>}
 
-    {overview.connections.map(account => {
+    {visibleConnections.map(account => {
       const name = socialProviderLabels[account.provider];
       const ready = overview.schemaReady && account.configured && account.availability?.enabled !== false;
       const disabled = Boolean(busy) || !overview.canManage;
@@ -125,11 +126,12 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
 }
 
 function providerStatus(account: SocialConnectionCard, ready: boolean): { tone: Tone; status: string } {
+  if (!ready) return { tone: "idle", status: "Em breve" };
   if (account.status === "checking") return { tone: "attention", status: "Verificando" };
   if (account.status === "reconnect") return { tone: "attention", status: "Reconectar" };
   if (account.connected && !account.selectedAccountId) return { tone: "attention", status: account.provider === "tiktok" ? "Verifique a conexão" : "Selecione uma conta" };
   if (account.connected) return { tone: "ok", status: "Conectada" };
-  return { tone: "idle", status: ready ? "Não conectada" : "Em preparação" };
+  return { tone: "idle", status: "Não conectada" };
 }
 
 function Marks({ brands, size }: { brands: SocialBrand[]; size: number }) {

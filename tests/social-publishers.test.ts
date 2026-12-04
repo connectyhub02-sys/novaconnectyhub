@@ -1,4 +1,4 @@
-import {beforeEach,it,expect,vi} from 'vitest';
+import {afterEach,beforeEach,it,expect,vi} from 'vitest';
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/security/credentials-crypto',()=>({decryptCredentialValue:(s:string)=>s}));
 vi.mock('@/lib/social/connections',()=>({changeSocialConnection:vi.fn()}));
@@ -10,7 +10,8 @@ import {socialVideoBytes,socialVideoRange} from '@/lib/social/media';
 import {parseSocialDraft,type VideoCheck} from '@/lib/social/publishing-policy';
 import {loadMetaOrganicCredentials,sendMetaOrganicGraphRequest} from '@/lib/meta/organic-publishing';
 const fetcher=vi.fn();
-beforeEach(()=>{vi.stubGlobal('fetch',fetcher);fetcher.mockReset();vi.mocked(socialVideoBytes).mockClear();vi.mocked(socialVideoRange).mockClear();});
+beforeEach(()=>{vi.stubEnv('TIKTOK_OAUTH_ORGANIZATIONS','org');vi.stubGlobal('fetch',fetcher);fetcher.mockReset();vi.mocked(socialVideoBytes).mockClear();vi.mocked(socialVideoRange).mockClear();});
+afterEach(()=>vi.unstubAllEnvs());
 const draft=parseSocialDraft({mediaId:'11111111-1111-4111-8111-111111111111',title:'Vídeo',caption:'Legenda',targets:['youtube'],timezone:'America/Sao_Paulo',youtube:{privacy:'private',madeForKids:false,synthetic:false},tiktok:{privacy:'SELF_ONLY',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:true}});
 const check:VideoCheck={version:1,duration:30,width:1080,height:1920,fps:30,videoCodec:'h264',audioCodec:'aac',sha256:'hash',warnings:[]};
 const media={id:draft.mediaId,title:'Video',metadata:{},url:'https://media.example.com/owned.mp4',size:20,check};

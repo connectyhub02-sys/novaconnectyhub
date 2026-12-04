@@ -4,6 +4,10 @@ Referência de continuidade, criada em 11/09/2026. Estado e pendências ficam em
 
 ## Produto e usuários
 
+### X exclusivo do painel administrativo — decisão de 03/12/2026
+
+O titular decidiu manter o X somente na operação própria da ConnectyHub, usando os créditos de teste já adquiridos. Não oferecer X aos clientes nem consumir o saldo da plataforma em nome deles. O limite autorizado continua US$ 5 para testes, sem recarga automática. As demais redes disponíveis devem aparecer aos clientes; integrações que dependem de aprovação devem ficar visíveis como **Em breve**, sem simular acesso ou publicação. A decisão atual substitui a intenção inicial de liberar X comercialmente.
+
 ### Agentes começam desligados e histórico não gera atendimento — 03/12/2026
 
 Novos agentes de atendimento, inclusive internos e cópias de agentes ativos, começam desligados. O usuário conecta os canais e termina as configurações antes de ativar explicitamente o atendimento. Não reativar agentes existentes durante conexão, edição de perfil ou correção técnica.

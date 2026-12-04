@@ -1,10 +1,10 @@
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { serverModuleHarness } from './helpers/server-module-harness';
 import * as policy from '@/lib/social/publishing-policy';
 const original = '11111111-1111-4111-8111-111111111111', cut = '22222222-2222-4222-8222-222222222222';
 const draft = { mediaId: original, title: 'Original longo', caption: 'Legenda', targets: ['youtube', 'facebook'], captions: {}, mediaIds: { facebook: cut }, timezone: 'America/Sao_Paulo', youtube: { privacy: 'private', madeForKids: false, synthetic: false } };
 const check = { version: 2, width: 1920, height: 1080, duration: 600, fps: 30, videoCodec: 'h264', audioCodec: 'aac', sha256: 'fixture', warnings: [] };
-function fixture(raw = draft) {
+function fixture(raw: unknown = draft) {
   const rpc = vi.fn(async () => ({ error: null }));
   const from = (table: string) => {
     const data = table === 'social_posts' ? { draft: raw, state: 'draft', revision: 1 } : { id: 'connection', status: 'connected', accounts: [{ id: 'channel', name: 'Canal' }], selected_account_id: 'channel' };
@@ -23,6 +23,17 @@ function fixture(raw = draft) {
   return { mod, client: client as never, rpc, inspect, media };
 }
 const reviewed = [{ target: 'youtube', accountId: 'channel', connectionId: 'connection' }, { target: 'facebook', accountId: 'page', connectionId: null }];
+afterEach(()=>vi.unstubAllEnvs());
+it('blocks X drafts and approval in the customer shell before media access or queue insertion',async()=>{
+  vi.stubEnv('X_ADMIN_ORGANIZATION_ID','own');vi.stubEnv('X_OAUTH_ENABLED','true');vi.stubEnv('X_API_CONSUMPTION_ENABLED','true');
+  const raw={...draft,targets:['x'],mediaIds:{},caption:'Teste'};
+  const f=fixture(raw);
+  await expect(f.mod.saveSocialDraft(f.client,'own','actor',raw)).rejects.toThrow('exclusivo');
+  await expect(f.mod.approveSocialPost(f.client,'own','actor','post',1,null,[],'client')).rejects.toThrow('exclusivo');
+  expect(f.media).not.toHaveBeenCalled();expect(f.rpc).not.toHaveBeenCalled();
+  expect(await f.mod.reviewSocialDestinations(f.client,'own','post','admin')).toMatchObject([{target:'x',accountId:'channel'}]);
+  await expect(f.mod.reviewSocialDestinations(f.client,'customer','post','admin')).rejects.toThrow('exclusivo');
+});
 it('approves the horizontal original for YouTube and the vertical cut for Facebook', async () => {
   const f = fixture();
   await f.mod.approveSocialPost(f.client, 'own', 'actor', 'post', 1, null, reviewed);

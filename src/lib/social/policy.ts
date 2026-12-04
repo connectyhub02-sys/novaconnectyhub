@@ -2,6 +2,10 @@ export const socialProviders = ['youtube','tiktok','threads','x','linkedin'] as 
 export type SocialProvider = typeof socialProviders[number];
 export const socialProviderLabels: Record<SocialProvider,string> = {youtube:'YouTube',tiktok:'TikTok',threads:'Threads',x:'X',linkedin:'LinkedIn'};
 export type SocialShell = "client" | "admin";
+/** X is an internal paid channel, never part of the customer product. */
+export function socialNetworkVisible(network: string, shell: SocialShell) {
+  return network !== 'x' || shell === 'admin';
+}
 export const socialAreas = ["publicacoes", "whatsapp", "calendario", "biblioteca", "contas"] as const;
 export type SocialArea = typeof socialAreas[number];
 export const socialLabels: Record<SocialArea, string> = {

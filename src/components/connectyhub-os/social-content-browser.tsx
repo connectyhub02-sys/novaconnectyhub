@@ -1,6 +1,6 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- Meta thumbnails are short-lived CDN URLs. */
-import {useEffect,useRef,useState,type CSSProperties} from 'react';
+import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import Link from 'next/link';
 import {Dialog} from 'radix-ui';
 import {CalendarDays,ChevronLeft,ChevronRight,Columns3,Film,MoreHorizontal,Search,X} from 'lucide-react';
@@ -8,7 +8,7 @@ import {DropdownMenu,DropdownMenuCheckboxItem,DropdownMenuContent,DropdownMenuIt
 import type {ContentMetrics} from '@/lib/meta/content-metrics';
 import {contentKindLabels,contentMatches,contentStatus,contentTabs,inPeriod,localDay,monthDays,remoteKind,type ContentKind,type ContentTab,type ContentPost,type ContentDelivery} from '@/lib/social/content-view';
 import {type Target} from '@/lib/social/publishing-policy';
-import type {SocialShell} from '@/lib/social/policy';
+import {socialNetworkVisible,type SocialShell} from '@/lib/social/policy';
 import type {SocialRemotePost as InboxPost} from '@/lib/social/insights-model';
 type InboxNetwork = Target;
 import {SocialPostInsights,type InsightDestination} from './social-post-insights';
@@ -29,7 +29,8 @@ const metricColumns:{key:MetricKey;label:string;hint:string}[]=[{key:'views',lab
 const fmt=new Intl.NumberFormat('pt-BR');
 const sumOf=(values:(number|null|undefined)[])=>{const ok=values.filter((v):v is number=>typeof v==='number');return ok.length?ok.reduce((a,b)=>a+b,0):null;};
 export function SocialNetworkBadge({target}:{target:Target}) {return <span className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${tones[target]}`}>{names[target]}</span>;}
-export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,media,onOpen,onCreate,canManage,allowedTargets=feedTargets}:Props){
+export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,media,onOpen,onCreate,canManage,allowedTargets:requestedTargets=feedTargets}:Props){
+ const allowedTargets=useMemo(()=>requestedTargets.filter(target=>socialNetworkVisible(target,shell)),[requestedTargets,shell]);
  const [tab,setTab]=useState<ContentTab>('published'),[search,setSearch]=useState(''),[network,setNetwork]=useState(''),[kind,setKind]=useState(''),[period,setPeriod]=useState('90'),[page,setPage]=useState(0);
  const [month,setMonth]=useState(()=>new Date()),[day,setDay]=useState<string|null>(null),[external,setExternal]=useState<InsightDestination[]|null>(null);
  const [remote,setRemote]=useState<Partial<Record<InboxNetwork,{posts:InboxPost[];after:string|null;pages:number;error?:string}>>>({});

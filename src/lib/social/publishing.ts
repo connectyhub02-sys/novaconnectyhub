@@ -1,6 +1,6 @@
 import 'server-only';
 import {socialProviderAvailability} from './provider-availability';
-import {isSocialProvider,type SocialProvider} from './policy';
+import {isSocialProvider,socialNetworkVisible,type SocialProvider} from './policy';
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -119,7 +119,7 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
   const ready=connected&&Boolean(row?.selected_account_id&&selected);
   return {
    target:provider,
-   availability:socialProviderAvailability(provider,org),
+   availability:socialNetworkVisible(provider,shell)?socialProviderAvailability(provider,org):{enabled:false,reason:'X é exclusivo do painel administrativo da ConnectyHub.'},
    connected,
    ready,
    accountId:selected?.id??null,
@@ -168,8 +168,11 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
   resumableUploads:largeUploadsEnabled(org),
  };
 }
-export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number){
- const draft=parseSocialDraft(raw);for(const id of new Set([draft.mediaId,...Object.values(draft.mediaIds??{})]))await socialMedia(client,org,id);
+export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number,shell:SocialShell='client'){
+ const draft=parseSocialDraft(raw);
+ if(draft.targets.some(target=>!socialNetworkVisible(target,shell)))throw Error('X é exclusivo do painel administrativo da ConnectyHub.');
+ if(draft.targets.includes('x')){const availability=socialProviderAvailability('x',org);if(!availability.enabled)throw Error(availability.reason!);}
+ for(const id of new Set([draft.mediaId,...Object.values(draft.mediaIds??{})]))await socialMedia(client,org,id);
  if(id){
   if(!Number.isInteger(revision))throw Error('Atualize a versão do rascunho.');
   const r=await client.from('social_posts').update({draft,revision:revision!+1,timezone:draft.timezone,approved_at:null,approved_by:null,updated_at:new Date().toISOString()}).eq('organization_id',org).eq('id',id).eq('revision',revision!).eq('state','draft').select('id,revision').maybeSingle();
@@ -208,6 +211,8 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
  }
  for(const target of draft.targets){
   if(isSocialProvider(target)){
+   if(!socialNetworkVisible(target,shell))throw Error('X é exclusivo do painel administrativo da ConnectyHub.');
+   const availability=socialProviderAvailability(target,org);if(!availability.enabled)throw Error(availability.reason!);
    const r=await client.from('social_connections').select('id,status,accounts,selected_account_id').eq('organization_id',org).eq('provider',target).single();
    const account=r.data?.accounts?.find((a:{id:string})=>a.id===r.data?.selected_account_id);
    if(r.error||r.data.status!=='connected'||!account)throw Error(`Selecione a conta ${target} em Contas conectadas.`);
