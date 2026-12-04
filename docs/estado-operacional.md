@@ -1,5 +1,28 @@
 # Estado operacional da ConnectyHub
 
+## Publicação social responsiva e métricas TikTok privadas — publicado, 04/12/2026 às 00h29 BRT
+
+Release **3b131637dc61f250334e08c73f5f1343f9148090** ativa em **b/3131**, health HTTPS público confirmado. Fallback **7813f7631f073f6cc594b0379d182a390ac48244** preservado em a/3130. Branch `codex/social-expansion-20261203`; nenhuma migration ou mudança de credenciais/permissões.
+
+- Aprovação/retry autorizado persiste antes de emitir evento de processamento imediato; falha de emissão preserva a aprovação e a recuperação por cron. Worker social separado da manutenção/analytics, cron de **um minuto**, concorrência limitada, leases originais preservados. TikTok em processamento recebe próxima consulta em 15 segundos, com até três acompanhamentos curtos por execução. Erros mantêm backoff; envios incertos não são repetidos automaticamente. O tempo do provedor continua variável.
+- Painéis cliente/admin abrem em **Todas**, incluindo fila/processamento; aba **Em processamento** separa entregas atuais de agendamentos futuros e canceladas. Atualização a cada dez segundos durante pendências e ao voltar à aba; demais casos permanecem em 30 segundos. Publicada exige confirmação real.
+- Métricas da lista e dos detalhes ignoram protocolos TikTok `v_pub_url~...` como IDs públicos. Publicação privada confirmada permanece Publicada, com explicação da indisponibilidade de métricas; API mantém validação rigorosa de IDs. Não houve alteração retroativa artificial do estado nem nova postagem de teste.
+- **50 testes/10 arquivos passaram**, TypeScript e ESLint aprovados; build de produção com 144 páginas concluído. Smoke candidata: health/pública 200, página privada 307, API sem sessão 401; Inngest GET assinado autenticado com **67 funções**. Registro do mesmo app atualizado após ativação; banco Inngest confirmou cron/evento/concorrência do novo worker e execução natural iniciada em 04/12 às 00h30m59s, sem erro de registro do app.
+- **UI real Luna/Buffalo, Chrome connectyhub02:** abas Todas/Em processamento presentes, teste das 00h04 listado Publicada. Detalhes de `teste 02`, tanto Visão geral quanto TikTok, mostram **Publicação confirmada** e a explicação de vídeo privado, sem **Identificadores de publicação inválidos**. Aba corrigida deixada aberta. X continua ausente do filtro cliente.
+- Limite: latência do próximo envio completo ainda deve ser medida no teste manual do titular; os testes anteriores foram executados na versão anterior. Nova gravação sem o erro e reenvio da análise TikTok seguem pendentes. Não afirmar app aprovado para todos os clientes.
+
+## TikTok Buffalo — publicação privada confirmada, 04/12/2026 às 00h00 BRT
+
+Nova tentativa do titular: post `48d251f2-9b20-4d51-8f71-da4cb94779b2`, entrega `7979c6ed-0af5-424a-b0bb-fbc7b96b903a`, privacidade `SELF_ONLY`. Aprovada em 03/12 às 23h52m11s; TikTok aceitou o envio no ciclo de 23h55. Titular confirmou o vídeo na conta antes da próxima consulta. Em 04/12 às **00h00m05s**, o worker consultou o resultado e persistiu **published**, sem erro; como privado, resultado sem URL pública, usando o identificador de envio retornado pela API. Não foi necessário reenviar nem alterar manualmente o estado.
+
+O processamento/consulta do provedor ocorre a cada cinco minutos; a página consulta o banco a cada 30 segundos quando visível. A ausência temporária na lista foi explicada pela lacuna de queued/processing já registrada abaixo. A confirmação no banco está verificada; a renderização final no navegador do titular não foi inspecionada nesta consulta. Correção da lacuna de UI e nova demonstração manual completa continuam pendentes; não confundir sucesso do piloto privado com aprovação geral do app.
+
+## TikTok Buffalo — gravação manual e recusa do envio, 03/12/2026 às 23h45 BRT
+
+Titular gravou o fluxo real de Luna/Buffalo até a aprovação. Interface e URL completas visíveis, autorização oficial TikTok e retorno presentes. Conexão renovada às 23h39m57s com `user.info.basic`, `video.list` e `video.publish`. A entrega `fad1be00-efcd-4409-96ab-b89f90c844fc`, aprovada às 23h41m27s, foi processada às 23h45 e terminou **failed** com `unaudited_client_can_only_post_to_private_accounts`; nenhum ID/link de publicação. O teste usou **Seguidores**, incompatível com a restrição **Somente eu/SELF_ONLY e conta privada** do cliente API ainda não auditado. Não reenviado nem alterada a privacidade nesta conferência. TikTok geral continua dependente de aprovação.
+
+Cópia integral da gravação reduzida de 178,8 MB para 8,8 MB, original preservado; falta gravar publicação concluída antes do reenvio da revisão. Lacuna de UI: envios imediatos queued/processing não aparecem nas abas atuais durante a espera; falhas atendem à aba Com erro. Diagnóstico documentado, sem nova alteração de código/release. [Evidência e próximo teste](tiktok-demonstracao-buffalo-2026-12-03.md).
+
 ## X exclusivo do admin e redes visíveis ao cliente — publicado, 03/12/2026
 
 Release **7813f7631f073f6cc594b0379d182a390ac48244** ativa em **a/3130**, confirmada por HTTPS às **23h22 BRT**. Fallback **3eaba714761ad1b9617e2fa5036ea1803b291cf7** preservado em b/3131. Branch/checkout `codex/social-expansion-20261203` / `ConnectyHub-social-expansion`, preservando a linhagem de produção.
