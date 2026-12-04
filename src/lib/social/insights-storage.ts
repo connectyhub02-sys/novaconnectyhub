@@ -29,7 +29,8 @@ export async function cachedSocialInsights(client: SupabaseClient, org: string, 
   const missing: string[] = [];
   for (const id of ids) {
     const row = available.find(r => r.external_id === id && r.connection_id === grant.connection && r.integration_id === grant.integration);
-    const currentAnalytics = !detailed || network !== 'youtube' || (row?.insight as SocialInsight | undefined)?.youtubeAnalyticsVersion === 1;
+    const cachedInsight=row?.insight as SocialInsight|undefined;
+    const currentAnalytics = !detailed || (network === 'youtube' ? cachedInsight?.youtubeAnalyticsVersion===1 : network==='instagram'||network==='facebook' ? cachedInsight?.metaAnalyticsVersion===2 : true);
     if (row && currentAnalytics && (!detailed || row.detailed) && Date.now() - Date.parse(row.collected_at) < 3600000) results[id] = row.insight as SocialInsight;
     else missing.push(id);
   }

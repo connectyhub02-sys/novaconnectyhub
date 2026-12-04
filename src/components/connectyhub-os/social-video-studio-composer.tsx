@@ -1949,7 +1949,7 @@ export function SocialVideoStudioComposer({
                           </label>
                         </div>
 
-                        <details className="rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+                        <details open className="rounded-xl border border-slate-200/80 px-3.5 py-2.5">
                           <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-[#101828] sm:text-sm">
                             <span>Categoria e tags</span>
                             <ChevronDown size={15} className="text-slate-500" aria-hidden="true" />
@@ -2084,7 +2084,7 @@ export function SocialVideoStudioComposer({
                                   <InfoHint text="Publica nos Stories da sua Página do Facebook (vídeo vertical 9:16; vídeos acima de 30s são cortados automaticamente em 30s, sem legenda escrita)." />
                                 </label>
                               </div>
-                              {hasFacebookReel && (
+                              {hasFacebookReel && draft.facebookFormat!=='video' && (
                                 <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-xs">
                                   <span className="inline-flex items-center gap-1.5 font-medium text-[#101828]">
                                     <span>Conteúdo gerado por IA</span>
@@ -2102,8 +2102,9 @@ export function SocialVideoStudioComposer({
                           )}
                         </div>
 
+                        {hasFacebookReel && draft.facebookFormat==='video'&&<p className="text-xs text-slate-500">O rótulo de IA desta integração está disponível em Reels. Para vídeos completos que exigem esse rótulo, use o Meta Business Suite.</p>}
                         {hasFacebookReel && (data?.facebookVideoEnabled || draft.facebookFormat === 'video') && (
-                          <details className="rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+                          <details open className="rounded-xl border border-slate-200/80 px-3.5 py-2.5">
                             <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-slate-700">
                               <span>Formato na Página do Facebook</span>
                               <ChevronDown size={15} aria-hidden="true" />
@@ -2115,9 +2116,10 @@ export function SocialVideoStudioComposer({
                                 value={draft.facebookFormat ?? 'reel'}
                                 onChange={e => onChangeDraft({ facebookFormat: e.target.value as 'reel' | 'video' })}
                               >
-                                <option value="reel">Reel</option>
-                                <option value="video">Vídeo convencional da Página</option>
+                                <option value="reel">Reel · até 90 segundos</option>
+                                <option value="video">Vídeo completo da Página · até 20 minutos</option>
                               </select>
+                              <span className="block text-xs font-normal text-slate-500">{draft.facebookFormat==='video'?'Publica o vídeo completo, sem corte automático. Limite desta integração: 20 minutos e 250 MB.':'Para preservar vídeos com mais de 90 segundos, escolha Vídeo completo da Página.'}</span>
                             </label>
                           </details>
                         )}

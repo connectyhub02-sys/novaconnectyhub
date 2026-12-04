@@ -11,17 +11,25 @@ export async function readContentGroups(client: SupabaseClient, org: string): Pr
   for (const g of r.data) groups.push({ id: g.id, members: parseContentReferences(g.members) });
   return groups;
 }
-export async function confirmContentGroup(client: SupabaseClient, org: string, user: string, input: unknown) {
+export async function confirmContentGroup(client: SupabaseClient, org: string, user: string, input: unknown, edit?: {id:string;expected:unknown}) {
+  if(edit&&!/^[a-f0-9-]{36}$/i.test(edit.id))throw Error('Grupo inválido. Atualize a lista.');
+  const expected=edit?parseContentReferences(edit.expected):null;
   const members = parseContentReferences(input), verified = [];
   for (const member of members) {
     const grant = await insightAuthorization(client, org, member.network);
     if (grant.account !== member.accountId) throw Error('A conta mudou. Atualize a lista.');
-    // Live ownership validation; never trust UI-provided profile IDs or cached captions.
-    const insight = (await readSocialInsights(client, org, member.network, [member.id]))[member.id];
-    if (!insight || insight.accountId !== grant.account || insight.unavailableReason || !Object.values(insight.values).some(v => typeof v === 'number')) throw Error('Não foi possível confirmar a publicação nesta conta. Confira as permissões de leitura.');
+    // A server-recorded successful delivery proves identity even when video.list
+    // or analytics is unavailable. External imports still require live ownership.
+    const receipt = await client.from('social_deliveries').select('id')
+      .eq('organization_id',org).eq('target',member.network).eq('provider_id',member.id)
+      .eq('account_id',grant.account).eq('status','published').is('api_data_deleted_at',null).limit(1);
+    if(receipt.error || !receipt.data?.length){
+      const insight = (await readSocialInsights(client, org, member.network, [member.id]))[member.id];
+      if (!insight || insight.accountId !== grant.account || insight.unavailableReason || !Object.values(insight.values).some(v => typeof v === 'number')) throw Error('Não foi possível confirmar a publicação nesta conta. Confira as permissões de leitura.');
+    }
     verified.push({ ...member, ...grant });
   }
-  const r = await client.rpc('confirm_social_content_group', { p_org: org, p_user: user, p_members: verified });
-  if (r.error) throw Error('Não foi possível agrupar: a conexão mudou ou uma publicação já pertence a outro grupo. Atualize a lista.');
+  const r = edit ? await client.rpc('replace_social_content_group',{p_org:org,p_user:user,p_group:edit.id,p_expected:expected,p_members:verified}) : await client.rpc('confirm_social_content_group', { p_org: org, p_user: user, p_members: verified });
+  if (r.error) throw Error('Não foi possível salvar: o grupo ou a conexão mudou, ou uma publicação já pertence a outro grupo. O grupo anterior foi preservado. Atualize a lista.');
   return r.data as string;
 }

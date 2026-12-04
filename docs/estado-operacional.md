@@ -1,5 +1,10 @@
 # Estado operacional da ConnectyHub
 
+## 04/12/2026 — Edição de grupos e análises detalhadas (preparando release)
+
+Implementação e 62 testes aprovados; migration 0249 aplicada com backup e ensaio com rollback. Inclui edição atômica de grupos, reagrupamento com comprovantes locais, seleção aderente, destaque do resultado, abas de análise e métricas opcionais Instagram sem duplicar visualizações cruzadas. Facebook completo homologado com vídeo técnico não publicado de 96 segundos; teste e arquivo removidos. Flag do formato completo será ativada na candidata. Produção continua na revisão 5e7b945 até concluir build/smoke. [Escopo, evidências e limites](melhorias-publicacoes-2026-12-04.md).
+
+
 ## 04/12/2026 — Agrupamento visível, reprodução e análises por conteúdo (publicado)
 
 Implementado no checkout `ConnectyHub-social-expansion`: modo Agrupar conteúdo com caixas, linhas destacadas, seleção persistente entre filtros/páginas, contador, revisão e selo Agrupado. Grupos existentes preservados; confirmação continua nos endpoints autorizados por organização, uma publicação por rede. Removido o limite visual obsoleto de quatro redes; contrato existente aceita até sete (X permanece somente admin).

@@ -2,7 +2,7 @@ import type { InboxPost } from '@/lib/meta/inbox-model';
 import type { Target } from './publishing-policy';
 
 export type SocialRemotePost = Omit<InboxPost, 'network'> & { network: Target; accountId?: string; title?: string };
-export const metricKeys = ['views', 'reach', 'likes', 'comments', 'shares', 'saved', 'commonInteractions', 'interactions', 'watchSeconds', 'averageWatchSeconds', 'subscribers'] as const;
+export const metricKeys = ['views', 'reach', 'likes', 'comments', 'shares', 'saved', 'commonInteractions', 'interactions', 'watchSeconds', 'averageWatchSeconds', 'subscribers', 'skipRate', 'reposts', 'facebookViews', 'crosspostedViews'] as const;
 export type InsightKey = typeof metricKeys[number];
 export type InsightValues = Record<InsightKey, number | null>;
 export type MetricSeriesPoint = { date: string; views: number | null; watchSeconds: number | null };
@@ -16,14 +16,15 @@ export type SocialInsight = {
   series?: MetricSeriesPoint[]; seriesKind?: 'daily' | 'observations';
   advanced?: Partial<Record<AdvancedReportKey, AdvancedReport>>;
   youtubeAnalyticsVersion?: 1;
+  metaAnalyticsVersion?: 2;
 };
 export const emptyInsightValues = (): InsightValues => Object.fromEntries(metricKeys.map(key => [key, null])) as InsightValues;
 export const finiteMetric = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
-export const metricNames: Record<InsightKey, string> = { views: 'Visualizações', reach: 'Alcance', likes: 'Curtidas e reações', comments: 'Comentários', shares: 'Compartilhamentos', saved: 'Salvamentos', commonInteractions: 'Curtidas + comentários', interactions: 'Interações da rede', watchSeconds: 'Tempo assistido', averageWatchSeconds: 'Tempo médio assistido', subscribers: 'Inscritos ganhos' };
+export const metricNames: Record<InsightKey, string> = { views: 'Visualizações', reach: 'Alcance', likes: 'Curtidas e reações', comments: 'Comentários', shares: 'Compartilhamentos', saved: 'Salvamentos', commonInteractions: 'Curtidas + comentários', interactions: 'Interações da rede', watchSeconds: 'Tempo assistido', averageWatchSeconds: 'Tempo médio assistido', subscribers: 'Inscritos ganhos', skipRate: 'Taxa de pulos (3 s)', reposts: 'Reposts', facebookViews: 'Visualizações no Facebook (via Instagram)', crosspostedViews: 'Visualizações cruzadas (Instagram + Facebook)' };
 
 /** Cross-platform unique reach and averages cannot be added. Coverage is per metric. */
 export function aggregateInsights(items: Pick<SocialInsight, 'values' | 'period' | 'rangeMetrics'>[], expected: number, key: InsightKey) {
-  const individualOnly = key === 'reach' || key === 'averageWatchSeconds' || key === 'watchSeconds' || key === 'interactions';
+  const individualOnly = key === 'reach' || key === 'averageWatchSeconds' || key === 'watchSeconds' || key === 'interactions' || key === 'skipRate' || key === 'facebookViews' || key === 'crosspostedViews';
   const available = items.filter(item => finiteMetric(item.values[key]) !== null);
   const comparable = available.every(item => item.period === 'lifetime' && !item.rangeMetrics?.includes(key));
   return {
@@ -36,7 +37,8 @@ export function validSocialId(network: Target, id: string) {
   return network === 'linkedin' ? /^urn:li:(share|ugcPost):\d+$/.test(id) : network === 'youtube' ? /^[A-Za-z0-9_-]{11}$/.test(id) : network === 'facebook' ? /^\d+(?:_\d+)?$/.test(id) : /^\d+$/.test(id);
 }
 export function formatInsightValue(key: InsightKey, value: number | null) {
-  if (value === null) return '—';
+  if (value == null || !Number.isFinite(value)) return '—';
+  if (key === 'skipRate') return `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
   if (key === 'watchSeconds') return `${(value / 3600).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`;
   if (key === 'averageWatchSeconds') return `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s`;
   return value.toLocaleString('pt-BR');

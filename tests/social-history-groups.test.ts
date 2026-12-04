@@ -41,3 +41,16 @@ it('supports four networks and mixed imported/owned history without merging unre
   expect(result.groups).toHaveLength(1); expect(result.groups[0].posts).toHaveLength(4);
   expect(result.hiddenPostIds.has('repost')).toBe(false);
 });
+
+it('keeps trusted single-network receipts selectable after ungroup and expands an edited group without data loss',()=>{
+ const options={selectableReceipts:true};
+ const ungrouped=groupedPublicationHistory([],[],posts,deliveries,media,options);
+ expect(ungrouped.groups).toHaveLength(2);expect(ungrouped.hiddenPostIds.size).toBe(2);
+ expect(ungrouped.groups.every(g=>!g.groupId)).toBe(true);
+ const expanded=groupedPublicationHistory([],[group],posts,deliveries,media,{...options,expandedGroupId:group.id});
+ expect(expanded.groups).toHaveLength(2);
+ const regrouped=groupedPublicationHistory([],[group],posts,deliveries,media,options);
+ expect(regrouped.groups).toHaveLength(1);expect(regrouped.groups[0].groupId).toBe(group.id);
+ const deleted=groupedPublicationHistory([],[],posts,deliveries.map(d=>({...d,api_data_deleted_at:'2026-12-04'})),media,options);
+ expect(deleted.groups).toHaveLength(0);
+});

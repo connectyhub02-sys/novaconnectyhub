@@ -21,6 +21,7 @@ export async function readSocialInsights(client: SupabaseClient, org: string, ne
     result[id] = insight;
     if (metrics.unavailable) { insight.unavailableReason = 'A rede não disponibilizou esta publicação para a conta selecionada.'; continue; }
     if (!detailed) continue;
+    insight.metaAnalyticsVersion=2;
     try {
       if (network === 'instagram') {
         const post = await readInboxPost(ctx, network, id);
@@ -28,12 +29,13 @@ export async function readSocialInsights(client: SupabaseClient, org: string, ne
         const details = await inboxGraph(ctx, network, id, { fields: 'owner,like_count,media_product_type' });
         if (metaRecord(details.owner).id !== accountId) throw Error('Conta diferente.');
         insight.values.likes = finiteMetric(details.like_count);
-        const map: Record<string,InsightKey> = { shares: 'shares', saved: 'saved', ...(details.media_product_type === 'REELS' ? { ig_reels_video_view_total_time: 'watchSeconds' as const, ig_reels_avg_watch_time: 'averageWatchSeconds' as const } : {}) };
+        const map: Record<string,InsightKey> = { shares: 'shares', saved: 'saved', reposts:'reposts', ...(details.media_product_type === 'REELS' ? { ig_reels_video_view_total_time: 'watchSeconds' as const, ig_reels_avg_watch_time: 'averageWatchSeconds' as const, reels_skip_rate:'skipRate' as const, facebook_views:'facebookViews' as const, crossposted_views:'crosspostedViews' as const } : {}) };
         // Optional metrics fail independently; unavailable never becomes zero.
         await Promise.all(Object.entries(map).map(async ([metric, field]) => {
           try {
             const data = await inboxGraph(ctx, network, `${id}/insights`, { metric });
-            const value = readInsightValues(data)[metric] ?? null;
+            const value = finiteMetric(readInsightValues(data)[metric]);
+            if(field==='skipRate' && value!==null && value>100)return;
             insight.values[field] = value === null ? null : field.endsWith('Seconds') ? value / 1000 : value;
           } catch { /* Preserve available fields and mark absent values as null. */ }
         }));

@@ -18,8 +18,8 @@ const check = { version: 2, width: 1920, height: 1080, duration: 600, fps: 30, v
 const draft = { mediaId: mainId, title: 'Publicação de teste em quatro redes', caption: 'Legenda de teste para comparar os resultados de cada rede.', targets: networks, captions: {}, mediaIds: { facebook: cutId, instagram: cutId }, timezone: 'America/Sao_Paulo', youtube: { privacy: 'private', madeForKids: false, synthetic: false }, tiktok: { privacy: 'SELF_ONLY', comments: false, duet: false, stitch: false, ownBrand: false, branded: false, consent: true } };
 const ids = { instagram: '123', facebook: '1_234', tiktok: '345', youtube: 'abcdefghijk' };
 const overview = { posts: [{ id: 'post', draft, revision: 1, state: 'approved', created_at: new Date().toISOString(), scheduled_for: null }], deliveries: networks.map(target => ({ id: target, post_id: 'post', target, status: target === 'tiktok' ? 'failed' : 'published', provider_id: ids[target], result_url: null, api_data_deleted_at: null, error_message: target === 'tiktok' ? 'Falha simulada' : null })), media: [{ id: mainId, title: 'Original horizontal · 10 minutos', url: '/fixture.mp4', check }, { id: cutId, title: 'Corte vertical · 30 segundos', url: '/fixture.mp4', check: { ...check, width: 1080, height: 1920, duration: 30 } }], analyses: [], metaPaused: false, tariff: null };
-const empty = { views: null, reach: null, likes: null, comments: null, shares: null, saved: null, commonInteractions: null, interactions: null, watchSeconds: null, averageWatchSeconds: null, subscribers: null };
-const values = { instagram: { views: 100, likes: 4, comments: 2, commonInteractions: 6, reach: 70 }, facebook: { views: 200, likes: 2, comments: 1, commonInteractions: 3 }, youtube: { views: 300, likes: 5, comments: 2, commonInteractions: 7 } };
+const empty = { views: null, reach: null, likes: null, comments: null, shares: null, saved: null, commonInteractions: null, interactions: null, watchSeconds: null, averageWatchSeconds: null, subscribers: null, skipRate:null,reposts:null,facebookViews:null,crosspostedViews:null };
+const values = { instagram: { views: 100, likes: 4, comments: 2, commonInteractions: 6, reach: 70,skipRate:87,reposts:3,facebookViews:60,crosspostedViews:160,averageWatchSeconds:12 }, facebook: { views: 200, likes: 2, comments: 1, commonInteractions: 3 }, youtube: { views: 300, likes: 5, comments: 2, commonInteractions: 7 } };
 
 const groups={admin:[],client:[]}, actions=[];
 // Opt-in historical receipts scenario: no external TikTok listing/grant needed.
@@ -41,13 +41,14 @@ const middleware={name:'safe-fixture-api',configureServer(server){server.middlew
   if(req.method==='POST'){
    actions.push({shell,action:body.action});
    if(body.action==='group')groups[shell].push({id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',members:body.members});
+   else if(body.action==='edit'){const group=groups[shell].find(g=>g.id===body.id);if(!group||JSON.stringify(group.members)!==JSON.stringify(body.expected))throw Error('O grupo mudou. Atualize a lista.');group.members=body.members;}
    else if(body.action==='ungroup')groups[shell]=groups[shell].filter(g=>g.id!==body.id);else throw Error('Blocked mutation');
-  }result={groups:groups[shell]};
+  }result={groups:groups[shell],savedGroupId:body.action==='edit'?body.id:body.action==='group'?'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa':null};
  }else if(req.method==='POST')throw Error('Publication and all other mutations blocked in visual fixture');
- else if(url.pathname.endsWith('/content'))result=url.searchParams.has('ids')?{metrics:Object.fromEntries(url.searchParams.get('ids').split(',').map(id=>[id,{...empty,...values[n]}]))}:{posts:[{network:n,id:n==='youtube'?'abcdefghijl':ids[n]+'9',accountId:'fixture',caption:'Importado '+n+' para agrupar',timestamp:new Date().toISOString(),media:[],commentsCount:2}],after:null};
+ else if(url.pathname.endsWith('/content'))result=url.searchParams.has('ids')?{metrics:Object.fromEntries(url.searchParams.get('ids').split(',').map(id=>[id,{...empty,...values[n]}]))}:{posts:!networks.includes(n)?[]:[{network:n,id:n==='youtube'?'abcdefghijl':ids[n]+'9',accountId:'fixture',caption:'Importado '+n+' para agrupar',timestamp:new Date().toISOString(),media:[],commentsCount:2}],after:null};
  else if(url.pathname.endsWith('/insights'))result={insights:Object.fromEntries(url.searchParams.get('ids').split(',').map(id=>[id,{network:n,id,accountId:'fixture',values:{...empty,...values[n]},period:'lifetime',fetchedAt:new Date().toISOString(),missingPermissions:[],advanced:n==='youtube'?Object.fromEntries(Object.entries(reports).map(([k,v])=>[k,{...v,since:'2026-11-01',until:'2026-11-28'}])):undefined}]))};
  else if(url.pathname.endsWith('/uploads'))result={enabled:false,uploads:[]};
- else result={...overview,facebookVideoEnabled:false};
+ else result={...overview,facebookVideoEnabled:true};
  if(historyFixture&&url.pathname.endsWith('/content')&&!url.searchParams.has('ids')&&['tiktok','youtube'].includes(n))result={posts:[],after:null};
  if(historyFixture&&url.pathname.endsWith('/insights')&&n==='tiktok')for(const insight of Object.values(result.insights)){insight.missingPermissions=['video.list'];insight.unavailableReason='A leitura de vídeos do TikTok depende da permissão video.list. A publicação conhecida permanece neste grupo.';}
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result));

@@ -157,6 +157,7 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
  }
  if(metaFeatureLaunchPaused)throw new PublishError('A publicação Meta ainda está aguardando liberação.');
  if(d.target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw new PublishError('Vídeo convencional Facebook aguarda homologação. Use Reels ou outro destino.');
+ if(d.target==='facebook'&&draft.facebookFormat==='video'&&draft.facebook?.isAiGenerated)throw new PublishError('O rótulo de IA está disponível em Reels. Para vídeo completo com esse rótulo, publique pelo Meta Business Suite.');
  const isFacebookTarget=d.target==='facebook'||d.target==='facebook_story';
  const isStoryTarget=d.target==='facebook_story'||d.target==='instagram_story';
  const credentials=await loadMetaOrganicCredentials(client,d.organization_id),surface=isFacebookTarget?'facebook_page':'instagram_feed';

@@ -24,3 +24,10 @@ it('does not interpolate missing observations or combine daily counts with cumul
   ];
   expect(compareObservationSeries(items)).toEqual({ networks: ['instagram', 'facebook'], points: [{ date: 'a', instagram: 1, facebook: null, total: null }, { date: 'b', instagram: 2, facebook: 3, total: 5 }] });
 });
+
+it('never adds combined Meta crosspost totals or skip percentages to other networks',()=>{
+ const ig={...insight(100),values:{...emptyInsightValues(),views:100,facebookViews:60,crosspostedViews:160,skipRate:87,reposts:2}};
+ const fb=insight(60);
+ expect(aggregateInsights([ig,fb],2,'views').value).toBe(160);
+ for(const key of ['facebookViews','crosspostedViews','skipRate'] as const)expect(aggregateInsights([ig,fb],2,key)).toMatchObject({value:null,individualOnly:true});
+});

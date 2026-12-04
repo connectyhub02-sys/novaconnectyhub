@@ -86,14 +86,14 @@ export function videoCompatibility(
   if(target==='linkedin'&&check.sizeBytes!==undefined&&check.sizeBytes<75*1024)blocks.push('LinkedIn: o arquivo precisa ter pelo menos 75 KB.');
   if (duration < (target === 'youtube'||target==='threads' ? 0.1 : target==='x'?0.5:3)) blocks.push('O vídeo é mais curto que o mínimo aceito neste destino.');
   if (target === 'facebook' && facebookFormat === 'video') {
-    // Conservative connector pilot limits, not a statement of Meta native limits.
-    if (duration > 1200 || (check.sizeBytes ?? 0) > 250 * 1024 * 1024) blocks.push('O piloto de vídeo convencional Facebook aceita até 20 minutos e 250 MB.');
-    recommendations.push('Vídeo convencional da Página. Envio depende de liberação e homologação deste formato; o arquivo não será recortado.');
+    // Conservative application limits, not a statement of Meta native limits.
+    if (duration > 1200 || (check.sizeBytes ?? 0) > 250 * 1024 * 1024) blocks.push('O vídeo completo do Facebook nesta integração aceita até 20 minutos e 250 MB.');
+    recommendations.push('Vídeo completo da Página, sem corte automático. As permissões e a disponibilidade da conta são conferidas antes do envio.');
   }
   if (target === 'facebook' && facebookFormat === 'reel') {
     if (duration > 90) {
       if (allowAutoAdapt) recommendations.push('Facebook Reels: corte automático de 90 segundos será gerado no envio.');
-      else blocks.push('Facebook Reels aceita vídeos de até 90 segundos. Use um corte mais curto ou desmarque o Facebook.');
+      else blocks.push('Facebook Reels aceita vídeos de até 90 segundos. Escolha Vídeo completo da Página para preservar a duração ou use um corte mais curto.');
     }
     if ((check.sizeBytes ?? 0) > 2 * 1024 ** 3) blocks.push('Facebook Reels aceita arquivos de até 2 GB.');
     if (Math.abs(width / height - 9 / 16) > 0.002 || width < 540 || height < 960) blocks.push('Facebook Reels exige proporção 9:16 e resolução mínima de 540 × 960.');

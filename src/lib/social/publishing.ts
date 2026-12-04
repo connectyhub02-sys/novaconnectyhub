@@ -245,6 +245,7 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
   if(target==='instagram'&&typeof draft.instagram?.thumbOffsetMs==='number'&&draft.instagram.thumbOffsetMs>Math.floor(check.duration*1000))throw Error('O quadro escolhido para a capa do Instagram ultrapassa a duração do vídeo.');
   if(typeof draft.trims?.[target]?.startSec==='number'&&draft.trims[target]!.startSec>Math.max(0,check.duration-3))throw Error('O início do corte ultrapassa a duração disponível do vídeo.');
   const allowAutoAdapt=!draft.mediaIds?.[target];
+  if(target==='facebook'&&draft.facebookFormat==='video'&&draft.facebook?.isAiGenerated)throw Error('O rótulo de IA está disponível em Reels. Para vídeo completo com esse rótulo, publique pelo Meta Business Suite.');
   const blocks=videoBlocks(check,target,draft.facebookFormat,allowAutoAdapt);if(blocks.length)throw Error(blocks.join(' '));
   if(isSocialProvider(target)){
    const connection=await socialToken(client,org,target);

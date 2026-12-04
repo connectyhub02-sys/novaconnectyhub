@@ -37,7 +37,7 @@ export function confirmedRemoteGroups(posts: SocialRemotePost[], groups: Confirm
  * video.list, for example). No caption/date inference and no mutation of posts.
  * A multi-destination post keeps its own identity; never hide its other deliveries.
  */
-export function groupedPublicationHistory(remote: SocialRemotePost[], groups: ConfirmedContentGroup[], posts: ContentPost[], deliveries: ContentDelivery[], media: { id: string; url: string }[]) {
+export function groupedPublicationHistory(remote: SocialRemotePost[], groups: ConfirmedContentGroup[], posts: ContentPost[], deliveries: ContentDelivery[], media: { id: string; url: string }[], options: {selectableReceipts?: boolean; expandedGroupId?: string} = {}) {
   const projected = new Map<string, { postId: string; remote: SocialRemotePost }>();
   for (const post of posts) {
     const ds = deliveries.filter(d => d.post_id === post.id);
@@ -45,19 +45,21 @@ export function groupedPublicationHistory(remote: SocialRemotePost[], groups: Co
     const d = ds[0];
     if (d.status !== 'published' || !d.provider_id || d.api_data_deleted_at || d.target !== post.draft.targets[0]) continue;
     const member = groups.flatMap(g => g.members).find(m => m.network === d.target && m.id === d.provider_id && m.accountId === d.account_id);
-    if (!member) continue;
+    if (!member && !options.selectableReceipts) continue;
+    if (!d.account_id || !validSocialId(d.target,d.provider_id)) continue;
+    const reference = member ?? {network:d.target,id:d.provider_id,accountId:d.account_id};
     const url = media.find(m => m.id === (post.draft.mediaIds?.[d.target] ?? post.draft.mediaId))?.url;
-    projected.set(contentReferenceKey(member), { postId: post.id, remote: {
-      ...member, caption: post.draft.captions[d.target] ?? post.draft.caption,
+    projected.set(contentReferenceKey(reference), { postId: post.id, remote: {
+      ...reference, caption: post.draft.captions[d.target] ?? post.draft.caption,
       title: post.draft.title, timestamp: post.scheduled_for ?? post.created_at,
       permalink: d.result_url, media: url ? [{ type: 'video', url, thumbnail: null }] : [], commentsCount: null,
     } });
   }
-  const combined = confirmedRemoteGroups([...remote, ...[...projected.values()].map(p => p.remote)], groups);
+  const combined = confirmedRemoteGroups([...remote, ...[...projected.values()].map(p => p.remote)], groups.filter(g=>g.id!==options.expandedGroupId));
   const hiddenPostIds = new Set<string>();
-  for (const group of combined) if (group.groupId) for (const p of group.posts) {
+  for (const group of combined) if (group.groupId || options.selectableReceipts) for (const p of group.posts) {
     const local = projected.get(contentReferenceKey(p as ContentReference));
     if (local) hiddenPostIds.add(local.postId);
   }
-  return { hiddenPostIds, groups: combined.filter(g => g.groupId || !projected.has(contentReferenceKey(g.posts[0] as ContentReference))) };
+  return { hiddenPostIds, localPosts: new Map([...projected].map(([key,value])=>[key,value.postId])), groups: combined.filter(g => options.selectableReceipts || g.groupId || !projected.has(contentReferenceKey(g.posts[0] as ContentReference))) };
 }
