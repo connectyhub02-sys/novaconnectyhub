@@ -7,6 +7,16 @@ const groupableNetworks: readonly Target[] = ['facebook', 'instagram', 'youtube'
 export type ContentReference = { network: Target; id: string; accountId: string };
 export type ConfirmedContentGroup = { id: string; members: ContentReference[] };
 export const contentReferenceKey = (p: ContentReference) => `${p.network}:${p.accountId}:${p.id}`;
+/** Keep existing members when a user selects a group after selecting new posts. */
+export function extendGroupSelection<T extends ContentReference>(members: T[], selected: T[]): T[] {
+  const merged = [...members];
+  for (const post of selected) {
+    if (merged.some(p => contentReferenceKey(p) === contentReferenceKey(post))) continue;
+    if (merged.some(p => p.network === post.network)) throw Error('A seleção contém outra publicação de uma rede que já está neste grupo. Remova essa seleção antes de adicionar ao grupo.');
+    merged.push(post);
+  }
+  return merged;
+}
 export function parseContentReferences(value: unknown): ContentReference[] {
   if (!Array.isArray(value) || value.length < 2 || value.length > 7) throw Error('Selecione de duas a sete publicações, uma por rede.');
   const members = value.map(p => {
