@@ -19,7 +19,9 @@ O titular indicou o navegador Chrome do perfil connectyhub02, já autenticado co
 
 ## Pendente
 
-Gravação manual com publicação concluída conferida em 04/12 pela manhã, conforme seção abaixo. Reenvio da revisão e conferência final dos escopos/produtos solicitados ainda pendentes; video.list foi concedido, mas este teste privado não demonstra suas métricas públicas, e não implementa o produto separado video.upload. Nenhuma revisão foi retirada, alterada ou reenviada nesta conferência. Não afirmar TikTok liberado para todos os clientes: acesso geral permanece dependente da aprovação; os pilotos de teste são explicitamente limitados.
+Revisão reenviada em **04/12/2026 às 09h36 BRT**, após autorização explícita do titular. Portal confirmou recebimento e estado **Em análise**, com histórico de Rejeitado para Em análise. Substituídos os quatro anexos anteriores por `ConnectyHub-TikTok-Demo-Final-20261204.mp4` (3m18s, 10.006.129 bytes); ícone oficial 1024 recolocado após validação de campo obrigatório. Mantidos Login Kit, Content Posting API/Direct Post e escopos `user.info.basic`, `video.publish`, `video.list` e `video.upload` incluído automaticamente no produto. Formulário esclarece que nosso OAuth não solicita `video.upload` e não existe fluxo separado de envio para caixa de entrada. Explica também que o teste privado não mostra métricas públicas de `video.list`.
+
+Pendente somente a decisão do provedor sobre esta solicitação, inclusive suficiência da evidência dos escopos; não afirmar TikTok aprovado ou liberado para todos os clientes. Pilotos/flags preservados. O portal informa possível atraso por volume sem prazo firme. Nenhuma nova publicação executada nesta submissão. Evidência: https://developers.tiktok.com/app/7702129647836678196/pending#app-review . Registros abaixo preservam a cronologia anterior ao envio.
 
 ## Gravação de 04/12 às 09h26 — fluxo principal validado
 

@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## TikTok — revisão reenviada e recebida, 04/12/2026 às 09h36 BRT
+
+Solicitação de produção do app ConnectyHub `7702129647836678196` enviada com autorização explícita do titular. Portal confirmou **“Seu aplicativo foi enviado para análise”**, banner **“Esta versão do ConnectyHub está em análise”** e histórico de Rejeitado para Em análise em 04/12 às 09h36. [Solicitação](https://developers.tiktok.com/app/7702129647836678196/pending#app-review).
+
+- Anexo único: `ConnectyHub-TikTok-Demo-Final-20261204.mp4`, gravação manual do titular, 3m18s, aproximadamente 10 MB. Substituídos os quatro anexos anteriores; URL completa, OAuth, consentimento, Direct Post privado, Publicada e resultado no TikTok descritos no formulário. Ícone oficial 1024 do projeto recolocado porque o formulário o exigiu ao voltar ao rascunho.
+- Mantidos Login Kit e Content Posting API com Direct Post; escopos solicitados `user.info.basic`, `video.publish`, `video.list` e `video.upload` incluído pelo portal sem controle individual de remoção. Explicado expressamente que o OAuth não solicita `video.upload` e o aplicativo não usa esse fluxo separado. `video.list` suporta vídeos públicos próprios; este teste privado demonstra a explicação de métricas indisponíveis, não resultados públicos.
+- **Pendente:** decisão da análise, incluindo suficiência da evidência para `video.list`. O portal alerta possíveis atrasos por volume, sem prazo firme. Não aprovado nem liberado para todos os clientes; flags e pilotos de produção preservados. Nenhum deploy, nova publicação social ou ampliação de acesso nesta submissão.
+
 ## TikTok Buffalo — teste manual pós-correção confirmado, 04/12/2026 às 09h25 BRT
 
 Gravação do titular `Gravação de Tela 2026-12-04 092627.mp4` conferida com URL/interface completas, OAuth oficial e retorno, consentimento, envio privado, estado Processando visível, transição para Publicada e abertura do vídeo na própria conta TikTok. Post `a673cab2-641a-4fc0-aea9-f6cda1b71c52`, entrega `feaa3b83-4c0e-4e7d-9f82-f0dc757917b4`, legenda `teste de publi 03`, SELF_ONLY: aprovado às **09h25m20,039s**, confirmação published às **09h25m39,725s**, sem erro: **19,686 segundos** até a confirmação persistida. A UI muda para Publicada em aproximadamente 2m53s da gravação e os detalhes mostram a explicação de métricas privadas sem erro de ID. Vídeo TikTok `7715423948065803540` visível com a mesma legenda em aproximadamente 3m10s. Health público mantém release `3b131637dc61f250334e08c73f5f1343f9148090`.
