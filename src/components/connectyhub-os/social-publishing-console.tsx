@@ -62,7 +62,16 @@ export function SocialPublishingConsole({companyId,shell,area,canManage,initialC
   if(!r.ok)throw Error(result.error??'Não foi possível atualizar.');
   if(seq===refreshSeq.current)setData(result);
  },[url]);
- useEffect(()=>{let mounted=true;const load=()=>refresh().catch(e=>{if(mounted)setError(e.message);});void load();const timer=setInterval(()=>{if(!document.hidden)void load();},30000);return()=>{mounted=false;clearInterval(timer);};},[refresh]);
+ const pendingDelivery=data?.deliveries.some(d=>d.status==='queued'||d.status==='processing')??false;
+ useEffect(()=>{
+  let mounted=true;
+  const load=()=>refresh().catch(e=>{if(mounted)setError(e.message);});
+  const onVisible=()=>{if(!document.hidden)void load();};
+  void load();
+  const timer=setInterval(onVisible,pendingDelivery?10000:30000);
+  document.addEventListener('visibilitychange',onVisible);
+  return()=>{mounted=false;clearInterval(timer);document.removeEventListener('visibilitychange',onVisible);};
+ },[refresh,pendingDelivery]);
  const change=(patch:Partial<SocialDraft>)=>{editVersion.current++;if(patch.targets&&patch.targets.includes('tiktok')!==draft.targets.includes('tiktok')){setCreatorReload(n=>n+1);}setDraft(d=>({...d,...patch,...((patch.mediaId!==undefined||patch.title!==undefined||patch.caption!==undefined||patch.hashtags!==undefined||patch.captions||patch.mediaIds||patch.titles)?{tiktok:{...(patch.tiktok??d.tiktok),consent:false}}:{})}));setDirty(true);};
  const action=async(body:Record<string,unknown>)=>{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shell,companyId,...body})}),result=await r.json();if(!r.ok)throw Error(result.error??'Operação não concluída.');return result;};
  const perform=async(label:string,work:()=>Promise<void>)=>{setBusy(label);setError('');setMessage('');try{await work();await refresh();}catch(e){setError(e instanceof Error?e.message:'Operação não concluída.');}finally{setBusy('');}};

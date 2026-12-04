@@ -1,4 +1,5 @@
 import {setMediaRetention} from '@/lib/social/media-retention';
+import {inngest} from '@/lib/inngest/client';
 import {NextResponse,type NextRequest} from 'next/server';
 import {socialAccess} from '@/lib/social/access';
 import {socialFailure} from '@/lib/social/oauth';
@@ -47,6 +48,11 @@ export async function POST(request:NextRequest){
    const r=await client.rpc('retry_social_delivery',{p_org:org,p_id:b.id});
    if(r.error)throw Error('Somente falhas confirmadas de publicações aprovadas podem ser retomadas. Envios incertos exigem conferência.');result={message:'Entrega recolocada na fila. As demais redes foram preservadas.'};
   }else throw Error('Ação inválida.');
+  if(b.action==='approve'||b.action==='retry'){
+   // Approval is already durable; cron recovers if event delivery is unavailable.
+   try{await inngest.send({name:'connectyhub/social.delivery.requested',data:{}});}
+   catch{console.warn('Social delivery wake-up unavailable; scheduled recovery remains active.');}
+  }
   return NextResponse.json(result,{headers:{'Cache-Control':'no-store'}});
  }catch(e){return socialFailure(e);}
 }

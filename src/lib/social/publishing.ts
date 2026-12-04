@@ -316,7 +316,7 @@ export async function processSocialDeliveries(){
    if(!media.check||videoBlocks(media.check,d.target,draft.facebookFormat,false).length)throw new PublishError('O vídeo adaptado exige nova validação técnica.');
    if(Date.now()-Date.parse(d.created_at)>100*86400000||d.attempts>200)throw Error('O acompanhamento excedeu o limite. Confira o resultado na plataforma.');
    const result=await advanceSocialDelivery({client,delivery:d,draft,media,save});
-   await save(d.progress,{status:result.done?'published':'processing',provider_id:result.id??null,result_url:result.url??null,error_message:null,lease_id:null,lease_until:null,next_attempt_at:new Date(Date.now()+60000).toISOString()});
+   await save(d.progress,{status:result.done?'published':'processing',provider_id:result.id??null,result_url:result.url??null,error_message:null,lease_id:null,lease_until:null,next_attempt_at:new Date(Date.now()+(d.target==='tiktok'?15000:60000)).toISOString()});
    return {id:d.id,status:result.done?'published':'processing'};
   }catch(error){
    if(error instanceof PublishError&&error.restartSafe)d.progress={phase:'ready',previousIds:[...(d.progress.previousIds??[]),d.progress.publishId??d.progress.videoId??''].filter(Boolean)};

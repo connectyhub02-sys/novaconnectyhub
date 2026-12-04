@@ -366,9 +366,8 @@ export const connectyhubMetaOrganicPublishSweep = inngest.createFunction(
   },
   async ({ step }) => {
     // Independent steps: an unrelated provider/queue failure must not skip retention.
-    const [summary, social, socialMaintenance, socialInsights] = await Promise.all([
+    const [summary, socialMaintenance, socialInsights] = await Promise.all([
       step.run("process-scheduled-meta-organic-posts", () => processScheduledMetaOrganicPosts({ limit: 10 })),
-      step.run("process-multiplatform-video-deliveries", processSocialDeliveries),
       step.run("maintain-social-authorizations", () => maintainSocialConnections(createServiceClient())),
       step.run("refresh-social-insights", () => syncSocialInsights(createServiceClient())),
     ]);
@@ -376,10 +375,29 @@ export const connectyhubMetaOrganicPublishSweep = inngest.createFunction(
     return {
       status: "swept",
       summary,
-      social,
       socialMaintenance,
       socialInsights,
     };
+  },
+);
+
+// Keep delivery/status checks responsive without increasing analytics or token maintenance traffic.
+export const connectyhubSocialDeliverySweep = inngest.createFunction(
+  {
+    id: "connectyhub-social-delivery-sweep",
+    name: "ConnectyHub Social Delivery Sweep",
+    retries: 1,
+    concurrency: { limit: 1 },
+    triggers: [{ cron: "* * * * *" }, { event: "connectyhub/social.delivery.requested" }],
+  },
+  async ({ step }) => {
+    let results = await step.run("process-multiplatform-video-deliveries", processSocialDeliveries);
+    // Short, durable follow-up checks; database leases prevent duplicate sends.
+    for (let attempt = 0; attempt < 3 && results.some(d => d.status === 'processing'); attempt++) {
+      await step.sleep(`wait-for-provider-${attempt}`, '15s');
+      results = await step.run(`confirm-provider-${attempt}`, processSocialDeliveries);
+    }
+    return results;
   },
 );
 
@@ -925,6 +943,7 @@ export const functions = [
   connectyhubMetaSocialApprovedDispatch,
   connectyhubMetaSocialDispatchSweep,
   connectyhubMetaOrganicPublishSweep,
+  connectyhubSocialDeliverySweep,
   inngest.createFunction({id:'connectyhub-social-uploads',name:'Vídeos sociais: validar uploads retomáveis',retries:0,concurrency:{limit:1},triggers:[{cron:'* * * * *'}]},async({step})=>{
     const cleanup=await step.run('cleanup-social-uploads',async()=>{const {cleanupSocialUploads}=await import('@/lib/social/uploads');return cleanupSocialUploads(createServiceClient());});
     const validation=await step.run('validate-social-upload',async()=>{const {processSocialUploads}=await import('@/lib/social/uploads');return processSocialUploads(createServiceClient());});

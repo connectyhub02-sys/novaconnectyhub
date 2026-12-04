@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { RefreshCw, ExternalLink } from 'lucide-react';
-import { aggregateInsights, compareObservationSeries, formatInsightValue, metricNames, type InsightKey, type SocialInsight } from '@/lib/social/insights-model';
+import { validSocialId, aggregateInsights, compareObservationSeries, formatInsightValue, metricNames, type InsightKey, type SocialInsight } from '@/lib/social/insights-model';
 import type { Target } from '@/lib/social/publishing-policy';
 import type { SocialShell } from '@/lib/social/policy';
 import type { InboxMedia } from '@/lib/meta/inbox-model';
@@ -23,7 +23,7 @@ export function SocialPostInsights({ companyId, shell, destinations }: { company
   const [tab, setTab] = useState<Target | 'total'>('total'), [refresh, setRefresh] = useState(0);
   const [data, setData] = useState<Record<string, SocialInsight>>({}), [errors, setErrors] = useState<Record<string, string>>({}), [loading, setLoading] = useState(false);
   const panelId = useId();
-  const refs = destinations.filter(d => d.id && d.status === 'published' && insightCapableTargets.includes(d.network)).map(d => `${d.network}:${d.id}`).join(',');
+  const refs = destinations.filter(d => d.id && validSocialId(d.network, d.id) && d.status === 'published' && insightCapableTargets.includes(d.network)).map(d => `${d.network}:${d.id}`).join(',');
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setErrors({}); setData({});
@@ -68,6 +68,7 @@ export function SocialPostInsights({ companyId, shell, destinations }: { company
             {errors[key] && <p role="status" className="text-sm text-amber-800">{errors[key]}</p>}
             {insight?.unavailableReason && <p className="text-sm text-amber-800">{insight.unavailableReason}</p>}
             {!!insight?.missingPermissions.length && <p className="text-sm text-amber-800">Algumas estatísticas dependem de autorização adicional da rede. A permissão de publicar permanece separada. Confira em Contas conectadas.</p>}
+            {destination.status === 'published' && destination.network === 'tiktok' && (!destination.id || !validSocialId('tiktok', destination.id)) && <p className="text-sm text-slate-600">Publicação confirmada. O TikTok não disponibilizou um identificador público para consultar as métricas deste vídeo privado.</p>}
             {destination.status !== 'published' && <p className="text-sm text-slate-500">As métricas serão consultadas quando a publicação for confirmada nesta rede.</p>}
             {insight && <><dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">{cardKeys.filter(k => insight.values[k] !== null).map(k => <div key={k}><dt className="text-xs text-slate-500">{metricNames[k]}</dt><dd className="mt-1 text-sm font-medium">{formatInsightValue(k, insight.values[k])}</dd></div>)}</dl>{insight.rangeMetrics?.length ? <p className="text-xs text-slate-500">Relatório Analytics de {insight.since} até {insight.until}: {insight.rangeMetrics.map(k=>metricNames[k]).join(', ')}. Dias no fuso do Pacífico. Os últimos dias podem estar incompletos.</p> : null}<p className="text-xs text-slate-500">Consultado em {new Date(insight.fetchedAt).toLocaleString('pt-BR')}. Consultas podem ser reutilizadas por até uma hora. O processamento dos dados pela rede pode ter atraso.</p></>}
             {insight?.series && insight.series.length > 1 ? <div><h5 className="text-sm font-medium">{insight.seriesKind === 'daily' ? 'Visualizações por dia (até 12 meses)' : 'Evolução observada das visualizações'}</h5><div className="mt-3 h-52 min-w-0"><ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 500, height: 208 }}><LineChart data={insight.series}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date" tick={{ fontSize: 11 }}/><YAxis width={45} tick={{ fontSize: 11 }}/><Tooltip/><Line type="linear" dataKey="views" name="Visualizações" stroke="#2F5BEA" dot={false} connectNulls={false}/></LineChart></ResponsiveContainer></div></div> : <p className="text-xs text-slate-500">Ainda não há série histórica disponível para desenhar a evolução deste conteúdo.</p>}
