@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## TikTok Buffalo — teste manual pós-correção confirmado, 04/12/2026 às 09h25 BRT
+
+Gravação do titular `Gravação de Tela 2026-12-04 092627.mp4` conferida com URL/interface completas, OAuth oficial e retorno, consentimento, envio privado, estado Processando visível, transição para Publicada e abertura do vídeo na própria conta TikTok. Post `a673cab2-641a-4fc0-aea9-f6cda1b71c52`, entrega `feaa3b83-4c0e-4e7d-9f82-f0dc757917b4`, legenda `teste de publi 03`, SELF_ONLY: aprovado às **09h25m20,039s**, confirmação published às **09h25m39,725s**, sem erro: **19,686 segundos** até a confirmação persistida. A UI muda para Publicada em aproximadamente 2m53s da gravação e os detalhes mostram a explicação de métricas privadas sem erro de ID. Vídeo TikTok `7715423948065803540` visível com a mesma legenda em aproximadamente 3m10s. Health público mantém release `3b131637dc61f250334e08c73f5f1343f9148090`.
+
+Isso homologa uma publicação real privada e a melhora de latência nesse teste; não garante esse tempo para todos os envios nem comprova liberação pública do app. A página nativa TikTok mostrou aviso transitório antes de carregar; uma segunda aba antiga da ConnectyHub mostrou Rascunho ao retornar no fim. Não confundir essa aba com a que exibiu a transição completa, nem afirmar que toda a gravação ficou sem qualquer aviso. Cópia compacta integral e versão encerrada após o resultado no TikTok preparadas em Downloads/tiktok-revisao-20261204-manha; original preservado. Revisão do provedor ainda não reenviada nesta conferência.
+
 ## Publicação social responsiva e métricas TikTok privadas — publicado, 04/12/2026 às 00h29 BRT
 
 Release **3b131637dc61f250334e08c73f5f1343f9148090** ativa em **b/3131**, health HTTPS público confirmado. Fallback **7813f7631f073f6cc594b0379d182a390ac48244** preservado em a/3130. Branch `codex/social-expansion-20261203`; nenhuma migration ou mudança de credenciais/permissões.

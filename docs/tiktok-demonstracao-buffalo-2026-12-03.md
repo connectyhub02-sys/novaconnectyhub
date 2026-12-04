@@ -19,7 +19,15 @@ O titular indicou o navegador Chrome do perfil connectyhub02, já autenticado co
 
 ## Pendente
 
-Gravação complementar com publicação concluída e reenvio da revisão ainda pendentes. O segundo envio privado foi confirmado como published em 04/12 às 00h00 BRT, conforme registro abaixo. Nenhuma revisão foi retirada, alterada ou reenviada nesta conferência. Não afirmar TikTok liberado para todos os clientes: acesso geral permanece dependente da aprovação; os pilotos de teste são explicitamente limitados.
+Gravação manual com publicação concluída conferida em 04/12 pela manhã, conforme seção abaixo. Reenvio da revisão e conferência final dos escopos/produtos solicitados ainda pendentes; video.list foi concedido, mas este teste privado não demonstra suas métricas públicas, e não implementa o produto separado video.upload. Nenhuma revisão foi retirada, alterada ou reenviada nesta conferência. Não afirmar TikTok liberado para todos os clientes: acesso geral permanece dependente da aprovação; os pilotos de teste são explicitamente limitados.
+
+## Gravação de 04/12 às 09h26 — fluxo principal validado
+
+Original `C:/Users/conne/Videos/Gravações de Tela/Gravação de Tela 2026-12-04 092627.mp4`: 213,267 segundos, 1920×1072, H.264/AAC, 234.516.675 bytes. Interface/URL completas, conexão e autorização oficial da Veste Brasil, retorno, seleção do TikTok, privacidade SELF_ONLY, consentimento e aprovação visíveis. Na amostragem por segundo, Processando passa a Publicada aproximadamente em 2m53s; os detalhes seguintes mostram publicação confirmada e limitação de métricas privadas, sem erro de identificadores. Por volta de 3m10s, o TikTok exibe o novo vídeo privado com legenda `teste de publi 03` e URL terminada em `7715423948065803540`.
+
+Consulta ao banco confirmou post `a673cab2-641a-4fc0-aea9-f6cda1b71c52`, entrega `feaa3b83-4c0e-4e7d-9f82-f0dc757917b4`, aprovado às 09h25m20,039s e published às 09h25m39,725s: **19,686 segundos**, sem erro. A emissão externa e a transição de estado foram demonstradas no teste real pós-release. Nenhuma nova publicação executada pela assistência nesta revisão.
+
+Ressalvas visuais preservadas: o site nativo do TikTok mostra brevemente Algo deu errado antes de carregar o perfil/vídeo. Depois do resultado, o titular muda para outra aba antiga da ConnectyHub, que mostra Rascunho. A gravação comprova o fluxo bem-sucedido na aba principal; não afirmar ausência de qualquer aviso em todo o arquivo. Transcrição local não detectou fala. Original preservado; cópia integral compactada sem cortes, mesma resolução/duração e áudio mantido, 10.701.350 bytes, decodificação integral sem erro. Versão final encerra em 3m18s após o resultado do TikTok, removendo somente a navegação final em outra aba e mantendo os cliques/transições originais, inclusive o aviso transitório. Arquivos em `C:/Users/conne/Downloads/tiktok-revisao-20261204-manha/`, final `ConnectyHub-TikTok-Demo-Final-20261204.mp4`. Não enviada ao portal.
 
 ## Terceira gravação e correção solicitada — 04/12/2026
 
