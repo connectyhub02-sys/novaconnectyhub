@@ -9,6 +9,7 @@ const repo = process.cwd(), directory = path.join(repo, 'tmp/social-insights-ui'
 await mkdir(directory, { recursive: true });
 execFileSync('ffmpeg', ['-y','-v','error','-f','lavfi','-i','color=c=blue:s=320x180:r=24:d=1','-c:v','libx264','-pix_fmt','yuv420p',path.join(directory,'fixture.mp4')], { timeout: 30000 });
 await writeFile(path.join(directory, 'index.html'), '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teste local das publicações</title><div id="root"></div><script type="module" src="/entry.tsx"></script></html>');
+await writeFile(path.join(directory, 'image.tsx'), 'import React from \'react\'; export default function Image({fill,priority,unoptimized,...props}){return <img {...props}/>;}');
 await writeFile(path.join(directory, 'navigation.ts'), 'export const useRouter=()=>({push:()=>{},refresh:()=>{}});');
 await writeFile(path.join(directory, 'link.tsx'), 'export default function Link({children,...props}){return <a {...props}>{children}</a>;}');
 await writeFile(path.join(directory, 'entry.tsx'), `import React from 'react';import {createRoot} from 'react-dom/client';import '@/app/globals.css';import {SocialPublishingConsole} from '@/components/connectyhub-os/social-publishing-console';const shell=new URLSearchParams(location.search).get('shell')==='admin'?'admin':'client';createRoot(document.getElementById('root')).render(<main className="mx-auto max-w-7xl p-3 sm:p-6"><p className="mb-4 text-xs">DADOS FICTÍCIOS · {shell}</p><SocialPublishingConsole companyId="fixture" shell={shell} area="publicacoes" canManage/></main>);`);
@@ -52,5 +53,5 @@ const middleware={name:'safe-fixture-api',configureServer(server){server.middlew
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result));
  }catch(e){res.statusCode=403;res.end(JSON.stringify({error:e.message}));}
  });}};
-const server=await createServer({configFile:false,root:directory,plugins:[middleware],resolve:{alias:{'@':path.join(repo,'src'),'next/link':path.join(directory,'link.tsx'),'next/navigation':path.join(directory,'navigation.ts')}},css:{postcss:path.join(repo,'postcss.config.mjs')},server:{host:'127.0.0.1',port:8783,strictPort:true,fs:{allow:[repo]}}});
+const server=await createServer({configFile:false,root:directory,plugins:[middleware],resolve:{alias:{'@':path.join(repo,'src'),'next/image':path.join(directory,'image.tsx'),'next/link':path.join(directory,'link.tsx'),'next/navigation':path.join(directory,'navigation.ts')}},css:{postcss:path.join(repo,'postcss.config.mjs')},server:{host:'127.0.0.1',port:8783,strictPort:true,fs:{allow:[repo]}}});
 await server.listen();console.log('SAFE FIXTURE http://127.0.0.1:8783 · no production APIs');

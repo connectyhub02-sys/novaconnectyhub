@@ -50,6 +50,6 @@ describe("one row per content", () => {
   });
 
   it("uses the Meta-style status tabs", () => {
-    expect(contentTabs.map(t => t.label)).toEqual(["Publicado", "Agendado", "Rascunhos", "Com erro"]);
+    expect(contentTabs.map(t => t.label)).toEqual(["Todas", "Publicado", "Em processamento", "Agendado", "Rascunhos", "Com erro"]);
   });
 });

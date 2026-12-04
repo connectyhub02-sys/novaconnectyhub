@@ -7,7 +7,7 @@ export type InsightKey = typeof metricKeys[number];
 export type InsightValues = Record<InsightKey, number | null>;
 export type MetricSeriesPoint = { date: string; views: number | null; watchSeconds: number | null };
 export type AdvancedReportKey = 'retention' | 'traffic' | 'countries' | 'demographics';
-export type AdvancedReport = { status: 'available' | 'empty' | 'unavailable'; since: string; until: string; rows: { label: string; value: number }[] };
+export type AdvancedReport = { status: 'available' | 'empty' | 'unavailable'; since: string; until: string; axis?: 'provider'; unit?: 'views'; period?: 'lifetime'; rows: { label: string; value: number }[] };
 export type SocialInsight = {
   network: Target; id: string; accountId: string; fetchedAt: string;
   values: InsightValues; missingPermissions: string[]; unavailableReason?: string;

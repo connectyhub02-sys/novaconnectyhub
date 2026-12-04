@@ -1,5 +1,4 @@
 'use client';
-/* eslint-disable @next/next/no-img-element -- Previews are expiring provider URLs. */
 import { useEffect, useId, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { RefreshCw, ExternalLink } from 'lucide-react';
@@ -9,6 +8,9 @@ import type { SocialShell } from '@/lib/social/policy';
 import type { InboxMedia } from '@/lib/meta/inbox-model';
 import { SocialBrandMark } from './social-brand-marks';
 import { SocialAdvancedInsights } from './social-advanced-insights';
+import { publicationEmbed } from '@/lib/social/publication-preview';
+import { SocialPublicationPreview } from './social-publication-preview';
+import { SocialInsightComparison } from './social-insight-comparison';
 
 export type InsightDestination = { network: Target; id: string | null; status: string; caption: string; media: InboxMedia[]; permalink: string | null; timestamp: string };
 const names: Record<Target, string> = { threads:'Threads', x:'X', linkedin:'LinkedIn', facebook: 'Facebook', facebook_story: 'Facebook Stories', instagram: 'Instagram', instagram_story: 'Instagram Stories', youtube: 'YouTube', tiktok: 'TikTok', whatsapp_status: 'WhatsApp Status', whatsapp_groups: 'WhatsApp Grupos' };
@@ -40,7 +42,8 @@ export function SocialPostInsights({ companyId, shell, destinations }: { company
   }, [companyId, shell, refs, refresh]);
   const selected = destinations.filter(d => tab === 'total' || tab === d.network);
   const values = selected.flatMap(d => { const v = data[`${d.network}:${d.id}`]; return v ? [v] : []; });
-  const preview = selected[0];
+  const [previewNetwork,setPreviewNetwork]=useState<Target|null>(null);
+  const preview = selected.find(d=>d.network===previewNetwork) ?? selected.find(d=>d.media.some(m=>m.type==='video'&&m.url)) ?? selected.find(d=>publicationEmbed(d.network,d.id)) ?? selected[0];
   const comparison = compareObservationSeries(values);
   return <div className="mt-4 min-w-0 space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -59,7 +62,8 @@ export function SocialPostInsights({ companyId, shell, destinations }: { company
             return <div key={key} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-600">{metricNames[key]}</p><p className="mt-2 text-2xl font-semibold tabular-nums">{loading && !values.length ? '…' : tab === 'total' && summary.individualOnly ? 'Por rede' : formatInsightValue(key, value)}</p><p className="mt-2 text-xs text-slate-500">{tab === 'total' ? summary.label : value === null ? 'Não informado pela rede' : 'Informado pela rede'}</p></div>;
           })}
         </div>
-        {tab === 'total' && <p className="rounded-xl bg-blue-50 p-3 text-xs leading-5 text-blue-900">Curtidas + comentários usa a mesma soma nas quatro redes. Alcance, médias e interações próprias de cada plataforma ficam por rede. Totais parciais incluem somente os dados disponíveis; ausência de informação não significa zero.</p>}
+        {tab === 'total' && <p className="rounded-xl bg-blue-50 p-3 text-xs leading-5 text-blue-900">Curtidas + comentários usa a mesma soma nas redes com dados disponíveis. Alcance, médias e interações próprias de cada plataforma ficam por rede. Totais parciais incluem somente os dados disponíveis; ausência de informação não significa zero.</p>}
+        <SocialInsightComparison insights={values} expected={selected.length} loading={loading}/>
         {tab === 'total' && comparison.points.length > 1 && <section className="rounded-xl border border-slate-200 p-4"><h4 className="font-semibold">Evolução das visualizações</h4><p className="mt-1 text-xs text-slate-500">Coletas da ConnectyHub · {comparison.networks.length} de {selected.length} redes. A soma usa apenas coletas no mesmo horário; intervalos sem dados ficam em branco.</p><div className="mt-4 h-60 min-w-0"><ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 500, height: 240 }}><LineChart data={comparison.points}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date" tick={{ fontSize: 11 }}/><YAxis width={45} tick={{ fontSize: 11 }}/><Tooltip/><Legend/><Line type="linear" dataKey="total" name={comparison.networks.length < selected.length ? 'Total parcial' : 'Total'} stroke="#64748b" strokeWidth={2} dot={false} connectNulls={false}/>{comparison.networks.map(network => <Line key={network} type="linear" dataKey={network} name={names[network]} stroke={colors[network]} dot={false} connectNulls={false}/>)}</LineChart></ResponsiveContainer></div></section>}
         {selected.map(destination => {
           const key = `${destination.network}:${destination.id}`, insight = data[key];
@@ -78,7 +82,8 @@ export function SocialPostInsights({ companyId, shell, destinations }: { company
       </div>
       <aside className="min-w-0 space-y-4 rounded-xl bg-slate-50 p-4">
         <h3 className="text-sm font-semibold">Prévia da publicação</h3>
-        {preview && <>{preview.media.map((media, index) => <div key={index} className="overflow-hidden rounded-xl bg-slate-200">{media.type === 'video' && media.url ? <video className="max-h-[28rem] w-full object-contain" src={media.url} poster={media.thumbnail ?? undefined} controls preload="none"/> : (media.thumbnail || media.url) ? <img className="max-h-[28rem] w-full object-contain" src={(media.thumbnail || media.url)!} alt="Prévia do conteúdo"/> : null}</div>)}<details open={preview.caption.length < 240}><summary className="cursor-pointer text-sm font-medium">Legenda</summary><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">{preview.caption}</p></details></>}
+        {selected.length>1&&<label className="block text-xs text-slate-600">Assistir nesta rede<select aria-label="Rede da prévia" className="mt-1 w-full rounded-lg border bg-white p-2 text-sm" value={preview?.network} onChange={e=>setPreviewNetwork(e.target.value as Target)}>{selected.map(d=><option key={d.network} value={d.network}>{names[d.network]}</option>)}</select></label>}
+        {preview && <><SocialPublicationPreview key={`${preview.network}:${preview.id}`} destination={preview}/><details open={preview.caption.length < 240}><summary className="cursor-pointer text-sm font-medium">Legenda</summary><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">{preview.caption}</p></details></>}
         {selected.map(d => <div key={d.network} className="border-t border-slate-200 pt-3"><p className="text-xs text-slate-500">{names[d.network]} · {d.timestamp ? new Date(d.timestamp).toLocaleString('pt-BR') : statuses[d.status]}</p>{d.permalink && <a className={`${button} mt-2 bg-white`} href={d.permalink} target="_blank" rel="noreferrer"><ExternalLink size={14}/>Ver publicação</a>}</div>)}
       </aside>
     </div>

@@ -1,5 +1,16 @@
 # Estado operacional da ConnectyHub
 
+## 04/12/2026 — Agrupamento visível, reprodução e análises por conteúdo (candidata)
+
+Implementado no checkout `ConnectyHub-social-expansion`: modo Agrupar conteúdo com caixas, linhas destacadas, seleção persistente entre filtros/páginas, contador, revisão e selo Agrupado. Grupos existentes preservados; confirmação continua nos endpoints autorizados por organização, uma publicação por rede. Removido o limite visual obsoleto de quatro redes; contrato existente aceita até sete (X permanece somente admin).
+
+Detalhes usam prévia em celular, vídeo direto com controles, player oficial sob clique para YouTube/TikTok e alternativa explícita quando só há capa ou vídeo privado/restrito. Comparativo por rede com métrica selecionável e cobertura; dados ausentes nunca viram zero. Relatórios do YouTube existentes passam a mostrar distribuições em gráficos. Facebook ganha consultas opcionais de retenção, países e idade/gênero, verificando propriedade do vídeo e permissões antes de consultar. Segmentos Facebook preservam a escala do provedor; não são sobrepostos artificialmente ao percentual do YouTube. Demografia Facebook é contagem de visualizações; YouTube é participação. Instagram/TikTok não recebem curvas fictícias nem demografia de conta atribuída ao vídeo.
+
+Validação local: 42 testes em 11 arquivos aprovados; navegador com fixture sem acesso às APIs de produção confirmou seleção de duas redes, confirmação, linha agrupada, comparativo e reprodução do MP4 com avanço do tempo. Tipo/ESLint e build da candidata em conferência. Não houve publicação social, alteração de grupo real, migração ou mudança de permissões. Publicação da release e retorno real dos relatórios novos ainda pendentes nesta entrada.
+
+Fontes: [Facebook Video Insights](https://developers.facebook.com/docs/graph-api/reference/video/video_insights/), [Instagram Media Insights](https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media/insights), [player TikTok](https://developers.tiktok.com/docs/en/embed-player). Consulta 04/12/2026. Consultas detalhadas continuam com cache de até uma hora.
+
+
 ## Threads e LinkedIn — conferência dos portais, 04/12/2026
 
 Titular reafirmou **X exclusivo do admin** e autorizou concluir liberações Threads/LinkedIn para clientes. Portais autenticados conferidos, sem nova submissão possível nesta consulta e sem alterar flags globais, credenciais ou acessos de clientes.
