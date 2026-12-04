@@ -26,10 +26,29 @@ export function extendedAuthorizationUrl(config: SocialConfig, state: string, in
   }
   return url.toString();
 }
+export class SocialProviderRequestError extends Error {
+  constructor(public httpStatus: number, public providerCode: number | null, public operation: string) {
+    super(`A rede recusou a consulta (HTTP ${httpStatus}). Confira permissões, saldo e conexão.`);
+  }
+}
 export async function extendedJson(url: string | URL, init: RequestInit = {}) {
   const r = await fetch(url, { ...init, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(30000) });
-  const data = await r.json().catch(() => null);
-  if (!r.ok || !data || data.error || data.errors?.length) throw Error(`A rede recusou a consulta (HTTP ${r.status}). Confira permissões, saldo e conexão.`);
+  // Threads returns user_id as a JSON number larger than Number.MAX_SAFE_INTEGER.
+  // Node 24 exposes the original primitive source before numeric rounding.
+  const raw = await r.text();
+  let data;
+  try {
+    data = JSON.parse(raw, (key, value, context) => {
+      if (key !== 'user_id' || typeof value !== 'number') return value;
+      if (!context?.source || !/^[1-9]\d*$/.test(context.source)) throw Error('Identificador inválido.');
+      return context.source;
+    });
+  } catch { throw new SocialProviderRequestError(r.status, null, 'response_parse'); }
+  if (!r.ok || !data || data.error || data.errors?.length) {
+    const path = new URL(url).pathname;
+    const operation = path.endsWith('/oauth/access_token') ? 'token_exchange' : path.endsWith('/debug_token') ? 'token_debug' : path.endsWith('/access_token') ? 'token_extend' : 'query';
+    throw new SocialProviderRequestError(r.status, Number.isSafeInteger(data?.error?.code) ? data.error.code : null, operation);
+  }
   return data;
 }
 export async function exchangeExtendedTokens(config: SocialConfig, code: string, previous?: SocialTokens, state?: string): Promise<SocialTokens> {
@@ -37,18 +56,18 @@ export async function exchangeExtendedTokens(config: SocialConfig, code: string,
     let data;
     let subject = previous?.subject ?? null;
     if (previous) {
-      const url = new URL('https://graph.threads.net/refresh_access_token');
+      const url = new URL('https://graph.threads.com/refresh_access_token');
       url.search = new URLSearchParams({ grant_type: 'th_refresh_token', access_token: previous.accessToken }).toString();
       data = await extendedJson(url);
     } else {
-      const short = await extendedJson('https://graph.threads.net/oauth/access_token', { method: 'POST', body: new URLSearchParams({ client_id: config.clientId, client_secret: config.clientSecret, grant_type: 'authorization_code', redirect_uri: config.redirectUri, code }) });
+      const short = await extendedJson('https://graph.threads.com/oauth/access_token', { method: 'POST', body: new URLSearchParams({ client_id: config.clientId, client_secret: config.clientSecret, grant_type: 'authorization_code', redirect_uri: config.redirectUri, code }) });
       subject = String(short.user_id ?? '');
-      const url = new URL('https://graph.threads.net/access_token');
+      const url = new URL('https://graph.threads.com/access_token');
       url.search = new URLSearchParams({ grant_type: 'th_exchange_token', client_secret: config.clientSecret, access_token: short.access_token }).toString();
       data = await extendedJson(url);
     }
     if (!data.access_token || !Number.isFinite(data.expires_in) || data.expires_in <= 0 || !subject) throw Error('Autorização Threads incompleta.');
-    const debugUrl=new URL('https://graph.threads.net/v1.0/debug_token');
+    const debugUrl=new URL('https://graph.threads.com/v1.0/debug_token');
     debugUrl.search=new URLSearchParams({input_token:data.access_token,access_token:`TH|${config.clientId}|${config.clientSecret}`}).toString();
     const debug=(await extendedJson(debugUrl)).data;
     if(!debug?.is_valid || String(debug.user_id)!==subject)throw Error('Token Threads inválido.');
@@ -79,7 +98,7 @@ export async function exchangeExtendedTokens(config: SocialConfig, code: string,
 export async function extendedAccounts(provider: ExtendedProvider, tokens: SocialTokens): Promise<SocialAccount[]> {
   const headers = { Authorization:`Bearer ${tokens.accessToken}` };
   if (provider === 'threads') {
-    const user = await extendedJson('https://graph.threads.net/v1.0/me?fields=id,username,name', {headers});
+    const user = await extendedJson('https://graph.threads.com/v1.0/me?fields=id,username,name', {headers});
     if (!user.id || (tokens.subject && tokens.subject !== String(user.id))) throw Error('Perfil Threads diferente da autorização.');
     return [{id:String(user.id),name:user.name||user.username||'Threads'}];
   }

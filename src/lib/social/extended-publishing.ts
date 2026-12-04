@@ -30,7 +30,7 @@ export async function advanceExtendedDelivery(i:Input):Promise<{done:boolean;id?
   if(p.postId) return {done:true,id:p.postId,url:i.provider==='x'?`https://x.com/i/status/${segment(p.postId)}`:i.provider==='linkedin'?`https://www.linkedin.com/feed/update/${segment(p.postId)}/`:null};
   if(p.phase==='sending')throw Error('Recebimento externo incerto. Confira a publicação antes de um novo envio.');
   if(i.provider==='threads') {
-    const base='https://graph.threads.net/v1.0';
+    const base='https://graph.threads.com/v1.0';
     if(!p.mediaId){
       const {data}=await request(`${base}/${segment(i.accountId)}/threads`,i.token,{media_type:'VIDEO',video_url:i.media.url,text:i.caption});
       if(!data?.id)throw Error('Threads não retornou o identificador da mídia.');

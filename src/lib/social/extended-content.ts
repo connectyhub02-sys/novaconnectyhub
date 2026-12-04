@@ -17,7 +17,7 @@ export async function extendedContent(client:SupabaseClient,org:string,provider:
   if(after&&!/^[A-Za-z0-9_=-]{1,1500}$/.test(after))throw Error('Paginação inválida.');
   let result,items:Record<string,unknown>[],next:string|null=null;
   if(provider==='threads'){
-    const url=new URL(`https://graph.threads.net/v1.0/${encodeURIComponent(auth.accountId)}/threads`);
+    const url=new URL(`https://graph.threads.com/v1.0/${encodeURIComponent(auth.accountId)}/threads`);
     url.search=new URLSearchParams({fields:'id,text,timestamp,permalink,media_type,media_url,thumbnail_url',limit:'25',...(after?{after}:{})}).toString();
     result=await extendedJson(url,{headers});items=rows(result.data);next=result.paging?.next?text(result.paging?.cursors?.after)||null:null;
   }else if(provider==='x'){
@@ -47,10 +47,10 @@ export async function extendedInsights(client:SupabaseClient,org:string,provider
     result[id]=v;
     try{
       if(provider==='threads'){
-        const own=await extendedJson(`https://graph.threads.net/v1.0/${encodeURIComponent(id)}?fields=id,owner`,{headers});
+        const own=await extendedJson(`https://graph.threads.com/v1.0/${encodeURIComponent(id)}?fields=id,owner`,{headers});
         if(String(object(own.owner).id||own.owner)!==auth.accountId)throw Error('Post de outra conta.');
         if(missing.length)throw Error('Permissão de métricas pendente.');
-        const stats=await extendedJson(`https://graph.threads.net/v1.0/${encodeURIComponent(id)}/insights?metric=views,likes,replies,reposts,quotes,shares`,{headers});
+        const stats=await extendedJson(`https://graph.threads.com/v1.0/${encodeURIComponent(id)}/insights?metric=views,likes,replies,reposts,quotes,shares`,{headers});
         const map:Record<string,number|null>={};for(const item of rows(stats.data))map[text(item.name)]=finiteMetric(object(rows(item.values)[0]).value);
         Object.assign(v.values,{views:map.views??null,likes:map.likes??null,comments:map.replies??null,shares:map.shares??null});
       }else if(provider==='x'){

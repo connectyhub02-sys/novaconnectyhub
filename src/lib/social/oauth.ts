@@ -9,6 +9,7 @@ import { socialAccess, SocialAccessError } from "./access";
 import { isSocialProvider, socialPath, type SocialProvider, type SocialShell } from "./policy";
 import { loadSocialConfig, socialAuthorizationUrl, exchangeSocialTokens, readSocialAccounts } from "./providers";
 import { changeSocialConnection, saveSocialConnection } from "./connections";
+import { SocialProviderRequestError } from "./extended-providers";
 
 function socialCookie(provider: SocialProvider) {
   const secure = new URL(getAppBaseUrl()).protocol === "https:";
@@ -54,11 +55,13 @@ export async function socialCallback(request: NextRequest, providerName: string)
   if (!isSocialProvider(providerName)) return NextResponse.json({ error: "Rede inválida." }, { status: 404 });
   let shell: SocialShell = "client";
   let outcome = "error";
+  let stage = "state";
   const cookie = socialCookie(providerName);
   try {
     const state = request.nextUrl.searchParams.get("state") ?? undefined;
     if (!matchesMetaOAuthCookie(state, request.cookies.get(cookie.name)?.value)) throw Error("Estado inválido.");
     // Authenticate before querying/consuming any authorization attempt.
+    stage = "session";
     const { getCurrentWorkspace } = await import("@/lib/supabase/profile");
     const workspace = await getCurrentWorkspace({allowRestricted:true});
     if (!workspace) throw Error("Sessão expirada.");
@@ -80,12 +83,19 @@ export async function socialCallback(request: NextRequest, providerName: string)
       if (!config) throw Error("Configuração indisponível.");
       const availability=socialProviderAvailability(providerName,access.organizationId);
       if(!availability.enabled)throw Error(availability.reason!);
+      stage = "token_exchange";
       const tokens = await exchangeSocialTokens(config, code, undefined, state);
+      stage = "account_read";
       const accounts = await readSocialAccounts(providerName, tokens);
+      stage = "save_connection";
       await saveSocialConnection(client, access.organizationId, workspace.user.id, providerName, hashMetaOAuthState(state!), tokens, accounts);
       outcome = "connected";
     }
-  } catch { /* Never expose codes, tokens or provider payloads in redirects or logs. */ }
+  } catch (error) {
+    // Only controlled labels and numeric error codes; never request URLs or payloads.
+    console.warn('social.oauth.failed', { provider: providerName, stage,
+      ...(error instanceof SocialProviderRequestError ? { operation: error.operation, httpStatus: error.httpStatus, providerCode: error.providerCode } : {}) });
+  }
   const url = new URL(socialPath(shell, "contas"), getAppBaseUrl());
   url.searchParams.set("connection", outcome);
   const response = NextResponse.redirect(url);

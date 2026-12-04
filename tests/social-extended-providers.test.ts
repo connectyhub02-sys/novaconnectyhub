@@ -7,7 +7,7 @@ import type {ExtendedProgress} from '../src/lib/social/extended-publishing';
 const config:SocialConfig={provider:'x',clientId:'client',clientSecret:'secret',redirectUri:'https://example.com/api/dashboard/social/x/callback'};
 afterEach(()=>vi.unstubAllEnvs());
 function provider(responses:unknown[]=[]) {
-  const fetch=vi.fn(async()=>Response.json(responses.shift()??{}));
+  const fetch=vi.fn(async()=>{const value=responses.shift()??{};return value instanceof Response?value:Response.json(value);});
   const mod=serverModuleHarness<typeof import('../src/lib/social/extended-providers')>('src/lib/social/extended-providers.ts',{'./policy':policy,'node:crypto':crypto},[],{fetch,URLSearchParams});
   return {mod,fetch};
 }
@@ -29,6 +29,21 @@ describe('new social authorizations',()=>{
   it('uses granted Threads permissions rather than assuming the requested scopes',async()=>{
     const {mod}=provider([{access_token:'short',user_id:'1'},{access_token:'long',expires_in:500000},{data:{is_valid:true,user_id:'1',scopes:['threads_basic']}}]);
     await expect(mod.exchangeExtendedTokens({...config,provider:'threads'},'code')).rejects.toThrow('Autorize');
+  });
+  it('preserves the full numeric Threads user ID through exchange and verification',async()=>{
+    const id='17841405793187219';
+    const {mod}=provider([new Response('{"access_token":"short","user_id":17841405793187219}'),{access_token:'long',expires_in:500000},{data:{is_valid:true,user_id:id,scopes:['threads_basic','threads_content_publish','threads_manage_insights']}}]);
+    expect((await mod.exchangeExtendedTokens({...config,provider:'threads'},'code')).subject).toBe(id);
+  });
+  it('does not accept a different Threads user after preserving numeric precision',async()=>{
+    const {mod}=provider([new Response('{"access_token":"short","user_id":17841405793187219}'),{access_token:'long',expires_in:500000},{data:{is_valid:true,user_id:'17841405793187220',scopes:['threads_basic','threads_content_publish']}}]);
+    await expect(mod.exchangeExtendedTokens({...config,provider:'threads'},'code')).rejects.toThrow('inválido');
+  });
+  it('reports provider failures without including tokens or provider messages',async()=>{
+    const {mod}=provider([new Response(JSON.stringify({error:{code:190,message:'secret-token'}}),{status:400})]);
+    const error=await mod.extendedJson('https://graph.threads.com/v1.0/debug_token?input_token=secret-token').catch(e=>e);
+    expect(error).toMatchObject({httpStatus:400,providerCode:190,operation:'token_debug'});
+    expect(error.message).not.toContain('secret-token');
   });
   it('gates X cost separately from OAuth readiness and scopes pilots by exact organization',()=>{
     const mod=serverModuleHarness<typeof import('../src/lib/social/provider-availability')>('src/lib/social/provider-availability.ts');
