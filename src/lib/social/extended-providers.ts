@@ -38,7 +38,7 @@ export async function extendedJson(url: string | URL, init: RequestInit = {}) {
   const raw = await r.text();
   let data;
   try {
-    data = JSON.parse(raw, (key, value, context) => {
+    data = JSON.parse(raw, (key: string, value: unknown, context?: { source?: string }) => {
       if (key !== 'user_id' || typeof value !== 'number') return value;
       if (!context?.source || !/^[1-9]\d*$/.test(context.source)) throw Error('Identificador inválido.');
       return context.source;
