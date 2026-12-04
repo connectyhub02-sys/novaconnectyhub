@@ -109,7 +109,7 @@ const networkShortNames: Record<Target, string> = {
   tiktok: 'TikTok',
   instagram: 'Instagram Reels',
   instagram_story: 'Instagram Stories',
-  facebook: 'Facebook Reels',
+  facebook: 'Facebook',
   facebook_story: 'Facebook Stories',
   youtube: 'YouTube',
   whatsapp_status: 'WhatsApp Status',
@@ -598,6 +598,7 @@ export function SocialVideoStudioComposer({
     if (serverMedia.check?.version !== 2) return ['Aguardando verificação técnica do arquivo.'];
     return [
       ...videoCompatibility(serverMedia.check, t, t === 'tiktok' ? creator : null, draft.facebookFormat, { allowAutoAdapt: true }).blocks,
+      ...(t === 'facebook' && draft.facebookFormat==='video'&&draft.facebook?.isAiGenerated ? ['O rótulo de IA está disponível em Reels. Para vídeo completo com esse rótulo, use o Meta Business Suite.'] : []),
       ...(t === 'facebook' && draft.facebookFormat === 'video' && !data?.facebookVideoEnabled
         ? ['Vídeo convencional Facebook aguarda homologação. Use Reels ou outro destino.']
         : []),
@@ -1135,6 +1136,7 @@ export function SocialVideoStudioComposer({
           {showMobilePreview && (
             <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs lg:hidden">
               <SocialVideoPhonePreview
+                  facebookFormat={draft.facebookFormat}
                 videoUrl={activeVideoUrl}
                 coverTimestampMs={previewSeekMs ?? currentCoverMs}
                 activeTarget={previewTarget}
@@ -2004,7 +2006,7 @@ export function SocialVideoStudioComposer({
                                   : 'Facebook'}
                             </h3>
                             <p className="text-xs text-slate-500">
-                              Escolha Reels, Stories ou ambos para cada conta
+                              Escolha o formato de vídeo e os Stories para cada conta
                             </p>
                           </div>
                         </div>
@@ -2070,8 +2072,8 @@ export function SocialVideoStudioComposer({
                                     checked={hasFacebookReel}
                                     onChange={() => toggleTarget('facebook')}
                                   />
-                                  <span>Reels</span>
-                                  <InfoHint text="Publica como Facebook Reels na sua Página (até 90 segundos) com legenda." />
+                                  <span>{draft.facebookFormat==='video'?'Vídeo completo':'Reels'}</span>
+                                  <InfoHint text={draft.facebookFormat==='video'?'Publica o vídeo completo na Página, sem corte automático, com título e legenda.':'Publica como Facebook Reels na sua Página (até 90 segundos) com legenda.'} />
                                 </label>
                                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#101828]">
                                   <input
@@ -2287,6 +2289,7 @@ export function SocialVideoStudioComposer({
             <div className="hidden lg:sticky lg:top-6 lg:block">
               <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
                 <SocialVideoPhonePreview
+                  facebookFormat={draft.facebookFormat}
                   videoUrl={activeVideoUrl}
                   coverTimestampMs={previewSeekMs ?? currentCoverMs}
                   activeTarget={previewTarget}
@@ -2399,7 +2402,7 @@ export function SocialVideoStudioComposer({
                     <div className="flex items-center gap-3">
                       <SocialBrandMark brand={target} size={24} />
                       <div>
-                        <p className="text-sm font-semibold text-[#101828]">{targetLabels[target]}</p>
+                        <p className="text-sm font-semibold text-[#101828]">{target==='facebook'&&draft.facebookFormat==='video'?'Facebook · vídeo completo':targetLabels[target]}</p>
                         <p className="text-xs text-slate-600">{confirmed?.label ?? 'Conta confirmada'}</p>
                       </div>
                     </div>
@@ -2508,6 +2511,7 @@ export function SocialVideoStudioComposer({
           {/* Phone preview in Step 3 (always visible on both desktop and mobile!) */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs lg:sticky lg:top-6">
             <SocialVideoPhonePreview
+                  facebookFormat={draft.facebookFormat}
               videoUrl={activeVideoUrl}
               coverTimestampMs={currentCoverMs}
               activeTarget={previewTarget}

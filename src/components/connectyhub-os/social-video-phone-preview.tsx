@@ -69,6 +69,7 @@ function tabLabel(target: Target, selected: Target[]): string {
 
 export function SocialVideoPhonePreview({
   videoUrl,
+  facebookFormat='reel',
   coverTimestampMs,
   activeTarget,
   selectedTargets,
@@ -79,6 +80,7 @@ export function SocialVideoPhonePreview({
   onMetadataLoaded,
 }: {
   videoUrl: string | null;
+  facebookFormat?: 'reel'|'video';
   coverTimestampMs?: number | null;
   activeTarget: Target;
   selectedTargets: Target[];
@@ -159,7 +161,7 @@ export function SocialVideoPhonePreview({
               }`}
             >
               <SocialBrandMark brand={target} size={14} />
-              <span>{tabLabel(target, selectedTargets)}</span>
+              <span>{target==='facebook'&&facebookFormat==='video'?'FB Vídeo':tabLabel(target, selectedTargets)}</span>
             </button>
           );
         })}
@@ -271,7 +273,7 @@ export function SocialVideoPhonePreview({
               )}
               {displayTarget === 'facebook' && (
                 <>
-                  <span className="text-xs font-semibold">Reels</span>
+                  <span className="text-xs font-semibold">{facebookFormat==='video'?'Vídeo da Página':'Reels'}</span>
                   <Search size={14} aria-hidden="true" />
                 </>
               )}
