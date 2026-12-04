@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 04/12/2026 — Adicionar conteúdo diretamente ao grupo (publicado)
+
+Release `0ab2f56b99be8b7dbc9bccabaeba3d2addc92041` ativa em a/3130 às 15h28 BRT; fallback `d60c013e0e68901f64d86e9277a86809439650b6` mantido em b/3131. Admin e clientes recebem botão Adicionar conteúdo na linha de cada grupo confirmado. No modo de seleção, marcar um grupo preserva seus membros e incorpora posts já selecionados, sem desagrupar. Conflitos de rede não substituem membros silenciosamente. Sem migration nem mudança de permissões.
+
+23 testes direcionados, TypeScript, ESLint e build aprovados. Fixture cliente confirmou três redes + Facebook salvo como quatro; fixture admin confirmou abertura e cancelamento preservando o grupo. Candidata e HTTPS público: health/SHA, páginas públicas, autenticação, asset e Inngest assinado com 67 funções aprovados. Navegador autenticado confirmou o botão em grupos reais de três e quatro redes; nenhum grupo real foi alterado para teste. [Detalhes](melhorias-publicacoes-2026-12-04.md).
+
 ## 04/12/2026 — Edição de grupos e análises detalhadas (publicado)
 
 Release `d60c013e0e68901f64d86e9277a86809439650b6` publicada em b/3131 às aproximadamente 13h18 BRT, para admin e clientes. Fallback `5e7b94560e7ba32a3dbdeb1fd4808efe7d70c938` preservado em a/3130. Inclui edição atômica de grupos, reagrupamento com comprovantes locais, seleção aderente, destaque do resultado, abas de análise e métricas opcionais Instagram sem duplicar visualizações cruzadas.

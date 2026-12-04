@@ -34,3 +34,11 @@
 
 - [Page Videos](https://developers.facebook.com/docs/graph-api/reference/page/videos/): arquivo por URL, publicação e envio não publicado.
 - [Instagram Media Insights](https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media/insights): taxa de pulos, reposts e visualizações cruzadas.
+
+## Complemento — adicionar a um grupo existente
+
+O botão **Adicionar conteúdo** agora fica na própria linha do grupo, fora do menu de três pontos. No modo Agrupar conteúdo também é possível marcar um grupo existente: seus membros são preservados e combinados com os posts já selecionados. A tela identifica o tamanho original do grupo e a seleção atual; nenhuma alteração é persistida antes de Salvar alterações e confirmar. Conflito de duas publicações da mesma rede pede correção da seleção sem substituir silenciosamente os membros. Não há alteração de schema nem de permissões.
+
+Validação desta alteração: 23 testes de modelo, histórico, autorização e persistência em quatro arquivos; TypeScript e ESLint aprovados. Fixture cliente reproduziu um grupo com três redes e Facebook separado: selecionou Facebook, marcou o grupo existente, confirmou os quatro e exibiu Grupo salvo, sem desagrupar. Fixture admin confirmou o botão direto, todos os membros selecionados e cancelamento preservando o grupo. Sem erros de console no fluxo cliente. Salvamento de grupos reais não foi executado para teste.
+
+Publicado em 04/12/2026 às 15h28 BRT: `0ab2f56b99be8b7dbc9bccabaeba3d2addc92041`, slot a/3130; fallback d60c013e em b/3131. Build, smoke da candidata e do domínio público aprovados, incluindo autenticação e Inngest assinado (67 funções). Botão Adicionar conteúdo observado em grupos reais de três e quatro redes no admin; nenhum grupo de produção alterado para teste.
