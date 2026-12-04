@@ -3,7 +3,7 @@
 ## Plano e limite da entrega
 
 1. Preservar Facebook, Instagram, YouTube, TikTok e WhatsApp existentes.
-2. Acrescentar **Threads** (chamado de Trends no pedido), X e LinkedIn ao fluxo de conexão, seleção de contas, revisão, fila, conteúdo e métricas.
+2. Acrescentar **Threads** (chamado de Trends no pedido), X e LinkedIn ao fluxo de conexão, seleção de contas, revisão, fila, conteúdo e métricas. **Decisão posterior do titular: X exclusivo do admin próprio, sem oferta a clientes.**
 3. Configurar cofre/callbacks e publicar com disponibilidade condicionada à aprovação e configuração; realizar pilotos reais com contas autorizadas antes da liberação pública.
 4. Concluir análises externas com evidências reais. Ampliar comentários, respostas e métricas por conta quando houver funcionalidades demonstráveis e permissões concedidas.
 5. Avaliar Pinterest, Bluesky e Mastodon como próxima expansão; não são conectores desta entrega.
@@ -18,7 +18,7 @@ Ter aplicativo, credenciais, solicitação enviada e publicação confirmada sã
 - Checkpoints de upload; recibo salvo antes de consultas adicionais; resultado final incerto não é reenviado automaticamente.
 - Desautorização Threads com HMAC e prazo, restrita ao usuário assinado.
 - Migration 0248 amplia provedores/entregas/métricas e agrupamentos até sete redes, preservando isolamento, revogação e exclusão dos dados recebidos das APIs.
-- Novas redes aparecem nos painéis admin/cliente e no cofre. Sem aprovação/configuração, conectar e enviar permanecem bloqueados.
+- Threads/LinkedIn aparecem nos painéis admin/cliente e no cofre. Sem aprovação/configuração, aparecem como Em breve e conectar/enviar permanecem bloqueados. X aparece apenas no painel administrativo e exige organização interna no servidor.
 
 ## Situação externa
 
@@ -38,7 +38,7 @@ Ter aplicativo, credenciais, solicitação enviada e publicação confirmada sã
 
 X/LinkedIn guardados em `integration_credentials`, escopo plataforma, AES-256-GCM e auditoria `social.app_credentials.imported`. Cópias locais DPAPI CurrentUser preservadas. Nenhum segredo neste documento/Git.
 
-Flags novas desligadas por padrão: `THREADS_OAUTH_ENABLED`, `X_OAUTH_ENABLED`, `LINKEDIN_OAUTH_ENABLED`. Pilotos usam lista exata `<PROVIDER>_OAUTH_ORGANIZATIONS`. X também exige `X_API_CONSUMPTION_ENABLED=true`. Flags não substituem aprovação ou teste real.
+Flags desligadas por padrão: `THREADS_OAUTH_ENABLED`, `TIKTOK_OAUTH_ENABLED`, `X_OAUTH_ENABLED`, `LINKEDIN_OAUTH_ENABLED`. Pilotos usam lista exata `<PROVIDER>_OAUTH_ORGANIZATIONS`. X também exige `X_API_CONSUMPTION_ENABLED=true` e correspondência exata com `X_ADMIN_ORGANIZATION_ID`; não pode ser habilitado para clientes por flag global. TikTok mantém somente Interno/Buffalo como pilotos. Flags não substituem aprovação ou teste real. Release 7813f763 publicou essa regra às 23h22 BRT; 94 testes, build e sessão real Luna conferidos.
 
 Callbacks: `https://www.connectyhub.com.br/api/dashboard/social/{threads|x|linkedin}/callback`. Desautorização Threads: `/api/social/threads/deauthorize`. Exclusão: `/api/social/threads/deletion`, com recibo HMAC sem identificação do usuário e consulta por 30 dias. Instruções: `/privacidade`.
 
