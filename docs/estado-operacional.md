@@ -1,8 +1,12 @@
 # Estado operacional da ConnectyHub
 
-## 04/12/2026 — Edição de grupos e análises detalhadas (preparando release)
+## 04/12/2026 — Edição de grupos e análises detalhadas (publicado)
 
-Implementação e 62 testes aprovados; migration 0249 aplicada com backup e ensaio com rollback. Inclui edição atômica de grupos, reagrupamento com comprovantes locais, seleção aderente, destaque do resultado, abas de análise e métricas opcionais Instagram sem duplicar visualizações cruzadas. Facebook completo homologado com vídeo técnico não publicado de 96 segundos; teste e arquivo removidos. Flag do formato completo será ativada na candidata. Produção continua na revisão 5e7b945 até concluir build/smoke. [Escopo, evidências e limites](melhorias-publicacoes-2026-12-04.md).
+Release `d60c013e0e68901f64d86e9277a86809439650b6` publicada em b/3131 às aproximadamente 13h18 BRT, para admin e clientes. Fallback `5e7b94560e7ba32a3dbdeb1fd4808efe7d70c938` preservado em a/3130. Inclui edição atômica de grupos, reagrupamento com comprovantes locais, seleção aderente, destaque do resultado, abas de análise e métricas opcionais Instagram sem duplicar visualizações cruzadas.
+
+Validação: 273 testes sociais aprovados, TypeScript, ESLint e build concluídos. Migration 0249 aplicada com backup e ensaio com rollback; 30 grupos existentes preservados. Candidata e domínio público passaram health com SHA correto, páginas públicas 200, rotas admin/cliente protegidas 307, APIs de grupos/insights sem sessão 401, asset 200 e GET Inngest assinado 200 com 67 funções. Conferência autenticada do admin confirmou controles de agrupamento, métricas reais Instagram, prévia carregada com controles e sem erro de vídeo/console. Fluxos de edição e reagrupamento admin/cliente foram exercitados com fixtures, sem salvar alterações nos grupos reais.
+
+`FACEBOOK_VIDEO_PUBLISHING_ENABLED=true` confirmado na versão ativa. Formato completo homologado com vídeo técnico não publicado de 96 segundos; teste e arquivo removidos, sem postagem social pública. Consulta real retornou retenção Facebook com 41 pontos e taxa de pulos Instagram; público e países Facebook não retornaram para o conteúdo consultado. Rótulo IA no vídeo completo continua exigindo Meta Business Suite. [Escopo, evidências e limites](melhorias-publicacoes-2026-12-04.md).
 
 
 ## 04/12/2026 — Agrupamento visível, reprodução e análises por conteúdo (publicado)

@@ -14,9 +14,10 @@
 ## Evidências
 
 - 273 testes sociais aprovados (54 arquivos, mais 1 arquivo/2 casos pulados), incluindo 62 testes direcionados. TypeScript e ESLint sem erros.
-- Navegador com dados fictícios: cliente removeu/reincluiu Facebook, salvou grupo, desagrupou e reagrupou quatro redes com comprovantes locais TikTok/YouTube. Cancelamento admin preservou o grupo. Player com readyState 4, avanço 0,0641 s e sem erro; abas e público conferidos, sem erros de console. Admin também salvou o grupo em viewport de 400 px, com destaque Grupo salvo e sem overflow horizontal.
+- Navegador com dados fictícios: cliente removeu/reincluiu Facebook, salvou grupo, desagrupou e reagrupou quatro redes com comprovantes locais TikTok/YouTube. Cancelamento admin preservou o grupo. Player com readyState 4, avanço 0,0641 s e sem erro; abas e público conferidos, sem erros de console. Admin também salvou o grupo em viewport de 400 px, com destaque Grupo salvo e sem overflow horizontal. Compositor cliente: vídeo horizontal de 96 s deixou de exigir corte/proporção Reel ao escolher Vídeo completo; revisão e prévia identificaram o formato e mantiveram a confirmação final desmarcada.
 - Piloto real Facebook: arquivo técnico de 96 s enviado como `published:false`, propriedade da Página conferida, processamento `ready`, duração retornada 96 s e `published:false`. Vídeo não publicado e arquivo R2 removidos com confirmação. Não houve postagem pública.
 - Consulta real de métricas da operação interna: Instagram retornou 87% de pulos, tempos assistidos, reposts e contadores cruzados sem permissões faltantes; Facebook retornou retenção com 41 pontos. Demografia e países Facebook indisponíveis para o conteúdo consultado.
+- Ensaio adicional no banco real: edição do grupo com grants atuais executada dentro de transação revertida; identidade do grupo preservada e contagem final 30.
 - Migration 0249 aplicada após backup privado das tabelas de grupos e registro de migrations, ensaio transacional com rollback e confirmação de bloqueio de execução para authenticated. Os 30 grupos existentes foram preservados. Backup: `/var/backups/connectyhub/manual/social-group-edit-20261204/pre-0249.dump`.
 
 ## Limites e operação
@@ -25,7 +26,9 @@
 - Rótulo IA no conector está homologado para Reels; vídeos completos com rótulo IA devem usar Meta Business Suite nesta etapa. A opção não é silenciosamente descartada ao trocar formato.
 - Retenção e demografia dependem do retorno das APIs, formato e volume mínimo. Não há sobreposição de escalas incompatíveis de retenção Facebook/YouTube.
 - Aprovações Threads, LinkedIn e TikTok não mudaram; X permanece exclusivo do admin.
-- Preparação de release pendente; completar com SHA, smoke e ativação após build.
+- Release final `d60c013e0e68901f64d86e9277a86809439650b6` publicada em 04/12/2026, aproximadamente 13h18 BRT, em b/3131. Fallback `5e7b94560e7ba32a3dbdeb1fd4808efe7d70c938` preservado em a/3130. Build de produção concluído, com 144 páginas estáticas; flag `FACEBOOK_VIDEO_PUBLISHING_ENABLED=true` confirmada na versão ativa.
+- Candidata e HTTPS público: health com versão correta, páginas públicas 200, publicações admin/cliente sem sessão 307, APIs de grupos e insights sem sessão 401, asset 200 e Inngest assinado 200 com 67 funções. Ativação e configuração Caddy concluídas sem erro.
+- Conferência autenticada do admin em produção: seleção exibe ação Agrupar conteúdo junto ao contador, cancelamento sem salvar, novas abas e métricas reais Instagram visíveis (34 visualizações, 20 de alcance, 10 s de tempo médio e 87% de pulos). Prévia em celular carregada, controles presentes, readyState 4 e sem erro de vídeo/console. Nenhum grupo real foi alterado nesta conferência. Testes de salvamento/reagrupamento e sessão cliente permanecem identificados acima como fixtures, não sessão cliente de produção.
 
 ## Fontes oficiais
 
