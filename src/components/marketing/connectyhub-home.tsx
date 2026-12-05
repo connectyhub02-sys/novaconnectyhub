@@ -5,230 +5,268 @@ import Link from "next/link";
 import { motion, AnimatePresence, useInView } from "framer-motion";
 import {
   ArrowRight,
+  BarChart3,
   Briefcase,
+  Building2,
+  CalendarDays,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
+  CodeXml,
+  CreditCard,
   GraduationCap,
   Layers,
   Languages,
-  MessageCircle,
+  Megaphone,
   MessageSquare,
   Mic,
+  Pause,
+  Play,
+  PlugZap,
+  Power,
+  RefreshCw,
+  Rocket,
+  ShieldCheck,
+  ShoppingBag,
   ShoppingCart,
   Sparkles,
   TrendingUp,
   User,
+  Users,
   Video,
-  X,
-  Zap,
 } from "lucide-react";
 import { ConnectyLogo } from "@/components/brand/connecty-logo";
 import { PricingPlansGrid } from "@/components/connectyhub-os/pricing-plans-grid";
 import { Spotlight } from "@/components/ui/spotlight";
 import { PublicSiteHeader } from "@/components/seo/public-site-header";
 import { connectyhubSocialProfiles } from "@/lib/seo/site";
+import {
+  FacebookBrandIcon,
+  GoogleBrandIcon,
+  InstagramBrandIcon,
+  MetaBrandIcon,
+  MessengerBrandIcon,
+  PixBrandIcon,
+  TikTokBrandIcon,
+  WhatsAppBrandIcon,
+  YouTubeBrandIcon,
+} from "./brand-icons";
+import { MultichannelPhoneDemo } from "./multichannel-phone-demo";
+import styles from "./connectyhub-home.module.css";
 
 const HERO_VIDEO_MP4 = "https://pub-9f5b2802265a4ee2b52bc4e080f3941e.r2.dev/avatar%20connectyhub.mp4";
-
-/* ── DESIGN TOKEN ─────────────────────────────────── */
-const G = "#00ff88"; // primary green
+const G = "#00ff88";
+const AUTOPLAY_MS = 5500;
 
 /* ── DATA ─────────────────────────────────────────── */
 
-const capabilities = [
-  { icon: MessageSquare, label: "Texto" },
-  { icon: Mic, label: "Áudio com sua voz" },
-  { icon: Layers, label: "Imagem" },
-  { icon: Video, label: "Vídeo" },
-  { icon: MessageCircle, label: "WhatsApp 24/7" },
-  { icon: Sparkles, label: "Teste de Turing" },
-  { icon: Languages, label: "55 idiomas" },
+type ToolboxKey = "canais" | "vendas" | "social" | "trafego" | "voz-apis";
+
+interface ToolboxPillar {
+  key: ToolboxKey;
+  tabLabel: string;
+  accent: string;
+  titleColor: string;
+  title: string;
+  subtitle: string;
+  bullets: string[];
+  ctaLabel: string;
+  ctaHref: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+}
+
+const toolboxPillars: ToolboxPillar[] = [
+  {
+    key: "canais",
+    tabLabel: "Clone nas Redes",
+    accent: "#25D366",
+    titleColor: "#4ADE80",
+    title: "Seu clone no WhatsApp, Instagram e Facebook.",
+    subtitle: "Atende, qualifica de 0 a 100 e entrega no CRM.",
+    bullets: [
+      "WhatsApp diário + Canal Oficial",
+      "Direct, Messenger e comentários automáticos",
+      "Score 0–100 e assuma a conversa em 1 clique",
+    ],
+    ctaLabel: "Ativar meu clone",
+    ctaHref: "/iniciar",
+    secondaryLabel: "Ver detalhes",
+    secondaryHref: "/solucoes/agente-ia-whatsapp",
+  },
+  {
+    key: "vendas",
+    tabLabel: "Loja & Agenda",
+    accent: "#32BCAD",
+    titleColor: "#5EEAD4",
+    title: "Loja própria, Pix e agenda compartilhada.",
+    subtitle: "Do primeiro “oi” no chat até o pagamento.",
+    bullets: [
+      "Importe catálogo por foto, PDF, CSV ou site",
+      "Checkout Pix/cartão (Asaas, PagBank, MP) + frete",
+      "Agenda unificada: WhatsApp, loja e painel",
+    ],
+    ctaLabel: "Criar loja e clone",
+    ctaHref: "/iniciar",
+    secondaryLabel: "Ver catálogo",
+    secondaryHref: "/solucoes/catalogo-whatsapp",
+  },
+  {
+    key: "social",
+    tabLabel: "Publicações IA",
+    accent: "#E1306C",
+    titleColor: "#F472B6",
+    title: "1 vídeo, publicado nas suas redes.",
+    subtitle: "Prévia 9:16, corte automático e análise com IA.",
+    bullets: [
+      "Instagram & Facebook (Reels/Stories), YouTube e TikTok",
+      "WhatsApp Status, Grupos e Canais na mesma tela",
+      "Diagnóstico de criativos + aprovação antes de postar",
+    ],
+    ctaLabel: "Acessar Redes sociais",
+    ctaHref: "/dashboard/redes-sociais/contas",
+    secondaryLabel: "Vídeos prontos",
+    secondaryHref: "/solucoes/producao-de-videos",
+  },
+  {
+    key: "trafego",
+    tabLabel: "Meta & Google",
+    accent: "#4285F4",
+    titleColor: "#60A5FA",
+    title: "Anúncios e dados no mesmo painel.",
+    subtitle: "IA lê seus números; você aprova cada verba.",
+    bullets: [
+      "Meta Ads, Lead Ads no CRM e Pixel/CAPI",
+      "Google Ads + Google Analytics (GA4)",
+      "Search Console (SEO) e PageSpeed ao vivo",
+    ],
+    ctaLabel: "Testar por 7 dias",
+    ctaHref: "/iniciar",
+    secondaryLabel: "Ver planos",
+    secondaryHref: "#planos",
+  },
+  {
+    key: "voz-apis",
+    tabLabel: "Voz & APIs",
+    accent: "#A855F7",
+    titleColor: "#C084FC",
+    title: "Sua voz no Estúdio. APIs nos seus projetos.",
+    subtitle: "Mesma carteira de créditos para voz, WhatsApp e IA.",
+    bullets: [
+      "Narração, transcrição, dublagem e legendas",
+      "API WhatsApp + API de IA/LLM por projeto",
+      "Webhooks próprios e extrato por operação",
+    ],
+    ctaLabel: "Abrir Estúdio de Voz",
+    ctaHref: "/dashboard/voz",
+    secondaryLabel: "Docs da API",
+    secondaryHref: "/docs/api",
+  },
 ];
 
-const differentials = [
+const compactDifferentials = [
   {
     icon: MessageSquare,
-    title: "Sem menu, sem fluxo travado",
-    text: "O cliente não recebe opções numeradas. Ele conversa, pergunta, manda áudio e recebe resposta natural.",
+    color: "#25D366",
+    bg: "rgba(37, 211, 102, 0.14)",
+    title: "Sem menu travado",
+    text: "Zero “digite 1 ou 2”.",
   },
   {
     icon: Layers,
+    color: "#38BDF8",
+    bg: "rgba(56, 189, 248, 0.14)",
     title: "Nada de textão",
-    text: "Seu clone responde em partes, com pausas e ritmo de WhatsApp. Parece conversa, não bloco de atendimento.",
+    text: "Responde em partes reais.",
   },
   {
     icon: Mic,
-    title: "Áudio com contexto",
-    text: "Pode usar voz, interpretar intenção e manter rapport para o lead não abandonar a conversa.",
+    color: "#A855F7",
+    bg: "rgba(168, 85, 247, 0.14)",
+    title: "Áudio com sua voz",
+    text: "Ouve e responde em voz.",
   },
   {
     icon: Video,
-    title: "Entende mídia",
-    text: "Foto, vídeo, print, áudio e texto entram no mesmo contexto para seu clone continuar a venda.",
+    color: "#F43F5E",
+    bg: "rgba(244, 63, 94, 0.14)",
+    title: "Lê foto e vídeo",
+    text: "Print, vídeo e PDF no contexto.",
   },
   {
     icon: TrendingUp,
-    title: "Contorna objeções",
-    text: "Quando o lead trava, seu clone pergunta melhor, argumenta e conduz para agenda, pagamento ou próximo passo.",
+    color: "#F59E0B",
+    bg: "rgba(245, 158, 11, 0.14)",
+    title: "Quebra objeções",
+    text: "Conduz até agenda ou Pix.",
   },
   {
-    icon: Zap,
-    title: "Atende 24h",
-    text: "Enquanto você vive, dorme ou grava conteúdo, seu clone mantém o WhatsApp respondendo e vendendo.",
+    icon: ShieldCheck,
+    color: "#2DD4BF",
+    bg: "rgba(45, 212, 191, 0.14)",
+    title: "Você no comando",
+    text: "Assuma a conversa em 1 clique.",
   },
 ];
 
-const botMessages = [
-  { text: "Olá! Selecione uma opção:\n1 - Produtos\n2 - Preços\n3 - Atendente", time: "10:32" },
-  { text: "Digite o número da opção desejada.", time: "10:33" },
+const automations247 = [
   {
-    text: "Horário de atendimento: 9h-18h.\nTente novamente amanhã.",
-    time: "10:34",
-  },
-];
-
-const cloneMessages = [
-  {
-    text: "Oi, João. Vi que você olhou o Curso de Tráfego ontem. Quer que eu te ajude a decidir?",
-    time: "10:32",
+    icon: RefreshCw,
+    color: "#38BDF8",
+    bg: "rgba(56, 189, 248, 0.14)",
+    title: "Follow-up",
+    text: "Retoma leads pelo contexto.",
   },
   {
-    text: "Faz sentido ter dúvida. Antes do preço: você quer vender mais como gestor ou para o seu próprio negócio?",
-    time: "10:33",
+    icon: CreditCard,
+    color: "#32BCAD",
+    bg: "rgba(50, 188, 173, 0.14)",
+    title: "Recupera Pix",
+    text: "Fecha carrinhos pendentes.",
   },
   {
-    text: "Pelo seu caso, eu começaria pelo plano de entrada. Posso te mandar o link com a condição de hoje?",
-    time: "10:34",
-  },
-];
-
-const profiles = [
-  {
-    icon: GraduationCap,
-    title: "Infoprodutor",
-    pain: "Seu clone captura o lead, qualifica, quebra objeções e manda o link de pagamento no WhatsApp.",
-    result: "Vendas rodando enquanto você dorme",
+    icon: Sparkles,
+    color: "#F59E0B",
+    bg: "rgba(245, 158, 11, 0.14)",
+    title: "Pós-venda",
+    text: "Confirma agenda e recompra.",
   },
   {
-    icon: Briefcase,
-    title: "Prestador de serviço",
-    pain: "Clínica, salão, consultório, academia: seu clone responde, agenda e confirma sem mensagem perdida.",
-    result: "Agenda cheia sem tocar no celular",
-  },
-  {
-    icon: ShoppingCart,
-    title: "E-commerce",
-    pain: "Recupera carrinho, responde dúvidas sobre produto, confirma pedido e mantém o pós-venda ativo.",
-    result: "Mais conversão sem anúncio extra",
+    icon: Megaphone,
+    color: "#25D366",
+    bg: "rgba(37, 211, 102, 0.14)",
+    title: "Grupos & Status",
+    text: "Rotinas e enquetes no chat.",
   },
 ];
 
-const beforeItems = [
-  "Menu fixo e resposta engessada",
-  "Textão que o lead não lê",
-  "Não entende áudio, foto ou contexto",
-  "Trava quando aparece uma objeção",
+const niches = [
+  { icon: GraduationCap, color: "#A855F7", title: "Infoprodutor", note: "Qualifica e fecha no Pix" },
+  { icon: Briefcase, color: "#38BDF8", title: "Clínicas & Serviços", note: "Agenda cheia sem perder lead" },
+  { icon: ShoppingCart, color: "#32BCAD", title: "Loja & Delivery", note: "Catálogo, frete e checkout" },
+  { icon: Users, color: "#E1306C", title: "Agências & Devs", note: "Redes, Ads, Voz e APIs" },
 ];
-
-const afterItems = [
-  "Conversa natural e particionada",
-  "Áudio, texto, imagem e vídeo no contexto",
-  "Rapport antes de vender",
-  "Negocia, agenda e fecha no WhatsApp",
-];
-
-const socialMetrics = [
-  { value: "WhatsApp", label: "atendimento conectado" },
-  { value: "IA + CRM", label: "conversas com contexto" },
-  { value: "API", label: "integrações para seu negócio" },
-];
-
-const faqs: [string, string][] = [
-  [
-    "O que é Teste de Turing no WhatsApp?",
-    "É a prova prática de que a conversa deixou de parecer robótica. O lead pode até saber que existe IA por trás, mas continua porque recebe resposta útil, rápida, contextual e natural.",
-  ],
-  [
-    "Preciso saber programar para configurar?",
-    "Não. Você conecta o WhatsApp, explica seu negócio em linguagem natural e treina seu clone como treinaria uma pessoa nova da equipe.",
-  ],
-  [
-    "Funciona para o meu nicho?",
-    "Se você vende, agenda ou atende pelo WhatsApp, seu clone pode ajudar. Ele funciona para infoprodutores, prestadores de serviço, e-commerce, clínicas, consultorias e operações locais.",
-  ],
-  [
-    "Ele entende áudio, imagem e vídeo?",
-    "Sim. A proposta do seu clone é conversar como uma pessoa no WhatsApp: texto curto, áudio, imagem, vídeo, histórico e contexto entrando na mesma conversa.",
-  ],
-  [
-    "Seu clone atende em outros idiomas?",
-    "Sim. O ConnectyHub pode atender leads em 55 idiomas, identificando o idioma da conversa e mantendo o contexto comercial para venda, agenda ou suporte.",
-  ],
-  [
-    "Posso vender qualquer coisa pelo WhatsApp?",
-    "Você pode vender produtos e serviços permitidos no WhatsApp. O uso precisa respeitar as políticas comerciais do WhatsApp/Meta e as regras do seu mercado.",
-  ],
-  [
-    "Quanto tempo leva para ativar?",
-    "A maioria dos negócios consegue configurar, testar e colocar seu clone para atender em menos de 24h.",
-  ],
-  [
-    "Qual a diferença para outros chatbots?",
-    "Chatbots seguem fluxo. Seu clone entende contexto, responde em partes, usa rapport, contorna objeções e conduz para venda, agenda ou pagamento.",
-  ],
-];
-
-const TOAST_EVENTS = [
-  { name: "Carlos M.", action: "recuperou carrinho de", value: "R$ 412" },
-  { name: "Fernanda L.", action: "fechou venda de", value: "R$ 297" },
-  { name: "Diego S.", action: "Seu clone ativou e vendeu", value: "R$ 189" },
-  { name: "Ana P.", action: "recebeu pix de", value: "R$ 547" },
-  { name: "Roberto A.", action: "Seu clone fechou negócio de", value: "R$ 1.290" },
-  { name: "Mariana C.", action: "lead convertido em", value: "R$ 397" },
-  { name: "Lucas T.", action: "venda via áudio de", value: "R$ 249" },
-];
-
-const toastFirstDelayMs = 14_000;
-const toastIntervalMs = 10_000;
-const toastVisibleMs = 2_800;
 
 const steps = [
   {
     n: "01",
-    title: "Conecte seu WhatsApp",
-    text: "Use o número que seus clientes já conhecem. A conexão é guiada e não exige instalação complicada.",
+    color: "#25D366",
+    title: "Conecte seus canais",
+    text: "WhatsApp primeiro — redes e Google quando quiser.",
   },
   {
     n: "02",
-    title: "Treine com seu jeito de vender",
-    text: "Explique oferta, tom de voz, perguntas frequentes, objeções e como você conduz o fechamento.",
+    color: "#38BDF8",
+    title: "Ensine seu jeito",
+    text: "Informe oferta, tom de voz e ative as ferramentas.",
   },
   {
     n: "03",
-    title: "Ative e acompanhe",
-    text: "Seu clone começa a atender. Você acompanha tudo e pode assumir qualquer conversa quando quiser.",
-  },
-];
-
-const forWhom = [
-  { emoji: "💬", text: "Negócios que vendem, atendem ou agendam pelo WhatsApp todos os dias" },
-  { emoji: "⚡", text: "Quem perde lead porque demora para responder" },
-  { emoji: "🌙", text: "Quem quer vender 24h sem contratar mais atendentes" },
-  { emoji: "🤝", text: "Quem precisa de IA com conversa humana, não bot genérico" },
-];
-
-const languageHighlights = [
-  {
-    title: "Responde no idioma do lead",
-    text: "Seu clone identifica o idioma da conversa e mantém o atendimento natural sem trocar de canal.",
-  },
-  {
-    title: "Vende fora do Brasil",
-    text: "Atenda clientes de outros países pelo WhatsApp sem contratar uma equipe multilíngue.",
-  },
-  {
-    title: "Mantém contexto comercial",
-    text: "Texto, áudio, objeções, orçamento e follow-up seguem adaptados para cada mercado.",
+    color: "#A855F7",
+    title: "Revise e ative",
+    text: "Começa desligado; você liga e acompanha ao vivo.",
   },
 ];
 
@@ -242,24 +280,33 @@ const languageSamples = [
   "Japanese",
   "Arabic",
   "Mandarin",
-  "Hindi",
-  "Korean",
-  "Dutch",
 ];
 
-const turingChatEvents = [
-  { kind: "lead", text: "Oi, vi seu anúncio. Isso serve para clínica?", time: "10:42" },
-  { kind: "typing", text: "Seu clone digitando..." },
-  { kind: "clone", text: "Serve sim, Mariana.", time: "10:42" },
-  { kind: "clone", text: "Você quer melhorar o agendamento ou responder dúvidas antes da consulta?", time: "10:42" },
-  { kind: "lead-audio", duration: "0:08", time: "10:43" },
-  { kind: "recording", text: "Seu clone gravando áudio..." },
-  { kind: "clone-audio", duration: "0:12", time: "10:43" },
-  { kind: "clone", text: "Entendi. Hoje vocês perdem lead porque a pessoa pergunta preço e some, certo?", time: "10:44" },
-  { kind: "lead-media", label: "print enviado", text: "Esse tipo de conversa acontece direto.", time: "10:44" },
-  { kind: "typing", text: "Seu clone analisando imagem..." },
-  { kind: "clone", text: "Vi aqui. Seu clone responderia em partes, tiraria a objeção e já ofereceria um horário.", time: "10:45" },
-  { kind: "clone", text: "Quer testar com uma conversa real da sua clínica?", time: "10:45" },
+const faqs: [string, string][] = [
+  [
+    "O que é o Teste de Turing no WhatsApp?",
+    "É a prova prática de que o atendimento deixou de parecer robô. O cliente pode saber que existe IA — se perguntar, o assistente é transparente — mas continua porque recebe resposta rápida, útil e natural.",
+  ],
+  [
+    "Preciso usar todas as ferramentas logo no início?",
+    "Não. Você pode começar só com o seu clone no WhatsApp em minutos e ir ativando loja, agenda, redes sociais, Meta/Google, Voz e APIs no seu ritmo.",
+  ],
+  [
+    "Quando eu conecto o WhatsApp, ele responde conversas antigas?",
+    "Não. Todo clone nasce desligado até você revisar e ativar, e o histórico importado não dispara respostas automáticas.",
+  ],
+  [
+    "Como funcionam loja, Pix, agenda e redes sociais?",
+    "Você pode importar seu catálogo com IA, receber por Pix/cartão (Asaas, PagBank ou Mercado Pago), usar agenda compartilhada e publicar vídeos/carrosséis nas redes conforme as permissões oficiais de cada conta.",
+  ],
+  [
+    "Como funcionam os créditos de IA e as APIs?",
+    "Os créditos inclusos nos planos valem para agentes, Estúdio de Voz e APIs (IA/LLM e Voz), com extrato por operação e acúmulo de saldo dentro da conta ativa.",
+  ],
+  [
+    "Vocês fazem vídeos com clone de IA e software sob medida?",
+    "Sim. Em Soluções você encontra Produção & Clone em Vídeo (com portfólio de 36 produções e opção de publicação separada) e Desenvolvimento Sob Medida.",
+  ],
 ];
 
 /* ── FRAMER VARIANTS ──────────────────────────────── */
@@ -268,150 +315,188 @@ const stagger = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.15, delayChildren: 0.1 },
+    transition: { staggerChildren: 0.1, delayChildren: 0.05 },
   },
 } as const;
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
+  hidden: { opacity: 0, y: 18 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.55, ease: "easeOut" },
+    transition: { duration: 0.45, ease: "easeOut" },
   },
 } as const;
 
 /* ── PAGE ─────────────────────────────────────────── */
 
 export default function Home() {
-  const [toast, setToast] = React.useState<(typeof TOAST_EVENTS)[0] | null>(null);
-  const [toastLeaving, setToastLeaving] = React.useState(false);
-  const toastIndexRef = React.useRef(0);
-  const toastTimerRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
-  // Toast FOMO
+  const [activeToolIdx, setActiveToolIdx] = React.useState(0);
+  const [autoPlay, setAutoPlay] = React.useState(true);
+  const [videoTab, setVideoTab] = React.useState<"demo" | "mercado">("demo");
+  const [tierTab, setTierTab] = React.useState<"starter" | "business">("starter");
+
+  const deckRef = React.useRef<HTMLDivElement>(null);
+  const deckInView = useInView(deckRef, { margin: "-80px", once: false });
+
+  // Sync deep-link anchors (#redes-sociais / #estudio-voz)
   React.useEffect(() => {
-    const showToast = () => {
-      const event = TOAST_EVENTS[toastIndexRef.current % TOAST_EVENTS.length];
-      toastIndexRef.current++;
-      setToastLeaving(false);
-      setToast(event);
-      setTimeout(() => {
-        setToastLeaving(true);
-        setTimeout(() => setToast(null), 400);
-      }, toastVisibleMs);
+    const syncFromHash = () => {
+      const hash = window.location.hash.replace(/^#/, "");
+      if (hash === "redes-sociais") {
+        setActiveToolIdx(2);
+        setAutoPlay(false);
+      } else if (hash === "estudio-voz") {
+        setActiveToolIdx(4);
+        setAutoPlay(false);
+      }
     };
-    const first = setTimeout(() => {
-      showToast();
-      toastTimerRef.current = setInterval(showToast, toastIntervalMs);
-    }, toastFirstDelayMs);
-    return () => {
-      clearTimeout(first);
-      if (toastTimerRef.current) clearInterval(toastTimerRef.current);
-    };
+
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
+
+  // Auto-advance the Toolbox deck while visible unless user paused/interacted
+  React.useEffect(() => {
+    if (!autoPlay || !deckInView) return;
+    const timer = setInterval(() => {
+      setActiveToolIdx((prev) => (prev + 1) % toolboxPillars.length);
+    }, AUTOPLAY_MS);
+    return () => clearInterval(timer);
+  }, [autoPlay, deckInView]);
+
+  const currentPillar = toolboxPillars[activeToolIdx] ?? toolboxPillars[0];
+
+  function selectToolManual(index: number) {
+    setActiveToolIdx(index);
+    setAutoPlay(false);
+  }
+
+  function stepTool(delta: number) {
+    setActiveToolIdx((prev) => (prev + delta + toolboxPillars.length) % toolboxPillars.length);
+    setAutoPlay(false);
+  }
 
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-white overflow-x-hidden">
       <Header />
 
-      {/* ── 1. HERO ──────────────────────────────────── */}
+      {/* ── 1. HERO (ROBOZINHOS PRESERVADOS + ÍCONES REAIS DAS REDES + ZERO VÁCUO NO CELULAR) ── */}
       <section id="inicio" className="connecty-hero relative w-full overflow-hidden">
         <Spotlight className="-top-60 right-0 md:right-32" fill={G} />
 
-        {/* Mobile: vídeo como fundo atrás do texto */}
+        {/* Mobile: vídeo original dos dois robozinhos mais nítido com máscara suave que preserva o rosto */}
         <div className="hero-mobile-clone-bg pointer-events-none absolute inset-0 z-0 overflow-hidden lg:hidden">
-          <video autoPlay muted loop playsInline
-            className="absolute inset-0 h-full w-full object-cover"
-            style={{ opacity: 0.65 }}
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            className="absolute inset-0 h-full w-full object-cover object-top"
+            style={{ opacity: 0.88, filter: "brightness(1.24) contrast(1.06)" }}
           >
             <source src={HERO_VIDEO_MP4} type="video/mp4" />
           </video>
-          <div className="absolute inset-0" style={{
-            background: "linear-gradient(to bottom, rgba(10,10,10,0.90) 0%, rgba(10,10,10,0.55) 42%, rgba(10,10,10,0.15) 64%, transparent 80%)"
-          }} />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(95deg, rgba(8,10,10,0.62) 0%, rgba(8,10,10,0.26) 56%, rgba(8,10,10,0.08) 100%), linear-gradient(to bottom, rgba(10,10,10,0.34) 0%, rgba(10,10,10,0.38) 58%, rgba(10,10,10,0.92) 100%)",
+            }}
+          />
         </div>
 
-        <div className="hero-layout mx-auto max-w-[1760px] px-6 md:px-10">
-
-          {/* ── Coluna esquerda: copy ── */}
+        <div className="hero-layout mx-auto max-w-[1760px] px-5 md:px-10">
+          {/* ── Coluna esquerda: copy direta ── */}
           <motion.div
             variants={stagger}
             initial="hidden"
             animate="visible"
-            className="hero-copy relative z-10 flex min-h-[100svh] flex-col justify-start pt-28 pb-10"
+            className={`hero-copy ${styles.heroCopyCompact} relative z-10 flex flex-col justify-start`}
           >
             <motion.div variants={fadeUp}>
-              <GreenPill className="turing-pulse-pill">:: Teste de Turing no WhatsApp ::</GreenPill>
+              <GreenPill className="turing-pulse-pill">
+                <WhatsAppBrandIcon size={13} className="mr-1.5" />
+                Clone-se · Teste de Turing no WhatsApp
+              </GreenPill>
             </motion.div>
 
-            <motion.h1 variants={fadeUp} className="hero-headline mt-5">
-              Atende como humano.<br />
+            <motion.h1 variants={fadeUp} className="hero-headline mt-4">
+              Atende como humano.
+              <br />
               <span style={{ color: G }}>Escala como máquina.</span>
             </motion.h1>
 
-            <motion.p variants={fadeUp} className="hero-subcopy mt-5 max-w-lg leading-relaxed" style={{ fontSize: "1.125rem", color: "#e5e5e5" }}>
-              Crie o{" "}
-              <span style={{ color: "#00ff88", fontWeight: 800 }}>Seu clone</span>{" "}
-              de vendas no{" "}
-              <span style={{ color: "#00ff88", fontWeight: 600 }}>WhatsApp</span>{" "}
-              que atende, negocia e fecha 24h com conversa natural{" "}
-              <span style={{ color: "#00ff88", fontWeight: 700 }}>aprovada no Teste de Turing</span>.
+            <motion.p
+              variants={fadeUp}
+              className="hero-subcopy mt-4 max-w-xl text-sm leading-relaxed text-zinc-200 sm:text-base lg:text-lg"
+            >
+              Crie o <strong className="text-[#00ff88]">Seu Clone Digital</strong> nas redes com uma{" "}
+              <strong className="text-white">caixa de ferramentas</strong> para atender, agendar,
+              vender e publicar 24h.
             </motion.p>
 
-            <motion.div variants={fadeUp} className="hero-ctas mt-7 flex max-w-[320px] flex-col gap-3 sm:max-w-none sm:flex-row">
-              <a className="cta-primary" href="/iniciar">
-                Ativar meu clone agora <ArrowRight size={16} />
-              </a>
-              <a className="cta-secondary" href="#teste-turing">
-                Ver o teste na prática
-              </a>
-            </motion.div>
-            <motion.div variants={fadeUp} className="hero-trial-offer mt-4">
-              <Check size={15} />
-              <div>
-                <strong>Teste grátis por 7 dias</strong>
-                <span>Veja seu clone atendendo antes de pagar.</span>
-              </div>
-              <em>Sem cartão</em>
-              <em>Sem programar</em>
+            {/* Barra de ícones reais das redes + 55 idiomas + Teste grátis lado a lado */}
+            <motion.div variants={fadeUp} className={`${styles.heroBrandsRow} mt-4`}>
+              <span className={styles.heroBrandChip}>
+                <WhatsAppBrandIcon size={15} /> WhatsApp
+              </span>
+              <span className={styles.heroBrandChip}>
+                <InstagramBrandIcon size={15} /> Instagram
+              </span>
+              <span className={styles.heroBrandChip}>
+                <FacebookBrandIcon size={15} /> Facebook
+              </span>
+              <span className={styles.heroBrandChip}>
+                <YouTubeBrandIcon size={15} /> YouTube
+              </span>
+              <span className={styles.heroBrandChip}>
+                <TikTokBrandIcon size={15} /> TikTok
+              </span>
+              <span className={styles.heroBrandChip}>
+                <GoogleBrandIcon size={15} /> Google
+              </span>
+              <span className={styles.heroBrandChip}>
+                <MetaBrandIcon size={15} /> Meta
+              </span>
+              <span className={styles.heroBrandChip}>
+                <Languages size={14} className="text-[#00ff88]" /> 55 idiomas
+              </span>
+              <span className={`${styles.heroTrialBadge} ${styles.heroTrialBadgePrimary}`}>
+                <Check size={14} className="text-[#00ff88]" />
+                Teste grátis por 7 dias
+              </span>
             </motion.div>
 
-            <motion.div variants={fadeUp} className="capability-strip mt-5">
-              {capabilities.map((c) => (
-                <div
-                  key={c.label}
-                  className={`capability-pill ${c.label.includes("Turing") || c.label.includes("55") ? "capability-pill-highlight" : ""}`}
-                >
-                  <c.icon size={10} />
-                  {c.label}
-                </div>
-              ))}
+            {/* Sem cartão e Sem programar juntos em uma única linha logo abaixo */}
+            <motion.div variants={fadeUp} className={`${styles.heroTrialInline} mt-2.5`}>
+              <span className={styles.heroTrialBadge}>
+                <CreditCard size={14} className="text-amber-400" />
+                Sem cartão
+              </span>
+              <span className={styles.heroTrialBadge}>
+                <CodeXml size={14} className="text-sky-400" />
+                Sem programar
+              </span>
             </motion.div>
 
+            {/* Botão de Start futurista com LED circulante */}
             <motion.div
               variants={fadeUp}
-              className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/[0.06] pt-5 font-mono text-[11px] text-zinc-300"
+              className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center"
             >
-              <span>Agentes de IA</span>
-              <span className="text-white/25">·</span>
-              <span>CRM integrado</span>
-              <span className="text-white/25">·</span>
-              <span>Automações no WhatsApp</span>
-              <span className="text-white/25">·</span>
-              <span>API para integrações</span>
+              <StartCloneButton href="/iniciar" label="Ativar meu clone agora" eyebrow="Start · Seu Eu Digital" />
             </motion.div>
           </motion.div>
 
-          {/* ── Coluna direita: painel futurista com vídeo — desktop only ── */}
+          {/* ── Coluna direita: vídeo original dos dois robozinhos — desktop only ── */}
           <div className="hero-visual-shell">
             <div className="hero-visual">
-
-              {/* Card VOCÊ (DIGITAL) — sobreposto à esquerda no desktop */}
               <div className="hero-digital-card">
                 <CloneScannerCard />
               </div>
 
-              {/* Frame do vídeo com bordas HUD — tudo dentro para evitar overflow */}
               <div className="clone-video-frame">
                 <div className="hud-grid" />
                 <div className="hud-scanlines" />
@@ -421,17 +506,21 @@ export default function Home() {
                 <span className="hud-corner hud-corner-tr" />
                 <span className="hud-corner hud-corner-bl" />
                 <span className="hud-corner hud-corner-br" />
-                <video autoPlay muted loop playsInline>
+                <video
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  style={{ filter: "brightness(1.3) contrast(1.05)" }}
+                >
                   <source src={HERO_VIDEO_MP4} type="video/mp4" />
                 </video>
-                {/* Barra de status dentro do frame */}
                 <div className="hud-status-bar">
                   <span className="hud-dot" />
                   <span className="hud-dot hud-dot-dim" />
                   <span className="hud-dot hud-dot-dim" />
                   <span className="hud-label">SEU.CLONE.ACTIVE</span>
                 </div>
-                {/* Traços decorativos dentro do frame, lado direito */}
                 <div className="hud-side-lines">
                   <div className="hud-side-line" style={{ width: "20px" }} />
                   <div className="hud-side-line" style={{ width: "13px", opacity: 0.55 }} />
@@ -440,259 +529,254 @@ export default function Home() {
               </div>
             </div>
           </div>
-
         </div>
       </section>
 
-      {/* ── 2. TESTE DE TURING NA PRÁTICA ─────────────── */}
+      {/* ── 2. TESTE DE TURING NA PRÁTICA (OBJETIVO — O VISUAL FALA POR SI) ── */}
       <PageSection id="teste-turing" bg="#101010">
         <div className="turing-practice-grid">
           <div>
-            <GreenPill className="turing-pulse-pill">:: Teste de Turing na prática ::</GreenPill>
-            <h2 className="section-heading mt-4">
-              Veja o Teste de Turing acontecendo no WhatsApp.
+            <GreenPill className="turing-pulse-pill">
+              <WhatsAppBrandIcon size={13} className="mr-1.5" />
+              Teste de Turing na prática
+            </GreenPill>
+            <h2 className="section-heading mt-3">
+              Veja seu clone atendendo ao vivo.
             </h2>
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">
-              Texto, áudio, imagem, vídeo, objeções e fechamento. Seu clone conversa em partes,
-              entende o contexto e mantém o cliente na conversa.
-            </p>
-            <div className="turing-proof-list mt-8">
-              {[
-                "online, digitando e gravando áudio no ritmo certo",
-                "mensagens curtas, particionadas e com rapport",
-                "leitura de mídia, objeção e próximo passo comercial",
-              ].map((item) => (
-                <div key={item} className="turing-proof-item">
-                  <Check size={15} />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-6 font-mono text-xs uppercase tracking-[0.2em] text-[#00ff88]/70">
-              Não é menu. Não é resposta pronta. É atendimento natural treinado para vender.
+            <p className="mt-2.5 max-w-md text-sm leading-6 text-zinc-300">
+              Conversa natural do “oi” ao Pix — sem menu engessado.
             </p>
           </div>
-          <TuringWhatsAppDemo />
+          <MultichannelPhoneDemo />
         </div>
       </PageSection>
 
-      {/* ── 2. DIFERENCIAL CENTRAL ───────────────────── */}
+      {/* ── 3. A CAIXA DE FERRAMENTAS (APP DECK ASSISTIDO COM AUTOPLAY) ── */}
+      <PageSection id="ferramentas" bg="#0a0a0a">
+        <span id="redes-sociais" className="sr-only" />
+        <span id="estudio-voz" className="sr-only" />
+
+        <div ref={deckRef}>
+          <GreenPill>{"// A caixa de ferramentas do seu clone"}</GreenPill>
+          <h2 className="section-heading mt-3">
+            Seu Eu Digital não vem de mãos vazias.
+          </h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-400">
+            Assista cada módulo ou toque para explorar.
+          </p>
+
+          <div className={`${styles.appDeck} mt-6`}>
+            {/* Barra superior com status de modo assistido + controles claros */}
+            <div className={styles.deckTopBar}>
+              <div className={styles.deckAutoBadge}>
+                <span
+                  className={styles.deckPulseDot}
+                  style={autoPlay ? undefined : { background: "#71717a", boxShadow: "none" }}
+                />
+                <span>
+                  0{activeToolIdx + 1} / 0{toolboxPillars.length} ·{" "}
+                  {autoPlay ? "Passando sozinho" : "Pausado para leitura"}
+                </span>
+              </div>
+              <div className={styles.deckControls}>
+                <button
+                  type="button"
+                  onClick={() => setAutoPlay((v) => !v)}
+                  className={styles.deckControlBtn}
+                  aria-label={autoPlay ? "Pausar apresentação automática" : "Retomar apresentação automática"}
+                >
+                  {autoPlay ? <Pause size={12} /> : <Play size={12} />}
+                  <span>{autoPlay ? "Pausar" : "Assistir"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepTool(-1)}
+                  className={styles.deckControlBtn}
+                  aria-label="Ferramenta anterior"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepTool(1)}
+                  className={styles.deckControlBtn}
+                  aria-label="Próxima ferramenta"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+
+            {/* 5 botões sempre visíveis em grid compacto (sem scroll escondido!) */}
+            <div className={styles.deckTabGrid} role="tablist" aria-label="Módulos da caixa de ferramentas">
+              {toolboxPillars.map((pillar, idx) => {
+                const isActive = idx === activeToolIdx;
+                return (
+                  <button
+                    key={pillar.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => selectToolManual(idx)}
+                    style={{ ["--tab-accent" as string]: pillar.accent }}
+                    className={`${styles.deckTabBtn} ${isActive ? styles.deckTabBtnActive : ""} ${
+                      idx === toolboxPillars.length - 1 ? styles.deckTabSpanLast : ""
+                    }`}
+                  >
+                    <ToolboxTabMiniIcon pillarKey={pillar.key} />
+                    <span className="truncate text-xs font-bold text-white">{pillar.tabLabel}</span>
+                    {isActive ? (
+                      <div className={styles.deckProgressTrack}>
+                        <motion.div
+                          key={`${pillar.key}-${autoPlay ? "play" : "pause"}`}
+                          className={styles.deckProgressBar}
+                          initial={{ scaleX: autoPlay ? 0 : 1 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{ duration: autoPlay ? AUTOPLAY_MS / 1000 : 0.2, ease: "linear" }}
+                        />
+                      </div>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Conteúdo enxuto + Preview visual estilo tela de app */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentPillar.key}
+                role="tabpanel"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22 }}
+                className={styles.deckStage}
+              >
+                <div>
+                  <ToolboxBrandStrip pillarKey={currentPillar.key} />
+                  <h3
+                    className="mt-3 text-xl font-extrabold leading-snug sm:text-2xl"
+                    style={{ color: currentPillar.titleColor }}
+                  >
+                    {currentPillar.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-6 text-zinc-200">{currentPillar.subtitle}</p>
+
+                  <ul className="mt-4 space-y-2.5 text-sm text-zinc-200">
+                    {currentPillar.bullets.map((bullet) => (
+                      <li key={bullet} className="flex items-start gap-2.5">
+                        <Check
+                          size={15}
+                          className="mt-0.5 shrink-0"
+                          style={{ color: currentPillar.accent }}
+                        />
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-5 flex flex-wrap items-center gap-4">
+                    <Link
+                      href={currentPillar.ctaHref}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#00ff88] px-5 py-2.5 text-xs font-bold text-black transition hover:opacity-90"
+                    >
+                      {currentPillar.ctaLabel} <ArrowRight size={14} />
+                    </Link>
+                    {currentPillar.secondaryHref && currentPillar.secondaryLabel ? (
+                      <Link
+                        href={currentPillar.secondaryHref}
+                        className="text-xs font-semibold text-zinc-300 underline underline-offset-4 hover:text-white"
+                      >
+                        {currentPillar.secondaryLabel}
+                      </Link>
+                    ) : null}
+                  </div>
+                </div>
+
+                <ToolboxAppPreview pillarKey={currentPillar.key} />
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
+      </PageSection>
+
+      {/* ── 4. DIFERENCIAIS + PLAYER DE VÍDEOS ── */}
       <PageSection id="diferencial" bg="#0d0d0d">
         <GreenPill>{"// Não é bot. É seu clone."}</GreenPill>
-        <h2 className="section-heading mt-4">
-          O cliente pode saber que existe IA. Ele continua porque está sendo bem atendido.
+        <h2 className="section-heading mt-3">
+          Atendimento natural que segura o lead.
         </h2>
-        <p className="mt-5 max-w-3xl text-sm leading-7 text-zinc-300 sm:text-base">
-          A diferença não é esconder tecnologia. É entregar uma conversa tão útil, rápida e humana
-          que o lead não sente vontade de abandonar o WhatsApp.
-        </p>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {differentials.map((d, i) => (
-            <motion.div
-              key={d.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="diff-card"
-            >
-              <div className="diff-card-icon">
-                <d.icon size={20} />
+
+        {/* Grid 2x3 super compacto com ícones coloridos */}
+        <div className={`${styles.compactTileGrid} mt-6`}>
+          {compactDifferentials.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.title} className={styles.compactTile}>
+                <span
+                  className={styles.compactTileIcon}
+                  style={{ background: item.bg, color: item.color }}
+                >
+                  <Icon size={18} />
+                </span>
+                <h3 className="mt-3 text-sm font-bold text-white">{item.title}</h3>
+                <p className="mt-1 text-xs leading-5 text-zinc-400">{item.text}</p>
               </div>
-              <h3>{d.title}</h3>
-              <p>{d.text}</p>
-            </motion.div>
-          ))}
+            );
+          })}
         </div>
-      </PageSection>
 
-      {/* ── 2.5. IDIOMAS ───────────────────────── */}
-      <PageSection id="idiomas" bg="#0a0a0a">
-        <div className="language-section-grid">
-          <div>
-            <GreenPill>{"// 55 idiomas"}</GreenPill>
-            <h2 className="section-heading mt-4">
-              Venda e atenda leads em 55 idiomas pelo WhatsApp.
-            </h2>
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">
-              Seu clone conversa no idioma do cliente, mantém o contexto da venda e conduz o lead
-              até agenda, orçamento ou pagamento sem depender de página de vendas.
-            </p>
-            <div className="language-proof-grid mt-8">
-              {languageHighlights.map((item) => (
-                <div key={item.title} className="language-proof-card">
-                  <Check size={15} />
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                </div>
-              ))}
+        {/* Player único de vídeos com 2 abas (sem o bloco repetido Bot vs Clone) */}
+        <div className="mt-10 border-t border-white/[0.06] pt-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <GreenPill>{"// Assista na prática"}</GreenPill>
+              <h3 className="mt-2 text-xl font-bold text-white sm:text-2xl">
+                {videoTab === "demo"
+                  ? "Clone atendendo ao vivo."
+                  : "Por que a atenção está nas conversas."}
+              </h3>
+            </div>
+            <div className={styles.segmentedBar}>
+              <button
+                type="button"
+                onClick={() => setVideoTab("demo")}
+                className={`${styles.segmentedBtn} ${
+                  videoTab === "demo" ? styles.segmentedBtnActive : ""
+                }`}
+              >
+                <YouTubeBrandIcon size={15} /> Demo ao vivo
+              </button>
+              <button
+                type="button"
+                onClick={() => setVideoTab("mercado")}
+                className={`${styles.segmentedBtn} ${
+                  videoTab === "mercado" ? styles.segmentedBtnActive : ""
+                }`}
+              >
+                <YouTubeBrandIcon size={15} /> O mercado mudou
+              </button>
             </div>
           </div>
 
-          <div className="language-orbit-panel" aria-label="Atendimento em 55 idiomas">
-            <div className="language-orbit-grid" />
-            <div className="language-orbit-glow" />
-            <span className="language-number">55</span>
-            <span className="language-label">idiomas ativos</span>
-            <div className="language-chip-cloud">
-              {languageSamples.map((language) => (
-                <span key={language} className="language-chip">{language}</span>
-              ))}
-            </div>
-            <p>
-              Do primeiro contato ao fechamento, seu clone responde no idioma do lead com ritmo de WhatsApp,
-              mensagens curtas e contexto comercial.
-            </p>
-          </div>
-        </div>
-      </PageSection>
-
-      {/* ── 3. COMO FUNCIONA ───────────────────────── */}
-      <PageSection id="como-funciona" bg="#0a0a0a">
-        <GreenPill>{"// Como funciona"}</GreenPill>
-        <h2 className="section-heading mt-4">
-          Do WhatsApp ao seu clone atendendo<br className="hidden sm:block" /> em menos de 24h.
-        </h2>
-        <div className="setup-timeline mt-10 grid gap-5 sm:grid-cols-3">
-          {steps.map((s, i) => (
-            <motion.div
-              key={s.n}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.5, delay: i * 0.12 }}
-              className="setup-step-card relative rounded-2xl border border-white/[0.07] bg-white/[0.02] p-6"
-            >
-              <span className="setup-step-number font-mono text-5xl font-black leading-none">
-                {s.n}
-              </span>
-              <h3 className="mt-4 text-base font-bold text-white">{s.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-300">{s.text}</p>
-            </motion.div>
-          ))}
-        </div>
-        <div className="mt-10 flex flex-col items-center gap-2">
-          <a
-            className="cta-primary w-full max-w-sm justify-center sm:w-auto"
-            href="/iniciar"
-          >
-            Quero meu clone agora <ArrowRight size={16} />
-          </a>
-          <p className="font-mono text-[11px] text-zinc-400">
-            7 dias grátis · Sem cartão · Cancele quando quiser
-          </p>
-        </div>
-      </PageSection>
-
-      {/* ── 3. DEMO COMPARATIVO ──────────────────────── */}
-      <PageSection bg="#0a0a0a">
-        <GreenPill>{"// Demo comparativo"}</GreenPill>
-        <h2 className="section-heading mt-4">
-          Bot comum vs Seu clone.
-        </h2>
-        <ChatDemo />
-      </PageSection>
-
-      {/* ── 4. PARA QUEM É ───────────────────────────── */}
-      <PageSection bg="#0d0d0d">
-        <GreenPill>{"// Para quem é"}</GreenPill>
-        <h2 className="section-heading mt-4">
-          Se você vende, atende ou agenda pelo WhatsApp,<br className="hidden sm:block" /> seu clone pode fazer por você.
-        </h2>
-        <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          {forWhom.map((item, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, x: -10 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: i * 0.08 }}
-              className="flex items-start gap-4 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4"
-            >
-              <span className="text-2xl leading-none">{item.emoji}</span>
-              <p className="text-sm leading-relaxed text-zinc-300">{item.text}</p>
-            </motion.div>
-          ))}
-        </div>
-        <div className="mt-10 grid gap-5 sm:grid-cols-3">
-          {profiles.map((p, i) => (
-            <motion.div
-              key={p.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="profile-card"
-            >
-              <div className="profile-card-icon">
-                <p.icon size={22} />
-              </div>
-              <h3>{p.title}</h3>
-              <p className="profile-pain">{p.pain}</p>
-              <p className="profile-result">→ {p.result}</p>
-            </motion.div>
-          ))}
-        </div>
-      </PageSection>
-
-      {/* ── 5. ANTES / DEPOIS ────────────────────────── */}
-      <PageSection bg="#0a0a0a">
-        <GreenPill>{"// O que muda na conversa"}</GreenPill>
-        <h2 className="section-heading mt-4">
-          O lead sente a diferença<br className="hidden sm:block" /> na primeira resposta.
-        </h2>
-        <div className="mt-10 grid max-w-4xl gap-4 md:grid-cols-2">
-          <div className="before-col">
-            <span className="col-label col-label-red">Bot comum</span>
-            <div className="space-y-3 mt-4">
-              {beforeItems.map((item) => (
-                <div key={item} className="compare-row">
-                  <X size={14} className="flex-shrink-0 mt-0.5 text-red-500" />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="after-col">
-            <span className="col-label col-label-green">Seu clone</span>
-            <div className="space-y-3 mt-4">
-              {afterItems.map((item) => (
-                <div key={item} className="compare-row">
-                  <Check size={14} className="flex-shrink-0 mt-0.5" style={{ color: G }} />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </PageSection>
-
-      {/* ── 5.5. O MERCADO MUDOU ─────────────────────── */}
-      <PageSection bg="#0d0d0d">
-        <GreenPill>{"// Por que agora"}</GreenPill>
-        <div
-          className="mt-6 flex flex-col md:flex-row md:items-center"
-          style={{ gap: "48px" }}
-        >
-          {/* Texto */}
-          <div style={{ flex: "0 0 35%" }}>
-            <h2 className="section-heading">
-              O mercado mudou. A atenção do seu cliente está no WhatsApp.
-            </h2>
-            <p className="mt-5 text-sm leading-7 text-zinc-300">
-              Entenda por que quem não estiver lá vai perder para quem estiver.
-            </p>
-          </div>
-          {/* Vídeo — ocupa o espaço restante sem max-width */}
-          <div style={{ flex: "1 1 0", minWidth: 0 }}>
+          <div className="mt-5">
             <div className="video-frame">
               <div className="video-frame-inner">
                 <iframe
-                  src="https://www.youtube.com/embed/LwBEVnjdISM?rel=0&modestbranding=1"
+                  key={videoTab}
+                  src={
+                    videoTab === "demo"
+                      ? "https://www.youtube.com/embed/lE_I0YhhD0I?rel=0&modestbranding=1"
+                      : "https://www.youtube.com/embed/LwBEVnjdISM?rel=0&modestbranding=1"
+                  }
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
                   loading="lazy"
-                  title="O mercado mudou — ConnectyHub"
+                  title={
+                    videoTab === "demo"
+                      ? "Veja seu clone digital em ação no WhatsApp"
+                      : "O mercado mudou — ConnectyHub"
+                  }
                   style={{ width: "100%", aspectRatio: "16/9", borderRadius: "12px" }}
                 />
               </div>
@@ -701,151 +785,378 @@ export default function Home() {
         </div>
       </PageSection>
 
-      {/* ── 6. PROVA SOCIAL ──────────────────────────── */}
-      <PageSection bg="#111111">
-        <GreenPill>{"// Prova social"}</GreenPill>
-        <h2 className="section-heading mt-4">
-          Quem já ativou seu clone.
-        </h2>
-        <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-300">
-          Conversas reais. Atendimento natural. Clientes permanecendo no WhatsApp.
-        </p>
-        <div className="mt-10 grid grid-cols-3 gap-3">
-          {socialMetrics.map((m, i) => (
-            <motion.div
-              key={m.label}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="metric-card"
+      {/* ── 5. 55 IDIOMAS + AUTOMAÇÕES 24/7 (COMPACTO) ──── */}
+      <PageSection id="idiomas" bg="#0a0a0a">
+        <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+          <div className={styles.compactOrbit}>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#00ff88]">
+                  Atendimento global
+                </span>
+                <div className="mt-1 flex items-baseline gap-2.5">
+                  <span className="display-type text-5xl font-black text-[#00ff88]">55</span>
+                  <span className="text-sm font-bold text-white">idiomas ativos</span>
+                </div>
+              </div>
+              <Languages size={28} className="text-[#00ff88]/80" />
+            </div>
+            <p className="mt-2 text-xs leading-5 text-zinc-300">
+              Detecta o idioma na hora e vende em qualquer país.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {languageSamples.map((lang) => (
+                <span
+                  key={lang}
+                  className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] text-zinc-200"
+                >
+                  {lang}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <GreenPill>{"// Automações 24h"}</GreenPill>
+            <h2 className="section-heading mt-3">Vendas rodando 24h.</h2>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {automations247.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <article key={item.title} className={styles.compactTile}>
+                    <span
+                      className={styles.compactTileIcon}
+                      style={{ background: item.bg, color: item.color }}
+                    >
+                      <Icon size={17} />
+                    </span>
+                    <h3 className="mt-2.5 text-xs font-bold text-white sm:text-sm">{item.title}</h3>
+                    <p className="mt-1 text-[11px] leading-5 text-zinc-400">{item.text}</p>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </PageSection>
+
+      {/* ── 6. DO INICIANTE AO BUSINESS (TOGGLE NO CELULAR + LADO A LADO NO DESKTOP) ── */}
+      <PageSection id="para-quem" bg="#0d0d0d">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <GreenPill>{"// Do iniciante ao corporativo"}</GreenPill>
+            <h2 className="section-heading mt-3">Comece simples. Escale aqui.</h2>
+          </div>
+          <div className={`${styles.segmentedBar} md:hidden`}>
+            <button
+              type="button"
+              onClick={() => setTierTab("starter")}
+              className={`${styles.segmentedBtn} ${
+                tierTab === "starter" ? styles.segmentedBtnActive : ""
+              }`}
             >
-              <strong>{m.value}</strong>
-              <span>{m.label}</span>
-            </motion.div>
+              <Rocket size={14} /> Iniciante
+            </button>
+            <button
+              type="button"
+              onClick={() => setTierTab("business")}
+              className={`${styles.segmentedBtn} ${
+                tierTab === "business" ? styles.segmentedBtnCyan : ""
+              }`}
+            >
+              <Building2 size={14} /> Business
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <article
+            className={`${styles.tierCardStarter} ${
+              tierTab === "starter" ? "block md:block" : "hidden md:block"
+            }`}
+          >
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00ff88]/35 bg-[#00ff88]/10 px-3 py-1 font-mono text-[10px] uppercase text-[#00ff88]">
+              <Rocket size={12} /> Iniciante & Autônomo
+            </span>
+            <h3 className="mt-3 text-xl font-bold text-white">Seu 1º Clone no ar hoje</h3>
+            <ul className="mt-4 space-y-2 text-xs leading-6 text-zinc-200 sm:text-sm">
+              {[
+                "1 clone no WhatsApp sem programar",
+                "Catálogo, agenda e Pix no mesmo painel",
+                "7 dias grátis sem cartão para testar tudo",
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <Check size={15} className="mt-0.5 shrink-0 text-[#00ff88]" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <a
+              href="/iniciar"
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#00ff88] px-5 py-2.5 text-xs font-bold text-black transition hover:opacity-90"
+            >
+              Começar teste grátis <ArrowRight size={14} />
+            </a>
+          </article>
+
+          <article
+            className={`${styles.tierCardBusiness} ${
+              tierTab === "business" ? "block md:block" : "hidden md:block"
+            }`}
+          >
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-sky-400/10 px-3 py-1 font-mono text-[10px] uppercase text-sky-300">
+              <Building2 size={12} /> Business & Corporativo
+            </span>
+            <h3 className="mt-3 text-xl font-bold text-white">Operação completa em escala</h3>
+            <ul className="mt-4 space-y-2 text-xs leading-6 text-zinc-200 sm:text-sm">
+              {[
+                "Múltiplos clones, equipe e WhatsApp Oficial",
+                "Redes sociais, Meta Ads, Google Ads e GA4",
+                "Estúdio de Voz, API WhatsApp, API IA e sob medida",
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <Check size={15} className="mt-0.5 shrink-0 text-sky-400" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <a
+                href="#planos"
+                className="inline-flex items-center gap-2 rounded-full border border-sky-400/45 bg-sky-400/12 px-5 py-2.5 text-xs font-bold text-sky-200 transition hover:bg-sky-400/20"
+              >
+                Ver Scale & Personalizado <ArrowRight size={14} />
+              </a>
+              <Link
+                href="/docs/api"
+                className="text-xs font-semibold text-zinc-300 underline underline-offset-4 hover:text-white"
+              >
+                Ver APIs
+              </Link>
+            </div>
+          </article>
+        </div>
+
+        {/* 4 nichos em grid 2x2 compacto */}
+        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {niches.map((niche) => {
+            const Icon = niche.icon;
+            return (
+              <div
+                key={niche.title}
+                className="flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3.5"
+              >
+                <Icon size={18} style={{ color: niche.color }} className="mt-0.5 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white sm:text-sm">{niche.title}</div>
+                  <div className="mt-0.5 text-[11px] leading-4 text-zinc-400">{niche.note}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </PageSection>
+
+      {/* ── 7. COMO FUNCIONA + SOLUÇÕES DEDICADAS (UNIFICADOS E COMPACTOS) ── */}
+      <PageSection id="como-funciona" bg="#0a0a0a">
+        <GreenPill>{"// Como funciona"}</GreenPill>
+        <h2 className="section-heading mt-3">No ar em 3 passos.</h2>
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          {steps.map((s) => (
+            <div
+              key={s.n}
+              className="flex items-start gap-3.5 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 sm:block sm:p-5"
+            >
+              <span
+                className="font-mono text-2xl font-black leading-none sm:text-3xl"
+                style={{ color: s.color }}
+              >
+                {s.n}
+              </span>
+              <div className="sm:mt-3">
+                <h3 className="text-sm font-bold text-white">{s.title}</h3>
+                <p className="mt-1 text-xs leading-5 text-zinc-400">{s.text}</p>
+              </div>
+            </div>
           ))}
         </div>
+
+        {/* Soluções dedicadas logo abaixo, sem abrir seção pesada separada */}
+        <div id="solucoes" className="mt-10 border-t border-white/[0.06] pt-8">
+          <GreenPill>{"// Soluções dedicadas ConnectyHub"}</GreenPill>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <article className={styles.solutionCardVideo}>
+              <div className="flex items-start gap-3.5">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-teal-300/40 bg-teal-300/15 text-teal-300">
+                  <Clapperboard size={20} strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-bold text-white sm:text-lg">
+                    Produção & Clone em Vídeo
+                  </h3>
+                  <p className="mt-1 text-xs leading-5 text-zinc-300">
+                    Edição profissional e clones em vídeo com IA (36 produções), avulso ou mensal.
+                  </p>
+                  <Link
+                    href="/solucoes/producao-de-videos"
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-teal-300 hover:text-teal-200"
+                  >
+                    Ver portfólio e valores <ArrowRight size={14} />
+                  </Link>
+                </div>
+              </div>
+            </article>
+
+            <article className={styles.solutionCardCustom}>
+              <div className="flex items-start gap-3.5">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#00ff88]/40 bg-[#00ff88]/12 text-[#00ff88]">
+                  <CodeXml size={20} strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-bold text-white sm:text-lg">
+                    Desenvolvimento Sob Medida
+                  </h3>
+                  <p className="mt-1 text-xs leading-5 text-zinc-300">
+                    Sua ideia, seu software: SaaS, apps e integrações exclusivas com IA.
+                  </p>
+                  <Link
+                    href="/solucoes-personalizadas"
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#00ff88] hover:opacity-90"
+                  >
+                    Falar sobre projeto <ArrowRight size={14} />
+                  </Link>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
       </PageSection>
 
-      <PageSection id="estudio-voz" bg="#101018">
-        <GreenPill>{"// Estúdio de Voz e Áudio AI"}</GreenPill>
-        <h2 className="section-heading mt-4">Sua voz no painel.<br className="hidden sm:block" /> Sua API nos seus projetos.</h2>
-        <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">
-          Transforme texto em áudio e use vozes privadas com autorização. Organize projetos,
-          acompanhe solicitações e confira o consumo na mesma carteira de créditos da ConnectyHub.
-        </p>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {[
-            ["Crie no Estúdio", "Escolha a voz e o modelo disponíveis, escreva o texto e confira os créditos antes de gerar."],
-            ["Integre por API", "Use uma chave exclusiva por projeto, arquivos privados e recibos para acompanhar cada solicitação."],
-            ["Explore ferramentas de áudio", "Consulte no painel a disponibilidade de transcrição, limpeza, diálogos, dublagem e legendas. Cada modalidade tem limites e tarifa próprios."],
-          ].map(([title,description])=><article key={title} className="rounded-2xl border border-white/10 bg-white/5 p-6"><h3 className="font-semibold text-white">{title}</h3><p className="mt-3 text-sm leading-6 text-zinc-300">{description}</p></article>)}
-        </div>
-        <div className="mt-7 flex flex-wrap gap-5 text-sm font-semibold">
-          <Link href="/dashboard/voz" className="text-emerald-300 underline underline-offset-4">Abrir o Estúdio</Link>
-          <Link href="/docs/api#voz" className="text-white underline underline-offset-4">Conhecer a API de Voz</Link>
-        </div>
-        <p className="mt-5 text-xs leading-6 text-zinc-400">Disponibilidade, créditos e armazenamento seguem o contrato da conta. A documentação informa os recursos suportados; o catálogo do projeto confirma o que está liberado para uso.</p>
-      </PageSection>
-
-      <PageSection id="redes-sociais" bg="#0d0d0d">
-        <GreenPill>{"// Redes sociais"}</GreenPill>
-        <h2 className="section-heading mt-4">Seu vídeo, nas contas que você escolher.</h2>
-        <p className="mt-5 max-w-3xl text-sm leading-7 text-zinc-300 sm:text-base">A ConnectyHub reúne a preparação de vídeos originais para YouTube, TikTok, Instagram e Facebook. Conecte suas próprias contas pela autorização oficial de cada rede, envie seu arquivo, revise as opções e aprove cada publicação.</p>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {[
-            ['Prepare seu vídeo', 'Biblioteca de mídias, verificação do arquivo e análise editorial opcional com IA, com o consumo informado no painel.'],
-            ['Escolha e aprove', 'Confira a conta, a legenda, a privacidade e as declarações exigidas pela rede. Publique após aprovar ou agende para até 28 dias.'],
-            ['Acompanhe cada destino', 'O histórico mostra o andamento de cada rede separadamente. Você pode desconectar suas contas e excluir os dados das integrações pelo painel.'],
-          ].map(([title,description])=><article key={title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6"><h3 className="text-lg font-semibold text-white">{title}</h3><p className="mt-3 text-sm leading-7 text-zinc-300">{description}</p></article>)}
-        </div>
-        <p className="mt-6 text-sm leading-7 text-zinc-400">Integrações em homologação: a disponibilidade depende das aprovações dos aplicativos e das permissões de cada conta. O processamento pode levar alguns minutos; não há garantia de publicação simultânea ou de alcance. O recurso é destinado a empresas e criadores que publicam conteúdo próprio.</p>
-        <div className="mt-5 flex flex-wrap gap-6 text-sm"><Link href="/dashboard/redes-sociais/contas" className="text-white underline underline-offset-4">Acessar Redes sociais</Link><Link href="/privacidade" className="text-white underline underline-offset-4">Privacidade</Link><Link href="/termos" className="text-white underline underline-offset-4">Termos de uso</Link></div>
-      </PageSection>
-
-      {/* ── 7. PLANOS ────────────────────────────────── */}
-      <PageSection id="planos" bg="#0a0a0a">
+      {/* ── 8. PLANOS ────────────────────────────────── */}
+      <PageSection id="planos" bg="#0d0d0d">
         <GreenPill>{"// Planos"}</GreenPill>
-        <h2 className="section-heading mt-4">
-          Planos para iniciar,<br className="hidden sm:block" /> vender e criar o próximo passo.
-        </h2>
-        <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">
-          Escolha um plano para sua operação ou conheça o Personalizado: um software desenvolvido para a sua próxima grande ideia.
+        <h2 className="section-heading mt-3">Planos para iniciar e escalar.</h2>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-400">
+          7 dias grátis para testar. Evolua quando quiser.
         </p>
-        <div className="mt-10">
+        <div className="mt-8">
           <PricingPlansGrid />
         </div>
-        <p className="mt-6 text-center font-mono text-xs text-zinc-400">
-          Os planos de assinatura incluem armazenamento para imagens, vídeos e arquivos. No Personalizado, os recursos são definidos para o seu projeto.
-        </p>
       </PageSection>
 
-      {/* ── 8. FAQ ───────────────────────────────────── */}
-      <PageSection id="faq" bg="#0d0d0d">
+      {/* ── 9. FAQ ENXUTO (6 PERGUNTAS DIRETAS) ──────── */}
+      <PageSection id="faq" bg="#0a0a0a">
         <GreenPill>{"// FAQ"}</GreenPill>
-        <h2 className="section-heading mt-4">
-          Perguntas antes de ativar seu clone.
-        </h2>
-        <div className="mx-auto mt-10 max-w-3xl space-y-2">
+        <h2 className="section-heading mt-3">Perguntas rápidas.</h2>
+        <div className="mx-auto mt-6 max-w-3xl space-y-2">
           {faqs.map(([q, a]) => (
             <FaqItem key={q} question={q} answer={a} />
           ))}
         </div>
+
+        {/* Nota discreta de transparência das integrações e APIs */}
+        <div className="mx-auto mt-8 max-w-4xl rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 text-[11px] leading-5 text-zinc-400">
+          <strong className="text-zinc-200">Transparência das integrações:</strong> redes sociais
+          (YouTube, TikTok, Instagram, Facebook e WhatsApp) dependem de autorização oficial e das
+          aprovações vigentes de cada conta. Estúdio de Voz e APIs seguem créditos e contrato da
+          conta.{" "}
+          <Link href="/dashboard/redes-sociais/contas" className="text-zinc-200 underline">
+            Redes sociais
+          </Link>{" "}
+          ·{" "}
+          <Link href="/dashboard/voz" className="text-zinc-200 underline">
+            Estúdio de Voz
+          </Link>{" "}
+          ·{" "}
+          <Link href="/docs/api" className="text-zinc-200 underline">
+            Documentação API
+          </Link>
+        </div>
       </PageSection>
 
-      {/* ── 9. CTA FINAL ─────────────────────────────── */}
-      <section className="border-t border-white/5 px-6 py-24 text-center md:py-36 lg:px-16">
+      {/* ── 10. CTA FINAL ─────────────────────────────── */}
+      <section className="border-t border-white/5 px-6 py-16 text-center md:py-24 lg:px-16">
         <motion.div
-          initial={{ opacity: 0, y: 32 }}
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="mx-auto max-w-3xl"
+          transition={{ duration: 0.5 }}
+          className="mx-auto max-w-2xl"
         >
-          <h2 className="display-type text-[52px] leading-[1.02] text-white sm:text-[72px] lg:text-[96px]">
+          <h2 className="display-type text-[44px] leading-[1.02] text-white sm:text-[68px] lg:text-[88px]">
             <span style={{ color: G }}>Clone-se</span> agora.
           </h2>
-          <p className="mt-5 text-base text-zinc-300 sm:text-lg">
-            Seu clone pode estar atendendo ainda hoje. Sem programação. Sem página de vendas. 100% no WhatsApp.
+          <p className="mt-3 text-sm text-zinc-300 sm:text-base">
+            Seu eu digital e toda a caixa de ferramentas prontos hoje.
           </p>
-          <div className="mt-8 flex flex-col items-center gap-3">
-            <a
-              className="cta-primary !text-base !px-8 !min-h-[54px]"
-              href="/iniciar"
-            >
-              Ativar meu clone <Sparkles size={18} />
-            </a>
-            <p className="font-mono text-[11px] text-zinc-400">
-              Sem cartão · Sem fidelidade · Cancele quando quiser
-            </p>
+          <div className="mt-6 flex flex-col items-center gap-3">
+            <StartCloneButton href="/iniciar" label="Ativar meu clone agora" eyebrow="Start · 7 dias grátis" />
+            <div className={`${styles.heroTrialInline} justify-center`}>
+              <span className={styles.heroTrialBadge}>
+                <CreditCard size={13} className="text-amber-400" />
+                Sem cartão
+              </span>
+              <span className={styles.heroTrialBadge}>
+                <CodeXml size={13} className="text-sky-400" />
+                Sem programar
+              </span>
+              <span className={styles.heroTrialBadge}>
+                <Check size={13} className="text-[#00ff88]" />
+                Cancele quando quiser
+              </span>
+            </div>
           </div>
         </motion.div>
       </section>
 
-      {/* ── 10. FOOTER ───────────────────────────────── */}
-      <footer className="border-t border-white/[0.05] bg-[#0a0a0a] px-6 py-10 pb-24 md:px-12 lg:px-16">
-        <nav aria-label="Soluções ConnectyHub" className="mx-auto mb-8 grid max-w-[1760px] grid-cols-2 gap-x-6 gap-y-4 text-sm text-zinc-300 md:grid-cols-3">
+      {/* ── 11. FOOTER ───────────────────────────────── */}
+      <footer className="border-t border-white/[0.05] bg-[#0a0a0a] px-6 py-8 pb-24 md:px-12 lg:px-16">
+        <nav
+          aria-label="Soluções ConnectyHub"
+          className="mx-auto mb-6 grid max-w-[1760px] grid-cols-2 gap-x-4 gap-y-3 text-xs text-zinc-300 sm:text-sm md:grid-cols-4"
+        >
           {[
             ["/solucoes/agente-ia-whatsapp", "Agentes de IA para WhatsApp"],
             ["/solucoes/automacao-whatsapp", "Automação de atendimento"],
-            ["/solucoes/catalogo-whatsapp", "Catálogo e vendas no WhatsApp"],
+            ["/solucoes/catalogo-whatsapp", "Catálogo e vendas"],
             ["/solucoes/api-whatsapp", "API WhatsApp"],
+            ["/docs/api", "Documentação das APIs"],
+            ["/dashboard/voz", "Estúdio de Voz AI"],
+            ["/solucoes/producao-de-videos", "Produção e vídeos"],
             ["/solucoes-personalizadas", "Software sob medida"],
-            ["/solucoes/producao-de-videos", "Produção e edição de vídeos"],
-          ].map(([href, label]) => <Link key={href} href={href} className="underline underline-offset-4 hover:text-white">{label}</Link>)}
+          ].map(([href, label]) => (
+            <Link key={href} href={href} className="underline underline-offset-4 hover:text-white">
+              {label}
+            </Link>
+          ))}
         </nav>
         <div className="mx-auto flex max-w-[1760px] flex-col items-center gap-4 sm:flex-row sm:justify-between">
-          <ConnectyLogo className="h-5 w-[160px]" tone="white" type="full" />
-          <div className="flex gap-6 font-mono text-xs text-zinc-400">
-            <a href="/termos" className="transition-colors hover:text-zinc-300">Termos de uso</a>
-            <a href="/privacidade" className="transition-colors hover:text-zinc-300">Privacidade</a>
+          <ConnectyLogo className="h-5 w-[150px]" tone="white" type="full" />
+          <div className="flex gap-5 font-mono text-xs text-zinc-400">
+            <a href="/termos" className="hover:text-zinc-200">Termos</a>
+            <a href="/privacidade" className="hover:text-zinc-200">Privacidade</a>
+            <a href="/exclusao-de-dados" className="hover:text-zinc-200">Exclusão de dados</a>
           </div>
           <p className="font-mono text-[11px] text-zinc-500">
             &copy; {new Date().getFullYear()} ConnectyHub
           </p>
         </div>
-        <nav aria-label="Redes sociais oficiais" className="mx-auto mt-6 flex max-w-[1760px] flex-wrap justify-center gap-6 text-sm text-zinc-300">
-          {connectyhubSocialProfiles.map(profile => <a key={profile.name} href={profile.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-white">{profile.name}</a>)}
+        <nav
+          aria-label="Redes sociais oficiais"
+          className="mx-auto mt-5 flex max-w-[1760px] flex-wrap justify-center gap-5 text-xs text-zinc-300"
+        >
+          {connectyhubSocialProfiles.map((profile) => (
+            <a
+              key={profile.name}
+              href={profile.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-4 hover:text-white"
+            >
+              {profile.name}
+            </a>
+          ))}
         </nav>
       </footer>
 
@@ -868,28 +1179,270 @@ export default function Home() {
             <strong>Iniciar conexão</strong>
           </div>
           <div className="dock-cta-icon">
-            <MessageCircle size={20} />
+            <WhatsAppBrandIcon size={22} />
           </div>
         </a>
       </div>
-
-      {/* ── TOAST FOMO ────────────────────────────────── */}
-      {toast && (
-        <div className="toast-fomo-container">
-          <div className={`toast-fomo${toastLeaving ? " leaving" : ""}`}>
-            <div className="toast-dot" />
-            <div className="toast-content">
-              <strong>{toast.name}</strong>
-              <span>{toast.action} {toast.value}</span>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }
 
-/* ── COMPONENTS ────────────────────────────────────── */
+/* ── TOOLBOX ICON HELPERS & APP PREVIEWS ─────────── */
+
+function ToolboxTabMiniIcon({ pillarKey }: { pillarKey: ToolboxKey }) {
+  if (pillarKey === "canais") return <WhatsAppBrandIcon size={18} className="shrink-0" />;
+  if (pillarKey === "vendas") return <ShoppingBag size={17} className="shrink-0 text-[#32BCAD]" />;
+  if (pillarKey === "social") return <InstagramBrandIcon size={18} className="shrink-0" />;
+  if (pillarKey === "trafego") return <GoogleBrandIcon size={18} className="shrink-0" />;
+  return <Mic size={17} className="shrink-0 text-purple-400" />;
+}
+
+function ToolboxBrandStrip({ pillarKey }: { pillarKey: ToolboxKey }) {
+  if (pillarKey === "canais") {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={styles.heroBrandChip}><WhatsAppBrandIcon size={14} /> WhatsApp</span>
+        <span className={styles.heroBrandChip}><InstagramBrandIcon size={14} /> Direct</span>
+        <span className={styles.heroBrandChip}><MessengerBrandIcon size={14} /> Messenger</span>
+        <span className={styles.heroBrandChip}><FacebookBrandIcon size={14} /> Comentários</span>
+      </div>
+    );
+  }
+  if (pillarKey === "vendas") {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={styles.heroBrandChip}><WhatsAppBrandIcon size={14} /> Loja no chat</span>
+        <span className={styles.heroBrandChip}><PixBrandIcon size={14} /> Pix & Cartão</span>
+        <span className={styles.heroBrandChip}><CalendarDays size={14} className="text-sky-400" /> Agenda</span>
+      </div>
+    );
+  }
+  if (pillarKey === "social") {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={styles.heroBrandChip}><InstagramBrandIcon size={14} /> Reels & Stories</span>
+        <span className={styles.heroBrandChip}><FacebookBrandIcon size={14} /> Facebook</span>
+        <span className={styles.heroBrandChip}><YouTubeBrandIcon size={14} /> YouTube</span>
+        <span className={styles.heroBrandChip}><TikTokBrandIcon size={14} /> TikTok</span>
+        <span className={styles.heroBrandChip}><WhatsAppBrandIcon size={14} /> Status</span>
+      </div>
+    );
+  }
+  if (pillarKey === "trafego") {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={styles.heroBrandChip}><MetaBrandIcon size={14} /> Meta Ads & Pixel</span>
+        <span className={styles.heroBrandChip}><GoogleBrandIcon size={14} /> Google Ads · GA4 · SEO</span>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className={styles.heroBrandChip}><Mic size={14} className="text-purple-400" /> Estúdio de Voz</span>
+      <span className={styles.heroBrandChip}><WhatsAppBrandIcon size={14} /> API WhatsApp</span>
+      <span className={styles.heroBrandChip}><PlugZap size={14} className="text-[#00ff88]" /> API de IA/LLM</span>
+    </div>
+  );
+}
+
+function ToolboxAppPreview({ pillarKey }: { pillarKey: ToolboxKey }) {
+  if (pillarKey === "canais") {
+    return (
+      <div className={styles.previewScreen}>
+        <div className={styles.previewScreenHeader}>
+          <div className="flex items-center gap-2">
+            <WhatsAppBrandIcon size={16} />
+            <InstagramBrandIcon size={16} />
+            <MessengerBrandIcon size={16} />
+            <span className="text-xs font-bold text-white">Caixa Unificada + CRM</span>
+          </div>
+          <span className="rounded-full bg-[#25D366]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#25D366]">
+            SCORE 92 · VIP
+          </span>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-black/50 p-3.5">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <strong className="text-white">Mariana · Clínica</strong>
+            <span className="text-[11px] text-zinc-400">Reels → Direct → WhatsApp</span>
+          </div>
+          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+            <div className="h-full w-[92%] rounded-full bg-gradient-to-r from-[#25D366] to-sky-400" />
+          </div>
+          <div className="mt-3 flex items-center justify-between text-[11px] text-zinc-300">
+            <span>Horário sugerido: Qui 14h</span>
+            <span className="rounded-full border border-[#00ff88]/35 bg-[#00ff88]/10 px-2 py-0.5 font-mono text-[10px] text-[#00ff88]">
+              Assumir 1 clique
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (pillarKey === "vendas") {
+    return (
+      <div className={styles.previewScreen}>
+        <div className={styles.previewScreenHeader}>
+          <div className="flex items-center gap-2">
+            <PixBrandIcon size={16} />
+            <CalendarDays size={16} className="text-sky-400" />
+            <span className="text-xs font-bold text-white">Clone Onipresente na Loja</span>
+          </div>
+          <span className="font-mono text-[10px] text-[#32BCAD]">PIX · CARTÃO</span>
+        </div>
+        <div className="space-y-2.5">
+          <div className="rounded-xl border border-white/10 bg-black/50 p-3 text-xs text-zinc-200">
+            “Calculei o frete pro seu CEP. Quer fechar no <strong className="text-[#32BCAD]">Pix</strong> ou{" "}
+            <strong className="text-white">Cartão</strong>?”
+          </div>
+          <div className="grid grid-cols-4 gap-1.5 font-mono text-[11px]">
+            {["09:30", "11:00", "14:00", "16:30"].map((slot, i) => (
+              <span
+                key={slot}
+                className={`rounded-lg border py-1.5 text-center ${
+                  i === 2
+                    ? "border-[#32BCAD] bg-[#32BCAD]/20 font-bold text-[#32BCAD]"
+                    : "border-white/10 bg-black/40 text-zinc-300"
+                }`}
+              >
+                {slot}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (pillarKey === "social") {
+    return (
+      <div className={styles.previewScreen}>
+        <div className={styles.previewScreenHeader}>
+          <div className="flex items-center gap-1.5">
+            <InstagramBrandIcon size={15} />
+            <FacebookBrandIcon size={15} />
+            <YouTubeBrandIcon size={15} />
+            <TikTokBrandIcon size={15} />
+            <WhatsAppBrandIcon size={15} />
+          </div>
+          <span className="font-mono text-[10px] text-pink-300">CORTE AUTO 9:16</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-[11px]">
+          {[
+            { icon: <InstagramBrandIcon size={14} />, name: "Reels & Stories", sub: "60s Stories" },
+            { icon: <FacebookBrandIcon size={14} />, name: "Facebook", sub: "90s Reels · 30s" },
+            { icon: <YouTubeBrandIcon size={14} />, name: "YouTube", sub: "Original intacto" },
+            { icon: <WhatsAppBrandIcon size={14} />, name: "Status & Grupos", sub: "30s Status auto" },
+          ].map((dest) => (
+            <div
+              key={dest.name}
+              className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/45 p-2.5"
+            >
+              {dest.icon}
+              <div className="min-w-0">
+                <div className="truncate font-bold text-white">{dest.name}</div>
+                <div className="truncate font-mono text-[10px] text-zinc-400">{dest.sub}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (pillarKey === "trafego") {
+    return (
+      <div className={styles.previewScreen}>
+        <div className={styles.previewScreenHeader}>
+          <div className="flex items-center gap-2">
+            <MetaBrandIcon size={16} />
+            <GoogleBrandIcon size={16} />
+            <span className="text-xs font-bold text-white">Central Meta & Google</span>
+          </div>
+          <span className="font-mono text-[10px] text-sky-300">VERBA APROVADA</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-[11px]">
+          {[
+            { icon: <MetaBrandIcon size={15} />, title: "Meta Ads", desc: "Lead Ads + Pixel/CAPI" },
+            { icon: <GoogleBrandIcon size={15} />, title: "Google Ads", desc: "Diagnóstico & conversões" },
+            { icon: <BarChart3 size={15} className="text-amber-400" />, title: "GA4 Analytics", desc: "Sessões e origem real" },
+            { icon: <TrendingUp size={15} className="text-[#00ff88]" />, title: "Search & SEO", desc: "Cliques e indexação" },
+          ].map((card) => (
+            <div
+              key={card.title}
+              className="rounded-xl border border-white/10 bg-black/45 p-2.5"
+            >
+              <div className="flex items-center gap-1.5 font-bold text-white">
+                {card.icon}
+                <span>{card.title}</span>
+              </div>
+              <div className="mt-1 text-[10px] text-zinc-400">{card.desc}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.previewScreen}>
+      <div className={styles.previewScreenHeader}>
+        <div className="flex items-center gap-2">
+          <Mic size={16} className="text-purple-400" />
+          <WhatsAppBrandIcon size={16} />
+          <span className="text-xs font-bold text-white">Voz & APIs Unificadas</span>
+        </div>
+        <span className="font-mono text-[10px] text-purple-300">200 OK</span>
+      </div>
+      <div className="rounded-xl border border-white/10 bg-black/60 p-3 font-mono text-[11px] leading-5 text-emerald-300">
+        {`POST /api/v1/ai · /v1/voice · /v1/provider`}
+        <div className="mt-1 text-zinc-400">
+          {`{ "wallet": "credits", "voice": "autorizada" }`}
+        </div>
+      </div>
+      <div className="mt-2.5 grid grid-cols-3 gap-2 text-center text-[11px] font-semibold">
+        <div className="rounded-lg border border-purple-400/25 bg-purple-400/10 py-2 text-purple-200">
+          Estúdio Voz
+        </div>
+        <div className="rounded-lg border border-[#25D366]/25 bg-[#25D366]/10 py-2 text-emerald-200">
+          API WhatsApp
+        </div>
+        <div className="rounded-lg border border-sky-400/25 bg-sky-400/10 py-2 text-sky-200">
+          API IA/LLM
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── SHARED COMPONENTS ────────────────────────────── */
+
+function StartCloneButton({
+  href,
+  label,
+  eyebrow,
+}: {
+  href: string;
+  label: string;
+  eyebrow: string;
+}) {
+  return (
+    <a href={href} className={styles.startButton}>
+      <span className={styles.startButtonInner}>
+        <span className={styles.startPowerRing} aria-hidden="true">
+          <Power size={20} strokeWidth={2.4} />
+        </span>
+        <span className={styles.startTextBlock}>
+          <span className={styles.startEyebrow}>{eyebrow}</span>
+          <span className={styles.startLabel}>{label}</span>
+        </span>
+        <span className={styles.startArrowBadge} aria-hidden="true">
+          <ArrowRight size={16} />
+        </span>
+      </span>
+    </a>
+  );
+}
 
 function Header() {
   return <PublicSiteHeader active="home" fixed />;
@@ -907,14 +1460,14 @@ function PageSection({
   return (
     <section
       id={id}
-      className="scroll-mt-20 border-t border-white/5 px-6 py-16 md:px-12 md:py-24 lg:px-16"
+      className="scroll-mt-20 border-t border-white/5 px-5 py-10 md:px-12 md:py-16 lg:px-16"
       style={{ background: bg }}
     >
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-20px", amount: 0.05 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
+        transition={{ duration: 0.45, ease: "easeOut" }}
         className="mx-auto max-w-[1760px]"
       >
         {children}
@@ -944,228 +1497,13 @@ function GreenPill({
   );
 }
 
-function TuringWhatsAppDemo() {
-  const ref = React.useRef(null);
-  const inView = useInView(ref, { margin: "-80px", once: false });
-  const [visibleCount, setVisibleCount] = React.useState(1);
-
-  React.useEffect(() => {
-    if (!inView) return;
-
-    const timers = [
-      setTimeout(() => setVisibleCount(1), 0),
-      ...turingChatEvents.map((_, index) =>
-        setTimeout(() => {
-          setVisibleCount(index + 1);
-        }, 260 + index * 430)
-      ),
-    ];
-
-    return () => timers.forEach(clearTimeout);
-  }, [inView]);
-
-  return (
-    <div ref={ref} className="wa-demo-phone">
-      <div className="wa-demo-topbar">
-        <div className="wa-avatar">
-          <Sparkles size={17} />
-        </div>
-        <div>
-          <strong>Seu clone</strong>
-          <span>online agora</span>
-        </div>
-        <div className="wa-header-dot" />
-      </div>
-
-      <div className="wa-demo-body">
-        {turingChatEvents.slice(0, visibleCount).map((event, index) => (
-          <TuringChatEvent key={`${event.kind}-${index}`} event={event} index={index} />
-        ))}
-      </div>
-
-      <div className="wa-demo-input">
-        <span>Mensagem</span>
-        <Mic size={16} />
-      </div>
-    </div>
-  );
-}
-
-function TuringChatEvent({
-  event,
-  index,
-}: {
-  event: (typeof turingChatEvents)[number];
-  index: number;
-}) {
-  if (event.kind === "typing" || event.kind === "recording") {
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-        className="wa-activity"
-      >
-        <span className="wa-activity-dots"><i /><i /><i /></span>
-        {event.text}
-      </motion.div>
-    );
-  }
-
-  const isLead = event.kind.startsWith("lead");
-  const isAudio = event.kind.includes("audio");
-  const isMedia = event.kind.includes("media");
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 10, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.28, delay: Math.min(index * 0.02, 0.12) }}
-      className={`wa-message ${isLead ? "wa-message-lead" : "wa-message-clone"}`}
-    >
-      {isAudio ? (
-        <div className="wa-audio-row">
-          <Mic size={15} />
-          <div className="wa-waveform">
-            {[10, 18, 13, 26, 15, 22, 11, 28, 17, 20, 12].map((height, i) => (
-              <span key={i} style={{ height }} />
-            ))}
-          </div>
-          <em>{"duration" in event ? event.duration : ""}</em>
-        </div>
-      ) : isMedia ? (
-        <>
-          <div className="wa-media-card">
-            <Video size={15} />
-            <span>{"label" in event ? event.label : "mídia enviada"}</span>
-          </div>
-          <p>{"text" in event ? event.text : ""}</p>
-        </>
-      ) : (
-        <p>{"text" in event ? event.text : ""}</p>
-      )}
-      <span className="wa-message-meta">
-        {"time" in event ? event.time : ""}
-        {!isLead && <span className="wa-seen">✓✓</span>}
-      </span>
-    </motion.div>
-  );
-}
-
-function ChatColumn({
-  label,
-  badge,
-  messages,
-  isBot,
-}: {
-  label: string;
-  badge: string;
-  messages: { text: string; time: string }[];
-  isBot: boolean;
-}) {
-  const ref = React.useRef(null);
-  const inView = useInView(ref, { once: true, margin: "-60px" });
-
-  return (
-    <div ref={ref} className="chat-wrapper">
-      <div className="chat-header">
-        <span
-          className="chat-badge"
-          style={
-            isBot
-              ? { background: "rgba(239,68,68,0.1)", color: "#ef4444", borderColor: "rgba(239,68,68,0.3)" }
-              : { background: `${G}14`, color: G, borderColor: `${G}38` }
-          }
-        >
-          {badge}
-        </span>
-        <span className="chat-label">{label}</span>
-      </div>
-      <div className="chat-messages">
-        {messages.map((msg, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, y: 10 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.4, delay: 0.3 + i * 0.4 }}
-            className={isBot ? "chat-bubble-bot" : "chat-bubble-clone"}
-          >
-            <p className="whitespace-pre-line text-sm">{msg.text}</p>
-            <span className="chat-time">{msg.time}</span>
-          </motion.div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ChatDemo() {
-  return (
-    <>
-      <div className="chat-swipe-outer mt-10">
-        <div className="chat-swipe-inner">
-          <ChatColumn
-            label="Como um bot responde"
-            badge="BOT"
-            messages={botMessages}
-            isBot
-          />
-          <ChatColumn
-            label="Como o seu clone responde"
-            badge="SEU CLONE"
-            messages={cloneMessages}
-            isBot={false}
-          />
-        </div>
-      </div>
-
-
-      {/* Vídeo — texto + vídeo lado a lado */}
-      <div className="mt-12 w-full">
-        <GreenPill>{"// Veja ao vivo"}</GreenPill>
-        <div
-          className="mt-6 flex flex-col md:flex-row md:items-center"
-          style={{ gap: "48px" }}
-        >
-          {/* Texto */}
-          <div style={{ flex: "0 0 35%" }}>
-            <h3 className="section-heading">
-              Assista ao seu clone atendendo de verdade no WhatsApp.
-            </h3>
-            <p className="mt-4 text-sm leading-7 text-zinc-300">
-              Em 2 minutos você entende por que leads que antes sumiam estão sendo convertidos — e como seu clone faz isso sem você precisar estar online.
-            </p>
-            <p className="mt-3 text-sm font-semibold" style={{ color: G }}>
-              → Seu clone respondendo, negociando e fechando em tempo real.
-            </p>
-          </div>
-          {/* Vídeo */}
-          <div style={{ flex: "1 1 0", minWidth: 0 }}>
-            <div className="video-frame">
-              <div className="video-frame-inner">
-                <iframe
-                  src="https://www.youtube.com/embed/lE_I0YhhD0I?rel=0&modestbranding=1"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                  loading="lazy"
-                  title="Veja seu clone digital em ação no WhatsApp"
-                  style={{ width: "100%", aspectRatio: "16/9", borderRadius: "12px" }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
 function FaqItem({ question, answer }: { question: string; answer: string }) {
   const [open, setOpen] = React.useState(false);
 
   return (
     <div className="faq-new-item">
       <button
+        type="button"
         className="faq-new-trigger"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
@@ -1173,7 +1511,7 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
         <span>{question}</span>
         <motion.div
           animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.25 }}
+          transition={{ duration: 0.22 }}
           className="flex-shrink-0 text-zinc-400"
         >
           <ChevronDown size={16} />
@@ -1185,7 +1523,7 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.28, ease: "easeInOut" }}
+            transition={{ duration: 0.24, ease: "easeInOut" }}
             className="overflow-hidden"
           >
             <p className="faq-new-answer">{answer}</p>
@@ -1202,10 +1540,10 @@ function CloneScannerCard({ className }: { className?: string }) {
       <div className="clone-scanner-line" />
       <div className="clone-scanner-line clone-scanner-line-reverse" />
       <div className="clone-orbit" style={{ top: "62px", width: "100px", height: "100px" }} />
-      <div className="clone-avatar-wrapper !w-20 !h-20 !mt-2">
+      <div className="clone-avatar-wrapper !mt-2 !h-20 !w-20">
         <div className="clone-pulse-ring" />
         <div className="clone-pulse-ring clone-pulse-ring-delay" />
-        <div className="clone-avatar !w-16 !h-16">
+        <div className="clone-avatar !h-16 !w-16">
           <User className="text-[#00ff88]" size={30} />
         </div>
       </div>
@@ -1217,9 +1555,24 @@ function CloneScannerCard({ className }: { className?: string }) {
       </p>
       <div className="mt-4 w-full space-y-1.5 px-3">
         {[
-          { label: "Personalidade", pct: "94%", colorClass: "text-[#00ff88]", fillClass: "clone-progress-fill" },
-          { label: "Voz", pct: "78%", colorClass: "text-[#00f3ff]", fillClass: "clone-progress-fill clone-progress-fill-cyan" },
-          { label: "Contexto", pct: "100%", colorClass: "text-[#00ff88]", fillClass: "clone-progress-fill" },
+          {
+            label: "Personalidade",
+            pct: "94%",
+            colorClass: "text-[#00ff88]",
+            fillClass: "clone-progress-fill",
+          },
+          {
+            label: "Voz",
+            pct: "78%",
+            colorClass: "text-[#00f3ff]",
+            fillClass: "clone-progress-fill clone-progress-fill-cyan",
+          },
+          {
+            label: "Contexto",
+            pct: "100%",
+            colorClass: "text-[#00ff88]",
+            fillClass: "clone-progress-fill",
+          },
         ].map((row) => (
           <div key={row.label} className="clone-progress-row !text-[9px]">
             <span>{row.label}</span>

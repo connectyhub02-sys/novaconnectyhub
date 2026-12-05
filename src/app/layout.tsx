@@ -32,9 +32,9 @@ const audiowide = Audiowide({
 });
 
 const siteUrl = getConnectyhubSiteUrl();
-const rootTitle = "ConnectyHub | Agentes de IA, WhatsApp, CRM e automações";
+const rootTitle = "ConnectyHub | Clone-se no WhatsApp e em todas as redes com IA";
 const rootDescription =
-  "Automatize atendimento e vendas com agentes de IA para WhatsApp, CRM, catálogo e APIs. Conheça também soluções de software e produção de vídeos da ConnectyHub.";
+  "Crie seu clone digital no WhatsApp e nas suas redes com caixa de ferramentas completa: CRM, loja e checkout, agenda, publicações, tráfego Meta/Google, voz e APIs.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

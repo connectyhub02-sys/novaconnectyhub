@@ -1,0 +1,579 @@
+/* Mobile-first App-like Styles for ConnectyHub Home ("Clone-se + Caixa de Ferramentas") */
+
+/* Hero mobile fix: elimina o vácuo abaixo do conteúdo no celular */
+.heroCopyCompact {
+  min-height: 0 !important;
+  padding-top: 84px !important;
+  padding-bottom: 28px !important;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.72);
+}
+
+@media (min-width: 1024px) {
+  .heroCopyCompact {
+    min-height: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+}
+
+.heroBrandsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.heroBrandChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(12, 14, 16, 0.82);
+  backdrop-filter: blur(8px);
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #e4e4e7;
+}
+
+/* Compact visual trial strip below social icons */
+.heroTrialInline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.heroTrialBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f4f4f5;
+}
+
+.heroTrialBadgePrimary {
+  border-color: rgba(0, 255, 136, 0.4);
+  background: rgba(0, 255, 136, 0.12);
+  color: #86efac;
+}
+
+/* ── FUTURISTIC START BUTTON (CIRCULATING LED + INTERNAL LIGHT SWEEP) ── */
+
+.startButton {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  max-width: 420px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 2px;
+  text-decoration: none;
+  cursor: pointer;
+  isolation: isolate;
+  box-shadow:
+    0 14px 40px rgba(0, 0, 0, 0.65),
+    0 0 28px rgba(0, 255, 136, 0.16);
+  transition: transform 0.22s ease, box-shadow 0.25s ease;
+}
+
+.startButton:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.72),
+    0 0 38px rgba(0, 255, 136, 0.3);
+}
+
+.startButton:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Circulating LED border beam */
+.startButton::before {
+  content: "";
+  position: absolute;
+  inset: -140%;
+  z-index: 0;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 215deg,
+    rgba(0, 243, 255, 0.45) 265deg,
+    #00ff88 310deg,
+    #b7ffdc 334deg,
+    rgba(0, 255, 136, 0.25) 352deg,
+    transparent 360deg
+  );
+  animation: startLedOrbit 4.2s linear infinite;
+}
+
+.startButtonInner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  overflow: hidden;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 14% 50%, rgba(0, 255, 136, 0.22), transparent 44%),
+    radial-gradient(circle at 86% 50%, rgba(0, 243, 255, 0.1), transparent 42%),
+    linear-gradient(180deg, #0c1914 0%, #070e0b 100%);
+  padding: 13px 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Soft moving internal spotlight illuminating parts of the button */
+.startButtonInner::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -45%;
+  width: 48%;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(0, 255, 136, 0.08) 32%,
+    rgba(190, 255, 224, 0.24) 50%,
+    rgba(0, 243, 255, 0.1) 68%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  animation: startInternalSweep 4.6s ease-in-out infinite;
+}
+
+.startPowerRing {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  height: 44px;
+  width: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1.5px solid rgba(0, 255, 136, 0.72);
+  background:
+    radial-gradient(circle, rgba(0, 255, 136, 0.34) 0%, rgba(0, 255, 136, 0.06) 72%);
+  color: #00ff88;
+  box-shadow:
+    0 0 18px rgba(0, 255, 136, 0.4),
+    inset 0 0 10px rgba(0, 255, 136, 0.28);
+  animation: startRingBreathe 3s ease-in-out infinite;
+}
+
+.startTextBlock {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  text-align: left;
+}
+
+.startEyebrow {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6ee7b7;
+}
+
+.startLabel {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+
+.startArrowBadge {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  height: 34px;
+  width: 34px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 255, 136, 0.3);
+  background: rgba(0, 255, 136, 0.12);
+  color: #00ff88;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.startButton:hover .startArrowBadge {
+  transform: translateX(3px);
+  background: rgba(0, 255, 136, 0.24);
+}
+
+@keyframes startLedOrbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes startInternalSweep {
+  0%, 14% {
+    left: -55%;
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  64% {
+    left: 118%;
+    opacity: 0.9;
+  }
+  75%, 100% {
+    left: 125%;
+    opacity: 0;
+  }
+}
+
+@keyframes startRingBreathe {
+  0%, 100% {
+    box-shadow:
+      0 0 14px rgba(0, 255, 136, 0.32),
+      inset 0 0 8px rgba(0, 255, 136, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 0 24px rgba(0, 255, 136, 0.62),
+      inset 0 0 14px rgba(0, 255, 136, 0.42);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startButton::before,
+  .startButtonInner::after,
+  .startPowerRing {
+    animation: none;
+  }
+}
+
+/* ── APP DECK: CAIXA DE FERRAMENTAS ASSISTIDA ────── */
+
+.appDeck {
+  position: relative;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(0, 255, 136, 0.08), transparent 40%),
+    radial-gradient(circle at 88% 100%, rgba(56, 189, 248, 0.07), transparent 44%),
+    linear-gradient(180deg, rgba(16, 18, 22, 0.96), rgba(9, 10, 13, 0.98));
+  padding: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+}
+
+@media (min-width: 768px) {
+  .appDeck {
+    padding: 28px;
+  }
+}
+
+.deckTopBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.deckAutoBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 11px;
+  color: #a1a1aa;
+}
+
+.deckPulseDot {
+  height: 7px;
+  width: 7px;
+  border-radius: 999px;
+  background: #00ff88;
+  box-shadow: 0 0 8px #00ff88;
+}
+
+.deckControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deckControlBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #e4e4e7;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.deckControlBtn:hover {
+  border-color: rgba(0, 255, 136, 0.45);
+  background: rgba(0, 255, 136, 0.1);
+}
+
+/* Grid de 5 seletores sempre visíveis sem scroll escondido no celular */
+.deckTabGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .deckTabGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .deckTabGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.deckTabBtn {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  padding: 10px 11px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.deckTabBtn:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.deckTabBtnActive {
+  border-color: var(--tab-accent, #00ff88);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 22px rgba(0, 0, 0, 0.35);
+}
+
+.deckTabSpanLast {
+  grid-column: span 2 / span 2;
+}
+
+@media (min-width: 640px) {
+  .deckTabSpanLast {
+    grid-column: auto;
+  }
+}
+
+.deckProgressTrack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.deckProgressBar {
+  height: 100%;
+  background: var(--tab-accent, #00ff88);
+  transform-origin: left center;
+}
+
+.deckStage {
+  margin-top: 18px;
+  display: grid;
+  gap: 18px;
+}
+
+@media (min-width: 1024px) {
+  .deckStage {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: 28px;
+  }
+}
+
+.previewScreen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(160deg, rgba(20, 24, 30, 0.95), rgba(8, 10, 13, 0.98));
+  padding: 16px;
+}
+
+.previewScreenHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+/* ── SEGMENTED APP TOGGLE (Bot vs Clone / Vídeos / Iniciante vs Business) ── */
+
+.segmentedBar {
+  display: inline-flex;
+  width: 100%;
+  max-width: 420px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 4px;
+  gap: 4px;
+}
+
+.segmentedBtn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #a1a1aa;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.segmentedBtnActive {
+  background: rgba(0, 255, 136, 0.16);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(0, 255, 136, 0.45);
+}
+
+.segmentedBtnRed {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fecaca;
+  box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.4);
+}
+
+.segmentedBtnCyan {
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+}
+
+/* ── COMPACT FEATURE TILES (2 cols mobile, 3 cols desktop) ── */
+
+.compactTileGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  .compactTileGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+.compactTile {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  padding: 14px;
+}
+
+.compactTileIcon {
+  display: inline-flex;
+  height: 36px;
+  width: 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+}
+
+/* ── TIER CARDS (INICIANTE VS BUSINESS) ──────────── */
+
+.tierCardStarter {
+  border-radius: 20px;
+  border: 1px solid rgba(0, 255, 136, 0.28);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(0, 255, 136, 0.1), transparent 50%),
+    rgba(12, 16, 14, 0.96);
+  padding: 22px;
+}
+
+.tierCardBusiness {
+  border-radius: 20px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.1), transparent 50%),
+    rgba(11, 15, 20, 0.96);
+  padding: 22px;
+}
+
+/* ── SOLUTIONS SPOTLIGHT ─────────────────────────── */
+
+.solutionCardVideo {
+  border-radius: 20px;
+  border: 1px solid rgba(45, 212, 191, 0.3);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(45, 212, 191, 0.12), transparent 55%),
+    rgba(10, 16, 18, 0.96);
+  padding: 20px;
+}
+
+.solutionCardCustom {
+  border-radius: 20px;
+  border: 1px solid rgba(0, 255, 136, 0.28);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(0, 255, 136, 0.11), transparent 55%),
+    rgba(11, 16, 13, 0.96);
+  padding: 20px;
+}
+
+/* ── COMPACT LANGUAGE ORBIT ON MOBILE ────────────── */
+
+.compactOrbit {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid rgba(0, 255, 136, 0.24);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(0, 255, 136, 0.12), transparent 55%),
+    rgba(11, 14, 13, 0.96);
+  padding: 20px;
+}

@@ -2,7 +2,7 @@
 import { enqueueTrackingEvent } from "@/lib/tracking/event-queue";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, LocateFixed, X } from "lucide-react";
+import { Bell, LocateFixed, Sparkles, X } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { commerceAgentTrackingEventName } from "@/lib/commerce-agent/client-events";
 import { getTrackingSnapshot, isTrackingDisabled } from "@/lib/tracking/client";
@@ -38,6 +38,7 @@ type PermissionPromptState = {
 };
 
 const permissionPromptDelayMs = 9_000;
+const permissionDismissSessionKey = "connecty_permission_prompt_dismissed_v2";
 let cachedVapidPublicKey: string | null = null;
 let vapidPublicKeyPromise: Promise<string> | null = null;
 
@@ -349,17 +350,25 @@ export function ConnectyTracker() {
     let active = true;
 
     async function syncPermissions() {
+      if (isPromptDismissedInSession()) {
+        return;
+      }
+
       const snapshot = await readBrowserPermissionSnapshot();
 
       if (!active) {
         return;
       }
 
+      // Avoid stacking on top of the cookie consent banner while it is open.
+      const cookieNoticeOpen = typeof document !== "undefined"
+        && Boolean(document.querySelector('[aria-label="Preferências de cookies"]'));
+
       setPermissions((current) => ({
         ...current,
         ...snapshot,
         activeStep: getNextPermissionStep(snapshot, current.completedSteps),
-        promptVisible: shouldShowPermissionPrompt(snapshot, current.completedSteps),
+        promptVisible: !cookieNoticeOpen && shouldShowPermissionPrompt(snapshot, current.completedSteps),
       }));
     }
 
@@ -388,46 +397,58 @@ export function ConnectyTracker() {
     });
   }, [permissions.activeStep, permissions.gps, permissions.promptVisible, permissions.push]);
 
-  async function refreshPromptState(message: string | null, completedStep: PermissionStep) {
+  async function handleRequestUnifiedPermissions() {
+    const needPush = shouldAskForPush(permissions.push);
+    const needGps = shouldAskForGps(permissions.gps);
+    let nextCompleted = [...permissions.completedSteps];
+    let finalMessage: string | null = null;
+
+    if (needPush) {
+      setPermissions((current) => ({
+        ...current,
+        busy: "push",
+        message: "Confirme em Permitir no topo do navegador para ativar avisos.",
+      }));
+
+      await waitForNextPaint();
+      const pushResult = await requestPushPermission();
+      nextCompleted = addCompletedStep(nextCompleted, "push");
+      finalMessage = getPushResultMessage(pushResult);
+    }
+
+    if (needGps) {
+      setPermissions((current) => ({
+        ...current,
+        completedSteps: nextCompleted,
+        busy: "gps",
+        message: "Confirme em Permitir para personalizar por região.",
+      }));
+
+      await waitForNextPaint();
+      const gpsResult = await requestGpsPermission();
+      nextCompleted = addCompletedStep(nextCompleted, "gps");
+      finalMessage = needPush ? null : getGpsResultMessage(gpsResult);
+    }
+
     const snapshot = await readBrowserPermissionSnapshot();
-    const completedSteps = addCompletedStep(permissions.completedSteps, completedStep);
+    const stillVisible = shouldShowPermissionPrompt(snapshot, nextCompleted);
+    if (!stillVisible) {
+      markPromptDismissedInSession();
+    }
 
     setPermissions((current) => ({
       ...current,
       ...snapshot,
-      completedSteps,
-      activeStep: getNextPermissionStep(snapshot, completedSteps),
-      promptVisible: shouldShowPermissionPrompt(snapshot, completedSteps),
+      completedSteps: nextCompleted,
+      activeStep: getNextPermissionStep(snapshot, nextCompleted),
+      promptVisible: stillVisible,
       busy: null,
-      message,
+      message: finalMessage,
     }));
-  }
-
-  async function handleRequestPush() {
-    setPermissions((current) => ({
-      ...current,
-      busy: "push",
-      message: "Quando o navegador perguntar, clique em Permitir para receber as novidades.",
-    }));
-
-    await waitForNextPaint();
-    const result = await requestPushPermission();
-    await refreshPromptState(getPushResultMessage(result), "push");
-  }
-
-  async function handleRequestGps() {
-    setPermissions((current) => ({
-      ...current,
-      busy: "gps",
-      message: "Quando o navegador perguntar, clique em Permitir para personalizar sua experiencia por regiao.",
-    }));
-
-    await waitForNextPaint();
-    const result = await requestGpsPermission();
-    await refreshPromptState(getGpsResultMessage(result), "gps");
   }
 
   function handleDismissPrompt() {
+    markPromptDismissedInSession();
     setPermissions((current) => ({ ...current, promptVisible: false, busy: null }));
 
     void trackEvent({
@@ -445,64 +466,80 @@ export function ConnectyTracker() {
   }
 
   const promptAudience: PermissionPromptAudience = isDashboardPath(pathname) ? "dashboard" : "public";
-  const activeContent = getActivePromptContent(permissions.activeStep, permissions[permissions.activeStep], promptAudience);
+  const needPush = shouldAskForPush(permissions.push);
+  const needGps = shouldAskForGps(permissions.gps);
+  const isDashboard = promptAudience === "dashboard";
+  const compactCopy = getCompactPromptCopy({ isDashboard, needPush, needGps });
 
   return (
-    <div className="fixed inset-x-3 bottom-4 z-[10000] mx-auto max-h-[calc(100dvh-2rem)] max-w-md overflow-y-auto rounded-[8px] border border-blue-100 bg-white p-3 text-slate-950 shadow-2xl shadow-blue-950/20 backdrop-blur md:bottom-6 md:p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase text-blue-700">{activeContent.stepLabel}</p>
-          <p className="mt-1 text-sm font-black text-slate-950">{activeContent.title}</p>
-          <p className="mt-1 text-xs leading-5 text-slate-600">
-            {activeContent.description}
+    <div
+      role="region"
+      aria-label="Preferências de avisos e região"
+      style={{
+        bottom: isDashboard
+          ? "max(1rem, env(safe-area-inset-bottom))"
+          : "calc(5.25rem + env(safe-area-inset-bottom))",
+      }}
+      className={
+        isDashboard
+          ? "fixed inset-x-3 z-[9990] mx-auto max-w-md rounded-2xl border border-slate-200 bg-white/95 px-3.5 py-2.5 text-slate-900 shadow-lg backdrop-blur-md"
+          : "fixed inset-x-3 z-[9990] mx-auto max-w-md rounded-2xl border border-white/15 bg-[#0c1013]/92 px-3.5 py-2.5 text-white shadow-2xl shadow-black/60 backdrop-blur-md"
+      }
+    >
+      <div className="flex items-center gap-2.5">
+        <span
+          className={
+            isDashboard
+              ? "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"
+              : "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#00ff88]/30 bg-[#00ff88]/10 text-[#00ff88]"
+          }
+        >
+          {needPush && needGps ? (
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+          ) : needPush ? (
+            <Bell className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <LocateFixed className="h-4 w-4" aria-hidden="true" />
+          )}
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <p className={isDashboard ? "truncate text-xs font-bold text-slate-900" : "truncate text-xs font-bold text-white"}>
+            {compactCopy.title}
           </p>
-          {permissions.message ? (
-            <p className="mt-2 rounded-[8px] border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-semibold leading-5 text-blue-700">
-              {permissions.message}
-            </p>
-          ) : null}
+          <p className={isDashboard ? "truncate text-[11px] text-slate-500" : "truncate text-[11px] text-zinc-400"}>
+            {permissions.message ?? compactCopy.subtitle}
+          </p>
         </div>
 
         <button
           type="button"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-blue-100 text-slate-500 transition hover:border-blue-300 hover:text-blue-700"
+          className={
+            isDashboard
+              ? "inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 px-3.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              : "inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-[#00ff88] px-3.5 text-xs font-bold text-black transition hover:opacity-90 disabled:opacity-60"
+          }
+          data-track-event={needPush ? "tracking_prompt_push_clicked" : "tracking_prompt_gps_clicked"}
+          disabled={permissions.busy !== null}
+          onClick={handleRequestUnifiedPermissions}
+        >
+          {permissions.busy !== null ? "Aguarde..." : "Ativar"}
+        </button>
+
+        <button
+          type="button"
+          className={
+            isDashboard
+              ? "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              : "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-400 transition hover:bg-white/10 hover:text-white"
+          }
           data-track-event="tracking_prompt_dismiss_clicked"
-          aria-label="Fechar aviso de novidades"
+          aria-label="Agora não"
           onClick={handleDismissPrompt}
         >
-          <X className="h-4 w-4" aria-hidden="true" />
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
-
-      <div className={`mt-3 rounded-[8px] border p-3 ${activeContent.containerClass}`}>
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 gap-3">
-            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] ${activeContent.iconClass}`}>
-              <activeContent.Icon className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <p className={`text-xs font-semibold uppercase ${activeContent.eyebrowClass}`}>{activeContent.eyebrow}</p>
-              <p className="mt-1 text-xs leading-5 text-slate-600">
-                {activeContent.body}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className={`inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[8px] border px-3 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${activeContent.buttonClass}`}
-            data-track-event={activeContent.trackEvent}
-            disabled={permissions.busy !== null}
-            onClick={permissions.activeStep === "push" ? handleRequestPush : handleRequestGps}
-          >
-            <activeContent.Icon className="h-4 w-4" aria-hidden="true" />
-            {permissions.busy === permissions.activeStep ? "Aguardando..." : activeContent.cta}
-          </button>
-        </div>
-      </div>
-
-      <p className="mt-3 text-[11px] leading-4 text-slate-500">
-        {activeContent.tip}
-      </p>
     </div>
   );
 }
@@ -871,69 +908,69 @@ function addCompletedStep(steps: PermissionStep[], step: PermissionStep) {
   return steps.includes(step) ? steps : [...steps, step];
 }
 
-function getActivePromptContent(step: PermissionStep, permission: PermissionSignal, audience: PermissionPromptAudience) {
-  if (step === "push") {
-    const wasBlocked = permission === "denied";
-    const isPublic = audience === "public";
+function isPromptDismissedInSession() {
+  try {
+    return typeof window !== "undefined" && window.sessionStorage.getItem(permissionDismissSessionKey) === "1";
+  } catch {
+    return false;
+  }
+}
 
+function markPromptDismissedInSession() {
+  try {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(permissionDismissSessionKey, "1");
+    }
+  } catch {
+    // Ignore storage restrictions.
+  }
+}
+
+function getCompactPromptCopy({
+  isDashboard,
+  needPush,
+  needGps,
+}: {
+  isDashboard: boolean;
+  needPush: boolean;
+  needGps: boolean;
+}) {
+  if (isDashboard) {
+    if (needPush && needGps) {
+      return {
+        title: "Ativar alertas de leads e região?",
+        subtitle: "1 toque para notificações e contexto local.",
+      };
+    }
+    if (needPush) {
+      return {
+        title: "Receber alertas quando leads responderem?",
+        subtitle: "Avise no navegador mesmo em outra aba.",
+      };
+    }
     return {
-      Icon: Bell,
-      stepLabel: "Passo 1 de 2",
-      title: isPublic
-        ? (wasBlocked ? "Libere avisos da loja" : "Receba atualizacoes da loja")
-        : (wasBlocked ? "Libere alertas de atendimento" : "Receba respostas dos leads"),
-      description: isPublic
-        ? "Ative avisos para acompanhar pedido, ofertas e retorno da loja. Depois podemos personalizar sua experiencia por regiao."
-        : "Primeiro vamos ativar notificacoes para avisar quando um lead responder. Depois seguimos para a experiencia por regiao.",
-      eyebrow: isPublic ? "Atualizacoes do pedido" : "Alertas de atendimento",
-      body: isPublic
-        ? (wasBlocked
-          ? "Seu navegador bloqueou notificacoes. Clique para ver a orientacao e liberar quando quiser receber novidades da loja."
-          : "Receba um aviso neste navegador quando a loja enviar novidades, status do pedido ou uma resposta importante.")
-        : (wasBlocked
-          ? "Seu navegador bloqueou notificacoes. Clique para ver a orientacao e liberar quando quiser receber alertas de conversa."
-          : "Receba um aviso no navegador quando um lead responder no WhatsApp, mesmo que você esteja em outra aba."),
-      cta: wasBlocked ? "Liberar notificacoes" : isPublic ? "Receber avisos" : "Ativar alertas",
-      tip: wasBlocked
-        ? "Dica: se o navegador nao abrir o aviso, clique no cadeado ao lado do endereco e libere notificacoes."
-        : "Dica: depois de clicar, confirme em Permitir no aviso que aparece no topo do navegador.",
-      trackEvent: "tracking_prompt_push_clicked",
-      containerClass: "border-emerald-100 bg-emerald-50",
-      iconClass: "border border-emerald-100 bg-white text-[#128C4A]",
-      eyebrowClass: "text-[#128C4A]",
-      buttonClass: "border-[#25D366] bg-[#25D366] text-white hover:bg-[#20bf5a]",
+      title: "Personalizar painel para sua região?",
+      subtitle: "Ajuda nos ajustes locais da operação.",
     };
   }
 
-  const wasBlocked = permission === "denied";
-  const isPublic = audience === "public";
+  if (needPush && needGps) {
+    return {
+      title: "Ativar avisos e região?",
+      subtitle: "Notificações e região em 1 toque.",
+    };
+  }
+
+  if (needPush) {
+    return {
+      title: "Receber avisos da ConnectyHub?",
+      subtitle: "Novidades e retornos importantes no navegador.",
+    };
+  }
 
   return {
-    Icon: LocateFixed,
-    stepLabel: "Passo 2 de 2",
-    title: isPublic
-      ? (wasBlocked ? "Libere ofertas da sua regiao" : "Veja condicoes da sua regiao")
-      : (wasBlocked ? "Personalize sua experiencia por regiao" : "Ative a experiencia por regiao"),
-    description: isPublic
-      ? "Use localizacao aproximada para melhorar disponibilidade, entrega e ofertas quando a loja trabalhar por regiao."
-      : "Agora vamos ajustar a experiencia para o seu contexto local.",
-    eyebrow: isPublic ? "Regiao e entrega" : "Experiencia por regiao",
-    body: isPublic
-      ? (wasBlocked
-        ? "Seu navegador bloqueou a localizacao. Clique para ver a orientacao e liberar quando quiser uma experiencia mais personalizada."
-        : "Sua localização ajuda a loja a entender melhor região, entrega e ofertas relevantes para você.")
-      : (wasBlocked
-        ? "Seu navegador bloqueou a localizacao. Clique para ver a orientacao e liberar quando quiser uma experiencia mais personalizada."
-        : "Use sua localizacao para receber sugestoes, convites e atendimento mais alinhados ao seu contexto."),
-    cta: wasBlocked ? "Liberar localizacao" : "Personalizar regiao",
-    tip: wasBlocked
-      ? "Dica: se o navegador nao abrir o aviso, clique no cadeado ao lado do endereco e libere localizacao."
-      : "Dica: depois de clicar, confirme em Permitir no aviso que aparece no topo do navegador.",
-    trackEvent: "tracking_prompt_gps_clicked",
-    containerClass: "border-blue-100 bg-blue-50",
-    iconClass: "border border-blue-100 bg-white text-blue-700",
-    eyebrowClass: "text-blue-700",
-    buttonClass: "border-blue-600 bg-blue-600 text-white hover:bg-blue-700",
+    title: "Personalizar para a sua região?",
+    subtitle: "Melhora a experiência no seu dispositivo.",
   };
 }
 

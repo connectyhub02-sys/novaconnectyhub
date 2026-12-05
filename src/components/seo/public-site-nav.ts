@@ -2,10 +2,8 @@
 export const publicSiteNavItems = [
   { href: "/#inicio", label: "Início", key: "home" },
   { href: "/#teste-turing", label: "Teste", key: "home" },
-  { href: "/#diferencial", label: "Diferenciais", key: "home" },
-  { href: "/#idiomas", label: "Idiomas", key: "home" },
+  { href: "/#ferramentas", label: "Ferramentas", key: "home" },
   { href: "/#como-funciona", label: "Como funciona", key: "home" },
-  { href: "/#redes-sociais", label: "Redes sociais", key: "home" },
   { href: "/#planos", label: "Planos", key: "home" },
   { href: "/solucoes", label: "Soluções", key: "solutions" },
   { href: "/docs/api", label: "API", key: "api" },

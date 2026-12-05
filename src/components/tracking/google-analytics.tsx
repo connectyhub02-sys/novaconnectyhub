@@ -74,10 +74,9 @@ export function GoogleAnalytics({ measurementId }: { measurementId: string }) {
   if (!validId || !publicPage || !choice) return null;
   return <>
     {choice === "granted" && <Script id="connectyhub-ga4" src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`} strategy="afterInteractive" />}
-    {(choice === "unknown" || preferences) ? <section aria-label="Preferências de cookies" className={`${styles.surface} rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-900 shadow-xl`}>
-      <p className="font-semibold">Estatísticas de visitas</p>
-      <p className="mt-1 text-slate-600">Podemos usar o Google Analytics para entender as visitas às páginas públicas? Você pode mudar sua escolha em Cookies. <Link href="/privacidade" className="underline">Privacidade</Link></p>
-      <div className="mt-3 flex flex-wrap gap-3"><button className="rounded-lg border border-slate-300 px-4 py-2" onClick={() => choose(false)}>Recusar</button><button className="rounded-lg bg-blue-600 px-4 py-2 text-white" onClick={() => choose(true)}>Aceitar estatísticas</button></div>
-    </section> : <button className={`${styles.surface} rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 shadow`} onClick={() => setPreferences(true)}>Cookies</button>}
+    {(choice === "unknown" || preferences) ? <section aria-label="Preferências de cookies" className={`${styles.surface} rounded-2xl border border-white/15 bg-[#0c1013]/95 px-3.5 py-3 text-xs text-white shadow-2xl shadow-black/60 backdrop-blur-md`}>
+      <p className="leading-5 text-zinc-200"><strong className="text-white">Cookies e estatísticas:</strong> usamos medição de visitas nas páginas públicas. <Link href="/privacidade" className="text-[#00ff88] underline underline-offset-2">Privacidade</Link></p>
+      <div className="mt-2.5 flex items-center justify-end gap-2"><button type="button" className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-zinc-300 transition hover:border-white/35 hover:text-white" onClick={() => choose(false)}>Recusar</button><button type="button" className="rounded-full bg-[#00ff88] px-3.5 py-1.5 text-[11px] font-bold text-black transition hover:opacity-90" onClick={() => choose(true)}>Aceitar</button></div>
+    </section> : <button type="button" className={`${styles.surface} rounded-full border border-white/15 bg-[#0c1013]/85 px-3 py-1 text-[11px] text-zinc-300 shadow backdrop-blur-md hover:border-white/30 hover:text-white`} onClick={() => setPreferences(true)}>Cookies</button>}
   </>;
 }
