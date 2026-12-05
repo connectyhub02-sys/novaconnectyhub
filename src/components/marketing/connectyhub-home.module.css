@@ -583,3 +583,135 @@
     rgba(11, 14, 13, 0.96);
   padding: 20px;
 }
+
+/* ── FLOATING ANIMATED ELIANE WHATSAPP AVATAR (COMPACT CORNER) ── */
+
+.elianeFab {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 60;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+  transition: transform 0.22s ease;
+}
+
+.elianeFab:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.elianeAvatarWrap {
+  position: relative;
+  display: inline-flex;
+  height: 62px;
+  width: 62px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 2.5px;
+  background: linear-gradient(135deg, #25d366 0%, #00ff88 60%, #00f3ff 100%);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.55),
+    0 0 22px rgba(37, 211, 102, 0.42);
+}
+
+@media (min-width: 768px) {
+  .elianeFab {
+    right: 20px;
+    bottom: 20px;
+  }
+
+  .elianeAvatarWrap {
+    height: 70px;
+    width: 70px;
+  }
+}
+
+.elianeAvatarWrap::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(37, 211, 102, 0.5);
+  animation: elianePulse 2.6s ease-out infinite;
+  pointer-events: none;
+}
+
+.elianeVideoCircle {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #0b1210;
+}
+
+.elianeVideoCircle video {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+
+.elianeWaBadge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #0a0a0a;
+  padding: 2px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.elianeOnlineDot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  height: 11px;
+  width: 11px;
+  border-radius: 999px;
+  border: 2px solid #0a0a0a;
+  background: #00ff88;
+  box-shadow: 0 0 8px #00ff88;
+}
+
+.elianePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: #25d366;
+  padding: 3px 9px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #052e16;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+@keyframes elianePulse {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.16);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.16);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .elianeAvatarWrap::after {
+    animation: none;
+  }
+}

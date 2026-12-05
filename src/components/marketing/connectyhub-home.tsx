@@ -1111,7 +1111,7 @@ export default function Home() {
       </section>
 
       {/* ── 11. FOOTER ───────────────────────────────── */}
-      <footer className="border-t border-white/[0.05] bg-[#0a0a0a] px-6 py-8 pb-24 md:px-12 lg:px-16">
+      <footer className="border-t border-white/[0.05] bg-[#0a0a0a] px-6 py-8 pb-16 md:px-12 lg:px-16">
         <nav
           aria-label="Soluções ConnectyHub"
           className="mx-auto mb-6 grid max-w-[1760px] grid-cols-2 gap-x-4 gap-y-3 text-xs text-zinc-300 sm:text-sm md:grid-cols-4"
@@ -1160,29 +1160,34 @@ export default function Home() {
         </nav>
       </footer>
 
-      {/* ── WHATSAPP DOCK ─────────────────────────────── */}
-      <div className="whatsapp-dock">
-        <div className="dock-status">
-          <div className="dock-status-dot" />
-          <span>
-            Operadores: <strong className="text-white">ONLINE</strong>
+      {/* ── FLOATING ANIMATED ELIANE WHATSAPP BUTTON (SEM BARRA FIXA TAMPANDO A TELA) ── */}
+      <a
+        href="/contato/whatsapp"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Falar com a Eliane no WhatsApp"
+        className={styles.elianeFab}
+      >
+        <span className={styles.elianeAvatarWrap}>
+          <span className={styles.elianeVideoCircle}>
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              poster="/brand/eliane-whatsapp-poster.jpg"
+            >
+              <source src="/brand/eliane-whatsapp-loop.mp4" type="video/mp4" />
+            </video>
           </span>
-        </div>
-        <a
-          className="dock-cta"
-          href="/contato/whatsapp"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <div className="dock-cta-text">
-            <small>Dúvidas?</small>
-            <strong>Iniciar conexão</strong>
-          </div>
-          <div className="dock-cta-icon">
-            <WhatsAppBrandIcon size={22} />
-          </div>
-        </a>
-      </div>
+          <span className={styles.elianeOnlineDot} aria-hidden="true" />
+          <span className={styles.elianeWaBadge} aria-hidden="true">
+            <WhatsAppBrandIcon size={20} />
+          </span>
+        </span>
+        <span className={styles.elianePill}>Falar com Eliane</span>
+      </a>
     </main>
   );
 }
