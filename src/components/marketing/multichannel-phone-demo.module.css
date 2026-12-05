@@ -7,6 +7,49 @@
   margin-right: auto;
 }
 
+.desktopTripleGrid {
+  display: none;
+}
+
+.mobileSingleWrap {
+  display: block;
+}
+
+@media (min-width: 1024px) {
+  .desktopTripleGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    align-items: start;
+    width: 100%;
+  }
+
+  .mobileSingleWrap {
+    display: none;
+  }
+
+  .desktopCardCol {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .desktopChannelBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+}
+
 .channelSwitch {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

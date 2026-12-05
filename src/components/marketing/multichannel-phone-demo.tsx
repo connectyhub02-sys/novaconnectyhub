@@ -215,6 +215,121 @@ function getEventMediaTag(ev: DemoEvent | undefined): MediaTag {
 }
 
 export function MultichannelPhoneDemo() {
+  return (
+    <div className="w-full">
+      {/* Desktop (>= 1024px): os 3 aplicativos lado a lado rodando ao vivo */}
+      <div className={styles.desktopTripleGrid}>
+        {SCENARIOS.map((scenario, idx) => (
+          <div key={scenario.id} className={styles.desktopCardCol}>
+            <div className={styles.desktopChannelBadge}>
+              {scenario.id === "whatsapp" ? (
+                <WhatsAppBrandIcon size={16} />
+              ) : scenario.id === "instagram" ? (
+                <InstagramBrandIcon size={16} />
+              ) : (
+                <MessengerBrandIcon size={16} />
+              )}
+              <span>
+                {scenario.id === "whatsapp"
+                  ? "WhatsApp"
+                  : scenario.id === "instagram"
+                    ? "Instagram Direct"
+                    : "Facebook Messenger"}
+              </span>
+            </div>
+            <SingleChannelPhone scenario={scenario} startDelayMs={idx * 450} />
+          </div>
+        ))}
+      </div>
+
+      {/* Mobile / Tablet (< 1024px): 1 celular com abas e troca automática */}
+      <div className={styles.mobileSingleWrap}>
+        <MobileTabbedPhoneDemo />
+      </div>
+    </div>
+  );
+}
+
+function SingleChannelPhone({
+  scenario,
+  startDelayMs = 0,
+}: {
+  scenario: ChannelScenario;
+  startDelayMs?: number;
+}) {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const bodyRef = React.useRef<HTMLDivElement>(null);
+  const inView = useInView(containerRef, { margin: "-80px", once: false });
+
+  const [visibleCount, setVisibleCount] = React.useState(1);
+  const [replaySeed, setReplaySeed] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!inView) return;
+
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    timers.push(setTimeout(() => setVisibleCount(1), 0));
+
+    scenario.events.forEach((_, idx) => {
+      timers.push(
+        setTimeout(() => {
+          setVisibleCount(idx + 1);
+        }, startDelayMs + 420 + idx * 820)
+      );
+    });
+
+    const loopMs = startDelayMs + 420 + scenario.events.length * 820 + 4500;
+    timers.push(
+      setTimeout(() => {
+        setReplaySeed((n) => n + 1);
+      }, loopMs)
+    );
+
+    return () => timers.forEach(clearTimeout);
+  }, [inView, replaySeed, scenario.events, startDelayMs]);
+
+  React.useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [visibleCount]);
+
+  const visibleEvents = scenario.events.slice(0, visibleCount);
+  const lastEvent = visibleEvents[visibleEvents.length - 1];
+  const liveHeaderStatus = lastEvent?.kind === "status" ? lastEvent.text : scenario.handle;
+  const activeTag = getEventMediaTag(lastEvent);
+
+  const renderedEvents = visibleEvents.filter((ev, idx) => {
+    if (ev.kind === "status") {
+      return idx === visibleEvents.length - 1;
+    }
+    return true;
+  });
+
+  return (
+    <div ref={containerRef} className="w-full">
+      <LiveMediaStrip activeTag={activeTag} />
+      <PhoneFrame
+        scenario={scenario}
+        liveHeaderStatus={liveHeaderStatus}
+        renderedEvents={renderedEvents}
+        bodyRef={bodyRef}
+      />
+      <div className={styles.footerBar}>
+        <span>Ao vivo · {scenario.label}</span>
+        <button
+          type="button"
+          onClick={() => setReplaySeed((n) => n + 1)}
+          className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold text-zinc-200 hover:border-[#00ff88]/40 hover:text-white"
+        >
+          <RotateCcw size={11} /> Repetir
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function MobileTabbedPhoneDemo() {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const bodyRef = React.useRef<HTMLDivElement>(null);
   const inView = useInView(containerRef, { margin: "-80px", once: false });
@@ -278,7 +393,6 @@ export function MultichannelPhoneDemo() {
 
   return (
     <div ref={containerRef} className={styles.wrapper}>
-      {/* Channel tabs with real colored icons */}
       <div className={styles.channelSwitch} role="tablist" aria-label="Escolha o aplicativo simulado">
         <button
           type="button"
@@ -309,181 +423,14 @@ export function MultichannelPhoneDemo() {
         </button>
       </div>
 
-      {/* Live indicator strip highlighting which media type is happening right now */}
-      <div className={styles.liveMediaStrip} aria-hidden="true">
-        {[
-          { id: "text" as const, icon: MessageSquare, label: "Texto" },
-          { id: "audio" as const, icon: Mic, label: "Áudio" },
-          { id: "photo" as const, icon: ImageIcon, label: "Foto" },
-          { id: "video" as const, icon: Film, label: "Vídeo" },
-          { id: "action" as const, icon: Sparkles, label: "Agenda & Pix" },
-        ].map((chip) => {
-          const Icon = chip.icon;
-          const isLit = activeTag === chip.id;
-          return (
-            <span
-              key={chip.id}
-              className={`${styles.liveMediaChip} ${isLit ? styles.liveMediaChipActive : ""}`}
-            >
-              <Icon size={11} />
-              {chip.label}
-            </span>
-          );
-        })}
-      </div>
+      <LiveMediaStrip activeTag={activeTag} />
+      <PhoneFrame
+        scenario={scenario}
+        liveHeaderStatus={liveHeaderStatus}
+        renderedEvents={renderedEvents}
+        bodyRef={bodyRef}
+      />
 
-      {/* Realistic Smartphone Frame */}
-      <div className={styles.phoneShell}>
-        <div
-          className={`${styles.statusBar} ${
-            scenario.id === "whatsapp" ? styles.statusBarWa : styles.statusBarLight
-          }`}
-        >
-          <span>10:45</span>
-          <span className="flex items-center gap-1.5 text-[10px]">
-            <span>5G</span>
-            <span>98%</span>
-          </span>
-        </div>
-
-        {/* Native App Header */}
-        {scenario.id === "whatsapp" ? (
-          <div className={styles.waHeader}>
-            <div className="flex min-w-0 items-center gap-2">
-              <ChevronLeft size={19} className="shrink-0 opacity-90" />
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-xs font-black text-white">
-                {scenario.initials}
-              </div>
-              <div className="min-w-0">
-                <div className="truncate text-xs font-bold leading-tight text-white">
-                  {scenario.contactName}
-                </div>
-                <div className="truncate text-[10.5px] leading-tight text-emerald-100">
-                  {liveHeaderStatus}
-                </div>
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-3 opacity-90">
-              <Video size={16} />
-              <Phone size={15} />
-              <MoreVertical size={15} />
-            </div>
-          </div>
-        ) : scenario.id === "instagram" ? (
-          <div className={styles.igHeader}>
-            <div className="flex min-w-0 items-center gap-2">
-              <ChevronLeft size={20} className="shrink-0 text-zinc-900" />
-              <div className={styles.igRing}>
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 text-[10px] font-black text-white">
-                  {scenario.initials}
-                </div>
-              </div>
-              <div className="min-w-0">
-                <div className="truncate text-xs font-bold leading-tight text-zinc-900">
-                  {scenario.contactName}
-                </div>
-                <div className="truncate text-[10.5px] leading-tight text-zinc-500">
-                  {liveHeaderStatus}
-                </div>
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-3 text-zinc-800">
-              <Phone size={16} />
-              <Video size={17} />
-            </div>
-          </div>
-        ) : (
-          <div className={styles.msgHeader}>
-            <div className="flex min-w-0 items-center gap-2">
-              <ChevronLeft size={20} className="shrink-0 text-[#0084ff]" />
-              <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0084ff] text-[11px] font-black text-white">
-                {scenario.initials}
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#31a24c]" />
-              </div>
-              <div className="min-w-0">
-                <div className="truncate text-xs font-bold leading-tight text-zinc-900">
-                  {scenario.contactName}
-                </div>
-                <div className="truncate text-[10.5px] leading-tight text-zinc-500">
-                  {liveHeaderStatus}
-                </div>
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-3 text-[#0084ff]">
-              <Phone size={16} />
-              <Video size={17} />
-            </div>
-          </div>
-        )}
-
-        {/* Chat Stream */}
-        <div
-          ref={bodyRef}
-          className={
-            scenario.id === "whatsapp"
-              ? styles.waBody
-              : scenario.id === "instagram"
-                ? styles.igBody
-                : styles.msgBody
-          }
-        >
-          {scenario.id === "whatsapp" ? <span className={styles.waDatePill}>Hoje</span> : null}
-
-          {renderedEvents.map((ev, index) => (
-            <ChatBubble
-              key={`${scenario.id}-${index}-${ev.kind}`}
-              channel={scenario.id}
-              event={ev}
-            />
-          ))}
-        </div>
-
-        {/* Native App Input Bar */}
-        {scenario.id === "whatsapp" ? (
-          <div className={styles.waInputBar}>
-            <div className={styles.waInputPill}>
-              <span className="flex items-center gap-2">
-                <Smile size={16} />
-                <span>Mensagem</span>
-              </span>
-              <span className="flex items-center gap-2.5">
-                <Paperclip size={15} />
-                <Camera size={15} />
-              </span>
-            </div>
-            <span className={styles.waMicBtn}>
-              <Mic size={16} />
-            </span>
-          </div>
-        ) : scenario.id === "instagram" ? (
-          <div className={styles.igInputBar}>
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#3797f0] text-white">
-              <Camera size={15} />
-            </span>
-            <div className={styles.igInputPill}>
-              <span>Mensagem...</span>
-              <span className="flex items-center gap-2.5 text-zinc-700">
-                <Mic size={15} />
-                <ImageIcon size={15} />
-                <Heart size={15} />
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className={styles.msgInputBar}>
-            <Camera size={17} className="shrink-0 text-[#0084ff]" />
-            <ImageIcon size={17} className="shrink-0 text-[#0084ff]" />
-            <Mic size={17} className="shrink-0 text-[#0084ff]" />
-            <div className={styles.msgInputPill}>
-              <span>Aa</span>
-              <Smile size={15} className="text-[#0084ff]" />
-            </div>
-            <ThumbsUp size={17} className="shrink-0 text-[#0084ff]" />
-          </div>
-        )}
-      </div>
-
-      {/* Footer controls */}
       <div className={styles.footerBar}>
         <span>
           {autoCycle
@@ -498,6 +445,193 @@ export function MultichannelPhoneDemo() {
           <RotateCcw size={11} /> Repetir
         </button>
       </div>
+    </div>
+  );
+}
+
+function LiveMediaStrip({ activeTag }: { activeTag: MediaTag }) {
+  return (
+    <div className={styles.liveMediaStrip} aria-hidden="true">
+      {[
+        { id: "text" as const, icon: MessageSquare, label: "Texto" },
+        { id: "audio" as const, icon: Mic, label: "Áudio" },
+        { id: "photo" as const, icon: ImageIcon, label: "Foto" },
+        { id: "video" as const, icon: Film, label: "Vídeo" },
+        { id: "action" as const, icon: Sparkles, label: "Agenda & Pix" },
+      ].map((chip) => {
+        const Icon = chip.icon;
+        const isLit = activeTag === chip.id;
+        return (
+          <span
+            key={chip.id}
+            className={`${styles.liveMediaChip} ${isLit ? styles.liveMediaChipActive : ""}`}
+          >
+            <Icon size={11} />
+            {chip.label}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function PhoneFrame({
+  scenario,
+  liveHeaderStatus,
+  renderedEvents,
+  bodyRef,
+}: {
+  scenario: ChannelScenario;
+  liveHeaderStatus: string;
+  renderedEvents: DemoEvent[];
+  bodyRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <div className={styles.phoneShell}>
+      <div
+        className={`${styles.statusBar} ${
+          scenario.id === "whatsapp" ? styles.statusBarWa : styles.statusBarLight
+        }`}
+      >
+        <span>10:45</span>
+        <span className="flex items-center gap-1.5 text-[10px]">
+          <span>5G</span>
+          <span>98%</span>
+        </span>
+      </div>
+
+      {scenario.id === "whatsapp" ? (
+        <div className={styles.waHeader}>
+          <div className="flex min-w-0 items-center gap-2">
+            <ChevronLeft size={19} className="shrink-0 opacity-90" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-xs font-black text-white">
+              {scenario.initials}
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-xs font-bold leading-tight text-white">
+                {scenario.contactName}
+              </div>
+              <div className="truncate text-[10.5px] leading-tight text-emerald-100">
+                {liveHeaderStatus}
+              </div>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-3 opacity-90">
+            <Video size={16} />
+            <Phone size={15} />
+            <MoreVertical size={15} />
+          </div>
+        </div>
+      ) : scenario.id === "instagram" ? (
+        <div className={styles.igHeader}>
+          <div className="flex min-w-0 items-center gap-2">
+            <ChevronLeft size={20} className="shrink-0 text-zinc-900" />
+            <div className={styles.igRing}>
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 text-[10px] font-black text-white">
+                {scenario.initials}
+              </div>
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-xs font-bold leading-tight text-zinc-900">
+                {scenario.contactName}
+              </div>
+              <div className="truncate text-[10.5px] leading-tight text-zinc-500">
+                {liveHeaderStatus}
+              </div>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-3 text-zinc-800">
+            <Phone size={16} />
+            <Video size={17} />
+          </div>
+        </div>
+      ) : (
+        <div className={styles.msgHeader}>
+          <div className="flex min-w-0 items-center gap-2">
+            <ChevronLeft size={20} className="shrink-0 text-[#0084ff]" />
+            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0084ff] text-[11px] font-black text-white">
+              {scenario.initials}
+              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#31a24c]" />
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-xs font-bold leading-tight text-zinc-900">
+                {scenario.contactName}
+              </div>
+              <div className="truncate text-[10.5px] leading-tight text-zinc-500">
+                {liveHeaderStatus}
+              </div>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-3 text-[#0084ff]">
+            <Phone size={16} />
+            <Video size={17} />
+          </div>
+        </div>
+      )}
+
+      <div
+        ref={bodyRef}
+        className={
+          scenario.id === "whatsapp"
+            ? styles.waBody
+            : scenario.id === "instagram"
+              ? styles.igBody
+              : styles.msgBody
+        }
+      >
+        {scenario.id === "whatsapp" ? <span className={styles.waDatePill}>Hoje</span> : null}
+
+        {renderedEvents.map((ev, index) => (
+          <ChatBubble
+            key={`${scenario.id}-${index}-${ev.kind}`}
+            channel={scenario.id}
+            event={ev}
+          />
+        ))}
+      </div>
+
+      {scenario.id === "whatsapp" ? (
+        <div className={styles.waInputBar}>
+          <div className={styles.waInputPill}>
+            <span className="flex items-center gap-2">
+              <Smile size={16} />
+              <span>Mensagem</span>
+            </span>
+            <span className="flex items-center gap-2.5">
+              <Paperclip size={15} />
+              <Camera size={15} />
+            </span>
+          </div>
+          <span className={styles.waMicBtn}>
+            <Mic size={16} />
+          </span>
+        </div>
+      ) : scenario.id === "instagram" ? (
+        <div className={styles.igInputBar}>
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#3797f0] text-white">
+            <Camera size={15} />
+          </span>
+          <div className={styles.igInputPill}>
+            <span>Mensagem...</span>
+            <span className="flex items-center gap-2.5 text-zinc-700">
+              <Mic size={15} />
+              <ImageIcon size={15} />
+              <Heart size={15} />
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.msgInputBar}>
+          <Camera size={17} className="shrink-0 text-[#0084ff]" />
+          <ImageIcon size={17} className="shrink-0 text-[#0084ff]" />
+          <Mic size={17} className="shrink-0 text-[#0084ff]" />
+          <div className={styles.msgInputPill}>
+            <span>Aa</span>
+            <Smile size={15} className="text-[#0084ff]" />
+          </div>
+          <ThumbsUp size={17} className="shrink-0 text-[#0084ff]" />
+        </div>
+      )}
     </div>
   );
 }

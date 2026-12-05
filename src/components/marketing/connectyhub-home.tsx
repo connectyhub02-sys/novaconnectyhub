@@ -437,8 +437,8 @@ export default function Home() {
               vender e publicar 24h.
             </motion.p>
 
-            {/* Barra de ícones reais das redes + 55 idiomas + Teste grátis lado a lado */}
-            <motion.div variants={fadeUp} className={`${styles.heroBrandsRow} mt-4`}>
+            {/* Desktop: barra de ícones das redes + 55 idiomas; Mobile: escondida para deixar o Hero limpo */}
+            <motion.div variants={fadeUp} className={`${styles.heroBrandsRow} mt-4 hidden lg:flex`}>
               <span className={styles.heroBrandChip}>
                 <WhatsAppBrandIcon size={15} /> WhatsApp
               </span>
@@ -463,14 +463,14 @@ export default function Home() {
               <span className={styles.heroBrandChip}>
                 <Languages size={14} className="text-[#00ff88]" /> 55 idiomas
               </span>
+            </motion.div>
+
+            {/* Mobile e Desktop: Teste grátis, Sem cartão e Sem programar sempre em destaque */}
+            <motion.div variants={fadeUp} className={`${styles.heroTrialInline} mt-4`}>
               <span className={`${styles.heroTrialBadge} ${styles.heroTrialBadgePrimary}`}>
                 <Check size={14} className="text-[#00ff88]" />
                 Teste grátis por 7 dias
               </span>
-            </motion.div>
-
-            {/* Sem cartão e Sem programar juntos em uma única linha logo abaixo */}
-            <motion.div variants={fadeUp} className={`${styles.heroTrialInline} mt-2.5`}>
               <span className={styles.heroTrialBadge}>
                 <CreditCard size={14} className="text-amber-400" />
                 Sem cartão
@@ -481,12 +481,12 @@ export default function Home() {
               </span>
             </motion.div>
 
-            {/* Botão de Start futurista com LED circulante */}
+            {/* Botão de Start futurista com LED circulante — rola suavemente até #planos */}
             <motion.div
               variants={fadeUp}
               className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center"
             >
-              <StartCloneButton href="/iniciar" label="Ativar meu clone agora" eyebrow="Start · Seu Eu Digital" />
+              <StartCloneButton href="#planos" label="Ativar meu clone agora" eyebrow="Start · Seu Eu Digital" />
             </motion.div>
           </motion.div>
 
@@ -532,18 +532,18 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── 2. TESTE DE TURING NA PRÁTICA (OBJETIVO — O VISUAL FALA POR SI) ── */}
+      {/* ── 2. TESTE DE TURING NA PRÁTICA (3 CELULARES LADO A LADO NO DESKTOP, ABAS NO CELULAR) ── */}
       <PageSection id="teste-turing" bg="#101010">
-        <div className="turing-practice-grid">
-          <div>
-            <GreenPill className="turing-pulse-pill">
+        <div className="flex flex-col gap-6">
+          <div className="lg:text-center">
+            <GreenPill className="turing-pulse-pill lg:mx-auto">
               <WhatsAppBrandIcon size={13} className="mr-1.5" />
               Teste de Turing na prática
             </GreenPill>
             <h2 className="section-heading mt-3">
               Veja seu clone atendendo ao vivo.
             </h2>
-            <p className="mt-2.5 max-w-md text-sm leading-6 text-zinc-300">
+            <p className="mt-2 max-w-md text-sm leading-6 text-zinc-300 lg:mx-auto">
               Conversa natural do “oi” ao Pix — sem menu engessado.
             </p>
           </div>
@@ -1091,7 +1091,7 @@ export default function Home() {
             Seu eu digital e toda a caixa de ferramentas prontos hoje.
           </p>
           <div className="mt-6 flex flex-col items-center gap-3">
-            <StartCloneButton href="/iniciar" label="Ativar meu clone agora" eyebrow="Start · 7 dias grátis" />
+            <StartCloneButton href="#planos" label="Ativar meu clone agora" eyebrow="Start · 7 dias grátis" />
             <div className={`${styles.heroTrialInline} justify-center`}>
               <span className={styles.heroTrialBadge}>
                 <CreditCard size={13} className="text-amber-400" />
@@ -1426,8 +1426,17 @@ function StartCloneButton({
   label: string;
   eyebrow: string;
 }) {
+  function handleClick(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (!href.startsWith("#")) return;
+    const target = document.getElementById(href.slice(1));
+    if (!target) return;
+    event.preventDefault();
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.history.replaceState(null, "", href);
+  }
+
   return (
-    <a href={href} className={styles.startButton}>
+    <a href={href} onClick={handleClick} className={styles.startButton}>
       <span className={styles.startButtonInner}>
         <span className={styles.startPowerRing} aria-hidden="true">
           <Power size={20} strokeWidth={2.4} />
