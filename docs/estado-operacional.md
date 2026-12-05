@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 05/12/2026 — Correção de timeout no reset assistido de lead (migration 0250 aplicada)
+
+Migration **`0250`** (`0250_lead_reset_performance_and_timeout.sql`) aplicada e registrada no `supabase-db` às **20h52 BRT**. Aplicativo mantido na release **`a3d523ab`** (slot `a/3130`); branch `fix/lead-reset-timeout-20261205`, worktree `ConnectyHub-lead-reset-fix`.
+
+- **Causa raiz verificada:** as tentativas de `POST /rest/v1/rpc/reset_lead_data_assisted` às 19h15 e 19h17 BRT falharam após 8s com HTTP `500` de 100 bytes (`SQLSTATE 57014`, `statement_timeout=8s` herdado do papel `authenticator`), agravadas por *sequential scans* em `connectyhub_webhook_deliveries` (1,24 GB / 277 MB heap sem índice iniciando em `webhook_event_id`), `conversation_messages`, `lead_message_archive`, `lead_record_archive`, `whatsapp_webhook_events`, `intelligence_events` (`payload->>'conversation_id'`) e `usage_events` (`agent_run_id::text`), além de revarredura completa de FKs em todas as passagens.
+- **Alterações aplicadas no banco:** backup de schema salvo em `/var/backups/connectyhub/manual/lead-reset-perf-20261205/schema_pre_0250.sql`, ensaio transacional com `ROLLBACK` aprovado, criação online (`CREATE INDEX CONCURRENTLY`) de 11 índices validados (`indisvalid=t`, `indisready=t`), otimização BFS no loop de FKs e comparação UUID nativa em `usage_events` dentro de `public.reset_lead_data`, e `SET statement_timeout = '30s'` em `public.reset_lead_data_assisted` (preservando revogação de `reset_lead_data` para `anon`/`authenticated`/`service_role` e acesso exclusivo de `reset_lead_data_assisted` para `service_role`).
+- **Validação e limites:** 17 testes Vitest/PGlite aprovados (incluindo `0250` + `0146` + `0226`); ensaio com `ROLLBACK` e `safeupdate` no lead `5210fb33-5191-4ad9-929a-8ea67559435d` (Pizzaria Macedo&Dias, 1.867 eventos de inteligência e 23 tabelas) concluído em **2,46s** (vs. timeout >8s anterior). Nenhum dado real de lead foi excluído; reteste real pelo botão **Resetar lead** na interface fica a cargo do titular (reabrindo acesso assistido caso a sessão de 30 minutos tenha expirado). Log estruturado de erro em `src/app/api/dashboard/leads/reset/route.ts` preparado no branch para o próximo deploy de app.
+
 ## 05/12/2026 — Nova Home ("Clone-se + Caixa de Ferramentas"), 3 chats no desktop e botão animado da Eliane (publicado)
 
 Release **`a3d523ab21eb486a78f6feaf4ca669456ca551ba`** ativada em **a/3130**, às **19h04 BRT**, confirmada por HTTPS em `https://www.connectyhub.com.br/api/health`. Fallback **`90082d1c017963aee85a89c53856f7ce59491a70`** mantido em **b/3131** (sobre a base **`0ab2f56b`**). Branch `feat/home-clone-toolbox-20261205`, worktree `ConnectyHub-home-preview`.

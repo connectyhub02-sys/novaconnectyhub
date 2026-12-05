@@ -42,6 +42,7 @@ export async function POST(request: NextRequest) {
     if (message.includes("RESET_ASSISTED_ACCESS_REQUIRED")) return NextResponse.json({ error: "O acesso assistido terminou. Acesse novamente pelo painel administrativo." }, { status: 403 });
     if (message.includes("RESET_LEAD_NOT_FOUND")) return NextResponse.json({ error: "Lead não encontrado nesta empresa." }, { status: 404 });
     if (/RESET_.*BUSY/.test(message)) return NextResponse.json({ error: "Há um atendimento ou arquivo sendo processado. Aguarde sua conclusão e tente resetar novamente." }, { status: 409 });
+    console.error("[leads:reset] failed", { organizationId, leadId: body.leadId, message: message || "unknown_error" });
     return NextResponse.json({ error: "Não foi possível concluir o reset. Tente novamente; o processo pode ser retomado com segurança." }, { status: 503 });
   }
 }

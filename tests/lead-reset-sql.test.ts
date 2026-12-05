@@ -35,6 +35,7 @@ beforeEach(async () => {
     create function release_organization_storage_usage(uuid,bigint,integer,text,jsonb) returns void language sql as $$insert into released values($2)$$;`);
   await db.exec(readFileSync("supabase/migrations/0134_lead_reset.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0135_lead_reset_legacy_memory.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0250_lead_reset_performance_and_timeout.sql", "utf8"));
   [org, foreign, lead, other, chat, order, actor] = Array.from({ length: 7 }, () => randomUUID());
   await db.query("insert into organizations values($1),($2)", [org, foreign]);
   await db.query("insert into leads(id,organization_id,phone_number) values($1,$2,'5511999999999'),($3,$4,'5511999999999')", [lead,org,other,foreign]);
@@ -153,4 +154,53 @@ it("resets agenda records and pending handoffs while preserving calendar setting
   for (const table of ["customer_agenda_resources","customer_agenda_settings","customer_agenda_blocks"]) expect((await db.query(`select * from ${table}`)).rows).toHaveLength(1);
   expect((await db.query<{claimed:boolean}>("select claim_customer_agenda_request($1,$2) claimed",[org,request])).rows[0].claimed).toBe(false);
   await expect(db.query("select reserve_customer_appointment($1,$2,$3,$4,1,'stale',$5,$6)",[org,resource,lead,start.toISOString(),chat,agent])).rejects.toThrow("LEAD_SCOPE");
+});
+
+it("creates performance indexes, traverses multi-hop BFS descendants, and configures 30s timeout on assisted reset", async () => {
+  await db.exec(`
+    create table connectyhub_webhook_deliveries(id uuid primary key, webhook_event_id uuid references whatsapp_webhook_events(id));
+    create table webhook_delivery_attempts(id uuid primary key, delivery_id uuid references connectyhub_webhook_deliveries(id));
+    create schema auth;
+    create table auth.users(id uuid primary key, banned_until timestamptz);
+    create table auth.sessions(id uuid primary key, user_id uuid references auth.users(id), not_after timestamptz);
+    create table public.profiles(id uuid primary key, is_platform_admin boolean default false);
+    create table public.organization_members(organization_id uuid, user_id uuid);
+    alter table public.organizations add column if not exists plan_code text default 'pro', add column if not exists slug text;
+  `);
+  await db.exec(readFileSync("supabase/migrations/0146_admin_assisted_lead_reset.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0226_admin_assisted_without_organization.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0250_lead_reset_performance_and_timeout.sql", "utf8"));
+
+  const idx = await db.query<{ indexname: string }>(
+    `select indexname from pg_indexes where schemaname = 'public' and indexname in (
+      'idx_connectyhub_webhook_deliveries_webhook_event_id',
+      'idx_conversation_messages_lead_id',
+      'idx_lead_message_archive_lead_id',
+      'idx_conversations_lead_id',
+      'idx_whatsapp_webhook_events_org_chat',
+      'idx_intelligence_events_org_conversation_id'
+    ) order by indexname`,
+  );
+  expect(idx.rows).toHaveLength(6);
+
+  const fnMeta = await db.query<{ proconfig: string[] | null; direct_ok: boolean; assisted_ok: boolean }>(`
+    select
+      (select proconfig from pg_proc where oid = 'public.reset_lead_data_assisted(text,uuid,uuid,uuid,uuid,boolean)'::regprocedure) as proconfig,
+      has_function_privilege('service_role', 'public.reset_lead_data(uuid,uuid,uuid,boolean)', 'EXECUTE') as direct_ok,
+      has_function_privilege('service_role', 'public.reset_lead_data_assisted(text,uuid,uuid,uuid,uuid,boolean)', 'EXECUTE') as assisted_ok
+  `);
+  expect(fnMeta.rows[0].proconfig).toContain("statement_timeout=30s");
+  expect(fnMeta.rows[0].direct_ok).toBe(false);
+  expect(fnMeta.rows[0].assisted_ok).toBe(true);
+
+  const whId = randomUUID(), deliveryId = randomUUID(), attemptId = randomUUID();
+  await db.query("insert into whatsapp_webhook_events values($1,$2,'5511999999999@s.whatsapp.net')", [whId, org]);
+  await db.query("insert into connectyhub_webhook_deliveries values($1,$2)", [deliveryId, whId]);
+  await db.query("insert into webhook_delivery_attempts values($1,$2)", [attemptId, deliveryId]);
+
+  const res = await reset();
+  expect(res.rows[0].result.deleted).toBe(true);
+  expect((await db.query("select * from webhook_delivery_attempts")).rows).toHaveLength(0);
+  expect((await db.query("select * from connectyhub_webhook_deliveries")).rows).toHaveLength(0);
+  expect((await db.query("select * from whatsapp_webhook_events")).rows).toHaveLength(0);
 });
