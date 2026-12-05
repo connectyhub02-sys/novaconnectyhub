@@ -465,18 +465,21 @@ export default function Home() {
               </span>
             </motion.div>
 
-            {/* Mobile e Desktop: Teste grátis, Sem cartão e Sem programar sempre em destaque */}
+            {/* Mobile e Desktop: Teste grátis 7 dias, Sem cartão e Sem programar sempre em 1 única linha horizontal */}
             <motion.div variants={fadeUp} className={`${styles.heroTrialInline} mt-4`}>
               <span className={`${styles.heroTrialBadge} ${styles.heroTrialBadgePrimary}`}>
-                <Check size={14} className="text-[#00ff88]" />
-                Teste grátis por 7 dias
+                <Check size={13} className="shrink-0 text-[#00ff88]" />
+                <span>
+                  <span className="sm:hidden">7 dias grátis</span>
+                  <span className="hidden sm:inline">Teste grátis 7 dias</span>
+                </span>
               </span>
               <span className={styles.heroTrialBadge}>
-                <CreditCard size={14} className="text-amber-400" />
+                <CreditCard size={13} className="shrink-0 text-amber-400" />
                 Sem cartão
               </span>
               <span className={styles.heroTrialBadge}>
-                <CodeXml size={14} className="text-sky-400" />
+                <CodeXml size={13} className="shrink-0 text-sky-400" />
                 Sem programar
               </span>
             </motion.div>
@@ -785,26 +788,29 @@ export default function Home() {
         </div>
       </PageSection>
 
-      {/* ── 5. 55 IDIOMAS + AUTOMAÇÕES 24/7 (COMPACTO) ──── */}
+      {/* ── 5. 55 IDIOMAS + AUTOMAÇÕES 24/7 INTEGRADOS EM 1 CARD FULL-WIDTH ──── */}
       <PageSection id="idiomas" bg="#0a0a0a">
-        <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
-          <div className={styles.compactOrbit}>
-            <div className="flex items-center justify-between gap-3">
-              <div>
+        <div className={`${styles.compactOrbit} p-5 md:p-7`}>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <Languages size={18} className="text-[#00ff88]" />
                 <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#00ff88]">
-                  Atendimento global
+                  Atendimento global · Automações 24h
                 </span>
-                <div className="mt-1 flex items-baseline gap-2.5">
-                  <span className="display-type text-5xl font-black text-[#00ff88]">55</span>
-                  <span className="text-sm font-bold text-white">idiomas ativos</span>
-                </div>
               </div>
-              <Languages size={28} className="text-[#00ff88]/80" />
+              <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="display-type text-4xl font-black text-[#00ff88] sm:text-5xl">55</span>
+                <span className="text-base font-bold text-white sm:text-lg">
+                  idiomas ativos + vendas rodando 24h.
+                </span>
+              </div>
+              <p className="mt-1 text-xs leading-5 text-zinc-300">
+                Detecta o idioma na hora, vende em qualquer país e recupera oportunidades automaticamente.
+              </p>
             </div>
-            <p className="mt-2 text-xs leading-5 text-zinc-300">
-              Detecta o idioma na hora e vende em qualquer país.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-1.5">
+
+            <div className="flex flex-wrap gap-1.5 lg:max-w-md lg:justify-end">
               {languageSamples.map((lang) => (
                 <span
                   key={lang}
@@ -816,38 +822,34 @@ export default function Home() {
             </div>
           </div>
 
-          <div>
-            <GreenPill>{"// Automações 24h"}</GreenPill>
-            <h2 className="section-heading mt-3">Vendas rodando 24h.</h2>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              {automations247.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <article key={item.title} className={styles.compactTile}>
-                    <span
-                      className={styles.compactTileIcon}
-                      style={{ background: item.bg, color: item.color }}
-                    >
-                      <Icon size={17} />
-                    </span>
-                    <h3 className="mt-2.5 text-xs font-bold text-white sm:text-sm">{item.title}</h3>
-                    <p className="mt-1 text-[11px] leading-5 text-zinc-400">{item.text}</p>
-                  </article>
-                );
-              })}
-            </div>
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/[0.08] pt-5 lg:grid-cols-4">
+            {automations247.map((item) => {
+              const Icon = item.icon;
+              return (
+                <article key={item.title} className={styles.compactTileInner}>
+                  <span
+                    className={styles.compactTileIcon}
+                    style={{ background: item.bg, color: item.color }}
+                  >
+                    <Icon size={17} />
+                  </span>
+                  <h3 className="mt-2.5 text-xs font-bold text-white sm:text-sm">{item.title}</h3>
+                  <p className="mt-1 text-[11px] leading-5 text-zinc-400">{item.text}</p>
+                </article>
+              );
+            })}
           </div>
         </div>
       </PageSection>
 
-      {/* ── 6. DO INICIANTE AO BUSINESS (TOGGLE NO CELULAR + LADO A LADO NO DESKTOP) ── */}
+      {/* ── 6. DO INICIANTE AO BUSINESS (TOGGLE SOMENTE NO CELULAR + LADO A LADO NO DESKTOP) ── */}
       <PageSection id="para-quem" bg="#0d0d0d">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <GreenPill>{"// Do iniciante ao corporativo"}</GreenPill>
             <h2 className="section-heading mt-3">Comece simples. Escale aqui.</h2>
           </div>
-          <div className={`${styles.segmentedBar} md:hidden`}>
+          <div className={`${styles.segmentedBar} ${styles.segmentedBarMobileOnly}`}>
             <button
               type="button"
               onClick={() => setTierTab("starter")}
