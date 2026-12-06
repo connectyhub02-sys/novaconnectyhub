@@ -80,6 +80,7 @@ import {
   type WhatsappCloneProfile,
   type WhatsappPresenceMode,
   type WhatsappQuoteReplyMode,
+  type WhatsappAiDisclosureMode,
   type WhatsappRapportMode,
   type WhatsappResponseMode,
 } from "@/lib/whatsapp/agent-behavior";
@@ -2143,6 +2144,23 @@ export function WhatsAppConsole({
                   ]}
                   onChange={(value) => updateBehavior("conversationStyle", value)}
                 />
+                <div className="grid gap-2 pt-2">
+                  <div>
+                    <h3 className="font-mono text-[11px] font-bold uppercase tracking-widest" style={{ color: "var(--ch-text)" }}>Identidade quando perguntarem se é IA</h3>
+                    <p className="mt-1 text-[11px] leading-4 text-slate-400">Escolha se o agente atende como clone do titular/empresa ou se informa que é um assistente de IA quando perguntado diretamente.</p>
+                  </div>
+                  <ModeSelector<WhatsappAiDisclosureMode>
+                    value={behaviorDraft.aiDisclosureMode}
+                    options={[
+                      { value: "clone_persona", label: "Atender como clone", description: "Não declara ser IA", help: "Atende naturalmente em nome do titular ou empresa sem se apresentar como IA." },
+                      { value: "disclose_when_asked", label: "Informar que é IA", description: "Transparente se perguntado", help: "Conversa com naturalidade e, se o cliente perguntar diretamente, informa que é o assistente de IA." },
+                    ]}
+                    onChange={(value) => {
+                      updateBehavior("aiDisclosureMode", value);
+                      updateBehavior("identityGuard", value === "clone_persona");
+                    }}
+                  />
+                </div>
                 <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                   <ToggleTile icon={Smile} label="Reacoes emoji" description="Reage a mensagens do lead com emoji contextual antes de responder." checked={behaviorDraft.emojiReactions} onChange={() => updateBehavior("emojiReactions", !behaviorDraft.emojiReactions)} />
                   <ToggleTile icon={Smile} label="Emojis nas respostas" description="Permite emojis no texto. Não altera as reações presas às mensagens." checked={behaviorDraft.textEmojis} onChange={() => updateBehavior("textEmojis", !behaviorDraft.textEmojis)} />

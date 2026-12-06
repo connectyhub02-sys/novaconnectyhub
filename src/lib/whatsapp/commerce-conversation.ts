@@ -27,8 +27,9 @@ export function buildActivityCommerceInstruction(journey: ActivityCommerceJourne
 /** Budget qualification must not activate checkout even when it contains 'pagar'. */
 export function isCommerceBudgetStatement(text: string) {
   const normalized = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  // "posso pagar no cartão?" asks about a payment method, not a price range.
-  const budget = /\b(?:orcamento|faixa de (?:valor|preco)|meu limite|(?:posso|consigo) (?:pagar(?!\s+(?:(?:no|na|com|pelo|pela|via|em|de)\s+)?(?:o\s+)?(?:cartao|pix|boleto|credito|debito|dinheiro)\b)|gastar|investir)|pretendo (?:gastar|investir)|tenho ate|no maximo|ate (?:r\$\s*)?(?:\d[\d.,]*|um milhao|cem mil))\b/.test(normalized);
+  // "posso pagar no cartão?", "posso pagar na entrega?", "até 21:00" and "até 6 vezes"
+  // are payment-method, delivery-time or installment questions, not price-range qualification.
+  const budget = /\b(?:orcamento|faixa de (?:valor|preco)|meu limite|(?:posso|consigo) (?:pagar\s+(?:ate\s+)?(?:r\$\s*\d|\d[\d.,]*\s*(?:reais|mil|k)\b|um milhao|cem mil)|gastar|investir)|pretendo (?:gastar|investir)|tenho ate\s+(?:r\$\s*\d|\d[\d.,]*\s*(?:reais|mil|k)\b|\d{3,}|um milhao|cem mil)|no maximo\s+(?:r\$\s*\d|\d[\d.,]*\s*(?:reais|mil|k)\b|\d{3,})|ate\s+(?:r\$\s*\d[\d.,]*|\d[\d.,]*\s*(?:reais|mil|k|milhao|milhoes)\b|\d{3,}(?:[.,]\d{2,3})*\b|um milhao|cem mil)(?!\s*(?:[:h]|vezes\b|x\b|min|minutos?\b|horas?\b|dias?\b|pessoas?\b|sabores?\b|parcelas?\b|unidades?\b|itens?\b|km\b|metros?\b|kg\b|gramas?\b)))\b/.test(normalized);
   // A clearly selected purchase can include a budget without being only qualification.
   const purchase = /\b(?:quero comprar (?:esse|essa|este|esta)|vou levar|pode fechar|pode finalizar|confirmo (?:o pedido|a compra)|manda o pix|envia o pix|gere o pagamento)\b/.test(normalized);
   return budget && !purchase;
@@ -36,7 +37,12 @@ export function isCommerceBudgetStatement(text: string) {
 
 export function hasCheckoutActionClaim(text: string) {
   const normalized = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  return /\b(?:seu pedido|previa do pedido|resumo do pedido|pedido ficou|carrinho|checkout|pix|boleto|link de pagamento|(?:gerar|ger[ae]i|criar|criei|fechar|fechei|confirmar|confirmei) (?:o |um |seu |o seu )?(?:pagamento|pedido)|finalizar (?:a )?compra|pague|pagar agora)\b/.test(normalized);
+  // Answering whether the business accepts Pix/card/boleto is informational, not executing checkout.
+  const stripped = normalized
+    .replace(/\b(?:sim[,\s]+)?(?:a gente\s+|nos\s+|eu\s+)?(?:nao\s+)?(?:aceit(?:o|a|amos)|trabalh(?:o|a|amos)\s+com|receb(?:o|e|emos))\b[^.!?\n]{0,80}\b(?:pix|boleto|cartao|credito|debito|dinheiro)\b/g, "")
+    .replace(/\b(?:pode|consegue|da para|da pra)\s+pagar\s+(?:no|na|com|pelo|via)?\s*(?:pix|boleto|cartao|credito|debito|dinheiro|local|entrega|hora)\b[^.!?\n]{0,50}/g, "")
+    .replace(/\b(?:nao\s+(?:aceitamos|trabalhamos\s+com|geramos|temos))\s+(?:pix|boleto|cartao|checkout)\b/g, "");
+  return /\b(?:previa do pedido|resumo do pedido|pedido ficou|link de pagamento|(?:gerar|ger[ae]i|criar|criei|fechar|fechei|confirmar|confirmei|montar|montei)\s+(?:o |um |seu |o seu )?(?:pagamento|pedido|checkout|pix|boleto|carrinho)|finalizar\s+(?:a |sua )?compra|pague\s+agora|pagar\s+agora|clique\s+(?:no|para)\s+(?:checkout|pagar)|segue\s+o\s+(?:pix|link|checkout)|chave\s+pix\s+para\s+confirmar)\b/.test(stripped);
 }
 
 export function buildConsultativeCommerceReply(journey: ActivityCommerceJourney, budget: boolean) {

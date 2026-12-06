@@ -5,7 +5,7 @@ export function leadContactMessage(text: string, url: string, choices: string[] 
 }
 
 export function isExplicitLeadOptOut(text: string | null) {
-  return /^(sair[ _]da[ _]lista|sair|stop|unsubscribe)[.!]?$/i.test(text?.trim() ?? "");
+  return /^(sair[ _]da[ _]lista|descadastrar|cancelar[ _]inscricao|stop|unsubscribe)[.!]?$/i.test(text?.trim() ?? "");
 }
 
 export function leadOptOutButtonReply(value: unknown): string | null {

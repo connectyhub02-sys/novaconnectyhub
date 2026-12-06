@@ -90,7 +90,8 @@ describe("activity-specific commercial execution", () => {
     expect(rules).toContain("em primeira pessoa");
     expect(rules).toContain("não fale do titular em terceira pessoa");
     expect(rules).toContain("intervenção humana");
-    expect(rules).toContain("Não atribua ao software identidade humana");
+    expect(rules).toContain("Não invente credenciais profissionais, registros ou presença física em visitas");
+    expect(rules).toContain("configuração de identidade ativa do agente");
     const company = fixture("imobiliaria");
     expect(company.call<string[]>("buildConfiguredNicheCareLines", company.context.agent).join("\n")).not.toContain("FORMA DE ATENDIMENTO INDIVIDUAL ATUAL");
   });

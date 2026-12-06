@@ -12,16 +12,20 @@ function expandScaledCurrency(match: string, value: string, scale: string, offse
 
 const portugueseSignalPattern = /\b(?:voce|você|voces|vocês|vc|vcs|nao|não|tambem|também|tbm|tb|pq|qnd|oq|cmg|dps|td|mto|qto|vdd|pra|manda|mande|mandar|envia|enviar|quero|preciso|produto|agente|atendimento|cliente|pagamento|pix|cartao|cartão|credito|crédito|debito|débito|codigo|código|endereco|endereço|numero|número|confirmacao|confirmação|proximo|próximo|opcao|opção|opcoes|opções|preco|preço|orcamento|orçamento|duvida|dúvida)\b/i;
 const englishSignalPattern = /\b(?:u|ur|pls|plz|thx|idk|btw)\b/i;
-const spanishSignalPattern = /\b(?:xq|tmb|dnd|q)\b/i;
+const strongEnglishSignalPattern = /\b(?:please|thanks|send me|when u|ur|pls|plz|thx|idk|btw|would you|could you)\b/i;
+const spanishExplicitSignalPattern = /\b(?:xq|tmb|dnd)\b/i;
+const lowercaseChatQPattern = /\bq\b/;
 
 const portugueseAbbreviationRules: Array<[RegExp, string]> = [
   [/\bvoces\b/gi, "vocês"],
   [/\bvoce\b/gi, "você"],
   [/\bnao\b/gi, "não"],
   [/\bja\b/gi, "já"],
-  [/\bso\b/gi, "só"],
+  [/\bso\b/g, "só"],
+  [/\bSo\b/g, "Só"],
   [/\bate\b/gi, "até"],
-  [/\bai\b/gi, "aí"],
+  [/\bai\b/g, "aí"],
+  [/\bAi\b/g, "Aí"],
   [/\btambem\b/gi, "também"],
   [/\baudio\b/gi, "áudio"],
   [/\bmidia\b/gi, "mídia"],
@@ -73,17 +77,28 @@ const portugueseAbbreviationRules: Array<[RegExp, string]> = [
   [/\bproxima\b/gi, "próxima"],
   [/\bvcs\b/gi, "vocês"],
   [/\bvc\b/gi, "você"],
-  [/\btbm\b/gi, "também"],
-  [/\btb\b/gi, "também"],
-  [/\bpq\b/gi, "porque"],
-  [/\bqnd\b/gi, "quando"],
-  [/\boq\b/gi, "o que"],
-  [/\bcmg\b/gi, "comigo"],
-  [/\bdps\b/gi, "depois"],
-  [/\btd\b/gi, "tudo"],
-  [/\bmto\b/gi, "muito"],
-  [/\bqto\b/gi, "quanto"],
-  [/\bvdd\b/gi, "verdade"],
+  [/\btbm\b/g, "também"],
+  [/\bTbm\b/g, "Também"],
+  [/\btb\b/g, "também"],
+  [/\bTb\b/g, "Também"],
+  [/\bpq\b/g, "porque"],
+  [/\bPq\b/g, "Porque"],
+  [/\bqnd\b/g, "quando"],
+  [/\bQnd\b/g, "Quando"],
+  [/\boq\b/g, "o que"],
+  [/\bOq\b/g, "O que"],
+  [/\bcmg\b/g, "comigo"],
+  [/\bCmg\b/g, "Comigo"],
+  [/\bdps\b/g, "depois"],
+  [/\bDps\b/g, "Depois"],
+  [/\btd\b/g, "tudo"],
+  [/\bTd\b/g, "Tudo"],
+  [/\bmto\b/g, "muito"],
+  [/\bMto\b/g, "Muito"],
+  [/\bqto\b/g, "quanto"],
+  [/\bQto\b/g, "Quanto"],
+  [/\bvdd\b/g, "verdade"],
+  [/\bVdd\b/g, "Verdade"],
   [/\bpra\b/gi, "para"],
 ];
 
@@ -173,7 +188,6 @@ const brazilianCurrencyDisplayPattern = /R\$\s*((?:\d{1,3}(?:\.\d{3})+|\d+)(?:[,
 
 const englishAbbreviationRules: Array<[RegExp, string]> = [
   [/\bu\b/g, "you"],
-  [/\bU\b/g, "you"],
   [/\bur\b/gi, "your"],
   [/\bpls\b/gi, "please"],
   [/\bplz\b/gi, "please"],
@@ -190,8 +204,10 @@ const spanishAbbreviationRules: Array<[RegExp, string]> = [
   [/\bxq\b/gi, "porque"],
   [/\btmb\b/gi, "también"],
   [/\bdnd\b/gi, "dónde"],
-  [/\bq\b/gi, "que"],
+  [/\bq\b/g, "que"],
 ];
+
+const lowercaseChatQRule: [RegExp, string] = [/\bq\b/g, "que"];
 
 export const outboundLanguageQualityPromptLines = [
   "ORTOGRAFIA E IDIOMA",
@@ -209,10 +225,13 @@ export function normalizeOutboundLanguageText(value: string) {
   }
 
   const { text, protectedValues } = protectOutboundFragments(value);
+  const isPortuguese = portugueseSignalPattern.test(text);
+  const isSpanish = spanishExplicitSignalPattern.test(text) || spanishOnlyPattern.test(text);
+  const isEnglish = englishSignalPattern.test(text) && (!isPortuguese || strongEnglishSignalPattern.test(text));
   const languageRules = [
-    ...(portugueseSignalPattern.test(text) ? portugueseAbbreviationRules : []),
-    ...(englishSignalPattern.test(text) ? englishAbbreviationRules : []),
-    ...(spanishSignalPattern.test(text) ? spanishAbbreviationRules : []),
+    ...(isPortuguese ? portugueseAbbreviationRules : []),
+    ...(isEnglish ? englishAbbreviationRules : []),
+    ...(isSpanish ? spanishAbbreviationRules : lowercaseChatQPattern.test(text) ? [lowercaseChatQRule] : []),
   ];
   const expanded = accentProtectedPortuguese(languageRules.reduce((current, [pattern, replacement]) => (
     current.replace(pattern, (match) => matchCase(match, replacement))
@@ -294,11 +313,14 @@ function parseBrazilianCurrency(value: string) {
 
 function protectOutboundFragments(value: string) {
   const protectedValues: string[] = [];
-  const text = value.replace(/https?:\/\/\S+|\{\{[^{}]+?\}\}/gi, (match) => {
-    const token = `${protectedTokenPrefix}${protectedValues.length}__`;
-    protectedValues.push(match);
-    return token;
-  });
+  const text = value.replace(
+    /https?:\/\/\S+|\bwww\.[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/\S*)?|\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b|\b000201\S{20,}|\[CHS:[^\]]+\]|\bCONFIRMAR REUNI[ÃA]O [a-f0-9]+\b|\{\{[^{}]+?\}\}/gi,
+    (match) => {
+      const token = `${protectedTokenPrefix}${protectedValues.length}__`;
+      protectedValues.push(match);
+      return token;
+    },
+  );
 
   return { text, protectedValues };
 }

@@ -45,11 +45,13 @@ function thanks(text: string) {
 function agentFarewell(text: string) {
   if (text.length > 600 || text.includes("?")) return false;
   const normalized = normalize(text);
+  const startsWithGreeting = /^(?:oi+|ola+|opa+|bom dia|boa tarde|boa noite)\b/.test(normalized);
   // Names or a completed answer may precede a clear final goodbye. Generated
   // closings vary ("Um abraço e boa noite!", "nos falamos em breve").
   if (!pendingReply(text) && /\b(?:ate mais|ate mais tarde(?: entao)?|ate logo|ate breve|ate amanha|ate la|tchau)$/.test(normalized)) return true;
   if (!pendingReply(text) && /\b(?:a gente se fala|ate daqui a pouco)\b/.test(normalized)) return true;
-  if (!pendingReply(text) && /\b(?:abraco|fique com deus|nos falamos|falamos em breve|bom descanso|(?:boa|otima|excelente) semana|bom (?:fim|final) de semana)\b/.test(normalized)) return true;
+  if (!pendingReply(text) && /\b(?:abraco|fique com deus|nos falamos|falamos em breve|bom descanso)\b/.test(normalized)) return true;
+  if (!pendingReply(text) && !startsWithGreeting && /\b(?:(?:boa|otima|excelente) semana|bom (?:fim|final) de semana)\b/.test(normalized)) return true;
   return /^(?:(?:por nada|de nada|disponha|eu que agradeco|obrigado|obrigada|agradeco o contato|foi um prazer ajudar|tchau|ate mais|ate logo|bom dia|boa tarde|boa noite|se precisar estou aqui|se precisar to aqui|se precisar de algo estou aqui|estou aqui quando precisar|to aqui quando precisar|conte comigo|estou a disposicao|fico a disposicao|qualquer coisa estou por aqui|e|um|tenha)\s*)+$/.test(normalized)
     && /\b(por nada|de nada|disponha|agradeco|tchau|ate mais|ate logo|precisar|disposicao)\b/.test(normalized);
 }
@@ -88,9 +90,13 @@ export function conversationEnding(messages: readonly Message[]) {
       } else if (pendingReply(text)) {
         ended = false;
         acknowledged = false;
-      } else if (ended || agentFarewell(text)) {
+      } else if (agentFarewell(text)) {
         ended = true;
         acknowledged = true;
+      } else if (ended && text.trim().length > 0) {
+        // A substantive non-farewell follow-up bubble (e.g. presenting options/services) reopens the thread.
+        ended = false;
+        acknowledged = false;
       }
       lastAgentText = text;
     }
@@ -107,7 +113,7 @@ export function conversationEndingAction(messages: readonly Message[], latestInb
   // A new request and a courtesy in the same inbound burst still need an answer.
   let batchStart = index;
   while (batchStart > 0 && messages[batchStart - 1].direction === "inbound") batchStart--;
-  if (messages.slice(batchStart, index).some(message => !courtesy(message.text_content ?? ""))) return "continue";
+  if (messages.slice(batchStart, index).some(message => !isTextMessageType(message.message_type) || !courtesy(message.text_content ?? ""))) return "continue";
   const ending = conversationEnding([...messages.slice(0, index), { ...latest, text_content: userText }]);
   if (!ending.ended) {
     // "Ok"/"👍" to a promise of a later update only acknowledges it. Stay quiet
@@ -124,6 +130,6 @@ export function conversationClosingText(userText: string) {
 }
 
 function awaitingUpdate(text: string) {
-  if (text.includes("?")) return false;
-  return /\b(?:te aviso|te mando|te envio|te retorno|retorno|te respondo|ja ja|um momentinho|um instante|so um momento|vou (?:conferir|verificar|ver|checar)|fico no (?:seu )?aguardo|me avisa)\b/.test(normalize(text));
+  if (text.includes("?") || pendingReply(text)) return false;
+  return /\b(?:te aviso|te mando|te envio|te retorno|te respondo|ja ja|um momentinho|um instante|so um momento|vou (?:conferir|verificar|ver|checar))\b/.test(normalize(text));
 }

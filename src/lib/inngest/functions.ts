@@ -6,6 +6,7 @@ import { processStoreRenewals } from "@/lib/commerce/store-renewals";
 import { inngest } from "./client";
 import {
   getWhatsappAgentRunDelaySeconds,
+  getWhatsappAgentRunRemainingDebounceSeconds,
   processQueuedWhatsappAgentRuns,
   processWhatsappAgentRun,
 } from "@/lib/whatsapp/agent-runtime";
@@ -204,6 +205,14 @@ export const connectyhubWhatsappAgentResponse = inngest.createFunction(
 
     if (delaySeconds > 0) {
       await step.sleep("behavior-delay", `${delaySeconds}s`);
+    }
+
+    const remainingDebounceSeconds = await step.run("check-debounce-remaining", () =>
+      getWhatsappAgentRunRemainingDebounceSeconds({ runId }),
+    );
+
+    if (remainingDebounceSeconds > 0) {
+      await step.sleep("debounce-extension", `${Math.min(remainingDebounceSeconds, 15)}s`);
     }
 
     return step.run("process-whatsapp-agent-run", () =>

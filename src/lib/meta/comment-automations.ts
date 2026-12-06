@@ -163,8 +163,14 @@ function fold(value: string) {
     .trim();
 }
 export function isSocialOptOut(value: string | null) {
-  return /\b(parar|pare|sair|remover|descadastrar|cancelar inscricao|nao quero receber|nao me mande|nao enviar|stop|unsubscribe)\b/.test(
-    fold(value || ""),
+  const withoutQuotedPrefix = (value || "").replace(/^\s*\[Respondendo a mensagem:[\s\S]*?\]\s*/i, "");
+  const normalized = fold(withoutQuotedPrefix);
+  if (!normalized) return false;
+  if (/^(?:sair[ _]da[ _]lista|descadastr(?:ar|e|a)|cancelar inscricao|stop|unsubscribe|pare|parar)[.!]?$/.test(normalized)) {
+    return true;
+  }
+  return /\b(?:descadastr(?:ar|e|a)|cancelar inscricao|cancelar cadastro|unsubscribe|sair da lista|(?:remover|remova|tirar|tire|tira|excluir|exclua) (?:meu numero|meu contato|me|a mim) (?:da lista|de mensagens|dos contatos)|nao quero (?:mais )?receber|nao me mand[ae] (?:mais )?(?:mensag|nada|contato)|nao mand[ae] mais (?:mensag|nada|contato)|nao envi[ae] mais (?:mensag|nada|contato)|nao me envi[ae] mais|nao quero mais (?:mensag|contato)|par[ae] de (?:me )?(?:mandar|enviar|chamar|escrever)|parar de (?:me )?(?:mandar|enviar|chamar|escrever)|nao entr[ae] mais em contato|nao me cham[ae] mais)\b/.test(
+    normalized,
   );
 }
 export function commentAutomationChannel(

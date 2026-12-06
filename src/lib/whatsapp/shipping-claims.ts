@@ -1,8 +1,27 @@
 // Promises about shipping in the agent's text are checked by the system, never trusted to the model's arithmetic.
 
 const freeShippingClaim = /\b(?:frete\s+(?:(?:[ée]|fica|sai|vai\s+ser|ser[áa])\s+)?(?:gr[áa]tis|gratuito|por\s+nossa\s+conta|zerado|free)|sem\s+(?:custo\s+de\s+)?frete|isen[çc][ãa]o\s+(?:de|do)\s+frete|n[ãa]o\s+paga\s+(?:o\s+)?frete)/i;
+const negatedFreeShipping = /\b(?:n[ãa]o\s+(?:temos|oferecemos|h[áa]|fazemos|trabalhamos\s+com|entra|tem|existe|possui|se\s+aplica|oferece)|sem\s+frete\s+gr[áa]tis|frete\s+gr[áa]tis\s+n[ãa]o\s+(?:entra|se\s+aplica|est[áa]))\b/i;
 const brl = (value: number) => value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const parseBrl = (value: string) => Number(value.replace(/\./g, "").replace(",", "."));
+
+function isConditionalOrUpsellFreeShippingSentence(sentence: string, minimum: number | null) {
+  if (minimum === null) return false;
+  if (/\b(?:passou\s+de|atingiu|j[áa]\s+(?:ganhou|entrou|atingiu|garantiu)|por\s+nossa\s+conta)\b/i.test(sentence)) {
+    return false;
+  }
+  if (/\b(?:para\s+(?:atingir|alcan[çc]ar|ganhar|liberar|garantir|aproveitar)|se\s+(?:voc[êe]\s+)?quiser\s+aproveitar|faltam?\s+(?:s[oó]\s+|apenas\s+)?R\$|atingir\s+o\s+valor\s+do\s+frete\s+gr[áa]tis)\b/i.test(sentence)) {
+    return true;
+  }
+  const thresholdMatch = sentence.match(/\b(?:acima\s+de|a\s+partir\s+de)\s*R\$\s*([\d.]+(?:,\d{1,2})?)/i);
+  if (thresholdMatch) {
+    const mentioned = parseBrl(thresholdMatch[1]);
+    if (Number.isFinite(mentioned) && mentioned >= minimum) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /** The order total written in a message ("Total ... R$ 503,80"), when there is one. */
 export function readWrittenOrderTotal(text: string) {
@@ -33,10 +52,11 @@ export function correctFreeShippingClaim(text: string, thresholds: number[], rec
       ? `O frete fica grátis a partir de R$ ${brl(minimum)} em algumas regiões; o seu eu confirmo certinho com o CEP.`
       : `O frete fica grátis a partir de R$ ${brl(minimum)} em algumas regiões; neste pedido faltam R$ ${brl(minimum - total)}. O frete eu calculo certinho com o seu CEP.`;
   let replaced = false;
-  return text.split("\n").map(line => line.split(/(?<=[.!?])\s+/).map(sentence => {
-    if (!freeShippingClaim.test(sentence)) return sentence;
+  const rewritten = text.split("\n").map(line => line.split(/(?<=[.!?])\s+/).map(sentence => {
+    if (!freeShippingClaim.test(sentence) || negatedFreeShipping.test(sentence) || isConditionalOrUpsellFreeShippingSentence(sentence, minimum)) return sentence;
     if (replaced) return "";
     replaced = true;
     return truth;
   }).filter(Boolean).join(" ")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return replaced ? rewritten : text;
 }

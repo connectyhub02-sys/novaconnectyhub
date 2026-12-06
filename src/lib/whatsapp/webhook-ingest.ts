@@ -1235,20 +1235,29 @@ export async function enqueueWhatsappAgentRun(
   }
 
   const messageGroupingSeconds = Math.max(behavior.timingTextBurstSeconds, 5);
-  const groupingCutoff = new Date(Date.now() - messageGroupingSeconds * 1000).toISOString();
+  const burstCutoffMs = Date.now() - messageGroupingSeconds * 1000;
+  const maxBurstLookupCutoff = new Date(Date.now() - Math.max(messageGroupingSeconds * 3, 25) * 1000).toISOString();
   // In a group each participant gets their own reply: messages are only grouped with the same person's.
   const groupSender = isGroupChat ? readGroupMessageSender(input.senderPayload) : null;
-  const { data: recentRun } = await client
+  const { data: recentRunCandidate } = await client
     .from("agent_runs")
-    .select("id")
+    .select("id, created_at, metadata")
     .eq("agent_id", agent.id)
     .eq("trigger_source", "connectyhub/whatsapp.message.received")
     .eq("run_status", "queued")
     .contains("metadata", groupSender ? { conversationId: input.conversationId, groupSender } : { conversationId: input.conversationId })
-    .gte("created_at", groupingCutoff)
+    .gte("created_at", maxBurstLookupCutoff)
     .order("created_at", { ascending: false })
     .limit(1)
-    .maybeSingle<{ id: string }>();
+    .maybeSingle<{ id: string; created_at?: string | null; metadata?: JsonRecord | null }>();
+
+  const recentRunAnchorMs = recentRunCandidate
+    ? Math.max(
+        Date.parse(recentRunCandidate.created_at ?? "") || 0,
+        Date.parse(asString(recentRunCandidate.metadata?.debounced_at) ?? "") || 0,
+      )
+    : 0;
+  const recentRun = recentRunCandidate && recentRunAnchorMs >= burstCutoffMs ? { id: recentRunCandidate.id } : null;
 
   if (recentRun) {
     const { data: updatedRun, error: updateError } = await client

@@ -8,8 +8,8 @@ export function applyTextEmojiPreference(text: string, behavior: Pick<WhatsappBe
 
 export function selectConversationReaction(text: string, style: WhatsappBehaviorConfig["conversationStyle"]): string | null {
   const normalized = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  // A complaint, bereavement or urgent case should not receive an automatic celebration.
-  if (/\b(dor|urgente|urgencia|acidente|falec|morreu|luto|reclam|problema|processo|intimacao|vazamento|choque|sinistro)/.test(normalized)) return null;
+  // A complaint, bereavement, cancellation or urgent case should not receive an automatic celebration.
+  if (/\b(?:dor\b|dores\b|doendo\b|urgente|urgencia|acidente|falec|morreu|luto|reclam|problema|processo|intimacao|vazamento|choque|sinistro|cancelar|cancelamento|reembolso|estorno|pessim|horrivel|insatisfeit|atraso|atrasad|transtorno|nao gostei|absurdo)/.test(normalized)) return null;
   if (style === "discreet") return /obrigad|confirmad|combinado/.test(normalized) ? "👍" : null;
   if (/obrigad|valeu|agradec/.test(normalized)) return style === "warm" ? "😊" : "👍";
   if (/bom dia|boa tarde|boa noite|^oi\b|^ola\b/.test(normalized)) return "👋";

@@ -9,7 +9,13 @@ const shortSize = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "").trim();
 
 /** Menu request in the customer's own words: "cardápio", "menu", "quais as opções", "o que vocês têm". */
 export function isMenuRequest(text: string) {
-  const normalized = text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const normalized = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  // Never hijack payment/delivery/schedule questions, dietary/allergy questions, or messages already placing an order.
+  if (/\bopcoes\s+de\s+(?:pagamento|entrega|envio|frete|horario|retirada|parcelamento)\b/.test(normalized)) return false;
+  if (/\b(?:aceita|aceitam|formas?\s+de\s+pagamento|pagar|pix|cartao|vale[-\s]?refeicao|vale[-\s]?alimentacao|parcela|parcelamento|taxa\s+de\s+entrega|frete)\b/.test(normalized)
+    && !/\b(?:manda|envia|ver|mostrar|mostra|passa|quero\s+ver)\s+(?:o\s+)?(?:cardapio|menu|catalogo)\b/.test(normalized)) return false;
+  if (/\b(?:sem\s+gluten|sem\s+lactose|vegano|vegetariano|alergia|intolerancia|diabetico|diet|zero\s+acucar)\b/.test(normalized)) return false;
+  if (/\b(?:quero|me\s+manda|manda|vou\s+querer|faz|fazer|pedir|adiciona|tira|remove)\s+(?:\d+|uma?|duas?|meia|metade)\b/.test(normalized)) return false;
   return /\b(cardapio|menu|catalogo)\b/.test(normalized)
     || /\b(quais|que)\s+(sao\s+)?(as\s+)?(opcoes|produtos)\b/.test(normalized)
     || /\bo\s+que\s+(voces\s+|vcs\s+|vc\s+)?(tem|tem\s+ai|vende|vendem|serve|servem)\b/.test(normalized)

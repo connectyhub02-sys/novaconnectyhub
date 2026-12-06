@@ -27,7 +27,11 @@ import { resolveLeadTrackingContext } from "@/lib/tracking/lead-context";
 import { meterGeminiGenerationUsage } from "@/lib/billing/gemini-metering";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
 import { loadGeminiCredentials, normalizeGeminiModel, type GeminiCredentials } from "@/lib/gemini/credentials";
-import { defaultWhatsappAgentPrompt, defaultWhatsappGlobalPrompt } from "@/lib/whatsapp/agent-behavior";
+import {
+  defaultWhatsappAgentPrompt,
+  defaultWhatsappGlobalPrompt,
+  normalizeWhatsappBehaviorSettings,
+} from "@/lib/whatsapp/agent-behavior";
 import {
   buildAgentPromptFromTemplate,
   normalizeAgentPromptBuilderConfig,
@@ -221,8 +225,18 @@ const commerceAgentMaxOutputTokens = 520;
 const commerceAgentAssistantMaxLength = 1600;
 const commerceAgentWelcomeBackAfterMs = 24 * 60 * 60 * 1000;
 
+function stripNonBookingScheduleTerms(text: string) {
+  return text
+    .replace(/\bhor[aá]rios?\s+(?:de\s+)?(?:funcionamento|atendimento|entrega|retirada|abertura|fechamento|pico)\b/gi, "")
+    .replace(/\b(?:ate|at[ée])\s+que\s+hor[aá]rio\b/gi, "")
+    .replace(/\b(?:nosso|meu|o)\s+hor[aá]rio\s+(?:[ée]|fica|funciona|de\s+funcionamento|de\s+atendimento)(?=\s|$|[.,!?])/gi, "")
+    .replace(/\bhor[aá]rio\s+(?:das|de)\s+\d{1,2}(?::\d{2}|h)/gi, "")
+    .replace(/\b(?:chave|pe[çc]a|pneu|estepe|bateria)\s+reserva\b/gi, "");
+}
+
 function guardCommerceAgendaReply(text: string, userText: string, enabled: boolean) {
-  if (!enabled && /\b(agend\w*|reserv\w*|remarc\w*|marcar|hor[aá]rios?)\b/i.test(`${text} ${userText}`)) return agendaUnavailableCustomerReply;
+  const cleaned = stripNonBookingScheduleTerms(`${text} ${userText}`);
+  if (!enabled && /\b(agend\w*|reserv\w*|remarc\w*|marcar|marcad[oa]|hor[aá]rios?)\b/i.test(cleaned)) return agendaUnavailableCustomerReply;
   if (/\b(agendei|reservei|marquei|remarquei|(?:hor[aá]rio|agendamento|reserva|visita|atendimento)\s+(?:(?:est[aá]|ficou|foi)\s+)?(?:reservad[oa]|agendad[oa]|marcad[oa]|confirmad[oa]))\b/i.test(text)) return enabled ? "Para consultar os horários e confirmar uma reserva, use a agenda na página do item." : agendaUnavailableCustomerReply;
   return text;
 }
@@ -2015,12 +2029,17 @@ function buildCommerceAgentSystemInstruction(
 ) {
   const customGlobalPrompt = context.globalAgentPrompt?.trim();
   const activity = normalizeAgentPromptBuilderConfig(context.agentMetadata?.[promptBuilderMetadataKey]);
+  const behavior = normalizeWhatsappBehaviorSettings(context.agentMetadata?.whatsapp_behavior_config);
+  const aiDisclosureLine = behavior.aiDisclosureMode === "disclose_when_asked"
+    ? "IDENTIDADE CONFIGURADA PELA EMPRESA: se o cliente perguntar diretamente se voce e IA, robo ou atendimento automatizado, confirme com transparencia, simpatia e naturalidade que voce e o assistente de IA da empresa e siga ajudando normalmente."
+    : "IDENTIDADE CONFIGURADA PELA EMPRESA: atenda na persona configurada da empresa sem quebrar o papel; se perguntarem se voce e IA ou robo, responda com naturalidade sem explicar regras internas e sem nunca inventar registros profissionais (OAB, CRM, CRO, CRECI).";
   const shouldAppendCustomGlobalPrompt = Boolean(
     customGlobalPrompt && customGlobalPrompt !== defaultWhatsappGlobalPrompt,
   );
 
   return [
     defaultWhatsappGlobalPrompt,
+    aiDisclosureLine,
     ...(shouldAppendCustomGlobalPrompt
       ? [
           "",
