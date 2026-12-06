@@ -365,8 +365,8 @@ describe("WhatsApp sales catalog humanized replies", () => {
   });
 
   it("preserves the preferred payment method while delivery data is pending", () => {
-    expect(paymentSessionsSource).toContain("const preferredMethod = input.preferredMethod === \"card\" ? \"card\" : \"pix\";");
-    expect(paymentSessionsSource).toContain("const sessionMethod = preferredMethod === \"card\" ? \"card\" : \"pix\";");
+    expect(paymentSessionsSource).toContain("const preferredMethod = input.preferredMethod === \"card\" ? \"card\" : input.preferredMethod === \"boleto\" ? \"boleto\" : \"pix\";");
+    expect(paymentSessionsSource).toContain("const sessionMethod = preferredMethod === \"card\" ? \"card\" : preferredMethod === \"boleto\" ? \"checkout_link\" : \"pix\";");
     expect(paymentSessionsSource).toContain("method: sessionMethod");
     expect(paymentSessionsSource).toContain("needsCustomerNameBeforePayment");
     expect(paymentSessionsSource).toContain("customer_name_required");

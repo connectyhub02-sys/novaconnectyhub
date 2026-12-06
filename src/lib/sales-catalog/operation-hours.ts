@@ -77,15 +77,16 @@ function localClock(now: Date, timeZone: string) {
   const previousDate = new Date(Date.parse(`${date}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
   return { date, previousDate, day, minute: Number(get("hour")) * 60 + Number(get("minute")) };
 }
-export function operationLaneOpen(policy: SalesCatalogOperationHours, lane: OperationLane, now: Date) {
+export function operationLaneOpen(policy: SalesCatalogOperationHours, lane: OperationLane, now: Date, inclusiveEnd = false) {
   const clock = localClock(now, policy.timeZone);
   if (policy.closedDates.includes(clock.date)) return false;
   if (!policy.schedules[lane].enabled) return true;
   return policy.schedules[lane].windows.some(window => {
     const start = minutes(window.start)!, end = minutes(window.end, true)!;
-    if (start < end) return window.day === clock.day && clock.minute >= start && clock.minute < end;
+    const withinEnd = inclusiveEnd ? clock.minute <= end : clock.minute < end;
+    if (start < end) return window.day === clock.day && clock.minute >= start && withinEnd;
     return window.day === clock.day && clock.minute >= start
-      || window.day === (clock.day + 6) % 7 && clock.minute < end && !policy.closedDates.includes(clock.previousDate);
+      || window.day === (clock.day + 6) % 7 && withinEnd && !policy.closedDates.includes(clock.previousDate);
   });
 }
 export type OperationAvailability = { allowed: boolean; state: "unconfigured" | "open" | "closed" | "invalid"; message: string | null; estimate: string | null };
@@ -114,17 +115,24 @@ export function evaluateOrderOperation(value: unknown, mode: "delivery" | "picku
   if (error || !Number.isFinite(now.getTime())) return { allowed: false, state: "invalid", message: "A loja precisa conferir a configuração dos horários antes de confirmar este pedido.", estimate: null };
   const closed = (message: string): OperationAvailability => ({ allowed: false, state: "closed", message, estimate: null });
   if (policy.pausedUntil && now.getTime() < Date.parse(policy.pausedUntil)) return closed("A loja pausou temporariamente o recebimento de pedidos. O pedido ainda não foi confirmado.");
-  for (const lane of ["orders", ...(mode === "none" ? [] : ["preparation", mode])] as OperationLane[]) {
-    if (!operationLaneOpen(policy, lane, now)) return closed(`${operationLaneLabels[lane]} está fora do horário configurado. O pedido ainda não foi confirmado.`);
-  }
   // Estimates are optional, never inferred from shipping days or a service calendar.
   const preparation = mode === "none" ? null : policy.preparationMinutes, delivery = mode === "delivery" ? policy.deliveryMinutes : null;
-  const duration = (preparation?.max ?? 0) + (delivery?.max ?? 0);
-  if (mode !== "none" && !operationLaneOpen(policy, mode, new Date(now.getTime() + (preparation?.max ?? 0) * 60000))) return closed("O preparo termina fora da janela de entrega ou retirada. Combine outro horário com a equipe antes de confirmar.");
+  const prepMax = preparation?.max ?? 0;
+  const initialLanes: OperationLane[] = mode === "none"
+    ? ["orders"]
+    : prepMax > 0
+      ? ["orders", "preparation"]
+      : ["orders", "preparation", mode];
+  for (const lane of initialLanes) {
+    if (!operationLaneOpen(policy, lane, now)) return closed(`${operationLaneLabels[lane]} está fora do horário configurado. O pedido ainda não foi confirmado.`);
+  }
+  const duration = prepMax + (delivery?.max ?? 0);
+  if (mode !== "none" && !operationLaneOpen(policy, mode, new Date(now.getTime() + prepMax * 60000))) return closed("O preparo termina fora da janela de entrega ou retirada. Combine outro horário com a equipe antes de confirmar.");
   for (let minute = 1; minute <= duration; minute++) {
     const at = new Date(now.getTime() + minute * 60000);
-    const lane: OperationLane = minute <= (preparation?.max ?? 0) ? "preparation" : mode === "pickup" ? "pickup" : "delivery";
-    if (!operationLaneOpen(policy, lane, at)) return closed("O tempo informado pela loja ultrapassa a janela disponível. Combine outro horário com a equipe antes de confirmar.");
+    const lane: OperationLane = minute <= prepMax ? "preparation" : mode === "pickup" ? "pickup" : "delivery";
+    const isFinalBoundary = minute === duration || minute === prepMax;
+    if (!operationLaneOpen(policy, lane, at, isFinalBoundary)) return closed("O tempo informado pela loja ultrapassa a janela disponível. Combine outro horário com a equipe antes de confirmar.");
   }
   const rangeText = (range: OperationMinutes) => range.min === range.max ? `${range.min} min` : `${range.min}–${range.max} min`;
   const estimate = [preparation ? `Preparo estimado: ${rangeText(preparation)}.` : "", delivery ? `Entrega estimada após o preparo: ${rangeText(delivery)}.` : ""].filter(Boolean).join(" ") || null;

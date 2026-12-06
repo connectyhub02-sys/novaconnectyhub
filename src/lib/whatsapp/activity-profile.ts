@@ -6,11 +6,11 @@ export const professionalRegisters: Partial<Record<AgentActivityId, string>> = {
   dentista: "CRO", clinica_odontologica: "CRO", contador: "CRC", escritorio_contabilidade: "CRC",
   arquiteto: "CAU", escritorio_arquitetura: "CAU", personal_trainer: "CREF", corretor_seguros: "SUSEP", corretora_seguros: "SUSEP",
 };
-const retailActivities = new Set<AgentActivityId>(["generic_sales", "pizzaria_delivery", "restaurante_lanchonete", "farmacia", "moda_varejo", "academia_suplementos", "educacao_cursos", "autopecas", "ecommerce", "loja_suplementos"]);
+const retailActivities = new Set<AgentActivityId>(["generic_sales", "pizzaria_delivery", "restaurante_lanchonete", "farmacia", "moda_varejo", "educacao_cursos", "autopecas", "ecommerce", "loja_suplementos"]);
 export function activityDefaultDestination(id: AgentActivityId) {
   return retailActivities.has(id) ? "connectyhub_checkout" as const : "appointment" as const;
 }
-const nationalDelivery = new Set<AgentActivityId>(["moda_varejo", "ecommerce", "autopecas", "loja_suplementos", "academia_suplementos"]);
+const nationalDelivery = new Set<AgentActivityId>(["moda_varejo", "ecommerce", "autopecas", "loja_suplementos"]);
 const regionalDelivery = new Set<AgentActivityId>(["pizzaria_delivery", "restaurante_lanchonete", "farmacia"]);
 /** How the activity usually delivers, used to recommend the delivery choice and hide what does not apply. */
 export function activityDeliveryProfile(id: AgentActivityId): "brasil" | "regiao" | "nenhum" | "livre" {

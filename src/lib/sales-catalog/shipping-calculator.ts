@@ -181,8 +181,9 @@ export function calculateSalesCatalogShippingQuotes(input: {
 }
 
 function findShippingRule(rules: SalesCatalogShippingRule[], destination: SalesCatalogShippingDestination) {
+  const activeRules = rules.filter((rule) => rule.active);
   const destinationNumber = Number(destination.cep);
-  const rangeRule = rules.find((rule) => {
+  const rangeRule = activeRules.find((rule) => {
     const start = normalizeSalesCatalogCep(rule.cepStart);
     const end = normalizeSalesCatalogCep(rule.cepEnd);
 
@@ -193,7 +194,13 @@ function findShippingRule(rules: SalesCatalogShippingRule[], destination: SalesC
     return destinationNumber >= Math.min(startNumber, endNumber) && destinationNumber <= Math.max(startNumber, endNumber);
   });
 
-  return rangeRule ?? rules.find((rule) => rule.uf === destination.uf) ?? null;
+  return rangeRule
+    ?? activeRules.find((rule) => rule.uf === destination.uf || rule.state === destination.uf)
+    ?? null;
+}
+
+function isExpressShippingService(service: SalesCatalogShippingService) {
+  return /\b(?:sedex|express[oa]?|motoboy|same\s*day)\b/i.test(`${service.id ?? ""} ${service.name ?? ""}`);
 }
 
 function buildServiceQuotes(input: {
@@ -206,17 +213,27 @@ function buildServiceQuotes(input: {
   freeShipping: boolean;
 }) {
   const services = input.rule.services.length > 0 ? input.rule.services : createDefaultSalesCatalogShippingServices();
-  const quotes: SalesCatalogShippingQuote[] = [];
+  const eligible: Array<{ service: SalesCatalogShippingService; tier: SalesCatalogShippingWeightTier | null }> = [];
 
   for (const service of services.filter((item) => item.active)) {
+    const hasConfiguredWeightTiers = (service.tiers ?? []).some((tier) => tier.active && tier.maxWeightGrams !== null);
     const tier = findWeightTier(service, input.weightGrams);
+    // Never quote (or zero out as free shipping) a parcel heavier than the service's maximum tier.
+    if (hasConfiguredWeightTiers && !tier) continue;
     if (!tier?.price && !input.freeShipping) continue;
+    eligible.push({ service, tier });
+  }
 
+  const hasStandardService = eligible.some(({ service }) => !isExpressShippingService(service));
+  const quotes: SalesCatalogShippingQuote[] = [];
+
+  for (const { service, tier } of eligible) {
+    const applyFreeShipping = input.freeShipping && (!isExpressShippingService(service) || !hasStandardService);
     quotes.push({
       serviceId: service.id,
       serviceName: service.name,
       provider: service.provider,
-      price: input.freeShipping ? "R$ 0,00" : tier?.price ?? "A combinar",
+      price: applyFreeShipping ? "R$ 0,00" : tier?.price ?? "A combinar",
       minDays: addHandlingDays(tier?.minDays ?? input.rule.minDays, input.handlingDays),
       maxDays: addHandlingDays(tier?.maxDays ?? input.rule.maxDays, input.handlingDays),
       uf: input.destination.uf,
@@ -224,7 +241,7 @@ function buildServiceQuotes(input: {
       cep: input.destination.cep,
       weightGrams: input.weightGrams,
       weightSource: input.weightSource,
-      notes: buildQuoteNote(input.item, input.rule, service, tier, input.freeShipping),
+      notes: buildQuoteNote(input.item, input.rule, service, tier, applyFreeShipping),
     });
   }
 

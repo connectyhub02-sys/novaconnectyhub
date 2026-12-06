@@ -33,11 +33,29 @@ export function readCepPlace(cep: string | null | undefined) {
   return peekCepPlace(cep) ?? null;
 }
 
-const normalized = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const normalized = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** Same place name, ignoring accents, case and punctuation ("Balneario camboriu" = "Balneário Camboriú"). */
+export function normalizeBrazilianPlaceName(value: string) {
+  return normalized(value)
+    .replace(/\b(?:jd|jdm)\b/g, "jardim")
+    .replace(/\bvl\b/g, "vila")
+    .replace(/\b(?:pq|prq)\b/g, "parque")
+    .replace(/\bsta\b/g, "santa")
+    .replace(/\bsto\b/g, "santo")
+    .replace(/\bn\s+sra\b/g, "nossa senhora")
+    .replace(/\bconj\b/g, "conjunto")
+    .replace(/\bres\b/g, "residencial")
+    .replace(/\bbaln\b/g, "balneario")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Same place name, ignoring accents, case, punctuation and common Brazilian abbreviations. */
 export function samePlaceName(left: string | null | undefined, right: string | null | undefined) {
-  return Boolean(left && right && normalized(left) && normalized(left) === normalized(right));
+  if (!left || !right) return false;
+  const a = normalizeBrazilianPlaceName(left);
+  const b = normalizeBrazilianPlaceName(right);
+  return Boolean(a && b && a === b);
 }
 
 /** Adds the district and city of the CEP that the customer did not write, for the order and the courier. */

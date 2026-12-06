@@ -31,6 +31,7 @@ import {
 } from "./pagbank";
 import {
   AsaasPixCreationError,
+  createAsaasBoletoPayment,
   createAsaasPixPayment,
   ensureAsaasAccessToken,
   extractAsaasPaymentData,
@@ -108,7 +109,7 @@ export async function createSalesCatalogPixPaymentSession(input: {
   orderId: string;
   amount?: string | number | null;
   payerEmail?: string | null;
-  preferredMethod?: "pix" | "card" | null;
+  preferredMethod?: "pix" | "card" | "boleto" | null;
   deferProvider?: boolean;
   /** Why the provider charge waits for the checkout (renewal by default). */
   deferReason?: "subscription_renewal" | "recovery_discount";
@@ -165,8 +166,8 @@ export async function createSalesCatalogPixPaymentSession(input: {
     ?? normalizeCurrencyAmount(order.subtotal);
   const orderMetadata = readRecord(order.metadata);
   const agentId = resolveOrderAgentId(orderMetadata);
-  const preferredMethod = input.preferredMethod === "card" ? "card" : "pix";
-  const sessionMethod = preferredMethod === "card" ? "card" : "pix";
+  const preferredMethod = input.preferredMethod === "card" ? "card" : input.preferredMethod === "boleto" ? "boleto" : "pix";
+  const sessionMethod = preferredMethod === "card" ? "card" : preferredMethod === "boleto" ? "checkout_link" : "pix";
 
   if (!amount) {
     throw new Error("Informe o total do pedido antes de gerar Pix.");
@@ -275,6 +276,15 @@ export async function createSalesCatalogPixPaymentSession(input: {
     && !asaasSettings.enabledMethods.includes("credit_card")
   ) {
     throw new Error("Cartao de credito Asaas esta desativado nas configuracoes do catalogo.");
+  }
+
+  if (
+    paymentProvider === "asaas"
+    && asaasSettings
+    && preferredMethod === "boleto"
+    && !asaasSettings.enabledMethods.includes("boleto")
+  ) {
+    throw new Error("Boleto Asaas esta desativado nas configuracoes do catalogo.");
   }
 
   try {
@@ -506,6 +516,88 @@ export async function createSalesCatalogPixPaymentSession(input: {
       paymentDeferred: false,
       paymentDeferredReason: null,
       };
+  }
+
+  if (preferredMethod === "boleto") {
+    if (paymentProvider !== "asaas") {
+      throw new Error("Boleto está disponível somente no provedor Asaas nesta etapa.");
+    }
+    const { payment: asaasBoleto } = await createAsaasBoletoPayment({
+      accessToken,
+      mode: connectyHubOwned ? platformBilling?.mode ?? null : getPaymentIntegrationMode(integration),
+      apiBaseUrl: getPaymentGatewayApiBaseUrl(platformBilling, paymentProvider),
+      amount,
+      description,
+      externalReference,
+      idempotencyKey: `boleto-${idempotencyKey}`,
+      dueDate: resolveAsaasPaymentDueDate(asaasSettings?.boletoDueDays ?? 3),
+      payerName: order.customer_name,
+      payerEmail,
+      payerDocument: order.customer_document,
+      payerPhone: order.customer_phone,
+      payerZipCode: order.destination_cep,
+      payerAddress: order.destination_address,
+      items: gatewayItems,
+    });
+    const boletoUrl = asaasBoleto.bankSlipUrl || asaasBoleto.invoiceUrl || checkoutUrl;
+    const { data: boletoSession, error: boletoSessionError } = await input.client
+      .from("sales_catalog_payment_sessions")
+      .update({
+        checkout_url: boletoUrl,
+        provider_payment_id: asaasBoleto.id ?? null,
+        provider_status: asaasBoleto.status ?? "PENDING",
+        metadata: buildPaymentSessionMetadata({
+          sessionMetadata: inserted.metadata,
+          checkoutTracking,
+          paymentOwner,
+          connectyHubOwned,
+          paymentProvider,
+          gatewayAvailable: true,
+          providerPaymentId: asaasBoleto.id ?? null,
+          providerStatus: asaasBoleto.status ?? "PENDING",
+          extra: {
+            preferred_payment_method: "boleto",
+            asaas_boleto_payment_id: asaasBoleto.id ?? null,
+            asaas_boleto_url: boletoUrl,
+            asaas_boleto_due_date: asaasBoleto.dueDate ?? null,
+          },
+        }),
+      })
+      .eq("id", sessionId)
+      .eq("organization_id", input.organizationId)
+      .select(paymentSessionSelect)
+      .single<SalesCatalogPaymentSessionRow>();
+    if (boletoSessionError || !boletoSession) {
+      throw new Error(boletoSessionError?.message ?? "Boleto criado, mas não foi possível salvar a sessão.");
+    }
+    await persistCheckoutOrderReference({
+      client: input.client,
+      organizationId: input.organizationId,
+      order,
+      sessionId,
+      checkoutUrl: boletoUrl,
+      checkoutTracking,
+      paymentOwner,
+      connectyHubOwned,
+      paymentProvider,
+      paymentMethodType: "checkout_link",
+      paymentStatus: "pending",
+      orderStatus: "pending_payment",
+      paymentMethod: `Boleto ${paymentProviderLabel}`,
+      providerPaymentId: asaasBoleto.id ?? null,
+    });
+    return {
+      session: mapSalesCatalogPaymentSession(boletoSession),
+      checkoutUrl: boletoUrl,
+      trackingUrl: checkoutTracking?.trackingUrl ?? null,
+      trackingLinkId: checkoutTracking?.id ?? null,
+      trackingTag: checkoutTracking?.tag ?? null,
+      pixQrCode: null,
+      pixTicketUrl: null,
+      gatewayUnavailable: false,
+      paymentDeferred: false,
+      paymentDeferredReason: null,
+    };
   }
 
   if (preferredMethod === "card") {
@@ -967,7 +1059,7 @@ async function createDeferredSalesCatalogCheckoutSession(input: {
   actorId?: string | null;
   order: OrderRow;
   items: OrderItemRow[];
-  preferredMethod: "pix" | "card";
+  preferredMethod: "pix" | "card" | "boleto";
   reason: DeferredSalesCatalogPaymentReason;
   reasonLabel: string;
 }) {
@@ -1001,7 +1093,7 @@ async function createDeferredSalesCatalogCheckoutSession(input: {
       order_id: input.order.id,
       integration_id: null,
       provider: paymentProvider,
-      method: input.preferredMethod === "card" ? "card" : "pix",
+      method: input.preferredMethod === "card" ? "card" : input.preferredMethod === "boleto" ? "checkout_link" : "pix",
       status: "created",
       amount: input.amount,
       currency: "BRL",
@@ -1102,7 +1194,7 @@ async function createDeferredSalesCatalogCheckoutSession(input: {
     paymentOwner,
     connectyHubOwned,
     paymentProvider,
-    paymentMethodType: input.preferredMethod,
+    paymentMethodType: input.preferredMethod === "boleto" ? "checkout_link" : input.preferredMethod,
     paymentStatus: "pending",
     orderStatus: "pending_payment",
     paymentMethod: "Checkout pendente",
@@ -1224,7 +1316,7 @@ async function persistCheckoutOrderReference(input: {
   paymentOwner: Awaited<ReturnType<typeof resolveSalesCatalogOrderPaymentOwner>>;
   connectyHubOwned: boolean;
   paymentProvider: PaymentGatewayProvider;
-  paymentMethodType?: "pix" | "card";
+  paymentMethodType?: "pix" | "card" | "checkout_link";
   paymentStatus: "pending" | "confirmed";
   orderStatus: "pending_payment" | "paid";
   paymentMethod?: string;
@@ -1339,8 +1431,8 @@ function formatPaymentGatewayProviderTag(provider: PaymentGatewayProvider) {
   return provider === "pagbank" ? "pagbank" : "mercado_pago";
 }
 
-function formatPaymentMethodLabel(provider: PaymentGatewayProvider, method: "pix" | "card") {
-  const paymentLabel = method === "card" ? "Cartao" : "Pix";
+function formatPaymentMethodLabel(provider: PaymentGatewayProvider, method: "pix" | "card" | "checkout_link") {
+  const paymentLabel = method === "card" ? "Cartao" : method === "checkout_link" ? "Boleto" : "Pix";
 
   return `${paymentLabel} ${formatPaymentGatewayProviderLabel(provider)}`;
 }

@@ -124,7 +124,7 @@ import {
 import { createSalesCatalogPixPaymentSession } from "@/lib/sales-catalog/payment-sessions";
 import { readAsaasPaymentRecovery, readAsaasPixSessionRecovery, type AsaasPaymentRecovery } from "@/lib/sales-catalog/asaas";
 import { buildSalesCatalogCheckoutUrl, normalizeCurrencyAmount } from "@/lib/sales-catalog/mercado-pago";
-import { loadTransparentCheckout } from "@/lib/sales-catalog/transparent-checkout";
+import { loadTransparentCheckout, retireCheckoutPaymentsBeforeCartChange } from "@/lib/sales-catalog/transparent-checkout";
 import { searchRuntimeCatalog } from "@/lib/sales-catalog/runtime-search";
 import { buildLeadAwareSalesCatalogProductUrl, buildLeadAwareSalesCatalogStoreUrl } from "@/lib/sales-catalog/public-urls";
 import { isMenuRequest } from "@/lib/sales-catalog/menu-text";
@@ -314,9 +314,9 @@ type RuntimeLinkButton = {
 };
 
 type RuntimeSalesCatalogItem = ClientSalesCatalogItem;
-type RuntimeSalesCatalogOrder = ClientSalesCatalogOrder & { shippingQuote?: unknown; checkoutConfirmedAt?: string | null; financialSummary?: string; checkoutRevision?: number; checkoutPaymentLock?: string | null; preferredPaymentMethod?: SalesCatalogRuntimePaymentPreference | null };
+type RuntimeSalesCatalogOrder = ClientSalesCatalogOrder & { shippingQuote?: unknown; checkoutConfirmedAt?: string | null; financialSummary?: string; checkoutRevision?: number; checkoutPaymentLock?: string | null; preferredPaymentMethod?: SalesCatalogRuntimePaymentPreference | null; trackingCode?: string | null; trackingUrl?: string | null; shippingCarrier?: string | null };
 type RuntimeOrganizationLocation = OrganizationLocation;
-type SalesCatalogRuntimePaymentPreference = "pix" | "card";
+type SalesCatalogRuntimePaymentPreference = "pix" | "card" | "boleto";
 type SalesCatalogRuntimePaymentChoice = {
   id: SalesCatalogAsaasPaymentMethod;
   preference: SalesCatalogRuntimePaymentPreference;
@@ -2223,15 +2223,22 @@ async function loadOrganizationSalesCatalogOrders(
   }
 
   const financialSummaries = await loadOrderFinancialSummary(client, input.organizationId, orderIds);
-  return orderRows.map((order) => ({
-    ...mapSalesCatalogOrder(order, itemsByOrder.get(order.id) ?? []),
-    shippingQuote: readRecord(order.metadata)?.shipping_quote ?? readRecord(order.metadata)?.initial_shipping,
-    checkoutConfirmedAt: asString(readRecord(order.metadata)?.checkout_confirmed_at),
-    checkoutRevision: Number((order as SalesCatalogOrderRow & { checkout_revision?: number }).checkout_revision ?? 0),
-    checkoutPaymentLock: (order as SalesCatalogOrderRow & { checkout_payment_lock?: string | null }).checkout_payment_lock ?? null,
-    preferredPaymentMethod: readStoredSalesCatalogPaymentPreference(readRecord(order.metadata) ?? {}),
-    financialSummary: financialSummaries.get(order.id),
-  }));
+  return orderRows.map((order) => {
+    const metadata = readRecord(order.metadata);
+    const tracking = readRecord(metadata?.shipping_tracking) ?? readRecord(metadata?.tracking);
+    return {
+      ...mapSalesCatalogOrder(order, itemsByOrder.get(order.id) ?? []),
+      shippingQuote: metadata?.shipping_quote ?? metadata?.initial_shipping,
+      checkoutConfirmedAt: asString(metadata?.checkout_confirmed_at),
+      checkoutRevision: Number((order as SalesCatalogOrderRow & { checkout_revision?: number }).checkout_revision ?? 0),
+      checkoutPaymentLock: (order as SalesCatalogOrderRow & { checkout_payment_lock?: string | null }).checkout_payment_lock ?? null,
+      preferredPaymentMethod: readStoredSalesCatalogPaymentPreference(metadata ?? {}),
+      trackingCode: asString(metadata?.tracking_code) ?? asString(metadata?.shipping_tracking_code) ?? asString(tracking?.code) ?? asString(tracking?.tracking_code),
+      trackingUrl: asString(metadata?.tracking_url) ?? asString(metadata?.shipping_tracking_url) ?? asString(tracking?.url) ?? asString(tracking?.tracking_url),
+      shippingCarrier: asString(metadata?.shipping_carrier) ?? asString(metadata?.carrier) ?? asString(tracking?.carrier),
+      financialSummary: financialSummaries.get(order.id),
+    };
+  });
 
 }
 
@@ -3323,6 +3330,7 @@ function resolveInitialSalesCatalogOrderShipping(input: {
   const firstPhysicalItem = physicalSelections[0]?.item;
   const physicalItem = firstPhysicalItem ? {
     ...firstPhysicalItem,
+    foodComposition: physicalSelections.find(selection => selection.item.foodComposition?.enabled && selection.item.foodComposition.localOnly)?.item.foodComposition ?? firstPhysicalItem.foodComposition,
     price: sumRuntimeOrderTotal(input.selections.map(selection => buildSalesCatalogOrderPreviewItem({
       ...selection, quantity: selection.quantity ?? 1, source: "confirmation_preview",
       mentionText: selection.mentionText ?? null, quantitySignal: null, fractionalQuantity: null,
@@ -3382,9 +3390,13 @@ function resolveInitialSalesCatalogOrderShipping(input: {
 
   if (localDeliveryMatch?.zone.price && isRuntimeResolvedShippingPrice(localDeliveryMatch.zone.price)) {
     const shippingMethod = `Entrega local - ${localDeliveryMatch.zone.name}`;
+    const resolvedLocalCep = extractFirstBrazilianCep(shippingIntentText)
+      ?? extractFirstBrazilianCep(localDeliveryMatch.destinationAddress ?? "")
+      ?? readLeadSavedDeliveryAddress(input.context.lead?.metadata)?.cep
+      ?? null;
 
     return {
-      destinationCep: extractFirstBrazilianCep(shippingIntentText),
+      destinationCep: resolvedLocalCep,
       destinationAddress: localDeliveryMatch.destinationAddress,
       shippingTotal: localDeliveryMatch.zone.price,
       shippingMethod,
@@ -3399,7 +3411,7 @@ function resolveInitialSalesCatalogOrderShipping(input: {
         match_source: localDeliveryMatch.source,
         coordinates: localDeliveryMatch.coordinates,
         destination_address: localDeliveryMatch.destinationAddress,
-        cep: extractFirstBrazilianCep(shippingIntentText),
+        cep: resolvedLocalCep,
         zone_id: localDeliveryMatch.zone.id,
         zone_name: localDeliveryMatch.zone.name,
         notes: localDeliveryMatch.zone.notes,
@@ -6650,12 +6662,22 @@ function buildSalesCatalogLines(items: RuntimeSalesCatalogItem[], journey: Activ
   }
 
   if (journey !== "checkout") {
+    const consultationItems = sellableItems.filter(item => item.salesDestination !== "connectyhub_checkout");
+    const hybridCheckoutItems = sellableItems.filter(item => item.salesDestination === "connectyhub_checkout");
     return [
       ...buildActivityCommerceInstruction(journey),
-      "CATALOGO PARA CONSULTA, SEM PEDIDO OU COBRANCA:",
-      "- Apresente no maximo duas opcoes adequadas, com dados reais e uma explicacao curta. Use a tag para identificar o item sem exibir a tag ao cliente.",
-      "- Fotos cadastradas podem ser enviadas; sem arquivo, nao prometa enviar foto. Links cadastrados servem para consultar detalhes e a galeria.",
-      ...sellableItems.slice(0, 40).map(item => `- ${item.tag} (${item.title}) | valor de referencia: ${formatRuntimeItemPrice(item)} | categoria: ${item.category ?? ""} | midias: ${item.media.length ? `${item.media.length} arquivo(s)` : "sem arquivo"}${item.productUrl ? ` | detalhes: ${item.productUrl}` : ""} | resumo: ${preview(item.description, 180)}`),
+      ...(consultationItems.length > 0 ? [
+        "CATALOGO PARA CONSULTA, SEM PEDIDO OU COBRANCA:",
+        "- Apresente no maximo duas opcoes adequadas, com dados reais e uma explicacao curta. Use a tag para identificar o item sem exibir a tag ao cliente.",
+        "- Fotos cadastradas podem ser enviadas; sem arquivo, nao prometa enviar foto. Links cadastrados servem para consultar detalhes e a galeria.",
+        ...consultationItems.slice(0, 40).map(item => `- ${item.tag} (${item.title}) | valor de referencia: ${formatRuntimeItemPrice(item)} | categoria: ${item.category ?? ""} | midias: ${item.media.length ? `${item.media.length} arquivo(s)` : "sem arquivo"}${item.productUrl ? ` | detalhes: ${item.productUrl}` : ""} | resumo: ${preview(item.description, 180)}`),
+      ] : []),
+      ...(hybridCheckoutItems.length > 0 ? [
+        "",
+        "PRODUTOS DISPONIVEIS PARA COMPRA DIRETA NO CATALOGO (CHECKOUT):",
+        "- Estes itens foram configurados pela empresa para venda com pedido e pagamento no checkout. Ao vende-los, confirme item, quantidade, entrega e pagamento antes de gerar cobranca.",
+        ...hybridCheckoutItems.slice(0, 20).map(item => `- ${item.tag} (${item.title}) | preco: ${formatRuntimeItemPrice(item)} | categoria: ${item.category ?? ""}${item.productUrl ? ` | pagina: ${item.productUrl}` : ""} | resumo: ${preview(item.description, 180)}`),
+      ] : []),
     ];
   }
 
@@ -7194,6 +7216,9 @@ function buildSalesCatalogOrderLines(orders: RuntimeSalesCatalogOrder[]) {
         order.paymentMethod ? `metodo ${order.paymentMethod}` : "",
         order.shippingMethod ? `entrega ${order.shippingMethod}` : "",
         order.destinationCep ? `CEP ${order.destinationCep}` : "",
+        order.shippingCarrier ? `transportadora ${order.shippingCarrier}` : "",
+        order.trackingCode ? `rastreio ${order.trackingCode}` : "",
+        order.trackingUrl ? `link rastreio ${order.trackingUrl}` : "",
         order.updatedAt ? `atualizado ${formatRuntimeDate(order.updatedAt)}` : "",
         order.financialSummary ?? "",
       ].filter(Boolean);
@@ -10854,6 +10879,10 @@ function getEnabledSalesCatalogRuntimePaymentChoices(
     choices.push({ id: "credit_card", preference: "card", label: "cartão de crédito" });
   }
 
+  if (enabledMethods.has("boleto")) {
+    choices.push({ id: "boleto", preference: "boleto", label: "boleto bancário" });
+  }
+
   return choices;
 }
 
@@ -12801,12 +12830,14 @@ async function maybeCreateSalesCatalogPaymentLink(input: {
       return unavailableRuntimePayment(input.orderId, input.total, input.preferredMethod,
         "Existe uma tentativa que precisa de conferência. Não gere outra cobrança antes de consultar o resultado.", true);
     }
-    const active = previous.find(session => session.method === (input.preferredMethod ?? "pix")
+    const desiredSessionMethod = input.preferredMethod === "boleto" ? "checkout_link" : (input.preferredMethod ?? "pix");
+    const active = previous.find(session => session.method === desiredSessionMethod
+      && (input.preferredMethod !== "boleto" || readStoredSalesCatalogPaymentPreference(readRecord(session.metadata) ?? {}) === "boleto")
       && !["error", "failed", "cancelled", "expired", "rejected"].includes(session.status ?? "")
       && !["payment_deferred", "gateway_error", "gateway_unavailable"].includes(session.provider_status ?? "")
       && normalizeCurrencyAmount(session.amount) === normalizeCurrencyAmount(input.total)
       && (!session.expires_at || Date.parse(session.expires_at) > Date.now())
-      && session.checkout_url && (session.method === "card" || session.pix_qr_code));
+      && session.checkout_url && (session.method === "card" || session.method === "checkout_link" || session.pix_qr_code));
     if (active) return runtimePaymentFromSession(active, input.orderId, input.preferredMethod);
     // Changing the selected method is navigation, not authorization for a new charge.
     // The checkout reconciles/retires the Pix only when the customer submits the card.
@@ -13279,7 +13310,15 @@ async function maybeHandleSalesCatalogOrderRevision(input: {
   const order = draft ? scopedOrders.find(candidate => candidate.id === draft!.order_id) : journey.order
     ?? (wantsCheckout ? activeOrderId ? scopedOrders.find(candidate => candidate.id === activeOrderId)
       : editableOrders.length === 1 ? editableOrders[0] : null : null);
-  if (order?.items.some(item => item.foodSummary) && isCurrentRuntimeCheckoutOrder(context, order) && intent && intent.kind !== "payment" && !(intent.kind === "clarify" && ["inquiry", "negated"].includes(intent.reason)) && order.latestPaymentSessionId) {
+  const isNonFoodAddonRevision = Boolean(
+    intent
+    && (intent.kind === "cancel" || intent.kind === "delivery"
+      || ((intent.kind === "add" || intent.kind === "remove") && "productText" in intent && (() => {
+        const matched = selectRuntimeRevisionProducts(context.salesCatalog.filter(isSalesCatalogItemSellable), intent.productText);
+        return matched.length === 1 && !matched[0].foodComposition?.enabled;
+      })())),
+  );
+  if (order?.items.some(item => item.foodSummary) && isCurrentRuntimeCheckoutOrder(context, order) && intent && intent.kind !== "payment" && !isNonFoodAddonRevision && !(intent.kind === "clarify" && ["inquiry", "negated"].includes(intent.reason)) && order.latestPaymentSessionId) {
     const replyText = "Você pode alterar a montagem e as observações de cada unidade no checkout. Confira o novo total e confirme antes do próximo pagamento.";
     const providerResponse = await sendWhatsappInteractiveButtons({ credentials: context.credentials, token: input.token, phone: input.phone, text: replyText,
       choices: [`Revisar montagem|${buildSalesCatalogCheckoutUrl(order.latestPaymentSessionId)}`], footerText: resolveInteractiveButtonFooterText(context.organization), trackId: `food_revision_${context.run.id}` });
@@ -13567,7 +13606,12 @@ function computeRuntimeRevisionProposal(context: NonNullable<Awaited<ReturnType<
   order: RuntimeSalesCatalogOrder, draft: RuntimeOrderRevisionDraft): RuntimeRevisionProposal {
   const selections = runtimeRevisionSelections(context, draft);
   if (!selections?.length) return { ok: false, message: "A revisão ficou sem itens. Você quer adicionar algum produto ou cancelar o pedido inteiro?" };
-  const priced = priceRuntimeSalesCatalogSelections(selections, "", "");
+  let priced: ReturnType<typeof priceRuntimeSalesCatalogSelections>;
+  try {
+    priced = priceRuntimeSalesCatalogSelections(selections, "", "");
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Confira a montagem dos itens antes de fechar o pedido." };
+  }
   // Unchanged options must survive quantity changes and additions. If the catalog
   // can no longer reproduce an existing variant, do not silently choose another.
   const optionsKey = (attributes: Array<{ id: string; values: string[] }> = []) => JSON.stringify(attributes
@@ -13686,24 +13730,31 @@ const orderToolDeclarations = [
   { name: "buscar_produtos", description: "Procura produtos vendáveis no catálogo pelo nome, apelido ou descrição e devolve produto_id, preço e versões.", parameters: { type: "object", properties: { texto: { type: "string", description: "Como o cliente se referiu ao produto." } }, required: ["texto"] } },
   { name: "propor_alteracao", description: "Monta uma proposta de alteração do pedido. Informe a lista COMPLETA de itens como o pedido deve ficar (inclua os que continuam). Não altera o pedido: o sistema envia ao cliente o resumo oficial com total e frete para ele confirmar.", parameters: { type: "object", properties: {
     itens: { type: "array", items: { type: "object", properties: { produto_id: { type: "string" }, quantidade: { type: "integer" }, versao_id: { type: "string", description: "Obrigatório quando o produto tem mais de uma versão." } }, required: ["produto_id", "quantidade"] } },
-    forma_pagamento: { type: "string", enum: ["pix", "card"] } }, required: ["itens"] } },
+    forma_pagamento: { type: "string", enum: ["pix", "card", "boleto"] } }, required: ["itens"] } },
+  { name: "alterar_entrega", description: "Propõe alteração de endereço/CEP ou troca entre entrega e retirada na loja para o pedido em aberto, recalculando frete/taxa e enviando o resumo oficial para confirmação do cliente.", parameters: { type: "object", properties: {
+    retirada_na_loja: { type: "boolean", description: "True quando o cliente quer retirar na loja em vez de entrega." },
+    endereco: { type: "string", description: "Novo endereço completo com rua, número e bairro." },
+    cep: { type: "string", description: "CEP de 8 dígitos do novo endereço." } } } },
   { name: "confirmar_alteracao", description: "Aplica a proposta já enviada ao cliente e prepara o pagamento atualizado. Use somente quando a última mensagem do cliente aceitou esse resumo.", parameters: { type: "object", properties: { codigo_proposta: { type: "string" } }, required: ["codigo_proposta"] } },
-  { name: "trocar_forma_pagamento", description: "Troca apenas a forma de pagamento do pedido atual, sem mudar itens, e prepara o novo acesso ao pagamento.", parameters: { type: "object", properties: { forma_pagamento: { type: "string", enum: ["pix", "card"] } }, required: ["forma_pagamento"] } },
-  { name: "enviar_pagamento", description: "Envia ao cliente o acesso ao pagamento do pedido atual (botão do cartão ou código Pix), gerando-o se ainda não existir. Use quando o cliente quer pagar, confirma o pagamento ou pede o link/código de novo.", parameters: { type: "object", properties: {} } },
+  { name: "trocar_forma_pagamento", description: "Troca apenas a forma de pagamento do pedido atual, sem mudar itens, e prepara o novo acesso ao pagamento.", parameters: { type: "object", properties: { forma_pagamento: { type: "string", enum: ["pix", "card", "boleto"] } }, required: ["forma_pagamento"] } },
+  { name: "enviar_pagamento", description: "Envia ao cliente o acesso ao pagamento do pedido atual (botão do cartão, boleto ou código Pix), gerando-o se ainda não existir. Use quando o cliente quer pagar, confirma o pagamento ou pede o link/código de novo.", parameters: { type: "object", properties: {} } },
+  { name: "cancelar_pedido", description: "Cancela o pedido em aberto (não pago) somente quando o cliente pediu explicitamente para cancelar o pedido inteiro.", parameters: { type: "object", properties: { motivo: { type: "string" } } } },
   showProductToolDeclaration,
 ];
 
 const orderToolInstructionLines = [
   "FERRAMENTAS DO PEDIDO EM ABERTO",
-  "Este cliente tem um pedido em aberto nesta conversa. Para saber o estado do pedido ou alterar itens, quantidades ou forma de pagamento, use as ferramentas. Nunca invente itens, valores ou o estado do pagamento.",
+  "Este cliente tem um pedido em aberto nesta conversa. Para saber o estado do pedido ou alterar itens, quantidades, entrega ou forma de pagamento, use as ferramentas. Nunca invente itens, valores ou o estado do pagamento.",
   "Para incluir, remover ou trocar produtos: use buscar_produtos quando não tiver o produto_id exato e depois propor_alteracao com a lista completa de itens após a alteração. Se houver mais de um produto ou versão possível, pergunte qual antes de propor.",
-  "Depois que propor_alteracao retornar ok, escreva apenas uma frase curta de transição. O sistema envia o resumo oficial logo em seguida; não repita itens nem valores.",
+  "Para trocar endereço/CEP ou alternar entre entrega e retirada na loja, use alterar_entrega. O sistema envia o resumo oficial com o novo frete/total para confirmação.",
+  "Depois que propor_alteracao ou alterar_entrega retornar ok, escreva apenas uma frase curta de transição. O sistema envia o resumo oficial logo em seguida; não repita itens nem valores.",
   "Chame confirmar_alteracao somente quando a última mensagem do cliente aceitar o resumo enviado (por exemplo 'sim', 'pode', 'confirmo', 'fechado' ou um joinha respondendo ao resumo). Dúvida, elogio ou pergunta não é aceite.",
   "Para trocar só a forma de pagamento, use trocar_forma_pagamento. Se houver proposta aguardando confirmação, inclua a nova forma em propor_alteracao.",
+  "Chame cancelar_pedido somente quando o cliente pedir explicitamente para cancelar o pedido inteiro em aberto.",
   "Chame enviar_pagamento quando o cliente pedir o link ou o código de novo, disser que não recebeu, ou quiser pagar e o pagamento ainda não foi enviado (veja ver_pedido). Se ele só avisou que vai pagar ou já está pagando, apenas responda: não reenvie o pagamento. Não diga que está preparando ou vai gerar o pagamento: chame a ferramenta.",
   "Perguntas sobre parcelamento, prazo ou produtos são respondidas sem ferramentas de alteração.",
   "Quando o cliente pedir fotos, vídeo ou para ver o produto, chame mostrar_produto com o produto_id (use buscar_produtos se precisar). Não diga que enviou fotos ou o acesso sem chamar a ferramenta.",
-  "Nunca diga que alterou, confirmou, gerou, enviou ou trocou algo se a ferramenta correspondente não retornou ok=true nesta resposta. Se uma ferramenta recusar, explique o motivo ao cliente com naturalidade.",
+  "Nunca diga que alterou, confirmou, cancelou, gerou, enviou ou trocou algo se a ferramenta correspondente não retornou ok=true nesta resposta. Se uma ferramenta recusar, explique o motivo ao cliente com naturalidade.",
   "Não escreva links nem códigos de pagamento: o acesso ao pagamento é enviado pelo sistema.",
 ];
 
@@ -13747,7 +13798,7 @@ function searchOrderToolProducts(context: RunContext, text: string) {
 }
 
 function assertOrderToolPaymentMethod(context: RunContext, method: unknown): SalesCatalogRuntimePaymentPreference | string {
-  if (method !== "pix" && method !== "card") return "Forma de pagamento inválida.";
+  if (method !== "pix" && method !== "card" && method !== "boleto") return "Forma de pagamento inválida.";
   return isSalesCatalogRuntimePaymentPreferenceEnabled(getEnabledSalesCatalogRuntimePaymentChoices(context.salesCatalogSettings), method)
     ? method : "Essa forma de pagamento não está habilitada nesta loja.";
 }
@@ -13788,7 +13839,7 @@ async function executeOrderTool(input: {
     const lines = Array.isArray(input.args.itens) ? input.args.itens.map(readRecord) : [];
     if (!lines.length || lines.length > salesCatalogCheckoutItemLimit) return fail("Informe de 1 a " + salesCatalogCheckoutItemLimit + " itens.");
     const method = input.args.forma_pagamento === undefined ? null : assertOrderToolPaymentMethod(context, input.args.forma_pagamento);
-    if (typeof method === "string" && method !== "pix" && method !== "card") return fail(method);
+    if (typeof method === "string" && method !== "pix" && method !== "card" && method !== "boleto") return fail(method);
     const baseMention = new Map(order.items.map(line => [line.catalogItemId!, [line.title, ...(line.attributes ?? []).flatMap(attribute => attribute.values)].join(" ")]));
     const items: RuntimeOrderRevisionDraft["items"] = [];
     for (const line of lines) {
@@ -13858,13 +13909,103 @@ async function executeOrderTool(input: {
     return { ok: true, total: proposal.total, forma_pagamento: draft.preferred_method,
       observacao: "Pedido atualizado. O acesso ao pagamento será enviado logo após a sua mensagem." };
   }
+  if (input.name === "alterar_entrega") {
+    const existing = readRuntimeOrderRevision(context);
+    if (existing?.applied) return fail("A alteração anterior já foi aplicada e aguarda o envio do pagamento. Use enviar_pagamento.");
+    const pickup = input.args.retirada_na_loja === true;
+    const rawAddress = asString(input.args.endereco);
+    const rawCep = asString(input.args.cep)?.replace(/\D/g, "") ?? extractFirstBrazilianCep(rawAddress ?? "") ?? null;
+    if (!pickup && !rawAddress && !rawCep) {
+      return fail("Informe o novo endereço/CEP ou confirme se deseja retirada na loja.");
+    }
+    if (pickup && !context.salesCatalogShippingSettings?.localPickup) {
+      return fail("Esta loja não tem retirada na loja habilitada.");
+    }
+    const items: RuntimeOrderRevisionDraft["items"] = order.items
+      .filter((line): line is typeof line & { catalogItemId: string } => Boolean(line.catalogItemId))
+      .map(line => ({
+        id: line.catalogItemId,
+        quantity: line.quantity,
+        mention_text: [line.title, ...(line.attributes ?? []).flatMap(attribute => attribute.values)].join(" "),
+      }));
+    if (!items.length) return fail("Não foi possível identificar os itens do pedido para recalcular a entrega.");
+    const draft: RuntimeOrderRevisionDraft = {
+      organization_id: context.organization.id,
+      conversation_id: context.conversationId,
+      instance_id: context.instance.id,
+      order_id: order.id,
+      request_id: randomUUID(),
+      expected_revision: order.checkoutRevision ?? 0,
+      source_message_id: latestInbound.id,
+      items,
+      address: pickup ? null : (rawAddress ?? order.destinationAddress),
+      cep: pickup ? null : (rawCep ?? order.destinationCep),
+      method: pickup ? "Retirada na loja" : (order.shippingMethod && !/retirad/i.test(order.shippingMethod) ? order.shippingMethod : null),
+      base_delivery: { address: order.destinationAddress, cep: order.destinationCep, method: order.shippingMethod },
+      preferred_method: readRuntimeOrderPaymentPreference(context, order.id) ?? order.preferredPaymentMethod ?? null,
+      ready: false,
+      preview_text: null,
+      total: null,
+    };
+    const proposal = computeRuntimeRevisionProposal(context, order, draft);
+    if (!proposal.ok) {
+      if (proposal.unchanged) await persistRuntimeOrderRevision(client, context, null);
+      return fail(proposal.message);
+    }
+    Object.assign(draft, { total: proposal.total, fingerprint: proposal.fingerprint, preview_text: proposal.previewText });
+    await persistRuntimeOrderRevision(client, context, draft);
+    input.deferred.push(async () => {
+      const providerResponse = await sendWhatsappText({ credentials: context.credentials, token: input.token, phone: input.phone,
+        text: proposal.previewText, trackId: `order_tool_delivery_preview_${context.run.id}` });
+      const outbound: OutboundMessage = { text: proposal.previewText, mode: "text", providerResponse, persisted: true,
+        runtimeEvent: { type: "order_tool_proposal", fingerprint: proposal.fingerprint } };
+      await saveOutboundMessage(client, context, outbound);
+      await persistRuntimeOrderRevision(client, context, { ...draft, ready: true });
+      return outbound;
+    });
+    return { ok: true, codigo_proposta: proposal.fingerprint.slice(0, 12), total: proposal.total, resumo: proposal.previewText,
+      observacao: "O resumo oficial com a nova entrega será enviado ao cliente logo após a sua mensagem. Aguarde a confirmação dele." };
+  }
+  if (input.name === "cancelar_pedido") {
+    if (!isEditableCheckoutOrder(order) || order.checkoutPaymentLock) {
+      return fail("Este pedido já avançou para pagamento ou conferência e não pode ser cancelado automaticamente. Acione a equipe para verificar.");
+    }
+    await assertRunStillTargetsLatestInbound(client, context, latestInbound);
+    if (typeof retireCheckoutPaymentsBeforeCartChange === "function") {
+      try {
+        await retireCheckoutPaymentsBeforeCartChange(client, context.organization.id, order.id);
+      } catch {
+        return fail("Há uma tentativa de pagamento em conferência que impede o cancelamento automático. Acione a equipe para verificar.");
+      }
+    }
+    const reason = asString(input.args.motivo) ?? "Cancelado pelo cliente no WhatsApp";
+    const { error: cancelError } = await client
+      .from("sales_catalog_orders")
+      .update({ status: "cancelled", agent_notes: reason.slice(0, 240) })
+      .eq("organization_id", context.organization.id)
+      .eq("id", order.id)
+      .in("status", ["draft", "pending_payment"]);
+    if (cancelError) return fail("Não foi possível cancelar o pedido agora.");
+    await persistRuntimeOrderRevision(client, context, null);
+    if (context.lead) {
+      const saved = await updateLeadMetadata({
+        client,
+        organizationId: context.organization.id,
+        leadId: context.lead.id,
+        buildUpdate: (metadata) => ({ metadata: { ...metadata, checkout_runtime_state: null } }),
+      });
+      context.lead.metadata = saved.metadata;
+    }
+    order.status = "cancelled";
+    return { ok: true, pedido_id: order.id.slice(0, 8), observacao: "Pedido cancelado com sucesso." };
+  }
   if (input.name === "trocar_forma_pagamento" || input.name === "enviar_pagamento") {
     const draft = readRuntimeOrderRevision(context);
     if (draft && !draft.applied && draft.ready) return fail("Há uma proposta de alteração aguardando o cliente. Para mudar a forma de pagamento junto, use propor_alteracao.");
     let method = readRuntimeOrderPaymentPreference(context, order.id) ?? order.preferredPaymentMethod ?? null;
     if (input.name === "trocar_forma_pagamento") {
       const requested = assertOrderToolPaymentMethod(context, input.args.forma_pagamento);
-      if (requested !== "pix" && requested !== "card") return fail(requested);
+      if (requested !== "pix" && requested !== "card" && requested !== "boleto") return fail(requested);
       method = requested;
       await persistRuntimeOrderPaymentPreference(client, context, order.id, requested, latestInbound);
     }
@@ -13881,7 +14022,7 @@ async function executeOrderTool(input: {
   return fail("Ferramenta desconhecida.");
 }
 
-const orderToolExecutingNames = new Set(["confirmar_alteracao", "trocar_forma_pagamento", "enviar_pagamento", "fechar_pedido"]);
+const orderToolExecutingNames = new Set(["confirmar_alteracao", "trocar_forma_pagamento", "enviar_pagamento", "fechar_pedido", "cancelar_pedido"]);
 
 function claimsUnexecutedOrderAction(text: string, checkPromises = true) {
   const sentences = text.split(/(?<=[.!?])\s+|\n+/).map(s => normalizeSearch(s)).filter(Boolean);
@@ -13984,9 +14125,9 @@ const cartToolDeclarations = [
         opcoes: { type: "array", items: { type: "object", properties: { grupo_id: { type: "string" }, opcao_id: { type: "string" }, quantidade: { type: "integer" }, sabor_id: { type: "string" } }, required: ["grupo_id", "opcao_id"] } },
         observacao: { type: "string" } }, required: ["tamanho_id", "sabores"] } } },
       required: ["produto_id", "quantidade"] } },
-    forma_pagamento: { type: "string", enum: ["pix", "card"] } }, required: ["itens"] } },
+    forma_pagamento: { type: "string", enum: ["pix", "card", "boleto"] } }, required: ["itens"] } },
   { name: "fechar_pedido", description: "Cria o pedido do resumo já enviado e prepara o pagamento. Use somente quando a última mensagem do cliente aceitou esse resumo.", parameters: { type: "object", properties: {
-    codigo_resumo: { type: "string" }, forma_pagamento: { type: "string", enum: ["pix", "card"] } }, required: ["codigo_resumo"] } },
+    codigo_resumo: { type: "string" }, forma_pagamento: { type: "string", enum: ["pix", "card", "boleto"] } }, required: ["codigo_resumo"] } },
   showProductToolDeclaration,
 ];
 
@@ -14011,10 +14152,11 @@ function describeFoodCompositionForTool(item: RuntimeSalesCatalogItem) {
   if (!policy?.enabled) return undefined;
   return {
     regra_preco: policy.pricing,
-    tamanhos: policy.sizes.filter(size => size.active).map(size => ({ id: size.id, nome: size.name, fracoes: size.portions, max_sabores: size.maxFlavors })),
-    sabores: policy.flavors.filter(flavor => flavor.active).slice(0, 80).map(flavor => ({ id: flavor.id, nome: flavor.name })),
-    opcoes: policy.groups.map(group => ({ grupo_id: group.id, nome: group.name, minimo: group.min, maximo: group.max,
-      itens: group.options.filter(option => option.active).slice(0, 30).map(option => ({ id: option.id, nome: option.name, preco: option.price })) })),
+    somente_entrega_local: policy.localOnly,
+    tamanhos: policy.sizes.filter(size => size.active).map(size => ({ id: size.id, nome: size.name, preco: size.price || undefined, fracoes: size.portions, max_sabores: size.maxFlavors })),
+    sabores: policy.flavors.filter(flavor => flavor.active).slice(0, 80).map(flavor => ({ id: flavor.id, nome: flavor.name, precos: Object.keys(flavor.prices ?? {}).length ? flavor.prices : undefined })),
+    opcoes: policy.groups.map(group => ({ grupo_id: group.id, nome: group.name, escopo: group.scope, minimo: group.min, maximo: group.max,
+      itens: group.options.filter(option => option.active).slice(0, 30).map(option => ({ id: option.id, nome: option.name, preco: option.price, max_quantidade: option.maxQuantity })) })),
   };
 }
 
@@ -14049,7 +14191,12 @@ function cartSelectionsFromState(context: RunContext, state: CartToolState): Run
 function quoteCartToolSelections(context: RunContext, selections: RuntimeSalesCatalogOrderSelection[], latestText: string)
   : { ok: true; shipping: ReturnType<typeof resolveInitialSalesCatalogOrderShipping>; total: string; core: string; lines: string[]; estimate: string | null }
   | { ok: false; motivo: string; faltam?: string[] } {
-  const priced = priceRuntimeSalesCatalogSelections(selections, "", "");
+  let priced: ReturnType<typeof priceRuntimeSalesCatalogSelections>;
+  try {
+    priced = priceRuntimeSalesCatalogSelections(selections, "", "");
+  } catch (error) {
+    return { ok: false, motivo: error instanceof Error ? error.message : "Confira a montagem dos itens antes de fechar o pedido." };
+  }
   const subtotal = sumRuntimeOrderTotal(priced);
   if (subtotal === null) return { ok: false, motivo: "Um item está sem preço cadastrado; encaminhe ao responsável." };
   const physical = hasPhysicalSalesCatalogSelection(priced);
@@ -14351,9 +14498,30 @@ async function sendOrderToolTurn(input: {
   client: SupabaseClient; context: RunContext; token: string; phone: string; text: string; deferred: OrderToolDeferred[]; latestInbound: ConversationMessageRow;
 }) {
   const outbound: OutboundMessage[] = [];
-  // Product tags from the catalog become readable mentions, without repeating a price already in the prose.
-  const rendered = renderSalesCatalogTags(input.text, input.context.salesCatalog);
-  const text = sanitizeSalesCatalogCustomerText(dropRepeatedCatalogMentionLines(rendered.text, rendered.items, input.context.messages),
+  const strippedFoodXml = input.text
+    .replace(/<food_order>[\s\S]*?<\/food_order>/gi, "")
+    .replace(/<food_order>[\s\S]*$/gi, "")
+    .trim();
+  const complianceOverride = restrictedMedicalCommerceReply(input.context, strippedFoodXml);
+  const rendered = renderSalesCatalogTags(complianceOverride ?? strippedFoodXml, input.context.salesCatalog);
+  const withLinks = renderLinkButtonTags(rendered.text, input.context.linkButtons, {
+    lead: input.context.lead,
+    conversationId: input.context.conversationId,
+    agent: input.context.agent,
+  });
+  const freeShippingThresholds = [
+    ...readFreeShippingThresholds(input.context.salesCatalogShippingSettings?.rules),
+    ...(input.context.salesCatalogShippingSettings?.localDeliveryZones ?? [])
+      .filter(zone => zone.active && zone.freeDeliveryThreshold)
+      .map(zone => Number(String(zone.freeDeliveryThreshold).replace(/\.(?=\d{3}(?:\D|$))/g, "").replace(",", ".")))
+      .filter(value => Number.isFinite(value) && value > 0),
+  ];
+  const shippingChecked = correctFreeShippingClaim(
+    withLinks,
+    freeShippingThresholds,
+    input.context.messages.filter(message => message.direction === "outbound").slice(-3).map(message => message.text_content ?? ""),
+  );
+  const text = sanitizeSalesCatalogCustomerText(dropRepeatedCatalogMentionLines(shippingChecked, rendered.items, input.context.messages),
     input.context.salesCatalog.length > 0);
   // Same voice rule as the legacy sender: a conversational reply may go as audio;
   // a turn that sends a summary or payment stays in text, like any order step.
@@ -14877,7 +15045,7 @@ async function maybeCreateMissingSalesCatalogPaymentSession(input: {
 function readStoredSalesCatalogPaymentPreference(metadata: JsonRecord): SalesCatalogRuntimePaymentPreference | null {
   const value = asString(metadata.preferred_payment_method);
 
-  return value === "pix" || value === "card" ? value : null;
+  return value === "pix" || value === "card" || value === "boleto" ? value : null;
 }
 
 function resolveSalesCatalogPaymentSessionPreference(
@@ -14888,6 +15056,10 @@ function resolveSalesCatalogPaymentSessionPreference(
 
   if (method === "card" || method === "credit_card") {
     return "card";
+  }
+
+  if (method === "checkout_link" && readStoredSalesCatalogPaymentPreference(metadata) === "boleto") {
+    return "boleto";
   }
 
   if (method === "pix") {
@@ -16197,25 +16369,25 @@ function isSalesCatalogRecommendationBeforePurchaseIntent(normalizedText: string
 
 function detectSalesCatalogPreferredPaymentMethod(text: string): SalesCatalogRuntimePaymentPreference | null {
   const normalized = normalizeSearch(normalizeSalesCatalogMethodCorrection(text));
-  if (!normalized || /\b(?:pix\s+ou\s+cartao|cartao\s+ou\s+pix)\b/.test(normalized)) return null;
-  const mentions = Array.from(normalized.matchAll(/\b(?:cartao|credito|debito|card|pix|copia e cola|qrcode|qr code)\b/g));
+  if (!normalized || /\b(?:pix\s+ou\s+cartao|cartao\s+ou\s+pix|pix\s+ou\s+boleto|boleto\s+ou\s+pix|cartao\s+ou\s+boleto|boleto\s+ou\s+cartao)\b/.test(normalized)) return null;
+  const mentions = Array.from(normalized.matchAll(/\b(?:cartao|credito|debito|card|boleto|pix|copia e cola|qrcode|qr code)\b/g));
   const positive = mentions.filter((mention) => {
     const before = normalized.slice(0, mention.index).trim();
-    return !/\b(?:nao|sem|em vez de|ao inves de)(?:\s+(?:quero|tenho|saldo|dinheiro|limite|como|consigo|posso|da|para|pra|vou|o|no|em|pelo|pagar|usar|de|cartao))*$/.test(before);
+    return !/\b(?:nao|sem|em vez de|ao inves de)(?:\s+(?:quero|tenho|saldo|dinheiro|limite|como|consigo|posso|da|para|pra|vou|o|no|em|pelo|pagar|usar|de|cartao|boleto))*$/.test(before);
   });
   const chosen = positive[positive.length - 1]?.[0];
-  return chosen ? /^(?:cartao|credito|debito|card)$/.test(chosen) ? "card" : "pix" : null;
+  return chosen ? chosen === "boleto" ? "boleto" : /^(?:cartao|credito|debito|card)$/.test(chosen) ? "card" : "pix" : null;
 }
 
 function normalizeSalesCatalogMethodCorrection(text: string) {
-  return text.replace(/^\s*n[ãa]o[,!.]\s*(?=(?:no|pelo|com|quero|prefiro)\s+(?:o\s+)?(?:cart[ãa]o|cr[ée]dito|pix)\b)/i, "");
+  return text.replace(/^\s*n[ãa]o[,!.]\s*(?=(?:no|pelo|com|quero|prefiro)\s+(?:o\s+)?(?:cart[ãa]o|cr[ée]dito|boleto|pix)\b)/i, "");
 }
 
 /** Method selection is separate from consent to create an order or a charge. */
 function resolveSalesCatalogPaymentMethodRequest(text: string): SalesCatalogRuntimePaymentPreference | null {
   const preference = detectSalesCatalogPreferredPaymentMethod(text);
   if (!preference) return null;
-  const method = "(?:cartao(?: de (?:credito|debito))?|credito|debito|card|pix|copia e cola|qrcode|qr code)";
+  const method = "(?:cartao(?: de (?:credito|debito))?|credito|debito|card|boleto|pix|copia e cola|qrcode|qr code)";
   const normalized = normalizeSearch(normalizeSalesCatalogMethodCorrection(text));
   // Remove only objections to a METHOD, keeping refusals to buy, changes to the
   // cart, requests for a person, doubts about fees and deferred decisions intact.

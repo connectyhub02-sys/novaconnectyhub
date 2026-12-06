@@ -7,11 +7,14 @@ const parseBrl = (value: string) => Number(value.replace(/\./g, "").replace(",",
 
 function isConditionalOrUpsellFreeShippingSentence(sentence: string, minimum: number | null) {
   if (minimum === null) return false;
-  if (/\b(?:passou\s+de|atingiu|j[áa]\s+(?:ganhou|entrou|atingiu|garantiu)|por\s+nossa\s+conta)\b/i.test(sentence)) {
+  if (/\b(?:passou\s+de|atingiu|j[áa]\s+(?:ganhou|entrou|atingiu|garantiu))\b/i.test(sentence)) {
     return false;
   }
-  if (/\b(?:para\s+(?:atingir|alcan[çc]ar|ganhar|liberar|garantir|aproveitar)|se\s+(?:voc[êe]\s+)?quiser\s+aproveitar|faltam?\s+(?:s[oó]\s+|apenas\s+)?R\$|atingir\s+o\s+valor\s+do\s+frete\s+gr[áa]tis)\b/i.test(sentence)) {
+  if (/\b(?:para\s+(?:atingir|alcan[çc]ar|completar|fechar|ganhar|liberar|garantir|aproveitar|levar)|d[áa]\s+para\s+(?:adicionar|colocar|incluir|completar|fechar)|se\s+(?:voc[êe]\s+)?(?:quiser\s+aproveitar|adicionar|colocar|incluir|completar|fechar)|faltam?\s+(?:s[oó]\s+|apenas\s+)?R\$|atingir\s+o\s+valor\s+do\s+frete\s+gr[áa]tis)\b/i.test(sentence)) {
     return true;
+  }
+  if (/\bpor\s+nossa\s+conta\b/i.test(sentence)) {
+    return false;
   }
   const thresholdMatch = sentence.match(/\b(?:acima\s+de|a\s+partir\s+de)\s*R\$\s*([\d.]+(?:,\d{1,2})?)/i);
   if (thresholdMatch) {

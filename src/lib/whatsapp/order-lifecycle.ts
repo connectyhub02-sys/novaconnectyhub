@@ -139,6 +139,19 @@ export function classifyCheckoutJourney<T extends CheckoutJourneyOrder>(input: {
   const candidates = kind === "history" ? scoped : kind === "payment_resume"
     ? scoped.filter(order => isPaymentRecoverableCheckoutOrder(order)
       && (!Number.isFinite(startedAt) || Date.parse(order.createdAt ?? "") >= startedAt || order.id === input.activeOrderId)) : editable;
+  if (kind === "history" && candidates.length > 1) {
+    const sortByRecency = (list: readonly T[]) => [...list].sort((left, right) => {
+      const rightTs = Date.parse(right.updatedAt ?? right.createdAt ?? "") || 0;
+      const leftTs = Date.parse(left.updatedAt ?? left.createdAt ?? "") || 0;
+      return rightTs - leftTs;
+    });
+    const inProgress = candidates.filter(order =>
+      order.status !== "delivered" && order.status !== "cancelled" && order.status !== "canceled"
+      && order.fulfillmentStatus !== "fulfilled",
+    );
+    const preferred = sortByRecency(inProgress.length > 0 ? inProgress : candidates)[0];
+    return result("history", preferred, "order_history", false);
+  }
   if (candidates.length !== 1) return result(kind, null,
     candidates.length > 1 ? "order_selection_required" : scoped.length ? "order_not_editable" : "order_not_found", candidates.length > 1);
   const order = candidates[0];

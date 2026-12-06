@@ -1,5 +1,5 @@
 import type { SalesCatalogGeoPoint, SalesCatalogLocalDeliveryAuthority, SalesCatalogLocalDeliveryZone } from "./shared";
-import { readCepPlace, samePlaceName } from "./cep-place";
+import { normalizeBrazilianPlaceName, readCepPlace, samePlaceName } from "./cep-place";
 
 export function deliveryMoneyCents(value: string | number | null | undefined): number | null {
   if (value == null || value === "") return null;
@@ -50,37 +50,114 @@ export type LocalDeliveryResult = {
   reason: "available" | "missing_location" | "outside_area" | "overlap" | "below_minimum" | "invalid_price";
   error: string | null;
 };
+function withinOneEdit(left: string, right: string) {
+  if (left === right) return true;
+  const lenDiff = Math.abs(left.length - right.length);
+  if (lenDiff > 1 || Math.min(left.length, right.length) < 5) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < left.length && j < right.length) {
+    if (left[i] === right[j]) {
+      i += 1;
+      j += 1;
+    } else {
+      edits += 1;
+      if (edits > 1) return false;
+      if (left.length > right.length) i += 1;
+      else if (right.length > left.length) j += 1;
+      else {
+        i += 1;
+        j += 1;
+      }
+    }
+  }
+  return edits + (left.length - i) + (right.length - j) <= 1;
+}
+
+function addressMatchesPlace(normalizedAddress: string, placeName: string) {
+  const target = normalizeBrazilianPlaceName(placeName);
+  if (!target) return false;
+  const expandedAddress = normalizeBrazilianPlaceName(normalizedAddress);
+  if (` ${expandedAddress} `.includes(` ${target} `)) return true;
+  const targetTokens = target.split(" ").filter(Boolean);
+  const addressTokens = expandedAddress.split(" ").filter(Boolean);
+  if (targetTokens.length === 0 || addressTokens.length < targetTokens.length) return false;
+  for (let start = 0; start <= addressTokens.length - targetTokens.length; start += 1) {
+    const windowText = addressTokens.slice(start, start + targetTokens.length).join(" ");
+    if (withinOneEdit(windowText, target)) return true;
+  }
+  return false;
+}
+
 /** One authority and one selected zone for conversation, checkout and revisions. */
 export function quoteLocalDelivery(input: {
   zones: SalesCatalogLocalDeliveryZone[]; subtotal: number; address?: string | null; cep?: string | null;
   coordinates?: SalesCatalogGeoPoint | null; authority?: SalesCatalogLocalDeliveryAuthority;
 }): LocalDeliveryResult {
-  const zones=input.zones.filter(zone=>zone.active), cep=input.cep?.replace(/\D/g, "") ?? "";
-  const geometric=zones.some(zone=>zone.shape==="radius" || zone.shape==="polygon");
-  const cepZones=zones.some(zone=>zone.shape==="cep");
-  const authority=input.authority ?? "auto";
-  const source=authority!=="auto" ? authority : validDeliveryPoint(input.coordinates) && geometric ? "coordinates"
-    : /^\d{8}$/.test(cep) && cepZones ? "cep" : zones.some(zone=>zone.shape==="neighborhoods") ? "address" : geometric ? "coordinates" : "cep";
-  const fail=(reason:LocalDeliveryResult["reason"],error:string,zone:SalesCatalogLocalDeliveryZone|null=null):LocalDeliveryResult=>({zone,amount:null,source,reason,error});
-  if (source==="coordinates" && !validDeliveryPoint(input.coordinates)) return fail("missing_location","Envie a localização para conferir a área de entrega.");
-  if (source==="cep" && !/^\d{8}$/.test(cep)) return fail("missing_location","Informe o CEP completo para conferir a área de entrega.");
-  // The postal directory knows the district and city of a CEP better than the customer's typing
-  // ("centro de balneario camboruiu"); a CEP without a district falls back to the text.
-  const cepPlace=readCepPlace(cep), place=cepPlace?.neighborhood && cepPlace.city ? cepPlace : null;
-  if (source==="address" && !input.address?.trim() && !place) return fail("missing_location","Informe o bairro e a cidade para conferir a área de entrega.");
-  const address=` ${normalized(input.address ?? "")} `;
-  const includes=(part:string)=>Boolean(normalized(part)) && address.includes(` ${normalized(part)} `);
-  const matches=zones.filter(zone=>{
-    if(source==="coordinates") return deliveryZoneContainsPoint(zone,input.coordinates!);
-    if(source==="cep") return zone.shape==="cep" && /^\d{8}$/.test(zone.cepStart ?? "") && /^\d{8}$/.test(zone.cepEnd ?? "") && cep>=zone.cepStart! && cep<=zone.cepEnd!;
-    if(zone.shape!=="neighborhoods" || !zone.neighborhoods.length) return false;
-    if(place) return zone.neighborhoods.some(name=>samePlaceName(name,place.neighborhood)) && (!zone.cities.length || zone.cities.some(name=>samePlaceName(name,place.city)));
-    return zone.neighborhoods.some(includes) && (!zone.cities.length || zone.cities.some(includes));
-  }).sort((a,b)=>(b.priority??0)-(a.priority??0));
-  if(!matches.length) return fail("outside_area",place && source==="address" ? `Pelo CEP, o endereço fica em ${place.neighborhood}, ${place.city}, fora da área de entrega configurada.` : "Este endereço não está na área de entrega configurada.");
-  if(matches.length>1 && (matches[0].priority??0)===(matches[1].priority??0)) return fail("overlap","A loja precisa conferir as zonas sobrepostas antes de confirmar a taxa de entrega.");
-  const zone=matches[0], subtotal=Math.round(input.subtotal*100), minimum=deliveryMoneyCents(zone.orderMinimum), threshold=deliveryMoneyCents(zone.freeDeliveryThreshold), price=deliveryMoneyCents(zone.price);
-  if(!Number.isSafeInteger(subtotal) || subtotal<0 || price===null || zone.orderMinimum!=null && minimum===null || zone.freeDeliveryThreshold!=null && threshold===null) return fail("invalid_price","A loja precisa cadastrar uma taxa de entrega válida para esta área.",zone);
-  if(minimum!==null && subtotal<minimum) return fail("below_minimum",`O pedido mínimo para esta área é ${(minimum/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}.`,zone);
-  return {zone,amount:threshold!==null && subtotal>=threshold ? 0 : price/100,source,reason:"available",error:null};
+  const zones = input.zones.filter(zone => zone.active), cep = input.cep?.replace(/\D/g, "") ?? "";
+  const geometric = zones.some(zone => zone.shape === "radius" || zone.shape === "polygon");
+  const cepZones = zones.some(zone => zone.shape === "cep");
+  const neighborhoodZones = zones.some(zone => zone.shape === "neighborhoods");
+  const authority = input.authority ?? "auto";
+  const cepPlace = readCepPlace(cep), place = cepPlace?.neighborhood && cepPlace.city ? cepPlace : null;
+
+  const evaluateSource = (source: "coordinates" | "cep" | "address"): LocalDeliveryResult => {
+    const fail = (reason: LocalDeliveryResult["reason"], error: string, zone: SalesCatalogLocalDeliveryZone | null = null): LocalDeliveryResult => ({ zone, amount: null, source, reason, error });
+    if (source === "coordinates" && !validDeliveryPoint(input.coordinates)) return fail("missing_location", "Envie a localização para conferir a área de entrega.");
+    if (source === "cep" && !/^\d{8}$/.test(cep)) return fail("missing_location", "Informe o CEP completo para conferir a área de entrega.");
+    if (source === "address" && !input.address?.trim() && !place) return fail("missing_location", "Informe o bairro e a cidade para conferir a área de entrega.");
+    const rawAddress = input.address ?? "";
+    const matches = zones.filter(zone => {
+      if (source === "coordinates") return deliveryZoneContainsPoint(zone, input.coordinates!);
+      if (source === "cep") return zone.shape === "cep" && /^\d{8}$/.test(zone.cepStart ?? "") && /^\d{8}$/.test(zone.cepEnd ?? "") && cep >= zone.cepStart! && cep <= zone.cepEnd!;
+      if (zone.shape !== "neighborhoods" || !zone.neighborhoods.length) return false;
+      if (place) {
+        const placeNeighborhood = place.neighborhood ?? "";
+        const placeCity = place.city ?? "";
+        const placeMatches = zone.neighborhoods.some(name => samePlaceName(name, placeNeighborhood) || withinOneEdit(normalizeBrazilianPlaceName(name), normalizeBrazilianPlaceName(placeNeighborhood)))
+          && (!(zone.cities?.length) || zone.cities.some(name => samePlaceName(name, placeCity)));
+        if (placeMatches) return true;
+        return false;
+      }
+      return zone.neighborhoods.some(name => addressMatchesPlace(rawAddress, name))
+        && (!(zone.cities?.length) || zone.cities.some(name => addressMatchesPlace(rawAddress, name)));
+    }).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+    if (!matches.length) return fail("outside_area", place && source === "address" ? `Pelo CEP, o endereço fica em ${place.neighborhood}, ${place.city}, fora da área de entrega configurada.` : "Este endereço não está na área de entrega configurada.");
+    if (matches.length > 1 && (matches[0].priority ?? 0) === (matches[1].priority ?? 0)) return fail("overlap", "A loja precisa conferir as zonas sobrepostas antes de confirmar a taxa de entrega.");
+    const zone = matches[0], subtotal = Math.round(input.subtotal * 100), minimum = deliveryMoneyCents(zone.orderMinimum), threshold = deliveryMoneyCents(zone.freeDeliveryThreshold), price = deliveryMoneyCents(zone.price);
+    if (!Number.isSafeInteger(subtotal) || subtotal < 0 || price === null || zone.orderMinimum != null && minimum === null || zone.freeDeliveryThreshold != null && threshold === null) return fail("invalid_price", "A loja precisa cadastrar uma taxa de entrega válida para esta área.", zone);
+    if (minimum !== null && subtotal < minimum) return fail("below_minimum", `O pedido mínimo para esta área é ${(minimum / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`, zone);
+    return { zone, amount: threshold !== null && subtotal >= threshold ? 0 : price / 100, source, reason: "available", error: null };
+  };
+
+  if (authority !== "auto") {
+    return evaluateSource(authority);
+  }
+
+  // A received GPS location is authoritative when geometric zones are configured;
+  // never let a typed address bypass a received pin outside the configured area.
+  if (geometric && validDeliveryPoint(input.coordinates)) {
+    return evaluateSource("coordinates");
+  }
+
+  const candidates: Array<"coordinates" | "cep" | "address"> = [];
+  if (/^\d{8}$/.test(cep) && cepZones) candidates.push("cep");
+  if (neighborhoodZones && (input.address?.trim() || place)) candidates.push("address");
+
+  if (candidates.length === 0) {
+    const fallbackSource = geometric ? "coordinates" : neighborhoodZones ? "address" : "cep";
+    return evaluateSource(fallbackSource);
+  }
+
+  let firstFailure: LocalDeliveryResult | null = null;
+  for (const candidate of candidates) {
+    const result = evaluateSource(candidate);
+    if (result.reason !== "outside_area" && result.reason !== "missing_location") {
+      return result;
+    }
+    firstFailure ??= result;
+  }
+
+  return firstFailure!;
 }

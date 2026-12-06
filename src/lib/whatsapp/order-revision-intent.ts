@@ -6,11 +6,11 @@ export type CartRevisionIntent =
   | { kind: "replace"; productText: string; replacementText: string; quantity: number | null };
 
 export type OrderRevisionIntent = (CartRevisionIntent
-  | { kind: "payment"; paymentMethod: "pix" | "card" | null }
+  | { kind: "payment"; paymentMethod: "pix" | "card" | "boleto" | null }
   | { kind: "delivery"; deliveryText: string }
   | { kind: "cancel" }
   | { kind: "clarify"; reason: "ambiguous" | "multiple_operations" | "negated" | "inquiry"; pendingIntent?: CartRevisionIntent })
-  & { preferredPaymentMethod?: "pix" | "card" };
+  & { preferredPaymentMethod?: "pix" | "card" | "boleto" };
 
 const quantityWords: Record<string, number> = {
   zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4,
@@ -47,7 +47,7 @@ function isExplicitNoChangeClause(text: string) {
 
 function isNegatedRevisionClause(text: string) {
   return /\b(?:nao|nunca|nem)\s+(?:(?:quero|precisa|preciso|pode|vai|deve|e para|era para)\s+)?(?:mais\s+)?(?:que\s+)?(?:voce\s+)?(?:me\s+)?(?:adicion|inclu|acrescent|coloq|coloc|bot|remov|retir|tir|exclu|aument|diminu|reduz|tro|substitu|mud|alter|cancel)/.test(text)
-    || /\b(?:nao|nunca|nem)\s+(?:(?:quero|vou|posso)\s+)?(?:pagar|pix|cartao|credito|debito)\b/.test(text)
+    || /\b(?:nao|nunca|nem)\s+(?:(?:quero|vou|posso)\s+)?(?:pagar|pix|cartao|credito|debito|boleto)\b/.test(text)
     || new RegExp(`\\b(?:${verbPattern})\\b.+\\s+nao(?:\\s+(?:viu|ta|por favor))?[,.!?]*$`).test(text);
 }
 
@@ -104,8 +104,9 @@ function revisionSpeech(text: string) {
     if (isNegatedRevisionClause(segment)) { denied.push(piece); continue; }
     const hasAction = [...segment.matchAll(actionPattern)].length > 0
       || /^(?:(?:eu\s+)?quero\s+)?mais\s+/.test(segment)
-      || /\b(?:quero|prefiro|vou|pagar|pagamento)\b.*\b(?:pix|cartao|credito|debito)\b/.test(segment)
-      || /^(?:pix|cartao(?:\s+de)?(?:\s+(?:credito|debito))?|credito|debito)[.!?]*$/.test(segment);
+      || /\b(?:quero|prefiro|vou|pagar|pagamento)\b.*\b(?:pix|cartao|credito|debito|boleto)\b/.test(segment)
+      || /\b(?:pix|cartao|credito|debito|boleto)\b.{0,20}\b(?:em vez de|ao inves de|no lugar de)\b/.test(segment)
+      || /^(?:pix|cartao(?:\s+de)?(?:\s+(?:credito|debito))?|credito|debito|boleto)[.!?]*$/.test(segment);
     (hasAction ? active : ordinary).push(piece);
   }
   // A refusal or completed action does not negate a separate, explicit command.
@@ -163,10 +164,12 @@ function parseQuantity(value: string) {
   return Number.isSafeInteger(quantity) && quantity >= 0 && quantity <= 100000 ? quantity : null;
 }
 
+const garmentMeiaPattern = /^meia\s+(?:esportiva|social|cano|calca|infantil|masculina|feminina|algodao|branca|preta|cinza|soquete|termica|compressao|corrida|pilates|invisivel|sapatilha|longa|curta)\b/;
+
 /** Quantities must be separate tokens: a title's size (e.g. 500ml) is not a count. */
 function extractProduct(text: string): { productText: string; quantity: number | null; invalid: boolean } {
   let productText = cleanProduct(text);
-  if (/^(?:-\s*\d|\d+[.,/]\d|meia?\b|metade\b|onze\b|doze\b|treze\b|catorze\b|quatorze\b|quinze\b|dezesseis\b|dezessete\b|dezoito\b|dezenove\b|vinte\b|trinta\b|quarenta\b|cinquenta\b|sessenta\b|setenta\b|oitenta\b|noventa\b|cem\b|cento\b|mil\b|algum\w*\b|vari[oa]s\b|primeir[oa]\b|segund[oa]\b|terceir[oa]\b)/.test(productText)) {
+  if (!garmentMeiaPattern.test(productText) && /^(?:-\s*\d|\d+[.,/]\d|meia?\b|metade\b|onze\b|doze\b|treze\b|catorze\b|quatorze\b|quinze\b|dezesseis\b|dezessete\b|dezoito\b|dezenove\b|vinte\b|trinta\b|quarenta\b|cinquenta\b|sessenta\b|setenta\b|oitenta\b|noventa\b|cem\b|cento\b|mil\b|algum\w*\b|vari[oa]s\b|primeir[oa]\b|segund[oa]\b|terceir[oa]\b)/.test(productText)) {
     return { productText, quantity: null, invalid: true };
   }
   const prefix = productText.match(new RegExp(`^(${quantityPattern})(?:\\s*x\\s*|\\s+)(.*)$`));
@@ -185,9 +188,21 @@ function isSpecificProduct(text: string) {
   return Boolean(text) && !/^(?:isso|isto|esse|essa|ele|ela|deles|delas|tudo|algo|alguma coisa|produto|produtos|item|itens|pedido|carrinho|quantidade|unidades?|mais|menos|outro|outra|um|uma)$/.test(text);
 }
 
+const singleCompoundProductPattern = /\b(?:romeu\s+e\s+julieta|queijo\s+e\s+presunto|presunto\s+e\s+queijo|frango\s+e\s+catupiry|carne\s+e\s+queijo|arroz\s+e\s+feijao|preto\s+e\s+branco|branco\s+e\s+preto|morango\s+e\s+nutella|banana\s+e\s+canela|limao\s+e\s+hortela|pimenta\s+e\s+limao|alho\s+e\s+oleo|corte\s+e\s+barba|pe\s+e\s+mao|mao\s+e\s+pe|shampoo\s+e\s+condicionador)\b/;
+const singlePlusProductPattern = /^(?:[\p{L}\p{N}-]+\s+){0,3}[\p{L}\p{N}-]{1,10}\s*\+\s*[\p{L}\p{N}-]{1,10}(?:\s+[\p{L}\p{N}-]{1,10}){0,2}$/u;
+
 function hasUnresolvedList(text: string) {
   // Multiple targets require catalog-aware disambiguation; never apply only the first.
-  return /(?:\s(?:e|ou)\s|[,;]|\s\+\s)/.test(text);
+  const withoutCompoundNames = text.replace(singleCompoundProductPattern, "produto_composto");
+  if (/[,;]|\s+ou\s+/.test(withoutCompoundNames)) return true;
+  if (/\s+e\s+/.test(withoutCompoundNames)) return true;
+  if (/\s+\+\s+/.test(withoutCompoundNames)) {
+    if (singlePlusProductPattern.test(withoutCompoundNames) && !new RegExp(`\\b${quantityPattern}\\s+`).test(withoutCompoundNames.split("+")[1] ?? "")) {
+      return false;
+    }
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -208,10 +223,12 @@ function parseSingleOrderRevisionIntent(text: string): OrderRevisionIntent | nul
   const actions = [...input.matchAll(actionPattern)];
   const shorthandAdd = input.match(/^(?:(?:sim|top|ok|beleza)[,!.]?\s+)?(?:(?:eu\s+)?quero\s+)?mais\s+(.+)$/);
   const shorthandSet = input.match(/^(?:(?:agora\s+)?(?:eu\s+)?quero|(?:eu\s+)?vou ficar com)\s+(?:so|apenas|somente)\s+(.+)$/);
-  const paymentSignal = /\b(?:pix|cartao|credito|debito|forma de pagamento|metodo de pagamento)\b/.test(input);
-  const deliverySignal = /\b(?:endereco|entrega|retirada|retirar na loja|cep|frete)\b/.test(input);
+  const paymentSignal = /\b(?:pix|cartao|credito|debito|boleto|forma de pagamento|metodo de pagamento)\b/.test(input);
+  const deliverySignal = /\b(?:endereco|entrega|retirada|retirar na loja|retirar no local|buscar na loja|buscar no local|cep|frete)\b/.test(input);
+  const explicitPickupSwitch = /\b(?:retirar|retirada|buscar|pegar)\s+(?:na\s+loja|no\s+local|pessoalmente|ai)\b/.test(input)
+    && !/\b(?:adicion|inclu|acrescent|remov|exclu|aument|diminu|reduz|substitu)\w*\b/.test(input);
   const revisionMention = /\b(?:mudar|alterar|trocar|revisar|editar)\s+(?:o\s+)?(?:pedido|carrinho)\b/.test(input);
-  if (!actions.length && !shorthandAdd && !shorthandSet && !paymentSignal && !revisionMention) return null;
+  if (!actions.length && !shorthandAdd && !shorthandSet && !paymentSignal && !explicitPickupSwitch && !revisionMention) return null;
 
   // Hypotheticals and refusals describe changes, but do not authorize any of them.
   if (isNegatedRevisionClause(input)) return clarify("negated");
@@ -224,7 +241,7 @@ function parseSingleOrderRevisionIntent(text: string): OrderRevisionIntent | nul
     // Speech may repeat the same payment request. Every clause must still be about payment.
     const repeatsPayment = paymentSignal && actions.every((action, index) =>
       new RegExp(`^(?:${verbs.replace})$`).test(action[0])
-      && (/\b(?:pix|cartao|credito|debito|pagamento)\b/.test(input.slice(action.index, actions[index + 1]?.index))
+      && (/\b(?:pix|cartao|credito|debito|boleto|pagamento)\b/.test(input.slice(action.index, actions[index + 1]?.index))
         || index > 0 && /^(?:troca|troque|muda|mude|altera|altere)\s+(?:pra|para)\s+mim[.!]*$/.test(input.slice(action.index).trim())),
     );
     if (!repeatsPayment) return clarify("multiple_operations");
@@ -233,18 +250,27 @@ function parseSingleOrderRevisionIntent(text: string): OrderRevisionIntent | nul
   const verb = actions[0]?.[0] ?? "";
   const afterVerb = actions[0] ? input.slice(actions[0].index! + verb.length).trim() : input;
   const isVerb = (kind: keyof typeof verbs) => new RegExp(`^(?:${verbs[kind]})$`).test(verb);
+  const mapPaymentToken = (token: string): "pix" | "card" | "boleto" => (
+    /\bboleto\b/.test(token) ? "boleto" : /\bpix\b/.test(token) ? "pix" : "card"
+  );
 
   if (paymentSignal && (isVerb("replace") || !actions.length)) {
     if (deliverySignal) return clarify("multiple_operations");
+    const insteadOf = input.match(/\b(pix|cartao(?:\s+de\s+(?:credito|debito))?|credito|debito|boleto)\s+(?:em\s+vez\s+de|ao\s+inves\s+de|no\s+lugar\s+de)\s+(?:o\s+|a\s+|do\s+|da\s+)?(?:pix|cartao(?:\s+de\s+(?:credito|debito))?|credito|debito|boleto)\b/);
+    if (insteadOf) {
+      return { kind: "payment", paymentMethod: mapPaymentToken(insteadOf[1]) };
+    }
     if (!actions.length && !/\b(?:quero|prefiro|vou|vamos|pode|poderia|gostaria|decidi|escolho|pagar|pagamento)\b/.test(input)
-      && !/^(?:(?:sim|top|ok|beleza)[,.!]?\s+)?(?:(?:no|por|pelo|com)\s+)?(?:pix|cartao(?:\s+de)?(?:\s+(?:credito|debito))?|credito|debito)[.!?]*$/.test(input)) return null;
-    const destination = input.match(/\b(?:para|pra|por|pelo|pela|no|na)\s+(?:o\s+|a\s+)?(pix|cartao|credito|debito)\b/g)?.at(-1);
+      && !/^(?:(?:sim|top|ok|beleza)[,.!]?\s+)?(?:(?:no|por|pelo|com)\s+)?(?:pix|cartao(?:\s+de)?(?:\s+(?:credito|debito))?|credito|debito|boleto)[.!?]*$/.test(input)) return null;
+    const destination = input.match(/\b(?:para|pra|por|pelo|pela|no|na)\s+(?:o\s+|a\s+)?(pix|cartao|credito|debito|boleto)\b/g)?.at(-1);
     const hasPix = /\bpix\b/.test(input);
     const hasCard = /\b(?:cartao|credito|debito)\b/.test(input);
-    if (hasPix && hasCard && (!destination || /\b(?:e|ou)\s+(?:no\s+|na\s+)?(?:pix|cartao|credito|debito)\b/.test(input))) return clarify();
-    return { kind: "payment", paymentMethod: destination ? (/\bpix\b/.test(destination) ? "pix" : "card") : hasPix ? "pix" : hasCard ? "card" : null };
+    const hasBoleto = /\bboleto\b/.test(input);
+    const mentionedCount = Number(hasPix) + Number(hasCard) + Number(hasBoleto);
+    if (mentionedCount > 1 && (!destination || /\b(?:e|ou)\s+(?:no\s+|na\s+)?(?:pix|cartao|credito|debito|boleto)\b/.test(input))) return clarify();
+    return { kind: "payment", paymentMethod: destination ? mapPaymentToken(destination) : hasBoleto ? "boleto" : hasPix ? "pix" : hasCard ? "card" : null };
   }
-  if (deliverySignal && (isVerb("replace") || isVerb("set"))) {
+  if (explicitPickupSwitch || (deliverySignal && (isVerb("replace") || isVerb("set")))) {
     return { kind: "delivery", deliveryText: commandText.trim() };
   }
   if (isVerb("cancel") && /^(?:(?:o|meu|esse|este|todo|inteiro)\s+)*(?:pedido|carrinho)(?:\s+(?:inteiro|todo))?[.!?]*$/.test(afterVerb)) return { kind: "cancel" };

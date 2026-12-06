@@ -740,6 +740,42 @@ export async function createAsaasPixPayment(input: AsaasPixPaymentInput) {
   return { payment, customer, pixQrCode };
 }
 
+export async function createAsaasBoletoPayment(input: AsaasPixPaymentInput) {
+  const externalReference = compactPlatformBillingReference(input.externalReference);
+  const customer = await createAsaasCustomer({
+    accessToken: input.accessToken,
+    mode: input.mode,
+    apiBaseUrl: input.apiBaseUrl,
+    name: input.payerName,
+    cpfCnpj: input.payerDocument,
+    email: input.payerEmail,
+    mobilePhone: input.payerPhone,
+    postalCode: input.payerZipCode,
+    ...parseAsaasAddress(input.payerAddress),
+    externalReference,
+    notificationDisabled: true,
+  });
+  const dueDate = input.dueDate ?? formatAsaasDueDate(new Date(Date.now() + 3 * 24 * 60 * 60 * 1000));
+  const payment = await requestAsaas<AsaasPaymentResponse>({
+    accessToken: input.accessToken,
+    mode: input.mode,
+    apiBaseUrl: input.apiBaseUrl,
+    endpoint: "/payments",
+    method: "POST",
+    idempotencyKey: input.idempotencyKey,
+    payload: {
+      customer: customer.id,
+      billingType: "BOLETO",
+      value: normalizeAsaasAmount(input.amount),
+      dueDate,
+      description: sanitizeAsaasText(input.description, 500) ?? "Pedido ConnectyHub",
+      externalReference,
+    },
+    fallbackMessage: "Nao foi possivel gerar boleto no Asaas.",
+  });
+  return { payment, customer };
+}
+
 export async function createAsaasCheckout(input: AsaasCheckoutInput) {
   const billingTypes = input.billingTypes?.length ? input.billingTypes : ["CREDIT_CARD"];
   const amount = normalizeAsaasAmount(input.amount);

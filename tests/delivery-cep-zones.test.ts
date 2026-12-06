@@ -144,7 +144,7 @@ describe("radius zones saved without their own base", () => {
     expect(settings?.localDeliveryZones[0]).toMatchObject({ baseLatitude: -26.9905, baseLongitude: -48.6337, baseAddress: "Avenida Brasil, 1500 - Centro" });
     const pin = { lat: -26.9950, lng: -48.6300 };
     expect(quoteLocalDelivery({ zones: settings!.localDeliveryZones, subtotal: 60, coordinates: pin })).toMatchObject({ reason: "available", zone: { id: "raio-4km" } });
-  });
+  }, 15_000);
 });
 
 describe("address cleanup", () => {

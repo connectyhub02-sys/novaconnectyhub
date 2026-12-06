@@ -1,3 +1,5 @@
+import { parseCheckoutAddress } from "./checkout-customer";
+
 type SalesCatalogCheckoutShippingState = {
   destination_address?: unknown;
   shipping_method?: unknown;
@@ -56,8 +58,8 @@ function hasCompleteDeliveryAddressValue(value: unknown) {
     return false;
   }
 
-  const hasAddressAnchor = /\b(?:rua|r|avenida|av|alameda|travessa|estrada|rodovia|praca|largo|condominio|residencial|casa|apto|apartamento)\b/.test(normalized);
-  const hasNumber = /\b\d{1,6}\b/.test(normalized) || /\b(?:sem numero|s n)\b/.test(normalized);
+  const hasAddressAnchor = /\b(?:rua|r|avenida|av|alameda|al|travessa|tv|estrada|rodovia|rod|praca|largo|condominio|residencial|casa|apto|apartamento|servidao|srv|quadra|qd|lote|lt|setor|beco|viela|sitio|chacara|loteamento|conjunto|conj|bloco|vila|passagem|sqs|sqn|shis|shin|smdb|shvp|qnm|qnl|qnj|qna|cln|cls|shn|shs)\b/.test(normalized);
+  const hasNumber = Boolean(parseCheckoutAddress(value).addressNumber) || /\b(?:sem numero|s n)\b/.test(normalized);
 
   return hasAddressAnchor && hasNumber;
 }

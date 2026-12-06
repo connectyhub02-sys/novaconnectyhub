@@ -49,15 +49,17 @@ export function parseCheckoutAddress(value: string | null | undefined) {
   if (!address) return {};
   // A numbered street (Rua 1131) is not the house number (número 61).
   const explicit = /\b(?:n[úu]mero|num\.?|n[º°o.]?)\s*[:\-]?\s*(\d{1,6})\b/i.exec(address);
+  const semNumero = /\b(?:sem\s+n[úu]mero|s\s*\/\s*n)\b/i.exec(address);
   const separated = /,\s*(\d{1,6})\b/.exec(address);
+  const loteOrUnit = /\b(?:lote|lt\.?|casa|apto\.?|ap\.?|apartamento|sala|loja|bloco\s+[a-z0-9]+)\s*[:\-]?\s*(\d{1,6})\b/i.exec(address);
   const trailingNumber = /^(.+?)\s+(\d{1,6})(?=\s*[,;]|$)/.exec(address);
-  const unseparated = trailingNumber && !/^(rua|r\.?|avenida|av\.?|travessa|alameda|estrada)$/i.test(trailingNumber[1].trim()) ? trailingNumber : null;
-  const number = explicit?.[1] ?? separated?.[1] ?? unseparated?.[2];
-  const split = explicit?.index ?? separated?.index ?? (unseparated ? unseparated[1].length : undefined);
+  const unseparated = trailingNumber && !/^(?:rua|r\.?|avenida|av\.?|travessa|tv\.?|alameda|al\.?|estrada|rodovia|rod\.?|servid[aã]o|srv\.?|beco|viela|quadra|qd\.?)$/i.test(trailingNumber[1].trim()) ? trailingNumber : null;
+  const number = explicit?.[1] ?? separated?.[1] ?? loteOrUnit?.[1] ?? unseparated?.[2] ?? (semNumero ? "S/N" : undefined);
+  const split = explicit?.index ?? separated?.index ?? loteOrUnit?.index ?? (unseparated ? unseparated[1].length : undefined) ?? semNumero?.index;
   const street = split !== undefined ? address.slice(0, split).replace(/[,;\s]+$/, "") : address;
-  const complement = /\b(?:ap(?:to|artamento)?\.?|bloco|sala|casa|fundos)\s*[:\-]?\s*[\w-]+/i.exec(address)?.[0];
+  const complement = /\b(?:ap(?:to|artamento)?\.?|bloco|sala|casa|fundos|lote|lt\.?)\s*[:\-]?\s*[\w-]+/i.exec(address)?.[0];
   const province = /\bbairro\s*[:\-]?\s*([^,;]+)/i.exec(address)?.[1];
-  return { address: street, addressNumber: number, complement, province };
+  return { address: street || address, addressNumber: number, complement, province };
 }
 
 export function hasCheckoutBillingAddress(order: Pick<CheckoutCustomerOrder, "destination_cep" | "destination_address">) {

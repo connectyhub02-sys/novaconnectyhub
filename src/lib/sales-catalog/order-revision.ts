@@ -40,7 +40,7 @@ export type SalesCatalogOrderRevisionInput = {
   rows: SalesCatalogOrderRevisionRow[];
   shipping: { total: number | string; method: string | null; destinationCep: string | null; destinationAddress: string | null; quote?: Record<string, unknown> };
   expectedTotal: number | string;
-  preferredPaymentMethod?: "pix" | "card" | null;
+  preferredPaymentMethod?: "pix" | "card" | "boleto" | null;
   operationHours?: SalesCatalogOperationHours;
   /** New order discount (payment recovery). Omitted: the order keeps its current discount. */
   discountTotal?: number;
@@ -66,7 +66,9 @@ function revisionError(error: unknown) {
     ? "O pedido mudou desde a confirmação. Vou conferir a alteração e apresentar o total atualizado."
     : code === "CHECKOUT_CLOSED"
       ? "Este pedido já avançou para pagamento ou atendimento e precisa de conferência antes de ser alterado."
-      : code === "CHECKOUT_FINANCIAL_REVIEW" || code === "CHECKOUT_REVISION_BLOCKED"
+      : code === "CHECKOUT_OPERATION_CLOSED"
+        ? "A loja fechou o recebimento ou entrega antes de concluir essa alteração. Confira o horário de funcionamento antes de tentar novamente."
+        : code === "CHECKOUT_FINANCIAL_REVIEW" || code === "CHECKOUT_REVISION_BLOCKED"
         ? "Há uma conferência de pagamento pendente. A alteração aguarda essa verificação."
         : /BUSY|PENDING/.test(code)
           ? "Há um pagamento ou uma alteração em processamento. Aguarde a confirmação antes de alterar o pedido."
