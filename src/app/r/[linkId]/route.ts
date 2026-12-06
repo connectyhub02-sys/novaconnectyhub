@@ -76,50 +76,54 @@ export async function GET(
   const tracking = extractTrackingData(request);
   const cookieTracking = extractCookieTracking(request);
   const currentClicks = readNumber(metadata.click_count) ?? 0;
+  const isPreviewBot = isLinkPreviewBotRequest(request);
+  const eventScope = link.organization_id ? "organization" : "platform";
 
-  await Promise.all([
-    client.from("intelligence_events").insert({
-      scope: "organization",
-      organization_id: link.organization_id,
-      source_type: "tracked_link_button",
-      source_id: link.id,
-      event_type: "tracked_link.clicked",
-      title: `Lead clicou: ${link.title}`,
-      summary: leadPhone ? `Clique vindo do WhatsApp ${leadPhone}.` : "Clique vindo de link rastreado do WhatsApp.",
-      confidence: 1,
-      visibility: "organization",
-      tags: ["tracked_link_click", "whatsapp_agent", "lead_tracking"],
-      payload: {
-        label: link.title,
-        target_url: link.content,
-        final_url: finalCheckoutUrl,
-        lead_id: leadId,
-        lead_phone: leadPhone,
-        conversation_id: conversationId,
-        agent_id: agentId,
-        order_id: orderId,
-        payment_session_id: paymentSessionId,
-        payment_method: paymentMethod,
-        tracking_link_id: link.id,
-        tracking_source: "tracked_link_button",
-        items: Array.isArray(metadata.items) ? metadata.items : null,
-        ...cookieTracking,
-        query: Object.fromEntries(request.nextUrl.searchParams.entries()),
-        ...tracking,
-      },
-    }),
-    client
-      .from("intelligence_memory")
-      .update({
-        metadata: {
-          ...metadata,
-          click_count: currentClicks + 1,
-          last_clicked_at: new Date().toISOString(),
-          last_agent_id: agentId,
+  if (!isPreviewBot) {
+    await Promise.all([
+      client.from("intelligence_events").insert({
+        scope: eventScope,
+        organization_id: link.organization_id,
+        source_type: "tracked_link_button",
+        source_id: link.id,
+        event_type: "tracked_link.clicked",
+        title: `Lead clicou: ${link.title}`,
+        summary: leadPhone ? `Clique vindo do WhatsApp ${leadPhone}.` : "Clique vindo de link rastreado do WhatsApp.",
+        confidence: 1,
+        visibility: eventScope,
+        tags: ["tracked_link_click", "whatsapp_agent", "lead_tracking"],
+        payload: {
+          label: link.title,
+          target_url: link.content,
+          final_url: finalCheckoutUrl,
+          lead_id: leadId,
+          lead_phone: leadPhone,
+          conversation_id: conversationId,
+          agent_id: agentId,
+          order_id: orderId,
+          payment_session_id: paymentSessionId,
+          payment_method: paymentMethod,
+          tracking_link_id: link.id,
+          tracking_source: "tracked_link_button",
+          items: Array.isArray(metadata.items) ? metadata.items : null,
+          ...cookieTracking,
+          query: Object.fromEntries(request.nextUrl.searchParams.entries()),
+          ...tracking,
         },
-      })
-      .eq("id", link.id),
-  ]);
+      }),
+      client
+        .from("intelligence_memory")
+        .update({
+          metadata: {
+            ...metadata,
+            click_count: currentClicks + 1,
+            last_clicked_at: new Date().toISOString(),
+            last_agent_id: agentId,
+          },
+        })
+        .eq("id", link.id),
+    ]);
+  }
 
   return NextResponse.redirect(finalCheckoutUrl);
 }
@@ -136,10 +140,21 @@ function createPublicTrackingToken(organizationId: string | null) {
 
 function shouldAppendPublicTracking(rawUrl: string) {
   try {
-    return new URL(rawUrl).origin === new URL(getPublicAppUrl()).origin;
+    const target = new URL(rawUrl);
+    const app = new URL(getPublicAppUrl());
+    const normalizeHost = (host: string) => host.toLowerCase().replace(/^www\./, "");
+    return target.protocol === app.protocol && normalizeHost(target.host) === normalizeHost(app.host);
   } catch {
     return false;
   }
+}
+
+function isLinkPreviewBotRequest(request: NextRequest) {
+  if (request.method === "HEAD") return true;
+  const purpose = (request.headers.get("purpose") ?? request.headers.get("sec-purpose") ?? "").toLowerCase();
+  if (purpose.includes("prefetch") || purpose.includes("preview")) return true;
+  const ua = request.headers.get("user-agent") ?? "";
+  return /\b(WhatsApp|facebookexternalhit|Facebot|Slackbot|TelegramBot|Discordbot|Twitterbot|LinkedInBot|Googlebot|bingbot|Applebot|Preview|Crawler|Spider|HeadlessChrome)\b/i.test(ua);
 }
 
 function normalizePaymentMethod(value: string | null) {

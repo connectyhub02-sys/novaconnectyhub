@@ -172,9 +172,16 @@ export function PublicStorefront({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const storageKey = `connecty-store-cart:${tracking.organizationId}`;
-  const storePath = `/loja/${encodeURIComponent(storeSlug)}`;
-  const shopPath = `${storePath}/produtos`;
-  const cartPath = `${storePath}/carrinho`;
+  const navQueryParams = new URLSearchParams();
+  if (tracking.agentId) navQueryParams.set("agent_id", tracking.agentId);
+  if (tracking.leadId) navQueryParams.set("lead_id", tracking.leadId);
+  if (tracking.conversationId) navQueryParams.set("conversation_id", tracking.conversationId);
+  if (tracking.trackingLinkId) navQueryParams.set("tracking_link_id", tracking.trackingLinkId);
+  const navQuerySuffix = navQueryParams.toString() ? `?${navQueryParams.toString()}` : "";
+  const storeBasePath = `/loja/${encodeURIComponent(storeSlug)}`;
+  const storePath = `${storeBasePath}${navQuerySuffix}`;
+  const shopPath = `${storeBasePath}/produtos${navQuerySuffix}`;
+  const cartPath = `${storeBasePath}/carrinho${navQuerySuffix}`;
   useCommerceAgentCart({ organizationId: tracking.organizationId, products, cart, setCart, setCartOpen, ready: cartLoaded && !busy });
 
   useEffect(() => {

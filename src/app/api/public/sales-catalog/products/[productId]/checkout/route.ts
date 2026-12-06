@@ -307,6 +307,18 @@ export async function POST(
     },
   });
 
+  const resolvedLeadId = lead?.id ?? leadId;
+  if (row.organization_id && resolvedLeadId && !payment.gatewayUnavailable) {
+    const orgId = row.organization_id;
+    await import("@/lib/whatsapp/proactive-followup")
+      .then((mod) => mod.schedulePublicOrderAbandonedFollowUp(client, {
+        organizationId: orgId,
+        leadId: resolvedLeadId,
+        orderId,
+      }))
+      .catch(() => undefined);
+  }
+
   return NextResponse.json({
     ok: true,
     orderId,

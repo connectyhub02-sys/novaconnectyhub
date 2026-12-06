@@ -95,7 +95,28 @@ export async function applyLeadBenefitBeforePayment(client: SupabaseClient, orga
     .select("catalog_item_id,sku_id,sku_code,title,tag,quantity,unit_price,sale_price,total,attributes,fulfillment,metadata,product_origin_type,commercial_flow_type,revenue_owner_type,commission_eligible,platform_product_id")
     .eq("organization_id", organizationId).eq("order_id", order.id);
   if (items.error || !items.data?.length) return null;
-  const rows = items.data as SalesCatalogOrderRevisionRow[];
+  const rows = (items.data as SalesCatalogOrderRevisionRow[]).map((row) => ({
+    ...row,
+    sale_price: row.sale_price === undefined || row.sale_price === "" ? null : row.sale_price,
+  }));
+  // Do not apply benefit before physical delivery is configured (avoids CHECKOUT_DELIVERY_REQUIRED failure).
+  const hasPhysicalItem = rows.some((row) => {
+    const mode = (row.fulfillment as Record<string, unknown> | null | undefined)?.mode;
+    return mode === "physical";
+  });
+  if (hasPhysicalItem && !order.shipping_method && !order.destination_address) return null;
+  let checkoutSessionId: string | undefined;
+  if (!order.conversation_id) {
+    const latestSession = await client.from("sales_catalog_payment_sessions")
+      .select("id")
+      .eq("organization_id", organizationId)
+      .eq("order_id", order.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle<{ id: string }>();
+    checkoutSessionId = latestSession.data?.id ?? undefined;
+    if (!checkoutSessionId) return null;
+  }
   const subtotal = cents(rows.reduce((sum, row) => sum + (money(row.total) ?? NaN), 0));
   if (!Number.isFinite(subtotal)) return null;
   const percent = Number(benefit.percent ?? 0) / 100;
@@ -106,12 +127,26 @@ export async function applyLeadBenefitBeforePayment(client: SupabaseClient, orga
   const total = cents(subtotal - discount + shipping);
   if (discount <= 0 || total <= 0) return null;
   await applySalesCatalogOrderRevision({
-    client, organizationId, leadId: order.lead_id, conversationId: order.conversation_id, orderId: order.id,
+    client, organizationId, leadId: order.lead_id, conversationId: order.conversation_id, checkoutSessionId, orderId: order.id,
     expectedRevision: Number(order.checkout_revision ?? 0), requestId: `benefit:${benefit.id}:${order.id}`, rows,
     shipping: { total: shipping, method: order.shipping_method, destinationCep: order.destination_cep, destinationAddress: order.destination_address },
     expectedTotal: total, discountTotal: discount,
-    preferredPaymentMethod: order.metadata?.preferred_payment_method === "card" ? "card" : order.metadata?.preferred_payment_method === "pix" ? "pix" : null,
+    preferredPaymentMethod: order.metadata?.preferred_payment_method === "card"
+      ? "card"
+      : order.metadata?.preferred_payment_method === "boleto"
+        ? "boleto"
+        : order.metadata?.preferred_payment_method === "pix"
+          ? "pix"
+          : null,
   });
   await client.from("lead_benefits").update({ used_order_id: order.id, used_at: now.toISOString() }).eq("id", benefit.id).is("used_order_id", null);
   return { discount, total };
+}
+
+/** Releases a reserved benefit when an unpaid order is cancelled or expires, so the gift is not burned. */
+export async function releaseLeadBenefitForOrder(client: SupabaseClient, organizationId: string, orderId: string) {
+  await client.from("lead_benefits")
+    .update({ used_order_id: null, used_at: null })
+    .eq("organization_id", organizationId)
+    .eq("used_order_id", orderId);
 }

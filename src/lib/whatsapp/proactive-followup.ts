@@ -153,7 +153,24 @@ export async function processWhatsappProactiveFollowUp(input: {
     const opportunityStart=Math.max(Date.parse(claimed.data.created_at),Date.parse(claimed.data.scheduled_for ?? claimed.data.created_at) || 0);
     if(opportunityStart<Date.now()-lifetime){await updateDispatch(client,taskId,{status:"skipped",reason:"opportunity_expired",lease_until:null},data.claimToken);return {status:"skipped",reason:"opportunity_expired"};}
     const result = await executeWhatsappProactiveFollowUp({ client, data });
-    if (result.status === "skipped") await updateDispatch(client, taskId, { status: "skipped", reason: result.reason, lease_until: null }, data.claimToken);
+    if (result.status === "skipped") {
+      await updateDispatch(client, taskId, { status: "skipped", reason: result.reason, lease_until: null }, data.claimToken);
+      const transientReturnSkipReasons = new Set([
+        "whatsapp_disconnected",
+        "human_intervention",
+        "billing_blocked",
+        "missing_token",
+        "outside_time_window",
+        "active_purchase_has_priority",
+      ]);
+      if (data.returnId && result.reason && transientReturnSkipReasons.has(result.reason)) {
+        await client.from("customer_lead_visits")
+          .update({ return_status: "pending" })
+          .eq("organization_id", data.organizationId)
+          .eq("id", data.returnId)
+          .eq("return_status", "scheduled");
+      }
+    }
     return result;
   } catch (error) {
     if (error instanceof ResponsibleAttendanceBlocked) {
@@ -243,9 +260,27 @@ async function executeWhatsappProactiveFollowUp(input: {
   }
   if (lead.status === "archived" || readRecord(lead.metadata)?.whatsapp_opt_out === true || readRecord(readRecord(lead.metadata)?.opt_out)?.requested_at) return { status: "skipped", reason: "lead_opted_out" };
   if (hasPendingFollowUpOrderRevision(lead.metadata, eventData)) return { status: "skipped", reason: "order_revision_pending" };
-  if(eventData.salesCatalogFollowUpKind==="abandoned_order"){
-    const checkout=readRecord(readRecord(lead.metadata)?.checkout_runtime_state);
-    if(checkout?.stage!=="payment_sent" || checkout.order_id!==eventData.salesCatalogOrderId)return {status:"skipped",reason:"payment_delivery_not_confirmed"};
+  if (eventData.salesCatalogFollowUpKind === "abandoned_order") {
+    const checkout = readRecord(readRecord(lead.metadata)?.checkout_runtime_state);
+    const whatsappConfirmed = checkout?.stage === "payment_sent" && checkout.order_id === eventData.salesCatalogOrderId;
+    if (!whatsappConfirmed) {
+      // Orders created directly on the public storefront/product page or dashboard already presented checkout to the buyer.
+      let publicCheckoutOrder = false;
+      if (eventData.salesCatalogOrderId) {
+        const { data: originOrder } = await client
+          .from("sales_catalog_orders")
+          .select("source, latest_payment_session_id")
+          .eq("organization_id", eventData.organizationId)
+          .eq("id", eventData.salesCatalogOrderId)
+          .maybeSingle<{ source?: string | null; latest_payment_session_id?: string | null }>();
+        publicCheckoutOrder = Boolean(
+          originOrder
+          && ["public_store_page", "public_product_page", "dashboard"].includes(originOrder.source ?? "")
+          && originOrder.latest_payment_session_id,
+        );
+      }
+      if (!publicCheckoutOrder) return { status: "skipped", reason: "payment_delivery_not_confirmed" };
+    }
   }
 
   const assertAttendance = () => assertAgentAttendanceAllowed(client, {
@@ -939,6 +974,26 @@ async function readProviderResponse(response: Response) {
   } catch {
     return text;
   }
+}
+
+/** Schedules abandoned-cart recovery for an identified lead who initiated checkout directly on the storefront/product page. */
+export async function schedulePublicOrderAbandonedFollowUp(
+  client: SupabaseClient,
+  input: { organizationId: string; leadId: string; orderId: string; delayMinutes?: number },
+) {
+  const { contactContext } = await import("@/lib/automations/relationship-profile");
+  const ctx = await contactContext(client, input.organizationId, input.leadId).catch(() => null);
+  if (!ctx) return null;
+  const delay = Math.max(15, Math.min(24 * 60, input.delayMinutes ?? 30));
+  return enqueueWhatsappFollowUp(
+    {
+      ...ctx,
+      salesCatalogOrderId: input.orderId,
+      salesCatalogFollowUpKind: "abandoned_order",
+    },
+    delay,
+    client,
+  );
 }
 
 function readRecord(value: unknown): JsonRecord | null {

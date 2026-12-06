@@ -229,7 +229,7 @@ describe("Commerce Agent checkout continuity", () => {
     expect(commerceAgentServerSource).toContain("contextualAssistantOpener: buildContextualAssistantOpener");
     expect(commerceAgentServerSource).toContain("Me fala sobre");
     expect(commerceAgentServerSource).toContain("Me ajuda a comparar");
-    expect(commerceAgentServerSource).toContain("entrou na lista tambem");
+    expect(commerceAgentServerSource).toContain("entrou na lista também");
     expect(commerceAgentDockSource).toContain("contextualIntentMessage");
     expect(commerceAgentDockSource).toContain("contextualAssistantOpener");
     expect(commerceAgentDockSource).toContain("contextual_intent: Boolean(contextualAssistantOpener)");

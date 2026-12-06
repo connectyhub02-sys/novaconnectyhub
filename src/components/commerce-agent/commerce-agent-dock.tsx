@@ -87,6 +87,8 @@ export function CommerceAgentDock() {
   const contextKey = `${pathname}?${search}:${trackingContextSignature}:${session?.agentId}:${session?.commerceSessionId}`;
   const currentContextKey = useRef(contextKey);
   useEffect(() => { currentContextKey.current = contextKey; }, [contextKey]);
+  const openRef = useRef(open);
+  useEffect(() => { openRef.current = open; }, [open]);
 
   useEffect(() => {
     function syncPublicTrackingSignature() {
@@ -159,7 +161,6 @@ export function CommerceAgentDock() {
     }
 
     lastSessionKey.current = sessionKey;
-    setLoading(true);
     setWhisperVisible(false);
 
     const controller = new AbortController();
@@ -197,7 +198,45 @@ export function CommerceAgentDock() {
         }
 
         setSession(payload);
-        setMessages(expandMessagesForChat(payload.messages.length > 0 ? payload.messages : createInitialMessages(payload)));
+        const nextMessages = expandMessagesForChat(payload.messages.length > 0 ? payload.messages : createInitialMessages(payload));
+        if (openRef.current && payload.contextualAssistantOpener) {
+          const openerKey = [
+            payload.commerceSessionId ?? payload.agentId ?? payload.agentName,
+            payload.surface,
+            payload.currentProductId ?? "",
+            payload.contextualAssistantOpener,
+          ].join(":");
+          const openerParts = splitAssistantText(payload.contextualAssistantOpener);
+          const alreadyVisible = openerParts.every((part) => nextMessages.some((m) => m.role === "assistant" && m.content === part));
+          if (!alreadyVisible && lastContextualOpenerKey.current !== openerKey) {
+            lastContextualOpenerKey.current = openerKey;
+            setMessages([...nextMessages, ...splitAssistantMessageForChat({ id: createClientId("assistant"), role: "assistant", content: payload.contextualAssistantOpener })]);
+            void fetch("/api/public/commerce-agent/action", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                ...buildPublicTrackingApiBody(publicTracking),
+                product_id: payload.currentProductId ?? publicTracking?.product_id ?? null,
+                catalog_item_id: payload.currentProductId ?? publicTracking?.catalog_item_id ?? null,
+                visitor_cookie_id: snapshot.visitorId,
+                session_cookie_id: snapshot.sessionId,
+                commerce_session_id: payload.commerceSessionId,
+                surface: payload.surface,
+                action_type: "contextual_opener",
+                status: "applied",
+                page_path: window.location.pathname,
+                page_url: window.location.href,
+                request_payload: {
+                  opener: payload.contextualAssistantOpener,
+                  product_id: payload.currentProductId,
+                  product_title: payload.currentProductTitle,
+                },
+              }),
+            }).catch(() => null);
+            return;
+          }
+        }
+        setMessages(nextMessages);
       })
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -274,13 +313,13 @@ export function CommerceAgentDock() {
     messagesEndRef.current?.scrollIntoView({ block: "end" });
   }, [messages, open]);
 
-  if (!session || loading || paymentFocused) {
+  if (!session || paymentFocused) {
     return null;
   }
 
   const isCheckout = session.surface === "checkout";
   const dockText = session.leadName
-    ? `${firstName(session.leadName)}, ${session.agentName} esta contigo`
+    ? `${firstName(session.leadName)}, ${session.agentName} está com você`
     : session.dockLabel;
 
   function openDock() {

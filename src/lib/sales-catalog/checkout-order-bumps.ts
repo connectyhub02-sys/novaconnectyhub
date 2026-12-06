@@ -124,7 +124,7 @@ async function loadConfiguredOrderBumps(client: SupabaseClient, organizationId: 
   const configured = settings.orderBumps.items.filter((item) => item.active && item.productId);
   if (!settings.orderBumps.autoSuggestionsEnabled) return configured;
   const { data: rows } = await client.from("intelligence_memory").select("id, organization_id, title, content, metadata, created_at, updated_at").eq("organization_id", organizationId).eq("memory_type", "sales_catalog_item").order("updated_at", { ascending: false }).limit(100);
-  return [...configured, ...(rows ?? []).map(row => mapSalesCatalogItem(row)).filter(item => isEligibleCommerceOffer(item) && !configured.some(config => config.productId === item.id)).map(item => ({ productId: item.id, active: true, badge: item.highlightLabel, title: null, description: null, triggerText: null }))];
+  return [...configured, ...(rows ?? []).map(row => mapSalesCatalogItem(row)).filter(item => isEligibleCommerceOffer(item) && canAddCommerceOfferDirectly(item) && !configured.some(config => config.productId === item.id)).map(item => ({ productId: item.id, active: true, badge: item.highlightLabel, title: null, description: null, triggerText: null }))];
 }
 
 export async function loadValidatedOrderBumpItems(input: {

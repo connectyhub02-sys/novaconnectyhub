@@ -53,7 +53,7 @@ export async function relationshipContext(
   if (data.returnId) {
     const visit = await client
       .from("customer_lead_visits")
-      .select("id,description,occurred_at,return_at,return_status,return_note,source")
+      .select("id,kind,description,occurred_at,return_at,return_status,return_note,source")
       .eq("organization_id", data.organizationId)
       .eq("lead_id", data.leadId)
       .eq("id", data.returnId)
@@ -81,9 +81,12 @@ export async function relationshipContext(
     if (v.source === "agent") {
       return { ...empty, context: `Retorno pedido pelo próprio cliente: ele pediu para ser chamado nesta data (${JSON.stringify(note ?? v.description)}). Retome o assunto com naturalidade, como combinado, e pergunte como pode ajudar agora. Nenhum horário foi reservado e nenhum pagamento foi criado.` };
     }
+    const isPurchaseReturn = v.kind === "purchase";
     return {
       ...empty,
-      context: `Convite de retorno: houve um registro confirmado de ${JSON.stringify(v.description)} em ${new Date(v.occurred_at).toLocaleDateString("pt-BR", { timeZone: timezone })}. A data prevista de retorno chegou. ${note ? `Orientação do responsável sobre o que falar: ${JSON.stringify(note)}. ` : ""}Convide com naturalidade a voltar e pergunte se deseja combinar uma data. Nenhum horário foi reservado e nenhum pagamento foi criado. Não diga que o cliente está atrasado ou tem obrigação de voltar.`,
+      context: isPurchaseReturn
+        ? `Convite de recompra: houve um pedido confirmado de ${JSON.stringify(v.description)} em ${new Date(v.occurred_at).toLocaleDateString("pt-BR", { timeZone: timezone })}. A data prevista de reposição/novo pedido chegou. ${note ? `Orientação do responsável sobre o que falar: ${JSON.stringify(note)}. ` : ""}Convide com naturalidade para repetir o mesmo de sempre ou conferir se precisa repor, sem pressionar. Nenhum pedido ou pagamento foi criado.`
+        : `Convite de retorno: houve um registro confirmado de ${JSON.stringify(v.description)} em ${new Date(v.occurred_at).toLocaleDateString("pt-BR", { timeZone: timezone })}. A data prevista de retorno chegou. ${note ? `Orientação do responsável sobre o que falar: ${JSON.stringify(note)}. ` : ""}Convide com naturalidade a voltar e pergunte se deseja combinar uma data. Nenhum horário foi reservado e nenhum pagamento foi criado. Não diga que o cliente está atrasado ou tem obrigação de voltar.`,
     };
   }
   if (data.postSaleKind) return postSaleContext(client, data, timezone);

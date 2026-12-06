@@ -246,15 +246,22 @@ export async function contactContext(
   const c = conversation.data;
   const message = await client
     .from("conversation_messages")
-    .select("id,direction,payload")
+    .select("id,direction,occurred_at,payload")
     .eq("organization_id", org)
     .eq("conversation_id", c.id)
     .order("occurred_at", { ascending: false })
     .order("id", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(6);
   if (message.error) throw new Error(message.error.message);
-  if (message.data?.direction !== "outbound") return null;
+  const recentMessages = (message.data ?? []) as Array<{ id: string; direction: string; occurred_at?: string | null; payload?: unknown }>;
+  const latestMsg = recentMessages[0];
+  if (!latestMsg) return null;
+  // Only defer if the lead sent a recent inbound message (< 12h, active chat); an old inbound reaction/emoji should not block follow-ups forever.
+  if (latestMsg.direction !== "outbound") {
+    const occurredMs = latestMsg.occurred_at ? Date.parse(latestMsg.occurred_at) : NaN;
+    if (!Number.isFinite(occurredMs) || Date.now() - occurredMs < 12 * 3600_000) return null;
+  }
+  const referenceMessage = recentMessages.find((m) => m.direction === "outbound") ?? latestMsg;
   const run = await client
     .from("agent_runs")
     .select("id,agent_id")
@@ -283,7 +290,7 @@ export async function contactContext(
     whatsappInstanceId: c.whatsapp_instance_id,
     agentId,
     agentRunId: run.data.id,
-    referenceMessageId: message.data.id,
+    referenceMessageId: referenceMessage.id,
   };
 }
 
@@ -389,13 +396,13 @@ export async function planLeadRelationships(client: SupabaseClient) {
         profile.contactWindow,
         policy.timezone,
       );
-      const inBusinessWindow = nextContactWindow(
+      // Adjust to the nearest valid boundary of the company's contact window instead of discarding the recommendation.
+      const scheduledAt = nextContactWindow(
         planned,
         policy.window_start,
         policy.window_end,
         policy.timezone,
       );
-      if (inBusinessWindow.getTime() !== planned.getTime()) continue;
       await persistFollowUpDispatch(
         client,
         {
@@ -403,7 +410,7 @@ export async function planLeadRelationships(client: SupabaseClient) {
           recommendationProductId: best.product.id,
           recommendationPeriod: String(Math.floor(Date.now() / (7 * 86400000))),
         },
-        planned,
+        scheduledAt,
       );
       recommendations++;
     } catch (error) {

@@ -108,6 +108,7 @@ type CommerceSessionRow = {
   id: string;
   lead_id?: string | null;
   conversation_id?: string | null;
+  current_path?: string | null;
   status?: string | null;
   lead_name?: string | null;
   lead_phone?: string | null;
@@ -221,7 +222,7 @@ const geminiSafetySettings = [
 ];
 
 const commerceAgentResponseTimeoutMs = 45000;
-const commerceAgentMaxOutputTokens = 520;
+const commerceAgentMaxOutputTokens = 1024;
 const commerceAgentAssistantMaxLength = 1600;
 const commerceAgentWelcomeBackAfterMs = 24 * 60 * 60 * 1000;
 
@@ -278,6 +279,7 @@ export type CommerceAgentResolvedContext =
       whatsappHref: string | null;
       returningVisitor: boolean;
       welcomeBackEligible: boolean;
+      humanInterventionActive?: boolean;
     };
 
 export type CommerceAgentSessionPayload = {
@@ -493,6 +495,7 @@ export async function resolveCommerceAgentContext(body: CommerceAgentBody): Prom
     whatsappHref,
     returningVisitor,
     welcomeBackEligible: returningVisitor && isCommerceAgentWelcomeBackEligible(hydratedSession),
+    humanInterventionActive: storeConversation?.humanInterventionActive === true,
   } satisfies Extract<CommerceAgentResolvedContext, { ok: true }>;
 
   const commerceSessionId = await ensureCommerceSession(context).catch(() => null);
@@ -680,12 +683,32 @@ export async function recordCommerceAgentAction(input: {
         welcome_back_eligible: input.context.welcomeBackEligible,
       },
   });
+
+  // Persist contextual openers into commerce_agent_messages so returning to WhatsApp sees what the storefront agent said.
+  if (input.actionType === "contextual_opener") {
+    const openerText = readString(input.requestPayload?.opener);
+    if (openerText) {
+      const recent = await loadRecentMessages(input.context).catch(() => []);
+      const alreadySaved = recent.slice(-3).some((msg) => msg.role === "assistant" && msg.content.trim() === openerText);
+      if (!alreadySaved) {
+        await persistCommerceAgentMessage({
+          context: input.context,
+          role: "assistant",
+          content: openerText,
+        }).catch(() => undefined);
+      }
+    }
+  }
 }
 
 export async function buildCommerceAgentReply(input: {
   context: Extract<CommerceAgentResolvedContext, { ok: true }>;
   message: string;
 }) {
+  if (input.context.humanInterventionActive) {
+    return "Um atendente da nossa equipe já assumiu sua conversa no WhatsApp e segue falando com você por lá.";
+  }
+
   try {
     const generated = await generateCommerceAgentReply(input);
 
@@ -720,7 +743,10 @@ async function generateCommerceAgentReply(input: {
     systemInstruction,
     turnPrompt,
   });
-  const text = normalizeCommerceAssistantText(extractGeminiText(data));
+  const rawExtracted = extractGeminiText(data);
+  const finishReason = extractGeminiFinishReason(data);
+  const cleanedRaw = finishReason === "MAX_TOKENS" ? trimCutOffSentence(rawExtracted) : rawExtracted;
+  const text = normalizeCommerceAssistantText(cleanedRaw);
 
   if (!text) {
     const blockReason = extractGeminiBlockReason(data);
@@ -928,6 +954,14 @@ function buildCommerceSessionMetadata(
   now: string,
 ) {
   const existing = readRecord(currentSession?.metadata) ?? {};
+  const existingLatestProductId = readString(existing.latest_product_id) ?? readString(existing.product_id);
+  const existingLatestPagePath = readString(existing.latest_page_path) ?? currentSession?.current_path ?? null;
+  const previousProductId = existingLatestProductId && existingLatestProductId !== context.productId
+    ? existingLatestProductId
+    : readString(existing.previous_product_id);
+  const previousPagePath = existingLatestPagePath && existingLatestPagePath !== context.pagePath
+    ? existingLatestPagePath
+    : readString(existing.previous_page_path);
   const journeyEntry = {
     at: now,
     surface: context.surface,
@@ -946,6 +980,8 @@ function buildCommerceSessionMetadata(
     lead_name: context.leadName,
     lead_phone: context.leadPhone,
     product_id: context.productId ?? readString(existing.product_id),
+    previous_product_id: previousProductId,
+    previous_page_path: previousPagePath,
     latest_product_id: context.productId ?? readString(existing.latest_product_id),
     latest_surface: context.surface,
     latest_page_path: context.pagePath,
@@ -1041,6 +1077,14 @@ async function upsertLeadWebIdentity(
     .eq("identity_value", row.identity_value)
     .maybeSingle<LeadWebIdentityContextRow>();
   const existingMetadata = readRecord(existing?.metadata) ?? {};
+  const existingLatestProductId = readString(existingMetadata.latest_product_id);
+  const existingLatestPagePath = readString(existingMetadata.latest_page_path);
+  const previousProductId = existingLatestProductId && existingLatestProductId !== context.productId
+    ? existingLatestProductId
+    : readString(existingMetadata.previous_product_id);
+  const previousPagePath = existingLatestPagePath && existingLatestPagePath !== context.pagePath
+    ? existingLatestPagePath
+    : readString(existingMetadata.previous_page_path);
   const metadata = {
     ...existingMetadata,
     source: "commerce_agent",
@@ -1048,6 +1092,8 @@ async function upsertLeadWebIdentity(
     agent_name: context.agentName || readString(existingMetadata.agent_name),
     lead_name: context.leadName,
     lead_phone: context.leadPhone,
+    previous_product_id: previousProductId,
+    previous_page_path: previousPagePath,
     latest_surface: context.surface,
     latest_page_path: context.pagePath,
     latest_page_url: context.pageUrl,
@@ -1150,18 +1196,19 @@ async function recordCommerceAgentPageContext(
   }
 
   const pageKey = buildPageContextKey(context);
-  const { data: existing } = await context.client
+  // Check only the most recent page_context entry so A -> B -> A revisits are properly recorded.
+  const { data: latestPageContext } = await context.client
     .from("commerce_agent_messages")
-    .select("id")
+    .select("id, metadata")
     .eq("organization_id", context.organization.id)
     .eq("commerce_session_id", context.commerceSessionId)
     .eq("role", "system")
     .filter("metadata->>event_type", "eq", "page_context")
-    .filter("metadata->>page_key", "eq", pageKey)
+    .order("created_at", { ascending: false })
     .limit(1)
-    .maybeSingle<{ id: string }>();
+    .maybeSingle<{ id: string; metadata: JsonRecord | null }>();
 
-  if (existing) {
+  if (latestPageContext && readString(readRecord(latestPageContext.metadata)?.page_key) === pageKey) {
     return;
   }
 
@@ -1541,14 +1588,14 @@ async function loadStoreConversation(
 ) {
   if (!input.leadId && !input.conversationId) return null;
   let query = client.from("conversations")
-    .select("id, whatsapp_instance_id")
+    .select("id, whatsapp_instance_id, metadata")
     .eq("organization_id", input.organizationId)
     .eq("channel", "whatsapp");
   if (input.leadId) query = query.eq("lead_id", input.leadId);
   if (input.conversationId) query = query.eq("id", input.conversationId);
   const { data, error } = await query.order("last_message_at", { ascending: false, nullsFirst: false }).limit(20);
   if (error) throw new Error("Não foi possível verificar a continuidade do atendimento.");
-  const conversations = (data ?? []) as Array<{ id: string; whatsapp_instance_id: string | null }>;
+  const conversations = (data ?? []) as Array<{ id: string; whatsapp_instance_id: string | null; metadata?: JsonRecord | null }>;
   const instanceIds = conversations.map(row => row.whatsapp_instance_id).filter((id): id is string => Boolean(id));
   if (instanceIds.length === 0) return null;
   const instancesResult = await client.from("whatsapp_instances").select("id, metadata")
@@ -1556,13 +1603,32 @@ async function loadStoreConversation(
   if (instancesResult.error) throw new Error("Não foi possível verificar o agente do atendimento.");
   const instances = (instancesResult.data ?? []) as Array<{ id: string; metadata: JsonRecord | null }>;
   for (const conversation of conversations) {
-    const agentId = readUuid(instances.find(row => row.id === conversation.whatsapp_instance_id)?.metadata?.agent_id);
+    const instanceMeta = instances.find(row => row.id === conversation.whatsapp_instance_id)?.metadata;
+    const agentId = readUuid(instanceMeta?.agent_id);
+    const humanInterventionActive = isConversationHumanInterventionActive(conversation.metadata);
     // A linked conversation owns its attendant. Without a conversation link,
     // an explicitly selected attendant must not inherit another one's WhatsApp.
-    if (!agentId || (!input.conversationId && input.preferredAgentId && agentId !== input.preferredAgentId)) continue;
-    return { id: conversation.id, agentId };
+    if (agentId) {
+      if (!input.conversationId && input.preferredAgentId && agentId !== input.preferredAgentId) continue;
+      return { id: conversation.id, agentId, humanInterventionActive };
+    }
+    // Global WhatsApp instance (no explicit agent_id on instance metadata): allow continuity when no competing agent was chosen.
+    if (input.conversationId || !input.preferredAgentId) {
+      return { id: conversation.id, agentId: null, humanInterventionActive };
+    }
   }
   return null;
+}
+
+function isConversationHumanInterventionActive(metadata: JsonRecord | null | undefined) {
+  const intervention = readRecord(readRecord(metadata)?.human_intervention);
+  if (!intervention || intervention.active !== true) return false;
+  const pausedUntil = readString(intervention.paused_until);
+  if (pausedUntil) {
+    const expiresAt = Date.parse(pausedUntil);
+    if (Number.isFinite(expiresAt) && expiresAt <= Date.now()) return false;
+  }
+  return true;
 }
 
 async function loadRecentCommerceEvents(context: Extract<CommerceAgentResolvedContext, { ok: true }>) {
@@ -1667,7 +1733,9 @@ async function loadPersistentLeadCommerceMemory(context: Extract<CommerceAgentRe
   }).catch(() => null);
   const identityMetadata = readRecord(identity?.metadata) ?? {};
   const latestProductId = readString(identityMetadata.latest_product_id);
+  const previousProductId = readString(identityMetadata.previous_product_id);
   const latestPagePath = readString(identityMetadata.latest_page_path);
+  const previousPagePath = readString(identityMetadata.previous_page_path);
 
   if (identity?.first_seen_at) {
     lines.push(`- Primeira identificacao deste navegador na loja: ${identity.first_seen_at}.`);
@@ -1677,12 +1745,18 @@ async function loadPersistentLeadCommerceMemory(context: Extract<CommerceAgentRe
     lines.push(`- Ultimo retorno identificado: ${identity.last_seen_at}.`);
   }
 
-  if (latestPagePath) {
-    lines.push(`- Ultima pagina lembrada: ${latestPagePath}.`);
+  const rememberedPagePath = previousPagePath && previousPagePath !== context.pagePath ? previousPagePath : latestPagePath;
+  if (rememberedPagePath) {
+    lines.push(`- Ultima pagina lembrada: ${rememberedPagePath}.`);
   }
 
-  if (latestProductId && latestProductId !== context.productId) {
-    const previousProduct = (await loadOfferProducts(context.client, context.organization.id, [latestProductId]).catch(() => []))[0];
+  const rememberedProductId = latestProductId && latestProductId !== context.productId
+    ? latestProductId
+    : previousProductId && previousProductId !== context.productId
+      ? previousProductId
+      : null;
+  if (rememberedProductId) {
+    const previousProduct = (await loadOfferProducts(context.client, context.organization.id, [rememberedProductId]).catch(() => []))[0];
 
     if (previousProduct) {
       lines.push(`- Produto visto anteriormente: ${previousProduct.title}${previousProduct.priceLabel ? ` (${previousProduct.priceLabel})` : ""}.`);
@@ -1894,8 +1968,8 @@ function buildWhatsappHref(input: {
     return null;
   }
 
-  const greeting = input.leadName ? `${firstName(input.leadName)}, ` : "";
-  const message = `${greeting}vim da loja ${input.organizationName} e quero continuar meu atendimento com ${input.agentName}.`;
+  const intro = input.leadName ? `Olá, sou ${firstName(input.leadName)}, ` : "Olá, ";
+  const message = `${intro}vim da loja ${input.organizationName} e quero continuar meu atendimento com ${input.agentName}.`;
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
@@ -2204,6 +2278,7 @@ function buildWhisperMessage(
   context: Extract<CommerceAgentResolvedContext, { ok: true }>,
   promptContext: CommerceAgentPromptContext,
 ) {
+  if (context.humanInterventionActive) return null;
   const name = context.leadName ? `${firstName(context.leadName)}, ` : "";
   const productWhisper = buildProductWhisperMessage(context, promptContext, name);
 
@@ -2279,6 +2354,7 @@ function buildContextualIntentMessage(
   context: Extract<CommerceAgentResolvedContext, { ok: true }>,
   promptContext: CommerceAgentPromptContext,
 ) {
+  if (context.humanInterventionActive) return null;
   if (context.surface === "product" && promptContext.currentProduct) {
     const previousProducts = promptContext.recentProductViews
       .filter((item) => item.id !== promptContext.currentProduct?.id)
@@ -2307,6 +2383,7 @@ function buildContextualAssistantOpener(
   context: Extract<CommerceAgentResolvedContext, { ok: true }>,
   promptContext: CommerceAgentPromptContext,
 ) {
+  if (context.humanInterventionActive) return null;
   const name = context.leadName ? `${firstName(context.leadName)}, ` : "";
   if (isAppointmentJourney(context, promptContext)) {
     const previous = promptContext.recentProductViews.find(item => item.id !== promptContext.currentProduct?.id);
@@ -2332,8 +2409,8 @@ function buildContextualAssistantOpener(
 
     if (previousProducts.length >= 3) {
       return [
-        `${name}${product.title} entrou na lista tambem.`,
-        "Voce ja olhou algumas opcoes, entao posso comparar por objetivo, preco e encaixe no pedido. Quer que eu separe a melhor agora?",
+        `${name}${product.title} entrou na lista também.`,
+        "Você já olhou algumas opções, então posso comparar por objetivo, preço e encaixe no pedido. Quer que eu separe a melhor agora?",
       ].join("\n\n");
     }
 
@@ -2631,6 +2708,23 @@ function extractGeminiText(value: unknown) {
     .filter((text): text is string => typeof text === "string" && text.trim().length > 0)
     .join("\n")
     .trim();
+}
+
+function extractGeminiFinishReason(value: unknown): string | null {
+  const candidates = readRecord(value)?.candidates;
+  if (!Array.isArray(candidates) || candidates.length === 0) return null;
+  const finishReason = readRecord(candidates[0])?.finishReason;
+  return typeof finishReason === "string" ? finishReason : null;
+}
+
+function trimCutOffSentence(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed || /[.!?…)]$/.test(trimmed)) return trimmed;
+  const lastBoundary = Math.max(trimmed.lastIndexOf("."), trimmed.lastIndexOf("!"), trimmed.lastIndexOf("?"));
+  if (lastBoundary >= Math.floor(trimmed.length * 0.45)) {
+    return trimmed.slice(0, lastBoundary + 1).trim();
+  }
+  return trimmed;
 }
 
 function extractGeminiBlockReason(value: unknown): string | null {

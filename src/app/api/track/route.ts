@@ -565,11 +565,22 @@ async function syncCommerceTrackingContext(input: {
     })));
   }
 
-  const existingSession = await findCommerceSession(input.client, {
+  const rawExistingSession = await findCommerceSession(input.client, {
     organizationId,
     sessionId: input.sessionId,
     visitorId: input.visitorId,
   });
+  // Never mix two different identified leads sharing the same browser.
+  const existingSession = rawExistingSession && resolvedLeadId && rawExistingSession.lead_id && rawExistingSession.lead_id !== resolvedLeadId
+    ? null
+    : rawExistingSession;
+  const existingSessionMetadata = readRecord(existingSession?.metadata) ?? {};
+  const previousProductId = readString(existingSessionMetadata.latest_product_id) && readString(existingSessionMetadata.latest_product_id) !== input.productId
+    ? readString(existingSessionMetadata.latest_product_id)
+    : readString(existingSessionMetadata.previous_product_id);
+  const previousPagePath = readString(existingSessionMetadata.latest_page_path) && readString(existingSessionMetadata.latest_page_path) !== pagePath
+    ? readString(existingSessionMetadata.latest_page_path)
+    : readString(existingSessionMetadata.previous_page_path);
   const sessionPayload = {
     organization_id: organizationId,
     lead_id: resolvedLeadId ?? existingSession?.lead_id ?? null,
@@ -587,14 +598,16 @@ async function syncCommerceTrackingContext(input: {
     lead_name: existingSession?.lead_name ?? readString(restoredIdentityMetadata.lead_name),
     lead_phone: input.leadPhone ?? existingSession?.lead_phone ?? readString(restoredIdentityMetadata.lead_phone),
     metadata: {
-      ...(readRecord(existingSession?.metadata) ?? {}),
+      ...existingSessionMetadata,
       latest_event_type: input.eventType,
       product_id: input.productId,
       catalog_item_id: input.catalogItemId,
-      agent_id: resolvedAgentId,
+      previous_product_id: previousProductId,
+      previous_page_path: previousPagePath,
+      agent_id: resolvedAgentId ?? readString(existingSessionMetadata.agent_id),
       tracking_source: input.trackingSource,
-      commerce_context: readRecord(input.metadata.commerce_context) ?? readRecord(readRecord(existingSession?.metadata)?.commerce_context),
-      commerce_cart_snapshot: readRecord(input.metadata.commerce_cart_snapshot) ?? readRecord(readRecord(existingSession?.metadata)?.commerce_cart_snapshot),
+      commerce_context: readRecord(input.metadata.commerce_context) ?? readRecord(existingSessionMetadata.commerce_context),
+      commerce_cart_snapshot: readRecord(input.metadata.commerce_cart_snapshot) ?? readRecord(existingSessionMetadata.commerce_cart_snapshot),
       latest_surface: surface,
       latest_page_path: pagePath,
       latest_page_url: currentUrl,

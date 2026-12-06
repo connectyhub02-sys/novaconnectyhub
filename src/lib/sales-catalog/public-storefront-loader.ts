@@ -89,6 +89,7 @@ export type PublicStorefrontLeadContext = {
   leadPhone: string | null;
   leadEmail: string | null;
   conversationId: string | null;
+  agentId: string | null;
 };
 
 export type PublicStorefrontPageData = {
@@ -124,10 +125,12 @@ export async function loadPublicStorefrontPageData(input: {
     leadId,
     leadPhone,
     conversationId,
+    agentId,
     trackingLinkId,
     visitorId: input.browserTracking?.visitorId ?? null,
     sessionId: input.browserTracking?.sessionId ?? null,
   });
+  const resolvedAgentId = agentId ?? leadContext.agentId;
   const tracking: PublicStorefrontTrackingParams = {
     organizationId: organization.id,
     leadId: leadContext.leadId ?? leadId,
@@ -135,12 +138,12 @@ export async function loadPublicStorefrontPageData(input: {
     leadPhone: leadContext.leadPhone ?? leadPhone,
     leadEmail: leadContext.leadEmail,
     conversationId: leadContext.conversationId ?? conversationId,
-    agentId,
+    agentId: resolvedAgentId,
     trackingLinkId,
   };
   const [catalogSettings, whatsapp] = await Promise.all([
     getOrganizationSalesCatalogSettings(client, organization.id),
-    loadPublicStorefrontWhatsapp(client, organization.id, agentId),
+    loadPublicStorefrontWhatsapp(client, organization.id, resolvedAgentId),
   ]);
   const products = await loadStoreProducts(client, {
     storeSlug: publicSlug,
@@ -266,6 +269,7 @@ export async function loadPublicStorefrontLeadContext(
     leadId: string | null;
     leadPhone: string | null;
     conversationId: string | null;
+    agentId?: string | null;
     trackingLinkId?: string | null;
     visitorId?: string | null;
     sessionId?: string | null;
@@ -273,6 +277,7 @@ export async function loadPublicStorefrontLeadContext(
 ): Promise<PublicStorefrontLeadContext> {
   const requestedLeadId = normalizeUuid(input.leadId);
   const requestedConversationId = normalizeUuid(input.conversationId);
+  const requestedAgentId = normalizeUuid(input.agentId);
   const requestedTrackingLinkId = normalizeUuid(input.trackingLinkId);
   const visitorId = readString(input.visitorId);
   const sessionId = readString(input.sessionId);
@@ -281,6 +286,7 @@ export async function loadPublicStorefrontLeadContext(
   let leadName: string | null = null;
   let leadPhone: string | null = normalizeWhatsappPhone(input.leadPhone);
   let leadEmail: string | null = null;
+  let agentId: string | null = requestedAgentId;
   let lead: StorefrontLeadRow | null = null;
 
   if (requestedConversationId) {
@@ -330,6 +336,9 @@ export async function loadPublicStorefrontLeadContext(
   leadEmail = leadEmail
     ?? resolveLeadEmail(restoredIdentityMetadata)
     ?? resolveLeadEmail(restoredSessionMetadata);
+  agentId = agentId
+    ?? normalizeUuid(readString(restoredSessionMetadata.agent_id))
+    ?? normalizeUuid(readString(restoredIdentityMetadata.agent_id));
 
   if (conversationId && conversationId !== requestedConversationId) {
     const conversation = await loadPublicStorefrontConversation(client, input.organizationId, conversationId);
@@ -370,6 +379,7 @@ export async function loadPublicStorefrontLeadContext(
     leadPhone,
     leadEmail,
     conversationId,
+    agentId,
   };
 }
 

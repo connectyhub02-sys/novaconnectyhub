@@ -315,7 +315,7 @@ export async function POST(
     tag: entry.item.tag,
     quantity: entry.quantity,
     unit_price: formatMoneyCents(entry.unitPriceCents),
-    sale_price: entry.foodComposition ? null : formatMoneyCents(entry.unitPriceCents),
+    sale_price: entry.foodComposition || !entry.item.offer.salePrice ? null : formatMoneyCents(entry.unitPriceCents),
     total: formatMoneyCents(entry.totalCents),
     product_origin_type: entry.item.productOriginType,
     commercial_flow_type: entry.item.commercialFlowType,
@@ -406,6 +406,16 @@ export async function POST(
       gateway_unavailable: payment.gatewayUnavailable === true,
     },
   });
+
+  if (orderLeadId && !payment.gatewayUnavailable) {
+    await import("@/lib/whatsapp/proactive-followup")
+      .then((mod) => mod.schedulePublicOrderAbandonedFollowUp(client, {
+        organizationId: organization.id,
+        leadId: orderLeadId,
+        orderId,
+      }))
+      .catch(() => undefined);
+  }
 
   return NextResponse.json({
     ok: true,

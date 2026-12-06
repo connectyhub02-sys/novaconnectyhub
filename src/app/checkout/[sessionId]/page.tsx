@@ -298,12 +298,18 @@ export default async function CheckoutPage({
     organizationName: branding.displayName,
     amountLabel: amount,
   });
-  const publicStoreUrl = `/loja/${encodeURIComponent(organization.slug ?? organization.id)}`;
   const publicTrackingContext = buildCheckoutPublicTrackingContext({
     organizationId: organization.id,
     order,
     session,
   });
+  const returnStoreParams = new URLSearchParams();
+  if (publicTrackingContext.agent_id) returnStoreParams.set("agent_id", publicTrackingContext.agent_id);
+  if (publicTrackingContext.lead_id) returnStoreParams.set("lead_id", publicTrackingContext.lead_id);
+  if (publicTrackingContext.conversation_id) returnStoreParams.set("conversation_id", publicTrackingContext.conversation_id);
+  if (publicTrackingContext.tracking_link_id) returnStoreParams.set("tracking_link_id", publicTrackingContext.tracking_link_id);
+  const returnStoreQuery = returnStoreParams.toString();
+  const publicStoreUrl = `/loja/${encodeURIComponent(organization.slug ?? organization.id)}${returnStoreQuery ? `?${returnStoreQuery}` : ""}`;
   const customerSummary = <>
     <p className="mt-3 break-words text-sm font-semibold text-slate-950">{order.customer_name ?? "Cliente"}</p>
     <p className="mt-1 break-all text-xs text-slate-600">{order.customer_email}</p>

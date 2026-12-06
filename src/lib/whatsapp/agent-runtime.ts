@@ -314,7 +314,8 @@ type RuntimeLinkButton = {
 };
 
 type RuntimeSalesCatalogItem = ClientSalesCatalogItem;
-type RuntimeSalesCatalogOrder = ClientSalesCatalogOrder & { shippingQuote?: unknown; checkoutConfirmedAt?: string | null; financialSummary?: string; checkoutRevision?: number; checkoutPaymentLock?: string | null; preferredPaymentMethod?: SalesCatalogRuntimePaymentPreference | null; trackingCode?: string | null; trackingUrl?: string | null; shippingCarrier?: string | null };
+type RuntimeSalesCatalogOrderItem = ClientSalesCatalogOrder["items"][number] & { foodSummary?: string | null };
+type RuntimeSalesCatalogOrder = Omit<ClientSalesCatalogOrder, "items"> & { items: RuntimeSalesCatalogOrderItem[]; shippingQuote?: unknown; checkoutConfirmedAt?: string | null; financialSummary?: string; checkoutRevision?: number; checkoutPaymentLock?: string | null; preferredPaymentMethod?: SalesCatalogRuntimePaymentPreference | null; trackingCode?: string | null; trackingUrl?: string | null; shippingCarrier?: string | null };
 type RuntimeOrganizationLocation = OrganizationLocation;
 type SalesCatalogRuntimePaymentPreference = "pix" | "card" | "boleto";
 type SalesCatalogRuntimePaymentChoice = {
@@ -400,6 +401,20 @@ type CrossAgentConversationContext = {
 type CommerceStoreContext = {
   latestSessionAt: string | null;
   offerDecisions?: Array<{ catalog_item_id: string; status: string }>;
+  productTitles?: Record<string, string>;
+  journey?: Array<{
+    surface: string | null;
+    pagePath: string | null;
+    productId: string | null;
+    at: string | null;
+  }>;
+  recentEvents?: Array<{
+    eventType: string;
+    label: string | null;
+    productId: string | null;
+    summary: string | null;
+    occurredAt: string;
+  }>;
   sessions: Array<{
     surface: string | null;
     pagePath: string | null;
@@ -1603,6 +1618,30 @@ async function loadRunContext(client: SupabaseClient, runId: string) {
   if (!isPlatformWhatsapp && leadId) {
     const commercial = await loadLeadCommercialContext(client,run.organization_id,leadId).catch(()=>"Condições comerciais indisponíveis. Não invente descontos nem confirme recebimento; consulte o checkout ou a equipe.");
     knowledge.unshift({id:"store-commercial-live",title:"CONTRATOS E BENEFÍCIOS DO LEAD",content:commercial,metadata:{extracted_text:true,commercial_live:true},created_at:new Date().toISOString()});
+    const recentVisits = await Promise.resolve(
+      client
+        .from("customer_lead_visits")
+        .select("kind, description, occurred_at, return_note")
+        .eq("organization_id", run.organization_id)
+        .eq("lead_id", leadId)
+        .order("occurred_at", { ascending: false })
+        .limit(6),
+    ).catch(() => ({ data: [] }));
+    const visitRows = (recentVisits?.data ?? []) as Array<{ kind?: string | null; description?: string | null; occurred_at?: string | null; return_note?: string | null }>;
+    if (visitRows.length > 0) {
+      const visitSummary = visitRows.map((visit) => {
+        const when = visit.occurred_at ? formatRuntimeDate(visit.occurred_at) : "";
+        const kindLabel = visit.kind === "service" ? "Atendimento/serviço" : "Pedido/compra";
+        return `- ${kindLabel}: ${visit.description ?? "registro"}${when ? ` (${when})` : ""}${visit.return_note ? ` — obs: ${visit.return_note}` : ""}`;
+      }).join("\n");
+      knowledge.unshift({
+        id: "lead-visit-history-live",
+        title: "HISTÓRICO DE VISITAS E PREFERÊNCIAS RECORRENTES DO LEAD",
+        content: `Registros anteriores confirmados deste cliente:\n${visitSummary}\nSe o cliente voltar pedindo "o de sempre" / "a mesma de sempre" ou for recorrente, reconheça o histórico de forma natural e ofereça repetir sem forçar.`,
+        metadata: { extracted_text: true, visit_history_live: true },
+        created_at: new Date().toISOString(),
+      });
+    }
   }
 
   const behavior = resolveWhatsappBehavior({ instance: instanceMetadata?.behavior_config,
@@ -2226,8 +2265,24 @@ async function loadOrganizationSalesCatalogOrders(
   return orderRows.map((order) => {
     const metadata = readRecord(order.metadata);
     const tracking = readRecord(metadata?.shipping_tracking) ?? readRecord(metadata?.tracking);
+    const rawItems = itemsByOrder.get(order.id) ?? [];
+    const mappedOrder = mapSalesCatalogOrder(order, rawItems);
+    const enrichedItems: RuntimeSalesCatalogOrderItem[] = mappedOrder.items.map((item, idx) => {
+      const rawMeta = readRecord(rawItems[idx]?.metadata);
+      const foodComp = readRecord(rawMeta?.food_composition);
+      const foodSummary = asString(rawMeta?.food_summary)
+        ?? asString(foodComp?.summary)
+        ?? (foodComp ? [
+          asString(foodComp.size_name) ?? asString(foodComp.size),
+          Array.isArray(foodComp.flavors) ? foodComp.flavors.map(f => typeof f === "string" ? f : asString(readRecord(f)?.name)).filter(Boolean).join(" / ") : null,
+          asString(foodComp.crust) ?? asString(foodComp.border),
+          asString(foodComp.notes),
+        ].filter(Boolean).join(" · ") || null : null);
+      return { ...item, foodSummary };
+    });
     return {
-      ...mapSalesCatalogOrder(order, itemsByOrder.get(order.id) ?? []),
+      ...mappedOrder,
+      items: enrichedItems,
       shippingQuote: metadata?.shipping_quote ?? metadata?.initial_shipping,
       checkoutConfirmedAt: asString(metadata?.checkout_confirmed_at),
       checkoutRevision: Number((order as SalesCatalogOrderRow & { checkout_revision?: number }).checkout_revision ?? 0),
@@ -4322,19 +4377,55 @@ async function loadLeadCommerceStoreContext(
     messageQuery = messageQuery.eq("conversation_id", input.conversationId);
   }
 
-  const [sessionsResult, messagesResult, decisionsResult] = await Promise.all([sessionQuery, messageQuery,
+  const loadRecentStoreEvents = async () => {
+    if (!input.leadId) return { data: [] as unknown[] };
+    try {
+      const base = client
+        .from("intelligence_events")
+        .select("event_type, title, summary, payload, created_at")
+        .eq("organization_id", input.organizationId)
+        .in("event_type", ["tracked_link.clicked", "product_viewed", "checkout_idle"]);
+      const scoped = typeof (base as { filter?: unknown }).filter === "function"
+        ? base.filter("payload->>lead_id", "eq", input.leadId)
+        : base;
+      const result = await scoped.order("created_at", { ascending: false }).limit(12);
+      const rows = ((result?.data ?? []) as Array<{ payload?: JsonRecord | null }>).filter((row) => {
+        const payloadLeadId = asString(readRecord(row.payload)?.lead_id);
+        return payloadLeadId === input.leadId;
+      });
+      return { data: rows.slice(0, 8) };
+    } catch {
+      return { data: [] as unknown[] };
+    }
+  };
+  const [sessionsResult, messagesResult, decisionsResult, eventsResult] = await Promise.all([sessionQuery, messageQuery,
     input.leadId ? client.from("lead_commerce_offer_states").select("catalog_item_id, status").eq("organization_id", input.organizationId).eq("lead_id", input.leadId).gte("updated_at", new Date(Date.now() - 86400000).toISOString()).limit(20) : Promise.resolve({ data: [] }),
+    loadRecentStoreEvents(),
   ]);
   const offerDecisions = (decisionsResult.data ?? []) as NonNullable<CommerceStoreContext["offerDecisions"]>;
-  const sessions = ((sessionsResult.data ?? []) as Array<{
+  const rawSessions = (sessionsResult.data ?? []) as Array<{
     last_surface: string | null;
     current_path: string | null;
     order_id: string | null;
     payment_session_id: string | null;
     metadata: JsonRecord | null;
     last_seen_at: string | null;
-  }>).map((session) => {
+  }>;
+  const journeyEntries: NonNullable<CommerceStoreContext["journey"]> = [];
+  const sessions = rawSessions.map((session) => {
     const metadata = readRecord(session.metadata) ?? {};
+    if (Array.isArray(metadata.commerce_journey)) {
+      for (const rawStep of metadata.commerce_journey.slice(-12)) {
+        const step = readRecord(rawStep);
+        if (!step) continue;
+        journeyEntries.push({
+          surface: asString(step.surface),
+          pagePath: asString(step.page_path),
+          productId: asString(step.product_id),
+          at: asString(step.at),
+        });
+      }
+    }
 
     return {
       surface: session.last_surface ?? asString(metadata.latest_surface),
@@ -4346,6 +4437,46 @@ async function loadLeadCommerceStoreContext(
       occurredAt: session.last_seen_at,
     };
   });
+  const recentEvents = ((eventsResult?.data ?? []) as Array<{
+    event_type: string;
+    title: string | null;
+    summary: string | null;
+    payload: JsonRecord | null;
+    created_at: string;
+  }>).map((event) => {
+    const payload = readRecord(event.payload);
+    return {
+      eventType: event.event_type,
+      label: asString(payload?.label) ?? event.title,
+      productId: asString(payload?.product_id) ?? asString(payload?.catalog_item_id),
+      summary: event.summary,
+      occurredAt: event.created_at,
+    };
+  });
+
+  const productIdsToResolve = Array.from(new Set([
+    ...sessions.map((s) => s.productId),
+    ...sessions.flatMap((s) => (s.cartItems ?? []).map((item) => item.product_id)),
+    ...journeyEntries.map((step) => step.productId),
+    ...offerDecisions.map((d) => d.catalog_item_id),
+    ...recentEvents.map((e) => e.productId),
+  ].filter((id): id is string => Boolean(id && /^[0-9a-f-]{36}$/i.test(id))))).slice(0, 30);
+
+  const productTitles: Record<string, string> = {};
+  if (productIdsToResolve.length > 0) {
+    const catalogLookup = await Promise.resolve(
+      client
+        .from("sales_catalog_items")
+        .select("id, title")
+        .eq("organization_id", input.organizationId)
+        .in("id", productIdsToResolve),
+    ).catch(() => ({ data: [] }));
+    for (const row of ((catalogLookup?.data ?? []) as Array<{ id: string; title: string | null }>)) {
+      if (row.id && row.title?.trim()) {
+        productTitles[row.id] = row.title.trim();
+      }
+    }
+  }
   const messages = ((messagesResult.data ?? []) as Array<{
     id: string;
     role: "lead" | "assistant" | "system" | "tool";
@@ -4373,13 +4504,16 @@ async function loadLeadCommerceStoreContext(
     .sort((left, right) => Date.parse(left.occurredAt) - Date.parse(right.occurredAt));
   const recentMessages = boundCommerceStoreMessages(messages);
 
-  if (sessions.length === 0 && messages.length === 0 && offerDecisions.length === 0) {
+  if (sessions.length === 0 && messages.length === 0 && offerDecisions.length === 0 && recentEvents.length === 0) {
     return null;
   }
 
   return {
-    latestSessionAt: sessions[0]?.occurredAt ?? messages[messages.length - 1]?.occurredAt ?? null,
+    latestSessionAt: sessions[0]?.occurredAt ?? messages[messages.length - 1]?.occurredAt ?? recentEvents[0]?.occurredAt ?? null,
     offerDecisions,
+    productTitles,
+    journey: journeyEntries.slice(-8),
+    recentEvents,
     sessions,
     messages: recentMessages,
   };
@@ -5063,7 +5197,7 @@ function buildSystemInstructionSections(input: {
     { key: "checkout_rules", lines: [
       ...(checkoutAllowed ? [
         ...buildSalesCatalogCartIncreaseLines(input.salesCatalogSettings, input.salesCatalog),
-        ...buildCartComplementSuggestionLines(input.salesCatalogSettings, input.salesCatalog, input.messages, input.lead),
+        ...buildCartComplementSuggestionLines(input.salesCatalogSettings, input.salesCatalog, input.messages, input.lead, input.commerceStoreContext?.offerDecisions),
         ...buildSalesCatalogCommerceLines(input.salesCatalogSettings, input.salesCatalogShippingSettings),
         ...buildSalesCatalogShippingPolicyLines(input.salesCatalogShippingSettings),
         ...buildSalesCatalogShippingQuoteLines(input.salesCatalogShippingQuotes),
@@ -5495,24 +5629,53 @@ function buildCrossAgentConversationLines(context: CrossAgentConversationContext
 }
 
 function buildCommerceStoreContextLines(context: CommerceStoreContext | null, agent: AgentRow): string[] {
-  if (!context || (context.sessions.length === 0 && context.messages.length === 0 && !context.offerDecisions?.length)) return [];
+  if (!context || (context.sessions.length === 0 && context.messages.length === 0 && !context.offerDecisions?.length && !context.recentEvents?.length)) return [];
 
   const currentAgentName = agent.persona_name?.trim() || agent.name;
+  const resolveProductLabel = (id: string | null | undefined) => {
+    if (!id) return null;
+    return context.productTitles?.[id] ?? id;
+  };
   const sessionLines = context.sessions.slice(0, 4).map((session) => {
     const agentLabel = session.agentName && normalizeSearch(session.agentName) !== normalizeSearch(currentAgentName)
       ? `com ${session.agentName}`
       : "com este agente";
+    const productLabel = resolveProductLabel(session.productId);
+    const displayPagePath = session.pagePath && session.productId && productLabel && productLabel !== session.productId && session.pagePath.includes(session.productId)
+      ? null
+      : session.pagePath;
 
     return [
       "- Navegacao na loja",
       session.surface ? `area: ${formatCommerceSurfaceLabel(session.surface)}` : null,
-      session.pagePath ? `pagina: ${session.pagePath}` : null,
-      session.productId ? `produto: ${session.productId}` : null,
+      displayPagePath ? `pagina: ${displayPagePath}` : null,
+      productLabel ? `produto: ${productLabel}` : null,
       session.orderId ? `pedido: ${session.orderId}` : null,
-      session.cartItems?.length ? `carrinho escolhido no site: ${session.cartItems.map(item => `${item.quantity}x produto ${item.product_id}`).join(", ")}; confira este pedido antes de criar outro e valide os preços no catálogo` : null,
+      session.cartItems?.length ? `carrinho escolhido no site: ${session.cartItems.map(item => `${item.quantity}x ${resolveProductLabel(item.product_id)}`).join(", ")}; confira este pedido antes de criar outro e valide os preços no catálogo` : null,
       agentLabel,
     ].filter(Boolean).join(" | ");
   });
+  const journeyLines = (context.journey ?? []).slice(-6).map((step) => {
+    const productLabel = resolveProductLabel(step.productId);
+    const parts = [
+      step.surface ? formatCommerceSurfaceLabel(step.surface) : null,
+      productLabel ? productLabel : step.pagePath,
+    ].filter(Boolean);
+    return parts.length > 0 ? `- Pagina visitada na loja: ${parts.join(" - ")}` : null;
+  }).filter((line): line is string => Boolean(line));
+  const eventLines = (context.recentEvents ?? []).slice(0, 5).map((event) => {
+    const productLabel = resolveProductLabel(event.productId);
+    if (event.eventType === "tracked_link.clicked") {
+      return `- Link clicado pelo lead: ${event.label ?? "link da loja"}${productLabel ? ` (${productLabel})` : ""}.`;
+    }
+    if (event.eventType === "checkout_idle") {
+      return `- Lead pausou na pagina de pagamento sem finalizar${productLabel ? ` (${productLabel})` : ""}.`;
+    }
+    if (event.eventType === "product_viewed" && productLabel) {
+      return `- Produto visualizado na loja: ${productLabel}.`;
+    }
+    return null;
+  }).filter((line): line is string => Boolean(line));
   const messageLines = context.messages.map((message) => {
     const author = message.speaker === "lead"
       ? "Lead na loja"
@@ -5533,8 +5696,10 @@ function buildCommerceStoreContextLines(context: CommerceStoreContext | null, ag
     "- Se mencionar algo da loja, faca de forma natural, como vendedor atento. Nunca diga que rastreou, monitorou, leu cookie, banco ou sistema.",
     context.latestSessionAt ? `- Ultima atividade conhecida na loja: ${context.latestSessionAt}.` : null,
     ...sessionLines,
+    ...journeyLines,
+    ...eventLines,
     ...messageLines,
-    ...(context.offerDecisions ?? []).map(decision => `- Oferta do produto ${decision.catalog_item_id}: ${decision.status === "declined" ? "recusada; não oferecer novamente nesta jornada" : decision.status === "accepted" ? "selecionada no site; confira os itens salvos do pedido antes de adicionar novamente" : decision.status === "removed" ? "removida pelo cliente; não recolocar sem novo pedido explícito" : "já apresentada"}.`),
+    ...(context.offerDecisions ?? []).map(decision => `- Oferta do produto ${resolveProductLabel(decision.catalog_item_id)}: ${decision.status === "declined" ? "recusada; não oferecer novamente nesta jornada" : decision.status === "accepted" ? "selecionada no site; confira os itens salvos do pedido antes de adicionar novamente" : decision.status === "removed" ? "removida pelo cliente; não recolocar sem novo pedido explícito" : "já apresentada"}.`),
     "- Quando o cliente já pediu para pagar, conclua o pedido aceito. Não retome ofertas nem peça novamente os dados já confirmados.",
   ].filter((line): line is string => Boolean(line));
 }
@@ -6780,29 +6945,94 @@ function buildSalesCatalogLines(items: RuntimeSalesCatalogItem[], journey: Activ
  * (the default), an item from another category that costs no more than the
  * main product (a drink or dessert for a pizza). Each is offered at most once.
  */
+function resolveRuntimeEffectiveItemPrice(item: RuntimeSalesCatalogItem): number | null {
+  const direct = normalizeCurrencyAmount(item.offer.salePrice ?? item.price);
+  if (direct !== null && direct > 0) return direct;
+  if (item.foodComposition?.enabled) {
+    const startingCents = foodCompositionStartingCents(item.foodComposition);
+    if (startingCents && startingCents > 0) return startingCents / 100;
+    const sizePrices = (item.foodComposition.sizes ?? [])
+      .map((size) => normalizeCurrencyAmount(size.price))
+      .filter((val): val is number => val !== null && val > 0);
+    if (sizePrices.length > 0) return Math.min(...sizePrices);
+  }
+  const activeSkuPrices = (item.skus ?? [])
+    .filter((sku) => sku.status === "active")
+    .map((sku) => normalizeCurrencyAmount(sku.salePrice ?? sku.price))
+    .filter((val): val is number => val !== null && val > 0);
+  if (activeSkuPrices.length > 0) return Math.min(...activeSkuPrices);
+  return direct;
+}
+
+function isPriceObjectionMessage(text: string): boolean {
+  const normalized = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return /\b(?:muito\s+caro|ta\s+caro|esta\s+caro|ficou\s+caro|caro\s+demais|meio\s+caro|salgado|pesado\s+pro\s+bolso|fora\s+do\s+(?:meu\s+)?orcamento|nao\s+(?:tenho|consigo|da\s+pra)\s+(?:esse\s+valor|pagar\s+(?:tudo\s+isso|esse\s+preco))|(?:algo|opcao|alguma\s+coisa|item|modelo|tamanho)\s+mais\s+(?:em\s+conta|barat[oa]|acessivel)|menor\s+valor)\b/.test(normalized);
+}
+
+function selectCartDownsellOption(
+  catalog: RuntimeSalesCatalogItem[],
+  messages: ConversationMessageRow[],
+  lead: LeadRow | null,
+  declinedOfferIds: Set<string> = new Set(),
+): RuntimeSalesCatalogItem | null {
+  const latestInboundText = [...messages].reverse().find((m) => m.direction === "inbound")?.text_content ?? "";
+  if (!isPriceObjectionMessage(latestInboundText)) return null;
+  const sellable = catalog.filter(item => item.status === "active" && isSalesCatalogItemSellable(item)
+    && item.salesDestination === "connectyhub_checkout" && !declinedOfferIds.has(item.id));
+  const chosenText = messages.slice(-10).filter(m => m.direction === "inbound").map(m => m.text_content ?? "").join("\n");
+  const draftIds = new Set(["checkout_cart_draft", "checkout_tool_cart"].flatMap(key => {
+    const draft = readRecord(readRecord(lead?.metadata)?.[key]);
+    return (Array.isArray(draft?.items) ? draft.items : []).map(line => asString(readRecord(line)?.id)).filter(Boolean);
+  }));
+  const cart = draftIds.size > 0
+    ? sellable.filter(item => draftIds.has(item.id))
+    : sellable.filter(item => selectSalesCatalogItemsFromText([item], chosenText).length > 0);
+  const referenceMaxPrice = cart.length
+    ? Math.max(...cart.map(item => resolveRuntimeEffectiveItemPrice(item) ?? 0))
+    : Math.max(...sellable.map(item => resolveRuntimeEffectiveItemPrice(item) ?? 0), 0);
+  if (referenceMaxPrice <= 0) return null;
+  const cartIds = new Set(cart.map(item => item.id));
+  const cartCategories = new Set(cart.map(item => normalizeSearch(item.category ?? "")).filter(Boolean));
+  const cheaper = sellable
+    .filter(item => !cartIds.has(item.id))
+    .map(item => ({ item, price: resolveRuntimeEffectiveItemPrice(item) }))
+    .filter((entry): entry is { item: RuntimeSalesCatalogItem; price: number } => entry.price !== null && entry.price > 0 && entry.price < referenceMaxPrice)
+    .sort((a, b) => {
+      const sameCatA = cartCategories.has(normalizeSearch(a.item.category ?? "")) ? 1 : 0;
+      const sameCatB = cartCategories.has(normalizeSearch(b.item.category ?? "")) ? 1 : 0;
+      return sameCatB - sameCatA || b.price - a.price;
+    });
+  return cheaper[0]?.item ?? null;
+}
+
 function selectCartComplements(settings: ClientSalesCatalogSettings | null, catalog: RuntimeSalesCatalogItem[],
-  messages: ConversationMessageRow[], lead: LeadRow | null) {
+  messages: ConversationMessageRow[], lead: LeadRow | null, offerDecisions?: Array<{ catalog_item_id: string; status: string }>) {
   const bumps = settings?.orderBumps ?? { enabled: true, whatsappEnabled: true, autoSuggestionsEnabled: true, maxOffersPerOrder: 1, items: [] };
   if (!bumps.enabled || !bumps.whatsappEnabled) return [];
   // A plan (recurring) can be the main product; the complement is always a one-time
   // item, which the subscription checkout charges once with the first payment.
+  const declinedStoreIds = new Set((offerDecisions ?? [])
+    .filter(decision => decision.status === "declined" || decision.status === "removed")
+    .map(decision => decision.catalog_item_id));
   const sellable = catalog.filter(item => item.status === "active" && isSalesCatalogItemSellable(item)
     && item.salesDestination === "connectyhub_checkout");
   const oneTime = (item: RuntimeSalesCatalogItem) => (item.billingCycle ?? "one_time") === "one_time";
-  const price = (item: RuntimeSalesCatalogItem) => normalizeCurrencyAmount(item.offer.salePrice ?? item.price);
+  const price = (item: RuntimeSalesCatalogItem) => resolveRuntimeEffectiveItemPrice(item);
   // The cart is what the customer chose (or the saved draft), never what the agent itself mentioned or offered.
   const chosenText = messages.slice(-10).filter(message => message.direction === "inbound").map(message => message.text_content ?? "").join("\n");
   const draftIds = new Set(["checkout_cart_draft", "checkout_tool_cart"].flatMap(key => {
     const draft = readRecord(readRecord(lead?.metadata)?.[key]);
     return (Array.isArray(draft?.items) ? draft.items : []).map(line => asString(readRecord(line)?.id)).filter(Boolean);
   }));
-  const cart = sellable.filter(item => draftIds.has(item.id) || selectSalesCatalogItemsFromText([item], chosenText).length > 0);
+  const cart = draftIds.size > 0
+    ? sellable.filter(item => draftIds.has(item.id))
+    : sellable.filter(item => selectSalesCatalogItemsFromText([item], chosenText).length > 0);
   if (!cart.length) return [];
   const conversation = normalizeSearch(messages.filter(message => message.direction === "outbound").slice(-30).map(message => message.text_content ?? "").join("\n"));
   const alreadyOffered = (item: RuntimeSalesCatalogItem) => conversation.includes(normalizeSearch(cleanSalesCatalogCustomerTitle(item.title)));
   const limit = Math.max(1, Math.min(3, bumps.maxOffersPerOrder ?? 1));
   const cartIds = new Set(cart.map(item => item.id));
-  const pool = sellable.filter(item => !cartIds.has(item.id) && oneTime(item) && price(item) !== null);
+  const pool = sellable.filter(item => !cartIds.has(item.id) && !declinedStoreIds.has(item.id) && oneTime(item) && price(item) !== null);
   // An accepted complement is in the cart: it was offered by the agent and belongs
   // to a different category from the rest of the cart. It still counts as offered.
   const firstMention = (item: RuntimeSalesCatalogItem, direction: string) => messages.findIndex(message => message.direction === direction
@@ -6834,8 +7064,20 @@ function selectCartComplements(settings: ClientSalesCatalogSettings | null, cata
 }
 
 function buildCartComplementSuggestionLines(settings: ClientSalesCatalogSettings | null, catalog: RuntimeSalesCatalogItem[],
-  messages: ConversationMessageRow[], lead: LeadRow | null) {
-  const complements = selectCartComplements(settings, catalog, messages, lead);
+  messages: ConversationMessageRow[], lead: LeadRow | null, offerDecisions?: Array<{ catalog_item_id: string; status: string }>) {
+  const declinedStoreIds = new Set((offerDecisions ?? [])
+    .filter(decision => decision.status === "declined" || decision.status === "removed")
+    .map(decision => decision.catalog_item_id));
+  const downsell = selectCartDownsellOption(catalog, messages, lead, declinedStoreIds);
+  if (downsell) {
+    return [
+      "",
+      "DOWNSELL SUGERIDO (objeção de preço detectada):",
+      `- ${formatSalesCatalogCustomerMention(downsell)} (produto_id ${downsell.id}).`,
+      "- O cliente sinalizou que o valor ficou alto. Acolha com empatia e ofereça esta opção mais acessível do catálogo real sem forçar a barra.",
+    ];
+  }
+  const complements = selectCartComplements(settings, catalog, messages, lead, offerDecisions);
   if (!complements.length) return [];
   return [
     "",
@@ -7197,13 +7439,19 @@ function buildSalesCatalogOrderLines(orders: RuntimeSalesCatalogOrder[]) {
     "- Sem confirmação financeira diga que ainda não temos confirmação. Oriente consultar o banco; se o cliente relata débito ou apresenta comprovante, encaminhe para conferência antes de sugerir novo pagamento.",
     "- Se faltar dado importante ou houver divergencia, peca o dado de forma curta ou acione humano.",
     "- Se o pedido estiver cancelado, nao conduza pagamento como se estivesse ativo sem confirmar antes.",
+    orders.some(order => order.paymentStatus === "confirmed")
+      ? "- CLIENTE RECORRENTE ('A MESMA DE SEMPRE'): quando o cliente voltar querendo pedir de novo ou pedir 'a mesma de sempre' / 'o de sempre', use os itens, sabores e variações exatas do último pedido confirmado abaixo e ofereça repetir de forma natural (confirmando antes de fechar)."
+      : "",
     ...orders.slice(0, 6).map((order) => {
       const itemSummary = order.items.length > 0
         ? order.items.slice(0, 4).map((item) => {
             const attributes = item.attributes.length > 0
               ? ` (${item.attributes.map((attribute) => `${attribute.name}: ${attribute.values.join("/")}`).join("; ")})`
               : "";
-            return `${item.quantity}x ${item.title}${attributes}`;
+            const foodDetail = item.foodSummary ? ` [montagem: ${item.foodSummary}]` : "";
+            const skuDetail = item.skuCode ? ` [SKU: ${item.skuCode}]` : "";
+            const idDetail = item.catalogItemId ? ` [produto_id: ${item.catalogItemId}]` : "";
+            return `${item.quantity}x ${item.title}${attributes}${foodDetail}${skuDetail}${idDetail}`;
           }).join(", ")
         : "sem item vinculado";
       const parts = [
@@ -13987,6 +14235,9 @@ async function executeOrderTool(input: {
       .in("status", ["draft", "pending_payment"]);
     if (cancelError) return fail("Não foi possível cancelar o pedido agora.");
     await persistRuntimeOrderRevision(client, context, null);
+    await import("@/lib/automations/lead-benefits")
+      .then((mod) => mod.releaseLeadBenefitForOrder(client, context.organization.id, order.id))
+      .catch(() => undefined);
     if (context.lead) {
       const saved = await updateLeadMetadata({
         client,

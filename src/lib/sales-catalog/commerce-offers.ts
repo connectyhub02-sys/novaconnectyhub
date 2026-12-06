@@ -34,12 +34,33 @@ export async function loadCommerceOffers(input: { client: SupabaseClient; organi
   }
   const currentItems = products.filter(item => current.has(item.id));
   const platformCart = currentItems.length ? currentItems.every(item => Boolean(item.platformProductId)) : null;
-  const categories = new Set(currentItems.map(item => item.category).filter(Boolean));
-  const candidates = products.filter(item => !excluded.has(item.id) && isEligibleCommerceOffer(item)
-    && (platformCart === null || Boolean(item.platformProductId) === platformCart)
-    && (manual.includes(item.id) ? matchesCommerceOfferConditions(settings.orderBumps.items.find(config => config.productId === item.id)!, currentItems) : settings.orderBumps.autoSuggestionsEnabled));
+  const categories = new Set(currentItems.map(item => item.category?.trim().toLowerCase()).filter(Boolean));
+  const maxMainPrice = currentItems.reduce((max, item) => {
+    const p = getCommerceOfferPrice(item) ?? (item.foodComposition?.enabled
+      ? Math.max(0, ...item.foodComposition.sizes.map(s => normalizeCurrencyAmount(s.price) ?? 0))
+      : 0);
+    return Math.max(max, p);
+  }, 0);
+  const candidates = products.filter(item => {
+    if (excluded.has(item.id) || !isEligibleCommerceOffer(item)) return false;
+    if (platformCart !== null && Boolean(item.platformProductId) !== platformCart) return false;
+    if (manual.includes(item.id)) {
+      return matchesCommerceOfferConditions(settings.orderBumps.items.find(config => config.productId === item.id)!, currentItems);
+    }
+    if (!settings.orderBumps.autoSuggestionsEnabled) return false;
+    // Automatic order bumps/cross-sells should not offer a more expensive substitute from the same category.
+    const itemPrice = getCommerceOfferPrice(item) ?? Infinity;
+    const itemCat = item.category?.trim().toLowerCase() ?? "";
+    if (maxMainPrice > 0 && itemPrice > maxMainPrice) return false;
+    if (categories.size > 0 && itemCat && categories.has(itemCat) && input.surface !== "store") return false;
+    return true;
+  });
   candidates.sort((a, b) => {
-    const priority = (item: ClientSalesCatalogItem) => manual.includes(item.id) ? 1000 - manual.indexOf(item.id) : categories.has(item.category) ? 100 : 0;
+    const priority = (item: ClientSalesCatalogItem) => {
+      if (manual.includes(item.id)) return 1000 - manual.indexOf(item.id);
+      const itemCat = item.category?.trim().toLowerCase() ?? "";
+      return categories.size > 0 && itemCat && !categories.has(itemCat) ? 100 : 0;
+    };
     return priority(b) - priority(a);
   });
   return candidates.slice(0, Math.max(0, Math.min(2, settings.orderBumps.maxOffersPerOrder ?? 2))).map(item => ({

@@ -68,37 +68,54 @@ export async function planBrowseFollowUps(client: SupabaseClient, now = new Date
  * at most, preferably about something new related to what they asked; otherwise resuming the topic.
  */
 export async function planReactivations(client: SupabaseClient, now = new Date()) {
-  const { data: leads, error } = await client.from("leads").select("id,organization_id,status,metadata")
-    .gte("last_message_at", new Date(now.getTime() - 45 * day).toISOString()).lte("last_message_at", new Date(now.getTime() - 30 * day).toISOString())
-    .neq("status", "archived").limit(200);
-  if (error) throw new Error(error.message);
+  const fromIso = new Date(now.getTime() - 45 * day).toISOString();
+  const toIso = new Date(now.getTime() - 30 * day).toISOString();
+  const pageSize = 200;
+  const maxPages = 10;
   let planned = 0;
-  for (const lead of (leads ?? []) as Row[]) {
-    const metadata = (lead.metadata ?? {}) as Row;
-    if (metadata.whatsapp_opt_out === true || (metadata.opt_out as Row | undefined)?.requested_at) continue;
-    const organizationId = lead.organization_id as string;
-    const leadId = lead.id as string;
-    const policy = await loadAutomationPolicy(client, organizationId).catch(() => null);
-    if (!policy?.follow_up_enabled) continue;
-    const [paid, inbound, recent, returns] = await Promise.all([
-      client.from("sales_catalog_orders").select("id").eq("organization_id", organizationId).eq("lead_id", leadId).eq("payment_status", "confirmed")
-        .gte("created_at", new Date(now.getTime() - 60 * day).toISOString()).limit(1),
-      client.from("conversation_messages").select("text_content").eq("organization_id", organizationId).eq("lead_id", leadId).eq("direction", "inbound").limit(50),
-      client.from("automation_dispatches").select("id").eq("organization_id", organizationId).eq("lead_id", leadId)
-        .eq("event_data->>reactivation", "true").gte("created_at", new Date(now.getTime() - 30 * day).toISOString()).limit(1),
-      client.from("customer_lead_visits").select("id").eq("organization_id", organizationId).eq("lead_id", leadId).in("return_status", ["pending", "scheduled"]).limit(1),
-    ]);
-    if ((paid.data ?? []).length || (inbound.data ?? []).length < 2 || (recent.data ?? []).length || (returns.data ?? []).length) continue;
-    const context = await contactContext(client, organizationId, leadId).catch(() => null);
-    if (!context) continue;
-    const reactivationProductId = await chooseNovelty(client, organizationId, (inbound.data ?? []).map(row => String(row.text_content ?? "")).join(" "), now);
-    try {
-      const task = await persistFollowUpDispatch(client, { ...context, reactivation: true, reactivationMonth: now.toISOString().slice(0, 7), reactivationProductId },
-        nextContactWindow(now, policy.window_start, policy.window_end, policy.timezone));
-      if (task.status === "pending") planned += 1;
-    } catch {
-      // Another follow-up is active for this lead; tried again on a later run while inside the window.
+  for (let page = 0; page < maxPages; page++) {
+    const baseQuery = client.from("leads").select("id,organization_id,status,metadata")
+      .gte("last_message_at", fromIso).lte("last_message_at", toIso)
+      .neq("status", "archived");
+    const hasRange = typeof (baseQuery as unknown as { range?: unknown }).range === "function";
+    const { data: leads, error } = hasRange
+      ? await (baseQuery as unknown as { range: (from: number, to: number) => Promise<{ data: Row[] | null; error: { message: string } | null }> }).range(page * pageSize, (page + 1) * pageSize - 1)
+      : await baseQuery.limit(pageSize);
+    if (error) throw new Error(error.message);
+    const batch = (leads ?? []) as Row[];
+    if (!batch.length) break;
+    for (const lead of batch) {
+      const metadata = (lead.metadata ?? {}) as Row;
+      if (metadata.whatsapp_opt_out === true || (metadata.opt_out as Row | undefined)?.requested_at) continue;
+      const organizationId = lead.organization_id as string;
+      const leadId = lead.id as string;
+      const policy = await loadAutomationPolicy(client, organizationId).catch(() => null);
+      if (!policy?.follow_up_enabled) continue;
+      const [paid, bookings, inbound, recent, returns] = await Promise.all([
+        client.from("sales_catalog_orders").select("id").eq("organization_id", organizationId).eq("lead_id", leadId).eq("payment_status", "confirmed")
+          .gte("created_at", new Date(now.getTime() - 60 * day).toISOString()).limit(1),
+        Promise.resolve(
+          client.from("customer_agenda_bookings").select("id").eq("organization_id", organizationId).eq("lead_id", leadId)
+            .in("status", ["booked", "confirmed", "completed"]).gte("starts_at", new Date(now.getTime() - 60 * day).toISOString()).limit(1),
+        ).catch(() => ({ data: [] as Row[] })),
+        client.from("conversation_messages").select("text_content").eq("organization_id", organizationId).eq("lead_id", leadId).eq("direction", "inbound").limit(50),
+        client.from("automation_dispatches").select("id").eq("organization_id", organizationId).eq("lead_id", leadId)
+          .eq("event_data->>reactivation", "true").gte("created_at", new Date(now.getTime() - 30 * day).toISOString()).limit(1),
+        client.from("customer_lead_visits").select("id").eq("organization_id", organizationId).eq("lead_id", leadId).in("return_status", ["pending", "scheduled"]).limit(1),
+      ]);
+      if ((paid.data ?? []).length || (bookings?.data ?? []).length || (inbound.data ?? []).length < 2 || (recent.data ?? []).length || (returns.data ?? []).length) continue;
+      const context = await contactContext(client, organizationId, leadId).catch(() => null);
+      if (!context) continue;
+      const reactivationProductId = await chooseNovelty(client, organizationId, (inbound.data ?? []).map(row => String(row.text_content ?? "")).join(" "), now);
+      try {
+        const task = await persistFollowUpDispatch(client, { ...context, reactivation: true, reactivationMonth: now.toISOString().slice(0, 7), reactivationProductId },
+          nextContactWindow(now, policy.window_start, policy.window_end, policy.timezone));
+        if (task.status === "pending") planned += 1;
+      } catch {
+        // Another follow-up is active for this lead; tried again on a later run while inside the window.
+      }
     }
+    if (!hasRange || batch.length < pageSize) break;
   }
   return { reactivations: planned };
 }
