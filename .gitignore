@@ -56,3 +56,7 @@ scripts/seed/**/.photos/
 
 /output/preview-paineis/
 /output/redesign/
+
+# local agent battery output (tests/bateria)
+/tests/bateria/resultados/
+/tests/bateria/resumo.json

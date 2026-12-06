@@ -314,7 +314,7 @@ type RuntimeLinkButton = {
 };
 
 type RuntimeSalesCatalogItem = ClientSalesCatalogItem;
-type RuntimeSalesCatalogOrderItem = ClientSalesCatalogOrder["items"][number] & { foodSummary?: string | null };
+type RuntimeSalesCatalogOrderItem = ClientSalesCatalogOrder["items"][number] & { foodSummary?: string | null; foodSelection?: FoodUnitSelection | null };
 type RuntimeSalesCatalogOrder = Omit<ClientSalesCatalogOrder, "items"> & { items: RuntimeSalesCatalogOrderItem[]; shippingQuote?: unknown; checkoutConfirmedAt?: string | null; financialSummary?: string; checkoutRevision?: number; checkoutPaymentLock?: string | null; preferredPaymentMethod?: SalesCatalogRuntimePaymentPreference | null; trackingCode?: string | null; trackingUrl?: string | null; shippingCarrier?: string | null };
 type RuntimeOrganizationLocation = OrganizationLocation;
 type SalesCatalogRuntimePaymentPreference = "pix" | "card" | "boleto";
@@ -341,6 +341,8 @@ type SalesCatalogPaymentLinkResult = {
   confirmationPending?: boolean;
   paymentRecovery?: AsaasPaymentRecovery | null;
   paymentSessionId?: string | null;
+  /** The agent already wrote the conversational reply: the payment message only states method and amount. */
+  afterAgentReply?: boolean;
 };
 
 type SalesCatalogPaymentSessionLinkRow = {
@@ -2302,7 +2304,9 @@ async function loadOrganizationSalesCatalogOrders(
           asString(foodComp.crust) ?? asString(foodComp.border),
           asString(foodComp.notes),
         ].filter(Boolean).join(" · ") || null : null);
-      return { ...item, foodSummary };
+      // Each food line stores its own unit; the selection lets a revision keep it unchanged.
+      const foodSelection = readStoredFoodUnitSelection(Array.isArray(foodComp?.units) ? foodComp.units[0] : null);
+      return { ...item, foodSummary, foodSelection };
     });
     return {
       ...mappedOrder,
@@ -13218,7 +13222,7 @@ async function maybeCreateSalesCatalogPaymentLink(input: {
 type RuntimeOrderRevisionDraft = {
   organization_id: string; conversation_id: string; instance_id: string; order_id: string;
   request_id: string; expected_revision: number; source_message_id: string;
-  items: Array<{ id: string; quantity: number; mention_text: string | null }>;
+  items: Array<{ id: string; quantity: number; mention_text: string | null; food_units?: FoodUnitSelection[] }>;
   address: string | null; cep: string | null; method: string | null;
   preferred_method: SalesCatalogRuntimePaymentPreference | null;
   ready: boolean; preview_text: string | null; total: string | null; pending_intent?: OrderRevisionIntent | null; applied?: boolean; fingerprint?: string;
@@ -13336,9 +13340,25 @@ function runtimeRevisionSelections(context: NonNullable<Awaited<ReturnType<typeo
     const item = context.salesCatalog.find(candidate => candidate.id === line.id);
     if (!item || !isSalesCatalogItemSellable(item) || effectiveRuntimeDestination(item, context.agent) !== "connectyhub_checkout"
       || !Number.isSafeInteger(line.quantity) || line.quantity < 1 || line.quantity > 99) return null;
-    selections.push({ item, quantity: line.quantity, mentionText: line.mention_text, source: "cart_draft", quantitySignal: null, fractionalQuantity: null });
+    selections.push({ item, quantity: line.quantity, mentionText: line.mention_text, source: "cart_draft", quantitySignal: null, fractionalQuantity: null,
+      ...(line.food_units?.length ? { foodUnits: line.food_units } : {}) });
   }
   return selections;
+}
+
+/** The unit chosen by the customer, as stored with each food order line (food_composition.units[0].selection). */
+function readStoredFoodUnitSelection(value: unknown): FoodUnitSelection | null {
+  const selection = readRecord(readRecord(value)?.selection);
+  const sizeId = asString(selection?.sizeId);
+  if (!selection || !sizeId || !Array.isArray(selection.flavors)) return null;
+  return {
+    sizeId,
+    flavors: selection.flavors.map(readRecord).filter((flavor): flavor is JsonRecord => Boolean(flavor))
+      .map(flavor => ({ flavorId: asString(flavor.flavorId) ?? "", portions: Number(flavor.portions) })),
+    options: (Array.isArray(selection.options) ? selection.options : []).map(readRecord).filter((option): option is JsonRecord => Boolean(option))
+      .map(option => ({ groupId: asString(option.groupId) ?? "", optionId: asString(option.optionId) ?? "", quantity: Number(option.quantity ?? 1), flavorId: asString(option.flavorId) })),
+    note: asString(selection.note) ?? "",
+  };
 }
 
 function selectRuntimeRevisionProducts(items: RuntimeSalesCatalogItem[], text: string) {
@@ -13920,7 +13940,13 @@ function computeRuntimeRevisionProposal(context: NonNullable<Awaited<ReturnType<
   const payable = subtotal - (normalizeCurrencyAmount(order.discountTotal) ?? 0) + (quote?.amount ?? 0);
   if (payable <= 0) return { ok: false, message: "Preciso conferir o desconto do pedido antes de concluir essa alteração." };
   const total = formatRuntimeOrderMoney(payable);
-  const unchangedItems = draft.items.length === order.items.length && draft.items.every(item => order.items.some(line => line.catalogItemId === item.id && line.quantity === item.quantity));
+  // Food products keep one order line per unit; their composition is part of "unchanged".
+  const foodKey = (units: Array<FoodUnitSelection | null | undefined>) => JSON.stringify(units.map(unit => unit ?? null));
+  const unchangedItems = draft.items.every(item => item.food_units?.length
+    ? foodKey(item.food_units) === foodKey(order.items.filter(line => line.catalogItemId === item.id).map(line => line.foodSelection))
+    : order.items.some(line => line.catalogItemId === item.id && line.quantity === item.quantity))
+    && order.items.every(line => draft.items.some(item => item.id === line.catalogItemId))
+    && draft.items.reduce((count, item) => count + (item.food_units?.length ? item.food_units.length : 1), 0) === order.items.length;
   if (unchangedItems && draft.address === order.destinationAddress && draft.cep === order.destinationCep && draft.method === order.shippingMethod
     && (!draft.location_quote || JSON.stringify(boundDeliveryCoordinates(draft.location_quote, draft.address, draft.cep)) === JSON.stringify(boundDeliveryCoordinates(order.shippingQuote, draft.address, draft.cep)))
     && normalizeCurrencyAmount(total) === normalizeCurrencyAmount(order.total) && draft.preferred_method === order.preferredPaymentMethod) {
@@ -14000,10 +14026,23 @@ function resolveOrderToolScope(context: RunContext): OrderToolScope | null {
   const delivered = order && (progress?.order_id === order.id && typeof progress.stage === "string"
     ? progress.stage === "payment_sent" : Boolean(order.latestPaymentSessionId));
   if (!delivered) return null;
-  // Custom compositions and repeated variants keep the legacy route and its human review.
-  if (!order || order.items.some(line => line.foodSummary || !line.catalogItemId)
-    || new Set(order.items.map(line => line.catalogItemId)).size !== order.items.length) return null;
+  // Custom compositions and repeated variants keep the legacy route and its human review,
+  // except with order_tools_v2: food units (one line each) are edited with their montagem.
+  const v2 = orderToolsV2(context);
+  if (!order || order.items.some(line => (!v2 && line.foodSummary) || !line.catalogItemId)) return null;
+  const plainIds = order.items.filter(line => !(v2 && line.foodSelection)).map(line => line.catalogItemId);
+  if (v2 && order.items.some(line => line.foodSummary && !line.foodSelection)) return null;
+  if (new Set(plainIds).size !== plainIds.length) return null;
   return { kind: "order", order };
+}
+
+/**
+ * Rollout of 06/12/2026 (instance metadata.order_tools_v2 === true): after the payment
+ * the model handles food orders too, may start a new purchase next to an open order,
+ * and payment messages follow its own reply instead of fixed sentences.
+ */
+function orderToolsV2(context: Pick<RunContext, "instance">) {
+  return readRecord(context.instance.metadata)?.order_tools_v2 === true;
 }
 
 // Photos and the product page button, in both tool sets: a customer with an open order
@@ -14056,8 +14095,15 @@ function findToolCatalogItem(context: RunContext, reference: string | null | und
 function describeOrderForTool(context: RunContext, order: RuntimeSalesCatalogOrder) {
   const draft = readRuntimeOrderRevision(context);
   const pending = draft && !draft.applied && draft.ready && draft.order_id === order.id && draft.fingerprint;
+  const v2 = orderToolsV2(context);
   return {
-    itens: order.items.map(line => ({ produto_id: line.catalogItemId, nome: [line.title, ...(line.attributes ?? []).flatMap(attribute => attribute.values)].join(" "), quantidade: line.quantity, total: line.total })),
+    itens: order.items.map(line => ({ produto_id: line.catalogItemId, nome: [line.title, ...(line.attributes ?? []).flatMap(attribute => attribute.values)].join(" "), quantidade: line.quantity, total: line.total,
+      ...(v2 && line.foodSelection ? { montagem_atual: line.foodSummary ?? null, montagem: {
+        tamanho_id: line.foodSelection.sizeId,
+        sabores: line.foodSelection.flavors.map(flavor => ({ sabor_id: flavor.flavorId, fracoes: flavor.portions })),
+        opcoes: line.foodSelection.options.map(option => ({ grupo_id: option.groupId, opcao_id: option.optionId, quantidade: option.quantity, ...(option.flavorId ? { sabor_id: option.flavorId } : {}) })),
+        ...(line.foodSelection.note ? { observacao: line.foodSelection.note } : {}) } } : {}) })),
+    ...(v2 ? { criado_em: order.createdAt ?? null } : {}),
     frete: order.shippingTotal, metodo_entrega: order.shippingMethod, entrega: order.destinationAddress, total: order.total,
     forma_pagamento: readRuntimeOrderPaymentPreference(context, order.id) ?? order.preferredPaymentMethod ?? null,
     formas_disponiveis: getEnabledSalesCatalogRuntimePaymentChoices(context.salesCatalogSettings).map(choice => choice.preference),
@@ -14095,6 +14141,8 @@ async function executeOrderTool(input: {
   const { client, context, latestInbound } = input;
   if (input.scope.kind === "cart") return executeCartTool(input);
   if (input.name === "mostrar_produto") return executeCartTool(input);
+  // v2: a new purchase is built next to the open order with the cart tools.
+  if (orderToolsV2(context) && ["montar_pedido", "fechar_pedido", "ver_carrinho", "buscar_produtos"].includes(input.name)) return executeCartTool(input);
   const scopedOrder = input.scope.order;
   const order = context.salesCatalogOrders.find(candidate => candidate.id === scopedOrder.id) ?? scopedOrder;
   const fail = (motivo: string) => ({ ok: false, motivo });
@@ -14104,8 +14152,9 @@ async function executeOrderTool(input: {
   const deferPayment = (payment: SalesCatalogPaymentLinkResult, finishRevision: boolean) => {
     if (queued.paymentQueued) return;
     queued.paymentQueued = true;
+    const framed = orderToolsV2(context) ? { ...payment, afterAgentReply: true } : payment;
     input.deferred.push(async () => {
-      const outbound = await sendSalesCatalogPaymentLink({ client, context, token: input.token, phone: input.phone, payment });
+      const outbound = await sendSalesCatalogPaymentLink({ client, context, token: input.token, phone: input.phone, payment: framed });
       if (finishRevision) await finishRuntimeRevisionPaymentDelivery(client, context, payment, outbound);
       return outbound;
     });
@@ -14126,14 +14175,29 @@ async function executeOrderTool(input: {
     const method = input.args.forma_pagamento === undefined ? null : assertOrderToolPaymentMethod(context, input.args.forma_pagamento);
     if (typeof method === "string" && method !== "pix" && method !== "card" && method !== "boleto") return fail(method);
     const baseMention = new Map(order.items.map(line => [line.catalogItemId!, [line.title, ...(line.attributes ?? []).flatMap(attribute => attribute.values)].join(" ")]));
+    const v2 = orderToolsV2(context);
     const items: RuntimeOrderRevisionDraft["items"] = [];
     for (const line of lines) {
       const id = asString(line?.produto_id);
-      const quantity = typeof line?.quantidade === "number" ? line.quantidade : NaN;
+      let quantity = typeof line?.quantidade === "number" ? line.quantidade : NaN;
       const item = findToolCatalogItem(context, id);
       if (!item || !isSalesCatalogItemSellable(item) || effectiveRuntimeDestination(item, context.agent) !== "connectyhub_checkout") return fail(`Produto ${id ?? "sem id"} não está disponível para venda.`);
-      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) return fail(`Quantidade inválida para ${item.title}.`);
       if (items.some(existingLine => existingLine.id === item.id)) return fail(`${item.title} aparece repetido; informe uma linha por produto.`);
+      if (v2 && item.foodComposition?.enabled) {
+        // Pizza: the composition of every unit; omitted, the current one is kept.
+        const current = order.items.filter(orderLine => orderLine.catalogItemId === item.id).map(orderLine => orderLine.foodSelection);
+        const given = cartToolFoodUnits(line?.montagem);
+        const units = given?.length ? given
+          : current.length && current.every(Boolean) && (!Number.isSafeInteger(quantity) || quantity === current.length) ? current as FoodUnitSelection[] : null;
+        if (!units?.length) return fail(`${item.title} precisa da montagem de cada unidade (tamanho e sabores). Consulte buscar_produtos e ver_pedido.`);
+        try { quoteFoodComposition(item.foodComposition, units, units.length); }
+        catch (error) { return fail(`${item.title}: ${error instanceof Error ? error.message : "montagem inválida"}`); }
+        quantity = units.length;
+        if (quantity > 99) return fail(`Quantidade inválida para ${item.title}.`);
+        items.push({ id: item.id, quantity, mention_text: baseMention.get(item.id) ?? item.title, food_units: units });
+        continue;
+      }
+      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) return fail(`Quantidade inválida para ${item.title}.`);
       const skuId = asString(line?.versao_id);
       let mention = baseMention.get(item.id) ?? item.title;
       if (skuId) {
@@ -14290,6 +14354,8 @@ async function executeOrderTool(input: {
   if (input.name === "trocar_forma_pagamento" || input.name === "enviar_pagamento") {
     const draft = readRuntimeOrderRevision(context);
     if (draft && !draft.applied && draft.ready) return fail("Há uma proposta de alteração aguardando o cliente. Para mudar a forma de pagamento junto, use propor_alteracao.");
+    // v2: the customer's last summary is a NEW order; never charge the old one in its place.
+    if (orderToolsV2(context) && readCartToolState(context)?.ready) return fail("Há um resumo de pedido NOVO aguardando o cliente. Se ele aceitou, use fechar_pedido; se não estiver claro qual pedido ele quer pagar, pergunte.");
     let method = readRuntimeOrderPaymentPreference(context, order.id) ?? order.preferredPaymentMethod ?? null;
     if (input.name === "trocar_forma_pagamento") {
       const requested = assertOrderToolPaymentMethod(context, input.args.forma_pagamento);
@@ -14417,6 +14483,30 @@ const cartToolDeclarations = [
   { name: "fechar_pedido", description: "Cria o pedido do resumo já enviado e prepara o pagamento. Use somente quando a última mensagem do cliente aceitou esse resumo.", parameters: { type: "object", properties: {
     codigo_resumo: { type: "string" }, forma_pagamento: { type: "string", enum: ["pix", "card", "boleto"] } }, required: ["codigo_resumo"] } },
   showProductToolDeclaration,
+];
+
+// order_tools_v2: the open order's tools accept pizza compositions, and a new purchase can be built next to it.
+const foodMontagemSchema = (cartToolDeclarations.find(tool => tool.name === "montar_pedido")!.parameters.properties as unknown as {
+  itens: { items: { properties: { montagem: JsonRecord } } } }).itens.items.properties.montagem;
+const orderToolDeclarationsV2 = [
+  ...orderToolDeclarations.map(tool => tool.name !== "propor_alteracao" ? tool : {
+    ...tool,
+    description: `${tool.description} Em produtos com montagem (pizza), informe uma linha por produto com a montagem de TODAS as unidades; se não mudar a montagem de um produto, pode omiti-la e o sistema mantém a atual.`,
+    parameters: { ...tool.parameters, properties: { ...tool.parameters.properties, itens: { type: "array", items: { type: "object", properties: {
+      produto_id: { type: "string" }, quantidade: { type: "integer" },
+      versao_id: { type: "string", description: "Obrigatório quando o produto tem mais de uma versão." },
+      montagem: foodMontagemSchema }, required: ["produto_id", "quantidade"] } } } },
+  }),
+  ...cartToolDeclarations.filter(tool => ["ver_carrinho", "montar_pedido", "fechar_pedido"].includes(tool.name)),
+];
+const orderToolInstructionLinesV2 = [
+  "PEDIDO EM ABERTO E PEDIDO NOVO",
+  "ver_pedido mostra quando o pedido em aberto foi criado e a montagem de cada pizza. Em pizza, cada unidade aparece como uma linha; em propor_alteracao informe uma linha por produto, com a montagem de todas as unidades quando mudar sabor, tamanho, borda ou quantidade.",
+  "Para incluir uma bebida ou outro item num pedido com pizza, use propor_alteracao com a pizza (sem montagem, ela é mantida) e o novo item.",
+  "Se o cliente quiser um pedido NOVO, diferente do que está em aberto, não altere nem cobre o pedido antigo: pergunte se o pedido em aberto deve ser cancelado. Se ele concordar, chame cancelar_pedido e depois montar_pedido; se ele quiser os dois, use montar_pedido e fechar_pedido para o novo.",
+  "Nunca envie o pagamento de um pedido diferente do último resumo que o cliente confirmou. Se houver dúvida sobre qual pedido ele quer pagar, pergunte.",
+  "Ao trocar a forma de pagamento, escreva uma frase curta e natural confirmando a troca e respondendo ao que o cliente disse (por exemplo, que está sem saldo). O botão ou o código chega logo depois da sua mensagem.",
+  "Se o cliente só desabafar (sem saldo, sem limite), adiar, agradecer ou se despedir, apenas converse com empatia: não reenvie pagamento e não proponha alteração. Diga que o pedido fica guardado, se fizer sentido.",
 ];
 
 // Owner decision (12/10): every store keeps asking name, e-mail and CPF; the customer who asks why hears the real reason.
@@ -14662,7 +14752,8 @@ async function executeCartTool(input: {
     const queued = input.deferred as OrderToolDeferred[] & { paymentQueued?: boolean };
     if (!queued.paymentQueued) {
       queued.paymentQueued = true;
-      input.deferred.push(() => sendSalesCatalogPaymentLink({ client, context, token: input.token, phone: input.phone, payment }));
+      const framed = orderToolsV2(context) ? { ...payment, afterAgentReply: true } : payment;
+      input.deferred.push(() => sendSalesCatalogPaymentLink({ client, context, token: input.token, phone: input.phone, payment: framed }));
     }
     return { ok: true, total: quote.total, forma_pagamento: method,
       observacao: payment.paymentDeferred ? "Pedido criado. Faltam dados de cobrança; o sistema pede ao cliente logo após a sua mensagem." : "Pedido criado. O acesso ao pagamento será enviado logo após a sua mensagem." };
@@ -14680,7 +14771,10 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
   url.searchParams.set("key", input.credentials.apiKey);
   const cart = input.scope.kind === "cart";
-  const systemText = [input.systemInstruction, "", ...(cart ? cartToolInstructionLines : orderToolInstructionLines)].join("\n");
+  const v2 = !cart && orderToolsV2(input.context);
+  const toolLines = cart ? cartToolInstructionLines : v2 ? [...orderToolInstructionLines, ...orderToolInstructionLinesV2, ...cartToolInstructionLines.slice(1)] : orderToolInstructionLines;
+  const declarations = cart ? cartToolDeclarations : v2 ? orderToolDeclarationsV2 : orderToolDeclarations;
+  const systemText = [input.systemInstruction, "", ...toolLines].join("\n");
   const contents: JsonRecord[] = buildGeminiContents(input.messages, input.userText, input.latestInbound.id, input.userText) as JsonRecord[];
   const deferred: OrderToolDeferred[] = [];
   const calls: OrderToolCall[] = [];
@@ -14692,9 +14786,8 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
     for (let round = 0; round < orderToolMaxRounds; round++) {
       // The last round forbids tools: the customer always gets an answer, never silence.
       const lastRound = round === orderToolMaxRounds - 1;
-      const toolLines = cart ? cartToolInstructionLines : orderToolInstructionLines;
       const toolBody: JsonRecord = { contents,
-        tools: [{ functionDeclarations: cart ? cartToolDeclarations : orderToolDeclarations }],
+        tools: [{ functionDeclarations: declarations }],
         toolConfig: { functionCallingConfig: { mode: lastRound ? "NONE" : "AUTO" } },
         generationConfig: buildAgentResponseGenerationConfig(modelId), safetySettings: geminiSafetySettings };
       const { response, data, explicitCache: roundCache } = input.promptSections
@@ -15670,7 +15763,13 @@ async function deliverSalesCatalogPaymentLink(input: {
     });
   }
 
-  const text = "Perfeito, deixei um checkout seguro separado para concluir seu pedido.";
+  // After the agent's own reply the payment message only states method and amount.
+  const boleto = input.payment.preferredMethod === "boleto";
+  const amountLabel = formatSalesCatalogWhatsappPaymentAmount(input.payment.amount);
+  const text = boleto
+    ? (input.payment.afterAgentReply ? ["Boleto", amountLabel].filter(Boolean).join(" · ") : `Seu boleto está pronto${amountLabel ? ` (${amountLabel})` : ""}. É só abrir pelo botão abaixo.`)
+    : input.payment.afterAgentReply ? ["Cartão de crédito", amountLabel].filter(Boolean).join(" · ")
+    : "Perfeito, deixei um checkout seguro separado para concluir seu pedido.";
   let providerResponse: unknown;
   const messageText = text;
   let interactiveButton = false;
@@ -15683,7 +15782,7 @@ async function deliverSalesCatalogPaymentLink(input: {
       token: input.token,
       phone: input.phone,
       text,
-      choices: [`Finalizar pedido|${paymentUrl}`],
+      choices: [`${boleto ? "Abrir boleto" : "Finalizar pedido"}|${paymentUrl}`],
       footerText: resolveInteractiveButtonFooterText(input.context.organization),
       trackId: `agent_payment_button_${input.context.run.id}_${input.payment.orderId.slice(0, 8)}`,
       mentions: resolveGroupMentions(input.context),
@@ -15719,10 +15818,13 @@ function shouldSendSalesCatalogPixInsideWhatsapp(payment: SalesCatalogPaymentLin
 function shouldResolveSalesCatalogPixInsideWhatsapp(payment: SalesCatalogPaymentLinkResult) {
   return !payment.paymentDeferred
     && !payment.gatewayUnavailable
-    && payment.preferredMethod !== "card";
+    && payment.preferredMethod !== "card"
+    && payment.preferredMethod !== "boleto";
 }
 
 function buildSalesCatalogPaymentActionUrl(payment: SalesCatalogPaymentLinkResult) {
+  // The boleto opens the bank slip itself, never the Pix/card checkout page.
+  if (payment.preferredMethod === "boleto") return payment.checkoutUrl;
   const baseUrl = payment.trackingUrl ?? payment.checkoutUrl;
 
   if (payment.preferredMethod !== "card") {
@@ -16156,6 +16258,14 @@ function buildSalesCatalogPixDirectWhatsappText(
 ) {
   const amount = formatSalesCatalogWhatsappPaymentAmount(payment.amount);
 
+  if (payment.afterAgentReply) {
+    return [
+      amount ? `Pix · ${amount}` : "Pix",
+      options.textFallback
+        ? "O código vem sozinho na próxima mensagem para ficar fácil copiar."
+        : "Toque em Copiar Pix e cole o código no aplicativo do seu banco.",
+    ].join("\n");
+  }
   return [
     "Pedido fechado. Gerei o Pix para você pagar direto por aqui.",
     amount ? `Valor: ${amount}` : "",
