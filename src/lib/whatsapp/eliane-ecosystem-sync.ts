@@ -79,10 +79,10 @@ const ecosystemAreas: EcosystemAreaDefinition[] = [
 ];
 
 const panelSupportMap = [
-  "Painel cliente: Dashboard, Minha Empresa, Atendimento, Catalogo de Vendas, Automacoes, Produtos, Integracoes, API WhatsApp, Planos e Minha Conta. Atendimento unifica Leads, Conversas, Agentes e CRM/Funil em uma central estilo WhatsApp com inbox, chat ao vivo, controle do lead, CRM, agente e historico. Indicadores de relatorios ficam no Dashboard. Campanhas WhatsApp ficam em Automacoes: buscar destinos autorizados, selecionar grupos/canais/status, criar mensagem, revisar e agendar.",
-  "Painel admin: Dashboard, Agentes, WhatsApp Interno, Inteligencia, Criativos IA, Setores, CEO IA, Aprovacoes, Meta Ads, Google Ads, Visao Geral, Clientes, CRM Leads, Automacoes, Planos, Produtos CH, WhatsApp Clientes, Integracoes e API WhatsApp.",
+  "Painel cliente: Dashboard, Minha Empresa, Atendimento (WhatsApp, Instagram Direct e Facebook Messenger), Agenda, Catalogo de Vendas e Loja Onipresente ('Modo Coexistente'), Automacoes (follow-up, retornos, pos-venda, aniversarios e abandono), Redes Sociais / Publicacoes (Instagram, Facebook, TikTok, YouTube, Grupos e Status), Meta Ads, Google Ads / Central Google, Producao de Videos, Produtos ConnectyHub, Integracoes (Asaas com Pix, Cartao e Boleto), API WhatsApp, Planos e Minha Conta. Indicadores de relatorios ficam no Dashboard.",
+  "Painel admin: Dashboard, Agentes, WhatsApp Interno, Inteligencia, Criativos IA, Setores, CEO IA, Aprovacoes, Meta Ads, Google Ads, Redes Sociais, Producao de Videos, Visao Geral, Clientes, CRM Leads, Automacoes, Planos, Produtos CH, WhatsApp Clientes, Integracoes e API WhatsApp.",
   "Suporte esperado: orientar menu, aba, botao e proximo passo; quando uma tela tiver mudado e nao estiver clara, confirmar com humano antes de afirmar.",
-  "Postura comercial da Eliane: autoatendimento guiado. O usuario faz cadastro, cria empresa, cria/configura agente, conecta WhatsApp e importa/cadastra produtos dentro do painel; a Eliane orienta e envia botao/link quando disponivel, sem prometer que a equipe fara por ele.",
+  "Postura comercial da Eliane: autoatendimento guiado. O usuario faz cadastro, cria empresa, cria/configura agente (incluindo transparencia IA configuravel), conecta WhatsApp e importa/cadastra produtos dentro do painel; a Eliane orienta e envia botao/link quando disponivel, sem prometer que a equipe fara por ele.",
   "Identificacao do contato: quando o telefone do WhatsApp bater com profiles.phone_normalized, Eliane pode reconhecer que ja existe cadastro e orientar login/proximo passo. Nome parecido e apenas possibilidade e precisa confirmacao.",
 ];
 
@@ -94,9 +94,9 @@ export async function syncElianeEcosystemKnowledge(input: {
   const client = input.client ?? createServiceClient();
   const now = input.now ?? new Date();
   const checkedAt = now.toISOString();
-  const agent = await findElianeAgent(client);
+  const agents = await findElianeAgents(client);
 
-  if (!agent) {
+  if (agents.length === 0) {
     return {
       status: "skipped" as const,
       reason: "eliane_agent_not_found",
@@ -104,37 +104,46 @@ export async function syncElianeEcosystemKnowledge(input: {
     };
   }
 
-  const sector = await resolveElianeSector(client, agent);
-  if (!sector) {
+  const primaryAgent = agents[0];
+  const primarySector = await resolveElianeSector(client, primaryAgent);
+  if (!primarySector) {
     return {
       status: "skipped" as const,
       reason: "eliane_sector_not_found",
-      agentId: agent.id,
+      agentId: primaryAgent.id,
       checkedAt,
     };
   }
 
-  await ensureElianeOperationalKnowledge({
-    client,
-    sector,
-    agentId: agent.id,
-  });
-
   const snapshot = await buildEcosystemSnapshot(client, now);
   const content = buildElianeEcosystemKnowledgeContent(snapshot);
-  const memoryId = await upsertElianeEcosystemMemory(client, {
-    agentId: agent.id,
-    sector,
-    content,
-    snapshot,
-    triggerSource: input.triggerSource ?? "inngest",
-  });
+  let primaryMemoryId: string | null = null;
+
+  for (const agent of agents) {
+    const sector = (await resolveElianeSector(client, agent)) ?? primarySector;
+    await ensureElianeOperationalKnowledge({
+      client,
+      sector,
+      agentId: agent.id,
+    });
+    const memoryId = await upsertElianeEcosystemMemory(client, {
+      agentId: agent.id,
+      sector,
+      content,
+      snapshot,
+      triggerSource: input.triggerSource ?? "inngest",
+    });
+    if (agent.id === primaryAgent.id) {
+      primaryMemoryId = memoryId;
+    }
+  }
 
   return {
     status: "synced" as const,
-    agentId: agent.id,
-    sectorId: sector.id,
-    memoryId,
+    agentId: primaryAgent.id,
+    syncedAgentIds: agents.map((agent) => agent.id),
+    sectorId: primarySector.id,
+    memoryId: primaryMemoryId,
     checkedAt,
     changedAreas: snapshot.areas.filter((area) => area.changedRecently).map((area) => area.key),
     warnings: snapshot.areas.filter((area) => area.error).map((area) => ({ area: area.key, error: area.error })),
@@ -142,7 +151,7 @@ export async function syncElianeEcosystemKnowledge(input: {
   };
 }
 
-async function findElianeAgent(client: SupabaseClient) {
+async function findElianeAgents(client: SupabaseClient) {
   const { data, error } = await client
     .from("agent_registry")
     .select("id, name, persona_name, prompt, sector_code, sector_name, metadata")
@@ -157,14 +166,14 @@ async function findElianeAgent(client: SupabaseClient) {
     throw new Error(`Nao foi possivel localizar a Eliane: ${error.message}`);
   }
 
-  return ((data ?? []) as ElianeAgentRow[]).find((agent) =>
+  return ((data ?? []) as ElianeAgentRow[]).filter((agent) =>
     isElianeWhatsappAgentIdentity({
       name: agent.name,
       personaName: agent.persona_name,
       metadata: agent.metadata,
       prompt: agent.prompt,
     }),
-  ) ?? null;
+  );
 }
 
 async function resolveElianeSector(client: SupabaseClient, agent: ElianeAgentRow): Promise<ElianeSectorContext | null> {

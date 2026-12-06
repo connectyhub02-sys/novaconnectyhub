@@ -62,7 +62,8 @@ export async function sendInboxReply(input: { client: SupabaseClient; company: C
     const lead = await client.from("leads").select("metadata").eq("organization_id", company.id).eq("id", leadId).single();
     if (lead.error) throw new Error("Não foi possível conferir as preferências do contato.");
     const m = metaRecord(lead.data?.metadata);
-    if (m.whatsapp_opt_out === true || metaRecord(m.opt_out).requested_at) throw new Error("O contato solicitou não receber mensagens.");
+    // Decouple WhatsApp-only opt-out from manual Direct/Messenger replies; honor explicit social or universal opt-out.
+    if (m.social_opt_out === true || metaRecord(m.opt_out).requested_at) throw new Error("O contato solicitou não receber mensagens.");
   }
   const target = resolveMetaSocialDispatchTarget({ channel, pageId: ctx.pageId, instagramBusinessId: ctx.instagramId, externalUserId, sourceCommentId, text, allowPrivateReplies: false, allowPublicReplies: true });
   const readiness = evaluateMetaSocialDispatchReadiness({ channel, target, occurredAt, mode: resolveMetaSocialDispatchMode(undefined, company.id), grantedPermissions: readMetaSocialGrantedPermissions({ metadata: ctx.metadata, scopes: ctx.scopes }), liveActivation: normalizeMetaSocialDispatchLiveActivation(ctx.metadata.meta_social_dispatch_activation) });

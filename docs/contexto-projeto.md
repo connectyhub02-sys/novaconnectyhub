@@ -4,6 +4,10 @@ Referência de continuidade, criada em 11/09/2026. Estado e pendências ficam em
 
 ## Produto e usuários
 
+### Transparência IA configurável e escopo de pagamentos — decisão de 06/12/2026
+
+O titular definiu que cada agente pode escolher no painel (`aiDisclosureMode`, em Comportamento) se atua estritamente como clone (`"clone_persona"`, padrão) ou se informa que é uma IA quando perguntado (`"disclose_when_asked"`), sincronizado entre WhatsApp, Loja Onipresente e Instagram Direct / Facebook Messenger — preservando a prova do clone da Eliane. Na rodada de estabilização dos agentes nas 33 profissões, o provedor ativo de checkout/pagamentos validado é o **Asaas** (Pix, Cartão de Crédito e Boleto); PagBank e Mercado Pago permanecem em trilha separada de conclusão de integração.
+
 ### X exclusivo do painel administrativo — decisão de 03/12/2026
 
 O titular decidiu manter o X somente na operação própria da ConnectyHub, usando os créditos de teste já adquiridos. Não oferecer X aos clientes nem consumir o saldo da plataforma em nome deles. O limite autorizado continua US$ 5 para testes, sem recarga automática. As demais redes disponíveis devem aparecer aos clientes; integrações que dependem de aprovação devem ficar visíveis como **Em breve**, sem simular acesso ou publicação. A decisão atual substitui a intenção inicial de liberar X comercialmente.

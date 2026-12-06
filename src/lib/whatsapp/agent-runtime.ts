@@ -1596,6 +1596,30 @@ async function loadRunContext(client: SupabaseClient, runId: string) {
     const financial = await loadPlatformCustomerContext(client, leadId).catch(() => "O financeiro está temporariamente indisponível. Não confirme recebimento, não afirme recusa nem reenvie nova cobrança incerta. Oriente a consultar o painel ou solicite conferência humana.");
     knowledge.unshift({ id: "platform-financial-live", title: "CONTA DO CLIENTE — CONSULTA FINANCEIRA ATUAL", content: financial,
       metadata: { extracted_text: true, platform_financial_live: true }, created_at: new Date().toISOString() });
+    const platformClicks = await Promise.resolve(
+      client
+        .from("intelligence_events")
+        .select("event_type, title, payload, created_at")
+        .eq("scope", "platform")
+        .in("event_type", ["tracked_link.clicked", "page_view"])
+        .order("created_at", { ascending: false })
+        .limit(15),
+    ).catch(() => ({ data: [] }));
+    const leadClicks = ((platformClicks?.data ?? []) as Array<{ event_type?: string; title?: string | null; payload?: JsonRecord | null; created_at?: string }>)
+      .filter((ev) => asString(readRecord(ev.payload)?.lead_id) === leadId)
+      .slice(0, 6);
+    if (leadClicks.length > 0) {
+      const clickSummary = leadClicks
+        .map((ev) => `- ${asString(readRecord(ev.payload)?.label) ?? ev.title ?? ev.event_type} (${ev.created_at ? formatRuntimeDate(ev.created_at) : "recente"})`)
+        .join("\n");
+      knowledge.unshift({
+        id: "platform-link-clicks-live",
+        title: "CLIQUES RECENTES DO LEAD NA PLATAFORMA",
+        content: `O lead clicou recentemente nestes links/páginas da ConnectyHub:\n${clickSummary}\nUse de forma natural para continuar o atendimento sem dizer que monitorou cliques.`,
+        metadata: { extracted_text: true, platform_clicks_live: true },
+        created_at: new Date().toISOString(),
+      });
+    }
   }
 
   if (!isPlatformWhatsapp) {
@@ -6306,6 +6330,13 @@ async function analyzeAndPersistLeadQualification(
     return null;
   }
 
+  const storefrontLeadLines = (context.commerceStoreContext?.messages ?? [])
+    .filter((message) => message.speaker === "lead" && message.text.trim())
+    .map((message) => `Lead (na loja): ${message.text.trim()}`);
+  const combinedConversationText = [
+    buildConversationText(context.messages),
+    ...(storefrontLeadLines.length ? ["", "MENSAGENS DO LEAD NA LOJA:", ...storefrontLeadLines] : []),
+  ].join("\n");
   const prompt = buildLeadQualificationAnalysisPrompt({
     config: context.qualification,
     organizationName: context.organization.name,
@@ -6313,7 +6344,7 @@ async function analyzeAndPersistLeadQualification(
       displayName: context.lead.display_name,
       metadata: context.lead.metadata,
     }),
-    conversationText: buildConversationText(context.messages),
+    conversationText: combinedConversationText,
     leadMetadata: context.lead.metadata,
   });
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(context.agent.model_id || context.geminiCredentials.model)}:generateContent`);
@@ -6375,6 +6406,7 @@ async function analyzeAndPersistLeadQualification(
     && Array.isArray(previousQualification?.answers) ? previousQualification.answers : [];
   const evidence = [
     ...context.messages.filter(message => message.direction === "inbound").map(message => stripInternalWhatsappContext(buildMessageText(message))),
+    ...(context.commerceStoreContext?.messages ?? []).filter(message => message.speaker === "lead").map(message => message.text),
     ...previousAnswers.map(answer => asString(readRecord(answer)?.answer)).filter((answer): answer is string => Boolean(answer)),
   ];
   const analysis = enrichLeadQualificationAnalysisWithRuntimeSignals(
@@ -6410,6 +6442,11 @@ function extractRuntimeQualificationFields(
     .filter((message) => message.direction === "inbound")
     .map((message) => stripInternalWhatsappContext(buildMessageText(message)).trim())
     .filter(Boolean);
+  const storefrontInboundTexts = (context.commerceStoreContext?.messages ?? [])
+    .filter((message) => message.speaker === "lead")
+    .map((message) => message.text.trim())
+    .filter(Boolean);
+  const allInboundTexts = [...inboundTexts, ...storefrontInboundTexts];
   const fields: Record<string, string> = collectLeadCapturedCrmFields(context);
   const setConfiguredField = (field: string, value: string | null) => {
     if (!allowedFields.has(field) || existingFields[field] || fields[field] || !value) {
@@ -6419,12 +6456,12 @@ function extractRuntimeQualificationFields(
     fields[field] = value;
   };
 
-  setConfiguredField("purpose", findRuntimeQualificationSignal(inboundTexts, /\b(?:quero|preciso|busco|buscando|comprar|fechar|agendar|resolver|ganhar|secar|emagrecer|definir|definida|massa|competicao|competicao)\b/));
-  setConfiguredField("main_pain", findRuntimeQualificationSignal(inboundTexts, /\b(?:dor|problema|incomoda|dificuldade|preciso|quero|emagrecer|secar|ganhar|definir|definida|massa)\b/));
-  setConfiguredField("volume_or_context", findRuntimeQualificationSignal(inboundTexts, /\b(?:ja uso|ja conheco|primeira vez|do zero|experiencia|treino|treino ha|anos|meses|vezes por semana|competicao|protocolo)\b/));
-  setConfiguredField("timeframe", findRuntimeQualificationSignal(inboundTexts, /\b(?:hoje|agora|imediat|essa semana|esta semana|este mes|esse mes|proximos dias|em \d+ (?:dias|semanas|meses|anos)|\d+ (?:dias|semanas|meses|anos))\b/));
-  setConfiguredField("budget", findRuntimeQualificationSignal(inboundTexts, /\b(?:orcamento|investimento|preco|valor|r\$|reais|cartao|credito|pix|sem dinheiro|tenho dinheiro|pagar hoje)\b/));
-  setConfiguredField("objections", findRuntimeQualificationSignal(inboundTexts, /\b(?:duvida|receio|medo|caro|sem dinheiro|vou pensar|nao sei|cartao|credito|pix|problema)\b/));
+  setConfiguredField("purpose", findRuntimeQualificationSignal(allInboundTexts, /\b(?:quero|preciso|busco|buscando|comprar|fechar|agendar|resolver|contratar|orcamento|visita|consulta|pedido|servico)\b/));
+  setConfiguredField("main_pain", findRuntimeQualificationSignal(allInboundTexts, /\b(?:dor|problema|incomoda|dificuldade|preciso|quero|urgente|quebrou|parou|atraso|nao consigo)\b/));
+  setConfiguredField("volume_or_context", findRuntimeQualificationSignal(allInboundTexts, /\b(?:ja uso|ja conheco|ja tenho|primeira vez|do zero|experiencia|empresa|equipe|unidades|quantidade|anos|meses|vezes por semana)\b/));
+  setConfiguredField("timeframe", findRuntimeQualificationSignal(allInboundTexts, /\b(?:hoje|agora|amanha|imediat|essa semana|esta semana|este mes|esse mes|proximos dias|em \d+ (?:dias|semanas|meses|anos)|\d+ (?:dias|semanas|meses|anos))\b/));
+  setConfiguredField("budget", findRuntimeQualificationSignal(allInboundTexts, /\b(?:orcamento|investimento|preco|valor|r\$|reais|cartao|credito|pix|boleto|sem dinheiro|tenho dinheiro|pagar hoje)\b/));
+  setConfiguredField("objections", findRuntimeQualificationSignal(allInboundTexts, /\b(?:duvida|receio|medo|caro|sem dinheiro|vou pensar|nao sei|cartao|credito|pix|boleto|problema)\b/));
 
   return fields;
 }
@@ -22250,7 +22287,7 @@ function hasUnsafeIdentityDisclosure(text: string) {
 function hasAllowedElianeCloneDisclosure(text: string) {
   const normalized = normalizeSearch(text);
 
-  if (!normalized.includes("clone") || (!normalized.includes("eliane") && !normalized.includes("connectyhub"))) {
+  if (!/\bclone\b/.test(normalized)) {
     return false;
   }
 

@@ -25,14 +25,33 @@ export async function GET(request: Request) {
       const [at, id] = cursor.split("|");
       if (!Number.isNaN(Date.parse(at)) && uuid.test(id ?? "")) archiveQuery = archiveQuery.or(`created_at.lt.${new Date(at).toISOString()},and(created_at.eq.${new Date(at).toISOString()},id.lt.${id})`);
     }
-    const [reviews, archive, links] = await Promise.all([
+    const [reviews, archive, links, storeSessions, storeMessages] = await Promise.all([
       client.from("sales_catalog_payment_reviews").select("id, order_id, status, notification_status, requested_at, resolved_at, resolution, verification_reference, resolution_notice_state").eq("organization_id", companyId).eq("lead_id", leadId).order("requested_at", { ascending: false }).limit(50), archiveQuery,
       client.from("whatsapp_outbound_links").select("id,label,click_count,last_clicked_at,created_at").eq("organization_id",companyId).eq("lead_id",leadId).order("created_at",{ascending:false}).limit(50),
+      Promise.resolve(
+        client.from("commerce_sessions").select("id, last_surface, current_path, order_id, last_seen_at, metadata").eq("organization_id", companyId).eq("lead_id", leadId).order("last_seen_at", { ascending: false }).limit(10),
+      ).catch(() => ({ data: [], error: null })),
+      Promise.resolve(
+        client.from("commerce_agent_messages").select("id, role, content, surface, created_at").eq("organization_id", companyId).eq("lead_id", leadId).order("created_at", { ascending: false }).limit(20),
+      ).catch(() => ({ data: [], error: null })),
     ]);
     if (reviews.error || archive.error || links.error) throw new Error("READ_FAILED");
     const rows = (archive.data ?? []).slice(0, 25);
     const last = rows[rows.length - 1];
-    return NextResponse.json({ canResolve, contactPreference, links: links.data, reviews: reviews.data, archive: rows.map(row => ({ ...row, snapshot: undefined, text: row.snapshot?.text_content ?? null, direction: row.snapshot?.direction, messageType: row.snapshot?.message_type, deliveryStatus: row.snapshot?.payload?.delivery_status })), cursor: (archive.data?.length ?? 0) > 25 && last ? `${last.created_at}|${last.id}` : null }, { headers: { "Cache-Control": "private, no-store" } });
+    const storefrontJourney = {
+      sessions: (storeSessions?.data ?? []).map((session: Record<string, unknown>) => ({
+        id: session.id,
+        surface: session.last_surface ?? null,
+        pagePath: session.current_path ?? null,
+        orderId: session.order_id ?? null,
+        lastSeenAt: session.last_seen_at ?? null,
+        journey: Array.isArray((session.metadata as Record<string, unknown> | null)?.commerce_journey)
+          ? ((session.metadata as Record<string, unknown>).commerce_journey as unknown[]).slice(-10)
+          : [],
+      })),
+      messages: (storeMessages?.data ?? []).slice().reverse(),
+    };
+    return NextResponse.json({ canResolve, contactPreference, links: links.data, reviews: reviews.data, storefrontJourney, archive: rows.map(row => ({ ...row, snapshot: undefined, text: row.snapshot?.text_content ?? null, direction: row.snapshot?.direction, messageType: row.snapshot?.message_type, deliveryStatus: row.snapshot?.payload?.delivery_status })), cursor: (archive.data?.length ?? 0) > 25 && last ? `${last.created_at}|${last.id}` : null }, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return NextResponse.json({ error: "Não foi possível consultar o arquivo do lead neste acesso." }, { status: 403 }); }
 }
 export async function POST(request: Request) {

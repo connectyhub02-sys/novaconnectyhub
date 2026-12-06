@@ -34,9 +34,9 @@ describe("Admin internal WhatsApp workspace scope", () => {
     expect(panelScopeSource).toContain("Esta conversa nao pertence ao WhatsApp Interno da ConnectyHub.");
   });
 
-  it("keeps the general admin leads CRM unrestricted", () => {
-    expect(adminLeadsPageSource).toContain("getAdminLeadCrmWorkspace()");
-    expect(adminLeadsPageSource).not.toContain('scope: "platform_internal"');
+  it("redirects legacy /admin/leads only for platform admins to the unified attendance screen", () => {
+    expect(adminLeadsPageSource).toContain('redirect("/admin/whatsapp/atendimento")');
+    expect(adminLeadsPageSource).toContain("isPlatformAdmin");
   });
 
   it("keeps WhatsApp groups and campaigns out of agent panels", () => {

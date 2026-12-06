@@ -174,7 +174,7 @@ describe("WhatsApp standard behavior and company location", () => {
     const behaviorPanel = sourceBetween(
       consoleSource,
       '{state?.agent && activeWhatsappTab === "behavior"',
-      '{state?.agent && activeWhatsappTab === "channels"',
+      "function WhatsappConsoleTabs({",
     );
 
     [

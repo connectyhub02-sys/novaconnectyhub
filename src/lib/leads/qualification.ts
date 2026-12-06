@@ -263,7 +263,14 @@ export function getLeadQualificationFingerprint(config: LeadQualificationConfig)
   return `answers-v2-${(hash >>> 0).toString(16)}`;
 }
 
-function normalizeEvidence(text: string) { return text.trim().replace(/\s+/g, " ").toLowerCase(); }
+function normalizeEvidence(text: string) {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
 
 export function buildLeadQualificationInstruction(config: LeadQualificationConfig) {
   const normalized = normalizeLeadQualificationConfig(config);
@@ -463,6 +470,22 @@ function isPersistedUnconfiguredQualificationConfig(record: Record<string, unkno
 
   if (record.enabled === false && config.questions.length === 0) {
     return true;
+  }
+
+  const legacyPlaceholderQuestionIds = new Set([
+    "main_need",
+    "main_pain",
+    "volume_or_context",
+    "budget_or_ticket",
+    "urgency",
+    "decision_authority",
+    "objection",
+    "next_step_acceptance",
+  ]);
+  const hasCustomQuestions = config.questions.length > 0
+    && config.questions.some((question) => !legacyPlaceholderQuestionIds.has(question.id));
+  if (hasCustomQuestions) {
+    return false;
   }
 
   return true;
