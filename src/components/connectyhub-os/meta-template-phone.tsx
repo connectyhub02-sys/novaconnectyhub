@@ -4,14 +4,8 @@ import { useRef } from "react";
 import { ArrowLeft, BatteryFull, Camera, CheckCheck, ChevronLeft, ChevronRight, ExternalLink, FileText, ImageIcon, Maximize2, Mic, MoreVertical, Paperclip, Phone, Reply, Signal, Smile, Video, Wifi, X } from "lucide-react";
 import type { OfficialTemplate } from "@/lib/meta/whatsapp-workspace-policy";
 import styles from "./meta-template-studio.module.css";
-
-export function TemplateRichText({ text }: { text: string }) {
-  return <>{text.split(/(\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~|\{\{[^}]+\}\})/g).map((part, i) =>
-    part.startsWith("*") ? <strong key={i}>{part.slice(1, -1)}</strong> :
-    part.startsWith("_") ? <em key={i}>{part.slice(1, -1)}</em> :
-    part.startsWith("~") ? <s key={i}>{part.slice(1, -1)}</s> :
-    part.startsWith("{{") ? <mark key={i}>{part}</mark> : part)}</>;
-}
+import { TemplateRichText } from "./meta-template-rich-text";
+export { TemplateRichText } from "./meta-template-rich-text";
 
 export function TemplateMessage({ template, values = [] }: { template: OfficialTemplate; values?: string[] }) {
   const carousel = template.components.find(c => c.type === "CAROUSEL");
@@ -26,7 +20,7 @@ export function TemplateMessage({ template, values = [] }: { template: OfficialT
         <span>{header.format === "VIDEO" ? "Vídeo" : header.format === "DOCUMENT" ? "Documento" : "Imagem"} do modelo</span>
       </div>}
       {texts.some(c => c.text?.trim()) ? texts.map((c, i) => <div key={i} className={c.type === "FOOTER" ? styles.footer : c.type === "HEADER" ? styles.messageTitle : styles.messageBody}>
-        <TemplateRichText text={(c.text || "").replace(/\{\{(\d+)\}\}/g, (v, n) => values[Number(n) - 1] || v)}/>
+        {c.type === "FOOTER" ? c.text : <TemplateRichText text={(c.text || "").replace(/\{\{(\d+)\}\}/g, (v, n) => values[Number(n) - 1] || v)}/>}
       </div>) : <p className={styles.emptyMessage}>Sua mensagem aparece aqui.<br/>Comece a escrever no editor.</p>}
       <div className={styles.messageTime}>9:41 <CheckCheck size={15}/></div>
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Bold, Italic, Plus, Send, Strikethrough, Trash2 } from "lucide-react";
+import { Bold, Italic, List, ListOrdered, Plus, Quote, Send, Strikethrough, Trash2, Type } from "lucide-react";
 import { variableCount } from "@/lib/meta/whatsapp-policy";
 import type { OfficialTemplate } from "@/lib/meta/whatsapp-workspace-policy";
 import { officialField as field, officialPrimary as primary, officialSecondary as secondary } from "./meta-whatsapp-types";
@@ -9,8 +9,9 @@ import { TemplatePhone } from "./meta-template-phone";
 import { parseMediaTemplate, type TemplateImage, type ImageCardDraft } from "@/lib/meta/template-media-policy";
 import { TemplateMediaFields, type TemplateFormat } from "./meta-template-media-fields";
 import styles from "./meta-template-studio.module.css";
+import { formatTemplateText, templateBodyWithSignature, templateSignature, type TextFormat } from "@/lib/meta/template-text-policy";
 
-export type TemplateDraft = { name: string; text: string; category: string; buttons: readonly string[] };
+export type TemplateDraft = { name: string; text: string; category: string; buttons: readonly string[]; signature?: string };
 
 export function TemplateEditor({ initial, destination, connected, busy, uploadUrl, onCancel, onCreate }: {
   uploadUrl: string; initial: TemplateDraft; destination: string; connected: boolean; busy: boolean;
@@ -26,6 +27,7 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
   const [cards, setCards] = useState<ImageCardDraft[]>([{id: "first", text: ""}, {id: "second", text: ""}]);
   const [cardButton, setCardButton] = useState("Quero conhecer");
   const [uploading, setUploading] = useState(false);
+  const [signature, setSignature] = useState(initial.signature || "");
   const [uncertain, setUncertain] = useState(false);
   const requestKey = useRef<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -34,37 +36,40 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
   const ids = [...new Set([...draft.text.matchAll(/\{\{(\d+)\}\}/g)].map(m => Number(m[1])))].filter(n => n >= 1 && n <= 10).sort((a, b) => a - b);
   let variableError = "";
   try { variableCount(draft.text); } catch { variableError = "Use variáveis em sequência: {{1}}, {{2}}… até {{10}}."; }
+  let signatureError = "";
+  try { templateSignature(signature); } catch (e) { signatureError = (e as Error).message; }
+  const previewText = templateBodyWithSignature(draft.text, signature, format);
+  const bodyLimit = 1024 - (format === "carousel" && signature.trim() ? signature.trim().length + 4 : 0);
+  const lengthError = previewText.length > 1024 ? "Encurte a mensagem: texto e assinatura do carrossel precisam caber em 1.024 caracteres." : "";
   const nextVariable = Array.from({ length: 10 }, (_, i) => i + 1).find(n => !ids.includes(n));
   const disabled = busy || submitting || uploading || uncertain;
   const template: OfficialTemplate = {
     id: "draft", name: draft.name, status: "Rascunho", category: draft.category, language,
-    components: [{ type: "BODY", text: draft.text }, { type: "BUTTONS", buttons: draft.buttons.filter(b => b.trim()).map(text => ({ type: "QUICK_REPLY", text })) }],
+    components: [{ type: "BODY", text: previewText }, ...(signature.trim() ? [{type: "FOOTER", text: signature.trim()}] : []), { type: "BUTTONS", buttons: draft.buttons.filter(b => b.trim()).map(text => ({ type: "QUICK_REPLY", text })) }],
   };
   if (format === "image") {
     template.components.unshift({type: "HEADER", format: "IMAGE"});
     template.media = {ready: !!image, assets: image ? [image] : []};
   }
   if (format === "carousel") {
-    template.components = [{type: "BODY", text: draft.text}, {type: "CAROUSEL", cards: cards.map(card => ({components: [{type: "HEADER", format: "IMAGE"}, {type: "BODY", text: card.text}, {type: "BUTTONS", buttons: [{type: "QUICK_REPLY", text: cardButton}]}]}))}];
+    template.components = [{type: "BODY", text: previewText}, {type: "CAROUSEL", cards: cards.map(card => ({components: [{type: "HEADER", format: "IMAGE"}, {type: "BODY", text: card.text}, {type: "BUTTONS", buttons: [{type: "QUICK_REPLY", text: cardButton}]}]}))}];
     template.media = {ready: cards.every(c => !!c.image), assets: cards.map(c => c.image || {id: c.id, filename: "", previewUrl: ""})};
   }
-  function insert(value: string, wrap = false) {
+  function applyEdit(edit: {text: string; start: number; end: number}) {
+    if (edit.text.length > bodyLimit) { setError("A mensagem pode ter até 1.024 caracteres, incluindo a assinatura no carrossel."); return; }
+    setDraft({...draft, text: edit.text}); setError("");
+    selection.current = {start: edit.start, end: edit.end};
+    requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(edit.start, edit.end); });
+  }
+  function insert(value: string) {
     const { start, end } = selection.current;
-    const selected = draft.text.slice(start, end);
-    const inserted = wrap ? `${value}${selected || "texto"}${value}` : value;
-    const text = draft.text.slice(0, start) + inserted + draft.text.slice(end);
-    if (text.length > 1024) { setError("A mensagem pode ter até 1.024 caracteres."); return; }
-    setDraft({ ...draft, text }); setError("");
-    const nextStart = wrap ? start + value.length : start + inserted.length;
-    const nextEnd = wrap ? nextStart + (selected || "texto").length : nextStart;
-    selection.current = { start: nextStart, end: nextEnd };
-    requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(nextStart, nextEnd); });
+    applyEdit({text: draft.text.slice(0, start) + value + draft.text.slice(end), start: start + value.length, end: start + value.length});
   }
   async function submit() {
     if (lock.current || disabled || !connected) return;
     setError("");
     requestKey.current ??= crypto.randomUUID();
-    const body = { ...draft, format, assetId: image?.id, cards: cards.map(c => ({assetId: c.image?.id, text: c.text})), cardButton, requestKey: requestKey.current, language, text: draft.text.trim(), buttons: draft.buttons.map(b => b.trim()).filter(Boolean), examples: examples.slice(0, ids.length) };
+    const body = { ...draft, signature, format, assetId: image?.id, cards: cards.map(c => ({assetId: c.image?.id, text: c.text})), cardButton, requestKey: requestKey.current, language, text: draft.text.trim(), buttons: draft.buttons.map(b => b.trim()).filter(Boolean), examples: examples.slice(0, ids.length) };
     try { parseMediaTemplate(body); } catch (e) { setError(e instanceof Error ? e.message : "Revise os campos do modelo."); return; }
     lock.current = true; setSubmitting(true);
     try { await onCreate(body); }
@@ -84,11 +89,13 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
           <TemplateMediaFields format={format} onFormat={value => { setFormat(value); if (value === "carousel") setDraft({...draft, category: "MARKETING"}); }} image={image} onImage={setImage} cards={cards} onCards={setCards} cardButton={cardButton} onCardButton={setCardButton} uploadUrl={uploadUrl} uploading={uploading} onUploading={setUploading} onError={setError}/>
           <section className={styles.section}>
             <div className={styles.sectionTitle}><span>3</span><div><h4>Escreva sua mensagem</h4><p>Uma mensagem clara, com o jeito da sua empresa.</p></div></div>
-            <div className={styles.composer}><textarea ref={input} aria-label="Mensagem do modelo" value={draft.text} maxLength={1024} required placeholder="Olá! Temos uma novidade para compartilhar com você…" onSelect={e => { selection.current = { start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd }; }} onChange={e => setDraft({ ...draft, text: e.target.value })}/><div className={styles.toolbar}>
-              {([{ mark: "*", title: "Negrito", Icon: Bold }, { mark: "_", title: "Itálico", Icon: Italic }, { mark: "~", title: "Tachado", Icon: Strikethrough }]).map(({ mark, title, Icon }) => <button type="button" key={mark} className={styles.iconButton} aria-label={title} title={title} onMouseDown={e => e.preventDefault()} onClick={() => insert(mark, true)}><Icon size={16}/></button>)}<span>{draft.text.length}/1.024</span></div></div>
+            <div className={styles.composer}><textarea ref={input} aria-label="Mensagem do modelo" value={draft.text} maxLength={bodyLimit} required placeholder="Olá! Temos uma novidade para compartilhar com você…" onSelect={e => { selection.current = { start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd }; }} onChange={e => setDraft({ ...draft, text: e.target.value })}/><div className={styles.toolbar} role="group" aria-label="Formatação da mensagem">
+              {([{ format: "bold", title: "Negrito", Icon: Bold }, { format: "italic", title: "Itálico", Icon: Italic }, { format: "strike", title: "Tachado", Icon: Strikethrough }, {format: "mono", title: "Texto monoespaçado", Icon: Type}, {format: "bullets", title: "Lista com marcadores", Icon: List}, {format: "numbers", title: "Lista numerada", Icon: ListOrdered}, {format: "quote", title: "Citação", Icon: Quote}]).map(({ format: action, title, Icon }) => <button type="button" key={action} className={styles.iconButton} aria-label={title} title={title} onMouseDown={e => e.preventDefault()} onClick={() => applyEdit(formatTemplateText(draft.text, selection.current, action as TextFormat))}><Icon size={16}/></button>)}<span>{previewText.length}/1.024{format === "carousel" && signature.trim() ? " · com assinatura" : ""}</span></div></div>
+            {lengthError && <p role="alert" className={styles.error}>{lengthError}</p>}
             <div className={styles.variables}><span>Inserir variável</span>{ids.map(n => <button type="button" key={n} className={styles.variableChip} onMouseDown={e => e.preventDefault()} onClick={() => insert(`{{${n}}}`)}>{`{{${n}}}`}</button>)}<button type="button" className={styles.variableChip} disabled={!nextVariable} onMouseDown={e => e.preventDefault()} onClick={() => nextVariable && insert(`{{${nextVariable}}}`)}><Plus size={13}/>{ids.length ? "Nova variável" : "Adicionar variável"}</button></div>
             {variableError && <p role="alert" className={styles.error}>{variableError}</p>}
             {ids.length > 0 && <div className={styles.examples}><p>Preencha exemplos para a análise da Meta. Eles também aparecem na prévia.</p>{ids.map(n => <label key={n} className={styles.label}>Exemplo {`{{${n}}}`}<input className={field} value={examples[n - 1] || ""} placeholder={n === 1 ? "Ex.: Maria" : "Valor de exemplo"} required maxLength={500} onChange={e => setExamples(old => { const next = [...old]; next[n - 1] = e.target.value; return next; })}/></label>)}</div>}
+            <div className={styles.signatureField}><label className={styles.label}>Assinatura / rodapé <span className={styles.optional}>Opcional</span><input aria-label="Assinatura / rodapé" className={field} value={signature} maxLength={60} placeholder="Seu nome · Profissão · Registro profissional" onChange={e => setSignature(e.target.value)}/><small className={styles.hint}>{signature.length}/60 · texto simples, sem variáveis</small></label><p>{format === "carousel" ? "No carrossel, a assinatura aparece em itálico no fim da mensagem, antes das imagens. Ela conta no limite do texto." : "Aparece como um rodapé discreto abaixo da mensagem. Acompanhe na prévia ao lado."}</p>{signatureError && <p role="alert" className={styles.error}>{signatureError}</p>}</div>
           </section>
           {format !== "carousel" && <section className={styles.section}>
             <div className={styles.sectionTitle}><span>4</span><div><h4>Facilite a resposta</h4><p>Adicione até 3 botões de resposta rápida. Opcional.</p></div></div>
@@ -97,7 +104,7 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
           </section>}
           <div className={styles.destination}>Conta de destino<strong>{destination || "Selecione um número conectado"}</strong><p>A Meta decide a aprovação e a categoria final. Criar o modelo não envia mensagens aos seus contatos.</p></div>
           {error && <p role="alert" className={styles.error}>{error}</p>}
-          <div className={styles.actions}><button className={primary} disabled={disabled || !connected || !!variableError}><Send size={15}/>{submitting ? "Enviando para análise…" : "Enviar para aprovação"}</button><button type="button" className={secondary} onClick={onCancel}>Voltar à biblioteca</button></div>
+          <div className={styles.actions}><button className={primary} disabled={disabled || !connected || !!variableError || !!signatureError || !!lengthError}><Send size={15}/>{submitting ? "Enviando para análise…" : "Enviar para aprovação"}</button><button type="button" className={secondary} onClick={onCancel}>Voltar à biblioteca</button></div>
           {!connected && <p className={styles.hint}>Conecte e selecione um número para enviar o modelo à sua conta WhatsApp.</p>}
         </fieldset>
         {uncertain && <div className={styles.error}><p>O resultado precisa ser conferido. O reenvio está bloqueado para evitar duplicar o modelo.</p><button type="button" className={secondary} onClick={onCancel}>Conferir na biblioteca</button></div>}
