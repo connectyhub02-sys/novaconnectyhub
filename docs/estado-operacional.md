@@ -1,13 +1,16 @@
 # Estado operacional da ConnectyHub
 
-## 07/12/2026 — Botões e descadastro oficial: migration aplicada, aplicação aguardando publicação
+## 07/12/2026 — Botões de carrossel e descadastro oficial publicados
 
-Migration **0252** aplicada e registrada na VPS após ensaio BEGIN/ROLLBACK. A função compartilhada `opt_out_lead_contact` aceita a origem `meta_whatsapp`, antes recusada com INVALID_SOURCE; preserva escopo por empresa e decisão inicial. Privilégios verificados: service_role permitido, authenticated recusado. Nenhum contato real alterado no ensaio/aplicação.
+Release **`8429c3194fb11b5c6fc41119d8b4036f4ca584db`** ativa em **a/3130**, confirmada por HTTPS; fallback **`a6256fc50986dd1b4dcbe87e35b33f62d4269a4f`** saudável em **b/3131**. Branch `codex/meta-visual-editor-20261207`, checkout isolado `meta-visual-editor-20261207`.
 
-Código no checkout `meta-visual-editor-20261207`: dois botões no carrossel (Quero conhecer / Sair da lista), Adicionar botão visível em Texto/Imagem/Carrossel, reconhecimento explícito de descadastro e reconferência antes da cobrança/envio. 92 testes em 12 arquivos (91 iniciais + novo caso SQL, dois arquivos reexecutados com 28 aprovados), 25 cenários locais de navegador, TypeScript/ESLint aprovados. Publicação do aplicativo e conferência da UI ainda pendentes nesta entrada.
+Migration **0252** aplicada e registrada após ensaio BEGIN/ROLLBACK. A função compartilhada `opt_out_lead_contact` aceita a origem `meta_whatsapp`, antes recusada com INVALID_SOURCE; preserva escopo por empresa e decisão inicial. Privilégios verificados: service_role permitido, authenticated recusado. Nenhum contato real alterado no ensaio/aplicação.
 
-[Implementação, evidências e limites](meta-botoes-descadastro-2026-12-07.md). [Levantamento oficial dos demais recursos, diferenças entre campanha/conversa e pendências](meta-recursos-mensagens-2026-12-07.md). Pesquisa/Flows, lista interativa e demais ampliações não estão implementados nesta entrega.
+Editor compartilhado cliente/admin: dois botões no carrossel (Quero conhecer / Sair da lista), Adicionar botão visível em Texto/Imagem/Carrossel, atalho de descadastro e indicação do efeito. Texto/imagem mantêm três respostas rápidas; carrossel até duas por cartão. Reconhecimento explícito de Sair da lista e reconferência de preferências após preparar mídia/template, antes de reservar cobrança/enviar. Worker preserva bloqueios, inclusive destinatários já reservados na fila.
 
+**Verificado:** 103 testes em 15 arquivos (92 das suítes principais, incluindo novo caso SQL, mais 11 de anexos/histórico/coexistência), 25 cenários locais de navegador, TypeScript/ESLint, build com 145 páginas, smoke da candidata e público, Inngest GET assinado/67 funções, fallback saudável e IndexNow aceito. CUA no painel do Ivan/final 4838 confirmou três botões em Texto/Imagem, dois em cada cartão na prévia de Carrossel, remover/recolocar Sair da lista e explicação de descadastro. Editor de QA deixado vazio em Carrossel, sem uploads/submissões.
+
+**Limites:** nenhum modelo real enviado para aprovação nem campanha/mensagem disparada. Clique real via WhatsApp e entrega ficam para homologação do titular. Modelos já aprovados não recebem botões retroativamente. [Implementação e evidências](meta-botoes-descadastro-2026-12-07.md). [Levantamento oficial dos demais recursos e diferenças entre campanha/conversa](meta-recursos-mensagens-2026-12-07.md): Pesquisa/Flows, lista interativa e demais ampliações permanecem pendentes de implementação; não foram liberados nesta publicação.
 ## 07/12/2026 — Assinatura da mensagem e formatação ampliada publicadas
 
 Release **`a6256fc50986dd1b4dcbe87e35b33f62d4269a4f`** ativa em **b/3131**, confirmada por HTTPS; fallback **`f1f246c6d40fe9be7e3ff6f36eb2b43b8c0405e8`** saudável em **a/3130**. Branch `codex/meta-visual-editor-20261207`. Sem migration/configuração nova.
@@ -4757,4 +4760,5 @@ identificar a métrica correta. Clientes dependem da revisão Meta dessas permis
 - Google desse cliente continua autorizado, sem conta Ads encontrada/selecionada. A mudança
   de interface não resolve aprovações externas nem comprova entrega de anúncios/publicações.
 - Detalhes: [conferência das conexões do cliente](conexoes-cliente-2026-11-24.md).
+
 

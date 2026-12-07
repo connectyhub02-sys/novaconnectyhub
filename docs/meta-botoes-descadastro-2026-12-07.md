@@ -15,3 +15,7 @@ Testes de política, contrato de dois botões na criação/envio, webhook/repeti
 Não há envio automático de confirmação de descadastro nesta entrega. Mensagem já entregue/aceita pela Meta não pode ser cancelada; a reconferência reduz a janela de concorrência, mas não torna banco e chamada HTTP uma única transação. Nenhuma campanha real, modelo para aprovação ou WhatsApp de teste é enviado por esta verificação. Homologação de clique/entrega real será do titular.
 
 [Inventário dos demais recursos e pendências](meta-recursos-mensagens-2026-12-07.md). Esta entrega não libera automaticamente todos os recursos listados.
+
+## Publicação verificada
+
+Release `8429c3194fb11b5c6fc41119d8b4036f4ca584db` ativa em a/3130; fallback a6256fc5 em b/3131. Migration 0252 aplicada e registrada, preservando privilégios. 103 testes em 15 arquivos, 25 cenários locais e build/145 páginas; smoke geral/mídia candidato e público, Inngest/67 funções, fallback e IndexNow aprovados. Na UI pública do Ivan via acesso assistido, CUA confirmou três botões em Texto/Imagem e dois em Carrossel, prévia por cartão, remoção/reinserção e aviso do efeito. Nenhum envio, aprovação ou upload real executado; o rascunho de QA foi limpo. Clique de um destinatário real permanece não homologado.
