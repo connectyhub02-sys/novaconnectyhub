@@ -68,7 +68,7 @@ const exposed = [
   "sendSalesCatalogPixDirectWhatsapp",
   "maybeCreateSalesCatalogPaymentLink", "guardUnexecutedCheckoutClaim", "persistRuntimeSavedDeliveryConsent", "maybeAttachSavedSalesCatalogDeliveryToOrder",
   "scheduleProactiveFollowUp",
-  "handleConversationEnding",
+  "handleConversationEnding", "selectCompanyLocationToSend", "markRunReplyAsConversationEnding",
   "findRecentPendingSalesCatalogCheckoutOrder", "findRecentSalesCatalogOrderForSelections",
   "resolveSalesCatalogCartBoundaryMs", "buildSalesCatalogShippingIntentText",
   "maybeAttachSalesCatalogShippingQuoteToOrder", "maybeAttachSalesCatalogDeliveryAddressToOrder",

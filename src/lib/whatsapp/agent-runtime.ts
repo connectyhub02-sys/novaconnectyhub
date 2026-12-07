@@ -247,6 +247,34 @@ function readHumanHandoffToolArgs(args: JsonRecord): AgentHumanHandoffRequest {
 }
 
 const generalToolMaxRounds = 4;
+
+/** Flag v2: the agent, not a phrase list, decides when the company's location card is sent. */
+const companyLocationToolDeclaration = {
+  name: "enviar_localizacao",
+  description: "Envia ao cliente, logo depois da sua resposta, o cartão com o endereço de uma unidade da empresa e o botão do Google Maps (quando cadastrado). Use quando o cliente pedir onde fica, endereço, localização, Maps ou como chegar. Não use para o endereço de entrega do cliente.",
+  parameters: { type: "object", properties: {
+    unidade: { type: "string", description: "Nome da unidade como aparece em LOCALIZACOES CADASTRADAS. Se houver só uma, pode omitir." },
+  } },
+};
+
+const salesCatalogMenuToolDeclaration = {
+  name: "enviar_cardapio",
+  description: "Envia, logo depois da sua resposta, um botão com o cardápio completo da loja (fotos e preços). Use só quando o cliente pedir o cardápio, o menu ou para ver todas as opções. O pedido continua sendo montado e fechado por aqui na conversa.",
+  parameters: { type: "object", properties: {
+    pedido_do_cliente: { type: "string", description: "Opcional: o que o cliente pediu, em poucas palavras." },
+  } },
+};
+const salesCatalogMenuToolResult = { ok: true, mensagem: "O botão do cardápio vai logo depois da sua resposta. Responda curto e ofereça indicar ou montar o pedido por aqui; não cole link." };
+
+function selectCompanyLocationToSend(locations: RuntimeOrganizationLocation[], args: JsonRecord, target: { location: RuntimeOrganizationLocation | null }): JsonRecord {
+  const wanted = normalizeSearch(asString(args.unidade) ?? "");
+  const matches = wanted ? locations.filter(location => normalizeSearch(location.label).includes(wanted) || wanted.includes(normalizeSearch(location.label))) : [];
+  const location = matches.length === 1 ? matches[0] : locations.length === 1 ? locations[0] : null;
+  if (!location) return { ok: false, motivo: `Pergunte qual unidade o cliente quer: ${locations.map(item => item.label).join(", ")}.` };
+  target.location = location;
+  return { ok: true, unidade: location.label, endereco: formatOrganizationLocationAddress(location) || null,
+    mensagem: "O cartão com o endereço e o botão do Maps vai logo depois da sua resposta. Responda curto, sem repetir o endereço inteiro e sem colar link." };
+}
 /** Tools that write (agenda, post-sale request): a confirmed reply after one of them is the system's fact, not a claim. */
 const agendaWriteToolNames = new Set(["agendar_horario", "remarcar_agendamento", "cancelar_agendamento", "confirmar_presenca", "solicitar_pos_venda"]);
 
@@ -925,10 +953,14 @@ async function processWhatsappAgentRunWithScope(input: {
       fallback: run.input_summary,
     });
 
+    // Flag v2: fixed shortcuts become the agent's decisions. It writes the goodbye (the system still decides
+    // when a courtesy needs no reply at all) and chooses to send the company's location card.
+    const shortcutsByAgent = !isGroupChat && Boolean(context.lead?.id) && orderToolsV2(context);
     const endingResult = !isGroupChat && latestInbound
-      ? await handleConversationEnding({ client, context, latestInbound, userText, token, phone })
+      ? await handleConversationEnding({ client, context, latestInbound, userText, token, phone, agentWrites: shortcutsByAgent })
       : null;
-    if (endingResult) return endingResult;
+    const agentClosing = endingResult && "agentClosingNote" in endingResult ? endingResult : null;
+    if (endingResult && !agentClosing) return endingResult;
 
     // A reply to the agent's own status post: say which post and product, whatever the quote setting.
     const statusReplyContext = latestInbound ? await resolveStatusReplyContext(client, context, token, latestInbound).catch(() => null) : null;
@@ -963,7 +995,7 @@ async function processWhatsappAgentRunWithScope(input: {
     if (!isGroupChat) await captureLeadReturnAndBirthday(client, context, latestInbound).catch(() => {});
 
     // "Me manda o cardápio": the menu goes out organized by category, straight from the catalog, with no model call.
-    const menu = !isGroupChat && latestInbound ? await maybeSendSalesCatalogMenu({ client, context, token, phone, latestInbound }) : null;
+    const menu = !isGroupChat && latestInbound && !shortcutsByAgent ? await maybeSendSalesCatalogMenu({ client, context, token, phone, latestInbound }) : null;
     if (menu?.duplicate) {
       return await completeRun(client, run.id, "Cardápio já enviado por outra execução.", { skipped: true, reason: "sales_catalog_menu_duplicate" });
     }
@@ -1199,7 +1231,7 @@ async function processWhatsappAgentRunWithScope(input: {
 
     await maybeSetInstanceAvailable(context, token, "before");
 
-    const companyLocationReply = resolveCompanyLocationReply({
+    const companyLocationReply = shortcutsByAgent ? null : resolveCompanyLocationReply({
       organization,
       locations: context.companyLocations,
       latestInbound,
@@ -1260,12 +1292,27 @@ async function processWhatsappAgentRunWithScope(input: {
     // Flag v2: a paid order opens the post-sale tool; the agent records the request and the responsible decides.
     const postSaleByTool = agendaByTool && context.salesCatalogOrders.some(order => order.paymentStatus === "confirmed");
     const postSaleModule = postSaleByTool ? await import("@/lib/sales-catalog/post-sale-requests") : null;
-    const extraTools: RuntimeExtraTools | null = agendaTools || postSaleModule ? {
-      declarations: [...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : [])],
-      execute: async (name, args) => postSaleModule && name === postSaleModule.postSaleToolDeclaration.name
-        ? postSaleModule.createPostSaleRequest(client, { organizationId: organization.id, instanceId: context.instance.id, leadId: lead!.id, agentId: agent.id, runId: run.id,
-            leadName: resolveLeadPersonalName({ displayName: context.lead?.display_name, metadata: context.lead?.metadata }), args })
-        : agendaTools ? agendaTools.execute(name, args) : { ok: false, motivo: "Ferramenta indisponível nesta conversa." },
+    // Flag v2: the agent decides when to send the company's location card (address + Maps button).
+    const companyLocations = shortcutsByAgent ? context.companyLocations.filter(hasUsableOrganizationLocation) : [];
+    const locationToSend: { location: RuntimeOrganizationLocation | null } = { location: null };
+    // ...and when to send the food store's menu button.
+    const menuByAgent = shortcutsByAgent && Boolean(resolveSalesCatalogMenuUrl(context));
+    const menuToSend = { chosen: false };
+    const extraTools: RuntimeExtraTools | null = agendaTools || postSaleModule || companyLocations.length || menuByAgent ? {
+      declarations: [...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : []),
+        ...(companyLocations.length ? [companyLocationToolDeclaration] : []), ...(menuByAgent ? [salesCatalogMenuToolDeclaration] : [])],
+      execute: async (name, args) => {
+        if (name === companyLocationToolDeclaration.name) return selectCompanyLocationToSend(companyLocations, args, locationToSend);
+        if (name === salesCatalogMenuToolDeclaration.name) {
+          menuToSend.chosen = true;
+          return salesCatalogMenuToolResult;
+        }
+        if (postSaleModule && name === postSaleModule.postSaleToolDeclaration.name) {
+          return postSaleModule.createPostSaleRequest(client, { organizationId: organization.id, instanceId: context.instance.id, leadId: lead!.id, agentId: agent.id, runId: run.id,
+            leadName: resolveLeadPersonalName({ displayName: context.lead?.display_name, metadata: context.lead?.metadata }), args });
+        }
+        return agendaTools ? agendaTools.execute(name, args) : { ok: false, motivo: "Ferramenta indisponível nesta conversa." };
+      },
     } : null;
     let agendaTurn: import("@/lib/automations/agenda-agent").AgendaTurnResult | null = agendaByTool
       ? agendaToolSession
@@ -1324,7 +1371,8 @@ async function processWhatsappAgentRunWithScope(input: {
       salesCatalogShippingSettings: context.salesCatalogShippingSettings, salesCatalogShippingQuotes,
       salesCatalogOrders: context.salesCatalogOrders, learnings: context.learnings,
       crossAgentContext: context.crossAgentContext, commerceStoreContext: context.commerceStoreContext,
-      registeredClientContext, messages: context.messages, latestInbound, userText,
+      registeredClientContext, messages: context.messages, latestInbound,
+      userText: agentClosing ? `${userText}\n${agentClosing.agentClosingNote}` : userText,
       conversationMetadata: context.conversationMetadata,
       humanHandoffTool: handoffByTool,
       extraTools,
@@ -1442,6 +1490,20 @@ async function processWhatsappAgentRunWithScope(input: {
       }
     }
 
+    // The location card the agent chose goes right after its reply, like the fixed shortcut used to.
+    if (locationToSend.location) {
+      const location = locationToSend.location;
+      await sendCompanyLocationReply({ client, context, token, phone, latestInbound,
+        reply: { text: buildSingleCompanyLocationText(organization, location), reason: "company_location_single", location } })
+        .then(sent => outbound.push(...sent)).catch((error: unknown) => console.error("company_location_card_failed", { runId: run.id, message: error instanceof Error ? error.message : "unknown" }));
+    }
+
+    if (menuToSend.chosen && latestInbound) {
+      await maybeSendSalesCatalogMenu({ client, context, token, phone, latestInbound, chosenByAgent: true })
+        .then(menu => { if (menu) outbound.push(...menu.sent); })
+        .catch((error: unknown) => console.error("sales_catalog_menu_failed", { runId: run.id, message: error instanceof Error ? error.message : "unknown" }));
+    }
+
     if (behavior.qualityMetrics || behavior.cloneRealTestMode) {
       await persistCloneRealTestTurn(client, context, {
         userText,
@@ -1450,6 +1512,10 @@ async function processWhatsappAgentRunWithScope(input: {
         latestInbound,
       }).catch(() => {});
     }
+
+    // The agent's own goodbye ends the conversation like the fixed one did: a later "obrigado" gets silence.
+    if (agentClosing && !agentClosing.asksQuestion) await markRunReplyAsConversationEnding(client, context, latestInbound).catch(() => {});
+    if (agentClosing && !agentClosing.asksName) await maybeSendSaveContactCard(client, context, token, phone).catch(() => false);
 
     // The agent decided a person must take over: after its own reply, pause and notify the responsible.
     const humanHandoffOutcome = handoffByTool && aiResponse.humanHandoff
@@ -1478,7 +1544,7 @@ async function processWhatsappAgentRunWithScope(input: {
         extractNegotiationState(client, context),
       ]);
     }
-    if (!agendaTurn?.booked && !agendaTurn?.handoffReason && !humanHandoffOutcome) await scheduleProactiveFollowUp(context, outbound.map(message => message.text).join("\n")).catch((error) => console.error("follow_up_schedule_failed", { runId: context.run.id, message: error instanceof Error ? error.message : "unknown" }));
+    if (!agendaTurn?.booked && !agendaTurn?.handoffReason && !humanHandoffOutcome && !agentClosing) await scheduleProactiveFollowUp(context, outbound.map(message => message.text).join("\n")).catch((error) => console.error("follow_up_schedule_failed", { runId: context.run.id, message: error instanceof Error ? error.message : "unknown" }));
 
     if (isGroupChat && context.groupSender) await noteGroupConversation(client, context, userText);
 
@@ -1519,6 +1585,16 @@ async function processWhatsappAgentRunWithScope(input: {
   }
 }
 
+/** Marks this run's last reply as the conversation's closing (see conversation-ending.ts). */
+async function markRunReplyAsConversationEnding(client: SupabaseClient, context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>, latestInbound: ConversationMessageRow | null) {
+  const { data } = await client.from("conversation_messages").select("id, payload").eq("conversation_id", context.conversationId)
+    .eq("direction", "outbound").eq("payload->>agent_run_id", context.run.id).order("occurred_at", { ascending: false }).limit(1).maybeSingle();
+  const row = data as { id: string; payload: JsonRecord | null } | null;
+  if (!row) return;
+  await client.from("conversation_messages").update({ payload: { ...(readRecord(row.payload) ?? {}),
+    runtime_event: { type: "conversation_ending", inbound_message_id: latestInbound?.id ?? null, written_by: "agent" } } }).eq("id", row.id);
+}
+
 async function handleConversationEnding(input: {
   client: SupabaseClient;
   context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
@@ -1526,6 +1602,8 @@ async function handleConversationEnding(input: {
   userText: string;
   token: string;
   phone: string;
+  /** Flag v2: return what the goodbye must cover and let the agent write it. */
+  agentWrites?: boolean;
 }) {
   const { client, context, latestInbound, userText, token, phone } = input;
   const action = conversationEndingAction(context.messages, latestInbound.id, userText);
@@ -1551,6 +1629,15 @@ async function handleConversationEnding(input: {
     const saved = await updateLeadMetadata({ client, organizationId: context.organization.id, leadId: context.lead!.id,
       buildUpdate: metadata => ({ metadata: { ...metadata, birthday_asked_at: new Date().toISOString(), birthday_asked_from: "goodbye" } }) });
     context.lead!.metadata = saved.metadata;
+  }
+  if (input.agentWrites) {
+    const birthdayQuestion = askBirthday ? await loadBirthdayQuestion(client, context.organization.id) : null;
+    return { agentClosingNote: [
+      "Nota interna: o cliente está encerrando a conversa (agradecimento ou despedida). Responda só com uma despedida curta e calorosa, com as suas palavras, sem oferecer produtos nem abrir assunto novo.",
+      askClosingName ? `Nota interna: antes de se despedir, pergunte como pode chamar o cliente para identificar o atendimento (ex.: "${closingNameQuestion}").` : "",
+      birthdayQuestion ? `Nota interna: inclua esta pergunta na despedida, com naturalidade: "${birthdayQuestion}"` : "",
+      !askClosingName && !birthdayQuestion ? "Nota interna: não faça pergunta nenhuma." : "",
+    ].filter(Boolean).join("\n"), asksQuestion: askClosingName || Boolean(birthdayQuestion), asksName: askClosingName };
   }
   const text = askClosingName ? `${closing.startsWith("Por nada") ? "Por nada!" : "Certo!"} ${closingNameQuestion}`
     : askBirthday ? `${closing.startsWith("Por nada") ? "Por nada!" : "Combinado!"} ${await loadBirthdayQuestion(client, context.organization.id)} Até mais!`
@@ -17235,18 +17322,25 @@ function withGroupMentionPrefix(text: string, mentions: string | undefined, dest
  * nobody reads a pizzeria menu in WhatsApp on a phone). Food stores only: consultative stores (clothing,
  * real estate) keep the conversation. Recommendations still go to the agent, which builds the order here.
  */
+/** The food store's page for the "Ver cardápio" button; null when the store has no page or is not a food store. */
+function resolveSalesCatalogMenuUrl(context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>) {
+  const foodStore = context.salesCatalogSettings?.businessType === "food" || context.salesCatalog.some(item => item.foodComposition?.enabled);
+  return foodStore && context.organization.slug ? buildLeadAwareSalesCatalogStoreUrl({ storeSlug: context.organization.slug, organizationId: context.organization.id,
+    leadId: context.lead?.id ?? null, conversationId: context.conversationId, agentId: context.agent.id }) : null;
+}
+
 async function maybeSendSalesCatalogMenu(input: {
   client: SupabaseClient;
   context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
   token: string;
   phone: string;
   latestInbound: ConversationMessageRow;
+  /** Flag v2: the agent chose to send the menu (tool enviar_cardapio); its reply already spoke. */
+  chosenByAgent?: boolean;
 }): Promise<{ sent: OutboundMessage[]; duplicate: boolean } | null> {
   const { context } = input;
-  const foodStore = context.salesCatalogSettings?.businessType === "food" || context.salesCatalog.some(item => item.foodComposition?.enabled);
-  if (!foodStore || !isMenuRequest(input.latestInbound.text_content ?? "")) return null;
-  const storeUrl = context.organization.slug ? buildLeadAwareSalesCatalogStoreUrl({ storeSlug: context.organization.slug, organizationId: context.organization.id,
-    leadId: context.lead?.id ?? null, conversationId: context.conversationId, agentId: context.agent.id }) : null;
+  if (!input.chosenByAgent && !isMenuRequest(input.latestInbound.text_content ?? "")) return null;
+  const storeUrl = resolveSalesCatalogMenuUrl(context);
   // Without a store page the agent answers with a few suggestions instead.
   if (!storeUrl) return null;
 
@@ -17262,7 +17356,9 @@ async function maybeSendSalesCatalogMenu(input: {
   });
   if (claimError?.code === "23505") return { sent: [], duplicate: true };
 
-  const text = "Claro! Nosso cardápio completo, com fotos e preços, está no botão abaixo. Se preferir, me diz o que você gosta ou para quantas pessoas é, que eu te indico e monto o pedido por aqui mesmo.";
+  const text = input.chosenByAgent
+    ? "Cardápio completo, com fotos e preços:"
+    : "Claro! Nosso cardápio completo, com fotos e preços, está no botão abaixo. Se preferir, me diz o que você gosta ou para quantas pessoas é, que eu te indico e monto o pedido por aqui mesmo.";
   const buttonResponse = await callUazapi(context.credentials, "/send/menu", {
     method: "POST", token: input.token, timeoutMs: outboundTextDeliveryTimeoutMs,
     body: { number: input.phone, type: "button", text, choices: [`Ver cardápio|${storeUrl}`],
