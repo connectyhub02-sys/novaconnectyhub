@@ -172,3 +172,39 @@ describe("payment message after the agent's reply", () => {
     expect((await deliver(t, payment("card"))).text).toBe("Perfeito, deixei um checkout seguro separado para concluir seu pedido.");
   });
 });
+
+describe("Macedo live test fixes (06/12 23:04)", () => {
+  it("reads the CPF sent on the line after the CEP", () => {
+    const t = pizzaOrder();
+    const text = "Rua, 1131, 61\nCep 88330786\n97114650191\nMacedoh4ck3r@gmail.com\nPagamento em pix";
+    expect(t.call("extractRuntimeCustomerDocument", text)).toBe("97114650191");
+    expect(t.call("extractRuntimeCustomerDocument", "cep 88330786 97114650191")).toBe("97114650191");
+    expect(t.call("extractRuntimeCustomerDocument", "cpf 529.982.247-25")).toBe("52998224725");
+    expect(t.call("extractRuntimeCustomerDocument", "Rua 1131, 61\nCep 88330786")).toBeNull();
+  });
+
+  it("does not repeat 'Pedido fechado' in the first Pix on v2", async () => {
+    const t = pizzaOrder();
+    const sent = await t.call<Promise<Outbound>>("sendSalesCatalogPaymentLink", { client: t.db.client, context: t.ctx, token: "fake", phone: "5500000000000", payment: payment("pix") });
+    expect(sent.text).toContain("Gerei o Pix");
+    expect(sent.text).not.toContain("Pedido fechado");
+    const legacy = pizzaOrder(false);
+    const old = await legacy.call<Promise<Outbound>>("sendSalesCatalogPaymentLink", { client: legacy.db.client, context: legacy.ctx, token: "fake", phone: "5500000000000", payment: payment("pix") });
+    expect(old.text).toContain("Pedido fechado");
+  });
+
+  it("lets a late run give way to the newer message's own run", async () => {
+    const t = pizzaOrder();
+    const older = t.message("inbound", "Coloca borda com cheddar");
+    const newer = t.message("inbound", "Sim pode fechar por favor");
+    t.ctx.messages.push(older, newer);
+    Object.assign(t.ctx, { conversationId: "conversation", run: { id: "run-old", metadata: { providerMessageId: older.provider_message_id } } });
+    t.db.tables.agent_runs = [{ id: "run-new", organization_id: "store", run_status: "queued", metadata: { conversationId: "conversation", providerMessageId: newer.provider_message_id } }];
+    expect(await t.call("findNewerInboundOwnRun", t.db.client, t.ctx)).toBe(newer.provider_message_id);
+    // A merged burst (the run already points at the newest message) or a failed newer run keeps this one.
+    t.db.tables.agent_runs[0].run_status = "failed";
+    expect(await t.call("findNewerInboundOwnRun", t.db.client, t.ctx)).toBeNull();
+    (t.ctx.run as { id: string; metadata?: Record<string, unknown> }).metadata = { providerMessageId: newer.provider_message_id };
+    expect(await t.call("findNewerInboundOwnRun", t.db.client, t.ctx)).toBeNull();
+  });
+});

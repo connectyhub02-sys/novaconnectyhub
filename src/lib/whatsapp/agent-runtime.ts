@@ -665,6 +665,27 @@ export async function processWhatsappAgentRun(input: { runId: string; client?: S
   return outboundBillingScope.run({ organizationId: scope.data.organization_id, client }, () => processWhatsappAgentRunWithScope({ ...input, client }));
 }
 
+/**
+ * The latest inbound message belongs to another run when this run was created for an older
+ * message and a newer one got its own run (it was not merged into this one by the debounce).
+ * That run answers the whole burst; this one gives way. Groups keep their per-sender flow.
+ */
+async function findNewerInboundOwnRun(client: SupabaseClient, context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>) {
+  if (isWhatsappGroupChatContext(context)) return null;
+  const own = asString(context.run.metadata?.providerMessageId);
+  const latest = findLatestInbound(context.messages)?.provider_message_id ?? null;
+  if (!own || !latest || own === latest || !context.conversationId) return null;
+  const { data, error } = await client.from("agent_runs").select("id")
+    .eq("organization_id", context.organization.id)
+    .neq("id", context.run.id)
+    // A failed or cancelled run will not answer: then this one still does.
+    .in("run_status", ["queued", "running", "completed"])
+    .contains("metadata", { conversationId: context.conversationId, providerMessageId: latest })
+    .limit(1);
+  if (error) return null;
+  return data?.length ? latest : null;
+}
+
 async function processWhatsappAgentRunWithScope(input: {
   runId: string;
   client?: SupabaseClient;
@@ -693,6 +714,15 @@ async function processWhatsappAgentRunWithScope(input: {
 
   if (!claimed) {
     return { status: "skipped", reason: "run_already_claimed" };
+  }
+
+  // A run that starts late (queue delay) must not answer a newer message that has its own run:
+  // both would reply to the same message (Macedo, 06/12 23:13: "falta CPF" twice).
+  const supersededBy = await findNewerInboundOwnRun(client, context);
+  if (supersededBy) {
+    return await completeRun(client, run.id, "Execucao WhatsApp substituida pela execucao da mensagem mais recente do lead.", {
+      skipped: true, reason: "newer_inbound_message", superseded_by_provider_message_id: supersededBy,
+    });
   }
 
   try {
@@ -4229,7 +4259,9 @@ function hasValidBrazilianDocumentDigits(digits: string) {
 }
 
 function extractRuntimeCustomerDocument(value: string) {
-  const candidates = value.match(/\b\d[\d.\-/\s]{9,20}\d\b/g) ?? [];
+  // A document never crosses a line break ("Cep 88330786\n97114650191" holds two numbers),
+  // and numbers side by side on one line are also tried one by one ("88330786 97114650191").
+  const candidates = [...(value.match(/\b\d[\d.\-/ \t]{9,20}\d\b/g) ?? []), ...(value.match(/\b\d[\d.\-/]{9,18}\d\b/g) ?? [])];
 
   for (const candidate of candidates) {
     const document = normalizeRuntimeCustomerDocument(candidate);
@@ -14320,6 +14352,13 @@ async function executeOrderTool(input: {
       return fail("Este pedido já avançou para pagamento ou conferência e não pode ser cancelado automaticamente. Acione a equipe para verificar.");
     }
     await assertRunStillTargetsLatestInbound(client, context, latestInbound);
+    // Marked before the charge is deleted: the provider's "cancelled" webhook can arrive first,
+    // and the customer, who asked for this, must not get a payment-failure notice.
+    const { data: current } = await client.from("sales_catalog_orders").select("metadata")
+      .eq("organization_id", context.organization.id).eq("id", order.id).maybeSingle<{ metadata: JsonRecord | null }>();
+    await client.from("sales_catalog_orders")
+      .update({ metadata: { ...(readRecord(current?.metadata) ?? {}), customer_cancellation_requested_at: new Date().toISOString() } })
+      .eq("organization_id", context.organization.id).eq("id", order.id).in("status", ["draft", "pending_payment"]);
     if (typeof retireCheckoutPaymentsBeforeCartChange === "function") {
       try {
         await retireCheckoutPaymentsBeforeCartChange(client, context.organization.id, order.id);
@@ -14520,7 +14559,7 @@ const cartToolInstructionLines = [
   billingDataReasonInstruction,
   "Quando o cliente aceitar o resumo já enviado ('pode', 'sim', 'fechado', 'pode fechar'), chame fechar_pedido direto com o codigo_resumo (consulte ver_carrinho se precisar). Não chame montar_pedido de novo para o mesmo pedido.",
   "Se uma ferramenta recusar, leia o motivo: corrija o produto ou a versão uma vez (usando buscar_produtos) ou pergunte ao cliente. Não repita a mesma chamada sem mudar nada.",
-  "Depois que montar_pedido retornar ok, escreva só uma frase curta de transição. O sistema envia o resumo oficial; não repita itens nem valores.",
+  "Depois que montar_pedido retornar ok, escreva só uma frase curta de transição (por exemplo, 'Confere o resumo abaixo'). O sistema envia o resumo oficial, que já pergunta se pode fechar: não repita itens nem valores e não faça essa pergunta você.",
   "Chame fechar_pedido somente quando a última mensagem do cliente aceitar o resumo enviado. Se a forma de pagamento ainda não foi escolhida, pergunte Pix ou cartão e informe em fechar_pedido.",
   "Nunca diga que fechou o pedido, gerou ou enviou o pagamento se fechar_pedido não retornou ok. Não escreva links: fotos, páginas e pagamento são enviados pelo sistema (use mostrar_produto para fotos).",
 ];
@@ -14756,7 +14795,9 @@ async function executeCartTool(input: {
       input.deferred.push(() => sendSalesCatalogPaymentLink({ client, context, token: input.token, phone: input.phone, payment: framed }));
     }
     return { ok: true, total: quote.total, forma_pagamento: method,
-      observacao: payment.paymentDeferred ? "Pedido criado. Faltam dados de cobrança; o sistema pede ao cliente logo após a sua mensagem." : "Pedido criado. O acesso ao pagamento será enviado logo após a sua mensagem." };
+      observacao: payment.paymentDeferred
+        ? `Pedido registrado, mas o pagamento AINDA NÃO foi gerado: falta ${missingCheckoutBillingLabels(context.lead).join(", ") || "um dado de cobrança"}. Não diga que o Pix, o código ou o link foi gerado ou está sendo enviado. Diga apenas que o pedido foi registrado; o sistema pede o dado que falta logo após a sua mensagem.`
+        : "Pedido criado. O acesso ao pagamento será enviado logo após a sua mensagem." };
   }
   return fail("Ferramenta desconhecida.");
 }
@@ -16166,7 +16207,8 @@ async function sendSalesCatalogPixDirectWhatsapp(input: {
   if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
     throw new Error("Pedido sem valor valido para montar botao de Pix.");
   }
-  let messageText = buildSalesCatalogPixDirectWhatsappText(input.payment);
+  const v2 = orderToolsV2(input.context);
+  let messageText = buildSalesCatalogPixDirectWhatsappText(input.payment, { v2 });
   let providerResponse: unknown;
   let buttonFallback = false;
   // Keep checkout/tracking for internal reconciliation, never as another customer action.
@@ -16197,7 +16239,7 @@ async function sendSalesCatalogPixDirectWhatsapp(input: {
     if (!(copyButtonError instanceof UazapiRuntimeRequestError && copyButtonError.definitive)) throw copyButtonError;
     const copyButtonErrorMessage = describeRuntimeError(copyButtonError, "Falha desconhecida ao enviar botao de copiar Pix.");
     const fallbackMetadata = { ...paymentMetadata, fallback: true, reason: "pix_copy_button_failed", copyButtonError: copyButtonErrorMessage };
-    const fallbackIntroText = buildSalesCatalogPixDirectWhatsappText(input.payment, { textFallback: true });
+    const fallbackIntroText = buildSalesCatalogPixDirectWhatsappText(input.payment, { textFallback: true, v2 });
     const introProviderResponse = await sendWhatsappText({
       credentials: input.context.credentials,
       token: input.token,
@@ -16254,7 +16296,7 @@ function buildSalesCatalogPixCodeOnlyWhatsappText(pixCode: string) {
 
 function buildSalesCatalogPixDirectWhatsappText(
   payment: SalesCatalogPaymentLinkResult,
-  options: { textFallback?: boolean } = {},
+  options: { textFallback?: boolean; v2?: boolean } = {},
 ) {
   const amount = formatSalesCatalogWhatsappPaymentAmount(payment.amount);
 
@@ -16267,7 +16309,8 @@ function buildSalesCatalogPixDirectWhatsappText(
     ].join("\n");
   }
   return [
-    "Pedido fechado. Gerei o Pix para você pagar direto por aqui.",
+    // v2: the agent already said the order is closed; the payment does not repeat it.
+    options.v2 ? "Gerei o Pix para você pagar direto por aqui." : "Pedido fechado. Gerei o Pix para você pagar direto por aqui.",
     amount ? `Valor: ${amount}` : "",
     options.textFallback
       ? "Vou te mandar o código Pix sozinho na próxima mensagem para ficar fácil copiar."

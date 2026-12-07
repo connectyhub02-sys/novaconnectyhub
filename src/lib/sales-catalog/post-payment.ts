@@ -807,6 +807,8 @@ async function maybeNotifyPaymentStatus(input: {
   const metadataPrefix = getPaymentStatusNotificationPrefix(input.status);
   if (readString(orderMetadata[`${metadataPrefix}_at`]) && orderMetadata[`${metadataPrefix}_session_id`] === input.paymentSessionId) return false;
   if (input.status === "pending" && isPixPaymentStatusNotification(input.paymentMethod, input.paymentMethodLabel)) return false;
+  // The customer asked to cancel in the conversation and the agent already confirmed it.
+  if (input.status === "cancelled" && readString(orderMetadata.customer_cancellation_requested_at)) return false;
 
   const settings = await getOrganizationSalesCatalogSettings(input.client, input.order.organization_id).catch(() => null);
   const automation = settings?.automationSettings ?? createDefaultSalesCatalogCommerceSettings().automationSettings;
