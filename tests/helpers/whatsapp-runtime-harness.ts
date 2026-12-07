@@ -4,6 +4,7 @@ import * as costOptimizations from "@/lib/billing/cost-optimizations";
 import * as foodConversation from "@/lib/sales-catalog/food-conversation";
 import * as operationHours from "@/lib/sales-catalog/operation-hours";
 import * as orderStatusStages from "@/lib/sales-catalog/order-status-stages";
+import * as postSaleShared from "@/lib/sales-catalog/post-sale-shared";
 import * as activityProfile from "@/lib/whatsapp/activity-profile";
 import * as productCompliance from "@/lib/compliance/product-compliance";
 import { readFileSync } from "node:fs";
@@ -115,6 +116,7 @@ export function runtimeHarness(dependencies: Record<string, unknown> = {}, globa
     "@/lib/sales-catalog/cep-lookup": { prefetchCepPlaces: async () => undefined },
     "@/lib/sales-catalog/operation-hours": operationHours,
     "@/lib/sales-catalog/order-status-stages": orderStatusStages,
+    "@/lib/sales-catalog/post-sale-shared": postSaleShared,
     "@/lib/sales-catalog/mercado-pago": money.exports,
     "@/lib/sales-catalog/order-shipping": serverModuleHarness("src/lib/sales-catalog/order-shipping.ts", {
       "./shipping-calculator": shipping, "./mercado-pago": money.exports,

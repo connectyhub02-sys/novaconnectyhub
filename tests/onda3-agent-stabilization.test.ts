@@ -8,6 +8,7 @@ import { runtimeHarness } from "./helpers/whatsapp-runtime-harness";
 import * as contactWindow from "../src/lib/automations/contact-window";
 import * as returnRules from "../src/lib/automations/return-rules";
 import * as salesCatalogShared from "../src/lib/sales-catalog/shared";
+import * as postSaleShared from "../src/lib/sales-catalog/post-sale-shared";
 
 const runtime = runtimeHarness();
 const runtimeExtras = serverModuleHarness<{
@@ -17,6 +18,7 @@ const runtimeExtras = serverModuleHarness<{
 }>("src/lib/whatsapp/agent-runtime.ts", {
   "node:async_hooks": { AsyncLocalStorage },
   "@/lib/sales-catalog/shared": salesCatalogShared,
+  "@/lib/sales-catalog/post-sale-shared": postSaleShared,
 }, ["loadLeadCommerceStoreContext", "buildCommerceStoreContextLines", "buildSalesCatalogOrderLines"]);
 
 describe("Onda 3 — Ecossistema Proativo: Agente Onipresente, Ticket, 'A Mesma de Sempre', Benefícios e Follow-up", () => {

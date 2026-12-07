@@ -8,6 +8,7 @@ import { extractFoodConversationProposal, foodConversationInstructions } from "@
 import { quoteFoodComposition, foodCompositionStartingCents, foodSnapshotForUnit, foodSnapshotsEqual, type FoodUnitSelection, type FoodCompositionSnapshot } from "@/lib/sales-catalog/food-composition";
 import { evaluateOrderOperation, orderOperationMode, operationHoursSummary, readOperationHours } from "@/lib/sales-catalog/operation-hours";
 import { readOrderStatusTimeline, type OrderStatusTimelineEntry } from "@/lib/sales-catalog/order-status-stages";
+import { describePostSaleRequests, readPostSaleRequests, type PostSaleRequest } from "@/lib/sales-catalog/post-sale-shared";
 import { quoteLocalDelivery, boundDeliveryCoordinates } from "@/lib/sales-catalog/local-delivery";
 import { prefetchCepPlaces } from "@/lib/sales-catalog/cep-lookup";
 import { addressFromCepAndNumber, completeAddressWithCepPlace, describeCepPlaceForAgent, normalizeCep, peekCepPlace, readCepPlace } from "@/lib/sales-catalog/cep-place";
@@ -215,8 +216,8 @@ type AgentResponseResult = {
   agendaChange?: { bookingId?: string; actionUrls: string[] } | null;
 };
 
-/** Agenda tools of one reply (see prepareAgendaTools): the model interprets, the calendar decides. */
-type RuntimeAgendaTools = {
+/** Extra tools of one reply (agenda, post-sale): the model interprets, the system checks and records. */
+type RuntimeExtraTools = {
   declarations: Array<{ name: string; description: string; parameters: Record<string, unknown> }>;
   execute(name: string, args: JsonRecord): Promise<JsonRecord>;
 };
@@ -246,8 +247,8 @@ function readHumanHandoffToolArgs(args: JsonRecord): AgentHumanHandoffRequest {
 }
 
 const generalToolMaxRounds = 4;
-/** Agenda tools that write: a confirmed reply after one of them is the calendar's fact, not a claim. */
-const agendaWriteToolNames = new Set(["agendar_horario", "remarcar_agendamento", "cancelar_agendamento", "confirmar_presenca"]);
+/** Tools that write (agenda, post-sale request): a confirmed reply after one of them is the system's fact, not a claim. */
+const agendaWriteToolNames = new Set(["agendar_horario", "remarcar_agendamento", "cancelar_agendamento", "confirmar_presenca", "solicitar_pos_venda"]);
 
 const humanHandoffToolResult = { ok: true, mensagem: "Responsável chamado. Ele recebe o aviso assim que você enviar esta resposta e o atendimento automático pausa. Diga ao cliente, com suas palavras, que chamou o responsável e que ele segue a conversa por aqui; não prometa prazo." };
 
@@ -356,7 +357,7 @@ type RuntimeLinkButton = {
 
 type RuntimeSalesCatalogItem = ClientSalesCatalogItem;
 type RuntimeSalesCatalogOrderItem = ClientSalesCatalogOrder["items"][number] & { foodSummary?: string | null; foodSelection?: FoodUnitSelection | null };
-type RuntimeSalesCatalogOrder = Omit<ClientSalesCatalogOrder, "items"> & { items: RuntimeSalesCatalogOrderItem[]; shippingQuote?: unknown; checkoutConfirmedAt?: string | null; financialSummary?: string; checkoutRevision?: number; checkoutPaymentLock?: string | null; preferredPaymentMethod?: SalesCatalogRuntimePaymentPreference | null; trackingCode?: string | null; trackingUrl?: string | null; shippingCarrier?: string | null; paidAt?: string | null; responsibleNotifiedAt?: string | null; fulfillmentTimeline?: OrderStatusTimelineEntry[] };
+type RuntimeSalesCatalogOrder = Omit<ClientSalesCatalogOrder, "items"> & { items: RuntimeSalesCatalogOrderItem[]; shippingQuote?: unknown; checkoutConfirmedAt?: string | null; financialSummary?: string; checkoutRevision?: number; checkoutPaymentLock?: string | null; preferredPaymentMethod?: SalesCatalogRuntimePaymentPreference | null; trackingCode?: string | null; trackingUrl?: string | null; shippingCarrier?: string | null; paidAt?: string | null; responsibleNotifiedAt?: string | null; fulfillmentTimeline?: OrderStatusTimelineEntry[]; postSaleRequests?: PostSaleRequest[] };
 type RuntimeOrganizationLocation = OrganizationLocation;
 type SalesCatalogRuntimePaymentPreference = "pix" | "card" | "boleto";
 type SalesCatalogRuntimePaymentChoice = {
@@ -1256,6 +1257,16 @@ async function processWhatsappAgentRunWithScope(input: {
         })
       : null;
     const agendaTools = agendaToolSession?.enabled ? agendaToolSession : null;
+    // Flag v2: a paid order opens the post-sale tool; the agent records the request and the responsible decides.
+    const postSaleByTool = agendaByTool && context.salesCatalogOrders.some(order => order.paymentStatus === "confirmed");
+    const postSaleModule = postSaleByTool ? await import("@/lib/sales-catalog/post-sale-requests") : null;
+    const extraTools: RuntimeExtraTools | null = agendaTools || postSaleModule ? {
+      declarations: [...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : [])],
+      execute: async (name, args) => postSaleModule && name === postSaleModule.postSaleToolDeclaration.name
+        ? postSaleModule.createPostSaleRequest(client, { organizationId: organization.id, instanceId: context.instance.id, leadId: lead!.id, agentId: agent.id, runId: run.id,
+            leadName: resolveLeadPersonalName({ displayName: context.lead?.display_name, metadata: context.lead?.metadata }), args })
+        : agendaTools ? agendaTools.execute(name, args) : { ok: false, motivo: "Ferramenta indisponível nesta conversa." },
+    } : null;
     let agendaTurn: import("@/lib/automations/agenda-agent").AgendaTurnResult | null = agendaByTool
       ? agendaToolSession
         ? (agendaToolSession.enabled ? { context: agendaToolSession.context, booked: false, fallback: "Qual dia e horário você prefere?" } : (await import("@/lib/automations/agenda-agent")).disabledAgendaTurn())
@@ -1316,7 +1327,8 @@ async function processWhatsappAgentRunWithScope(input: {
       registeredClientContext, messages: context.messages, latestInbound, userText,
       conversationMetadata: context.conversationMetadata,
       humanHandoffTool: handoffByTool,
-      agendaTools,
+      extraTools,
+      extraToolLines: postSaleModule?.postSaleToolInstructionLines,
     };
     // A person waits while the other side is still typing or recording before answering.
     if (!cachedAiResponse) {
@@ -1329,7 +1341,7 @@ async function processWhatsappAgentRunWithScope(input: {
       const toolPromptSections = orderToolScope && latestInbound && !cachedAiResponse
         ? orderPromptSections(buildSystemInstructionSections(generationInput), generationInput.cacheFriendlyPrompt) : null;
       const toolTurn = toolPromptSections
-        ? await runOrderToolTurn({ ...generationInput, systemInstruction: joinPromptSections(toolPromptSections), promptSections: toolPromptSections, client, context, scope: orderToolScope!, token, phone, latestInbound: latestInbound!, humanHandoffTool: handoffByTool, agendaTools })
+        ? await runOrderToolTurn({ ...generationInput, systemInstruction: joinPromptSections(toolPromptSections), promptSections: toolPromptSections, client, context, scope: orderToolScope!, token, phone, latestInbound: latestInbound!, humanHandoffTool: handoffByTool, extraTools })
         : null;
       let generated = toolTurn ? { ...toolTurn.response, promptSections: measurePromptSections(toolPromptSections!), promptSectionHashes: hashPromptSections(toolPromptSections!), promptOrder: generationInput.cacheFriendlyPrompt ? "cache" as const : "default" as const } : cachedAiResponse
         ? { ...cachedAiResponse, text: normalizeAssistantText(cachedAiResponse.text) }
@@ -2447,6 +2459,7 @@ async function loadOrganizationSalesCatalogOrders(
       paidAt: paidAtByOrder.get(order.id) ?? null,
       responsibleNotifiedAt: asString(metadata?.payment_responsible_whatsapp_notified_at),
       fulfillmentTimeline: readOrderStatusTimeline(metadata),
+      postSaleRequests: readPostSaleRequests(metadata),
     };
   });
 
@@ -4890,15 +4903,17 @@ async function generateAgentResponse(input: {
   conversationMetadata: Record<string, unknown> | null;
   /** Offer the chamar_responsavel tool: the agent, not a phrase list, decides when a person takes over. */
   humanHandoffTool?: boolean;
-  /** Agenda tools (flag v2): the model checks and books through the calendar instead of a phrase filter. */
-  agendaTools?: RuntimeAgendaTools | null;
+  /** Extra tools (flag v2): agenda and post-sale, decided by the model instead of a phrase filter. */
+  extraTools?: RuntimeExtraTools | null;
+  /** Rules for the extra tools, shown with the company context. */
+  extraToolLines?: string[];
 }): Promise<AgentResponseResult> {
   const modelId = normalizeGeminiModel(input.agent.model_id || input.credentials.model);
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
   url.searchParams.set("key", input.credentials.apiKey);
   const promptSections = orderPromptSections(buildSystemInstructionSections(input), input.cacheFriendlyPrompt);
   const contents = buildGeminiContents(input.messages, input.userText, input.latestInbound?.id ?? null, input.userText) as JsonRecord[];
-  const toolDeclarations = [...(input.humanHandoffTool ? [humanHandoffToolDeclaration] : []), ...(input.agendaTools?.declarations ?? [])];
+  const toolDeclarations = [...(input.humanHandoffTool ? [humanHandoffToolDeclaration] : []), ...(input.extraTools?.declarations ?? [])];
   const generate = (toolMode: "AUTO" | "NONE" | null) => postAgentGeneration({
     url, apiKey: input.credentials.apiKey, modelId, sections: promptSections, extraSystemLines: [],
     explicit: Boolean(input.explicitCache && input.cacheFriendlyPrompt),
@@ -4934,8 +4949,8 @@ async function generateAgentResponse(input: {
         // The decision is recorded now and carried out after this reply is sent.
         humanHandoff = readHumanHandoffToolArgs(args);
         result = humanHandoffToolResult;
-      } else if (input.agendaTools?.declarations.some(tool => tool.name === name)) {
-        result = await input.agendaTools.execute(name, args);
+      } else if (input.extraTools?.declarations.some(tool => tool.name === name)) {
+        result = await input.extraTools.execute(name, args);
       } else {
         result = { ok: false, motivo: "Ferramenta indisponível nesta conversa." };
       }
@@ -5293,6 +5308,7 @@ function buildSystemInstructionSections(input: {
   checkoutScope?: { organizationId: string; conversationId: string; instanceId: string };
   checkoutRevisionContext?: RuntimeOrderRevisionDraft | null;
   agendaContext?: string;
+  extraToolLines?: string[];
   organization: OrganizationRow;
   agent: AgentRow;
   globalAgent: AgentRow | null;
@@ -5370,6 +5386,7 @@ function buildSystemInstructionSections(input: {
     { key: "company_context", lines: [
       "CONTEXTO DA EMPRESA:",
       ...(input.agendaContext ? ["AGENDA: RESULTADO VERIFICADO NESTA TENTATIVA", input.agendaContext] : []),
+      ...(input.extraToolLines ?? []),
       `- Empresa: ${input.organization.name}`,
       `- Agente: ${input.agent.persona_name?.trim() || input.agent.name}`,
       leadNameContext,
@@ -7700,6 +7717,7 @@ function buildSalesCatalogOrderLines(orders: RuntimeSalesCatalogOrder[], options
         order.paidAt ? `pago ${formatRuntimeDate(order.paidAt)}` : "",
         describeRuntimeOrderEstimate(order, options.operations, options.now),
         order.fulfillmentTimeline?.length ? `etapas informadas pelo responsavel: ${order.fulfillmentTimeline.map(entry => `${entry.label} ${formatRuntimeDate(entry.at)}`).join(" -> ")} (o cliente ja foi avisado de cada etapa)` : "",
+        ...describePostSaleRequests(order.postSaleRequests ?? [], formatRuntimeDate),
         order.paymentStatus === "confirmed" ? (order.responsibleNotifiedAt ? `responsavel avisado ${formatRuntimeDate(order.responsibleNotifiedAt)}` : "responsavel ainda sem aviso registrado") : "",
         order.updatedAt ? `atualizado ${formatRuntimeDate(order.updatedAt)}` : "",
         order.financialSummary ?? "",
@@ -15012,7 +15030,7 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
   systemInstruction: string; promptSections?: PromptSection[]; cacheFriendlyPrompt?: boolean; explicitCache?: boolean;
   client: SupabaseClient; context: RunContext; scope: OrderToolScope; token: string; phone: string; latestInbound: ConversationMessageRow;
   humanHandoffTool?: boolean;
-  agendaTools?: RuntimeAgendaTools | null;
+  extraTools?: RuntimeExtraTools | null;
 }): Promise<{ response: AgentResponseResult; deferred: OrderToolDeferred[]; calls: OrderToolCall[] }> {
   const modelId = normalizeGeminiModel(input.agent.model_id || input.credentials.model);
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
@@ -15020,7 +15038,7 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
   const cart = input.scope.kind === "cart";
   const v2 = !cart && orderToolsV2(input.context);
   const toolLines = cart ? cartToolInstructionLines : v2 ? [...orderToolInstructionLines, ...orderToolInstructionLinesV2, ...cartToolInstructionLines.slice(1)] : orderToolInstructionLines;
-  const declarations = [...(cart ? cartToolDeclarations : v2 ? orderToolDeclarationsV2 : orderToolDeclarations), ...(input.humanHandoffTool ? [humanHandoffToolDeclaration] : []), ...(input.agendaTools?.declarations ?? [])];
+  const declarations = [...(cart ? cartToolDeclarations : v2 ? orderToolDeclarationsV2 : orderToolDeclarations), ...(input.humanHandoffTool ? [humanHandoffToolDeclaration] : []), ...(input.extraTools?.declarations ?? [])];
   let humanHandoff: AgentHumanHandoffRequest | null = null;
   const systemText = [input.systemInstruction, "", ...toolLines].join("\n");
   const contents: JsonRecord[] = buildGeminiContents(input.messages, input.userText, input.latestInbound.id, input.userText) as JsonRecord[];
@@ -15071,10 +15089,10 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
             responses.push({ functionResponse: { name, ...(call.id ? { id: call.id } : {}), response: humanHandoffToolResult } });
             continue;
           }
-          if (input.agendaTools?.declarations.some(tool => tool.name === name)) {
+          if (input.extraTools?.declarations.some(tool => tool.name === name)) {
             const result = repeated
               ? { ok: false, motivo: "Esta ferramenta já foi chamada com os mesmos dados nesta resposta. Use o resultado anterior e responda ao cliente." }
-              : await input.agendaTools.execute(name, args);
+              : await input.extraTools.execute(name, args);
             calls.push({ name, ok: result.ok === true, reason: result.ok === true ? undefined : asString(result.motivo) ?? undefined });
             responses.push({ functionResponse: { name, ...(call.id ? { id: call.id } : {}), response: result } });
             continue;

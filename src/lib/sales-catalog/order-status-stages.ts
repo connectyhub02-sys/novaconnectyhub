@@ -65,16 +65,12 @@ export function buildOrderStatusPromptFooter(kind: OrderStatusKind) {
 
 const buttonIdPattern = new RegExp(`^${orderStatusButtonPrefix}:([0-9a-f-]{36}):([a-z_]+)$`);
 
-/** A tapped status button, wherever the provider puts the selected id. Quoted buttons are never a choice. */
-export function readOrderStatusButton(payload: unknown): { orderId: string; stage: OrderStatusStage } | null {
+/** A tapped button's id matching the pattern, wherever the provider puts it. Quoted buttons are never a choice. */
+export function readButtonId(payload: unknown, pattern: RegExp): RegExpMatchArray | null {
   const seen = new Set<unknown>();
-  const visit = (value: unknown, depth: number): { orderId: string; stage: OrderStatusStage } | null => {
+  const visit = (value: unknown, depth: number): RegExpMatchArray | null => {
     if (depth > 6 || !value || seen.has(value)) return null;
-    if (typeof value === "string") {
-      const match = value.trim().match(buttonIdPattern);
-      const stage = match ? findOrderStatusStage(match[2]) : null;
-      return match && stage ? { orderId: match[1], stage } : null;
-    }
+    if (typeof value === "string") return value.trim().match(pattern);
     if (typeof value !== "object") return null;
     seen.add(value);
     for (const [key, child] of Object.entries(value as JsonRecord)) {
@@ -90,6 +86,13 @@ export function readOrderStatusButton(payload: unknown): { orderId: string; stag
     return null;
   };
   return visit(payload, 0);
+}
+
+/** A tapped status button, wherever the provider puts the selected id. Quoted buttons are never a choice. */
+export function readOrderStatusButton(payload: unknown): { orderId: string; stage: OrderStatusStage } | null {
+  const match = readButtonId(payload, buttonIdPattern);
+  const stage = match ? findOrderStatusStage(match[2]) : null;
+  return match && stage ? { orderId: match[1], stage } : null;
 }
 
 export function readOrderStatusDigit(text: string | null | undefined): 1 | 2 | 3 | null {

@@ -358,6 +358,18 @@ export async function ingestUazapiWebhook(input: {
         await markWebhookEvent(client, eventResult.eventId, "processed", "Botão da agenda processado");
         return { ...baseResult, status: "processed", leadId: lead?.id ?? null, conversationId: conversation.id, messageId: savedMessage.id };
       }
+      // Post-sale buttons (Aprovar / Recusar / Vou falar com o cliente) on a paid order's request.
+      const { handleResponsiblePostSaleReply } = await import("@/lib/sales-catalog/post-sale-requests");
+      const postSaleReply = await handleResponsiblePostSaleReply(client, {
+        organizationId: instance.organization_id, instanceId: instance.id, phone: message.phoneNumber, payload,
+      }).catch((error: unknown) => {
+        console.error("post_sale_reply_failed", { message: error instanceof Error ? error.message : "unknown" });
+        return false;
+      });
+      if (postSaleReply) {
+        await markWebhookEvent(client, eventResult.eventId, "processed", "Decisão de pós-venda do responsável");
+        return { ...baseResult, status: "processed", leadId: lead?.id ?? null, conversationId: conversation.id, messageId: savedMessage.id };
+      }
       const { handleResponsibleOrderStatusReply } = await import("@/lib/sales-catalog/responsible-order-status");
       const statusReply = await handleResponsibleOrderStatusReply(client, {
         organizationId: instance.organization_id, instanceId: instance.id, conversationId: conversation.id,

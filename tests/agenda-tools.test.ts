@@ -140,8 +140,9 @@ describe("runtime wiring of the agenda tools", () => {
     expect(run).toContain("prepareAgendaTools({");
     // The old phrase-gated turn stays only for instances without the flag.
     expect(run.slice(run.indexOf("let agendaTurn"), run.indexOf("processAgendaTurn"))).toContain("= agendaByTool");
-    expect(source).toContain("humanHandoffTool: handoffByTool,\n      agendaTools,\n    };");
-    expect(source).toContain("humanHandoffTool: handoffByTool, agendaTools })");
+    expect(source).toContain("humanHandoffTool: handoffByTool,\n      extraTools,\n");
+    expect(source).toContain("agendaTools ? agendaTools.execute(name, args)");
+    expect(source).toContain("humanHandoffTool: handoffByTool, extraTools })");
   });
   it("treats the calendar's write, not the model's words, as the booking fact", () => {
     expect(source).toContain("if (agendaByTool && agendaTurn && aiResponse.agendaChange)");

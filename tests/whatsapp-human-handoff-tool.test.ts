@@ -83,7 +83,7 @@ describe("agenda tools inside the agent's own turn (flag v2)", () => {
       reply([{ text: "Prontinho, agendamento confirmado para segunda, 16/09, às 13h, na Rua de teste, 123." }]),
     );
     const result = await t.call<Promise<{ response: { text: string }; calls: Row[] }>>("runOrderToolTurn",
-      { ...toolInput(t, "pode ser segunda às 13h a limpeza de pele", false), agendaTools });
+      { ...toolInput(t, "pode ser segunda às 13h a limpeza de pele", false), extraTools: agendaTools });
     const declared = (t.modelRequests[0].tools as Array<{ functionDeclarations: Array<{ name: string }> }>)[0].functionDeclarations.map(tool => tool.name);
     expect(declared).toEqual(expect.arrayContaining(["ver_horarios", "agendar_horario"]));
     expect(executed.map(([name]) => name)).toEqual(["ver_horarios", "agendar_horario"]);
