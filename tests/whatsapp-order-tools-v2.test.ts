@@ -13,7 +13,7 @@ const pizzaPolicy = { enabled: true, pricing: "highest", localOnly: false,
 /** An open pizza order (payment already sent) on an instance with order_tools_v2. */
 function pizzaOrder(v2 = true) {
   const s = scenario();
-  s.ctx.instance.metadata = v2 ? { order_tools_v2: true } : {};
+  s.ctx.instance.metadata = v2 ? { order_tools_v2: true } : { order_tools_v2: false };
   (s.ctx.salesCatalog[0] as Row).foodComposition = pizzaPolicy;
   const line = s.ctx.salesCatalogOrders[0].items[0] as Row;
   Object.assign(line, { foodSummary: "Pizza Grande · Calabresa", foodSelection: structuredClone(calabresa) });
