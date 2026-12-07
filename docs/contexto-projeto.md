@@ -4,6 +4,10 @@ Referência de continuidade, criada em 11/09/2026. Estado e pendências ficam em
 
 ## Produto e usuários
 
+### API oficial, QR, autenticação e MCP — planejamento de 07/12/2026
+
+O titular pediu documentar a expansão da ConnectyHub como plataforma de integração para sistemas de clientes: API oficial Meta, API não oficial QR, autenticação e MCP próprio. Prioridade de implementação proposta: templates de autenticação e entrega de OTP, contrato público oficial compartilhando os serviços do painel, portal de integração e MCP, depois demais módulos. O plano não representa funcionalidade publicada. Preservar isolamento por empresa/projeto, autorização dos ativos, opt-out, faturamento por modo e a decisão de parceria própria, sem intermediário. Não prometer que contratar elimina restrições Meta nem que Tech Provider concede direito de revenda. [Plano e etapas](plano-api-oficial-qr-mcp-2026-12-07.md), [permissões e revisão](meta-api-permissoes-e-revisao-2026-12-07.md), [contrato proposto](contrato-api-oficial-mcp-proposta-2026-12-07.md).
+
 ### Transparência IA configurável e escopo de pagamentos — decisão de 06/12/2026
 
 O titular definiu que cada agente pode escolher no painel (`aiDisclosureMode`, em Comportamento) se atua estritamente como clone (`"clone_persona"`, padrão) ou se informa que é uma IA quando perguntado (`"disclose_when_asked"`), sincronizado entre WhatsApp, Loja Onipresente e Instagram Direct / Facebook Messenger — preservando a prova do clone da Eliane. Na rodada de estabilização dos agentes nas 33 profissões, o provedor ativo de checkout/pagamentos validado é o **Asaas** (Pix, Cartão de Crédito e Boleto); PagBank e Mercado Pago permanecem em trilha separada de conclusão de integração.

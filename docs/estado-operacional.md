@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Planejamento das APIs e verificação das habilitações Meta
+
+Documentados [produto API oficial/QR, autenticação e MCP](plano-api-oficial-qr-mcp-2026-12-07.md), [matriz de permissões e pacote de solicitações](meta-api-permissoes-e-revisao-2026-12-07.md) e [contrato técnico proposto](contrato-api-oficial-mcp-proposta-2026-12-07.md). **Somente documentação; sem mudança de código, configuração, preços ou release.** Endpoints novos e MCP próprio ainda são propostas. A implementação existente `src/lib/meta/ads-mcp.ts` consome o MCP da Meta; não é servidor MCP ConnectyHub.
+
+Consulta autenticada ao app `1002348522666389`: publicado, Tech Provider 2/2 etapas, Business Verification e App Review WhatsApp **Approved**. Permissões principais WhatsApp/Business **Ready to publish**, com histórico **Renewed** em submissão aprovada de 21/11. A solicitação `1123065153928058` para `read_insights` e `instagram_manage_insights` está **Review in progress**, atualizando o registro histórico de novembro em que ainda estava Not submitted. `catalog_management` está **Ready for testing**; não presumir acesso avançado a clientes. `whatsapp_business_manage_events` e `manage_app_solution` aparecem com Add to App Review.
+
+Termos Tech Provider versão 31/07/2026 relidos autenticado: restrições de revenda continuam; eventual direito adicional exige acordo aplicável. Nenhuma comprovação de Solution Partner/Reseller add-on ou linha de crédito obtida nesta consulta. Preservado caminho próprio sem parceiro ponte. Nenhum pedido submetido, termo aceito ou cliente/ativo alterado. Próximo lote proposto: autenticação no editor/adaptador e preparação da frente de catálogo; habilitação comercial própria em paralelo. Homologação externa continua obrigatória antes de vender como recurso pronto.
+
 ## 07/12/2026 — Formatos compactos e prévia fixa publicados
 
 Release **`b7799a29cbb8527526d97d7fdbd42816ce3741f7`** ativa em **a/3130**, confirmada por HTTPS; fallback **`df4d09852aaa31108ce80800758b3859d1ab64cb`** saudável em **b/3131**. Mesma branch/checkout `codex/meta-visual-editor-20261207`. Sem migration/configuração nova.
