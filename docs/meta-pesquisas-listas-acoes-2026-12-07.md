@@ -22,9 +22,17 @@ Texto/Imagem oferecem até três ações, Carrossel até duas por cartão: respo
 
 ## Verificação antes da publicação
 
-128 testes em 20 arquivos passaram: política, contrato de transporte, criação/retentativa, vínculo por conta e contato, resposta de lista sem confiar no título recebido, autorização/paginação do relatório, persistência PostgreSQL/PGlite, mídia, carrossel, descadastro, worker, coexistência e histórico. TypeScript passou. ESLint sem erros. 29 cenários de navegador local passaram, incluindo editor e atendimento reais com HTTP simulado, 390px, formulário ilustrativo, três ações, lista/janela e exportação CSV. Nenhuma chamada real de envio/aprovação nesses testes.
+129 testes distintos em 21 arquivos passaram: lote de 128 testes e um teste adicional de falha/retentativa do webhook, acompanhado de nova execução dos 13 casos de coexistência. Cobrem política, contrato de transporte, criação/retentativa, vínculo por conta e contato, resposta de lista sem confiar no título recebido, autorização/paginação do relatório, persistência PostgreSQL/PGlite, mídia, carrossel, descadastro, worker, coexistência e histórico. O bloqueio solicitado na lista é salvo antes do relatório, inclusive quando este falha. TypeScript passou. ESLint sem erros. 29 cenários de navegador local passaram, incluindo editor e atendimento reais com HTTP simulado, 390px, formulário ilustrativo, três ações, lista/janela e exportação CSV. Nenhuma chamada real de envio/aprovação nesses testes.
 
-Ensaio da migration na VPS: BEGIN/ROLLBACK, lock_timeout 5s, statement_timeout 30s, número livre, função anterior conferida. RLS ativo; authenticated sem leitura das respostas ou execução do clique; service_role permitido. Aplicação definitiva, release e verificação pública devem ser registradas após sua execução.
+Ensaio da migration na VPS: BEGIN/ROLLBACK, lock_timeout 5s, statement_timeout 30s, número livre, função anterior conferida. Migration 0253 aplicada e registrada atomicamente após o ensaio. RLS ativo; authenticated sem leitura das respostas ou execução do clique; service_role permitido.
+
+## Publicação e conferência em produção
+
+Release **df4d09852aaa31108ce80800758b3859d1ab64cb** ativa em **b/3131**, confirmada pelo health HTTPS público. Fallback **8429c3194fb11b5c6fc41119d8b4036f4ca584db** saudável em **a/3130**. Build Docker/TypeScript concluído com 145 páginas. A construção anterior de 491079dd foi cancelada antes da ativação para incluir a proteção adicional do descadastro.
+
+Smokes da candidata e do endereço público passaram: páginas e 20 assets, redirecionamento das áreas protegidas, APIs privadas recusando acesso anônimo, relatório nos escopos padrão/admin/número, link inválido 404 e mídia privada 401. Inngest GET assinado retornou 200 e 67 funções. Caddy validado/recarregado, IndexNow aceito.
+
+CUA no painel autenticado do Ivan/final 4838 confirmou o formato Pesquisa, campos de perguntas/opções, prévia do formulário e abertura/fechamento, ações Abrir um link e Ligar para um telefone com seus campos, além do relatório e seu estado vazio carregado sem erro. O editor ficou vazio em Pesquisa, somente com as perguntas sugeridas, sem submissão. O envio de lista foi verificado no atendimento local com transporte simulado; não foi enviado a um contato real em produção.
 
 ## Limites e homologação
 

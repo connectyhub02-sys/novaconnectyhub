@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Pesquisas, listas e botões de link/telefone publicados
+
+Release **`df4d09852aaa31108ce80800758b3859d1ab64cb`** ativa em **b/3131**, confirmada por HTTPS; fallback **`8429c3194fb11b5c6fc41119d8b4036f4ca584db`** saudável em **a/3130**. Branch `codex/meta-visual-editor-20261207`, checkout isolado `meta-visual-editor-20261207`. Migration **0253** aplicada e registrada atomicamente após ensaio BEGIN/ROLLBACK; RLS e privilégios conferidos.
+
+Editor compartilhado cliente/admin mantém o azul e acrescenta Pesquisa via WhatsApp Flows (1–5 perguntas, escolha ou texto, prévia), link e telefone nos botões de Texto/Imagem/Carrossel, respeitando três ações nos modelos simples e duas por cartão. Destinos ficam salvos para reutilização automática na campanha; cliques usam o rastreamento existente. Conversas recebem Lista de opções (até dez itens, janela de 24h). Respostas atribuídas à mensagem/conta/contato ficam no atendimento/CRM e em Relatórios, com filtro e CSV. Descadastro é persistido antes do relatório, para que uma falha deste não adie o bloqueio.
+
+**Verificado:** 129 testes distintos/21 arquivos, 29 cenários locais de navegador, TypeScript/ESLint, build Docker/145 páginas, smokes da candidata e público, Inngest assinado/67 funções, fallback saudável e IndexNow aceito. CUA na conta do Ivan/final 4838 confirmou Pesquisa e prévia, campos de link/telefone e relatório carregado sem erro (vazio, sem respostas reais ainda). Editor deixado vazio em Pesquisa com sugestões padrão.
+
+**Limites:** nenhum modelo enviado à Meta, nenhuma mensagem/campanha disparada nesta entrega. Aprovação, elegibilidade do Flow e entrega/resposta reais aguardam homologação do titular. Lista foi testada no atendimento local com transporte simulado. Pesquisa não é enquete nativa do aplicativo. Importador/editor genérico de Flows, CTA URL avulso, vídeo/PDF nos templates, catálogo e demais recursos do inventário não fazem parte desta publicação. [Implementação e evidências](meta-pesquisas-listas-acoes-2026-12-07.md). [Inventário e pendências](meta-recursos-mensagens-2026-12-07.md).
+
 ## 07/12/2026 — Botões de carrossel e descadastro oficial publicados
 
 Release **`8429c3194fb11b5c6fc41119d8b4036f4ca584db`** ativa em **a/3130**, confirmada por HTTPS; fallback **`a6256fc50986dd1b4dcbe87e35b33f62d4269a4f`** saudável em **b/3131**. Branch `codex/meta-visual-editor-20261207`, checkout isolado `meta-visual-editor-20261207`.
