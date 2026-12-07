@@ -346,6 +346,18 @@ export async function ingestUazapiWebhook(input: {
     // A responsible person reporting an order stage (button, 1/2/3 or tracking code) is not a lead message:
     // the system records the stage and the agent tells the customer.
     if (message.direction === "inbound" && !message.isGroupChat && !input.suppressAgentRun) {
+      // Agenda buttons (responsible or customer): the system applies them and the agent tells the customer.
+      const { handleAgendaActionReply } = await import("@/lib/automations/agenda-action-replies");
+      const agendaReply = await handleAgendaActionReply(client, {
+        organizationId: instance.organization_id, instanceId: instance.id, phone: message.phoneNumber, text: message.textContent, payload,
+      }).catch((error: unknown) => {
+        console.error("agenda_action_reply_failed", { message: error instanceof Error ? error.message : "unknown" });
+        return false;
+      });
+      if (agendaReply) {
+        await markWebhookEvent(client, eventResult.eventId, "processed", "Botão da agenda processado");
+        return { ...baseResult, status: "processed", leadId: lead?.id ?? null, conversationId: conversation.id, messageId: savedMessage.id };
+      }
       const { handleResponsibleOrderStatusReply } = await import("@/lib/sales-catalog/responsible-order-status");
       const statusReply = await handleResponsibleOrderStatusReply(client, {
         organizationId: instance.organization_id, instanceId: instance.id, conversationId: conversation.id,

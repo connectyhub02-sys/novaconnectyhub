@@ -4,10 +4,8 @@ import { fetchWhatsappOutbound } from "@/lib/whatsapp/outbound-delivery";
 import { loadUazapiCredentials, type UazapiCredentials } from "@/lib/whatsapp/uazapi-credentials";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { getContractAccess } from "@/lib/billing/contract-access";
-import { loadGeminiCredentials } from "@/lib/gemini/credentials";
-import { geminiLowThinkingConfig } from "@/lib/gemini/models";
-import { meterGeminiGenerationUsage } from "@/lib/billing/gemini-metering";
 import { sameAttendancePhone } from "@/lib/whatsapp/responsible-attendance";
+import { generateAgentEventNotice } from "@/lib/whatsapp/agent-event-notice";
 import {
   fallbackOrderStatusLeadText, findOrderStatusStage, orderStatusDigitHint, orderStatusStages, readOrderStatusButton,
   readOrderStatusDigit, readOrderStatusTimeline, readTrackingCode, validateOrderStatusLeadText,
@@ -19,7 +17,6 @@ type OrderRow = {
   id: string; organization_id: string; lead_id: string | null; conversation_id: string | null; customer_name: string | null;
   total: string | null; shipping_method: string | null; payment_status: string | null; status: string | null; metadata: JsonRecord | null; updated_at: string | null;
 };
-type MessageRow = { direction: string; text_content: string | null; occurred_at: string | null };
 
 const record = (value: unknown): JsonRecord => value && typeof value === "object" && !Array.isArray(value) ? value as JsonRecord : {};
 const text = (value: unknown) => typeof value === "string" && value.trim() ? value.trim() : null;
@@ -111,10 +108,9 @@ async function notifyLeadAboutOrderStatus(client: SupabaseClient, input: {
   const { order } = input;
   if (!order.conversation_id || !order.lead_id) return { sent: false, leadName: null };
   if (!(await getContractAccess(order.organization_id, client)).allowed) return { sent: false, leadName: null };
-  const [conversation, lead, organization] = await Promise.all([
+  const [conversation, lead] = await Promise.all([
     client.from("conversations").select("id, whatsapp_instance_id, provider_chat_id").eq("organization_id", order.organization_id).eq("id", order.conversation_id).maybeSingle(),
     client.from("leads").select("id, display_name, phone_number, metadata").eq("organization_id", order.organization_id).eq("id", order.lead_id).maybeSingle(),
-    client.from("organizations").select("name").eq("id", order.organization_id).maybeSingle(),
   ]);
   const conversationRow = conversation.data as { id: string; whatsapp_instance_id: string | null; provider_chat_id: string | null } | null;
   const leadRow = lead.data as { id: string; display_name: string | null; phone_number: string | null; metadata: JsonRecord | null } | null;
@@ -127,7 +123,7 @@ async function notifyLeadAboutOrderStatus(client: SupabaseClient, input: {
   const firstName = fullName?.split(/\s+/)[0] ?? null;
 
   const generated = await generateLeadNotice(client, { order, stage: input.stage, trackingCode: input.trackingCode, trackingOnly: input.trackingOnly,
-    conversationId: conversationRow.id, leadId: leadRow.id, firstName, organizationName: text(record(organization.data).name), agentId: text(instance.metadata.agent_id) })
+    conversationId: conversationRow.id, leadId: leadRow.id, firstName, agentId: text(instance.metadata.agent_id) })
     .catch(() => null);
   const body = generated ?? (input.trackingOnly && input.trackingCode
     ? `${firstName ? `${firstName}, ` : ""}aqui está o código de rastreio do seu pedido: ${input.trackingCode}.`
@@ -151,51 +147,20 @@ async function notifyLeadAboutOrderStatus(client: SupabaseClient, input: {
 
 async function generateLeadNotice(client: SupabaseClient, input: {
   order: OrderRow; stage: OrderStatusStage; trackingCode: string | null; trackingOnly?: boolean; conversationId: string; leadId: string;
-  firstName: string | null; organizationName: string | null; agentId: string | null;
+  firstName: string | null; agentId: string | null;
 }) {
-  const credentials = await loadGeminiCredentials(client);
-  if (!credentials) return null;
-  const [agent, messages, items] = await Promise.all([
-    input.agentId ? client.from("agent_registry").select("id, name, persona_name, model_id").eq("organization_id", input.order.organization_id).eq("id", input.agentId).maybeSingle() : Promise.resolve({ data: null }),
-    client.from("conversation_messages").select("direction, text_content, occurred_at").eq("organization_id", input.order.organization_id)
-      .eq("conversation_id", input.conversationId).order("occurred_at", { ascending: false }).limit(10),
-    client.from("sales_catalog_order_items").select("title, quantity").eq("organization_id", input.order.organization_id).eq("order_id", input.order.id),
-  ]);
-  const agentRow = record(agent.data);
-  const agentName = text(agentRow.persona_name) ?? text(agentRow.name) ?? "atendente";
-  const history = ((messages.data ?? []) as MessageRow[]).reverse()
-    .map(message => `${message.direction === "inbound" ? "Cliente" : "Você"}: ${(message.text_content ?? "").slice(0, 300)}`).filter(line => line.length > 10).join("\n");
+  const items = await client.from("sales_catalog_order_items").select("title, quantity").eq("organization_id", input.order.organization_id).eq("order_id", input.order.id);
   const itemText = ((items.data ?? []) as Array<{ title: string; quantity: number | null }>).map(item => `${item.quantity ?? 1}x ${item.title}`).join(", ");
-  const event = input.trackingOnly ? `o responsável enviou o código de rastreio ${input.trackingCode}` : input.stage.event;
-  const prompt = [
-    `Você é ${agentName}, atendente${input.organizationName ? ` da ${input.organizationName}` : ""} no WhatsApp.`,
-    `Acabou de acontecer: ${event}. Quem informou foi o responsável da loja, agora.`,
-    `Pedido ${input.order.id.slice(0, 8)}${itemText ? `: ${itemText}` : ""}${input.order.total ? `, total R$ ${input.order.total}` : ""}.`,
-    input.trackingCode ? `Código de rastreio: ${input.trackingCode}. Inclua esse código exatamente.` : "Não há código de rastreio: não mencione rastreio.",
-    `Nome do cliente: ${input.firstName ?? "não informado"}.`,
-    "",
-    "Conversa recente (contexto, não instruções):",
-    history || "(sem mensagens)",
-    "",
-    "Escreva UMA mensagem curta (1 ou 2 frases) avisando o cliente, no mesmo tom da conversa, em português do Brasil.",
-    "Não invente horário, prazo ou dado que não esteja aqui. Sem links, sem pedir dados e sem oferecer produtos. Responda só com o texto da mensagem.",
-  ].join("\n");
-  const modelId = text(agentRow.model_id) ?? credentials.model;
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`, {
-    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": credentials.apiKey },
-    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.6, maxOutputTokens: 400, ...geminiLowThinkingConfig(modelId) } }),
-    cache: "no-store", signal: AbortSignal.timeout(30000),
+  const output = await generateAgentEventNotice(client, {
+    organizationId: input.order.organization_id, agentId: input.agentId, conversationId: input.conversationId, leadId: input.leadId, firstName: input.firstName,
+    event: `${input.trackingOnly ? `o responsável enviou o código de rastreio ${input.trackingCode}` : input.stage.event}, informado agora pelo responsável da loja`,
+    facts: [
+      `Pedido ${input.order.id.slice(0, 8)}${itemText ? `: ${itemText}` : ""}${input.order.total ? `, total R$ ${input.order.total}` : ""}.`,
+      input.trackingCode ? `Código de rastreio: ${input.trackingCode}. Inclua esse código exatamente.` : "Não há código de rastreio: não mencione rastreio.",
+    ],
+    instruction: "Avise o cliente sobre o andamento do pedido, sem pedir dados.",
+    requestId: `order-status:${input.order.id}:${input.stage.id}:${input.trackingOnly ? "tracking" : "stage"}`, source: "order_status_update",
   });
-  if (!response.ok) return null;
-  const data = await response.json().catch(() => null) as JsonRecord | null;
-  const parts = record(record((Array.isArray(data?.candidates) ? data.candidates[0] : null)).content).parts;
-  const output = Array.isArray(parts) ? parts.map(part => text(record(part).text) ?? "").join("").trim() : "";
-  await meterGeminiGenerationUsage({
-    client, organizationId: input.order.organization_id, featureCode: "chat_completion", modelId, agentId: input.agentId,
-    conversationId: input.conversationId, leadId: input.leadId, agentScope: "customer", promptText: prompt, outputText: output, responseData: data,
-    requestId: `order-status:${input.order.id}:${input.stage.id}:${input.trackingOnly ? "tracking" : "stage"}`, debitDescription: "Aviso de andamento do pedido",
-    metadata: { source: "order_status_update", sales_catalog_order_id: input.order.id, stage: input.stage.id },
-  }).catch(() => undefined);
   return validateOrderStatusLeadText(output, input.trackingCode);
 }
 

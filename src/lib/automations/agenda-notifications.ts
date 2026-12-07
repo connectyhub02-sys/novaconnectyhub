@@ -150,7 +150,9 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
           person.phone,
           `event:${e.event_type}`,
           new Date(),
-          `${title}: ${summary}. ${e.event_type === "booked" || e.event_type === "rescheduled" ? "O horário já foi registrado, sem necessidade de aprovação. " : ""}Se precisar mudar, combine diretamente com o contato${c.lead.phone_number ? `: https://wa.me/${normalizeBrazilianWhatsappPhone(c.lead.phone_number)}` : "."}`,
+          e.event_type === "booked" || e.event_type === "rescheduled"
+            ? `${title}: ${summary}. O horário já está reservado. Toque em Confirmar e eu aviso o cliente; Remarcar ou Cancelar se precisar mudar.`
+            : `${title}: ${summary}. Se precisar mudar, combine diretamente com o contato${c.lead.phone_number ? `: https://wa.me/${normalizeBrazilianWhatsappPhone(c.lead.phone_number)}` : "."}`,
         );
       }
     }
@@ -300,7 +302,8 @@ export async function dispatchAgendaNotifications(
               ["Não compareceu", "no_show"],
               ["Ainda não sei", "unknown"],
             ]
-          : n.kind === "reminder" && !c.b.confirmed_at
+          : (n.kind === "reminder" && !c.b.confirmed_at) ||
+              (n.audience === "responsible" && (n.kind === "event:booked" || n.kind === "event:rescheduled"))
             ? [
                 ["Confirmar", "confirm"],
                 ["Remarcar", "reschedule"],
@@ -412,7 +415,32 @@ export async function dispatchAgendaNotifications(
   return { sent };
 }
 
+export const agendaActionFallbackReplies: Record<string, string> = {
+  confirm: "Seu horário está confirmado!",
+  cancel: "O agendamento foi cancelado.",
+  reschedule: "Claro. Qual dia e horário você prefere para remarcar?",
+  complete: "Atendimento registrado como realizado.",
+  no_show: "Registrei que o cliente não compareceu.",
+  unknown: "Tudo bem. O resultado continua pendente; você pode atualizar pela agenda.",
+};
+
+export type AgendaActionOutcome =
+  | { ok: false; message: string }
+  | { ok: true; action: string; actor: "responsible" | "lead"; phone: string; booking: Record<string, unknown>;
+      context: Awaited<ReturnType<typeof bookingContext>>; fallback: string };
+
+/** Kept for the agent's own path: the plain reply to an agenda button. */
 export async function consumeAgendaAction(
+  client: SupabaseClient,
+  input: { organizationId: string; phone: string; payload: unknown; text: string },
+) {
+  const outcome = await applyAgendaAction(client, input);
+  if (!outcome) return null;
+  return outcome.ok ? outcome.fallback : outcome.message;
+}
+
+/** Applies a tapped agenda button. Who acted comes from the notice the button belonged to. */
+export async function applyAgendaAction(
   client: SupabaseClient,
   input: {
     organizationId: string;
@@ -420,7 +448,8 @@ export async function consumeAgendaAction(
     payload: unknown;
     text: string;
   },
-) {
+): Promise<AgendaActionOutcome | null> {
+  const fail = (message: string): AgendaActionOutcome => ({ ok: false, message });
   const match = `${input.text}\n${JSON.stringify(input.payload)}`.match(
     /agenda-action:([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i,
   );
@@ -428,34 +457,36 @@ export async function consumeAgendaAction(
   const phone = normalizeBrazilianWhatsappPhone(input.phone);
   const action = await client
     .from("customer_agenda_actions")
-    .select("booking_id,action,recipient_phone")
+    .select("booking_id,action,recipient_phone,notice_id")
     .eq("organization_id", input.organizationId)
     .eq("token", match[1])
     .eq("recipient_phone", phone)
     .maybeSingle();
   if (action.error || !action.data)
-    return "Esse botão não está disponível para este contato.";
+    return fail("Esse botão não está disponível para este contato.");
   const c = await bookingContext(
     client,
     input.organizationId,
     action.data.booking_id,
   );
   if (!c.settings.enabled)
-    return "A agenda está pausada. O responsável pode conferir seu horário pelo painel.";
+    return fail("A agenda está pausada. O responsável pode conferir seu horário pelo painel.");
   const owner = c.responsibles.some((person) => person.phone === phone);
   if (
     (["complete", "no_show", "unknown"].includes(action.data.action) &&
       !owner) ||
     (!owner && normalizeBrazilianWhatsappPhone(c.lead.phone_number) !== phone)
   )
-    return "Esse botão não está disponível para este contato.";
+    return fail("Esse botão não está disponível para este contato.");
+  const notice = await client.from("customer_agenda_notices").select("audience").eq("id", action.data.notice_id).maybeSingle();
+  const actor: "responsible" | "lead" = notice.data?.audience === "responsible" && owner ? "responsible" : "lead";
   const result = await client.rpc("consume_customer_agenda_action", {
     p_org: input.organizationId,
     p_token: match[1],
     p_phone: phone,
   });
   if (result.error)
-    return "Esse agendamento foi atualizado ou o botão expirou. Vou precisar conferir o horário novamente.";
+    return fail("Esse agendamento foi atualizado ou o botão expirou. Vou precisar conferir o horário novamente.");
   if (result.data.action === "reschedule" && c.b.conversation_id) {
     const saved = await client
       .from("customer_agenda_offers")
@@ -471,21 +502,14 @@ export async function consumeAgendaAction(
         expires_at: new Date(Date.now() + 30 * 60000).toISOString(),
       });
     if (saved.error)
-      return "Não consegui preparar a remarcação. Seu horário atual continua reservado.";
+      return fail("Não consegui preparar a remarcação. Seu horário atual continua reservado.");
   }
-  return (
-    (
-      {
-        confirm: "Seu horário está confirmado!",
-        cancel: "O agendamento foi cancelado.",
-        reschedule: "Claro. Qual dia e horário você prefere para remarcar?",
-        complete: "Atendimento registrado como realizado.",
-        no_show: "Registrei que o cliente não compareceu.",
-        unknown:
-          "Tudo bem. O resultado continua pendente; você pode atualizar pela agenda.",
-      } as Record<string, string>
-    )[result.data.action] ?? "Agenda atualizada."
-  );
+  const applied = String(result.data.action);
+  return {
+    ok: true, action: applied, actor, phone,
+    booking: (result.data.booking ?? {}) as Record<string, unknown>,
+    context: c, fallback: agendaActionFallbackReplies[applied] ?? "Agenda atualizada.",
+  };
 }
 
 export async function queueAgendaNotifications(client: SupabaseClient) {
