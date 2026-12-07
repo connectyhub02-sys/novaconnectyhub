@@ -391,7 +391,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
   };
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm"
+      className="overflow-clip rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm"
       aria-label="Chat Meta oficial"
     >
       <header className="border-b border-slate-100 px-5 py-5 lg:px-7">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type RefObject } from "react";
 import { ArrowLeft, BatteryFull, Camera, CheckCheck, ChevronLeft, ChevronRight, ExternalLink, FileText, ImageIcon, Maximize2, Mic, MoreVertical, Paperclip, Phone, Reply, Signal, Smile, Video, Wifi, X } from "lucide-react";
 import type { OfficialTemplate } from "@/lib/meta/whatsapp-workspace-policy";
 import styles from "./meta-template-studio.module.css";
@@ -57,8 +57,9 @@ function PhoneDevice({ template, values, businessName }: { template: OfficialTem
   </div>;
 }
 
-export function TemplatePhone({ template, values = [], destination = "" }: { template: OfficialTemplate; values?: string[]; destination?: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+export function TemplatePhone({ template, values = [], destination = "", previewDialogRef }: { template: OfficialTemplate; values?: string[]; destination?: string; previewDialogRef?: RefObject<HTMLDialogElement | null> }) {
+  const localDialog = useRef<HTMLDialogElement>(null);
+  const dialog = previewDialogRef ?? localDialog;
   const businessName = destination.split(" · ")[0].trim() || "Sua empresa";
   return <aside className={styles.previewStage} aria-label="Prévia no celular">
     <div className={styles.previewHeading}><div><span className={styles.eyebrow}>Prévia no WhatsApp</span><h3>Veja a mensagem ganhar vida.</h3></div><button type="button" className={styles.iconButton} aria-label="Ampliar prévia" onClick={() => dialog.current?.showModal()}><Maximize2 size={18}/></button></div>

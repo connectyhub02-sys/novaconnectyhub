@@ -1132,7 +1132,7 @@ function ConnectyShellRoot({
         ) : null}
 
         {/* Content */}
-        <main className="flex-1 overflow-auto" data-connecty-shell-scroll="true">
+        <main className={cn("flex-1", active === "/dashboard/chat-meta" || active === "/admin/meta" ? "overflow-visible" : "overflow-auto")} data-connecty-shell-scroll="true">
           {mode === "client" ? <AdminImpersonationBanner /> : null}
           {mode === "client" && !accountCompletionGateActive && !isAccountPage && !isAttendancePage && !isBillingRecoveryPage ? <BillingStatusBanner status={billingAccess} /> : null}
           <div

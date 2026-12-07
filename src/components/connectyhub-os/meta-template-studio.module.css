@@ -37,7 +37,9 @@
 .destination p { color:#6b7b94; margin-top:4px; }
 .actions { display:flex; flex-wrap:wrap; gap:9px; }
 .error { margin:12px 0; border-radius:10px; padding:12px; background:#fff1f2; color:#a61d35; font-size:13px; }
-.previewStage { min-width:0; padding:27px 20px; background:radial-gradient(ellipse at 50% 35%,#e6edff 0%,#f3f6fd 52%,#f8faff 100%); border-left:1px solid #e8edf7; align-self:start; position:sticky; top:20px; }
+.previewStage { min-width:0; padding:27px 20px; background:radial-gradient(ellipse at 50% 35%,#e6edff 0%,#f3f6fd 52%,#f8faff 100%); border-left:1px solid #e8edf7; align-self:start; position:sticky; top:72px; max-height:calc(100dvh - 88px); overflow-y:auto; scrollbar-width:thin; }
+.previewStage>.phone .screen { height:clamp(100px,calc(100dvh - 480px),390px); }
+.mobilePreviewBar { display:none; }
 .previewHeading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 auto 24px; max-width:390px; }
 .previewHeading h3 { font-size:16px; font-weight:600; color:#344b6e; letter-spacing:-.3px; margin-top:6px; }
 .phone { width:min(100%,360px); margin:0 auto; border:7px solid #202a3b; border-radius:44px; background:#f7f8fa; box-shadow:0 24px 45px -15px #172f5c38,0 0 0 1px #536177, inset 0 0 0 1px #ffffff60; overflow:hidden; }
@@ -87,6 +89,14 @@ ol.richList { list-style-type:decimal; }
 .expandedContent>.disclaimer { margin-top:18px; }
 @media (max-width:1100px) { .studioGrid { grid-template-columns:minmax(0,1fr) minmax(300px,.8fr); } .form { padding:22px; } .previewStage { padding:22px 14px; } .phoneHeader { gap:5px; } }
 @media (max-width:800px) { .studioGrid { grid-template-columns:1fr; } .previewStage { position:static; border-left:0; border-top:1px solid #e8edf7; } .studioHeader { padding:20px; } .form { padding:20px; } .fields { grid-template-columns:1fr; gap:0; } }
+@media (max-width:800px) {
+  .previewStage { max-height:none; overflow:visible; }
+  .previewStage>.phone .screen { height:390px; }
+  .mobilePreviewBar { position:sticky; top:56px; z-index:20; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 12px; min-height:48px; background:#f8faff; border-bottom:1px solid #e1e7f0; box-shadow:0 3px 8px #1c3a6b08; }
+  .mobilePreviewBar>span { font-size:11px; color:#65738a; }
+  .mobilePreviewBar button { display:inline-flex; flex-shrink:0; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:7px 10px; border:1px solid #dfe7fe; border-radius:9px; background:white; color:#2f5bea; font-size:12px; white-space:nowrap; cursor:pointer; }
+  .mobilePreviewBar button:focus-visible { outline:2px solid #2f5bea; outline-offset:2px; }
+}
 @media (max-width:380px) { .previewStage { padding:20px 9px; } .phone { border-width:5px; } .phoneHeader>svg:nth-last-child(2) { display:none; } .expandedContent { padding:14px; } }
 
 .templateImage { display:block; width:100%; max-height:250px; object-fit:contain; border-radius:6px; background:#e9edef; margin-bottom:9px; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Bold, Italic, List, ListOrdered, Plus, Quote, Send, Strikethrough, Type } from "lucide-react";
+import { Bold, Italic, List, ListOrdered, Plus, Quote, Send, Smartphone, Strikethrough, Type } from "lucide-react";
 import { templateInput, variableCount } from "@/lib/meta/whatsapp-policy";
 import type { OfficialTemplate } from "@/lib/meta/whatsapp-workspace-policy";
 import { officialField as field, officialPrimary as primary, officialSecondary as secondary } from "./meta-whatsapp-types";
@@ -21,6 +21,7 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
   onCancel: () => void; onCreate: (body: Record<string, unknown>) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(initial);
+  const previewDialog = useRef<HTMLDialogElement>(null);
   const [language, setLanguage] = useState("pt_BR");
   const [examples, setExamples] = useState<string[]>([]);
   const [error, setError] = useState("");
@@ -92,6 +93,7 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
   }
   return <section className={styles.studio} aria-label="Editor de modelo">
     <header className={styles.studioHeader}><div><span className={styles.eyebrow}>Estúdio de modelos</span><h3>Uma boa conversa começa aqui.</h3><p>Escreva, personalize e confira como vai aparecer no celular.</p></div><span className={styles.draftBadge}><span/>Rascunho</span></header>
+    <div className={styles.mobilePreviewBar}><span>Prévia em tempo real</span><button type="button" onClick={() => previewDialog.current?.showModal()}><Smartphone size={16} aria-hidden="true"/>Ver mensagem</button></div>
     <div className={styles.studioGrid}>
       <form className={styles.form} onSubmit={e => { e.preventDefault(); void submit(); }}>
         <fieldset disabled={disabled}>
@@ -120,7 +122,7 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
         </fieldset>
         {uncertain && <div className={styles.error}><p>O resultado precisa ser conferido. O reenvio está bloqueado para evitar duplicar o modelo.</p><button type="button" className={secondary} onClick={onCancel}>Conferir na biblioteca</button></div>}
       </form>
-      <TemplatePhone template={template} values={examples} destination={destination}/>
+      <TemplatePhone template={template} values={examples} destination={destination} previewDialogRef={previewDialog}/>
     </div>
   </section>;
 }
