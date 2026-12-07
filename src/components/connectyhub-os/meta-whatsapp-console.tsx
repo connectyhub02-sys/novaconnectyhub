@@ -1,4 +1,7 @@
 "use client";
+import {initialList,interactiveList} from "@/lib/meta/interaction-policy";
+import {ListFields} from "./meta-interaction-fields";
+import {InteractionReports} from "./meta-interaction-reports";
 import Link from "next/link";
 import Image from "next/image";
 import { whatsappChatBackgroundStyle } from "@/lib/whatsapp/chat-appearance";
@@ -243,7 +246,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
     setConsentNote("");
     setContactName(t.display_name || "");
     setShowTemplate(false);
-    setShowButtons(false);
+    setShowButtons(false); setShowList(false);
     setNoteMode(false);
     intent.current = null;
     void perform({
@@ -252,7 +255,10 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
       phone: t.phone,
     }).catch(() => {});
   };
+  const [showList,setShowList]=useState(false);
+  const [list,setList]=useState(initialList);
   const send = async () => {
+    if(showList&&!noteMode&&!showTemplate){try{interactiveList(list,text);}catch(e){setError(e instanceof Error?e.message:"Revise a lista.");return;}}
     intent.current ??= crypto.randomUUID();
     const result = await perform({
       action: noteMode ? "note" : "send",
@@ -261,11 +267,12 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
       text,
       type: showTemplate
         ? "template"
-        : media?.type || (showButtons ? "interactive" : "text"),
+        : media?.type || (showButtons || showList ? "interactive" : "text"),
       requestKey: intent.current,
       templateName: selectedTemplate?.name,
       language: selectedTemplate?.language,
       parameters,
+      ...(showList&&!noteMode&&!showTemplate?{list}:{}),
       buttons: buttons.split("\n").filter((v) => v.trim()),
       mediaId: media?.id,
       consent,
@@ -279,7 +286,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
       setMedia(null);
       intent.current = null;
       setShowTemplate(false);
-      setShowButtons(false);
+      setShowButtons(false); setShowList(false);
     }
   };
   async function upload(file: File) {
@@ -295,7 +302,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
       setMedia(v);
       intent.current = null;
       setShowTemplate(false);
-      setShowButtons(false);
+      setShowButtons(false); setShowList(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha no arquivo.");
     } finally {
@@ -717,7 +724,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
           onExport={exportCampaign}
         />
       )}
-      {tab === "reports" && <OfficialReports campaigns={campaigns} />}
+      {tab === "reports" && <><OfficialReports campaigns={campaigns} /><InteractionReports endpoint={endpoint} sender={sender}/></>}
       {tab === "conversations" && data && (
         <div className="grid min-h-[650px] lg:h-[calc(100dvh-295px)] lg:min-h-[650px] lg:grid-cols-[260px_minmax(340px,1fr)] xl:grid-cols-[230px_minmax(280px,1fr)_250px] 2xl:grid-cols-[280px_minmax(360px,1fr)_290px]">
           <aside
@@ -993,6 +1000,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                           {b.reply.title}
                         </div>
                       ))}
+                      {m.content?.interactive?.type==="list"&&<details className="mt-2 rounded-xl border border-blue-100 bg-white p-3"><summary className="cursor-pointer text-blue-600">{m.content.interactive.action?.button||"Ver opções"}</summary>{m.content.interactive.action?.sections?.flatMap(s=>s.rows).map(r=><div key={r.id} className="mt-2 border-t border-slate-100 pt-2"><strong className="text-xs">{r.title}</strong>{r.description&&<p className="text-xs text-slate-500">{r.description}</p>}</div>)}</details>}
                       {["image", "video", "audio", "document"].includes(
                         m.message_type,
                       ) &&
@@ -1127,6 +1135,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                       />
                     </div>
                   )}
+                  {showList && !showTemplate && !noteMode && <ListFields value={list} onChange={v=>{setList(v);intent.current=null;}}/>}
                   {showButtons && !showTemplate && !noteMode && (
                     <textarea
                       aria-label="Respostas rápidas"
@@ -1161,7 +1170,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                       className={`${field} resize-none border-slate-100`}
                       rows={2}
                       value={text}
-                      maxLength={noteMode ? 4000 : showButtons ? 1024 : 4096}
+                      maxLength={noteMode ? 4000 : showButtons || showList ? 1024 : 4096}
                       onChange={(e) => {
                         setText(e.target.value);
                         intent.current = null;
@@ -1173,7 +1182,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                       }
                     />
                   )}
-                  <div className="mt-3 flex items-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
                     <input
                       ref={attachment}
                       type="file"
@@ -1200,7 +1209,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                           onClick={() => {
                             setShowTemplate((v) => !v);
                             setMedia(null);
-                            setShowButtons(false);
+                            setShowButtons(false); setShowList(false);
                             intent.current = null;
                           }}
                         >
@@ -1210,7 +1219,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                         <button
                           className={secondary}
                           onClick={() => {
-                            setShowButtons((v) => !v);
+                            setShowButtons((v) => !v); setShowList(false);
                             setShowTemplate(false);
                             setMedia(null);
                             intent.current = null;
@@ -1219,6 +1228,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                           <MousePointerClick size={15} />
                           <span className="hidden sm:inline">Botões</span>
                         </button>
+                        <button type="button" className={secondary} disabled={busy||!connected||!openWindow} aria-pressed={showList} onClick={()=>{setShowList(v=>!v);setShowButtons(false);setShowTemplate(false);setMedia(null);intent.current=null;}}>Lista de opções</button>
                       </>
                     )}
                     <button

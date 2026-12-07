@@ -60,14 +60,14 @@ export async function storeTemplateImage(client: SupabaseClient, connection: Off
   return {id, filename};
 }
 
-export async function createMediaTemplate(client: SupabaseClient, connection: OfficialConnection, actor: string, body: Record<string, unknown>) {
+export async function createMediaTemplate(client: SupabaseClient, connection: OfficialConnection, actor: string, body: Record<string, unknown>, transform = (payload: ReturnType<typeof mediaTemplatePayload>) => payload) {
   const draft = parseMediaTemplate(body);
   if (!draft.assetIds.length) throw new Error("Selecione as imagens do modelo.");
   const requestKey = String(body.requestKey || "");
   if (!assetIdPattern.test(requestKey)) throw new Error("Identificador de criação inválido. Reabra o editor.");
   const assetMap = new Map<string, Asset>();
   for (const id of new Set(draft.assetIds)) assetMap.set(id, await templateImageAsset(client, connection, id));
-  const definition = templateDefinition(mediaTemplatePayload(draft, Object.fromEntries(draft.assetIds.map(id => [id, "4:definition_only"]))).components);
+  const definition = templateDefinition(transform(mediaTemplatePayload(draft, Object.fromEntries(draft.assetIds.map(id => [id, "4:definition_only"])))).components);
   const hash = createHash("sha256").update(JSON.stringify(draft)).digest("hex");
   const existing = await scoped(client, bindingsTable, connection).eq("name", draft.base.name).eq("language", draft.base.language).maybeSingle<Binding>();
   if (existing.error) throw new Error("Não foi possível conferir o modelo anterior.");
@@ -97,7 +97,7 @@ export async function createMediaTemplate(client: SupabaseClient, connection: Of
   try {
     const provider = await templateMediaProvider(client, connection), handles: Record<string, string> = {};
     for (const [id, asset] of assetMap) handles[id] = await provider.sample(await original(client, asset));
-    const payload = mediaTemplatePayload(draft, handles), config = await officialSettings(client);
+    const payload = transform(mediaTemplatePayload(draft, handles)), config = await officialSettings(client);
     posted = true;
     const result = await cloudRequest<{id: string; status: string}>(config, decryptCredentialValue(connection.encrypted_token), `${connection.waba_id}/message_templates`, payload);
     if (!/^\d+$/.test(String(result.id)) || typeof result.status !== "string") throw new TemplateSubmissionError("A Meta recebeu a solicitação, mas o resultado precisa ser conferido em Meus modelos.", true);

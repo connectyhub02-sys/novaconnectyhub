@@ -1,4 +1,5 @@
 import { officialPhone, variableCount } from "./whatsapp-policy";
+import type { SurveyDraft } from "./interaction-policy";
 
 export const officialTemplatePresets = [
   {
@@ -34,12 +35,15 @@ export const officialTemplatePresets = [
 export type TemplateComponent = {
   type: string; format?: string; text?: string;
   example?: { header_handle?: string[]; body_text?: string[][] };
-  buttons?: Array<{type: string; text: string; url?: string; phone_number?: string}>;
+  buttons?: Array<{type: string; text: string; url?: string; phone_number?: string; example?: string[]; flow_id?: string; flow_json?: string; flow_action?: string; navigate_screen?: string}>;
   cards?: Array<{ components: TemplateComponent[] }>;
 };
 export type OfficialTemplate = {
   id: string; name: string; status: string; language: string; category: string;
   components: TemplateComponent[];
+  survey?: SurveyDraft;
+  actionTargets?: Record<string,string>;
+  interactionError?: string;
   media?: { ready: boolean; assets: Array<{id: string; filename: string; previewUrl: string}>; error?: string };
 };
 export function templateVisibleText(template: OfficialTemplate, bodyText: string) {
@@ -47,7 +51,8 @@ export function templateVisibleText(template: OfficialTemplate, bodyText: string
     ? (c.cards || []).flatMap(card => card.components.map(part => part.text || ""))
     : [c.type === "BODY" ? bodyText : c.text || ""]).filter(Boolean).join("\n");
 }
-export function templateParameters(template: OfficialTemplate, values: unknown, imageIds?: string[]) {
+export function templateParameters(template: OfficialTemplate, values: unknown, imageIds?: string[], context?: {flowToken: string; urlTokens: Record<string,string>}) {
+  if(template.interactionError) throw new Error(template.interactionError);
   const text = template.components.find(c => c.type === "BODY")?.text || "";
   const count = variableCount(text);
   const params = Array.isArray(values) ? values : [];
@@ -56,8 +61,13 @@ export function templateParameters(template: OfficialTemplate, values: unknown, 
   let imageIndex = 0;
   const components: Array<Record<string, unknown>> = [];
   function buttons(list: NonNullable<TemplateComponent["buttons"]>, prefix = "") {
-    if (list.some(b => b.type !== "QUICK_REPLY")) throw new Error("Este modelo usa botões ainda não disponíveis no envio de campanhas.");
-    return list.map((b, index) => ({ type: "button", sub_type: "quick_reply", index: String(index), parameters: [{type: "payload", payload: `${prefix}${b.text}`}] }));
+    return list.flatMap((b, index): Array<Record<string,unknown>> => {
+      if(b.type === "QUICK_REPLY") return [{ type: "button", sub_type: "quick_reply", index: String(index), parameters: [{type: "payload", payload: `${prefix}${b.text}`}] }];
+      if(b.type === "PHONE_NUMBER" && /^\+?[1-9]\d{7,14}$/.test(b.phone_number || "")) return [];
+      if(b.type === "URL" && template.actionTargets?.[`${prefix}${index}`]) return [{type:"button",sub_type:"url",index:String(index),parameters:[{type:"text",text:context?.urlTokens[`${prefix}${index}`] || "preview"}]}];
+      if(b.type === "FLOW" && template.survey && b.flow_id) return [{type:"button",sub_type:"flow",index:String(index),parameters:[{type:"action",action:{flow_token:context?.flowToken || "preview"}}]}];
+      throw new Error("Recrie este modelo no estúdio para vincular os links ou a pesquisa ao envio.");
+    });
   }
   function header() {
     const id = images[imageIndex++];

@@ -1,12 +1,12 @@
 "use client";
 import { useRef } from "react";
-import { GalleryHorizontalEnd, ImageIcon, LoaderCircle, Text, Upload } from "lucide-react";
+import { ClipboardList, GalleryHorizontalEnd, ImageIcon, LoaderCircle, Text, Upload } from "lucide-react";
 import { templateImageMaxBytes, type TemplateImage, type ImageCardDraft } from "@/lib/meta/template-media-policy";
 import { officialPrimary as primary, officialSecondary as secondary } from "./meta-whatsapp-types";
 import { CarouselEditor } from "./meta-carousel-editor";
 import styles from "./meta-template-studio.module.css";
 
-export type TemplateFormat = "text" | "image" | "carousel";
+export type TemplateFormat = "text" | "image" | "carousel" | "survey";
 export function TemplateMediaFields(p: {
   format: TemplateFormat; onFormat: (format: TemplateFormat) => void;
   image?: TemplateImage; onImage: (image: TemplateImage) => void;
@@ -27,15 +27,15 @@ export function TemplateMediaFields(p: {
     finally { p.onUploading(false); }
   };
   return <section className={styles.section} aria-label="Formato e imagens">
-    <div className={styles.sectionTitle}><span>2</span><div><h4>Escolha o formato</h4><p>Conte sua história com texto, uma imagem ou vários cartões.</p></div></div>
+    <div className={styles.sectionTitle}><span>2</span><div><h4>Escolha o formato</h4><p>Escolha como conversar: mensagem, imagens ou uma pesquisa.</p></div></div>
     <div className={styles.formatOptions}>
-      {([{id: "text", title: "Texto", caption: "Direto ao ponto", Icon: Text}, {id: "image", title: "Imagem", caption: "Uma foto em destaque", Icon: ImageIcon}, {id: "carousel", title: "Carrossel", caption: "De 2 a 10 cartões", Icon: GalleryHorizontalEnd}] as const).map(({id, title, caption, Icon}) => <button type="button" key={id} aria-pressed={p.format === id} className={styles.formatOption} onClick={() => p.onFormat(id)}><Icon size={21}/><strong>{title}</strong><small>{caption}</small></button>)}
+      {([{id: "text", title: "Texto", caption: "Direto ao ponto", Icon: Text}, {id: "image", title: "Imagem", caption: "Uma foto em destaque", Icon: ImageIcon}, {id: "carousel", title: "Carrossel", caption: "De 2 a 10 cartões", Icon: GalleryHorizontalEnd}, {id:"survey",title:"Pesquisa",caption:"Ouça seus clientes",Icon:ClipboardList}] as const).map(({id, title, caption, Icon}) => <button type="button" key={id} aria-pressed={p.format === id} className={styles.formatOption} onClick={() => p.onFormat(id)}><Icon size={21}/><strong>{title}</strong><small>{caption}</small></button>)}
     </div>
     {p.format === "image" && <ImageUpload image={p.image} label="Imagem do modelo" uploading={p.uploading} onFile={file => void upload(file, p.onImage)}/>}
     {p.format === "carousel" && <div className={styles.cardEditorList}>
       <CarouselEditor cards={p.cards} onCards={p.onCards} uploadUrl={p.uploadUrl} uploading={p.uploading} onUploading={p.onUploading} onError={p.onError}/>
     </div>}
-    {p.format !== "text" && <p className={styles.mediaNote}>Envie as imagens uma vez. Elas ficam vinculadas ao modelo e serão usadas automaticamente nas campanhas após a aprovação.</p>}
+    {(p.format === "image" || p.format === "carousel") && <p className={styles.mediaNote}>Envie as imagens uma vez. Elas ficam vinculadas ao modelo e serão usadas automaticamente nas campanhas após a aprovação.</p>}
   </section>;
 }
 

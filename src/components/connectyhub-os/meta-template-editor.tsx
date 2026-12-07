@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Bold, Italic, List, ListOrdered, Plus, Quote, Send, Strikethrough, Trash2, Type } from "lucide-react";
-import { officialOptOut, variableCount } from "@/lib/meta/whatsapp-policy";
+import { Bold, Italic, List, ListOrdered, Plus, Quote, Send, Strikethrough, Type } from "lucide-react";
+import { templateInput, variableCount } from "@/lib/meta/whatsapp-policy";
 import type { OfficialTemplate } from "@/lib/meta/whatsapp-workspace-policy";
 import { officialField as field, officialPrimary as primary, officialSecondary as secondary } from "./meta-whatsapp-types";
 import { TemplatePhone } from "./meta-template-phone";
@@ -10,6 +10,9 @@ import { parseMediaTemplate, type TemplateImage, type ImageCardDraft } from "@/l
 import { TemplateMediaFields, type TemplateFormat } from "./meta-template-media-fields";
 import styles from "./meta-template-studio.module.css";
 import { formatTemplateText, templateBodyWithSignature, templateSignature, type TextFormat } from "@/lib/meta/template-text-policy";
+
+import {initialSurvey, surveyDraft, templateActions, type TemplateAction} from "@/lib/meta/interaction-policy";
+import {SurveyFields, TemplateActionFields} from "./meta-interaction-fields";
 
 export type TemplateDraft = { name: string; text: string; category: string; buttons: readonly string[]; signature?: string };
 
@@ -25,7 +28,9 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
   const [format, setFormat] = useState<TemplateFormat>("text");
   const [image, setImage] = useState<TemplateImage>();
   const [cards, setCards] = useState<ImageCardDraft[]>([{id: "first", text: ""}, {id: "second", text: ""}]);
-  const [cardButtons, setCardButtons] = useState(["Quero conhecer", "Sair da lista"]);
+  const [actions,setActions]=useState<TemplateAction[]>(initial.buttons.map(text=>({type:"QUICK_REPLY",text})));
+  const [cardActions,setCardActions]=useState<TemplateAction[]>([{type:"QUICK_REPLY",text:"Quero conhecer"},{type:"QUICK_REPLY",text:"Sair da lista"}]);
+  const [survey,setSurvey]=useState(initialSurvey);
   const [uploading, setUploading] = useState(false);
   const [signature, setSignature] = useState(initial.signature || "");
   const [uncertain, setUncertain] = useState(false);
@@ -43,20 +48,24 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
   const lengthError = previewText.length > 1024 ? "Encurte a mensagem: texto e assinatura do carrossel precisam caber em 1.024 caracteres." : "";
   const nextVariable = Array.from({ length: 10 }, (_, i) => i + 1).find(n => !ids.includes(n));
   const disabled = busy || submitting || uploading || uncertain;
-  const activeButtons = format === "carousel" ? cardButtons : draft.buttons;
-  const buttonLimit = format === "carousel" ? 2 : 3;
-  const updateButtons = (buttons: string[]) => format === "carousel" ? setCardButtons(buttons) : setDraft({...draft, buttons});
+  const activeActions=format === "carousel"?cardActions:actions;
+  const orderedActions=[...activeActions.filter(b=>b.type!=="QUICK_REPLY"),...activeActions.filter(b=>b.type==="QUICK_REPLY")];
   const template: OfficialTemplate = {
     id: "draft", name: draft.name, status: "Rascunho", category: draft.category, language,
-    components: [{ type: "BODY", text: previewText }, ...(signature.trim() ? [{type: "FOOTER", text: signature.trim()}] : []), { type: "BUTTONS", buttons: draft.buttons.filter(b => b.trim()).map(text => ({ type: "QUICK_REPLY", text })) }],
+    components: [{ type: "BODY", text: previewText }, ...(signature.trim() ? [{type: "FOOTER", text: signature.trim()}] : []), { type: "BUTTONS", buttons: orderedActions.filter(b=>b.text.trim()) }],
   };
   if (format === "image") {
     template.components.unshift({type: "HEADER", format: "IMAGE"});
     template.media = {ready: !!image, assets: image ? [image] : []};
   }
   if (format === "carousel") {
-    template.components = [{type: "BODY", text: previewText}, {type: "CAROUSEL", cards: cards.map(card => ({components: [{type: "HEADER", format: "IMAGE"}, {type: "BODY", text: card.text}, {type: "BUTTONS", buttons: cardButtons.filter(b => b.trim()).map(text => ({type: "QUICK_REPLY", text}))}]}))}];
+    template.components = [{type: "BODY", text: previewText}, {type: "CAROUSEL", cards: cards.map(card => ({components: [{type: "HEADER", format: "IMAGE"}, {type: "BODY", text: card.text}, {type: "BUTTONS", buttons: orderedActions.filter(b=>b.text.trim())}]}))}];
     template.media = {ready: cards.every(c => !!c.image), assets: cards.map(c => c.image || {id: c.id, filename: "", previewUrl: ""})};
+  }
+  if(format === "survey"){
+    template.survey=survey;
+    template.components=template.components.filter(c=>c.type!=="BUTTONS");
+    template.components.push({type:"BUTTONS",buttons:[{type:"FLOW",text:survey.button}]});
   }
   function applyEdit(edit: {text: string; start: number; end: number}) {
     if (edit.text.length > bodyLimit) { setError("A mensagem pode ter até 1.024 caracteres, incluindo a assinatura no carrossel."); return; }
@@ -72,8 +81,10 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
     if (lock.current || disabled || !connected) return;
     setError("");
     requestKey.current ??= crypto.randomUUID();
-    const body = { ...draft, signature, format, assetId: image?.id, cards: cards.map(c => ({assetId: c.image?.id, text: c.text})), ...(format === "carousel" ? {cardButtons} : {}), requestKey: requestKey.current, language, text: draft.text.trim(), buttons: draft.buttons.map(b => b.trim()).filter(Boolean), examples: examples.slice(0, ids.length) };
-    try { parseMediaTemplate(body); } catch (e) { setError(e instanceof Error ? e.message : "Revise os campos do modelo."); return; }
+    const cardButtons=cardActions.map(b=>b.text.trim());
+    const typed=activeActions.some(b=>b.type!=="QUICK_REPLY");
+    const body = { ...draft, signature, format, assetId: image?.id, cards: cards.map(c => ({assetId: c.image?.id, text: c.text})), ...(format === "carousel" ? {cardButtons,...(typed?{cardActions}: {})} : typed?{actions}: {}), ...(format === "survey"?{survey}: {}), requestKey: requestKey.current, language, text: draft.text.trim(), buttons: format === "survey"?[]:actions.map(b=>b.text.trim()).filter(Boolean), examples: examples.slice(0, ids.length) };
+    try { if(format === "survey"){ surveyDraft(survey); templateInput({...body,format:"text",buttons:[]}); } else {templateActions(activeActions,format === "carousel"?2:3);parseMediaTemplate(body);} } catch (e) { setError(e instanceof Error ? e.message : "Revise os campos do modelo."); return; }
     lock.current = true; setSubmitting(true);
     try { await onCreate(body); }
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível concluir. Confira Meus modelos antes de tentar novamente."); if (!(e instanceof Error) || !("uncertain" in e) || e.uncertain !== false) setUncertain(true); }
@@ -90,6 +101,7 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
             <div className={styles.fields}><label className={styles.label}>Objetivo da mensagem<select className={field} value={draft.category} disabled={format === "carousel"} onChange={e => setDraft({ ...draft, category: e.target.value })}><option value="MARKETING">Marketing · ofertas e novidades</option><option value="UTILITY">Utilidade · pedidos e agendamentos</option></select></label><label className={styles.label}>Idioma<select className={field} value={language} onChange={e => setLanguage(e.target.value)}><option value="pt_BR">Português (Brasil)</option><option value="en_US">Inglês</option><option value="es">Espanhol</option></select></label></div>
           </section>
           <TemplateMediaFields format={format} onFormat={value => { setFormat(value); if (value === "carousel") setDraft({...draft, category: "MARKETING"}); }} image={image} onImage={setImage} cards={cards} onCards={setCards} uploadUrl={uploadUrl} uploading={uploading} onUploading={setUploading} onError={setError}/>
+          {format === "survey" && <SurveyFields value={survey} onChange={setSurvey}/>}
           <section className={styles.section}>
             <div className={styles.sectionTitle}><span>3</span><div><h4>Escreva sua mensagem</h4><p>Uma mensagem clara, com o jeito da sua empresa.</p></div></div>
             <div className={styles.composer}><textarea ref={input} aria-label="Mensagem do modelo" value={draft.text} maxLength={bodyLimit} required placeholder="Olá! Temos uma novidade para compartilhar com você…" onSelect={e => { selection.current = { start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd }; }} onChange={e => setDraft({ ...draft, text: e.target.value })}/><div className={styles.toolbar} role="group" aria-label="Formatação da mensagem">
@@ -100,11 +112,7 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
             {ids.length > 0 && <div className={styles.examples}><p>Preencha exemplos para a análise da Meta. Eles também aparecem na prévia.</p>{ids.map(n => <label key={n} className={styles.label}>Exemplo {`{{${n}}}`}<input className={field} value={examples[n - 1] || ""} placeholder={n === 1 ? "Ex.: Maria" : "Valor de exemplo"} required maxLength={500} onChange={e => setExamples(old => { const next = [...old]; next[n - 1] = e.target.value; return next; })}/></label>)}</div>}
             <div className={styles.signatureField}><label className={styles.label}>Assinatura / rodapé <span className={styles.optional}>Opcional</span><input aria-label="Assinatura / rodapé" className={field} value={signature} maxLength={60} placeholder="Seu nome · Profissão · Registro profissional" onChange={e => setSignature(e.target.value)}/><small className={styles.hint}>{signature.length}/60 · texto simples, sem variáveis</small></label><p>{format === "carousel" ? "No carrossel, a assinatura aparece em itálico no fim da mensagem, antes das imagens. Ela conta no limite do texto." : "Aparece como um rodapé discreto abaixo da mensagem. Acompanhe na prévia ao lado."}</p>{signatureError && <p role="alert" className={styles.error}>{signatureError}</p>}</div>
           </section>
-          <section className={styles.section} aria-label="Botões da mensagem">
-            <div className={styles.sectionTitle}><span>4</span><div><h4>Facilite a resposta</h4><p>{format === "carousel" ? "Até 2 botões por cartão, conforme o limite da Meta. Os mesmos botões aparecem em todas as imagens." : "Adicione até 3 botões de resposta rápida. Opcional."}</p></div></div>
-            {activeButtons.map((button, index) => <div key={index}><div className={styles.buttonRow}><span>{index + 1}</span><input className={field} aria-label={`Texto do botão ${index + 1}`} value={button} maxLength={20} placeholder="Ex.: Quero saber mais" onChange={e => updateButtons(activeButtons.map((b, i) => i === index ? e.target.value : b))}/><button type="button" className={styles.iconButton} aria-label={`Remover botão ${index + 1}`} disabled={format === "carousel" && activeButtons.length === 1} onClick={() => updateButtons(activeButtons.filter((_, i) => i !== index))}><Trash2 size={16}/></button></div>{officialOptOut(button) && <p className={styles.hint}>Descadastro automático: ao tocar, o contato deixa de receber os próximos disparos desta empresa.</p>}</div>)}
-            <div className={styles.actions}><button type="button" className={secondary} disabled={activeButtons.length >= buttonLimit} onClick={() => updateButtons([...activeButtons, ""])}><Plus size={15}/>Adicionar botão</button><small className={styles.hint}>{activeButtons.length}/{buttonLimit} botões</small>{activeButtons.length < buttonLimit && !activeButtons.some(officialOptOut) && <button type="button" className={secondary} onClick={() => updateButtons([...activeButtons, "Sair da lista"])}>Adicionar Sair da lista</button>}</div>
-          </section>
+          {format !== "survey" && <TemplateActionFields value={activeActions} onChange={format === "carousel"?setCardActions:setActions} carousel={format === "carousel"}/>}
           <div className={styles.destination}>Conta de destino<strong>{destination || "Selecione um número conectado"}</strong><p>A Meta decide a aprovação e a categoria final. Criar o modelo não envia mensagens aos seus contatos.</p></div>
           {error && <p role="alert" className={styles.error}>{error}</p>}
           <div className={styles.actions}><button className={primary} disabled={disabled || !connected || !!variableError || !!signatureError || !!lengthError}><Send size={15}/>{submitting ? "Enviando para análise…" : "Enviar para aprovação"}</button><button type="button" className={secondary} onClick={onCancel}>Voltar à biblioteca</button></div>

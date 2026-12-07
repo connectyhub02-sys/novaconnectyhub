@@ -36,7 +36,9 @@ export type ChatMessage = {
   content: {
     templatePreview?: OfficialTemplate["components"];
     interactive?: {
-      action?: { buttons?: Array<{ reply: { title: string } }> };
+      type?:string;
+      header?:{text:string};footer?:{text:string};
+      action?: { button?:string;sections?:Array<{rows:Array<{id:string;title:string;description?:string}>}>;buttons?: Array<{ reply: { title: string } }> };
     };
     [key: string]: unknown;
   };

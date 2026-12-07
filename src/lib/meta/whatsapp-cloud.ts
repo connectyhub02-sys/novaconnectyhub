@@ -1,7 +1,8 @@
 import "server-only";
 import { templateDefinition } from "./template-media-policy";
 import { templateParameters, templateVisibleText, replyButtons, type OfficialTemplate } from "./whatsapp-workspace-policy";
-import { createHash, createHmac } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
+import { interactiveList } from "./interaction-policy";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadMetaGuidedOAuthConfig } from "@/lib/client-os/guided-oauth";
 import { decryptCredentialValue, encryptCredentialValue } from "@/lib/security/credentials-crypto";
@@ -115,10 +116,16 @@ async function requestCoexistenceSync(client: SupabaseClient, config: {graphVers
 }
 
 export async function listOfficialTemplates(client: SupabaseClient, connection: OfficialConnection) {
-  return cloudList<MetaTemplate>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.waba_id}/message_templates`,{fields:"id,name,status,language,category,components"});
+  const templates=await cloudList<MetaTemplate>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.waba_id}/message_templates`,{fields:"id,name,status,language,category,components"});
+  if(!JSON.stringify(templates).match(/"type":"(?:URL|FLOW)"/))return templates;
+  return (await import("./template-extras")).attachTemplateExtras(client,connection,templates);
 }
 
 export async function createOfficialTemplate(client: SupabaseClient, connection: OfficialConnection, body: Record<string,unknown>, actor?: string) {
+  if(body.format==="survey"||body.actions!==undefined||body.cardActions!==undefined){
+    if(!actor)throw new Error("Sessão obrigatória para criar o modelo.");
+    return(await import("./template-extras")).createInteractiveTemplate(client,connection,actor,body);
+  }
   if (body.format && body.format !== "text") {
     if (!actor) throw new Error("Sessão obrigatória para salvar a mídia.");
     return (await import("./template-media")).createMediaTemplate(client, connection, actor, body);
@@ -141,12 +148,17 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
   const type = String(body.type ?? "text");
   if(!["template","text","interactive","image","audio","video","document"].includes(type))throw new Error("Tipo de mensagem inválido.");
   const org = connection.organization_id;
-  const hash = createHash("sha256").update(JSON.stringify([connection.phone_number_id,phone,type,body.text,body.templateName,body.language,body.parameters,body.buttons,body.mediaId])).digest("hex");
+  const hash = createHash("sha256").update(JSON.stringify([connection.phone_number_id,phone,type,body.text,body.templateName,body.language,body.parameters,body.buttons,body.mediaId,...(body.list!==undefined?[body.list]:[])])).digest("hex");
   const existing = await client.from("meta_whatsapp_messages").select("id,status,request_hash").eq("organization_id",org).eq("request_key",key).maybeSingle();
   if (existing.error) throw new Error("Não foi possível conferir o envio anterior.");
   if (existing.data) {
     if (existing.data.request_hash !== hash) throw new Error("Identificador já usado para outra mensagem.");
     return existing.data;
+  }
+  if(body.campaignId!==undefined){
+    if(typeof body.campaignId!=="string"||!/^[0-9a-f-]{36}$/i.test(body.campaignId))throw new Error("Campanha inválida.");
+    const campaign=await client.from("meta_whatsapp_campaigns").select("id").eq("organization_id",org).eq("phone_number_id",connection.phone_number_id).eq("id",body.campaignId).maybeSingle();
+    if(campaign.error||!campaign.data)throw new Error("Campanha não encontrada nesta conta e número.");
   }
   const identity=recipientIdentity(phone,await recipientAliases(client,org,connection.phone_number_id,[phone]));
   const contact = await client.from("meta_whatsapp_contacts").select("*").eq("organization_id",org).in("phone",identity.phones);
@@ -161,6 +173,8 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
   const payload: Record<string,unknown> = {messaging_product:"whatsapp",recipient_type:"individual",to:identity.phone,type};
   let content = String(body.text ?? "").trim();
   let templateCategory: string | undefined;
+  const links:Array<{id:string;target_url:string;label:string}>=[];
+  let survey:OfficialTemplate["survey"];
   if (type === "template") {
     const consentNote = String(body.consentNote ?? "").trim();
     if (body.consent !== true || consentNote.length < 5 || consentNote.length > 500) throw new Error("Registre como o destinatário autorizou o contato.");
@@ -169,7 +183,10 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
     templateCategory = template.category;
     if(body.expectedTemplate && templateDefinition(template.components)!==templateDefinition(body.expectedTemplate as OfficialTemplate["components"]))throw new Error("O modelo mudou após a revisão da campanha.");
     const imageIds = await (await import("./template-media")).templateImagesForSend(client,connection,template,true);
-    const rendered=templateParameters(template,body.parameters,imageIds);
+    const urlTokens:Record<string,string>={};
+    for(const [index,url] of Object.entries(template.actionTargets||{})){const id=randomUUID();urlTokens[index]=id;links.push({id,target_url:url,label:template.name});}
+    const rendered=templateParameters(template,body.parameters,imageIds,{flowToken:key,urlTokens});
+    survey=template.survey;
     content = templateVisibleText(template, rendered.text);
     payload.template = {name:template.name,language:{code:template.language},...(rendered.components.length?{components:rendered.components}:{})};
     payload.templatePreview = template.components;
@@ -183,7 +200,7 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
     if (!serviceWindowOpen(inbound.data?.occurred_at ?? null)) throw new Error("Fora da janela de atendimento de 24 horas. Envie um modelo aprovado.");
     if (["text","interactive"].includes(type)) {
       if (!content || content.length > (type==="interactive"?1024:4096)) throw new Error("Texto vazio ou acima do limite do tipo de mensagem.");
-      if(type==="interactive")payload.interactive={type:"button",body:{text:content},action:{buttons:replyButtons(body.buttons)}};
+      if(type==="interactive")payload.interactive=body.list!==undefined?interactiveList(body.list,content):{type:"button",body:{text:content},action:{buttons:replyButtons(body.buttons)}};
       else payload.text = {body:content,preview_url:false};
     } else {
       const media=await client.from("meta_whatsapp_media").select("id,media_type,filename").eq("organization_id",org).eq("phone_number_id",connection.phone_number_id).eq("id",String(body.mediaId ?? "")).maybeSingle();
@@ -195,8 +212,8 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
     }
   }
   // The pilot does not bypass the platform's tracked-link/button delivery policy.
-  if (collectOutboundLinks({text:content}).length) throw new Error("Use texto sem URLs. Links rastreáveis em botões oficiais ainda não estão habilitados.");
-  const storedContent={...payload};delete storedContent.to;delete storedContent.messaging_product;delete storedContent.recipient_type;
+  if (collectOutboundLinks({text:content}).length) throw new Error("Coloque o link em um botão Abrir um link no modelo, para registrar os cliques automaticamente.");
+  const storedContent:Record<string,unknown>={...payload,...(survey?{survey}:{}),...(typeof body.campaignId==="string"?{campaignId:body.campaignId}:{})};delete storedContent.to;delete storedContent.messaging_product;delete storedContent.recipient_type;
   delete payload.templatePreview;
   // Template/media preparation may take seconds. Honor an opt-out received while
   // preparing this recipient, including recipients already claimed by a campaign.
@@ -215,6 +232,14 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
     throw new Error(reserved.error.code === "23505" ? "Este envio já está em processamento. Atualize o chat." : "Não foi possível registrar o envio.");
   }
   const id = reserved.data.id;
+  if(links.length){
+    const saved=await client.from("whatsapp_outbound_links").insert(links.map(link=>({...link,organization_id:org,official_message_id:id})));
+    if(saved.error){
+      await client.from("meta_whatsapp_messages").update({status:"failed",error_code:"link_preparation_failed"}).eq("id",id).eq("organization_id",org);
+      if(billed)await releaseOfficialMessageCharge(client,org,key,"Link não preparado; mensagem não enviada.");
+      throw new Error("Não foi possível preparar o link. A mensagem não foi enviada.");
+    }
+  }
   if (billed) {
     try { await linkOfficialMessageCharge(client,org,key,id); }
     catch (error) {

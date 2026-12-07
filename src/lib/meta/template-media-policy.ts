@@ -1,4 +1,5 @@
 import { templateInput } from "./whatsapp-policy";
+import { templateActions } from "./interaction-policy";
 import type { OfficialTemplate, TemplateComponent } from "./whatsapp-workspace-policy";
 
 export type TemplateImage = { id: string; filename: string; previewUrl: string };
@@ -9,7 +10,7 @@ export const assetIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export function parseMediaTemplate(body: Record<string, unknown>) {
   const format = String(body.format || "text");
   if (!["text", "image", "carousel"].includes(format)) throw new Error("Escolha texto, imagem ou carrossel.");
-  const base = templateInput({ ...body, ...(format === "carousel" ? { buttons: [] } : {}) });
+  const base = templateInput({ ...body, ...(format === "carousel" ? { buttons: [], actions: [] } : {}) });
   function imageId(value: unknown) {
     if (typeof value !== "string" || !assetIdPattern.test(value)) throw new Error("Envie a imagem antes de enviar o modelo para aprovação.");
     return value;
@@ -17,6 +18,7 @@ export function parseMediaTemplate(body: Record<string, unknown>) {
   const cards: Array<{ assetId: string; text: string }> = [];
   let button = "";
   let cardButtons: string[] | undefined;
+  const cardActions = format === "carousel" && body.cardActions !== undefined ? templateActions(body.cardActions,2) : undefined;
   if (format === "carousel") {
     if (base.category !== "MARKETING") throw new Error("Carrosséis são modelos de Marketing.");
     if (!Array.isArray(body.cards) || body.cards.length < 2 || body.cards.length > 10) throw new Error("Adicione de 2 a 10 cartões ao carrossel.");
@@ -25,7 +27,7 @@ export function parseMediaTemplate(body: Record<string, unknown>) {
       cardButtons = body.cardButtons.map(b => b.trim());
       if (cardButtons.some(b => !b || b.length > 20 || /[{}\r\n]/.test(b)) || new Set(cardButtons.map(b => b.toLocaleLowerCase())).size !== cardButtons.length) throw new Error("Use botões diferentes, com até 20 caracteres e sem variáveis.");
     }
-    button = cardButtons?.[0] ?? String(body.cardButton || "").trim();
+    button = cardActions?.[0]?.text ?? cardButtons?.[0] ?? String(body.cardButton || "").trim();
     if (!button || button.length > 20 || /\{\{|[\r\n]/.test(button)) throw new Error("Escreva o botão dos cartões com até 20 caracteres.");
     for (const value of body.cards) {
       if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Cartão inválido.");
@@ -36,7 +38,7 @@ export function parseMediaTemplate(body: Record<string, unknown>) {
   }
   const assetIds = format === "image" ? [imageId(body.assetId)] : cards.map(c => c.assetId);
   // Preserve the exact legacy shape/hash for retries from an already-open editor.
-  return { base, format, assetIds, cards, button, ...(cardButtons ? {cardButtons} : {}) };
+  return { base, format, assetIds, cards, button, ...(cardButtons ? {cardButtons} : {}), ...(cardActions ? {cardActions} : {}) };
 }
 
 export function mediaTemplatePayload(draft: ReturnType<typeof parseMediaTemplate>, handles: Record<string, string>) {
@@ -47,14 +49,14 @@ export function mediaTemplatePayload(draft: ReturnType<typeof parseMediaTemplate
   }
   const components: TemplateComponent[] = [...draft.base.components];
   if (draft.format === "image") components.unshift(header(draft.assetIds[0]));
-  if (draft.format === "carousel") components.push({ type: "CAROUSEL", cards: draft.cards.map(c => ({ components: [header(c.assetId), { type: "BODY", text: c.text }, { type: "BUTTONS", buttons: (draft.cardButtons ?? [draft.button]).map(text => ({ type: "QUICK_REPLY", text })) }] })) });
+  if (draft.format === "carousel") components.push({ type: "CAROUSEL", cards: draft.cards.map(c => ({ components: [header(c.assetId), { type: "BODY", text: c.text }, { type: "BUTTONS", buttons: draft.cardActions ?? (draft.cardButtons ?? [draft.button]).map(text => ({ type: "QUICK_REPLY", text })) }] })) });
   return { ...draft.base, components };
 }
 
 /** Approval samples rotate independently of the approved definition. Never compare their URLs. */
 export function templateDefinition(components: TemplateComponent[]): string {
   return JSON.stringify(components.map(c => ({ type: c.type.toUpperCase(), ...(c.format ? { format: c.format.toUpperCase() } : {}), ...(c.text !== undefined ? { text: c.text } : {}),
-    ...(c.buttons ? { buttons: c.buttons.map(b => ({ type: b.type.toUpperCase(), text: b.text, ...(b.url ? { url: b.url } : {}), ...(b.phone_number ? { phone_number: b.phone_number } : {}) })) } : {}),
+    ...(c.buttons ? { buttons: c.buttons.map(b => ({ type: b.type.toUpperCase(), text: b.text, ...(b.url ? { url: b.url } : {}), ...(b.phone_number ? { phone_number: b.phone_number.replace(/[^0-9]/g, "") } : {}), ...(b.flow_id ? {flow_id:b.flow_id} : {}), ...(b.flow_json ? {flow_json:b.flow_json} : {}) })) } : {}),
     ...(c.cards ? { cards: c.cards.map(card => templateDefinition(card.components)) } : {}) })));
 }
 

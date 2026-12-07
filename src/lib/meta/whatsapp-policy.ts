@@ -1,4 +1,5 @@
 import { templateBodyWithSignature, templateSignature } from "./template-text-policy";
+import { templateActions } from "./interaction-policy";
 
 export function variableCount(text:string) {
   const matches=[...text.matchAll(/\{\{(\d+)\}\}/g)].map(m=>Number(m[1]));
@@ -43,5 +44,6 @@ export function templateInput(body: Record<string, unknown>) {
   if (!["MARKETING", "UTILITY"].includes(category) || !["pt_BR", "en_US", "es"].includes(language)) throw new Error("Categoria ou idioma inválido.");
   const buttons=Array.isArray(body.buttons)?body.buttons:[];
   if(buttons.length>3||buttons.some(v=>typeof v!=="string"||!v.trim()||v.trim().length>20)||new Set(buttons).size!==buttons.length)throw new Error("Use até 3 respostas rápidas diferentes com até 20 caracteres.");
-  return { name, category, language, components: [{ type: "BODY", text,...(count?{example:{body_text:[examples]}}:{}) },...(signature && format !== "carousel" ? [{type:"FOOTER",text:signature}] : []),...(buttons.length?[{type:"BUTTONS",buttons:buttons.map(text=>({type:"QUICK_REPLY",text}))}]:[])] };
+  const actions = body.actions !== undefined ? templateActions(body.actions) : buttons.map(text=>({type:"QUICK_REPLY",text}));
+  return { name, category, language, components: [{ type: "BODY", text,...(count?{example:{body_text:[examples]}}:{}) },...(signature && format !== "carousel" ? [{type:"FOOTER",text:signature}] : []),...(actions.length?[{type:"BUTTONS",buttons:actions}]:[])] };
 }

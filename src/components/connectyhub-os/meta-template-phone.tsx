@@ -10,6 +10,7 @@ export { TemplateRichText } from "./meta-template-rich-text";
 export function TemplateMessage({ template, values = [] }: { template: OfficialTemplate; values?: string[] }) {
   const carousel = template.components.find(c => c.type === "CAROUSEL");
   const rail = useRef<HTMLDivElement>(null);
+  const surveyDialog=useRef<HTMLDialogElement>(null);
   const header = template.components.find(c => c.type === "HEADER");
   const texts = template.components.filter(c => c.text);
   const buttons = template.components.flatMap(c => c.buttons ?? []);
@@ -24,7 +25,7 @@ export function TemplateMessage({ template, values = [] }: { template: OfficialT
       </div>) : <p className={styles.emptyMessage}>Sua mensagem aparece aqui.<br/>Comece a escrever no editor.</p>}
       <div className={styles.messageTime}>9:41 <CheckCheck size={15}/></div>
     </div>
-    {buttons.map((b, i) => <div className={styles.messageAction} key={i}>
+    {buttons.map((b, i) => b.type === "FLOW" && template.survey ? <button type="button" className={`${styles.messageAction} w-full`} key={i} onClick={()=>surveyDialog.current?.showModal()}><FileText size={15}/>{b.text || "Responder pesquisa"}</button> : <div className={styles.messageAction} key={i}>
       {b.type === "URL" ? <ExternalLink size={15}/> : b.type === "PHONE_NUMBER" ? <Phone size={15}/> : <Reply size={15}/>}{b.text || "Texto do botão"}
     </div>)}
     {carousel?.cards && <div className={styles.carouselPreview}>
@@ -32,11 +33,12 @@ export function TemplateMessage({ template, values = [] }: { template: OfficialT
         {carousel.cards.map((card, i) => <div className={styles.carouselCard} key={i}>
           {template.media?.assets[i]?.previewUrl ? <TemplateImagePreview src={template.media.assets[i].previewUrl} alt={`Imagem do cartão ${i + 1}`}/> : <div className={styles.mediaPlaceholder}><ImageIcon size={28}/><span>Imagem do cartão {i + 1}</span></div>}
           {card.components.filter(c => c.text).map((c, n) => <div className={styles.cardMessage} key={n}><TemplateRichText text={c.text || ""}/></div>)}
-          {card.components.flatMap(c => c.buttons || []).map((b, n) => <div className={styles.messageAction} key={n}><Reply size={15}/>{b.text}</div>)}
+          {card.components.flatMap(c => c.buttons || []).map((b, n) => <div className={styles.messageAction} key={n}>{b.type === "URL"?<ExternalLink size={15}/>:b.type === "PHONE_NUMBER"?<Phone size={15}/>:<Reply size={15}/ >}{b.text}</div>)}
         </div>)}
       </div>
       <div className={styles.carouselControls}><button type="button" aria-label="Cartão anterior" onClick={() => rail.current?.scrollBy({left: -240, behavior: "smooth"})}><ChevronLeft size={17}/></button><span>Deslize para ver · {carousel.cards.length} cartões</span><button type="button" aria-label="Próximo cartão" onClick={() => rail.current?.scrollBy({left: 240, behavior: "smooth"})}><ChevronRight size={17}/></button></div>
     </div>}
+    {template.survey&&<dialog ref={surveyDialog} className="m-auto max-h-[85vh] w-[min(440px,92vw)] overflow-auto rounded-2xl border border-slate-200 p-6 shadow-xl backdrop:bg-slate-950/40" aria-label="Prévia da pesquisa"><div className="mb-5 flex items-center justify-between gap-3"><h3 className="font-semibold">{template.survey.title}</h3><button type="button" aria-label="Fechar pesquisa" onClick={()=>surveyDialog.current?.close()}><X size={20}/></button></div>{template.survey.questions.map((q,i)=><fieldset key={i} className="mb-5 space-y-2"><legend className="mb-2 text-sm font-medium">{q.title}{q.required?" *":""}</legend>{q.type==="choice"?q.options.map((o,n)=><label key={n} className="flex items-center gap-2 rounded-lg border border-slate-200 p-3 text-sm"><input type="radio" name={`preview_${i}`} value={n}/>{o}</label>):<textarea aria-label={q.title} className="w-full rounded-lg border border-slate-200 p-3 text-sm" placeholder="Sua resposta" maxLength={600}/>}</fieldset>)}<p className="mb-3 text-xs text-slate-500">Prévia ilustrativa. Nenhuma resposta será enviada.</p><button type="button" className="w-full rounded-lg bg-emerald-700 p-3 text-sm font-medium text-white" onClick={()=>surveyDialog.current?.close()}>Concluir prévia</button></dialog>}
   </div>;
 }
 

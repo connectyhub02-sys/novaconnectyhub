@@ -36,7 +36,9 @@ export async function ingestOfficialWhatsApp(payload: unknown, client: SupabaseC
         let phone: string;
         try { phone = officialPhone(message.from); } catch { continue; }
         const type = String(message.type ?? "unknown");
-        const text = String(record(message.text).body ?? record(record(message.interactive).button_reply).title ?? record(record(message.interactive).list_reply).title ?? record(message.button).text ?? `[${type}: recebido no WhatsApp oficial]`).slice(0,4096);
+        const interactionType=record(message.interactive).type;
+        const interaction=interactionType==="nfm_reply"||interactionType==="list_reply"?await(await import("./interaction-responses")).receivedInteraction(client,org,phoneId,phone,message):null;
+        const text = interaction?.text || String(record(message.text).body ?? record(record(message.interactive).button_reply).title ?? record(record(message.interactive).list_reply).title ?? record(message.button).text ?? (interactionType==="nfm_reply"?"Pesquisa recebida sem vínculo confirmado com um envio.":`[${type}: recebido no WhatsApp oficial]`)).slice(0,4096);
         const media=record(message[type]);
         const content=['image','video','audio','document'].includes(type)&&typeof media.id==='string'?{[type]:{id:media.id,mime_type:media.mime_type,filename:media.filename,caption:media.caption}}:{};
         const timestamp = Number(message.timestamp) * 1000;
@@ -48,7 +50,8 @@ export async function ingestOfficialWhatsApp(payload: unknown, client: SupabaseC
         if (!row) throw new Error("Mensagem recebida sem registro.");
         const archive = await client.rpc("archive_meta_whatsapp_message",{p_id:row.id});
         if (archive.error) throw new Error("Falha ao arquivar mensagem WhatsApp no CRM.");
-        if (officialOptOut(text)) {
+        if(interaction)await(await import("./interaction-responses")).saveInteraction(client,org,phoneId,phone,row.id,new Date(timestamp).toISOString(),interaction);
+        if (officialOptOut(text) || (interaction?.kind === "list" && officialOptOut(interaction.answers[0]?.answer || ""))) {
           const opt = await client.from("meta_whatsapp_contacts").update({opted_out:true}).eq("organization_id",org).eq("lead_id",archive.data);
           const crm = await client.rpc("opt_out_lead_contact",{p_org:org,p_lead:archive.data,p_source:"meta_whatsapp"});
           if (opt.error || crm.error || crm.data !== true) throw new Error("Falha ao registrar opt-out WhatsApp.");

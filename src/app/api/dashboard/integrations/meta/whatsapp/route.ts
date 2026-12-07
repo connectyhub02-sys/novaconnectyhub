@@ -49,6 +49,17 @@ export async function GET(request: NextRequest) {
       params = request.nextUrl.searchParams;
     const sender = params.get("sender"),
       phone = params.get("phone");
+    if(params.get("responses")==="1") {
+      const offset=Number(params.get("offset")||0);
+      if(!Number.isSafeInteger(offset)||offset<0||offset>1000000)throw new Error("Página inválida.");
+      let query=auth.client.from("meta_whatsapp_interaction_responses").select("id,phone,phone_number_id,kind,title,answers,occurred_at,campaign_id").eq("organization_id",auth.organizationId);
+      if(sender)query=query.eq("phone_number_id",officialAssetId(sender));
+      const kind=params.get("kind");
+      if(kind){if(!["survey","list"].includes(kind))throw new Error("Tipo inválido.");query=query.eq("kind",kind);}
+      const result=await query.order("occurred_at",{ascending:false}).order("id").range(offset,offset+99);
+      if(result.error)throw new Error("Não foi possível consultar as respostas.");
+      return json({responses:result.data,next:result.data.length===100?offset+100:null});
+    }
     if (params.get("download")) {
       if (!sender) throw new Error("Selecione o número.");
       const connection = await officialConnection(
