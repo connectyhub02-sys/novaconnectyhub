@@ -19,7 +19,7 @@ describe("WhatsApp quoted reply context", () => {
     const contentsBuilder = sourceBetween("function buildGeminiContents", "function extractQuotedMessageContext");
     const messageBuilder = sourceBetween("function buildMessageText", "function readConversationMessageAgentName");
 
-    expect(generator).toContain("contents: buildGeminiContents(input.messages, input.userText, input.latestInbound?.id ?? null, input.userText)");
+    expect(generator).toContain("const contents = buildGeminiContents(input.messages, input.userText, input.latestInbound?.id ?? null, input.userText)");
     expect(contentsBuilder).toContain("activeInboundText: string | null = null");
     expect(contentsBuilder).toContain("buildMessageText(message, { activeInboundMessageId, activeInboundText })");
     expect(messageBuilder).toContain("const activeInboundText = options.activeInboundText?.trim();");

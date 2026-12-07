@@ -193,7 +193,7 @@ type JsonRecord = Record<string, unknown>;
 
 type HumanHandoffIntent = {
   handoff: boolean;
-  source: "keyword" | "ai_context";
+  source: "keyword" | "ai_context" | "ai_tool";
   confidence: number;
   reason: string;
 };
@@ -209,7 +209,35 @@ type AgentResponseResult = {
   promptSectionHashes?: Record<string, string>;
   promptOrder?: "default" | "cache";
   explicitCache?: string;
+  /** The agent decided (tool chamar_responsavel) that a person must take over after this reply. */
+  humanHandoff?: AgentHumanHandoffRequest | null;
 };
+
+type AgentHumanHandoffRequest = { motivo: string; resumo: string | null };
+
+/** The agent decides when a person takes over; the system then pauses and notifies the responsible. */
+const humanHandoffToolDeclaration = {
+  name: "chamar_responsavel",
+  description: "Chama o responsável humano da empresa para assumir esta conversa: ele recebe um aviso no WhatsApp e o atendimento automático pausa depois da sua resposta. Use quando o cliente pedir para falar com uma pessoa (responsável, atendente, dono, gerente, humano), quando aceitar a sua oferta de chamar alguém, ou quando houver algo que só uma pessoa resolve e você não consegue resolver com as informações e ferramentas que tem (reclamação séria, problema de pagamento ou entrega sem solução, negociação fora das regras). Não use para dúvidas que você mesmo responde, nem quando o cliente só cita outra pessoa sem pedir atendimento (ex.: 'vou ver com meu marido').",
+  parameters: { type: "object", properties: {
+    motivo: { type: "string", description: "Por que o responsável precisa assumir, em uma frase." },
+    resumo: { type: "string", description: "Resumo curto do que o cliente quer, para o responsável já entrar sabendo." },
+  }, required: ["motivo"] },
+};
+
+const humanHandoffToolInstructionLines = [
+  "ENCAMINHAMENTO PARA PESSOAS:",
+  "- Você decide quando chamar o responsável humano, com a ferramenta chamar_responsavel. Use-a quando o cliente pedir para falar com uma pessoa (com quaisquer palavras), quando ele aceitar a sua oferta de chamar alguém, ou quando só uma pessoa puder resolver.",
+  "- Depois que a ferramenta confirmar, responda com as suas palavras que chamou o responsável e que ele continua a conversa por aqui, sem prometer prazo. Sem essa confirmação, nunca diga que avisou, encaminhou ou passou a conversa para alguém.",
+  "- Se o cliente só mencionar outra pessoa sem pedir atendimento (ex.: 'vou ver com meu marido'), ou pedir uma orientação que você consegue dar, continue atendendo normalmente.",
+  "- Não ofereça serviço, profissional, especialista, avaliação ou consulta que a empresa não vende. Se o cliente pedir algo que não existe no catálogo, diga com naturalidade que a empresa não oferece e continue ajudando.",
+];
+
+function readHumanHandoffToolArgs(args: JsonRecord): AgentHumanHandoffRequest {
+  return { motivo: asString(args.motivo)?.slice(0, 300) ?? "O cliente pediu para falar com uma pessoa.", resumo: asString(args.resumo)?.slice(0, 600) ?? null };
+}
+
+const humanHandoffToolResult = { ok: true, mensagem: "Responsável chamado. Ele recebe o aviso assim que você enviar esta resposta e o atendimento automático pausa. Diga ao cliente, com suas palavras, que chamou o responsável e que ele segue a conversa por aqui; não prometa prazo." };
 
 const geminiSafetySettings = [
   { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
@@ -1119,7 +1147,11 @@ async function processWhatsappAgentRunWithScope(input: {
 
     const humanRequestText = getLeadAuthoredHumanRequestText(latestInbound, userText);
 
-    const humanHandoffIntent = behavior.humanIntervention && behavior.detectHumanRequest
+    // With the tool the agent decides; the phrase list only covers a reply that fails to generate.
+    const handoffByTool = behavior.humanIntervention && behavior.detectHumanRequest && !isGroupChat && orderToolsV2(context);
+    const keywordHandoff = handoffByTool && Boolean(humanRequestText.trim()) && !isConsultativeSalesGuidanceRequest(humanRequestText)
+      && (isHumanHandoffRequest(humanRequestText) || acceptsOfferedHumanHandoff(context.messages, humanRequestText));
+    const humanHandoffIntent = behavior.humanIntervention && behavior.detectHumanRequest && !handoffByTool
       ? await detectHumanHandoffIntent({ client, context, text: humanRequestText, useAiContext: behavior.humanHandoffAiDetection }).catch(() => null)
       : null;
 
@@ -1252,6 +1284,7 @@ async function processWhatsappAgentRunWithScope(input: {
       crossAgentContext: context.crossAgentContext, commerceStoreContext: context.commerceStoreContext,
       registeredClientContext, messages: context.messages, latestInbound, userText,
       conversationMetadata: context.conversationMetadata,
+      humanHandoffTool: handoffByTool,
     };
     // A person waits while the other side is still typing or recording before answering.
     if (!cachedAiResponse) {
@@ -1260,11 +1293,11 @@ async function processWhatsappAgentRunWithScope(input: {
       await assertRunStillTargetsLatestInbound(client, context, latestInbound);
     }
     // While the reply is being thought out the lead sees "digitando…" (or "gravando…"), like a person.
-    const { toolTurn, generated, thinkingMs } = await withThinkingPresence({ context, token, phone, latestInbound, active: !cachedAiResponse }, async () => {
+    const thinking = await withThinkingPresence({ context, token, phone, latestInbound, active: !cachedAiResponse }, async () => {
       const toolPromptSections = orderToolScope && latestInbound && !cachedAiResponse
         ? orderPromptSections(buildSystemInstructionSections(generationInput), generationInput.cacheFriendlyPrompt) : null;
       const toolTurn = toolPromptSections
-        ? await runOrderToolTurn({ ...generationInput, systemInstruction: joinPromptSections(toolPromptSections), promptSections: toolPromptSections, client, context, scope: orderToolScope!, token, phone, latestInbound: latestInbound! })
+        ? await runOrderToolTurn({ ...generationInput, systemInstruction: joinPromptSections(toolPromptSections), promptSections: toolPromptSections, client, context, scope: orderToolScope!, token, phone, latestInbound: latestInbound!, humanHandoffTool: handoffByTool })
         : null;
       let generated = toolTurn ? { ...toolTurn.response, promptSections: measurePromptSections(toolPromptSections!), promptSectionHashes: hashPromptSections(toolPromptSections!), promptOrder: generationInput.cacheFriendlyPrompt ? "cache" as const : "default" as const } : cachedAiResponse
         ? { ...cachedAiResponse, text: normalizeAssistantText(cachedAiResponse.text) }
@@ -1278,7 +1311,19 @@ async function processWhatsappAgentRunWithScope(input: {
         response: generated,
       });
       return { toolTurn, generated };
+    }).catch((error: unknown) => {
+      // Safety net: when no reply could be generated, a clear request for a person is still honoured.
+      if (keywordHandoff && !(error instanceof StaleWhatsappRunError) && !(error instanceof AgentExecutionBlocked) && !(error instanceof ResponsibleAttendanceBlocked)) {
+        console.error("human_handoff_tool_fallback", { runId: run.id, message: error instanceof Error ? error.message : "unknown" });
+        return null;
+      }
+      throw error;
     });
+    if (!thinking) {
+      return await handleLeadHumanHandoffRequest({ client, context, token, phone, latestInbound, requestText: humanRequestText || userText,
+        detection: { handoff: true, source: "keyword", confidence: 0.98, reason: "generation_failed_explicit_request" } });
+    }
+    const { toolTurn, generated, thinkingMs } = thinking;
     let aiResponse = generated;
 
     if (agendaTurn) {
@@ -1355,6 +1400,13 @@ async function processWhatsappAgentRunWithScope(input: {
       }).catch(() => {});
     }
 
+    // The agent decided a person must take over: after its own reply, pause and notify the responsible.
+    const humanHandoffOutcome = handoffByTool && aiResponse.humanHandoff
+      ? await applyLeadHumanHandoff({ client, context, latestInbound, requestText: humanRequestText || userText,
+          detection: { handoff: true, source: "ai_tool", confidence: 1, reason: aiResponse.humanHandoff.motivo },
+          summary: aiResponse.humanHandoff.resumo })
+      : null;
+
     const sticker = await sendContextualSticker(context.credentials, token, phone, aiText, behavior).catch(() => null);
     if (sticker) await recordAgentSideMessage(client, context, { messageType: "StickerMessage", text: null, providerResponse: sticker.providerResponse, extra: { sent_media: { kind: "sticker", url: sticker.url } } }).catch(() => {});
 
@@ -1375,7 +1427,7 @@ async function processWhatsappAgentRunWithScope(input: {
         extractNegotiationState(client, context),
       ]);
     }
-    if (!agendaTurn?.booked && !agendaTurn?.handoffReason) await scheduleProactiveFollowUp(context, outbound.map(message => message.text).join("\n")).catch((error) => console.error("follow_up_schedule_failed", { runId: context.run.id, message: error instanceof Error ? error.message : "unknown" }));
+    if (!agendaTurn?.booked && !agendaTurn?.handoffReason && !humanHandoffOutcome) await scheduleProactiveFollowUp(context, outbound.map(message => message.text).join("\n")).catch((error) => console.error("follow_up_schedule_failed", { runId: context.run.id, message: error instanceof Error ? error.message : "unknown" }));
 
     if (isGroupChat && context.groupSender) await noteGroupConversation(client, context, userText);
 
@@ -1386,6 +1438,7 @@ async function processWhatsappAgentRunWithScope(input: {
       agenda_booking_id: agendaTurn?.bookingId ?? null,
       agenda_handoff: Boolean(agendaTurn?.handoffReason),
       order_tool_calls: toolTurn?.calls ?? null,
+      human_handoff: humanHandoffOutcome ? { reason: aiResponse.humanHandoff?.motivo ?? null, pausedUntil: humanHandoffOutcome.pausedUntil, notification: humanHandoffOutcome.notificationResult } : null,
       text_usage_event_id: textMetering?.usageEventId ?? null,
       text_usage_billing_mode: textMetering?.billingMode ?? null,
       text_usage_charge_credits: textMetering?.chargeCredits ?? null,
@@ -4796,25 +4849,45 @@ async function generateAgentResponse(input: {
   latestInbound: ConversationMessageRow | null;
   userText: string;
   conversationMetadata: Record<string, unknown> | null;
+  /** Offer the chamar_responsavel tool: the agent, not a phrase list, decides when a person takes over. */
+  humanHandoffTool?: boolean;
 }): Promise<AgentResponseResult> {
   const modelId = normalizeGeminiModel(input.agent.model_id || input.credentials.model);
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
   url.searchParams.set("key", input.credentials.apiKey);
   const promptSections = orderPromptSections(buildSystemInstructionSections(input), input.cacheFriendlyPrompt);
-
-  const { response, data, explicitCache } = await postAgentGeneration({
+  const contents = buildGeminiContents(input.messages, input.userText, input.latestInbound?.id ?? null, input.userText) as JsonRecord[];
+  const generate = (toolMode: "AUTO" | "NONE" | null) => postAgentGeneration({
     url, apiKey: input.credentials.apiKey, modelId, sections: promptSections, extraSystemLines: [],
     explicit: Boolean(input.explicitCache && input.cacheFriendlyPrompt),
     body: {
-      contents: buildGeminiContents(input.messages, input.userText, input.latestInbound?.id ?? null, input.userText),
+      contents,
+      ...(toolMode ? { tools: [{ functionDeclarations: [humanHandoffToolDeclaration] }], toolConfig: { functionCallingConfig: { mode: toolMode } } } : {}),
       generationConfig: buildAgentResponseGenerationConfig(modelId),
       safetySettings: geminiSafetySettings,
     },
     label: "Gemini generateContent do agente WhatsApp",
   });
 
+  let { response, data, explicitCache } = await generate(input.humanHandoffTool ? "AUTO" : null);
+
   if (!response.ok) {
     throw new Error(readProviderError(data) ?? `Gemini respondeu status ${response.status}.`);
+  }
+
+  let humanHandoff: AgentHumanHandoffRequest | null = null;
+  let toolUsage: GeminiTokenUsage | null = null;
+  if (input.humanHandoffTool) {
+    const parts = readGeminiCandidateParts(data);
+    const call = parts.map(part => readRecord(readRecord(part)?.functionCall)).find(item => item?.name === humanHandoffToolDeclaration.name);
+    if (call) {
+      // The decision is recorded now and carried out after this reply is sent.
+      humanHandoff = readHumanHandoffToolArgs(readRecord(call.args) ?? {});
+      toolUsage = extractGeminiUsageMetadata(data);
+      contents.push({ role: "model", parts }, { role: "user", parts: [{ functionResponse: { name: humanHandoffToolDeclaration.name, ...(call.id ? { id: call.id } : {}), response: humanHandoffToolResult } }] });
+      ({ response, data, explicitCache } = await generate("NONE"));
+      if (!response.ok) throw new Error(readProviderError(data) ?? `Gemini respondeu status ${response.status}.`);
+    }
   }
 
   const text = extractCompleteGeminiAgentText(data);
@@ -4835,7 +4908,8 @@ async function generateAgentResponse(input: {
   return {
     text: renderedText,
     modelId,
-    usage: extractGeminiUsageMetadata(data),
+    usage: humanHandoff ? sumGeminiUsage(toolUsage, extractGeminiUsageMetadata(data)) : extractGeminiUsageMetadata(data),
+    humanHandoff,
     finishReason: extractGeminiCandidateFinishReason(data),
     promptSections: measurePromptSections(promptSections),
     promptSectionHashes: hashPromptSections(promptSections),
@@ -5184,6 +5258,7 @@ function buildSystemInstructionSections(input: {
   messages: ConversationMessageRow[];
   userText: string;
   conversationMetadata: Record<string, unknown> | null;
+  humanHandoffTool?: boolean;
 }): PromptSection[] {
   const agentPrompt = renderPromptVariables(resolveRuntimeAgentPrompt(input), input);
   const commerceJourney = resolveRuntimeCommerceJourney(input.agent);
@@ -5341,7 +5416,7 @@ function buildSystemInstructionSections(input: {
       ...buildGreetingOnlyInstruction(input.userText),
       "",
     ] },
-    { key: "handoff", lines: [
+    { key: "handoff", lines: input.humanHandoffTool ? humanHandoffToolInstructionLines : [
       "ENCAMINHAMENTO PARA PESSOAS:",
       "- Nunca diga que avisou, encaminhou ou passou a conversa para o responsável, a equipe ou um atendente, nem que alguém vai entrar em contato: isso só acontece quando o cliente pede para falar com uma pessoa, e o sistema faz o encaminhamento de verdade.",
       "- Não ofereça serviço, profissional, especialista, avaliação ou consulta que a empresa não vende. Se o cliente pedir algo que não existe no catálogo, diga com naturalidade que a empresa não oferece e continue ajudando.",
@@ -14497,6 +14572,12 @@ function claimsUnexecutedOrderAction(text: string, checkPromises = true) {
   });
 }
 
+function readGeminiCandidateParts(data: unknown): unknown[] {
+  const candidates = readRecord(data)?.candidates;
+  const content = readRecord(readRecord(Array.isArray(candidates) ? candidates[0] : null)?.content);
+  return Array.isArray(content?.parts) ? content!.parts as unknown[] : [];
+}
+
 function sumGeminiUsage(total: GeminiTokenUsage | null, next: GeminiTokenUsage | null): GeminiTokenUsage | null {
   if (!next) return total;
   if (!total) return next;
@@ -14874,6 +14955,7 @@ async function executeCartTool(input: {
 async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentResponse>[0], "credentials" | "agent" | "behavior" | "messages" | "userText"> & {
   systemInstruction: string; promptSections?: PromptSection[]; cacheFriendlyPrompt?: boolean; explicitCache?: boolean;
   client: SupabaseClient; context: RunContext; scope: OrderToolScope; token: string; phone: string; latestInbound: ConversationMessageRow;
+  humanHandoffTool?: boolean;
 }): Promise<{ response: AgentResponseResult; deferred: OrderToolDeferred[]; calls: OrderToolCall[] }> {
   const modelId = normalizeGeminiModel(input.agent.model_id || input.credentials.model);
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
@@ -14881,7 +14963,8 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
   const cart = input.scope.kind === "cart";
   const v2 = !cart && orderToolsV2(input.context);
   const toolLines = cart ? cartToolInstructionLines : v2 ? [...orderToolInstructionLines, ...orderToolInstructionLinesV2, ...cartToolInstructionLines.slice(1)] : orderToolInstructionLines;
-  const declarations = cart ? cartToolDeclarations : v2 ? orderToolDeclarationsV2 : orderToolDeclarations;
+  const declarations = [...(cart ? cartToolDeclarations : v2 ? orderToolDeclarationsV2 : orderToolDeclarations), ...(input.humanHandoffTool ? [humanHandoffToolDeclaration] : [])];
+  let humanHandoff: AgentHumanHandoffRequest | null = null;
   const systemText = [input.systemInstruction, "", ...toolLines].join("\n");
   const contents: JsonRecord[] = buildGeminiContents(input.messages, input.userText, input.latestInbound.id, input.userText) as JsonRecord[];
   const deferred: OrderToolDeferred[] = [];
@@ -14924,6 +15007,13 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
           const signature = `${name}:${JSON.stringify(args)}`;
           const repeated = seenCalls.has(signature);
           seenCalls.add(signature);
+          if (input.humanHandoffTool && name === humanHandoffToolDeclaration.name) {
+            // Carried out after the reply is sent, like the order's system messages.
+            humanHandoff = readHumanHandoffToolArgs(args);
+            calls.push({ name, ok: true });
+            responses.push({ functionResponse: { name, ...(call.id ? { id: call.id } : {}), response: humanHandoffToolResult } });
+            continue;
+          }
           const result = repeated
             ? { ok: false, motivo: "Esta ferramenta já foi chamada com os mesmos dados nesta resposta. Use o resultado anterior e responda ao cliente." }
             : await executeOrderTool({ client: input.client, context: input.context, scope: input.scope, latestInbound: input.latestInbound,
@@ -14937,7 +15027,7 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
       const text = parts.filter(part => readRecord(part)?.thought !== true).map(part => asString(readRecord(part)?.text) ?? "").join("\n").trim();
       if (!text) {
         if (!lastRound) throw new Error("Gemini nao retornou uma resposta para o lead.");
-        return { response: { text: orderToolFallbackText(calls, deferred), modelId, usage, finishReason: extractGeminiCandidateFinishReason(data), explicitCache: explicitCacheRounds.join(",") }, deferred, calls };
+        return { response: { text: humanHandoff ? "Chamei o responsável, ele segue com você por aqui." : orderToolFallbackText(calls, deferred), modelId, usage, humanHandoff, finishReason: extractGeminiCandidateFinishReason(data), explicitCache: explicitCacheRounds.join(",") }, deferred, calls };
       }
       // A claimed action needs a successful tool in this same turn.
       // "Done" needs an executing tool; a proposal only justifies announcing the summary.
@@ -14949,7 +15039,7 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
         continue;
       }
       const rendered = enforceIdentityGuard(normalizeAssistantText(text.replace(/https?:\/\/\S+/g, "").trim()), input.behavior, input.agent);
-      return { response: { text: rendered, modelId, usage, finishReason: extractGeminiCandidateFinishReason(data), explicitCache: explicitCacheRounds.join(",") }, deferred, calls };
+      return { response: { text: rendered, modelId, usage, humanHandoff, finishReason: extractGeminiCandidateFinishReason(data), explicitCache: explicitCacheRounds.join(",") }, deferred, calls };
     }
     throw new Error(`O atendimento com ferramentas do pedido excedeu o limite de etapas: ${calls.map(call => `${call.name}${call.ok ? "" : "(recusada)"}`).join(", ")}.`);
   } catch (error) {
@@ -18986,7 +19076,6 @@ async function handleLeadHumanHandoffRequest(input: {
   detection?: HumanHandoffIntent;
 }) {
   const { client, context, latestInbound, requestText, detection } = input;
-  const requestedAt = new Date().toISOString();
   const handoffText = buildHumanHandoffText();
   const sent = await sendWhatsappText({
     credentials: context.credentials,
@@ -18998,8 +19087,51 @@ async function handleLeadHumanHandoffRequest(input: {
     mentions: resolveGroupMentions(context, latestInbound),
   });
 
+  await saveOutboundMessage(client, context, {
+    text: handoffText,
+    mode: "text",
+    providerResponse: sent,
+  });
+
+  const { pausedUntil, notificationResult } = await applyLeadHumanHandoff({ client, context, latestInbound, requestText, detection });
+
+  if (context.behavior.qualityMetrics || context.behavior.cloneRealTestMode) {
+    await persistCloneRealTestTurn(client, context, {
+      userText: requestText,
+      aiText: handoffText,
+      latestInbound,
+      outbound: [{
+        text: handoffText,
+        mode: "text",
+        providerResponse: sent,
+        persisted: true,
+      }],
+    }).catch(() => {});
+  }
+
+  return await completeRun(client, context.run.id, "Lead pediu atendimento humano.", {
+    sent: true,
+    reason: "lead_requested_human",
+    pausedUntil,
+    handoffNotification: notificationResult,
+  });
+}
+
+/** Pauses the automatic attendance and tells the responsible; the reply to the lead was already sent. */
+async function applyLeadHumanHandoff(input: {
+  client: SupabaseClient;
+  context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
+  latestInbound: ConversationMessageRow | null;
+  requestText: string;
+  detection?: HumanHandoffIntent;
+  summary?: string | null;
+}) {
+  const { client, context, latestInbound, detection } = input;
+  const requestedAt = new Date().toISOString();
+  // The agent's summary helps the responsible join already knowing what the customer wants.
+  const requestText = input.summary ? `${input.requestText}\n\nResumo do agente: ${input.summary}${detection?.source === "ai_tool" ? `\nMotivo: ${detection.reason}` : ""}` : input.requestText;
   const pausedUntil = await pauseConversationForHuman(client, context.conversationId, context.behavior, "lead_requested_human", {
-    source: "lead_request",
+    source: detection?.source === "ai_tool" ? "agent_decision" : "lead_request",
     status: "awaiting_human",
     requested_at: requestedAt,
     requested_text: preview(requestText, 700),
@@ -19010,12 +19142,6 @@ async function handleLeadHumanHandoffRequest(input: {
     provider_message_id: latestInbound?.provider_message_id ?? null,
     lead_id: context.lead?.id ?? null,
     agent_run_id: context.run.id,
-  });
-
-  await saveOutboundMessage(client, context, {
-    text: handoffText,
-    mode: "text",
-    providerResponse: sent,
   });
 
   await persistLeadHumanHandoff(client, context, {
@@ -19056,27 +19182,7 @@ async function handleLeadHumanHandoffRequest(input: {
     source: "lead_requested_human",
   };
   const notificationResult = await sendHumanHandoffNotificationNowOrQueue(client, context, notificationData);
-
-  if (context.behavior.qualityMetrics || context.behavior.cloneRealTestMode) {
-    await persistCloneRealTestTurn(client, context, {
-      userText: requestText,
-      aiText: handoffText,
-      latestInbound,
-      outbound: [{
-        text: handoffText,
-        mode: "text",
-        providerResponse: sent,
-        persisted: true,
-      }],
-    }).catch(() => {});
-  }
-
-  return await completeRun(client, context.run.id, "Lead pediu atendimento humano.", {
-    sent: true,
-    reason: "lead_requested_human",
-    pausedUntil,
-    handoffNotification: notificationResult,
-  });
+  return { pausedUntil, notificationResult };
 }
 
 function resolveHumanHandoffNotificationNumbers(
@@ -20010,6 +20116,7 @@ function readCachedRunResponse(metadata: JsonRecord | null): AgentResponseResult
     modelId: asString(record?.runtime_response_model_id) ?? defaultGeminiModel,
     usage: readCachedGeminiUsage(record?.runtime_response_usage),
     finishReason: asString(record?.runtime_response_finish_reason),
+    humanHandoff: readRecord(record?.runtime_response_human_handoff) ? readHumanHandoffToolArgs(readRecord(record?.runtime_response_human_handoff)!) : null,
     fromCache: true,
   };
 }
@@ -20031,6 +20138,7 @@ async function cacheRunResponse(client: SupabaseClient, runId: string, response:
         runtime_response_model_id: response.modelId,
         runtime_response_finish_reason: response.finishReason ?? null,
         runtime_response_usage: serializeGeminiUsage(response.usage),
+        runtime_response_human_handoff: response.humanHandoff ?? null,
         runtime_response_cached_at: new Date().toISOString(),
       },
     })

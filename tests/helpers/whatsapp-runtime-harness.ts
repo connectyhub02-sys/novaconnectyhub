@@ -56,7 +56,7 @@ const exposed = [
   "maybePersistSalesCatalogLeadContactDetailsFromMessage", "maybeAttachSalesCatalogCustomerNameToOrder",
   "maybeAttachSalesCatalogCustomerBillingDetailsToOrder", "sendSalesCatalogPaymentDeferredWhatsapp",
   "buildSalesCatalogCheckoutStateLines", "resolveSalesCatalogConfirmedPaymentPreference",
-  "recordSalesCatalogOrderIntent", "sendSalesCatalogPaymentLink", "isSalesCatalogPaymentLinkFollowUp", "extractRuntimeCustomerDocument", "findNewerInboundOwnRun", "describeRuntimeOrderEstimate", "buildSalesCatalogOrderLines",
+  "recordSalesCatalogOrderIntent", "sendSalesCatalogPaymentLink", "isSalesCatalogPaymentLinkFollowUp", "extractRuntimeCustomerDocument", "findNewerInboundOwnRun", "generateAgentResponse", "readCachedRunResponse", "describeRuntimeOrderEstimate", "buildSalesCatalogOrderLines",
   "maybeSendExistingSalesCatalogCheckoutLink", "maybeHandleRuntimePaymentDataRecovery", "buildConfiguredNicheCareLines",
   "prepareSalesCatalogDeliveryText", "hasSalesCatalogOrderIntent", "hasSalesCatalogCheckoutConfirmationIntent",
   "sendAgentResponse", "resolveOutboundDelivery", "buildCloneProfileLines", "buildSystemInstruction", "buildHumanHandbackInstruction",
