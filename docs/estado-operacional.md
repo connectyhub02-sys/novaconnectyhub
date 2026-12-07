@@ -1,13 +1,16 @@
 # Estado operacional da ConnectyHub
 
-## 07/12/2026 — Imagem, carrossel e aparência WhatsApp: integração preparada
+## 07/12/2026 — Imagem, carrossel e aparência WhatsApp publicados
 
-Botão **Importar lista** publicado na release `69f5361b6551bf224e4dab3e9063b52edc2433ad`, slot a/3130; fallback `917ab9cd` em b/3131. Smoke público/candidata e interação local do botão aprovados.
+Release **`31dba342240a1a8c15e44b34a0f6b862219bd227`** ativa em **b/3131**, confirmada por HTTPS. Fallback **`69f5361b6551bf224e4dab3e9063b52edc2433ad`** saudável em **a/3130**. Branch `codex/meta-visual-editor-20261207`. A release inclui o botão **Importar lista**, publicado antes em 69f5361b.
 
-Migration **0251_meta_template_media** aplicada e registrada no `supabase-db`, após ensaio transacional com rollback. Duas tabelas com RLS e acesso apenas service_role; bucket privado `meta-template-media` com JPG/PNG até 5 MB e política restritiva contra acesso direto anon/authenticated. Storage atual confirmou backend S3. Nenhuma tabela de mensagens/campanhas existente alterada.
+Estúdio compartilhado cliente/admin com formatos visíveis Texto, Imagem e Carrossel. JPG/PNG até 5 MB, 2–10 cartões com reordenação, prévia com fundo desenhado e cores WhatsApp; azul ConnectyHub mantido no painel. Imagens privadas vinculadas ao modelo, amostras de aprovação por Resumable Upload e media IDs resolvidos/renovados pelo servidor no envio. Campanha não pede URL nem novo arquivo para modelos criados com mídia pelo estúdio. Modelos externos sem originais vinculados continuam indisponíveis para esse envio.
 
-Código do estúdio com texto/imagem/carrossel, upload privado, amostras via Resumable Upload, vínculo por organização/WABA/modelo/idioma/definição, renovação automática do media ID no envio e prévia com fundo desenhado/cores WhatsApp em validação para publicação. A aplicação pública ainda não contém esse código nesta etapa. **Não houve submissão de modelo, campanha ou mensagem real nesta verificação.** Aprovação/entrega do provedor e notificação de aprovação por WhatsApp permanecem sem homologação; a notificação automática não foi implementada. Detalhes em [integração de mídia](meta-modelos-midia-2026-12-07.md).
+Migration **0251_meta_template_media** aplicada/registrada no `supabase-db`, após ensaio transacional com rollback. RLS e acesso service_role nas duas tabelas; bucket privado e política restritiva contra acesso direto anon/authenticated. Backend S3 existente preservado. Testes reais confirmaram que os quatro arquivos sintéticos não eram acessíveis por URL pública; todos foram removidos após a conferência, com liberação da cota.
 
+**Verificado:** build/TypeScript/ESLint, 58 testes em 10 arquivos, 12 cenários de navegador local incluindo campanha com imagem automática; candidata/público com páginas/assets 200, áreas protegidas 307, APIs 401, papel de parede SVG 200 e Inngest autenticado/67 funções. No painel do Ivan/final 4838 por acesso administrativo assistido: formatos visíveis, upload privado real, imagens de 800 px carregadas na prévia, dois cartões e navegação horizontal na ampliação. A primeira leitura de uma imagem falhou; reabertura e três uploads novos funcionaram, sem causa confirmada para a falha isolada. Editor deixado vazio em Imagem para o titular testar.
+
+**Limites:** nenhum modelo real submetido para aprovação, nenhuma mensagem/campanha disparada. Aprovação e entrega Meta continuam aguardando homologação pelo titular; contratos externos foram testados com mocks. Notificação automática de aprovação/reprovação por WhatsApp não foi implementada. [Detalhes e evidências](meta-modelos-midia-2026-12-07.md).
 
 ## 07/12/2026 — Editor visual Meta e prévia de celular publicados e conferidos
 

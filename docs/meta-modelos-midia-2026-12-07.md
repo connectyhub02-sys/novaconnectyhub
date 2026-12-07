@@ -31,3 +31,11 @@ Migration 0251: ensaio BEGIN/ROLLBACK, aplicação aditiva e registro; verificad
 ## Limites e pendências
 
 Nenhum modelo real foi submetido para aprovação, nem mensagem ou campanha disparada durante os testes. Homologação pelo titular deverá percorrer criação com imagem/carrossel → aprovação Meta → revisão/envio consentido. Modelos legados da Meta não têm importação automática dos originais nesta versão. Importar lista aceita TXT/CSV de telefones; Excel com mapeamento de nomes/colunas permanece fora da alteração do botão. Aviso automático de aprovação/reprovação via WhatsApp não foi implementado; o painel continua consultando enquanto aberto.
+
+## Publicação e observação no domínio público
+
+Release `31dba342240a1a8c15e44b34a0f6b862219bd227` ativada em b/3131; fallback `69f5361b6551bf224e4dab3e9063b52edc2433ad` em a/3130. Build incluindo TypeScript e 145 páginas concluído. Smoke geral e específico de mídia aprovados na candidata e no HTTPS público; Inngest GET assinado manteve 67 funções. IndexNow aceito. O middleware global recusa requisições sem sessão antes de entrar no handler privado; por isso o teste de Cache-Control da resposta 401 foi corrigido para conferir apenas a recusa. O handler autenticado foi testado com private/no-store.
+
+Conferência real por CUA no painel do Ivan: upload de arquivo sintético PNG (18.012 bytes), confirmação de salvamento, leitura autenticada da imagem de 800×420, imagem única e dois cartões no celular ampliado. Navegação horizontal confirmada (`scrollLeft=120`, largura útil 348, conteúdo 468). A primeira leitura de um arquivo ficou quebrada; GET autenticado posterior e nova montagem carregaram o mesmo arquivo. Três novos uploads e suas leituras funcionaram sem repetir a falha; causa da ocorrência inicial não confirmada. Não se afirma que houve correção de uma causa identificada.
+
+Quatro originais sintéticos de QA: identidade conferida por IDs exatos, nome, tamanho e SHA-256; ausência de vínculo com modelos confirmada; leituras públicas recusadas; objetos removidos pelo Storage e registros/cota removidos em transação. Nenhum arquivo do usuário foi apagado. Nenhum template foi criado na Meta e nenhuma mensagem enviada. O teste de campanha local usou modelo aprovado simulado e confirmou imagem automática/ausência de campo de URL ou novo upload.
