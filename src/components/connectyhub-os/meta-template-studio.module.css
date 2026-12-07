@@ -117,3 +117,40 @@
 .label textarea { margin-top:7px; }
 .iconButton:disabled { opacity:.35; cursor:default; }
 @media (max-width:380px) { .formatOption { padding:12px 8px; gap:7px; } .formatOption small { font-size:9px; } }
+
+.carouselWorkspace { min-width:0; border:1px solid #dce5f6; border-radius:18px; overflow:hidden; background:#f7f9fe; }
+.carouselEditorHeader { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:18px; background:linear-gradient(120deg,#f0f4ff,#fff); border-bottom:1px solid #e3eaf6; }
+.carouselEditorHeader>div { flex:1; min-width:180px; }
+.carouselEditorHeader strong { font-size:14px; color:#253e65; }
+.carouselEditorHeader p { font-size:12px; line-height:1.6; color:#6d7e98; margin-top:5px; }
+.carouselEditorHeader>button { width:100%; min-height:42px; justify-content:center; }
+.carouselEditorHeader>small { width:100%; text-align:center; font-size:11px; color:#65738a; }
+.photoCount { border-radius:20px; padding:6px 9px; color:#2f5bea; background:#eaf0ff; font-size:11px; white-space:nowrap; }
+.editorRail { position:relative; display:flex; align-items:stretch; gap:12px; padding:16px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:16px; scrollbar-width:thin; scrollbar-color:#bccaf1 transparent; }
+.editorSlide { flex:0 0 min(84%,320px); min-width:0; scroll-snap-align:start; border:1px solid #dce5f4; background:white; border-radius:14px; overflow:hidden; box-shadow:0 3px 8px #1c3a6b06; }
+.slideHeading { display:flex; align-items:center; justify-content:space-between; gap:5px; padding:7px 10px; color:#405879; font-size:12px; font-weight:600; }
+.slideHeading>div { display:flex; }
+.slideHeading .iconButton { width:28px; height:28px; }
+.slideImage { position:relative; aspect-ratio:1.65; background:#e8edf6; overflow:hidden; }
+.slideImage>img { width:100%; height:100%; object-fit:contain; }
+.slideImage>div { height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:10px; padding:16px 16px 45px; color:#738aac; }
+.slideImage>div>span { text-align:center; font-size:11px; line-height:1.5; }
+.replaceImage { position:absolute; bottom:10px; right:10px; display:flex; align-items:center; justify-content:center; gap:6px; border:1px solid #dde6f4; border-radius:8px; background:#fffffff2; box-shadow:0 2px 7px #14284918; color:#2f5bea; font-size:11px; font-weight:500; padding:7px 10px; cursor:pointer; }
+.replaceImage:focus-visible,.slideTabs button:focus-visible { outline:2px solid #2f5bea; outline-offset:2px; }
+.slideContent { padding:13px; }
+.slideContent .label { margin-bottom:0; }
+.slideContent textarea { resize:vertical; min-height:78px; font-size:13px; line-height:1.5; }
+.originalFilename { margin-top:9px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; color:#8491a6; }
+.editorNavigation { display:flex; align-items:center; justify-content:space-between; gap:5px; padding:3px 15px; color:#647794; font-size:11px; }
+.slideTabs { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; padding:9px 15px 16px; }
+.slideTabs button { display:flex; align-items:center; justify-content:center; gap:4px; min-width:29px; height:27px; padding:0 7px; border:1px solid #dfe6f3; border-radius:7px; background:white; color:#7b8ba3; font-size:11px; cursor:pointer; }
+.slideTabs button[aria-current=true] { color:#2f5bea; border-color:#2f5bea; background:#edf2ff; }
+.photoReady,.photoEmpty { width:4px; height:4px; border-radius:50%; background:#2f5bea; }
+.photoEmpty { background:#c6cfdf; }
+.batchProgress { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 18px; color:#2f5bea; font-size:12px; }
+.batchProgress progress { width:100%; height:5px; accent-color:#2f5bea; }
+.batchFailure { margin:12px 16px 0; padding:12px; background:#fff1f2; border-radius:10px; color:#a61d35; font-size:12px; line-height:1.6; }
+.batchFailure button { margin-top:8px; }
+.carouselWorkspace>.error { margin:12px 16px 0; }
+.slideError { margin-top:9px; color:#b42339; font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
+@media (max-width:380px) { .carouselEditorHeader { padding:14px; } .carouselEditorHeader>div { min-width:140px; } .editorRail { padding:12px; gap:9px; scroll-padding:12px; } .editorSlide { flex-basis:94%; } .editorNavigation { font-size:10px; padding-inline:8px; } }

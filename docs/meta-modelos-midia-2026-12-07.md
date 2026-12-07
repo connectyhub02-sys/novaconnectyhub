@@ -8,6 +8,14 @@ No estúdio, os formatos Texto, Imagem e Carrossel ficam visíveis. Upload JPG/P
 
 ## Fluxo de mídia
 
+### Editor de carrossel com seleção múltipla
+
+O botão **Selecionar imagens** abre um seletor múltiplo; os arquivos ocupam cartões vazios e depois criam novos cartões, até dez. Cada nome de arquivo vira um texto inicial editável (sem extensão; hífens e sublinhados viram espaços). Esse texto aparece abaixo da imagem no WhatsApp, não é uma renomeação do original. Textos personalizados são preservados ao trocar a foto.
+
+As imagens ficam em um único editor horizontal, com fotos maiores, edição individual, troca, remoção, reordenação, setas e navegação numerada. O upload mostra progresso; uma falha isolada conserva os demais arquivos e permite tentar somente os pendentes. Todas as imagens do lote são validadas antes de começar. O endpoint privado existente continua recebendo um arquivo por requisição, sem alteração no contrato Meta, nas permissões ou nas tabelas.
+
+Validação local desta evolução: TypeScript e ESLint aprovados, 27 testes em seis arquivos (cinco novos de política do editor), sete cenários de navegador de seleção múltipla e sete regressões do estúdio/biblioteca. Incluídos lote de dez fotos, bloqueio de onze antes do upload, falha parcial/retentativa, preservação do texto editado, ordem dos IDs no envio simulado e tela de 390 px sem overflow. Publicação e conferência autenticada desta evolução ainda pendentes neste registro.
+
 1. Arquivo original privado vinculado à organização e à WABA, com hash de integridade e registro de uso de armazenamento.
 2. Envio para aprovação usa Resumable Upload do app para obter `header_handle`. Esse identificador não é usado como media ID de mensagem.
 3. Intenção de criação é registrada antes da chamada externa; bloqueio de repetição em resposta incerta. A listagem real permite reconciliar um resultado perdido. Status de aprovação continua vindo da Meta.

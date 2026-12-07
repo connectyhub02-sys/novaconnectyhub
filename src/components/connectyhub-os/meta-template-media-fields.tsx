@@ -1,8 +1,9 @@
 "use client";
 import { useRef } from "react";
-import { ArrowDown, ArrowUp, GalleryHorizontalEnd, ImageIcon, LoaderCircle, Plus, Text, Trash2, Upload } from "lucide-react";
+import { GalleryHorizontalEnd, ImageIcon, LoaderCircle, Text, Upload } from "lucide-react";
 import { templateImageMaxBytes, type TemplateImage, type ImageCardDraft } from "@/lib/meta/template-media-policy";
 import { officialField as field, officialPrimary as primary, officialSecondary as secondary } from "./meta-whatsapp-types";
+import { CarouselEditor } from "./meta-carousel-editor";
 import styles from "./meta-template-studio.module.css";
 
 export type TemplateFormat = "text" | "image" | "carousel";
@@ -33,17 +34,7 @@ export function TemplateMediaFields(p: {
     </div>
     {p.format === "image" && <ImageUpload image={p.image} label="Imagem do modelo" uploading={p.uploading} onFile={file => void upload(file, p.onImage)}/>}
     {p.format === "carousel" && <div className={styles.cardEditorList}>
-      <p className={styles.hint}>Os cartões aparecem lado a lado no WhatsApp. Use imagens com o mesmo enquadramento; a prévia mostra o recorte horizontal.</p>
-      {p.cards.map((card, index) => <section key={card.id} className={styles.cardEditor} aria-label={`Cartão ${index + 1}`}>
-        <div className={styles.cardEditorHeading}><strong>Cartão {index + 1}</strong><div>
-          <button type="button" className={styles.iconButton} disabled={!index} aria-label={`Mover cartão ${index + 1} para cima`} onClick={() => { const next = [...p.cards]; [next[index-1], next[index]] = [next[index], next[index-1]]; p.onCards(next); }}><ArrowUp size={16}/></button>
-          <button type="button" className={styles.iconButton} disabled={index === p.cards.length - 1} aria-label={`Mover cartão ${index + 1} para baixo`} onClick={() => { const next = [...p.cards]; [next[index+1], next[index]] = [next[index], next[index+1]]; p.onCards(next); }}><ArrowDown size={16}/></button>
-          <button type="button" className={styles.iconButton} disabled={p.cards.length <= 2} aria-label={`Remover cartão ${index + 1}`} onClick={() => p.onCards(p.cards.filter(c => c.id !== card.id))}><Trash2 size={16}/></button>
-        </div></div>
-        <ImageUpload image={card.image} label={`Imagem do cartão ${index + 1}`} uploading={p.uploading} onFile={file => void upload(file, image => p.onCards(p.cards.map(c => c.id === card.id ? {...c, image} : c)))}/>
-        <label className={styles.label}>Descrição do cartão {index + 1}<textarea aria-label={`Descrição do cartão ${index + 1}`} className={field} rows={2} value={card.text} required maxLength={160} placeholder="Destaque o que esta imagem oferece…" onChange={e => p.onCards(p.cards.map(c => c.id === card.id ? {...c, text: e.target.value} : c))}/><small className={styles.hint}>{card.text.length}/160 caracteres · sem variáveis</small></label>
-      </section>)}
-      {p.cards.length < 10 && <button type="button" className={secondary} onClick={() => p.onCards([...p.cards, {id: crypto.randomUUID(), text: ""}])}><Plus size={16}/>Adicionar cartão</button>}
+      <CarouselEditor cards={p.cards} onCards={p.onCards} uploadUrl={p.uploadUrl} uploading={p.uploading} onUploading={p.onUploading} onError={p.onError}/>
       <label className={styles.label}>Botão de resposta nos cartões<input className={field} value={p.cardButton} required maxLength={20} onChange={e => p.onCardButton(e.target.value)}/><small className={styles.hint}>O mesmo botão aparece em cada cartão. Exemplo: Quero conhecer.</small></label>
     </div>}
     {p.format !== "text" && <p className={styles.mediaNote}>Envie as imagens uma vez. Elas ficam vinculadas ao modelo e serão usadas automaticamente nas campanhas após a aprovação.</p>}
