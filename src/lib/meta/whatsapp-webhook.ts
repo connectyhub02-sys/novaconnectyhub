@@ -50,12 +50,14 @@ export async function ingestOfficialWhatsApp(payload: unknown, client: SupabaseC
         if (!row) throw new Error("Mensagem recebida sem registro.");
         const archive = await client.rpc("archive_meta_whatsapp_message",{p_id:row.id});
         if (archive.error) throw new Error("Falha ao arquivar mensagem WhatsApp no CRM.");
-        if(interaction)await(await import("./interaction-responses")).saveInteraction(client,org,phoneId,phone,row.id,new Date(timestamp).toISOString(),interaction);
         if (officialOptOut(text) || (interaction?.kind === "list" && officialOptOut(interaction.answers[0]?.answer || ""))) {
           const opt = await client.from("meta_whatsapp_contacts").update({opted_out:true}).eq("organization_id",org).eq("lead_id",archive.data);
           const crm = await client.rpc("opt_out_lead_contact",{p_org:org,p_lead:archive.data,p_source:"meta_whatsapp"});
           if (opt.error || crm.error || crm.data !== true) throw new Error("Falha ao registrar opt-out WhatsApp.");
         }
+        // A report outage must not postpone a valid stop request. The webhook can
+        // retry analytics after the shared contact preference is already saved.
+        if(interaction)await(await import("./interaction-responses")).saveInteraction(client,org,phoneId,phone,row.id,new Date(timestamp).toISOString(),interaction);
         const profileName = officialInboundProfileName(value.contacts, message.from);
         if (profileName) {
           // Preserve a name deliberately edited by the operator.
