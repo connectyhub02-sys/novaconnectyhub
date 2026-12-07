@@ -197,7 +197,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
           body: JSON.stringify({ sender: selectedSender, ...body }),
         });
         const result = await r.json();
-        if (!r.ok) throw new Error(result.error || "Falha na operação.");
+        if (!r.ok) throw Object.assign(new Error(result.error || "Falha na operação."), {uncertain: result.uncertain === true});
         await latestLoad.current();
         if (String(body.action).startsWith("campaign")) await loadCampaigns();
         setNotice(

@@ -1,5 +1,6 @@
 import "server-only";
-import { templateParameters, replyButtons, type OfficialTemplate } from "./whatsapp-workspace-policy";
+import { templateDefinition } from "./template-media-policy";
+import { templateParameters, templateVisibleText, replyButtons, type OfficialTemplate } from "./whatsapp-workspace-policy";
 import { createHash, createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadMetaGuidedOAuthConfig } from "@/lib/client-os/guided-oauth";
@@ -117,7 +118,11 @@ export async function listOfficialTemplates(client: SupabaseClient, connection: 
   return cloudList<MetaTemplate>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.waba_id}/message_templates`,{fields:"id,name,status,language,category,components"});
 }
 
-export async function createOfficialTemplate(client: SupabaseClient, connection: OfficialConnection, body: Record<string,unknown>) {
+export async function createOfficialTemplate(client: SupabaseClient, connection: OfficialConnection, body: Record<string,unknown>, actor?: string) {
+  if (body.format && body.format !== "text") {
+    if (!actor) throw new Error("Sessão obrigatória para salvar a mídia.");
+    return (await import("./template-media")).createMediaTemplate(client, connection, actor, body);
+  }
   return cloudRequest<{id:string;status:string}>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.waba_id}/message_templates`,templateInput(body));
 }
 
@@ -162,9 +167,10 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
     const template = (await listOfficialTemplates(client,connection)).find(t=>t.name===body.templateName && t.language===body.language && t.status==="APPROVED");
     if (!template) throw new Error("Selecione um modelo aprovado pela Meta.");
     templateCategory = template.category;
-    if(body.expectedTemplate && JSON.stringify(template.components)!==JSON.stringify(body.expectedTemplate))throw new Error("O modelo mudou após a revisão da campanha.");
-    const rendered=templateParameters(template,body.parameters);
-    content = template.components.map(c=>c.type==="BODY"?rendered.text:c.text ?? "").filter(Boolean).join("\n");
+    if(body.expectedTemplate && templateDefinition(template.components)!==templateDefinition(body.expectedTemplate as OfficialTemplate["components"]))throw new Error("O modelo mudou após a revisão da campanha.");
+    const imageIds = await (await import("./template-media")).templateImagesForSend(client,connection,template,true);
+    const rendered=templateParameters(template,body.parameters,imageIds);
+    content = templateVisibleText(template, rendered.text);
     payload.template = {name:template.name,language:{code:template.language},...(rendered.components.length?{components:rendered.components}:{})};
     payload.templatePreview = template.components;
     const created = await client.from("meta_whatsapp_contacts").upsert({organization_id:org,phone},{onConflict:"organization_id,phone",ignoreDuplicates:true});

@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Imagem, carrossel e aparência WhatsApp: integração preparada
+
+Botão **Importar lista** publicado na release `69f5361b6551bf224e4dab3e9063b52edc2433ad`, slot a/3130; fallback `917ab9cd` em b/3131. Smoke público/candidata e interação local do botão aprovados.
+
+Migration **0251_meta_template_media** aplicada e registrada no `supabase-db`, após ensaio transacional com rollback. Duas tabelas com RLS e acesso apenas service_role; bucket privado `meta-template-media` com JPG/PNG até 5 MB e política restritiva contra acesso direto anon/authenticated. Storage atual confirmou backend S3. Nenhuma tabela de mensagens/campanhas existente alterada.
+
+Código do estúdio com texto/imagem/carrossel, upload privado, amostras via Resumable Upload, vínculo por organização/WABA/modelo/idioma/definição, renovação automática do media ID no envio e prévia com fundo desenhado/cores WhatsApp em validação para publicação. A aplicação pública ainda não contém esse código nesta etapa. **Não houve submissão de modelo, campanha ou mensagem real nesta verificação.** Aprovação/entrega do provedor e notificação de aprovação por WhatsApp permanecem sem homologação; a notificação automática não foi implementada. Detalhes em [integração de mídia](meta-modelos-midia-2026-12-07.md).
+
+
 ## 07/12/2026 — Editor visual Meta e prévia de celular publicados e conferidos
 
 Release **`917ab9cda31113d9e29fa23f93c0f51001599b26`** ativa em **b/3131**; fallback **`0829628446457238863b0a3df4e4cd687b07f19f`** saudável em **a/3130**. Branch `codex/meta-visual-editor-20261207`, checkout `C:/Users/conne/.codex/worktrees/meta-visual-editor-20261207/ConnectyHub`. Incorpora a atualização de atendimento 08296284, publicada por outro chat enquanto o editor era corrigido. Sem migration/configuração nova.

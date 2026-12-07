@@ -24,6 +24,7 @@ import {
   downloadOfficialMedia,
 } from "@/lib/meta/whatsapp-media";
 import { officialAssetId } from "@/lib/meta/whatsapp-policy";
+import { attachTemplateImages } from "@/lib/meta/template-media";
 import { assertOfficialPaymentReady, officialPaymentStatus } from "@/lib/meta/whatsapp-payment";
 
 export const runtime = "nodejs";
@@ -38,6 +39,7 @@ const failure = (error: unknown) =>
     {
       error:
         error instanceof Error ? error.message : "Falha na integração oficial.",
+      uncertain: error instanceof Error && "uncertain" in error && error.uncertain === true,
     },
     error instanceof OfficialAccessError ? error.status : 422,
   );
@@ -100,10 +102,18 @@ export async function GET(request: NextRequest) {
         await officialCampaignBilling(auth.client, auth.organizationId, campaign.data),
       );
     }
-    if (params.get("view") === "campaigns")
-      return json({
-        campaigns: await officialCampaigns(auth.client, auth.organizationId),
-      });
+    if (params.get("view") === "campaigns") {
+      const campaigns = await officialCampaigns(auth.client, auth.organizationId);
+      const senders = [...new Set<string>(campaigns.map((c: {phone_number_id: string}) => c.phone_number_id))];
+      for (const senderId of senders) {
+        const connection = await officialConnection(auth.client, auth.organizationId, senderId);
+        if (!connection) continue;
+        const group = campaigns.filter((c: {phone_number_id: string}) => c.phone_number_id === senderId);
+        const snapshots = await attachTemplateImages(auth.client, connection, group.map((c: {template_snapshot: Parameters<typeof attachTemplateImages>[2][number]}) => c.template_snapshot), auth.admin);
+        group.forEach((c: {template_snapshot: Parameters<typeof attachTemplateImages>[2][number]}, i: number) => { c.template_snapshot = snapshots[i]; });
+      }
+      return json({campaigns});
+    }
     const config = await officialSettings(auth.client);
     const connections = await auth.client
       .from("meta_whatsapp_connections")
@@ -144,7 +154,7 @@ export async function GET(request: NextRequest) {
           selected.phone_number_id,
         );
         if (connection)
-          templates = await listOfficialTemplates(auth.client, connection);
+          templates = await attachTemplateImages(auth.client, connection, await listOfficialTemplates(auth.client, connection), auth.admin);
       } catch (error) {
         templateError =
           error instanceof Error
@@ -266,7 +276,7 @@ export async function POST(request: NextRequest) {
     );
     if (!connection) throw new Error("Conecte o número oficial primeiro.");
     if (body.action === "create_template")
-      return json(await createOfficialTemplate(auth.client, connection, body));
+      return json(await createOfficialTemplate(auth.client, connection, body, auth.actorId));
     if (body.action === "send") {
       // A template starts a business-initiated conversation: needs a card at Meta.
       if (body.type === "template") await assertOfficialPaymentReady(auth.client, connection);

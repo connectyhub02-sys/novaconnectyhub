@@ -1,9 +1,12 @@
 import "server-only";
+import { templateDefinition } from "./template-media-policy";
+import { templateImagesForSend } from "./template-media";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { assertBillableAccess } from "@/lib/billing/trial";
 import {
   campaignPhones,
   templateParameters,
+  templateVisibleText,
 } from "./whatsapp-workspace-policy";
 import {
   officialConnection,
@@ -65,8 +68,8 @@ export async function prepareOfficialCampaign(
   );
   if (!template)
     throw new Error("Escolha um modelo aprovado para este número.");
-  const rendered = templateParameters(template, body.parameters);
-  if (collectOutboundLinks({ text: rendered.text }).length)
+  const rendered = templateParameters(template, body.parameters, await templateImagesForSend(client, connection, template, false));
+  if (collectOutboundLinks({ text: templateVisibleText(template, rendered.text) }).length)
     throw new Error("Este modelo contém links sem rastreamento suportado.");
   const scheduled = body.scheduledAt
     ? new Date(String(body.scheduledAt))
@@ -135,13 +138,13 @@ export async function changeOfficialCampaign(
     );
     if (
       !template ||
-      JSON.stringify(template.components) !==
-        JSON.stringify(c.template_snapshot.components)
+      templateDefinition(template.components) !==
+        templateDefinition(c.template_snapshot.components)
     )
       throw new Error(
         "O modelo mudou ou deixou de estar aprovado. Prepare uma nova campanha.",
       );
-    templateParameters(template, c.parameters);
+    templateParameters(template, c.parameters, await templateImagesForSend(client, connection, template, false));
     // Customer-paid senders: Meta blocks campaigns while the WABA has no card.
     await assertOfficialPaymentReady(client, connection);
     const billing = await officialCampaignBilling(client, org, c);

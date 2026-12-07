@@ -31,78 +31,61 @@ export const officialTemplatePresets = [
   },
 ] as const;
 
-export type OfficialTemplate = {
-  id: string;
-  name: string;
-  status: string;
-  language: string;
-  category: string;
-  components: Array<{
-    type: string;
-    format?: string;
-    text?: string;
-    buttons?: Array<{
-      type: string;
-      text: string;
-      url?: string;
-      phone_number?: string;
-    }>;
-  }>;
+export type TemplateComponent = {
+  type: string; format?: string; text?: string;
+  example?: { header_handle?: string[]; body_text?: string[][] };
+  buttons?: Array<{type: string; text: string; url?: string; phone_number?: string}>;
+  cards?: Array<{ components: TemplateComponent[] }>;
 };
-export function templateParameters(
-  template: OfficialTemplate,
-  values: unknown,
-) {
-  if (
-    template.components.some(
-      (c) =>
-        !["BODY", "FOOTER", "HEADER", "BUTTONS"].includes(c.type) ||
-        (c.type === "HEADER" && c.format !== "TEXT") ||
-        (c.type === "BUTTONS" &&
-          c.buttons?.some((b) => b.type !== "QUICK_REPLY")) ||
-        (c.type !== "BODY" && /\{\{/.test(c.text || "")),
-    )
-  )
-    throw new Error(
-      "Este modelo usa mídia, botão de link ou outro componente ainda não suportado no envio de campanhas. Use texto e respostas rápidas.",
-    );
-  const text = template.components.find((c) => c.type === "BODY")?.text || "";
+export type OfficialTemplate = {
+  id: string; name: string; status: string; language: string; category: string;
+  components: TemplateComponent[];
+  media?: { ready: boolean; assets: Array<{id: string; filename: string; previewUrl: string}>; error?: string };
+};
+export function templateVisibleText(template: OfficialTemplate, bodyText: string) {
+  return template.components.flatMap(c => c.type === "CAROUSEL"
+    ? (c.cards || []).flatMap(card => card.components.map(part => part.text || ""))
+    : [c.type === "BODY" ? bodyText : c.text || ""]).filter(Boolean).join("\n");
+}
+export function templateParameters(template: OfficialTemplate, values: unknown, imageIds?: string[]) {
+  const text = template.components.find(c => c.type === "BODY")?.text || "";
   const count = variableCount(text);
   const params = Array.isArray(values) ? values : [];
-  if (
-    params.length !== count ||
-    params.some(
-      (v) =>
-        typeof v !== "string" ||
-        !v.trim() ||
-        v.length > 500 ||
-        /[\r\n]/.test(v),
-    )
-  )
-    throw new Error(`Preencha os ${count} valores das variáveis do modelo.`);
-  return {
-    text: text.replace(/\{\{(\d+)\}\}/g, (_, n) =>
-      String(params[Number(n) - 1]),
-    ),
-    components: [
-      ...(count
-        ? [
-            {
-              type: "body",
-              parameters: params.map((text) => ({ type: "text", text })),
-            },
-          ]
-        : []),
-      ...(
-        template.components.find((c) => c.type === "BUTTONS")?.buttons ?? []
-      ).map((button, index) => ({
-        type: "button",
-        sub_type: "quick_reply",
-        index: String(index),
-        parameters: [{ type: "payload", payload: button.text }],
-      })),
-    ],
-  };
+  if (params.length !== count || params.some(v => typeof v !== "string" || !v.trim() || v.length > 500 || /[\r\n]/.test(v))) throw new Error(`Preencha os ${count} valores das variáveis do modelo.`);
+  const images = imageIds ?? (template.media?.ready ? template.media.assets.map(a => a.id) : []);
+  let imageIndex = 0;
+  const components: Array<Record<string, unknown>> = [];
+  function buttons(list: NonNullable<TemplateComponent["buttons"]>, prefix = "") {
+    if (list.some(b => b.type !== "QUICK_REPLY")) throw new Error("Este modelo usa botões ainda não disponíveis no envio de campanhas.");
+    return list.map((b, index) => ({ type: "button", sub_type: "quick_reply", index: String(index), parameters: [{type: "payload", payload: `${prefix}${b.text}`}] }));
+  }
+  function header() {
+    const id = images[imageIndex++];
+    if (!id) throw new Error("A imagem deste modelo ainda não está vinculada. Crie o modelo com imagem no estúdio para reutilizá-la automaticamente.");
+    return {type: "header", parameters: [{type: "image", image: {id}}]};
+  }
+  for (const c of template.components) {
+    if (c.type === "BODY") { if (count) components.push({ type: "body", parameters: params.map(text => ({type: "text", text})) }); }
+    else if (c.type === "HEADER" && c.format === "IMAGE") components.push(header());
+    else if ((c.type === "HEADER" && c.format === "TEXT") || c.type === "FOOTER") { if (/\{\{/.test(c.text || "")) throw new Error("Variáveis disponíveis apenas no texto principal."); }
+    else if (c.type === "BUTTONS") components.push(...buttons(c.buttons || []));
+    else if (c.type === "CAROUSEL") {
+      if (template.category !== "MARKETING" || !c.cards || c.cards.length < 2 || c.cards.length > 10) throw new Error("Carrossel inválido.");
+      components.push({type: "carousel", cards: c.cards.map((card, card_index) => {
+        const parts: Array<Record<string, unknown>> = [];
+        if (card.components.filter(part => part.type === "HEADER" && part.format === "IMAGE").length !== 1) throw new Error("Cada cartão precisa de uma imagem.");
+        for (const part of card.components) {
+          if (part.type === "HEADER" && part.format === "IMAGE") parts.push(header());
+          else if (part.type === "BODY" && !/\{\{/.test(part.text || "")) { /* Fixed approved card text is resolved by Meta. */ }
+          else if (part.type === "BUTTONS") parts.push(...buttons(part.buttons || [], `cartao_${card_index + 1}:`));
+          else throw new Error("Componente do carrossel ainda não suportado.");
+        }
+        return {card_index, components: parts};
+      })});
+    } else throw new Error("Este modelo usa um componente ainda não suportado no envio de campanhas.");
+  }
+  if (images.length !== imageIndex) throw new Error("A quantidade de imagens difere do modelo aprovado.");
+  return {text: text.replace(/\{\{(\d+)\}\}/g, (_, n) => String(params[Number(n) - 1])), components};
 }
 export function campaignPhones(value: unknown) {
   if (typeof value !== "string" || value.length > 300000)

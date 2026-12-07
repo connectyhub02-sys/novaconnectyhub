@@ -1,0 +1,33 @@
+# Modelos com mídia e prévia WhatsApp — 07/12/2026
+
+## Escopo
+
+Componente compartilhado cliente/admin mantém o azul ConnectyHub fora do celular. Dentro da prévia: fundo bege com desenhos SVG próprios, conversa branca, avatar/ações verdes, campo de mensagem e visualização de imagem/carrossel. Sem copiar ativos privados do WhatsApp. Ampliação, teclado e tela de 390 px preservados.
+
+No estúdio, os formatos Texto, Imagem e Carrossel ficam visíveis. Upload JPG/PNG até 5 MB, validação real do arquivo e cota existente da organização. Carrossel de 2–10 cartões com imagem, texto fixo até 160 caracteres e uma resposta rápida comum; suporta reordenação. Marketing obrigatório no carrossel. Variáveis/exemplos continuam no corpo principal. Vídeo, documento, variáveis por cartão e CTAs URL/telefone não fazem parte desta implementação.
+
+## Fluxo de mídia
+
+1. Arquivo original privado vinculado à organização e à WABA, com hash de integridade e registro de uso de armazenamento.
+2. Envio para aprovação usa Resumable Upload do app para obter `header_handle`. Esse identificador não é usado como media ID de mensagem.
+3. Intenção de criação é registrada antes da chamada externa; bloqueio de repetição em resposta incerta. A listagem real permite reconciliar um resultado perdido. Status de aprovação continua vindo da Meta.
+4. Campanha consulta modelo aprovado, confere definição e imagens vinculadas. Não pede URL nem outro upload. Preparar/revisar não faz upload na Meta.
+5. No envio, resolve automaticamente o media ID por telefone. O cache é renovado após 20 dias ou troca de telefone usando a cópia privada; não grava uma URL de amostra temporária como fonte definitiva. Conserva consentimento, opt-out, idempotência e cobrança existentes.
+6. Mudança na definição aprovada invalida o vínculo. Rotação de URL de amostra não invalida. Modelos de mídia criados externamente, sem originais vinculados, ficam indisponíveis para campanha com orientação explícita.
+
+As referências usam o endpoint autenticado de prévia; não há URL pública do bucket. Uma campanha antiga também recebe suas imagens ao carregar a revisão. Originais não são apagados automaticamente ao fechar o editor: limpeza de anexos de rascunhos abandonados permanece pendente.
+
+## Verificação
+
+58 testes em 10 arquivos: política, isolamento de organização/WABA, integridade, arquivos inválidos, idempotência/reconciliação, renovação de mídia, contratos HTTP de sample/upload, autorização de rota, bibliotecas e regressões do transporte/worker. TypeScript e ESLint aprovados antes do build. Navegador local: sete cenários existentes e quatro novos, upload simulado, reordenação e envio de IDs na ordem correta, imagens em tempo real, carrossel deslizante e 390 px sem overflow. Chamadas Meta simuladas; não equivalem a aprovação ou entrega real.
+
+Migration 0251: ensaio BEGIN/ROLLBACK, aplicação aditiva e registro; verificados RLS, privilégios e bucket privado. Backend de Storage existente S3 preservado.
+
+## Referências do contrato
+
+- [Meta — Media card carousel templates](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/marketing-templates/media-card-carousel-templates)
+- [Meta — Resumable Upload](https://developers.facebook.com/docs/graph-api/guides/upload/)
+
+## Limites e pendências
+
+Nenhum modelo real foi submetido para aprovação, nem mensagem ou campanha disparada durante os testes. Homologação pelo titular deverá percorrer criação com imagem/carrossel → aprovação Meta → revisão/envio consentido. Modelos legados da Meta não têm importação automática dos originais nesta versão. Importar lista aceita TXT/CSV de telefones; Excel com mapeamento de nomes/colunas permanece fora da alteração do botão. Aviso automático de aprovação/reprovação via WhatsApp não foi implementado; o painel continua consultando enquanto aberto.

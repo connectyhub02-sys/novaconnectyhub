@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { ArrowLeft, BatteryFull, CheckCheck, ExternalLink, FileText, ImageIcon, Maximize2, MoreHorizontal, Phone, Plus, Reply, Signal, Smile, Video, Wifi, X } from "lucide-react";
+import { ArrowLeft, BatteryFull, Camera, CheckCheck, ChevronLeft, ChevronRight, ExternalLink, FileText, ImageIcon, Maximize2, Mic, MoreVertical, Paperclip, Phone, Reply, Signal, Smile, Video, Wifi, X } from "lucide-react";
 import type { OfficialTemplate } from "@/lib/meta/whatsapp-workspace-policy";
 import styles from "./meta-template-studio.module.css";
 
@@ -14,12 +14,14 @@ export function TemplateRichText({ text }: { text: string }) {
 }
 
 export function TemplateMessage({ template, values = [] }: { template: OfficialTemplate; values?: string[] }) {
+  const carousel = template.components.find(c => c.type === "CAROUSEL");
+  const rail = useRef<HTMLDivElement>(null);
   const header = template.components.find(c => c.type === "HEADER");
   const texts = template.components.filter(c => c.text);
   const buttons = template.components.flatMap(c => c.buttons ?? []);
   return <div className={styles.message}>
     <div className={styles.bubble}>
-      {header?.format && header.format !== "TEXT" && <div className={styles.mediaPlaceholder}>
+      {header?.format === "IMAGE" && template.media?.assets[0]?.previewUrl ? <TemplateImagePreview src={template.media.assets[0].previewUrl} alt="Imagem do modelo"/> : header?.format && header.format !== "TEXT" && <div className={styles.mediaPlaceholder}>
         {header.format === "VIDEO" ? <Video size={28}/> : header.format === "DOCUMENT" ? <FileText size={28}/> : <ImageIcon size={28}/>}
         <span>{header.format === "VIDEO" ? "Vídeo" : header.format === "DOCUMENT" ? "Documento" : "Imagem"} do modelo</span>
       </div>}
@@ -31,15 +33,31 @@ export function TemplateMessage({ template, values = [] }: { template: OfficialT
     {buttons.map((b, i) => <div className={styles.messageAction} key={i}>
       {b.type === "URL" ? <ExternalLink size={15}/> : b.type === "PHONE_NUMBER" ? <Phone size={15}/> : <Reply size={15}/>}{b.text || "Texto do botão"}
     </div>)}
+    {carousel?.cards && <div className={styles.carouselPreview}>
+      <div ref={rail} className={styles.carouselRail} aria-label="Cartões do carrossel">
+        {carousel.cards.map((card, i) => <div className={styles.carouselCard} key={i}>
+          {template.media?.assets[i]?.previewUrl ? <TemplateImagePreview src={template.media.assets[i].previewUrl} alt={`Imagem do cartão ${i + 1}`}/> : <div className={styles.mediaPlaceholder}><ImageIcon size={28}/><span>Imagem do cartão {i + 1}</span></div>}
+          {card.components.filter(c => c.text).map((c, n) => <div className={styles.cardMessage} key={n}><TemplateRichText text={c.text || ""}/></div>)}
+          {card.components.flatMap(c => c.buttons || []).map((b, n) => <div className={styles.messageAction} key={n}><Reply size={15}/>{b.text}</div>)}
+        </div>)}
+      </div>
+      <div className={styles.carouselControls}><button type="button" aria-label="Cartão anterior" onClick={() => rail.current?.scrollBy({left: -240, behavior: "smooth"})}><ChevronLeft size={17}/></button><span>Deslize para ver · {carousel.cards.length} cartões</span><button type="button" aria-label="Próximo cartão" onClick={() => rail.current?.scrollBy({left: 240, behavior: "smooth"})}><ChevronRight size={17}/></button></div>
+    </div>}
   </div>;
+}
+
+function TemplateImagePreview({src, alt}: {src: string; alt: string}) {
+  // Private, authenticated same-origin media cannot use the public image optimizer.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className={styles.templateImage} src={src} alt={alt}/>;
 }
 
 function PhoneDevice({ template, values, businessName }: { template: OfficialTemplate; values: string[]; businessName: string }) {
   return <div className={styles.phone} data-testid="template-phone">
     <div className={styles.statusBar}><strong>9:41</strong><div className={styles.island}/><span><Signal size={13}/><Wifi size={13}/><BatteryFull size={18}/></span></div>
-    <div className={styles.phoneHeader}><ArrowLeft size={18}/><div className={styles.avatar}>{businessName.charAt(0).toUpperCase()}</div><div className={styles.phoneIdentity}><strong>{businessName}</strong><small>Conta comercial</small></div><Video size={18}/><Phone size={16}/><MoreHorizontal size={17}/></div>
+    <div className={styles.phoneHeader}><ArrowLeft size={18}/><div className={styles.avatar}>{businessName.charAt(0).toUpperCase()}</div><div className={styles.phoneIdentity}><strong>{businessName}</strong><small>Conta comercial</small></div><Video size={19}/><Phone size={17}/><MoreVertical size={18}/></div>
     <div className={styles.screen}><span className={styles.date}>Hoje</span><TemplateMessage template={template} values={values}/></div>
-    <div className={styles.phoneInput} aria-hidden="true"><Plus size={19}/><div>Mensagem <Smile size={18}/></div></div><div className={styles.homeIndicator}/>
+    <div className={styles.phoneInput} aria-hidden="true"><div><Smile size={20}/><span>Mensagem</span><Paperclip size={19}/><Camera size={19}/></div><span className={styles.microphone}><Mic size={19}/></span></div><div className={styles.homeIndicator}/>
   </div>;
 }
 
