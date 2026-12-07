@@ -16,10 +16,25 @@ beforeAll(async()=>{
  await db.exec(readFileSync("supabase/migrations/0190_meta_whatsapp_archive_index.sql","utf8"));
  await db.exec(readFileSync("supabase/migrations/0191_meta_whatsapp_recipient_identity.sql","utf8"));
  await db.exec(readFileSync("supabase/migrations/0192_meta_whatsapp_workspace.sql","utf8"));
+ await db.exec(readFileSync("supabase/migrations/0252_meta_whatsapp_opt_out_source.sql","utf8"));
 },30000);
 afterAll(()=>db.close());
 
 describe("official WhatsApp persistence",()=>{
+ it("accepts the official opt-out source, blocks future sends and preserves tenant and first-decision boundaries",async()=>{
+   const phone='5511555553333';
+   const lead=await db.query<{id:string}>("insert into leads(organization_id,phone_number,status,metadata) values($1,$2,'active','{}') returning id",[org,phone]);
+   const id=lead.rows[0].id;
+   const wrong=await db.query<{ok:boolean}>("select opt_out_lead_contact($1,$2,'meta_whatsapp') ok",[other,id]);expect(wrong.rows[0].ok).toBe(false);
+   for (const source of ['meta_whatsapp','whatsapp_agent']) {
+     const result=await db.query<{ok:boolean}>("select opt_out_lead_contact($1,$2,$3) ok",[org,id,source]);expect(result.rows[0].ok).toBe(true);
+   }
+   const blocked=await db.query<{allowed:boolean}>("select meta_whatsapp_contact_allowed($1,$2) allowed",[org,phone]);expect(blocked.rows[0].allowed).toBe(false);
+   const allowed=await db.query<{allowed:boolean}>("select meta_whatsapp_contact_allowed($1,$2) allowed",[other,phone]);expect(allowed.rows[0].allowed).toBe(true);
+   const source=await db.query<{source:string}>("select metadata#>>'{opt_out,source}' source from leads where id=$1",[id]);expect(source.rows[0].source).toBe('meta_whatsapp');
+   await expect(db.query("select opt_out_lead_contact($1,$2,'untrusted')",[org,id])).rejects.toThrow('INVALID_SOURCE');
+   const permissions=await db.query<{allowed:boolean}>("select has_function_privilege('authenticated','opt_out_lead_contact(uuid,uuid,text)','execute') allowed");expect(permissions.rows[0].allowed).toBe(false);
+ });
  it("archives a provider-confirmed alternate recipient in the original conversation",async()=>{
    const input='5511944444444',wa='551144444444';
    await db.query("insert into meta_whatsapp_recipient_aliases(organization_id,phone_number_id,input_phone,wa_id) values($1,'111111',$2,$3)",[org,input,wa]);

@@ -16,10 +16,16 @@ export function parseMediaTemplate(body: Record<string, unknown>) {
   }
   const cards: Array<{ assetId: string; text: string }> = [];
   let button = "";
+  let cardButtons: string[] | undefined;
   if (format === "carousel") {
     if (base.category !== "MARKETING") throw new Error("Carrosséis são modelos de Marketing.");
     if (!Array.isArray(body.cards) || body.cards.length < 2 || body.cards.length > 10) throw new Error("Adicione de 2 a 10 cartões ao carrossel.");
-    button = String(body.cardButton || "").trim();
+    if (body.cardButtons !== undefined) {
+      if (!Array.isArray(body.cardButtons) || body.cardButtons.length < 1 || body.cardButtons.length > 2 || body.cardButtons.some(b => typeof b !== "string")) throw new Error("Adicione de 1 a 2 botões em cada cartão do carrossel.");
+      cardButtons = body.cardButtons.map(b => b.trim());
+      if (cardButtons.some(b => !b || b.length > 20 || /[{}\r\n]/.test(b)) || new Set(cardButtons.map(b => b.toLocaleLowerCase())).size !== cardButtons.length) throw new Error("Use botões diferentes, com até 20 caracteres e sem variáveis.");
+    }
+    button = cardButtons?.[0] ?? String(body.cardButton || "").trim();
     if (!button || button.length > 20 || /\{\{|[\r\n]/.test(button)) throw new Error("Escreva o botão dos cartões com até 20 caracteres.");
     for (const value of body.cards) {
       if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Cartão inválido.");
@@ -29,7 +35,8 @@ export function parseMediaTemplate(body: Record<string, unknown>) {
     }
   }
   const assetIds = format === "image" ? [imageId(body.assetId)] : cards.map(c => c.assetId);
-  return { base, format, assetIds, cards, button };
+  // Preserve the exact legacy shape/hash for retries from an already-open editor.
+  return { base, format, assetIds, cards, button, ...(cardButtons ? {cardButtons} : {}) };
 }
 
 export function mediaTemplatePayload(draft: ReturnType<typeof parseMediaTemplate>, handles: Record<string, string>) {
@@ -40,7 +47,7 @@ export function mediaTemplatePayload(draft: ReturnType<typeof parseMediaTemplate
   }
   const components: TemplateComponent[] = [...draft.base.components];
   if (draft.format === "image") components.unshift(header(draft.assetIds[0]));
-  if (draft.format === "carousel") components.push({ type: "CAROUSEL", cards: draft.cards.map(c => ({ components: [header(c.assetId), { type: "BODY", text: c.text }, { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: draft.button }] }] })) });
+  if (draft.format === "carousel") components.push({ type: "CAROUSEL", cards: draft.cards.map(c => ({ components: [header(c.assetId), { type: "BODY", text: c.text }, { type: "BUTTONS", buttons: (draft.cardButtons ?? [draft.button]).map(text => ({ type: "QUICK_REPLY", text })) }] })) });
   return { ...draft.base, components };
 }
 

@@ -20,6 +20,10 @@ describe("official WhatsApp policy",()=>{
   it("preserves explicit opt-out decisions",()=>{
     expect(officialOptOut("Não quero receber mais mensagens.")).toBe(true);
     expect(officialOptOut("STOP")).toBe(true);
+    expect(officialOptOut("Sair da lista")).toBe(true);
+    expect(officialOptOut(" SAIR DA LISTA! ")).toBe(true);
+    expect(officialOptOut("Não quero sair da lista")).toBe(false);
+    expect(officialOptOut("Quero conhecer")).toBe(false);
     expect(officialOptOut("Vou sair agora, respondo depois")).toBe(false);
   });
   it("rejects unsupported template variables and categories",()=>{

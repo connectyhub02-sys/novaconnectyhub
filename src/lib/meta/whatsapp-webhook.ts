@@ -51,7 +51,7 @@ export async function ingestOfficialWhatsApp(payload: unknown, client: SupabaseC
         if (officialOptOut(text)) {
           const opt = await client.from("meta_whatsapp_contacts").update({opted_out:true}).eq("organization_id",org).eq("lead_id",archive.data);
           const crm = await client.rpc("opt_out_lead_contact",{p_org:org,p_lead:archive.data,p_source:"meta_whatsapp"});
-          if (opt.error || crm.error) throw new Error("Falha ao registrar opt-out WhatsApp.");
+          if (opt.error || crm.error || crm.data !== true) throw new Error("Falha ao registrar opt-out WhatsApp.");
         }
         const profileName = officialInboundProfileName(value.contacts, message.from);
         if (profileName) {

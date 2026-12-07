@@ -198,6 +198,13 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
   if (collectOutboundLinks({text:content}).length) throw new Error("Use texto sem URLs. Links rastreáveis em botões oficiais ainda não estão habilitados.");
   const storedContent={...payload};delete storedContent.to;delete storedContent.messaging_product;delete storedContent.recipient_type;
   delete payload.templatePreview;
+  // Template/media preparation may take seconds. Honor an opt-out received while
+  // preparing this recipient, including recipients already claimed by a campaign.
+  for (const alias of identity.phones) {
+    const allowed = await client.rpc("meta_whatsapp_contact_allowed", {p_org: org, p_phone: alias});
+    if (allowed.error) throw new Error("Não foi possível conferir as preferências do lead.");
+    if (allowed.data !== true) throw new Error("Contato pediu para não receber mensagens.");
+  }
   // Senders billed through the ConnectyHub credit line reserve the BRL price first; the
   // database decides by the sender's billing mode. Nothing is sent without the reservation.
   const charge = await reserveOfficialMessageCharge(client,{organizationId:org,phoneNumberId:connection.phone_number_id,requestKey:key,phone:identity.phone,category:expectedMessageCategory(type,templateCategory),campaignId:typeof body.campaignId==="string"?body.campaignId:null});

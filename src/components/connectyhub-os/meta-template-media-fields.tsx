@@ -2,7 +2,7 @@
 import { useRef } from "react";
 import { GalleryHorizontalEnd, ImageIcon, LoaderCircle, Text, Upload } from "lucide-react";
 import { templateImageMaxBytes, type TemplateImage, type ImageCardDraft } from "@/lib/meta/template-media-policy";
-import { officialField as field, officialPrimary as primary, officialSecondary as secondary } from "./meta-whatsapp-types";
+import { officialPrimary as primary, officialSecondary as secondary } from "./meta-whatsapp-types";
 import { CarouselEditor } from "./meta-carousel-editor";
 import styles from "./meta-template-studio.module.css";
 
@@ -11,7 +11,6 @@ export function TemplateMediaFields(p: {
   format: TemplateFormat; onFormat: (format: TemplateFormat) => void;
   image?: TemplateImage; onImage: (image: TemplateImage) => void;
   cards: ImageCardDraft[]; onCards: (cards: ImageCardDraft[]) => void;
-  cardButton: string; onCardButton: (text: string) => void;
   uploadUrl: string; uploading: boolean; onUploading: (busy: boolean) => void; onError: (message: string) => void;
 }) {
   const upload = async (file: File, onDone: (image: TemplateImage) => void) => {
@@ -35,7 +34,6 @@ export function TemplateMediaFields(p: {
     {p.format === "image" && <ImageUpload image={p.image} label="Imagem do modelo" uploading={p.uploading} onFile={file => void upload(file, p.onImage)}/>}
     {p.format === "carousel" && <div className={styles.cardEditorList}>
       <CarouselEditor cards={p.cards} onCards={p.onCards} uploadUrl={p.uploadUrl} uploading={p.uploading} onUploading={p.onUploading} onError={p.onError}/>
-      <label className={styles.label}>Botão de resposta nos cartões<input className={field} value={p.cardButton} required maxLength={20} onChange={e => p.onCardButton(e.target.value)}/><small className={styles.hint}>O mesmo botão aparece em cada cartão. Exemplo: Quero conhecer.</small></label>
     </div>}
     {p.format !== "text" && <p className={styles.mediaNote}>Envie as imagens uma vez. Elas ficam vinculadas ao modelo e serão usadas automaticamente nas campanhas após a aprovação.</p>}
   </section>;

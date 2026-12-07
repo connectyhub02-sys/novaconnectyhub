@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Botões e descadastro oficial: migration aplicada, aplicação aguardando publicação
+
+Migration **0252** aplicada e registrada na VPS após ensaio BEGIN/ROLLBACK. A função compartilhada `opt_out_lead_contact` aceita a origem `meta_whatsapp`, antes recusada com INVALID_SOURCE; preserva escopo por empresa e decisão inicial. Privilégios verificados: service_role permitido, authenticated recusado. Nenhum contato real alterado no ensaio/aplicação.
+
+Código no checkout `meta-visual-editor-20261207`: dois botões no carrossel (Quero conhecer / Sair da lista), Adicionar botão visível em Texto/Imagem/Carrossel, reconhecimento explícito de descadastro e reconferência antes da cobrança/envio. 92 testes em 12 arquivos (91 iniciais + novo caso SQL, dois arquivos reexecutados com 28 aprovados), 25 cenários locais de navegador, TypeScript/ESLint aprovados. Publicação do aplicativo e conferência da UI ainda pendentes nesta entrada.
+
+[Implementação, evidências e limites](meta-botoes-descadastro-2026-12-07.md). [Levantamento oficial dos demais recursos, diferenças entre campanha/conversa e pendências](meta-recursos-mensagens-2026-12-07.md). Pesquisa/Flows, lista interativa e demais ampliações não estão implementados nesta entrega.
+
 ## 07/12/2026 — Assinatura da mensagem e formatação ampliada publicadas
 
 Release **`a6256fc50986dd1b4dcbe87e35b33f62d4269a4f`** ativa em **b/3131**, confirmada por HTTPS; fallback **`f1f246c6d40fe9be7e3ff6f36eb2b43b8c0405e8`** saudável em **a/3130**. Branch `codex/meta-visual-editor-20261207`. Sem migration/configuração nova.
@@ -4749,3 +4757,4 @@ identificar a métrica correta. Clientes dependem da revisão Meta dessas permis
 - Google desse cliente continua autorizado, sem conta Ads encontrada/selecionada. A mudança
   de interface não resolve aprovações externas nem comprova entrega de anúncios/publicações.
 - Detalhes: [conferência das conexões do cliente](conexoes-cliente-2026-11-24.md).
+

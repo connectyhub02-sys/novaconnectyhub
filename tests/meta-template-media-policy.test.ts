@@ -5,6 +5,18 @@ const one = "11111111-1111-4111-8111-111111111111", two = "22222222-2222-4222-82
 const base = {name: "ofertas_imagens", text: "Olá, {{1}}! Conheça nossas opções.", examples: ["Ana"], language: "pt_BR", category: "MARKETING"};
 const carousel = {...base, format: "carousel", cards: [{assetId: one, text: "Primeira opção"}, {assetId: two, text: "Segunda opção"}], cardButton: "Quero conhecer"};
 function approved(body: Record<string, unknown>): OfficialTemplate { return {...mediaTemplatePayload(parseMediaTemplate(body), {[one]: "4:sample-one", [two]: "4:sample-two"}), id: "123456", status: "APPROVED"}; }
+it("creates and sends two buttons on every carousel card while preserving legacy retries", () => {
+  const template = approved({...carousel, cardButtons: ["Quero conhecer", "Sair da lista"]});
+  const cards = template.components.find(c => c.type === "CAROUSEL")!.cards!;
+  for (const card of cards) expect(card.components.find(c => c.type === "BUTTONS")!.buttons).toEqual([{type:"QUICK_REPLY",text:"Quero conhecer"},{type:"QUICK_REPLY",text:"Sair da lista"}]);
+  const sent = templateParameters(template, ["Ana"], ["987654", "876543"]);
+  expect(sent.components[1]).toMatchObject({cards: [0,1].map(i => ({card_index:i,components:[{type:"header"},{type:"button",index:"0"},{type:"button",index:"1",parameters:[{type:"payload",payload:`cartao_${i+1}:Sair da lista`}]}]}))});
+  expect(parseMediaTemplate(carousel)).not.toHaveProperty("cardButtons");
+  expect(templateDefinition(template.components)).not.toBe(templateDefinition(approved(carousel).components));
+});
+it("enforces the two-button carousel limit without silently dropping buttons", () => {
+  for (const cardButtons of [[], ["a","b","c"], ["a","A"], [""], ["{{1}}"], ["a\nb"], ["a".repeat(21)], [123], "button"]) expect(() => parseMediaTemplate({...carousel,cardButtons})).toThrow();
+});
 it("keeps approval handles distinct from delivery media IDs", () => {
   const template = approved({...base, format: "image", assetId: one});
   expect(template.components[0]).toEqual({type: "HEADER", format: "IMAGE", example: {header_handle: ["4:sample-one"]}});

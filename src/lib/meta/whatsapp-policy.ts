@@ -24,7 +24,7 @@ export function serviceWindowOpen(inboundAt: string | null, now = Date.now()) {
 }
 
 export function officialOptOut(text: string) {
-  return /^(sair|parar|pare|stop|cancelar|remover|descadastrar|nao quero receber(?: mais)?(?: mensagens)?)[.!\s]*$/i.test(text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim());
+  return /^(sair(?: da lista)?|parar|pare|stop|cancelar|remover|descadastrar|nao quero receber(?: mais)?(?: mensagens)?)[.!\s]*$/i.test(text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim());
 }
 
 export function templateInput(body: Record<string, unknown>) {

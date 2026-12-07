@@ -33,9 +33,10 @@ describe("provider-confirmed WhatsApp identity",()=>{
 });
 
 describe("send with a verified recipient alias",()=>{
- function fixture(blockedPhone?:string,inboundAt=new Date().toISOString()) {
+ function fixture(blockedPhone?:string,inboundAt=new Date().toISOString(), optOutDuringPreparation=false) {
   const fetch=vi.fn(async()=>Response.json({messages:[{id:"wamid.test"}],contacts:[{input,wa_id:waId}]}));
-  const rpc=vi.fn(async(name:string,args:Record<string,unknown>)=>({data:name==="meta_whatsapp_contact_allowed" ? args.p_phone!==blockedPhone : null,error:null}));
+  let preferenceChecks=0;
+  const rpc=vi.fn(async(name:string,args:Record<string,unknown>)=>({data:name==="meta_whatsapp_contact_allowed" ? (++preferenceChecks <= 2 || !optOutDuringPreparation) && args.p_phone!==blockedPhone : null,error:null}));
   const client={rpc,from:(table:string)=>{
    let operation="select",selected="";
    const result=()=>({error:null,data:table==="meta_whatsapp_messages"&&selected==="occurred_at"?{occurred_at:inboundAt}:table==="meta_whatsapp_contacts"?[{phone:waId,last_inbound_at:inboundAt,opted_out:false}]:table==="integration_credentials"?[]:operation==="insert"?{id:"local-message",status:"sending"}:null});
@@ -57,10 +58,15 @@ describe("send with a verified recipient alias",()=>{
   const f=fixture();await f.send();
   const options=f.fetch.mock.calls[0] as unknown as [URL,RequestInit];
   expect(JSON.parse(options[1].body as string).to).toBe(input);
-  expect(f.rpc.mock.calls.filter(c=>c[0]==="meta_whatsapp_contact_allowed").map(c=>c[1].p_phone).sort()).toEqual([input,waId].sort());
+  expect(f.rpc.mock.calls.filter(c=>c[0]==="meta_whatsapp_contact_allowed").map(c=>c[1].p_phone).sort()).toEqual([input,input,waId,waId].sort());
  });
  it("blocks either identity's CRM opt-out before any external send",async()=>{
   for(const phone of [input,waId]) {const f=fixture(phone);await expect(f.send()).rejects.toThrow(/desativado/);expect(f.fetch).not.toHaveBeenCalled();}
+ });
+ it("blocks an opt-out arriving after preparation before any external send",async()=>{
+  const f=fixture(undefined,new Date().toISOString(),true);
+  await expect(f.send()).rejects.toThrow(/não receber/);
+  expect(f.fetch).not.toHaveBeenCalled();
  });
  it("does not extend the 24-hour window from an identity association",async()=>{
   const f=fixture(undefined,new Date(Date.now()-25*3600000).toISOString());await expect(f.send()).rejects.toThrow(/24 horas/);expect(f.fetch).not.toHaveBeenCalled();

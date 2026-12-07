@@ -26,7 +26,7 @@ function fakeClient(respond: (call: Call) => { data?: unknown; error?: unknown }
   };
   const client = {
     from: (table: string) => builder(table),
-    rpc: async (name: string, args: unknown) => { rpcs.push([name, args]); return { data: name === "meta_whatsapp_number_separate" ? true : "lead-1", error: null }; },
+    rpc: async (name: string, args: unknown) => { rpcs.push([name, args]); return { data: ["meta_whatsapp_number_separate", "opt_out_lead_contact"].includes(name) ? true : "lead-1", error: null }; },
   };
   return { client, calls, rpcs };
 }
@@ -146,6 +146,19 @@ describe("official webhook for coexistence numbers", () => {
       "@/lib/supabase/service": { createServiceClient: () => { throw new Error("explicit client required"); } },
     });
   }
+  it("persists template and interactive unsubscribe replies in the matching company, including retries", async () => {
+    for (const reply of [{type:"button",button:{text:"Sair da lista",payload:"cartao_2:Sair da lista"}}, {type:"interactive",interactive:{button_reply:{title:"Sair da lista",id:"reply_2"}}}]) {
+      const db = fakeClient(call => call.table === "meta_whatsapp_connections" && op(call,"maybeSingle") ? {data:{organization_id:"company-a",waba_id:"2133522687196167"}} : call.table === "meta_whatsapp_messages" ? {data:op(call,"upsert") ? [{id:"message-1"}] : {id:"message-1"}} : {});
+      const payload = {entry:[{id:"2133522687196167",changes:[{field:"messages",value:{metadata:{phone_number_id:"11111"},messages:[{id:"wamid.optout",from:"5511999999999",timestamp:String(Math.floor(Date.now()/1000)),...reply}]}}]}]};
+      await webhookModule().ingestOfficialWhatsApp(payload, db.client as never);
+      await webhookModule().ingestOfficialWhatsApp(payload, db.client as never);
+      expect(db.rpcs.filter(([name]) => name === "opt_out_lead_contact")).toEqual(Array(2).fill(["opt_out_lead_contact",{p_org:"company-a",p_lead:"lead-1",p_source:"meta_whatsapp"}]));
+      const opt = db.calls.find(c => c.table === "meta_whatsapp_contacts")!;
+      expect(op(opt,"update")).toEqual([{opted_out:true}]);
+      expect(opt.ops).toContainEqual(["eq",["organization_id","company-a"]]);
+      expect(opt.ops).toContainEqual(["eq",["lead_id","lead-1"]]);
+    }
+  });
   it("stores app echoes as sent records without CRM archive, opt-out or AI", async () => {
     const db = fakeClient((call) => call.table === "meta_whatsapp_connections" && op(call, "maybeSingle") ? { data: { organization_id: "internal", waba_id: "2133522687196167", coexistence: true } } : {});
     const now = Math.floor(Date.now() / 1000);
