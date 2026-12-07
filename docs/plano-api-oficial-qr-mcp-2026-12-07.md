@@ -4,6 +4,8 @@ Data: 07/12/2026. Status: **planejamento**, com inspeção do código e consulta
 
 Documentos complementares: [permissões e pacote de revisão](meta-api-permissoes-e-revisao-2026-12-07.md) e [contrato técnico proposto](contrato-api-oficial-mcp-proposta-2026-12-07.md).
 
+**Ordem refinada pelo titular no mesmo dia:** antecipar solicitações e desenvolver enquanto a Meta analisa, com liberação gradual. Não esperar a aprovação de todos os recursos para programar. Para protocolar recursos que exigem demonstração, preparar primeiro somente o mínimo demonstrável. [Tentativa de solicitações, bloqueios e critérios comerciais reais](meta-solicitacoes-execucao-2026-12-07.md).
+
 ## 1. Decisão de produto
 
 Criar uma plataforma de integração da ConnectyHub para sistemas de clientes, usando a mesma lógica de negócio do painel. Começar por WhatsApp oficial e códigos de autenticação; manter a API por QR como produto distinto; acrescentar MCP e, por etapas, os demais módulos.

@@ -6,6 +6,8 @@ Referência de continuidade, criada em 11/09/2026. Estado e pendências ficam em
 
 ### API oficial, QR, autenticação e MCP — planejamento de 07/12/2026
 
+Refinamento posterior do titular: **antecipar solicitações e desenvolver em paralelo ao período de análise**, liberando por módulo; não esperar todas as aprovações para programar nem iniciar venda imediata. Quando a solicitação exigir funcionalidade demonstrável, preparar esse mínimo antes do protocolo, sem declarar recurso inexistente como pronto. Aprovação continua sendo condição para o efeito externo correspondente, não para desenvolver contratos/preview/testes. [Resultado da tentativa de antecipação](meta-solicitacoes-execucao-2026-12-07.md).
+
 O titular pediu documentar a expansão da ConnectyHub como plataforma de integração para sistemas de clientes: API oficial Meta, API não oficial QR, autenticação e MCP próprio. Prioridade de implementação proposta: templates de autenticação e entrega de OTP, contrato público oficial compartilhando os serviços do painel, portal de integração e MCP, depois demais módulos. O plano não representa funcionalidade publicada. Preservar isolamento por empresa/projeto, autorização dos ativos, opt-out, faturamento por modo e a decisão de parceria própria, sem intermediário. Não prometer que contratar elimina restrições Meta nem que Tech Provider concede direito de revenda. [Plano e etapas](plano-api-oficial-qr-mcp-2026-12-07.md), [permissões e revisão](meta-api-permissoes-e-revisao-2026-12-07.md), [contrato proposto](contrato-api-oficial-mcp-proposta-2026-12-07.md).
 
 ### Transparência IA configurável e escopo de pagamentos — decisão de 06/12/2026

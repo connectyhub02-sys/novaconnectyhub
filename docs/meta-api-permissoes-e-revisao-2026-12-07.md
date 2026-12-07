@@ -2,6 +2,8 @@
 
 Consulta autenticada em 07/12/2026, somente leitura. Aplicativo **ConnectyHub Connect**, ID `1002348522666389`, portfólio `293619797157346`. Complementa o [plano do produto](plano-api-oficial-qr-mcp-2026-12-07.md).
 
+**Atualização posterior no mesmo dia:** o titular autorizou antecipar pedidos. `whatsapp_business_manage_events` foi incluído na preparação do app e passou a Ready for testing; envio de revisão permanece desabilitado. Novos requisitos comerciais foram observados na Partnership Home. A matriz abaixo preserva a primeira auditoria; consultar o [registro de execução e estado mais recente](meta-solicitacoes-execucao-2026-12-07.md) antes de operar.
+
 ## 1. Evidência atual
 
 | Tela consultada | Resultado observado | Limite da conclusão |

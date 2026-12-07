@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Antecipação das solicitações: preparação e bloqueios reais
+
+Após autorização para solicitar primeiro e desenvolver em paralelo, incluído `whatsapp_business_manage_events` na preparação do aplicativo: agora **Ready for testing**, zero chamadas de teste. **Nenhuma nova submissão enviada.** Menus Add to App Review de eventos e `catalog_management` estão desabilitados. A revisão de insights `1123065153928058` segue em análise, preservada; a UI não informou causa exclusiva do bloqueio dos novos pedidos.
+
+Partnership Home acessada no portfólio ConnectyHub: cadastro Complete, desenvolvedor/App Review Complete, mas Technology Partner com apenas **1/4 critérios**. Indicadores do programa: **1/10 contas ativas**, **0/2.500 mensagens diárias médias**, **Blueprint pendente**, qualidade atendida. Claim badge desabilitado. Não equivale a autorização de revenda ou crédito. Suporte do programa restrito a inscritos; formulário de compliance consultado não se aplicava à nova solicitação e foi cancelado. Nenhum chamado enviado ou termo aceito. [Ações, evidências, limitações e próximos passos](meta-solicitacoes-execucao-2026-12-07.md).
+
 ## 07/12/2026 — Planejamento das APIs e verificação das habilitações Meta
 
 Documentados [produto API oficial/QR, autenticação e MCP](plano-api-oficial-qr-mcp-2026-12-07.md), [matriz de permissões e pacote de solicitações](meta-api-permissoes-e-revisao-2026-12-07.md) e [contrato técnico proposto](contrato-api-oficial-mcp-proposta-2026-12-07.md). **Somente documentação; sem mudança de código, configuração, preços ou release.** Endpoints novos e MCP próprio ainda são propostas. A implementação existente `src/lib/meta/ads-mcp.ts` consome o MCP da Meta; não é servidor MCP ConnectyHub.
