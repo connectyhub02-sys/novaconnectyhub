@@ -11081,6 +11081,8 @@ function runtimeDeliveryChargeName(settings: ClientSalesCatalogShippingSettings 
 function formatRevisionDeliveryLine(quote: { name: string; amount: number; pickup: boolean }) {
   const amount = formatRuntimeOrderMoney(quote.amount);
   if (quote.pickup) return `Retirada na loja: R$ ${amount}.`;
+  // A free delivery reads as a benefit, not as a R$ 0,00 charge.
+  if (quote.amount === 0) return normalizeSearch(quote.name).includes("entrega local") ? `Taxa de entrega (${quote.name}): grátis.` : normalizeSearch(quote.name) === "frete" || !quote.name.trim() ? "Frete: grátis." : `Frete: grátis (${quote.name}).`;
   if (normalizeSearch(quote.name).includes("entrega local")) return `Taxa de entrega (${quote.name}): R$ ${amount}.`;
   return `Frete: R$ ${amount} (${quote.name}).`;
 }
@@ -11104,9 +11106,11 @@ function buildSalesCatalogOrderConfirmationShippingLine(
     return `- Retirada na loja: R$ ${formattedAmount}`;
   }
 
+  const free = amount === 0;
   if (normalizedMethod.includes("entrega local")) {
-    return `- Taxa de entrega${method ? ` (${method})` : ""}: R$ ${formattedAmount}`;
+    return `- Taxa de entrega${method ? ` (${method})` : ""}: ${free ? "grátis" : `R$ ${formattedAmount}`}`;
   }
+  if (free) return `- Frete${method && normalizedMethod !== "frete" ? ` (${method})` : ""}: grátis`;
 
   return `- Frete${method && normalizedMethod !== "frete" ? ` (${method})` : ""}: R$ ${formattedAmount}`;
 }
@@ -14103,7 +14107,7 @@ const orderToolInstructionLines = [
   "Este cliente tem um pedido em aberto nesta conversa. Para saber o estado do pedido ou alterar itens, quantidades, entrega ou forma de pagamento, use as ferramentas. Nunca invente itens, valores ou o estado do pagamento.",
   "Para incluir, remover ou trocar produtos: use buscar_produtos quando não tiver o produto_id exato e depois propor_alteracao com a lista completa de itens após a alteração. Se houver mais de um produto ou versão possível, pergunte qual antes de propor.",
   "Para trocar endereço/CEP ou alternar entre entrega e retirada na loja, use alterar_entrega. O sistema envia o resumo oficial com o novo frete/total para confirmação.",
-  "Depois que propor_alteracao ou alterar_entrega retornar ok, escreva apenas uma frase curta de transição. O sistema envia o resumo oficial logo em seguida; não repita itens nem valores.",
+  "Depois que propor_alteracao ou alterar_entrega retornar ok, escreva apenas uma frase curta de transição. O sistema envia o resumo oficial logo DEPOIS da sua mensagem (abaixo dela, nunca 'acima'); não repita itens nem valores.",
   "Chame confirmar_alteracao somente quando a última mensagem do cliente aceitar o resumo enviado (por exemplo 'sim', 'pode', 'confirmo', 'fechado' ou um joinha respondendo ao resumo). Dúvida, elogio ou pergunta não é aceite.",
   "Para trocar só a forma de pagamento, use trocar_forma_pagamento. Se houver proposta aguardando confirmação, inclua a nova forma em propor_alteracao.",
   "Chame cancelar_pedido somente quando o cliente pedir explicitamente para cancelar o pedido inteiro em aberto.",
@@ -14559,7 +14563,7 @@ const cartToolInstructionLines = [
   billingDataReasonInstruction,
   "Quando o cliente aceitar o resumo já enviado ('pode', 'sim', 'fechado', 'pode fechar'), chame fechar_pedido direto com o codigo_resumo (consulte ver_carrinho se precisar). Não chame montar_pedido de novo para o mesmo pedido.",
   "Se uma ferramenta recusar, leia o motivo: corrija o produto ou a versão uma vez (usando buscar_produtos) ou pergunte ao cliente. Não repita a mesma chamada sem mudar nada.",
-  "Depois que montar_pedido retornar ok, escreva só uma frase curta de transição (por exemplo, 'Confere o resumo abaixo'). O sistema envia o resumo oficial, que já pergunta se pode fechar: não repita itens nem valores e não faça essa pergunta você.",
+  "Depois que montar_pedido retornar ok, escreva só uma frase curta de transição (por exemplo, 'Confere o resumo abaixo'). O sistema envia o resumo oficial logo abaixo da sua mensagem, e ele já pergunta se pode fechar ou, quando falta, qual a forma de pagamento: não repita itens nem valores e não faça essas perguntas você.",
   "Chame fechar_pedido somente quando a última mensagem do cliente aceitar o resumo enviado. Se a forma de pagamento ainda não foi escolhida, pergunte Pix ou cartão e informe em fechar_pedido.",
   "Nunca diga que fechou o pedido, gerou ou enviou o pagamento se fechar_pedido não retornou ok. Não escreva links: fotos, páginas e pagamento são enviados pelo sistema (use mostrar_produto para fotos).",
 ];

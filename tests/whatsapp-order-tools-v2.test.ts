@@ -208,3 +208,14 @@ describe("Macedo live test fixes (06/12 23:04)", () => {
     expect(await t.call("findNewerInboundOwnRun", t.db.client, t.ctx)).toBeNull();
   });
 });
+
+describe("free delivery in the official summary", () => {
+  it("reads 'grátis' instead of R$ 0,00 once the order reaches the free-shipping threshold", async () => {
+    const t = pizzaOrder();
+    t.say("coloca 5 limonadas");
+    const proposal = await t.tool("propor_alteracao", { itens: [{ produto_id: "pizza", quantidade: 1 }, { produto_id: "lemonade", quantidade: 5 }] });
+    expect(proposal).toMatchObject({ ok: true, total: "110,00" });
+    expect(proposal.resumo).toMatch(/Frete: grátis/);
+    expect(proposal.resumo).not.toContain("R$ 0,00");
+  });
+});

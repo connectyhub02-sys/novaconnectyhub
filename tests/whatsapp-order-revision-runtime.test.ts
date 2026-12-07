@@ -468,7 +468,8 @@ describe("continuing a revision without losing its operation or payment choice",
     const preview = await s.turn("Pizza de tomate, duas unidades");
     expect(preview?.text).toContain("2x Pizza de tomate");
     expect(preview?.text).toContain("Total: R$ 200,00");
-    expect(preview?.text).toContain("Frete: R$ 0,00");
+    expect(preview?.text).toContain("Frete: grátis.");
+    expect(preview?.text).not.toContain("R$ 0,00");
     expect(preview?.text).toContain("Pagamento: Pix");
     expect(s.persistence).not.toHaveBeenCalled();
     await s.turn("sim");
