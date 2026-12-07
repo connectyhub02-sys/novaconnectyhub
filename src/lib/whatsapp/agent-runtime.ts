@@ -7,6 +7,7 @@ import { asksForPersonalData, groupPrivateRedirectText } from "./group-rules";
 import { extractFoodConversationProposal, foodConversationInstructions } from "@/lib/sales-catalog/food-conversation";
 import { quoteFoodComposition, foodCompositionStartingCents, foodSnapshotForUnit, foodSnapshotsEqual, type FoodUnitSelection, type FoodCompositionSnapshot } from "@/lib/sales-catalog/food-composition";
 import { evaluateOrderOperation, orderOperationMode, operationHoursSummary, readOperationHours } from "@/lib/sales-catalog/operation-hours";
+import { readOrderStatusTimeline, type OrderStatusTimelineEntry } from "@/lib/sales-catalog/order-status-stages";
 import { quoteLocalDelivery, boundDeliveryCoordinates } from "@/lib/sales-catalog/local-delivery";
 import { prefetchCepPlaces } from "@/lib/sales-catalog/cep-lookup";
 import { addressFromCepAndNumber, completeAddressWithCepPlace, describeCepPlaceForAgent, normalizeCep, peekCepPlace, readCepPlace } from "@/lib/sales-catalog/cep-place";
@@ -315,7 +316,7 @@ type RuntimeLinkButton = {
 
 type RuntimeSalesCatalogItem = ClientSalesCatalogItem;
 type RuntimeSalesCatalogOrderItem = ClientSalesCatalogOrder["items"][number] & { foodSummary?: string | null; foodSelection?: FoodUnitSelection | null };
-type RuntimeSalesCatalogOrder = Omit<ClientSalesCatalogOrder, "items"> & { items: RuntimeSalesCatalogOrderItem[]; shippingQuote?: unknown; checkoutConfirmedAt?: string | null; financialSummary?: string; checkoutRevision?: number; checkoutPaymentLock?: string | null; preferredPaymentMethod?: SalesCatalogRuntimePaymentPreference | null; trackingCode?: string | null; trackingUrl?: string | null; shippingCarrier?: string | null; paidAt?: string | null; responsibleNotifiedAt?: string | null };
+type RuntimeSalesCatalogOrder = Omit<ClientSalesCatalogOrder, "items"> & { items: RuntimeSalesCatalogOrderItem[]; shippingQuote?: unknown; checkoutConfirmedAt?: string | null; financialSummary?: string; checkoutRevision?: number; checkoutPaymentLock?: string | null; preferredPaymentMethod?: SalesCatalogRuntimePaymentPreference | null; trackingCode?: string | null; trackingUrl?: string | null; shippingCarrier?: string | null; paidAt?: string | null; responsibleNotifiedAt?: string | null; fulfillmentTimeline?: OrderStatusTimelineEntry[] };
 type RuntimeOrganizationLocation = OrganizationLocation;
 type SalesCatalogRuntimePaymentPreference = "pix" | "card" | "boleto";
 type SalesCatalogRuntimePaymentChoice = {
@@ -2353,6 +2354,7 @@ async function loadOrganizationSalesCatalogOrders(
       financialSummary: financialSummaries.get(order.id),
       paidAt: paidAtByOrder.get(order.id) ?? null,
       responsibleNotifiedAt: asString(metadata?.payment_responsible_whatsapp_notified_at),
+      fulfillmentTimeline: readOrderStatusTimeline(metadata),
     };
   });
 
@@ -7566,6 +7568,7 @@ function buildSalesCatalogOrderLines(orders: RuntimeSalesCatalogOrder[], options
         order.createdAt ? `feito ${formatRuntimeDate(order.createdAt)}` : "",
         order.paidAt ? `pago ${formatRuntimeDate(order.paidAt)}` : "",
         describeRuntimeOrderEstimate(order, options.operations, options.now),
+        order.fulfillmentTimeline?.length ? `etapas informadas pelo responsavel: ${order.fulfillmentTimeline.map(entry => `${entry.label} ${formatRuntimeDate(entry.at)}`).join(" -> ")} (o cliente ja foi avisado de cada etapa)` : "",
         order.paymentStatus === "confirmed" ? (order.responsibleNotifiedAt ? `responsavel avisado ${formatRuntimeDate(order.responsibleNotifiedAt)}` : "responsavel ainda sem aviso registrado") : "",
         order.updatedAt ? `atualizado ${formatRuntimeDate(order.updatedAt)}` : "",
         order.financialSummary ?? "",

@@ -343,6 +343,22 @@ export async function ingestUazapiWebhook(input: {
       return { ...baseResult, status: "processed", leadId: lead?.id ?? null,
         conversationId: conversation.id, messageId: savedMessage.id };
     }
+    // A responsible person reporting an order stage (button, 1/2/3 or tracking code) is not a lead message:
+    // the system records the stage and the agent tells the customer.
+    if (message.direction === "inbound" && !message.isGroupChat && !input.suppressAgentRun) {
+      const { handleResponsibleOrderStatusReply } = await import("@/lib/sales-catalog/responsible-order-status");
+      const statusReply = await handleResponsibleOrderStatusReply(client, {
+        organizationId: instance.organization_id, instanceId: instance.id, conversationId: conversation.id,
+        phone: message.phoneNumber, text: message.textContent, payload,
+      }).catch((error: unknown) => {
+        console.error("responsible_order_status_failed", { message: error instanceof Error ? error.message : "unknown" });
+        return false;
+      });
+      if (statusReply) {
+        await markWebhookEvent(client, eventResult.eventId, "processed", "Etapa do pedido informada pelo responsável");
+        return { ...baseResult, status: "processed", leadId: lead?.id ?? null, conversationId: conversation.id, messageId: savedMessage.id };
+      }
+    }
     // A vote in a poll posted by one of our agents goes into the voter's lead file and queues a private call.
     const providerMessage = readRecord(payload.message);
     if (message.isGroupChat && message.direction === "inbound" && providerMessage?.messageType === "PollUpdateMessage") {

@@ -4,6 +4,7 @@ import "server-only";
 import { resolveConversationSender } from "@/lib/whatsapp/conversation-sender";
 import { assertContractAccess, getContractAccess } from "@/lib/billing/contract-access";
 import { paymentOutcomeCopy, type PaymentDiagnostic } from "./payment-diagnostics";
+import { buildOrderStatusChoices, buildOrderStatusPromptFooter, resolveOrderStatusKind } from "./order-status-stages";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
@@ -702,12 +703,19 @@ async function maybeNotifyResponsiblePaymentApproved(input: {
   const responsiblePhones = resolveResponsiblePaymentPhones(agent, "approved");
   if (responsiblePhones.length === 0) return false;
 
-  const text = buildResponsiblePaymentApprovedMessage({
+  // Status buttons let the responsible tell the customer how the order is going (flagged stores first).
+  const statusKind = readRecord(instance.metadata).order_tools_v2 === true
+    ? resolveOrderStatusKind({ items: input.items, metadata: orderMetadata })
+    : null;
+  const baseText = buildResponsiblePaymentApprovedMessage({
     order: input.order,
     items: input.items,
     paymentMethod: input.paymentMethodLabel,
     agent,
   });
+  const text = statusKind ? `${baseText}
+
+${buildOrderStatusPromptFooter(statusKind)}` : baseText;
   const credentials = await loadUazapiCredentials(input.client);
   const deliveries = await sendResponsiblePaymentWhatsappMessages({
     instanceId: instance.id,
@@ -717,6 +725,7 @@ async function maybeNotifyResponsiblePaymentApproved(input: {
     token,
     phones: responsiblePhones,
     text,
+    choices: statusKind ? buildOrderStatusChoices(input.order.id, statusKind) : undefined,
     trackIdPrefix: `sales_catalog_responsible_${input.order.id.slice(0, 8)}`,
   });
 
@@ -748,6 +757,7 @@ async function maybeNotifyResponsiblePaymentApproved(input: {
           provider_message_id: findProviderMessageId(delivery.providerResponse),
         })),
         payment_responsible_whatsapp_notified_source: conversation ? "conversation_whatsapp" : "automation_default_whatsapp",
+        ...(statusKind ? { responsible_status_kind: statusKind, responsible_status_prompt_at: now } : {}),
       },
     })
     .eq("id", input.order.id)
@@ -1345,12 +1355,27 @@ async function sendResponsiblePaymentWhatsappMessages(input: {
   token: string;
   phones: string[];
   text: string;
+  choices?: string[];
   trackIdPrefix: string;
 }): Promise<ResponsibleWhatsappDelivery[]> {
   const deliveries: ResponsibleWhatsappDelivery[] = [];
 
   for (const [index, phone] of input.phones.entries()) {
     await assertContractAccess(input.organizationId, input.client);
+    if (input.choices?.length) {
+      const menuResponse = await callUazapi(input.credentials, "/send/menu", {
+        outbound: { instanceId: input.instanceId, client: input.client },
+        method: "POST",
+        token: input.token,
+        body: { number: phone, type: "button", text: input.text, choices: input.choices, readchat: true,
+          track_source: "connectyhub", track_id: `${input.trackIdPrefix}_${index + 1}_${Date.now()}` },
+      }).catch(() => null);
+      // Buttons that did not go out fall back to the same text: the numbered options still work.
+      if (findProviderMessageId(menuResponse)) {
+        deliveries.push({ phone, providerResponse: menuResponse });
+        continue;
+      }
+    }
     const providerResponse = await callUazapi(input.credentials, "/send/text", {
       outbound: { instanceId: input.instanceId, client: input.client },
       method: "POST",
