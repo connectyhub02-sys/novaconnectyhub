@@ -101,10 +101,16 @@ ol.richList { list-style-type:decimal; }
 .carouselControls button { display:grid; place-items:center; width:28px; height:28px; background:#ffffffd9; border-radius:50%; cursor:pointer; }
 .carouselControls button:focus-visible { outline:2px solid #008069; }
 
-.formatOptions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:16px; }
-.formatOption { display:flex; flex-direction:column; align-items:flex-start; gap:9px; padding:15px 12px; border:1px solid #e1e7f0; border-radius:13px; color:#65738a; text-align:left; cursor:pointer; background:white; }
-.formatOption strong { font-size:13px; color:#34445d; }
-.formatOption small { font-size:10px; line-height:1.5; }
+.formatOptions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-bottom:16px; container-type:inline-size; }
+.formatOption { position:relative; display:flex; align-items:center; justify-content:center; min-width:0; min-height:44px; gap:7px; padding:8px 10px; border:1px solid #e1e7f0; border-radius:10px; color:#65738a; cursor:pointer; background:white; }
+.formatOption strong { font-size:12px; font-weight:500; color:#34445d; white-space:nowrap; }
+.formatOption svg { flex-shrink:0; }
+.formatOption[data-format=text] svg { color:#3976cf; }
+.formatOption[data-format=image] svg { color:#17856b; }
+.formatOption[data-format=carousel] svg { color:#8656c3; }
+.formatOption[data-format=survey] svg { color:#b57920; }
+.formatOption small { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.formatOption:hover { background:#f7f9ff; border-color:#bdcdf0; }
 .formatOption[aria-pressed=true] { border-color:#2f5bea; background:#f0f4ff; box-shadow:0 0 0 1px #2f5bea; color:#2f5bea; }
 .formatOption[aria-pressed=true] strong { color:#2f5bea; }
 .formatOption:focus-visible { outline:3px solid #abc0ff; outline-offset:3px; }
@@ -125,7 +131,7 @@ ol.richList { list-style-type:decimal; }
 .cardEditor .label { margin-bottom:0; }
 .label textarea { margin-top:7px; }
 .iconButton:disabled { opacity:.35; cursor:default; }
-@media (max-width:380px) { .formatOption { padding:12px 8px; gap:7px; } .formatOption small { font-size:9px; } }
+@container (max-width:420px) { .formatOption { flex-direction:column; gap:3px; padding:6px 3px; min-height:48px; } .formatOption strong { font-size:11px; } .formatOption svg { width:16px; height:16px; } }
 
 .carouselWorkspace { min-width:0; border:1px solid #dce5f6; border-radius:18px; overflow:hidden; background:#f7f9fe; }
 .carouselEditorHeader { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:18px; background:linear-gradient(120deg,#f0f4ff,#fff); border-bottom:1px solid #e3eaf6; }
