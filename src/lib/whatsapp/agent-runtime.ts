@@ -6,7 +6,7 @@ import { appliesToAgent, loadAgentCostOptimizations } from "@/lib/billing/cost-o
 import { asksForPersonalData, groupPrivateRedirectText } from "./group-rules";
 import { extractFoodConversationProposal, foodConversationInstructions } from "@/lib/sales-catalog/food-conversation";
 import { quoteFoodComposition, foodCompositionStartingCents, foodSnapshotForUnit, foodSnapshotsEqual, type FoodUnitSelection, type FoodCompositionSnapshot } from "@/lib/sales-catalog/food-composition";
-import { evaluateOrderOperation, orderOperationMode, operationHoursSummary } from "@/lib/sales-catalog/operation-hours";
+import { evaluateOrderOperation, orderOperationMode, operationHoursSummary, readOperationHours } from "@/lib/sales-catalog/operation-hours";
 import { quoteLocalDelivery, boundDeliveryCoordinates } from "@/lib/sales-catalog/local-delivery";
 import { prefetchCepPlaces } from "@/lib/sales-catalog/cep-lookup";
 import { addressFromCepAndNumber, completeAddressWithCepPlace, describeCepPlaceForAgent, normalizeCep, peekCepPlace, readCepPlace } from "@/lib/sales-catalog/cep-place";
@@ -315,7 +315,7 @@ type RuntimeLinkButton = {
 
 type RuntimeSalesCatalogItem = ClientSalesCatalogItem;
 type RuntimeSalesCatalogOrderItem = ClientSalesCatalogOrder["items"][number] & { foodSummary?: string | null; foodSelection?: FoodUnitSelection | null };
-type RuntimeSalesCatalogOrder = Omit<ClientSalesCatalogOrder, "items"> & { items: RuntimeSalesCatalogOrderItem[]; shippingQuote?: unknown; checkoutConfirmedAt?: string | null; financialSummary?: string; checkoutRevision?: number; checkoutPaymentLock?: string | null; preferredPaymentMethod?: SalesCatalogRuntimePaymentPreference | null; trackingCode?: string | null; trackingUrl?: string | null; shippingCarrier?: string | null };
+type RuntimeSalesCatalogOrder = Omit<ClientSalesCatalogOrder, "items"> & { items: RuntimeSalesCatalogOrderItem[]; shippingQuote?: unknown; checkoutConfirmedAt?: string | null; financialSummary?: string; checkoutRevision?: number; checkoutPaymentLock?: string | null; preferredPaymentMethod?: SalesCatalogRuntimePaymentPreference | null; trackingCode?: string | null; trackingUrl?: string | null; shippingCarrier?: string | null; paidAt?: string | null; responsibleNotifiedAt?: string | null };
 type RuntimeOrganizationLocation = OrganizationLocation;
 type SalesCatalogRuntimePaymentPreference = "pix" | "card" | "boleto";
 type SalesCatalogRuntimePaymentChoice = {
@@ -2318,6 +2318,7 @@ async function loadOrganizationSalesCatalogOrders(
   }
 
   const financialSummaries = await loadOrderFinancialSummary(client, input.organizationId, orderIds);
+  const paidAtByOrder = await loadRuntimeOrderPaidAt(client, input.organizationId, orderIds);
   return orderRows.map((order) => {
     const metadata = readRecord(order.metadata);
     const tracking = readRecord(metadata?.shipping_tracking) ?? readRecord(metadata?.tracking);
@@ -2350,9 +2351,27 @@ async function loadOrganizationSalesCatalogOrders(
       trackingUrl: asString(metadata?.tracking_url) ?? asString(metadata?.shipping_tracking_url) ?? asString(tracking?.url) ?? asString(tracking?.tracking_url),
       shippingCarrier: asString(metadata?.shipping_carrier) ?? asString(metadata?.carrier) ?? asString(tracking?.carrier),
       financialSummary: financialSummaries.get(order.id),
+      paidAt: paidAtByOrder.get(order.id) ?? null,
+      responsibleNotifiedAt: asString(metadata?.payment_responsible_whatsapp_notified_at),
     };
   });
 
+}
+
+/** When each order's money arrived, so the agent can tell the purchase and payment dates apart. */
+async function loadRuntimeOrderPaidAt(client: SupabaseClient, organizationId: string, orderIds: string[]) {
+  const paidAt = new Map<string, string>();
+  try {
+    const { data, error } = await client.from("sales_catalog_payment_sessions").select("order_id, paid_at")
+      .eq("organization_id", organizationId).in("order_id", orderIds).not("paid_at", "is", null).order("paid_at", { ascending: false });
+    if (error || !Array.isArray(data)) return paidAt;
+    for (const row of data as Array<{ order_id: string | null; paid_at: string | null }>) {
+      if (row.order_id && row.paid_at && !paidAt.has(row.order_id)) paidAt.set(row.order_id, row.paid_at);
+    }
+  } catch {
+    // The date is context for the agent; the order itself still loads without it.
+  }
+  return paidAt;
 }
 
 async function handleLeadFinancialEvidence(input: {
@@ -5261,10 +5280,11 @@ function buildSystemInstructionSections(input: {
         ...buildSalesCatalogCommerceLines(input.salesCatalogSettings, input.salesCatalogShippingSettings),
         ...buildSalesCatalogShippingPolicyLines(input.salesCatalogShippingSettings),
         ...buildSalesCatalogShippingQuoteLines(input.salesCatalogShippingQuotes),
-        ...buildSalesCatalogOrderLines(input.salesCatalogOrders),
+        ...buildSalesCatalogOrderLines(input.salesCatalogOrders, { operations: input.salesCatalogSettings?.orderPolicy?.operations }),
         ...buildSalesCatalogCheckoutStateLines(input.lead, input.checkoutScope),
         ...buildRuntimeOrderRevisionContextLines(input.checkoutRevisionContext ?? null),
-      ] : []),
+        // Orders made before checkout was turned off stay in the agent's memory.
+      ] : buildSalesCatalogOrderLines(input.salesCatalogOrders, { operations: input.salesCatalogSettings?.orderPolicy?.operations })),
     ] },
     { key: "store_context", lines: [
       ...buildCommerceStoreContextLines(input.commerceStoreContext, input.agent),
@@ -7497,7 +7517,7 @@ function buildSalesCatalogCheckoutStateLines(lead: LeadRow | null, scope?: { org
   ];
 }
 
-function buildSalesCatalogOrderLines(orders: RuntimeSalesCatalogOrder[]) {
+function buildSalesCatalogOrderLines(orders: RuntimeSalesCatalogOrder[], options: { operations?: unknown; now?: number } = {}) {
   if (orders.length === 0) {
     return [];
   }
@@ -7512,6 +7532,9 @@ function buildSalesCatalogOrderLines(orders: RuntimeSalesCatalogOrder[]) {
     "- Sem confirmação financeira diga que ainda não temos confirmação. Oriente consultar o banco; se o cliente relata débito ou apresenta comprovante, encaminhe para conferência antes de sugerir novo pagamento.",
     "- Se faltar dado importante ou houver divergencia, peca o dado de forma curta ou acione humano.",
     "- Se o pedido estiver cancelado, nao conduza pagamento como se estivesse ativo sem confirmar antes.",
+    "- Datas e horarios abaixo estao no horario de Brasilia. 'feito' e quando o pedido foi criado; 'pago' e quando o dinheiro foi confirmado. Use a previsao informada para responder sobre prazo; sem previsao, nao prometa horario nem dia.",
+    "- 'responsavel avisado' indica que o sistema ja avisou o responsavel da loja sobre a venda; voce pode dizer isso ao cliente. Sem essa marca, nao afirme que o responsavel foi avisado.",
+    orders.length > 6 ? `- Ha pedidos mais antigos deste cliente alem dos 6 listados; se ele citar um deles, diga que vai conferir e nao invente detalhes.` : "",
     orders.some(order => order.paymentStatus === "confirmed")
       ? "- CLIENTE RECORRENTE ('A MESMA DE SEMPRE'): quando o cliente voltar querendo pedir de novo ou pedir 'a mesma de sempre' / 'o de sempre', use os itens, sabores e variações exatas do último pedido confirmado abaixo e ofereça repetir de forma natural (confirmando antes de fechar)."
       : "",
@@ -7540,6 +7563,10 @@ function buildSalesCatalogOrderLines(orders: RuntimeSalesCatalogOrder[]) {
         order.shippingCarrier ? `transportadora ${order.shippingCarrier}` : "",
         order.trackingCode ? `rastreio ${order.trackingCode}` : "",
         order.trackingUrl ? `link rastreio ${order.trackingUrl}` : "",
+        order.createdAt ? `feito ${formatRuntimeDate(order.createdAt)}` : "",
+        order.paidAt ? `pago ${formatRuntimeDate(order.paidAt)}` : "",
+        describeRuntimeOrderEstimate(order, options.operations, options.now),
+        order.paymentStatus === "confirmed" ? (order.responsibleNotifiedAt ? `responsavel avisado ${formatRuntimeDate(order.responsibleNotifiedAt)}` : "responsavel ainda sem aviso registrado") : "",
         order.updatedAt ? `atualizado ${formatRuntimeDate(order.updatedAt)}` : "",
         order.financialSummary ?? "",
       ].filter(Boolean);
@@ -7547,6 +7574,35 @@ function buildSalesCatalogOrderLines(orders: RuntimeSalesCatalogOrder[]) {
       return `- ${parts.join(" | ")} | itens: ${itemSummary}${order.internalNotes ? ` | nota interna: ${preview(order.internalNotes, 220)}` : ""}${order.agentNotes ? ` | nota do agente: ${preview(order.agentNotes, 220)}` : ""}`;
     }),
   ];
+}
+
+function formatRuntimeClock(ms: number, baseMs: number) {
+  const date = new Date(ms);
+  const sameDay = new Date(baseMs).toLocaleDateString("pt-BR", { timeZone: runtimeDisplayTimeZone }) === date.toLocaleDateString("pt-BR", { timeZone: runtimeDisplayTimeZone });
+  const time = date.toLocaleTimeString("pt-BR", { timeZone: runtimeDisplayTimeZone, hour: "2-digit", minute: "2-digit" });
+  return sameDay ? time : `${date.toLocaleDateString("pt-BR", { timeZone: runtimeDisplayTimeZone, day: "2-digit", month: "2-digit" })} ${time}`;
+}
+
+/** The delivery estimate of a paid order, from its freight days or the store's preparation and delivery times. */
+export function describeRuntimeOrderEstimate(order: Pick<RuntimeSalesCatalogOrder, "paymentStatus" | "fulfillmentStatus" | "status" | "paidAt" | "checkoutConfirmedAt" | "createdAt" | "shippingQuote" | "shippingMethod">, operations?: unknown, now = Date.now()) {
+  if (order.paymentStatus !== "confirmed" || order.status === "cancelled" || order.fulfillmentStatus === "fulfilled" || order.fulfillmentStatus === "cancelled") return "";
+  const baseMs = Date.parse(order.paidAt ?? order.checkoutConfirmedAt ?? order.createdAt ?? "");
+  if (!Number.isFinite(baseMs)) return "";
+  const quote = readRecord(order.shippingQuote);
+  const pickup = quote?.pickup === true || /retirad[ao]|pickup/i.test(order.shippingMethod ?? "");
+  const minDays = Number(quote?.minDays), maxDays = Number(quote?.maxDays);
+  if (!pickup && Number.isFinite(maxDays) && maxDays > 0) {
+    const low = Number.isFinite(minDays) && minDays > 0 ? minDays : maxDays;
+    const until = new Date(baseMs + maxDays * 86400000).toLocaleDateString("pt-BR", { timeZone: runtimeDisplayTimeZone, day: "2-digit", month: "2-digit" });
+    return `previsao de entrega ${low === maxDays ? `${maxDays}` : `${low} a ${maxDays}`} dias apos o pagamento (ate ${until})`;
+  }
+  const policy = readOperationHours(operations);
+  const preparation = policy.preparationMinutes, delivery = pickup ? null : policy.deliveryMinutes;
+  if (!preparation && !delivery) return pickup ? "retirada sem tempo de preparo cadastrado" : "entrega sem prazo cadastrado pela loja";
+  const minMinutes = (preparation?.min ?? 0) + (delivery?.min ?? 0), maxMinutes = (preparation?.max ?? 0) + (delivery?.max ?? 0);
+  const window = `${formatRuntimeClock(baseMs + minMinutes * 60000, baseMs)} e ${formatRuntimeClock(baseMs + maxMinutes * 60000, baseMs)}`;
+  const late = now > baseMs + maxMinutes * 60000 ? ", horario previsto ja passou" : "";
+  return pickup ? `pronto para retirada previsto entre ${window}${late}` : `chegada prevista entre ${window}${late}`;
 }
 
 function formatRuntimeReservationPolicy(value: ClientSalesCatalogSettings["orderPolicy"]["reservationPolicy"]) {
@@ -7725,11 +7781,15 @@ function formatRuntimeShippingDeadline(minDays: number | null, maxDays: number |
   return "";
 }
 
+// The server clock runs in UTC; dates shown to the agent use the stores' local time.
+const runtimeDisplayTimeZone = "America/Sao_Paulo";
+
 function formatRuntimeDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
   return date.toLocaleString("pt-BR", {
+    timeZone: runtimeDisplayTimeZone,
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

@@ -112,6 +112,42 @@ export function disabledAgendaTurn(): AgendaTurnResult {
     fallback: "Isso a gente não oferece por aqui, mas posso te ajudar com qualquer dúvida sobre os nossos produtos. O que você gostaria de saber?",
   };
 }
+type AgendaMemoryBooking = { resource_id: string; starts_at: string; status: string; confirmed_at?: string | null };
+type AgendaMemoryResource = { id: string; name?: string | null; service_name?: string | null };
+const agendaMemoryStatusLabels: Record<string, string> = { booked: "agendado", cancelled: "cancelado", completed: "realizado", no_show: "não compareceu" };
+
+/** The agent remembers every appointment of this lead, past and cancelled included, in the company's local time. */
+export function formatAgendaLeadMemory(bookings: AgendaMemoryBooking[], resources: AgendaMemoryResource[], timezone: string, now = Date.now()) {
+  const valid = bookings.filter(booking => Number.isFinite(Date.parse(booking.starts_at)));
+  if (!valid.length) return "";
+  let format: Intl.DateTimeFormat;
+  try {
+    format = new Intl.DateTimeFormat("pt-BR", { timeZone: timezone, weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch {
+    format = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  const lines = [...valid].sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at)).slice(0, 8).map((booking) => {
+    const resource = resources.find(item => item.id === booking.resource_id);
+    const name = resource?.service_name || resource?.name || "atendimento";
+    const passed = Date.parse(booking.starts_at) < now;
+    const status = booking.status === "booked" && passed ? "agendado, horário já passou" : agendaMemoryStatusLabels[booking.status] ?? booking.status;
+    const confirmed = booking.status === "booked" && booking.confirmed_at ? ", presença confirmada pelo lead" : "";
+    return `${format.format(new Date(booking.starts_at))}: ${name} (${status}${confirmed})`;
+  });
+  return ` Histórico deste lead na agenda, horário local da empresa, do mais recente ao mais antigo: ${lines.join("; ")}. Use esse histórico para responder sobre agendamentos passados, cancelados ou futuros.`;
+}
+
+async function loadAgendaLeadHistory(client: SupabaseClient, organizationId: string, leadId: string): Promise<AgendaMemoryBooking[]> {
+  try {
+    const { data, error } = await client.from("customer_agenda_bookings").select("resource_id,starts_at,status,confirmed_at")
+      .eq("organization_id", organizationId).eq("lead_id", leadId).order("starts_at", { ascending: false }).limit(8);
+    if (error || !Array.isArray(data)) return [];
+    return data as AgendaMemoryBooking[];
+  } catch {
+    return [];
+  }
+}
+
 export async function processAgendaTurn(
   input: Input,
 ): Promise<AgendaTurnResult | null> {
@@ -144,6 +180,7 @@ export async function processAgendaTurn(
       "Não foi possível conferir uma reserva anterior desta tentativa.",
     );
   const agenda = await getAgenda(client, org, input.leadId);
+  const memoryResources = agenda.resources;
   if (!agenda.settings.enabled) return disabledAgendaTurn();
   if (committed.data?.status === "booked") {
     const resource = agenda.resources.find(r => r.id === committed.data?.resource_id);
@@ -172,7 +209,9 @@ export async function processAgendaTurn(
   if (targetResource && offered.data?.resource_id !== targetResource) offered.data = null;
   if (input.catalogItemId && offered.data?.catalog_item_id && offered.data.catalog_item_id !== input.catalogItemId) offered.data = null;
   const catalogItemId = input.catalogItemId ?? offered.data?.catalog_item_id ?? null;
-  const baseContext = `Agenda da empresa habilitada. Serviços/recursos: ${JSON.stringify(agenda.resources.filter((r) => r.enabled).map((r) => ({ id: r.id, name: r.name, service: r.service_name, duration: r.duration_minutes, kind: r.kind })))}. Reservas atuais deste lead: ${JSON.stringify(bookings)}. Só afirme reserva ou alteração quando a ferramenta confirmar. Não exponha IDs internos.`;
+  let baseContext = `Agenda da empresa habilitada. Serviços/recursos: ${JSON.stringify(agenda.resources.filter((r) => r.enabled).map((r) => ({ id: r.id, name: r.name, service: r.service_name, duration: r.duration_minutes, kind: r.kind })))}. Reservas atuais deste lead: ${JSON.stringify(bookings)}. Só afirme reserva ou alteração quando a ferramenta confirmar. Não exponha IDs internos.`;
+  const leadMemory = formatAgendaLeadMemory(await loadAgendaLeadHistory(client, org, input.leadId), memoryResources, agenda.settings.timezone);
+  baseContext += leadMemory;
   if (!offered.data && !relevant) return { context: baseContext + " Não prometa consultas ou retorno futuro sem uma ação efetiva.", booked: false, fallback: "Qual dia e horário você prefere?" };
   const cleanedNameText = input.userText.trim().replace(/[.!?,\s]+$/g, "");
   const nameReply = Boolean(offered.data?.accepted && input.leadName && cleanedNameText.toLocaleLowerCase().includes(input.leadName.toLocaleLowerCase()) &&
