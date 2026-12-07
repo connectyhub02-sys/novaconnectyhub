@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Biblioteca oficial Meta publicada nos painéis
+
+Release **`e1034ed38715eef29ff494d279bd6f88c3f94971`** ativa em **a/3130**, confirmada por HTTPS público em `/api/health`. Fallback **`359acaf474f3afbece3ddefc480bb92a03a355cb`** preservado e saudável em **b/3131**. Branch `codex/meta-library-20261207`, checkout `C:/Users/conne/.codex/worktrees/meta-library-20261207/ConnectyHub`, derivado diretamente da produção anterior para preservar os demais trabalhos. Publicação autorizada pelo titular após a revisão local; substitui a restrição anterior de localhost para esta biblioteca.
+
+- Três entradas em Modelos: Prontos da Meta, Sugestões ConnectyHub e Meus modelos. Biblioteca oficial consultada pela Graph API, criação explícita na conta selecionada e download JSON dos modelos. Componente compartilhado dos painéis cliente e administrativo, com autorização existente e escopo por empresa/número.
+- Somente a integração real da biblioteca e a navegação de modelos foram publicadas. O protótipo isolado `previews/whatsapp` continua local; suas campanhas, conversas, relatórios e editor livre demonstrativos não foram incluídos na imagem de produção.
+- Sem migration nem alteração de configuração. TypeScript, lint sem avisos e 16 testes unitários da release aprovados. Build Docker, 145 páginas geradas. Candidato e público: health/version 200, home/login 200, páginas privadas 307, APIs da biblioteca cliente/admin 401 sem sessão, 20 assets 200, Inngest GET assinado 200 com 67 funções. IndexNow aceito pelo script de ativação.
+- Pendente: teste autenticado pelo titular na conta do Ivan (final 4838), incluindo primeira criação real. Não houve criação de modelo, disparo de mensagem ou campanha durante a publicação. [Detalhes e limites](biblioteca-meta-local-2026-12-07.md).
+
 ## 06/12/2026 — Estabilização integral dos agentes nas 33 profissões (Ondas 1–4, publicado)
 
 Release **`79bb900a9138122d8239a0b4e273e41b745dd193`** ativada em **b/3131**, às **12h30 BRT**, confirmada por HTTPS em `https://www.connectyhub.com.br/api/health`. Fallback **`a3d523ab21eb486a78f6feaf4ca669456ca551ba`** preservado e saudável em **a/3130** (base já inclui o log estruturado da migration `0250` do commit `742a325b`). Branch `feat/agent-stabilization-20261206`, worktree `ConnectyHub-agent-stabilization`; não publicar o checkout principal antigo sobre esta linhagem.

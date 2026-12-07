@@ -23,3 +23,11 @@ Implementação local solicitada por Magno, preservando o azul ConnectyHub. Sem 
 - Nenhuma migration, deploy, reinício de produção, envio de mensagens ou criação de modelos feita pelo agente.
 
 Referência: [Template Library da Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-library).
+
+## Publicação autorizada e verificada na VPS — 07/12/2026
+
+O titular solicitou explicitamente a publicação após a entrega local. Release de código `e1034ed38715eef29ff494d279bd6f88c3f94971`, baseada na então ativa `359acaf474f3afbece3ddefc480bb92a03a355cb`, publicada em a/3130. A anterior permanece saudável em b/3131 para retorno com `release.sh activate b`.
+
+Foram publicados o backend compartilhado, endpoint da biblioteca e três entradas de modelos nos painéis cliente/admin. O aplicativo demonstrativo de localhost não foi enviado à VPS. Sem migration/configuração. TypeScript, ESLint sem avisos e 16 testes da release passaram. Build Docker concluído com 145 páginas. Candidato e HTTPS público confirmaram SHA, home/login 200, páginas protegidas 307, APIs privadas 401 sem sessão, 20 assets 200 e Inngest GET assinado 200/67 funções. Health externo também confirmou o SHA. Registro de código e documentação na branch `codex/meta-library-20261207`.
+
+A publicação não criou modelos nem enviou mensagens. Teste autenticado e primeira criação real na conta do Ivan permanecem a cargo do titular. A evidência de consulta real à biblioteca, anterior à publicação, continua registrada acima; ela não substitui a homologação de criação.
