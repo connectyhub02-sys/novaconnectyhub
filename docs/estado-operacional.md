@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Formatos compactos e prévia fixa publicados
+
+Release **`b7799a29cbb8527526d97d7fdbd42816ce3741f7`** ativa em **a/3130**, confirmada por HTTPS; fallback **`df4d09852aaa31108ce80800758b3859d1ab64cb`** saudável em **b/3131**. Mesma branch/checkout `codex/meta-visual-editor-20261207`. Sem migration/configuração nova.
+
+Texto, Imagem, Carrossel e Pesquisa em uma só linha, ícones coloridos e seleção azul, 44 px no desktop e aproximadamente 50 px no celular. Prévia do editor fica presa abaixo do cabeçalho enquanto o formulário rola, com altura adaptada à janela. Corrigidos ancestrais que bloqueavam sticky, somente na área Meta do shell. No celular, barra compacta Ver mensagem abre a prévia atual sem cobrir permanentemente os campos com um telefone.
+
+**Verificado:** quatro larguras (1440/1024/390/320), rolagem em três alturas desktop (900/768/600), barra/diálogo em dois tamanhos móveis, sete cenários existentes de interações, TypeScript/ESLint, build com 145 páginas, smoke da candidata e público, Inngest assinado/67 funções. CUA na conta do Ivan confirmou os quatro botões alinhados e prévia fixa após duas rolagens; em 390 px confirmou botões sem corte e abertura/fechamento da prévia. Aba de conferência separada, rascunho anterior preservado. Nenhum modelo submetido nem mensagem/campanha enviada. [Detalhes e evidências](meta-editor-compacto-previa-fixa-2026-12-07.md).
+
 ## 07/12/2026 — Pesquisas, listas e botões de link/telefone publicados
 
 Release **`df4d09852aaa31108ce80800758b3859d1ab64cb`** ativa em **b/3131**, confirmada por HTTPS; fallback **`8429c3194fb11b5c6fc41119d8b4036f4ca584db`** saudável em **a/3130**. Branch `codex/meta-visual-editor-20261207`, checkout isolado `meta-visual-editor-20261207`. Migration **0253** aplicada e registrada atomicamente após ensaio BEGIN/ROLLBACK; RLS e privilégios conferidos.
