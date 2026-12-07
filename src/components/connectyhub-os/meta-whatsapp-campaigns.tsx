@@ -5,6 +5,7 @@ import {
   Pause,
   Play,
   Download,
+  Upload,
   CalendarClock,
   Users,
   Send,
@@ -54,6 +55,7 @@ export function OfficialCampaignPanel(p: Props) {
     [review, setReview] = useState<string | null>(null),
     [costAccepted, setCostAccepted] = useState(false);
   const [fileError,setFileError]=useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
   const key = useRef<string | null>(null);
   const changed = () => {
     key.current = null;
@@ -228,15 +230,24 @@ export function OfficialCampaignPanel(p: Props) {
                 required
               />
             </label>
-            <div className="flex items-center justify-between text-xs text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
               <span>
                 {count.toLocaleString("pt-BR")} números únicos · máximo 10.000
               </span>
-              <label className="cursor-pointer font-semibold text-blue-600">
-                Importar TXT/CSV
+              <button
+                type="button"
+                className={`${primary} min-h-11 w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto`}
+                disabled={p.busy}
+                onClick={() => fileInput.current?.click()}
+              >
+                <Upload size={17} aria-hidden="true" />
+                Importar lista
+              </button>
                 <input
+                  ref={fileInput}
                   type="file"
-                  className="sr-only"
+                  hidden
+                  aria-label="Arquivo de destinatários (TXT ou CSV)"
                   accept=".txt,.csv"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
@@ -249,7 +260,6 @@ export function OfficialCampaignPanel(p: Props) {
                     e.target.value = "";
                   }}
                 />
-              </label>
             </div>
             {fileError&&<p role="alert" className="text-xs text-red-600">{fileError}</p>}
             <p className="text-xs text-slate-500">TXT ou CSV com apenas telefones, sem cabeçalho.</p>
