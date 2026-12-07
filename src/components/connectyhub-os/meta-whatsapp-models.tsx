@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { LayoutTemplate, Plus, Send, ChevronRight } from "lucide-react";
+import { MetaTemplateLibrary } from "./meta-template-library";
+import { LayoutTemplate, Plus, Send, ChevronRight, Download } from "lucide-react";
 import {
   officialTemplatePresets,
   variableCount,
@@ -100,13 +101,22 @@ export function OfficialModels({
   busy,
   onCreate,
   onError,
+  librarySender = "",
+  libraryAdmin = false,
+  libraryDestination = "",
+  onLibraryCreated,
 }: {
   templates: OfficialTemplate[];
   connected: boolean;
   busy: boolean;
   onCreate: (body: Record<string, unknown>) => Promise<void>;
   onError: string | null;
+  librarySender?: string;
+  libraryAdmin?: boolean;
+  libraryDestination?: string;
+  onLibraryCreated?: () => void;
 }) {
+  const [source, setSource] = useState<"meta" | "suggestions" | "mine">("mine");
   const [draft, setDraft] = useState<{
       name: string;
       text: string;
@@ -152,6 +162,7 @@ export function OfficialModels({
         <button
           className={secondary}
           onClick={() => {
+            setSource("suggestions");
             setDraft({
               name: "",
               text: "",
@@ -164,6 +175,9 @@ export function OfficialModels({
           <Plus size={16} /> Criar meu modelo
         </button>
       </div>
+      <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Bibliotecas de modelos">{([{ id: "meta", label: "Prontos da Meta" }, { id: "suggestions", label: "Sugestões ConnectyHub" }, { id: "mine", label: "Meus modelos" }] as const).map(item => <button key={item.id} aria-pressed={source === item.id} className={`rounded-2xl border p-4 text-left text-sm font-semibold ${source === item.id ? "border-blue-400 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-700"}`} onClick={() => setSource(item.id)}>{item.label}</button>)}</div>
+      {source === "meta" && <MetaTemplateLibrary key={`${libraryAdmin}:${librarySender}`} admin={libraryAdmin} sender={librarySender} destination={libraryDestination} onCreated={() => { onLibraryCreated?.(); setSource("mine"); }}/ >}
+      {source === "suggestions" && <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {officialTemplatePresets.map((p) => (
           <button
@@ -313,6 +327,8 @@ export function OfficialModels({
           </div>
         </div>
       )}
+      </>}
+      {source === "mine" && <>
       {onError && <p className="text-sm text-amber-700">{onError}</p>}
       <h3 className="font-semibold text-slate-900">
         Modelos da conta selecionada
@@ -335,6 +351,10 @@ export function OfficialModels({
             </div>
             <OfficialTemplatePreview template={t} />
             <p className="mt-2 text-xs text-slate-400">{t.language}</p>
+            <button className={`${secondary} mt-3`} onClick={() => {
+              const url = URL.createObjectURL(new Blob([JSON.stringify(t, null, 2)], { type: "application/json" }));
+              const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${t.name.replace(/[^a-z0-9_]/gi, "_")}.json`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }}><Download size={14}/>Baixar detalhes</button>
           </article>
         ))}
       </div>
@@ -343,6 +363,7 @@ export function OfficialModels({
           Os modelos da sua conta aparecerão aqui após conectar o número.
         </p>
       )}
+      </>}
     </div>
   );
 }
