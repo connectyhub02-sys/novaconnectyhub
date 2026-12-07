@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Assinatura da mensagem e formatação ampliada publicadas
+
+Release **`a6256fc50986dd1b4dcbe87e35b33f62d4269a4f`** ativa em **b/3131**, confirmada por HTTPS; fallback **`f1f246c6d40fe9be7e3ff6f36eb2b43b8c0405e8`** saudável em **a/3130**. Branch `codex/meta-visual-editor-20261207`. Sem migration/configuração nova.
+
+Campo opcional **Assinatura / rodapé** com até 60 caracteres no editor compartilhado cliente/admin. Texto e Imagem geram FOOTER nativo; no Carrossel a assinatura entra uma vez em itálico no final do BODY, antes dos cartões, contando no limite de 1.024 caracteres. A prévia mostra essa diferença e o servidor valida o mesmo contrato. Novos controles de monoespaçado, listas com marcadores/números e citação, além de negrito/itálico/tachado; texto escapado, sem HTML injetado.
+
+**Verificado:** 48 testes em oito arquivos, 20 cenários de navegador local, TypeScript/ESLint, build/145 páginas, smoke geral/mídia na candidata e público, Inngest assinado/67 funções. CUA no painel do Ivan via acesso assistido confirmou campo, barra, lista de duas linhas, rodapé no modelo Texto e assinatura em itálico no Carrossel/prévia ampliada. Editor de teste deixado vazio, nenhum arquivo/dado persistido nesta conferência.
+
+**Limites:** nenhum modelo enviado à Meta nem campanha criada/alterada/disparada; payload e reutilização na campanha testados automaticamente, aprovação/entrega reais ainda não homologadas. [Detalhes, referências e evidências](meta-assinatura-formatacao-2026-12-07.md).
+
 ## 07/12/2026 — Upload múltiplo e editor horizontal de carrossel publicados
 
 Release **`f1f246c6d40fe9be7e3ff6f36eb2b43b8c0405e8`** ativa em **a/3130**, confirmada por HTTPS. Fallback **`31dba342240a1a8c15e44b34a0f6b862219bd227`** saudável em **b/3131**. Branch `codex/meta-visual-editor-20261207`; sem migration ou configuração nova.

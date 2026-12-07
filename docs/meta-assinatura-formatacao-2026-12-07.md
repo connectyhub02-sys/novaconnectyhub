@@ -18,7 +18,13 @@ A barra passa a oferecer negrito, itálico, tachado, monoespaçado, lista com ma
 
 Navegador local: seis cenários novos e 14 regressões anteriores aprovados, sem chamadas externas. Inclui seleção de linhas, listas/citação/monoespaçado refletidos no telefone, marcadores incompletos, HTML tratado como texto, rodapé de 11 px, toolbar em 390 px sem overflow, campo enviado no mock, assinatura de carrossel em itálico, validação e upload múltiplo preservado. Capturas em desktop e celular inspecionadas.
 
-Publicação e conferência autenticada desta evolução ainda pendentes. Não foi submetido modelo à Meta nem enviada mensagem/campanha. A renderização final e aprovação continuam dependentes da homologação real pelo titular.
+## Publicação e conferência autenticada
+
+Release **`a6256fc50986dd1b4dcbe87e35b33f62d4269a4f`** ativada em **b/3131** e confirmada por HTTPS. Fallback **`f1f246c6d40fe9be7e3ff6f36eb2b43b8c0405e8`** saudável em **a/3130**. Build/TypeScript/145 páginas concluídos. Candidata e domínio público passaram smoke geral e de mídia: páginas/assets, proteção de APIs, SVG da prévia e GET assinado Inngest com 67 funções. IndexNow aceito. Sem migration/configuração nova.
+
+No painel do Ivan/final 4838, via acesso administrativo assistido, CUA confirmou os sete botões de formatação, campo opcional, seleção de duas linhas e conversão em lista com marcadores no editor e no telefone. Assinatura preenchida apareceu como rodapé em Texto; ao mudar para Carrossel, foi exibida uma vez em itálico ao final do corpo, antes dos cartões, também na ampliação. Captura visual conferida; a primeira captura imediatamente após abrir o diálogo ainda mostrou o frame anterior, e a captura seguinte confirmou a prévia atual. Editor de teste deixado vazio em Texto, sem arquivo enviado ou dado persistido.
+
+Não foi submetido modelo à Meta nem enviada/alterada mensagem ou campanha. O payload de criação e a reutilização da assinatura em campanhas foram verificados com testes automatizados; aprovação e renderização no WhatsApp destinatário continuam dependentes da homologação real pelo titular.
 
 ## Referências consultadas
 
