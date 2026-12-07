@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Editor visual Meta e prévia de celular publicados e conferidos
+
+Release **`917ab9cda31113d9e29fa23f93c0f51001599b26`** ativa em **b/3131**; fallback **`0829628446457238863b0a3df4e4cd687b07f19f`** saudável em **a/3130**. Branch `codex/meta-visual-editor-20261207`, checkout `C:/Users/conne/.codex/worktrees/meta-visual-editor-20261207/ConnectyHub`. Incorpora a atualização de atendimento 08296284, publicada por outro chat enquanto o editor era corrigido. Sem migration/configuração nova.
+
+O titular apontou corretamente que a publicação anterior levou só a biblioteca, deixando o editor visual no localhost. Agora o componente compartilhado cliente/admin tem estúdio azul, celular de 360 px com ampliação, variáveis no cursor, exemplos, formatação e botões em tempo real. Prontos da Meta e Meus modelos também oferecem a prévia. Download JSON preservado.
+
+**Observado em produção:** conta do Ivan/final 4838 via acesso administrativo assistido, Criar meu modelo com celular visível; texto, variável/exemplo e botão refletidos na prévia ampliada. Biblioteca oficial carregada e modelo real aberto com celular. Nenhum modelo enviado para aprovação e nenhuma mensagem/campanha disparada. Build/TypeScript/lint, 20 testes Meta + 17 da atualização preservada, sete cenários locais de navegador e smoke de candidato/público aprovados. Imagem/carrossel do protótipo ainda aguardam integração real de criação/envio. [Evidências e limites](editor-meta-visual-2026-12-07.md).
+
 ## 06/12/2026 — Estabilização integral dos agentes nas 33 profissões (Ondas 1–4, publicado)
 
 Release **`79bb900a9138122d8239a0b4e273e41b745dd193`** ativada em **b/3131**, às **12h30 BRT**, confirmada por HTTPS em `https://www.connectyhub.com.br/api/health`. Fallback **`a3d523ab21eb486a78f6feaf4ca669456ca551ba`** preservado e saudável em **a/3130** (base já inclui o log estruturado da migration `0250` do commit `742a325b`). Branch `feat/agent-stabilization-20261206`, worktree `ConnectyHub-agent-stabilization`; não publicar o checkout principal antigo sobre esta linhagem.
