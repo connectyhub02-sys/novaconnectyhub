@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Upload múltiplo e editor horizontal de carrossel publicados
+
+Release **`f1f246c6d40fe9be7e3ff6f36eb2b43b8c0405e8`** ativa em **a/3130**, confirmada por HTTPS. Fallback **`31dba342240a1a8c15e44b34a0f6b862219bd227`** saudável em **b/3131**. Branch `codex/meta-visual-editor-20261207`; sem migration ou configuração nova.
+
+Editor compartilhado cliente/admin recebe várias imagens numa seleção, até dez; cria os cartões, preenche texto editável com o nome sem extensão e mantém fotos em um único bloco horizontal. Permite trocar, remover e reorganizar; texto personalizado é preservado na troca. Progresso e retentativa somente dos arquivos que falharam, preservando os demais. Azul ConnectyHub e prévia WhatsApp mantidos.
+
+**Verificado:** TypeScript/ESLint, 27 testes em seis arquivos, 14 cenários locais de navegador; build com 145 páginas; smoke geral/mídia na candidata e público, Inngest assinado/67 funções. Na conta do Ivan via acesso administrativo assistido: três PNGs selecionados juntos, três uploads/leituras privados reais, nomes automáticos, edição refletida no celular e navegação lateral. Os três arquivos sintéticos foram removidos com guardas de identidade e ausência de vínculos, incluindo registros e cota. Editor deixado vazio em Carrossel.
+
+**Limites:** não houve envio de modelo para aprovação nem disparo. Homologação da aprovação/entrega Meta permanece pendente; notificação por WhatsApp de aprovação/reprovação continua não implementada. [Detalhes e evidências](meta-modelos-midia-2026-12-07.md).
+
 ## 07/12/2026 — Imagem, carrossel e aparência WhatsApp publicados
 
 Release **`31dba342240a1a8c15e44b34a0f6b862219bd227`** ativa em **b/3131**, confirmada por HTTPS. Fallback **`69f5361b6551bf224e4dab3e9063b52edc2433ad`** saudável em **a/3130**. Branch `codex/meta-visual-editor-20261207`. A release inclui o botão **Importar lista**, publicado antes em 69f5361b.

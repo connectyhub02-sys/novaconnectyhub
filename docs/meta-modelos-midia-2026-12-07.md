@@ -6,15 +6,19 @@ Componente compartilhado cliente/admin mantém o azul ConnectyHub fora do celula
 
 No estúdio, os formatos Texto, Imagem e Carrossel ficam visíveis. Upload JPG/PNG até 5 MB, validação real do arquivo e cota existente da organização. Carrossel de 2–10 cartões com imagem, texto fixo até 160 caracteres e uma resposta rápida comum; suporta reordenação. Marketing obrigatório no carrossel. Variáveis/exemplos continuam no corpo principal. Vídeo, documento, variáveis por cartão e CTAs URL/telefone não fazem parte desta implementação.
 
-## Fluxo de mídia
-
-### Editor de carrossel com seleção múltipla
+## Editor de carrossel com seleção múltipla
 
 O botão **Selecionar imagens** abre um seletor múltiplo; os arquivos ocupam cartões vazios e depois criam novos cartões, até dez. Cada nome de arquivo vira um texto inicial editável (sem extensão; hífens e sublinhados viram espaços). Esse texto aparece abaixo da imagem no WhatsApp, não é uma renomeação do original. Textos personalizados são preservados ao trocar a foto.
 
 As imagens ficam em um único editor horizontal, com fotos maiores, edição individual, troca, remoção, reordenação, setas e navegação numerada. O upload mostra progresso; uma falha isolada conserva os demais arquivos e permite tentar somente os pendentes. Todas as imagens do lote são validadas antes de começar. O endpoint privado existente continua recebendo um arquivo por requisição, sem alteração no contrato Meta, nas permissões ou nas tabelas.
 
-Validação local desta evolução: TypeScript e ESLint aprovados, 27 testes em seis arquivos (cinco novos de política do editor), sete cenários de navegador de seleção múltipla e sete regressões do estúdio/biblioteca. Incluídos lote de dez fotos, bloqueio de onze antes do upload, falha parcial/retentativa, preservação do texto editado, ordem dos IDs no envio simulado e tela de 390 px sem overflow. Publicação e conferência autenticada desta evolução ainda pendentes neste registro.
+Validação local desta evolução: TypeScript e ESLint aprovados, 27 testes em seis arquivos (cinco novos de política do editor), sete cenários de navegador de seleção múltipla e sete regressões do estúdio/biblioteca. Incluídos lote de dez fotos, bloqueio de onze antes do upload, falha parcial/retentativa, preservação do texto editado, ordem dos IDs no envio simulado e tela de 390 px sem overflow.
+
+Publicado na release **`f1f246c6d40fe9be7e3ff6f36eb2b43b8c0405e8`**, ativa em **a/3130**, com fallback **`31dba342240a1a8c15e44b34a0f6b862219bd227`** saudável em **b/3131**. Build/TypeScript/145 páginas, smoke geral e de mídia na candidata e no HTTPS público aprovados; Inngest GET assinado mantém 67 funções. Sem migration ou mudança de configuração. IndexNow aceito.
+
+CUA no painel real do Ivan/final 4838: um único seletor múltiplo recebeu três PNGs sintéticos; os três arquivos foram salvos e carregados (800 px) tanto no editor quanto no celular. Textos derivados dos nomes confirmados; edição do terceiro refletiu na prévia; navegação lateral confirmou `scrollLeft=576`, largura útil 440 e conteúdo 1016. Nenhum modelo submetido nem mensagem/campanha disparada. Três objetos de QA removidos após conferir IDs exatos, nomes, tamanho, hash, privacidade e ausência de vínculos; registros/cota liberados em transação, zero linhas restantes. Editor vazio deixado em Carrossel para o titular. Aprovação/entrega reais continuam pendentes conforme a seção de limites.
+
+## Fluxo de mídia
 
 1. Arquivo original privado vinculado à organização e à WABA, com hash de integridade e registro de uso de armazenamento.
 2. Envio para aprovação usa Resumable Upload do app para obter `header_handle`. Esse identificador não é usado como media ID de mensagem.
