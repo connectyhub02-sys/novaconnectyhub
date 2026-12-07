@@ -67,3 +67,14 @@ describe("flag v2: fixed shortcuts become the agent's decisions", () => {
     expect(source).toContain("&& !humanHandoffOutcome && !agentClosing) await scheduleProactiveFollowUp(");
   });
 });
+
+describe("flag v2: an open order opens the tools in any profession", () => {
+  it("lets the profession's journey decide only a new sale, never an order already open", () => {
+    const start = source.indexOf("function resolveOrderToolScope(");
+    const scope = source.slice(start, source.indexOf("function ", start + 10));
+    expect(scope).toContain("if (orderToolsV2(context) ? readRecord(context.run?.metadata)?.isGroupChat === true : !runtimeAllowsCheckout(context)) return null;");
+    const cart = source.slice(source.indexOf("function resolveCartToolScope("), source.indexOf("function readCartToolState("));
+    expect(cart).toContain("isPaymentRecoverableCheckoutOrder(order)");
+    expect(cart).toContain("if (!transactional && !runtimeAllowsCheckout(context)) return null;");
+  });
+});

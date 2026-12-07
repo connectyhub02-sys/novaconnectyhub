@@ -14347,7 +14347,10 @@ const orderToolMaxRounds = 8;
 
 function resolveOrderToolScope(context: RunContext): OrderToolScope | null {
   if (readRecord(context.instance.metadata)?.order_tools === false) return null;
-  if (!runtimeAllowsCheckout(context) || !context.lead) return null;
+  if (!context.lead) return null;
+  // Flag v2: an order already open in this conversation opens the tools in any profession; the
+  // profession's journey (scheduling, consultative) only decides whether a NEW sale starts here.
+  if (orderToolsV2(context) ? readRecord(context.run?.metadata)?.isGroupChat === true : !runtimeAllowsCheckout(context)) return null;
   const progress = readRecord(readRecord(context.lead.metadata)?.checkout_runtime_state);
   const activeId = progress?.conversation_id === context.conversationId && progress?.instance_id === context.instance.id
     ? asString(progress.order_id) : null;
@@ -14766,7 +14769,12 @@ const cartToolStateKey = "checkout_tool_cart";
 
 function resolveCartToolScope(context: RunContext): OrderToolScope | null {
   if (readRecord(context.instance.metadata)?.order_tools === false) return null;
-  if (!runtimeAllowsCheckout(context) || !context.lead) return null;
+  if (!context.lead) return null;
+  // Flag v2: a conversation that already has an open order stays with the tools in any profession,
+  // also after the customer starts a new purchase next to it.
+  const transactional = orderToolsV2(context) && readRecord(context.run?.metadata)?.isGroupChat !== true
+    && context.salesCatalogOrders.some(order => order.conversationId === context.conversationId && order.leadId === context.lead!.id && isPaymentRecoverableCheckoutOrder(order));
+  if (!transactional && !runtimeAllowsCheckout(context)) return null;
   // An order already in this conversation keeps its own route (billing data or order tools).
   if (context.salesCatalogOrders.some(order => isCurrentRuntimeCheckoutOrder(context, order, true))) return null;
   return { kind: "cart" };
