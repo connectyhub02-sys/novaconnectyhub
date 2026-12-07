@@ -14375,12 +14375,12 @@ function resolveOrderToolScope(context: RunContext): OrderToolScope | null {
 }
 
 /**
- * Rollout of 06/12/2026 (instance metadata.order_tools_v2 === true): after the payment
+ * Default since 07/12/2026 for every instance (old flow only with metadata.order_tools_v2 === false): after the payment
  * the model handles food orders too, may start a new purchase next to an open order,
  * and payment messages follow its own reply instead of fixed sentences.
  */
 function orderToolsV2(context: Pick<RunContext, "instance">) {
-  return readRecord(context.instance.metadata)?.order_tools_v2 === true;
+  return readRecord(context.instance.metadata)?.order_tools_v2 !== false;
 }
 
 // Photos and the product page button, in both tool sets: a customer with an open order

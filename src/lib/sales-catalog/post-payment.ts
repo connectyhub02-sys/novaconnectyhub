@@ -704,7 +704,7 @@ async function maybeNotifyResponsiblePaymentApproved(input: {
   if (responsiblePhones.length === 0) return false;
 
   // Status buttons let the responsible tell the customer how the order is going (flagged stores first).
-  const statusKind = readRecord(instance.metadata).order_tools_v2 === true
+  const statusKind = readRecord(instance.metadata).order_tools_v2 !== false
     ? resolveOrderStatusKind({ items: input.items, metadata: orderMetadata })
     : null;
   const baseText = buildResponsiblePaymentApprovedMessage({
