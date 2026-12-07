@@ -678,6 +678,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
       )}
       {tab === "models" && (
         <OfficialModels
+          key={`${admin}:${selectedSender}`}
           libraryAdmin={admin}
           librarySender={connection?.status === "connected" ? selectedSender : ""}
           libraryDestination={`${connection?.verified_name || "Conta selecionada"} · ${connection?.display_phone || ""}`}

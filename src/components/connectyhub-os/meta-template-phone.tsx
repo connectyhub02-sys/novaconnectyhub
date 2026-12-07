@@ -1,0 +1,57 @@
+"use client";
+
+import { useRef } from "react";
+import { ArrowLeft, BatteryFull, CheckCheck, ExternalLink, FileText, ImageIcon, Maximize2, MoreHorizontal, Phone, Plus, Reply, Signal, Smile, Video, Wifi, X } from "lucide-react";
+import type { OfficialTemplate } from "@/lib/meta/whatsapp-workspace-policy";
+import styles from "./meta-template-studio.module.css";
+
+export function TemplateRichText({ text }: { text: string }) {
+  return <>{text.split(/(\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~|\{\{[^}]+\}\})/g).map((part, i) =>
+    part.startsWith("*") ? <strong key={i}>{part.slice(1, -1)}</strong> :
+    part.startsWith("_") ? <em key={i}>{part.slice(1, -1)}</em> :
+    part.startsWith("~") ? <s key={i}>{part.slice(1, -1)}</s> :
+    part.startsWith("{{") ? <mark key={i}>{part}</mark> : part)}</>;
+}
+
+export function TemplateMessage({ template, values = [] }: { template: OfficialTemplate; values?: string[] }) {
+  const header = template.components.find(c => c.type === "HEADER");
+  const texts = template.components.filter(c => c.text);
+  const buttons = template.components.flatMap(c => c.buttons ?? []);
+  return <div className={styles.message}>
+    <div className={styles.bubble}>
+      {header?.format && header.format !== "TEXT" && <div className={styles.mediaPlaceholder}>
+        {header.format === "VIDEO" ? <Video size={28}/> : header.format === "DOCUMENT" ? <FileText size={28}/> : <ImageIcon size={28}/>}
+        <span>{header.format === "VIDEO" ? "Vídeo" : header.format === "DOCUMENT" ? "Documento" : "Imagem"} do modelo</span>
+      </div>}
+      {texts.some(c => c.text?.trim()) ? texts.map((c, i) => <div key={i} className={c.type === "FOOTER" ? styles.footer : c.type === "HEADER" ? styles.messageTitle : styles.messageBody}>
+        <TemplateRichText text={(c.text || "").replace(/\{\{(\d+)\}\}/g, (v, n) => values[Number(n) - 1] || v)}/>
+      </div>) : <p className={styles.emptyMessage}>Sua mensagem aparece aqui.<br/>Comece a escrever no editor.</p>}
+      <div className={styles.messageTime}>9:41 <CheckCheck size={15}/></div>
+    </div>
+    {buttons.map((b, i) => <div className={styles.messageAction} key={i}>
+      {b.type === "URL" ? <ExternalLink size={15}/> : b.type === "PHONE_NUMBER" ? <Phone size={15}/> : <Reply size={15}/>}{b.text || "Texto do botão"}
+    </div>)}
+  </div>;
+}
+
+function PhoneDevice({ template, values, businessName }: { template: OfficialTemplate; values: string[]; businessName: string }) {
+  return <div className={styles.phone} data-testid="template-phone">
+    <div className={styles.statusBar}><strong>9:41</strong><div className={styles.island}/><span><Signal size={13}/><Wifi size={13}/><BatteryFull size={18}/></span></div>
+    <div className={styles.phoneHeader}><ArrowLeft size={18}/><div className={styles.avatar}>{businessName.charAt(0).toUpperCase()}</div><div className={styles.phoneIdentity}><strong>{businessName}</strong><small>Conta comercial</small></div><Video size={18}/><Phone size={16}/><MoreHorizontal size={17}/></div>
+    <div className={styles.screen}><span className={styles.date}>Hoje</span><TemplateMessage template={template} values={values}/></div>
+    <div className={styles.phoneInput} aria-hidden="true"><Plus size={19}/><div>Mensagem <Smile size={18}/></div></div><div className={styles.homeIndicator}/>
+  </div>;
+}
+
+export function TemplatePhone({ template, values = [], destination = "" }: { template: OfficialTemplate; values?: string[]; destination?: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const businessName = destination.split(" · ")[0].trim() || "Sua empresa";
+  return <aside className={styles.previewStage} aria-label="Prévia no celular">
+    <div className={styles.previewHeading}><div><span className={styles.eyebrow}>Prévia no WhatsApp</span><h3>Veja a mensagem ganhar vida.</h3></div><button type="button" className={styles.iconButton} aria-label="Ampliar prévia" onClick={() => dialog.current?.showModal()}><Maximize2 size={18}/></button></div>
+    <PhoneDevice template={template} values={values} businessName={businessName}/>
+    <p className={styles.liveNote}><span/>Atualiza enquanto você edita</p><p className={styles.disclaimer}>Prévia ilustrativa. A aparência pode variar no WhatsApp.</p>
+    <dialog ref={dialog} className={styles.previewDialog} aria-label="Prévia ampliada no celular" onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
+      <div className={styles.expandedContent}><div className={styles.previewHeading}><h3>Prévia no celular</h3><button type="button" className={styles.iconButton} aria-label="Fechar prévia ampliada" onClick={() => dialog.current?.close()}><X size={20}/></button></div><PhoneDevice template={template} values={values} businessName={businessName}/><p className={styles.disclaimer}>Prévia ilustrativa. Nenhuma mensagem será enviada.</p></div>
+    </dialog>
+  </aside>;
+}
