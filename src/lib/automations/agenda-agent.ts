@@ -3,7 +3,7 @@ import { geminiLowThinkingConfig } from "@/lib/gemini/models";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GeminiCredentials } from "@/lib/gemini/credentials";
 import { meterGeminiGenerationUsage } from "@/lib/billing/gemini-metering";
-import { getAgenda, availableAppointments, agendaErrorMessage } from "./agenda";
+import { getAgenda, availableAppointments, agendaErrorMessage, type AgendaResource } from "./agenda";
 import { resolveAgendaResourceId } from "./agenda-activation";
 
 export type AgendaTurnResult = {
@@ -503,4 +503,233 @@ export async function processAgendaTurn(
   const activation = await client.from("customer_agenda_settings").select("enabled").eq("organization_id", org).maybeSingle();
   if (activation.error) throw new Error("Não foi possível verificar a agenda da empresa.");
   return activation.data?.enabled ? result : disabledAgendaTurn();
+}
+
+/* ------------------------------------------------------------------ */
+/* Agenda by tools: the main agent interprets, the calendar decides.   */
+/* ------------------------------------------------------------------ */
+
+type ToolArgs = Record<string, unknown>;
+type ToolResult = Record<string, unknown>;
+export type AgendaToolOutcome = { changed: boolean; bookingId?: string; actionUrls: string[] };
+export type AgendaToolSession = {
+  enabled: boolean;
+  /** Facts for the prompt: services, this lead's bookings (by short reference), memory and the tool rules. */
+  context: string;
+  outcome: AgendaToolOutcome;
+  /** Function declarations offered to the model; empty when the company does not schedule. */
+  declarations: Array<{ name: string; description: string; parameters: Record<string, unknown> }>;
+  execute(name: string, args: ToolArgs): Promise<ToolResult>;
+};
+
+const isoWithOffset = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const referenceDescription = "Referência curta que aparece no contexto da agenda (ex.: S1, I1, R1). Nunca um nome inventado.";
+
+export const agendaToolDeclarations = [
+  {
+    name: "ver_horarios",
+    description: "Consulta os horários livres reais da agenda. Use antes de oferecer horários ao cliente e sempre que ele perguntar por vagas ou disponibilidade. Não reserva nada.",
+    parameters: { type: "object", properties: {
+      servico: { type: "string", description: `Serviço (S1, S2...). ${referenceDescription}` },
+      item: { type: "string", description: `Item do catálogo que se agenda (I1, I2...), se o cliente escolheu um. ${referenceDescription}` },
+      data: { type: "string", description: "Dia desejado no formato AAAA-MM-DD, no horário local da empresa. Sem data, consulta os próximos dias." },
+      pessoas: { type: "integer", description: "Número de pessoas, só para reserva de mesa." },
+      reserva: { type: "string", description: "Reserva que será remarcada (R1...), para não contar o próprio horário como ocupado." },
+    } },
+  },
+  {
+    name: "agendar_horario",
+    description: "Grava um novo agendamento. Use quando o cliente escolheu ou pediu um dia e horário concretos. A agenda confere a vaga na hora; só depois de ok o agendamento existe.",
+    parameters: { type: "object", properties: {
+      servico: { type: "string", description: `Serviço (S1...). ${referenceDescription}` },
+      item: { type: "string", description: `Item do catálogo agendado (I1...), se houver. ${referenceDescription}` },
+      inicio: { type: "string", description: "Início no formato ISO 8601 com fuso, ex.: 2026-12-08T15:00:00-03:00." },
+      pessoas: { type: "integer", description: "Número de pessoas, só para reserva de mesa." },
+      nome_cliente: { type: "string", description: "Nome que o cliente informou, se ainda não estiver no cadastro." },
+    }, required: ["inicio"] },
+  },
+  {
+    name: "remarcar_agendamento",
+    description: "Muda uma reserva existente do cliente para outro horário livre. Use quando ele pedir para trocar o dia ou a hora, ou quando o responsável pediu para remarcar.",
+    parameters: { type: "object", properties: {
+      reserva: { type: "string", description: `Reserva a remarcar (R1...). ${referenceDescription}` },
+      novo_inicio: { type: "string", description: "Novo início, ISO 8601 com fuso, ex.: 2026-12-09T10:30:00-03:00." },
+    }, required: ["reserva", "novo_inicio"] },
+  },
+  {
+    name: "cancelar_agendamento",
+    description: "Cancela uma reserva do cliente. Use só quando ele pedir para cancelar ou desmarcar o agendamento (cancelar um pedido de compra é outra coisa).",
+    parameters: { type: "object", properties: { reserva: { type: "string", description: `Reserva a cancelar (R1...). ${referenceDescription}` } }, required: ["reserva"] },
+  },
+  {
+    name: "confirmar_presenca",
+    description: "Registra que o cliente confirmou que vai comparecer à reserva.",
+    parameters: { type: "object", properties: { reserva: { type: "string", description: `Reserva confirmada (R1...). ${referenceDescription}` } }, required: ["reserva"] },
+  },
+];
+export const agendaToolNames = new Set(agendaToolDeclarations.map(tool => tool.name));
+
+export const agendaToolInstructionLines = [
+  "AGENDA (você decide, a agenda confere):",
+  "- Consulte e altere a agenda só com as ferramentas ver_horarios, agendar_horario, remarcar_agendamento, cancelar_agendamento e confirmar_presenca.",
+  "- Para oferecer horários use ver_horarios e apresente apenas os horários devolvidos. Nunca invente vaga, nem prometa verificar depois.",
+  "- Quando o cliente escolher ou pedir um dia e horário concretos, use agendar_horario sem pedir confirmação extra. Se a ferramenta pedir o nome, pergunte o nome e agende quando ele responder.",
+  "- Só diga que agendou, remarcou, cancelou ou confirmou depois que a ferramenta devolver ok, usando o dia, a hora e o local que ela devolveu. Se ela recusar, explique o motivo com naturalidade e ofereça as alternativas devolvidas.",
+  "- Cancelar um pedido de compra não é cancelar agendamento. Se não estiver claro qual reserva o cliente quer mudar, pergunte.",
+  "- Não mostre as referências (S1, I1, R1) ao cliente. O responsável é avisado pelo sistema a cada agendamento; não diga que vai avisar ninguém.",
+];
+
+export async function prepareAgendaTools(input: {
+  client: SupabaseClient;
+  organizationId: string;
+  conversationId: string;
+  leadId: string;
+  leadName: string | null;
+  agentId: string;
+  runId: string;
+  assertCurrent: () => Promise<void>;
+  /** Catalog items sold as appointments, offered to the model as I1, I2... */
+  appointmentItems?: Array<{ id: string; title: string; resourceId?: string | null }>;
+}): Promise<AgendaToolSession> {
+  const { client, organizationId: org } = input;
+  const outcome: AgendaToolOutcome = { changed: false, actionUrls: [] };
+  const disabled: AgendaToolSession = { enabled: false, context: disabledAgendaTurn().context, outcome, declarations: [], execute: async () => ({ ok: false, motivo: "A empresa não faz agendamento pelo atendimento." }) };
+  const agenda = await getAgenda(client, org, input.leadId);
+  if (!agenda.settings.enabled) return disabled;
+  const timezone = agenda.settings.timezone;
+  const resources = agenda.resources.filter(resource => resource.enabled && resource.weekly_hours.length);
+  const items = (input.appointmentItems ?? []).slice(0, 20);
+  const bookings = agenda.bookings.filter(booking => booking.lead_id === input.leadId && booking.status === "booked" && Date.parse(booking.ends_at) > Date.now())
+    .map(booking => ({ ...booking }));
+  const pending = await client.from("customer_agenda_offers").select("replace_booking_id,expires_at")
+    .eq("organization_id", org).eq("conversation_id", input.conversationId).eq("lead_id", input.leadId)
+    .gt("expires_at", new Date().toISOString()).maybeSingle();
+  const label = (startsAt: string) => new Date(startsAt).toLocaleString("pt-BR", { timeZone: timezone, weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const serviceName = (resourceId: string) => { const resource = agenda.resources.find(item => item.id === resourceId); return resource?.service_name || resource?.name || "atendimento"; };
+  const nowLabel = new Date().toLocaleString("pt-BR", { timeZone: timezone, weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const pendingRef = pending.data?.replace_booking_id ? bookings.findIndex(booking => booking.id === pending.data!.replace_booking_id) : -1;
+  const context = [
+    `Agenda da empresa habilitada. Agora, no horário local da empresa (${timezone}): ${nowLabel}.`,
+    resources.length
+      ? `Serviços com agenda: ${resources.map((resource, index) => `S${index + 1} = ${resource.service_name || resource.name} (${resource.duration_minutes} min${resource.kind === "table" ? ", reserva de mesa: pergunte o número de pessoas" : ""})`).join("; ")}.`
+      : "A agenda não tem serviços com horário de atendimento configurado: não ofereça horários; se o cliente quiser agendar, chame o responsável.",
+    items.length ? `Itens do catálogo que se agendam: ${items.map((item, index) => `I${index + 1} = ${item.title}`).join("; ")}.` : "",
+    bookings.length
+      ? `Reservas ativas deste cliente: ${bookings.map((booking, index) => `R${index + 1} = ${serviceName(booking.resource_id)} em ${label(booking.starts_at)}${booking.confirmed_at ? " (presença confirmada)" : ""}`).join("; ")}.`
+      : "Este cliente não tem reserva ativa.",
+    pendingRef >= 0 ? `O responsável pediu para remarcar a reserva R${pendingRef + 1}: ofereça novos horários com ver_horarios e use remarcar_agendamento quando o cliente escolher.` : "",
+    input.leadName ? `Nome do cliente no cadastro: ${input.leadName}.` : "O nome do cliente ainda não está no cadastro.",
+    formatAgendaLeadMemory(await loadAgendaLeadHistory(client, org, input.leadId), agenda.resources, timezone).trim(),
+    ...agendaToolInstructionLines,
+  ].filter(Boolean).join("\n");
+
+  const byRef = <T>(list: T[], prefix: string, value: unknown) => {
+    const match = typeof value === "string" ? new RegExp(`^${prefix}(\\d{1,2})$`, "i").exec(value.trim()) : null;
+    return match ? list[Number(match[1]) - 1] : undefined;
+  };
+  const fail = (motivo: string, extra: ToolResult = {}) => ({ ok: false, motivo, ...extra });
+  const resolveResource = (args: ToolArgs) => {
+    const item = byRef(items, "I", args.item);
+    if (args.item !== undefined && !item) return { error: "Item não reconhecido: use uma referência I do contexto." };
+    const service = byRef(resources, "S", args.servico);
+    if (args.servico !== undefined && !service && !item) return { error: "Serviço não reconhecido: use uma referência S do contexto." };
+    const resourceId = item
+      ? resolveAgendaResourceId(item.resourceId, agenda.settings.default_resource_id, resources)
+      : service?.id ?? resolveAgendaResourceId(null, agenda.settings.default_resource_id, resources);
+    const resource = resources.find(candidate => candidate.id === resourceId);
+    if (!resource) return { error: resources.length ? "Falta saber qual serviço o cliente quer: pergunte antes de consultar ou agendar." : "A agenda não tem horários configurados. Nada foi feito; chame o responsável se o cliente quiser agendar." };
+    return { resource, item };
+  };
+  const partyFor = (resource: AgendaResource, value: unknown) => resource.kind === "table" ? (Number.isInteger(value) && Number(value) > 0 ? Number(value) : null) : 1;
+  const slotList = (slots: Array<{ starts_at: string }>) => slots.map(slot => ({ inicio: slot.starts_at, quando: label(slot.starts_at) }));
+  const alternativesNear = async (resource: AgendaResource, from: Date, party: number, exclude?: string) =>
+    slotList(selectSpreadSlots(await availableAppointments(client, org, resource.id, from, party, exclude), resource.duration_minutes, 3));
+  const confirmed = (booking: { id: string; starts_at: string; appointment_context?: Record<string, string | null> | null }, resource: AgendaResource) => {
+    const snapshot = booking.appointment_context && Object.keys(booking.appointment_context).length ? booking.appointment_context : null;
+    const address = snapshot ? snapshot.location_address : resource.location_address;
+    const url = snapshot ? snapshot.location_url : resource.location_url;
+    outcome.changed = true;
+    outcome.bookingId = booking.id;
+    if (url && !outcome.actionUrls.includes(url)) outcome.actionUrls.push(url);
+    return { servico: snapshot?.item_title || snapshot?.service_name || resource.service_name, quando: label(booking.starts_at), local: address || (url ? "link de localização enviado junto" : "não cadastrado: combine com o responsável") };
+  };
+  const writeError = async (message: string, resource: AgendaResource, start: Date, party: number, exclude?: string) => {
+    const reasons: Record<string, string> = { SLOT_UNAVAILABLE: "Esse horário não está livre.", OUTSIDE_HOURS: "Esse horário está fora do atendimento ou numa data bloqueada.", INVALID_APPOINTMENT: "Esse horário não pode ser reservado (já passou ou os dados não conferem)." };
+    const reason = Object.entries(reasons).find(([key]) => message.includes(key))?.[1];
+    if (reason) return fail(`${reason} Nada foi gravado.`, { alternativas: await alternativesNear(resource, start, party, exclude) });
+    return fail(`${agendaErrorMessage(message)} Nada foi gravado.`);
+  };
+
+  async function execute(name: string, args: ToolArgs): Promise<ToolResult> {
+    if (name === "ver_horarios") {
+      const target = resolveResource(args);
+      if ("error" in target) return fail(target.error!);
+      const party = partyFor(target.resource, args.pessoas);
+      if (!party) return fail("Pergunte para quantas pessoas é a mesa.");
+      const day = typeof args.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.data) ? args.data : undefined;
+      const reschedule = byRef(bookings, "R", args.reserva);
+      const from = day ? new Date(Date.parse(`${day}T00:00:00Z`) - 14 * 3600000) : new Date();
+      const slots = await availableAppointments(client, org, target.resource.id, from, party, reschedule?.id, day);
+      const chosen = selectSpreadSlots(slots, target.resource.duration_minutes, day ? 6 : 4);
+      return chosen.length
+        ? { ok: true, servico: target.resource.service_name, horarios: slotList(chosen), observacao: "Ainda não há reserva. Ofereça estes horários e agende quando o cliente escolher." }
+        : fail(day ? "Não há vaga nesse dia. Pergunte outra data." : "Não há vaga nos próximos dias. Pergunte outra data.");
+    }
+    if (name === "agendar_horario") {
+      const target = resolveResource(args);
+      if ("error" in target) return fail(target.error!);
+      const start = typeof args.inicio === "string" && isoWithOffset.test(args.inicio.trim()) ? new Date(args.inicio.trim()) : null;
+      if (!start || !Number.isFinite(start.getTime())) return fail("Informe o início em ISO 8601 com fuso, ex.: 2026-12-08T15:00:00-03:00. Nada foi gravado.");
+      const party = partyFor(target.resource, args.pessoas);
+      if (!party) return fail("Pergunte para quantas pessoas é a mesa. Nada foi gravado.");
+      const same = bookings.find(booking => booking.resource_id === target.resource.id && Date.parse(booking.starts_at) === start.getTime());
+      if (same) return { ok: true, agendamento: confirmed(same, target.resource), observacao: "O cliente já tinha esta reserva." };
+      const informedName = typeof args.nome_cliente === "string" ? args.nome_cliente.trim().slice(0, 80) : "";
+      if (!input.leadName && !informedName) return fail("Falta o nome do cliente. Pergunte como ele se chama; nada foi gravado.");
+      await input.assertCurrent();
+      if (!input.leadName && informedName) {
+        await client.from("leads").update({ display_name: informedName }).eq("id", input.leadId).eq("organization_id", org);
+      }
+      const saved = await client.rpc("reserve_customer_appointment_item", {
+        p_item: target.item?.id ?? null, p_org: org, p_resource: target.resource.id, p_lead: input.leadId,
+        p_start: start.toISOString(), p_party: party, p_key: `agent:${input.runId}:${target.resource.id}:${start.toISOString()}`,
+        p_conversation: input.conversationId, p_agent: input.agentId, p_replace: null, p_version: null,
+      });
+      if (saved.error) return writeError(saved.error.message, target.resource, start, party);
+      bookings.push(saved.data);
+      await client.from("customer_agenda_offers").delete().eq("organization_id", org).eq("conversation_id", input.conversationId);
+      return { ok: true, agendamento: confirmed(saved.data, target.resource), observacao: "Agendamento gravado. Confirme ao cliente com dia, hora e local." };
+    }
+    const booking = byRef(bookings, "R", args.reserva);
+    if (!agendaToolNames.has(name)) return fail("Ferramenta de agenda desconhecida.");
+    if (!booking) return fail(bookings.length ? "Reserva não reconhecida: use uma referência R do contexto ou pergunte qual reserva." : "Este cliente não tem reserva ativa.");
+    const resource = agenda.resources.find(candidate => candidate.id === booking.resource_id);
+    if (booking.status !== "booked") return fail("Esta reserva já foi cancelada nesta conversa.");
+    if (!resource) return fail("O serviço desta reserva não está mais disponível. Chame o responsável.");
+    await input.assertCurrent();
+    if (name === "remarcar_agendamento") {
+      const start = typeof args.novo_inicio === "string" && isoWithOffset.test(args.novo_inicio.trim()) ? new Date(args.novo_inicio.trim()) : null;
+      if (!start || !Number.isFinite(start.getTime())) return fail("Informe o novo início em ISO 8601 com fuso. Nada foi alterado.");
+      const stored = await client.from("customer_agenda_bookings").select("appointment_context").eq("organization_id", org).eq("id", booking.id).maybeSingle();
+      const itemId = (stored.data?.appointment_context as Record<string, string | null> | null)?.catalog_item_id ?? null;
+      const saved = await client.rpc("reserve_customer_appointment_item", {
+        p_item: itemId, p_org: org, p_resource: resource.id, p_lead: input.leadId, p_start: start.toISOString(), p_party: booking.party_size,
+        p_key: `agent:${input.runId}:${booking.id}:${start.toISOString()}`, p_conversation: input.conversationId, p_agent: input.agentId,
+        p_replace: booking.id, p_version: booking.version,
+      });
+      if (saved.error) return writeError(saved.error.message, resource, start, booking.party_size, booking.id);
+      Object.assign(booking, saved.data);
+      await client.from("customer_agenda_offers").delete().eq("organization_id", org).eq("conversation_id", input.conversationId);
+      return { ok: true, agendamento: confirmed(saved.data, resource), observacao: "Reserva remarcada. Informe ao cliente o novo dia, hora e local." };
+    }
+    const action = name === "cancelar_agendamento" ? "cancel" : "confirm";
+    const updated = await client.rpc("update_customer_appointment", { p_org: org, p_booking: booking.id, p_version: booking.version, p_action: action, p_actor: `lead:${input.leadId}` });
+    if (updated.error) return fail(`${agendaErrorMessage(updated.error.message)} Nada foi alterado.`);
+    Object.assign(booking, updated.data);
+    outcome.changed = true;
+    outcome.bookingId = booking.id;
+    return { ok: true, reserva: { servico: serviceName(booking.resource_id), quando: label(booking.starts_at) }, observacao: action === "cancel" ? "Reserva cancelada. Informe ao cliente." : "Presença confirmada. Agradeça ao cliente." };
+  }
+
+  return { enabled: true, context, outcome, declarations: agendaToolDeclarations, execute };
 }

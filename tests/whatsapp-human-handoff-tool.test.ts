@@ -66,3 +66,37 @@ describe("the agent decides when a person takes over (chamar_responsavel)", () =
     expect(cached.humanHandoff).toEqual({ motivo: "Cliente pediu o dono", resumo: null });
   });
 });
+
+describe("agenda tools inside the agent's own turn (flag v2)", () => {
+  it("lets the agent check slots and book in one reply, and a confirmed reply is not treated as an invented action", async () => {
+    const t = scenario();
+    t.ctx.instance.metadata = { order_tools: true, order_tools_v2: true };
+    t.ctx.messages.push(t.message("inbound", "pode ser segunda às 13h a limpeza de pele"));
+    const executed: Array<[string, Row]> = [];
+    const agendaTools = {
+      declarations: [{ name: "ver_horarios", description: "x", parameters: { type: "object", properties: {} } }, { name: "agendar_horario", description: "x", parameters: { type: "object", properties: {} } }],
+      execute: async (name: string, args: Row) => { executed.push([name, args]); return name === "agendar_horario" ? { ok: true, agendamento: { servico: "Limpeza de pele", quando: "segunda-feira, 16/09, 13:00", local: "Rua de teste, 123" } } : { ok: true, horarios: [{ inicio: "2030-09-16T16:00:00.000Z", quando: "segunda-feira, 16/09, 13:00" }] }; },
+    };
+    t.modelReplies.push(
+      reply([{ functionCall: { name: "ver_horarios", args: { data: "2030-09-16" } } }]),
+      reply([{ functionCall: { name: "agendar_horario", args: { inicio: "2030-09-16T13:00:00-03:00" } } }]),
+      reply([{ text: "Prontinho, agendamento confirmado para segunda, 16/09, às 13h, na Rua de teste, 123." }]),
+    );
+    const result = await t.call<Promise<{ response: { text: string }; calls: Row[] }>>("runOrderToolTurn",
+      { ...toolInput(t, "pode ser segunda às 13h a limpeza de pele", false), agendaTools });
+    const declared = (t.modelRequests[0].tools as Array<{ functionDeclarations: Array<{ name: string }> }>)[0].functionDeclarations.map(tool => tool.name);
+    expect(declared).toEqual(expect.arrayContaining(["ver_horarios", "agendar_horario"]));
+    expect(executed.map(([name]) => name)).toEqual(["ver_horarios", "agendar_horario"]);
+    expect(result.calls).toEqual([{ name: "ver_horarios", ok: true }, { name: "agendar_horario", ok: true }]);
+    expect(result.response.text).toBe("Prontinho, agendamento confirmado para segunda, 16/09, às 13h, na Rua de teste, 123.");
+    expect(t.modelRequests).toHaveLength(3);
+  });
+
+  it("keeps what the calendar wrote through a retried run", () => {
+    const t = scenario();
+    const cached = t.call<{ agendaChange: Row | null }>("readCachedRunResponse" as never, {
+      runtime_response_text: "Agendado.", runtime_response_agenda_change: { bookingId: "booking-1", actionUrls: ["https://maps.example/x"] },
+    });
+    expect(cached.agendaChange).toEqual({ bookingId: "booking-1", actionUrls: ["https://maps.example/x"] });
+  });
+});

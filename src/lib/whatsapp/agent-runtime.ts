@@ -211,6 +211,14 @@ type AgentResponseResult = {
   explicitCache?: string;
   /** The agent decided (tool chamar_responsavel) that a person must take over after this reply. */
   humanHandoff?: AgentHumanHandoffRequest | null;
+  /** A booking the agenda tools wrote, changed or cancelled in this reply (the calendar's fact, not the model's claim). */
+  agendaChange?: { bookingId?: string; actionUrls: string[] } | null;
+};
+
+/** Agenda tools of one reply (see prepareAgendaTools): the model interprets, the calendar decides. */
+type RuntimeAgendaTools = {
+  declarations: Array<{ name: string; description: string; parameters: Record<string, unknown> }>;
+  execute(name: string, args: JsonRecord): Promise<JsonRecord>;
 };
 
 type AgentHumanHandoffRequest = { motivo: string; resumo: string | null };
@@ -236,6 +244,10 @@ const humanHandoffToolInstructionLines = [
 function readHumanHandoffToolArgs(args: JsonRecord): AgentHumanHandoffRequest {
   return { motivo: asString(args.motivo)?.slice(0, 300) ?? "O cliente pediu para falar com uma pessoa.", resumo: asString(args.resumo)?.slice(0, 600) ?? null };
 }
+
+const generalToolMaxRounds = 4;
+/** Agenda tools that write: a confirmed reply after one of them is the calendar's fact, not a claim. */
+const agendaWriteToolNames = new Set(["agendar_horario", "remarcar_agendamento", "cancelar_agendamento", "confirmar_presenca"]);
 
 const humanHandoffToolResult = { ok: true, mensagem: "Responsável chamado. Ele recebe o aviso assim que você enviar esta resposta e o atendimento automático pausa. Diga ao cliente, com suas palavras, que chamou o responsável e que ele segue a conversa por aqui; não prometa prazo." };
 
@@ -1229,7 +1241,26 @@ async function processWhatsappAgentRunWithScope(input: {
 
     const agendaUserText = buildSalesCatalogOrderIntentText(latestInbound, "", context) || userText;
     const agendaItem = resolveCatalogAgendaFocus(context.salesCatalog, agendaUserText, context.messages);
-    let agendaTurn = lead?.id && !isGroupChat
+    // Flag v2: the agent itself checks and books through the agenda tools; no phrase filter decides first.
+    const agendaByTool = Boolean(lead?.id) && !isGroupChat && orderToolsV2(context);
+    const agendaToolSession = agendaByTool && lead?.id
+      ? await import("@/lib/automations/agenda-agent").then(({ prepareAgendaTools }) => prepareAgendaTools({
+          client, organizationId: organization.id, conversationId: context.conversationId, leadId: lead.id, agentId: agent.id, runId: run.id,
+          leadName: resolveLeadPersonalName({ displayName: context.lead?.display_name, metadata: context.lead?.metadata }),
+          appointmentItems: context.salesCatalog.filter(item => item.salesDestination === "appointment" && item.status === "active")
+            .map(item => ({ id: item.id, title: item.title, resourceId: item.fulfillment.agendaResourceId ?? null })),
+          assertCurrent: () => assertRunStillTargetsLatestInbound(client, context, latestInbound),
+        })).catch((error) => {
+          console.error("agenda_tools_failed", { runId: run.id, message: error instanceof Error ? error.message : "unknown" });
+          return null;
+        })
+      : null;
+    const agendaTools = agendaToolSession?.enabled ? agendaToolSession : null;
+    let agendaTurn: import("@/lib/automations/agenda-agent").AgendaTurnResult | null = agendaByTool
+      ? agendaToolSession
+        ? (agendaToolSession.enabled ? { context: agendaToolSession.context, booked: false, fallback: "Qual dia e horário você prefere?" } : (await import("@/lib/automations/agenda-agent")).disabledAgendaTurn())
+        : { context: "A agenda não pôde ser consultada agora. Não ofereça nem confirme horários; se o cliente quiser agendar, diga que o responsável vai confirmar e chame o responsável.", booked: false, fallback: "No momento não consigo consultar a agenda. Posso chamar o responsável para combinar o horário com você?" }
+      : lead?.id && !isGroupChat
       ? await import("@/lib/automations/agenda-agent").then(({ processAgendaTurn }) => processAgendaTurn({
           client, organizationId: organization.id, conversationId: context.conversationId, leadId: lead.id,
           agentId: agent.id, runId: run.id, credentials: context.geminiCredentials, userText: agendaUserText,
@@ -1285,6 +1316,7 @@ async function processWhatsappAgentRunWithScope(input: {
       registeredClientContext, messages: context.messages, latestInbound, userText,
       conversationMetadata: context.conversationMetadata,
       humanHandoffTool: handoffByTool,
+      agendaTools,
     };
     // A person waits while the other side is still typing or recording before answering.
     if (!cachedAiResponse) {
@@ -1297,7 +1329,7 @@ async function processWhatsappAgentRunWithScope(input: {
       const toolPromptSections = orderToolScope && latestInbound && !cachedAiResponse
         ? orderPromptSections(buildSystemInstructionSections(generationInput), generationInput.cacheFriendlyPrompt) : null;
       const toolTurn = toolPromptSections
-        ? await runOrderToolTurn({ ...generationInput, systemInstruction: joinPromptSections(toolPromptSections), promptSections: toolPromptSections, client, context, scope: orderToolScope!, token, phone, latestInbound: latestInbound!, humanHandoffTool: handoffByTool })
+        ? await runOrderToolTurn({ ...generationInput, systemInstruction: joinPromptSections(toolPromptSections), promptSections: toolPromptSections, client, context, scope: orderToolScope!, token, phone, latestInbound: latestInbound!, humanHandoffTool: handoffByTool, agendaTools })
         : null;
       let generated = toolTurn ? { ...toolTurn.response, promptSections: measurePromptSections(toolPromptSections!), promptSectionHashes: hashPromptSections(toolPromptSections!), promptOrder: generationInput.cacheFriendlyPrompt ? "cache" as const : "default" as const } : cachedAiResponse
         ? { ...cachedAiResponse, text: normalizeAssistantText(cachedAiResponse.text) }
@@ -1325,6 +1357,13 @@ async function processWhatsappAgentRunWithScope(input: {
     }
     const { toolTurn, generated, thinkingMs } = thinking;
     let aiResponse = generated;
+    // What the agenda tools wrote is a fact of this run, kept with the cached reply for a retry.
+    if (agendaTools && !generated.fromCache) {
+      aiResponse = { ...aiResponse, agendaChange: agendaTools.outcome.changed ? { bookingId: agendaTools.outcome.bookingId, actionUrls: agendaTools.outcome.actionUrls } : null };
+    }
+    if (agendaByTool && agendaTurn && aiResponse.agendaChange) {
+      agendaTurn = { ...agendaTurn, booked: true, bookingId: aiResponse.agendaChange.bookingId, actionUrls: aiResponse.agendaChange.actionUrls };
+    }
 
     if (agendaTurn) {
       // A company may pause scheduling while the model is composing its reply.
@@ -4851,25 +4890,28 @@ async function generateAgentResponse(input: {
   conversationMetadata: Record<string, unknown> | null;
   /** Offer the chamar_responsavel tool: the agent, not a phrase list, decides when a person takes over. */
   humanHandoffTool?: boolean;
+  /** Agenda tools (flag v2): the model checks and books through the calendar instead of a phrase filter. */
+  agendaTools?: RuntimeAgendaTools | null;
 }): Promise<AgentResponseResult> {
   const modelId = normalizeGeminiModel(input.agent.model_id || input.credentials.model);
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
   url.searchParams.set("key", input.credentials.apiKey);
   const promptSections = orderPromptSections(buildSystemInstructionSections(input), input.cacheFriendlyPrompt);
   const contents = buildGeminiContents(input.messages, input.userText, input.latestInbound?.id ?? null, input.userText) as JsonRecord[];
+  const toolDeclarations = [...(input.humanHandoffTool ? [humanHandoffToolDeclaration] : []), ...(input.agendaTools?.declarations ?? [])];
   const generate = (toolMode: "AUTO" | "NONE" | null) => postAgentGeneration({
     url, apiKey: input.credentials.apiKey, modelId, sections: promptSections, extraSystemLines: [],
     explicit: Boolean(input.explicitCache && input.cacheFriendlyPrompt),
     body: {
       contents,
-      ...(toolMode ? { tools: [{ functionDeclarations: [humanHandoffToolDeclaration] }], toolConfig: { functionCallingConfig: { mode: toolMode } } } : {}),
+      ...(toolMode ? { tools: [{ functionDeclarations: toolDeclarations }], toolConfig: { functionCallingConfig: { mode: toolMode } } } : {}),
       generationConfig: buildAgentResponseGenerationConfig(modelId),
       safetySettings: geminiSafetySettings,
     },
     label: "Gemini generateContent do agente WhatsApp",
   });
 
-  let { response, data, explicitCache } = await generate(input.humanHandoffTool ? "AUTO" : null);
+  let { response, data, explicitCache } = await generate(toolDeclarations.length ? "AUTO" : null);
 
   if (!response.ok) {
     throw new Error(readProviderError(data) ?? `Gemini respondeu status ${response.status}.`);
@@ -4877,17 +4919,31 @@ async function generateAgentResponse(input: {
 
   let humanHandoff: AgentHumanHandoffRequest | null = null;
   let toolUsage: GeminiTokenUsage | null = null;
-  if (input.humanHandoffTool) {
+  // Up to a few tool rounds (check slots, then book); the last one must answer the customer.
+  for (let round = 0; toolDeclarations.length && round < generalToolMaxRounds; round++) {
     const parts = readGeminiCandidateParts(data);
-    const call = parts.map(part => readRecord(readRecord(part)?.functionCall)).find(item => item?.name === humanHandoffToolDeclaration.name);
-    if (call) {
-      // The decision is recorded now and carried out after this reply is sent.
-      humanHandoff = readHumanHandoffToolArgs(readRecord(call.args) ?? {});
-      toolUsage = extractGeminiUsageMetadata(data);
-      contents.push({ role: "model", parts }, { role: "user", parts: [{ functionResponse: { name: humanHandoffToolDeclaration.name, ...(call.id ? { id: call.id } : {}), response: humanHandoffToolResult } }] });
-      ({ response, data, explicitCache } = await generate("NONE"));
-      if (!response.ok) throw new Error(readProviderError(data) ?? `Gemini respondeu status ${response.status}.`);
+    const calls = parts.map(part => readRecord(readRecord(part)?.functionCall)).filter((call): call is JsonRecord => Boolean(call?.name));
+    if (!calls.length) break;
+    toolUsage = sumGeminiUsage(toolUsage, extractGeminiUsageMetadata(data));
+    const responses: JsonRecord[] = [];
+    for (const call of calls) {
+      const name = String(call.name);
+      const args = readRecord(call.args) ?? {};
+      let result: JsonRecord;
+      if (input.humanHandoffTool && name === humanHandoffToolDeclaration.name) {
+        // The decision is recorded now and carried out after this reply is sent.
+        humanHandoff = readHumanHandoffToolArgs(args);
+        result = humanHandoffToolResult;
+      } else if (input.agendaTools?.declarations.some(tool => tool.name === name)) {
+        result = await input.agendaTools.execute(name, args);
+      } else {
+        result = { ok: false, motivo: "Ferramenta indisponível nesta conversa." };
+      }
+      responses.push({ functionResponse: { name, ...(call.id ? { id: call.id } : {}), response: result } });
     }
+    contents.push({ role: "model", parts }, { role: "user", parts: responses });
+    ({ response, data, explicitCache } = await generate(round === generalToolMaxRounds - 1 ? "NONE" : "AUTO"));
+    if (!response.ok) throw new Error(readProviderError(data) ?? `Gemini respondeu status ${response.status}.`);
   }
 
   const text = extractCompleteGeminiAgentText(data);
@@ -4908,7 +4964,7 @@ async function generateAgentResponse(input: {
   return {
     text: renderedText,
     modelId,
-    usage: humanHandoff ? sumGeminiUsage(toolUsage, extractGeminiUsageMetadata(data)) : extractGeminiUsageMetadata(data),
+    usage: toolUsage ? sumGeminiUsage(toolUsage, extractGeminiUsageMetadata(data)) : extractGeminiUsageMetadata(data),
     humanHandoff,
     finishReason: extractGeminiCandidateFinishReason(data),
     promptSections: measurePromptSections(promptSections),
@@ -14956,6 +15012,7 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
   systemInstruction: string; promptSections?: PromptSection[]; cacheFriendlyPrompt?: boolean; explicitCache?: boolean;
   client: SupabaseClient; context: RunContext; scope: OrderToolScope; token: string; phone: string; latestInbound: ConversationMessageRow;
   humanHandoffTool?: boolean;
+  agendaTools?: RuntimeAgendaTools | null;
 }): Promise<{ response: AgentResponseResult; deferred: OrderToolDeferred[]; calls: OrderToolCall[] }> {
   const modelId = normalizeGeminiModel(input.agent.model_id || input.credentials.model);
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
@@ -14963,7 +15020,7 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
   const cart = input.scope.kind === "cart";
   const v2 = !cart && orderToolsV2(input.context);
   const toolLines = cart ? cartToolInstructionLines : v2 ? [...orderToolInstructionLines, ...orderToolInstructionLinesV2, ...cartToolInstructionLines.slice(1)] : orderToolInstructionLines;
-  const declarations = [...(cart ? cartToolDeclarations : v2 ? orderToolDeclarationsV2 : orderToolDeclarations), ...(input.humanHandoffTool ? [humanHandoffToolDeclaration] : [])];
+  const declarations = [...(cart ? cartToolDeclarations : v2 ? orderToolDeclarationsV2 : orderToolDeclarations), ...(input.humanHandoffTool ? [humanHandoffToolDeclaration] : []), ...(input.agendaTools?.declarations ?? [])];
   let humanHandoff: AgentHumanHandoffRequest | null = null;
   const systemText = [input.systemInstruction, "", ...toolLines].join("\n");
   const contents: JsonRecord[] = buildGeminiContents(input.messages, input.userText, input.latestInbound.id, input.userText) as JsonRecord[];
@@ -15014,6 +15071,14 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
             responses.push({ functionResponse: { name, ...(call.id ? { id: call.id } : {}), response: humanHandoffToolResult } });
             continue;
           }
+          if (input.agendaTools?.declarations.some(tool => tool.name === name)) {
+            const result = repeated
+              ? { ok: false, motivo: "Esta ferramenta já foi chamada com os mesmos dados nesta resposta. Use o resultado anterior e responda ao cliente." }
+              : await input.agendaTools.execute(name, args);
+            calls.push({ name, ok: result.ok === true, reason: result.ok === true ? undefined : asString(result.motivo) ?? undefined });
+            responses.push({ functionResponse: { name, ...(call.id ? { id: call.id } : {}), response: result } });
+            continue;
+          }
           const result = repeated
             ? { ok: false, motivo: "Esta ferramenta já foi chamada com os mesmos dados nesta resposta. Use o resultado anterior e responda ao cliente." }
             : await executeOrderTool({ client: input.client, context: input.context, scope: input.scope, latestInbound: input.latestInbound,
@@ -15031,7 +15096,7 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
       }
       // A claimed action needs a successful tool in this same turn.
       // "Done" needs an executing tool; a proposal only justifies announcing the summary.
-      const executed = calls.some(call => call.ok && orderToolExecutingNames.has(call.name));
+      const executed = calls.some(call => call.ok && (orderToolExecutingNames.has(call.name) || agendaWriteToolNames.has(call.name)));
       const proposed = calls.some(call => call.ok && (call.name === "propor_alteracao" || call.name === "montar_pedido"));
       if (!corrected && !lastRound && !executed && claimsUnexecutedOrderAction(text, !proposed)) {
         corrected = true;
@@ -20117,6 +20182,9 @@ function readCachedRunResponse(metadata: JsonRecord | null): AgentResponseResult
     usage: readCachedGeminiUsage(record?.runtime_response_usage),
     finishReason: asString(record?.runtime_response_finish_reason),
     humanHandoff: readRecord(record?.runtime_response_human_handoff) ? readHumanHandoffToolArgs(readRecord(record?.runtime_response_human_handoff)!) : null,
+    agendaChange: readRecord(record?.runtime_response_agenda_change)
+      ? { bookingId: asString(readRecord(record?.runtime_response_agenda_change)!.bookingId) ?? undefined, actionUrls: (Array.isArray(readRecord(record?.runtime_response_agenda_change)!.actionUrls) ? readRecord(record?.runtime_response_agenda_change)!.actionUrls as unknown[] : []).filter((url): url is string => typeof url === "string") }
+      : null,
     fromCache: true,
   };
 }
@@ -20139,6 +20207,7 @@ async function cacheRunResponse(client: SupabaseClient, runId: string, response:
         runtime_response_finish_reason: response.finishReason ?? null,
         runtime_response_usage: serializeGeminiUsage(response.usage),
         runtime_response_human_handoff: response.humanHandoff ?? null,
+        runtime_response_agenda_change: response.agendaChange ?? null,
         runtime_response_cached_at: new Date().toISOString(),
       },
     })
