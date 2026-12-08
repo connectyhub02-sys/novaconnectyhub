@@ -61,3 +61,5 @@ scripts/seed/**/.photos/
 # local agent battery output (tests/bateria)
 /tests/bateria/resultados/
 /tests/bateria/resumo.json
+
+/output/preview-meta-studio/

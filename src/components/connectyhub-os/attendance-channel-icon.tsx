@@ -1,3 +1,5 @@
+import { MetaLogo } from "@/components/brand/meta-logo";
+import { ConnectyLogo } from "@/components/brand/connecty-logo";
 import type { AttendanceChannelIcon } from "@/lib/ui/panel-navigation";
 
 const svg = {
@@ -10,21 +12,6 @@ const svg = {
   "aria-hidden": true,
   className: "size-4 shrink-0",
 };
-
-function WhatsApp({ official }: { official?: boolean }) {
-  return (
-    <svg {...svg} style={{ color: "#25D366" }}>
-      <path d="M3 21l1.65-3.8A9 9 0 1 1 7.6 20.1L3 21z" />
-      <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" />
-      {official ? (
-        <g stroke="none">
-          <circle cx="19" cy="19" r="5" fill="#1877F2" />
-          <path d="M16.8 19.1l1.5 1.5 2.9-3" stroke="#fff" strokeWidth={1.6} fill="none" />
-        </g>
-      ) : null}
-    </svg>
-  );
-}
 
 function Instagram() {
   return (
@@ -47,8 +34,8 @@ function Messenger() {
 
 /** Brand marks for the Atendimento channel tabs; decorative, the tab text names the channel. */
 export function AttendanceChannelIconMark({ icon }: { icon?: AttendanceChannelIcon }) {
-  if (icon === "whatsapp") return <WhatsApp />;
-  if (icon === "whatsapp-official") return <WhatsApp official />;
+  if (icon === "whatsapp") return <ConnectyLogo type="mark" className="size-4" alt=""/>;
+  if (icon === "whatsapp-official") return <MetaLogo size={18}/>;
   if (icon === "meta-direct")
     return (
       <span className="inline-flex items-center gap-0.5" aria-hidden="true">

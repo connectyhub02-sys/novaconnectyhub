@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import {campaignContacts,campaignContactExample} from "@/lib/meta/campaign-contacts";
 import {
   Plus,
   Pause,
@@ -13,7 +14,6 @@ import {
   AlertCircle,
 } from "lucide-react";
 import {
-  campaignPhones,
   templateParameters,
   variableCount,
   type OfficialTemplate,
@@ -63,7 +63,7 @@ export function OfficialCampaignPanel(p: Props) {
   const selected = p.templates.find((t) => t.id === model);
   let count = 0;
   try {
-    count = campaignPhones(phones).length;
+    count = campaignContacts(phones).length;
   } catch {}
   const reviewing = p.campaigns.find((c) => c.id === review);
   const supported = p.templates.filter((t) => {
@@ -216,7 +216,7 @@ export function OfficialCampaignPanel(p: Props) {
           </div>
           <div className="space-y-3">
             <label className="block text-xs text-slate-600">
-              Destinatários · um telefone por linha, com DDI e DDD
+              Destinatários · cole telefones ou importe nome e telefone
               <textarea
                 className={`${field} mt-1 font-mono`}
                 rows={5}
@@ -251,18 +251,18 @@ export function OfficialCampaignPanel(p: Props) {
                   accept=".txt,.csv"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
-                    setFileError(f&&f.size>300000?"Use um arquivo de até 300 KB, contendo somente telefones.":"");
+                    setFileError(f&&f.size>300000?"Use um arquivo de até 300 KB, com nomes e telefones.":"");
                     if (f && f.size <= 300000)
                       void f.text().then((v) => {
-                        changed();
-                        setPhones(v);
+                        try { campaignContacts(v); changed(); setPhones(v); } catch(error) { setFileError((error as Error).message); }
                       }).catch(()=>setFileError("Não foi possível ler o arquivo."));
                     e.target.value = "";
                   }}
                 />
             </div>
             {fileError&&<p role="alert" className="text-xs text-red-600">{fileError}</p>}
-            <p className="text-xs text-slate-500">TXT ou CSV com apenas telefones, sem cabeçalho.</p>
+            <button type="button" className={secondary} onClick={()=>{const url=URL.createObjectURL(new Blob([campaignContactExample],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="modelo-contatos-whatsapp.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}><Download size={16}/>Baixar modelo da lista</button>
+            <p className="text-xs text-slate-500">Abra o modelo no Excel, substitua os exemplos e salve como CSV UTF-8. Telefone com DDI e DDD é obrigatório; nome é opcional. Também aceita TXT com um telefone por linha. Os nomes ficam na lista da campanha; não substituem automaticamente as variáveis da mensagem.</p>
             <label className="flex gap-2 text-xs text-slate-600">
               <input
                 type="checkbox"
@@ -506,56 +506,29 @@ export function OfficialCampaignPanel(p: Props) {
     </div>
   );
 }
-export function OfficialReports({ campaigns }: { campaigns: Campaign[] }) {
-  const sum = (key: string) =>
-    campaigns.reduce((a, c) => a + (c.counts[key] ?? 0), 0);
-  return (
-    <div className="space-y-6 p-6">
-      <h2 className="text-xl font-bold text-slate-900">
-        Resultados das campanhas
-      </h2>
-      <p className="text-sm text-slate-500">
-        Últimas {campaigns.length} campanhas. Entregas e leituras vêm dos
-        recibos reais da Meta.
-      </p>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          {
-            label: "Destinatários",
-            value: campaigns.reduce((a, c) => a + c.total, 0),
-            icon: Users,
-          },
-          {
-            label: "Entregues",
-            value: sum("delivered") + sum("read"),
-            icon: CheckCheck,
-          },
-          { label: "Lidas", value: sum("read"), icon: Send },
-          {
-            label: "Precisam de atenção",
-            value: sum("failed") + sum("uncertain") + sum("skipped"),
-            icon: AlertCircle,
-          },
-        ].map((m) => (
-          <div
-            key={m.label}
-            className="rounded-2xl border border-slate-200 bg-white p-6"
-          >
-            <m.icon className="mb-4 text-blue-600" size={22} />
-            <p className="text-sm text-slate-500">{m.label}</p>
-            <strong className="mt-2 block text-3xl text-slate-900">
-              {m.value.toLocaleString("pt-BR")}
-            </strong>
-          </div>
-        ))}
-      </div>
-      <p className="text-xs text-slate-500">
-        Ausência de recibo de leitura não significa que a mensagem não foi
-        vista. Para consultar cada destinatário, exporte os resultados na aba
-        Campanhas.
-      </p>
-    </div>
-  );
+export function OfficialReports({ campaigns, sender="", senders=[] }: { campaigns: Campaign[]; sender?:string; senders?:Sender[] }) {
+  const [campaignId,setCampaignId]=useState("");
+  const available=campaigns.filter(c=>!sender || sender==="all" || c.phone_number_id===sender);
+  const selected=available.some(c=>c.id===campaignId)?campaignId:"";
+  const visible=selected?available.filter(c=>c.id===selected):available;
+  const sum=(key:string)=>visible.reduce((n,c)=>n+(c.counts[key]||0),0);
+  const total=visible.reduce((n,c)=>n+c.total,0),read=sum("read"),delivered=sum("delivered")+read;
+  const attention=sum("failed")+sum("uncertain")+sum("skipped");
+  const metrics=[{label:"Destinatários",value:total,icon:Users},{label:"Entregues",value:delivered,icon:CheckCheck},{label:"Lidas",value:read,icon:Send},{label:"Precisam de atenção",value:attention,icon:AlertCircle}];
+  const parts=[{label:"Lidas",value:read,color:"#315bf5"},{label:"Entregues sem leitura confirmada",value:sum("delivered"),color:"#84a6ff"},{label:"Precisam de atenção",value:attention,color:"#f5b34c"},{label:"Outros estados",value:Math.max(0,total-delivered-attention),color:"#e2e8f0"}];
+  let degrees=0; const gradient=parts.map(p=>{const start=degrees;degrees+=total?p.value/total*360:0;return `${p.color} ${start}deg ${degrees}deg`;}).join(",");
+  return <div className="space-y-5 p-5 lg:p-7">
+    <div><h2 className="text-xl font-bold">Resultados das campanhas</h2><p className="mt-1 text-sm text-slate-500">{visible.length} campanhas no recorte. Recibos reais da Meta; até as últimas 50 campanhas da empresa.</p></div>
+    <label className="block max-w-md text-sm">Campanha<select className={`${field} mt-2`} value={selected} onChange={e=>setCampaignId(e.target.value)}><option value="">Todas do número selecionado</option>{available.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{metrics.map(m=><div key={m.label} className="rounded-xl border border-blue-100 p-4"><m.icon size={18} className="mb-2 text-blue-600"/><p className="text-xs text-slate-500">{m.label}</p><strong className="text-2xl">{m.value.toLocaleString("pt-BR")}</strong></div>)}</div>
+    {!total?<p className="rounded-xl bg-blue-50 p-5 text-sm text-slate-600">Os gráficos aparecem quando houver destinatários em campanhas. Nenhum resultado é simulado.</p>:<div className="grid gap-5 lg:grid-cols-2">
+      <section className="rounded-xl border border-slate-200 p-4" aria-label="Gráfico de barras de entrega"><h3 className="mb-4 text-sm font-semibold">Entrega e leitura</h3>{metrics.slice(1).map(m=><div key={m.label} className="mb-4"><div className="mb-1 flex justify-between text-xs"><span>{m.label}</span><span>{m.value} · {(m.value/total*100).toFixed(1)}%</span></div><div className="h-3 rounded-full bg-blue-50"><div className="h-full rounded-full bg-blue-600" style={{width:`${Math.min(100,m.value/total*100)}%`}}/></div></div>)}<p className="text-xs text-slate-500">Percentuais sobre destinatários. Lidas também estão incluídas em Entregues.</p></section>
+      <section className="rounded-xl border border-slate-200 p-4" aria-label="Distribuição dos estados"><h3 className="mb-4 text-sm font-semibold">Situação dos destinatários</h3><div className="flex flex-wrap items-center gap-5"><div aria-hidden className="grid size-32 shrink-0 place-items-center rounded-full" style={{background:`conic-gradient(${gradient})`}}><div className="grid size-20 place-items-center rounded-full bg-white text-sm font-semibold">{total}</div></div><ul className="min-w-0 space-y-2 text-xs">{parts.map(p=><li key={p.label} className="flex items-center gap-2"><span className="size-2 shrink-0 rounded-full" style={{background:p.color}}/>{p.label}: {p.value}</li>)}</ul></div></section>
+    </div>}
+    <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="mb-3 text-left font-semibold">Comparação por campanha e número</caption><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Campanha / número</th><th className="p-2">Público</th><th className="p-2">Entregues</th><th className="p-2">Lidas</th></tr></thead><tbody>{visible.map(c=><tr key={c.id} className="border-b border-slate-100"><td className="p-2"><strong className="block">{c.name}</strong><small>{senders.find(s=>s.phone_number_id===c.phone_number_id)?.display_phone||c.phone_number_id}</small></td><td className="p-2">{c.total}</td><td className="p-2">{(c.counts.delivered||0)+(c.counts.read||0)}</td><td className="p-2">{c.counts.read||0}</td></tr>)}</tbody></table></div>
+    <p className="text-xs text-slate-500">Sem recibo de leitura não significa que a mensagem não foi vista. Não medimos visualizações individuais das imagens. Baixe o resultado de cada destinatário em Campanhas.</p>
+    <details className="rounded-xl bg-slate-50 p-4 text-sm"><summary className="cursor-pointer font-medium">O que este relatório mede?</summary><p className="mt-3 text-slate-600">Entregas e leituras de campanhas, além das respostas de pesquisas e listas abaixo. A contagem por botão, os acessos aos links e os atendimentos do agente ainda não estão consolidados aqui. IP, localização e navegação em sites externos não são coletados por este relatório.</p></details>
+  </div>;
 }
 
 type CampaignBilling =

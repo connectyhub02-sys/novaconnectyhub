@@ -8,7 +8,7 @@ type Payment =
   | { billedBy: "customer_meta"; status: "ok" | "missing" | "unknown"; paymentUrl: string; issues: string[] };
 
 // Customer-paid official numbers: show whether Meta has a card and link straight to it.
-export function MetaPaymentNotice({ url, compact = false }: { url: string | null; compact?: boolean }) {
+export function MetaPaymentNotice({ url, compact = false, placement }: { url: string | null; compact?: boolean; placement?: "header" }) {
   const [payment, setPayment] = useState<Payment | null>(null);
   useEffect(() => {
     let active = true;
@@ -19,6 +19,10 @@ export function MetaPaymentNotice({ url, compact = false }: { url: string | null
     return () => { active = false; };
   }, [url]);
   if (!url || !payment || payment.billedBy === "connectyhub") return null;
+  if (placement === "header") return <div className="flex max-w-xs flex-col items-start gap-1">
+    <a href={payment.paymentUrl} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-medium ${payment.status === "missing" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-slate-200 text-slate-600 hover:border-blue-300 hover:text-blue-600"}`}><CreditCard size={15} aria-hidden/>{payment.status === "missing"?"Adicionar cartão na Meta":"Ver pagamento na Meta"}<ExternalLink size={12} aria-hidden/></a>
+    <span role={payment.status === "missing" ? "alert" : "status"} className="max-w-xs text-[11px] text-slate-500">{payment.status === "ok" ? "Cartão cadastrado · cobrança direta pela Meta." : payment.status === "missing" ? "Adicione um cartão para iniciar campanhas." : "Pagamento na Meta: confirmação indisponível."}</span>
+  </div>;
   const button = <a href={payment.paymentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800"><CreditCard size={16} aria-hidden /> {payment.status === "ok" ? "Ver pagamento na Meta" : "Adicionar cartão na Meta"} <ExternalLink size={14} aria-hidden /></a>;
   if (payment.status === "ok")
     return compact ? null : <div role="status" className="mx-5 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900"><span>Cartão cadastrado na Meta. As mensagens deste número são cobradas pela Meta no seu cartão.</span>{button}</div>;

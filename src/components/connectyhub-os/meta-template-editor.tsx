@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Bold, Italic, List, ListOrdered, Plus, Quote, Send, Smartphone, Strikethrough, Type } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Bold, Italic, List, ListOrdered, Plus, Quote, Send, Smartphone, Strikethrough, Type } from "lucide-react";
 import { authenticationTemplate } from "@/lib/meta/authentication-policy";
 import { templateInput, variableCount } from "@/lib/meta/whatsapp-policy";
 import type { OfficialTemplate } from "@/lib/meta/whatsapp-workspace-policy";
@@ -22,6 +22,8 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
   onCancel: () => void; onCreate: (body: Record<string, unknown>) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(initial);
+  const [step, setStep] = useState<1 | 2>(1);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
   const authentication = draft.category === "AUTHENTICATION";
   const [codeExpirationMinutes, setCodeExpirationMinutes] = useState(10);
   const [securityRecommendation, setSecurityRecommendation] = useState(true);
@@ -86,8 +88,24 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
     const { start, end } = selection.current;
     applyEdit({text: draft.text.slice(0, start) + value + draft.text.slice(end), start: start + value.length, end: start + value.length});
   }
+  function goToStep(next: 1 | 2) {
+    setError(""); setStep(next);
+    requestAnimationFrame(() => {
+      stepHeading.current?.focus({preventScroll:true});
+      stepHeading.current?.scrollIntoView({block:"start",behavior:"smooth"});
+    });
+  }
+  function advance() {
+    try {
+      if (authentication) authenticationTemplate({name:draft.name,category:"AUTHENTICATION",language,codeExpirationMinutes,securityRecommendation});
+      else if (format === "survey") {
+        templateInput({...draft,text:"Mensagem",buttons:[],language}); surveyDraft(survey);
+      } else parseMediaTemplate({...draft,text:"Mensagem",buttons:[],language,format,assetId:image?.id,cards:cards.map(c=>({assetId:c.image?.id,text:c.text})),cardButton:"Continuar"});
+      goToStep(2);
+    } catch(e) { setError(e instanceof Error ? e.message : "Revise o conteúdo antes de avançar."); }
+  }
   async function submit() {
-    if (lock.current || disabled || !connected) return;
+    if (step !== 2 || lock.current || disabled || !connected) return;
     setError("");
     requestKey.current ??= crypto.randomUUID();
     const cardButtons=cardActions.map(b=>b.text.trim());
@@ -100,20 +118,27 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
     finally { lock.current = false; setSubmitting(false); }
   }
   return <section className={styles.studio} aria-label="Editor de modelo">
-    <header className={styles.studioHeader}><div><span className={styles.eyebrow}>Estúdio de modelos</span><h3>Uma boa conversa começa aqui.</h3><p>Escreva, personalize e confira como vai aparecer no celular.</p></div><span className={styles.draftBadge}><span/>Rascunho</span></header>
+    <header className={styles.studioHeader}><div><span className={styles.eyebrow}>Estúdio de modelos</span><h3>Uma boa conversa começa aqui.</h3><p>Dois passos simples. Confira o resultado na prévia enquanto edita.</p></div><span className={styles.draftBadge}><span/>Rascunho</span></header>
     <div className={styles.mobilePreviewBar}><span>Prévia em tempo real</span><button type="button" onClick={() => previewDialog.current?.showModal()}><Smartphone size={16} aria-hidden="true"/>Ver mensagem</button></div>
     <div className={styles.studioGrid}>
-      <form className={styles.form} onSubmit={e => { e.preventDefault(); void submit(); }}>
+      <form className={styles.form} onSubmit={e => { e.preventDefault(); if(step === 1) advance(); else void submit(); }}>
+        <ol className={styles.wizardSteps} aria-label="Etapas do modelo"><li aria-current={step===1?"step":undefined}><span>{step===2?<Check size={14}/>:"1"}</span>Conteúdo</li><li aria-current={step===2?"step":undefined}><span>2</span>{authentication?"Revisar e enviar":"Mensagem e envio"}</li></ol>
+        <h4 ref={stepHeading} tabIndex={-1} className={styles.stepHeading}>Etapa {step} de 2 · {step===1?"Prepare seu conteúdo":authentication?"Confira seu código de acesso":"Personalize a mensagem"}</h4>
         <fieldset disabled={disabled}>
+          {step === 1 && <>
           <section className={styles.section}>
             <div className={styles.sectionTitle}><span>1</span><div><h4>Identifique seu modelo</h4><p>Encontre a mensagem com facilidade depois.</p></div></div>
             <label className={styles.label}>Nome do modelo<input className={field} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} placeholder="novidades_e_ofertas" required pattern="[a-z][a-z0-9_]{2,511}" maxLength={512}/><small className={styles.hint}>Use letras minúsculas, números e sublinhado. Exemplo: boas_vindas.</small></label>
             <div className={styles.fields}><label className={styles.label}>Objetivo da mensagem<select className={field} value={draft.category} onChange={e => { setDraft({ ...draft, category: e.target.value }); if(e.target.value !== "MARKETING") setFormat("text"); }}><option value="MARKETING">Marketing · ofertas e novidades</option><option value="UTILITY">Utilidade · pedidos e agendamentos</option><option value="AUTHENTICATION">Autenticação · código de acesso</option></select></label><label className={styles.label}>Idioma<select className={field} value={language} onChange={e => setLanguage(e.target.value)}><option value="pt_BR">Português (Brasil)</option><option value="en_US">Inglês</option><option value="es">Espanhol</option></select></label></div>
           </section>
-          {authentication && <section className={styles.section}><div className={styles.sectionTitle}><span>2</span><div><h4>Código de acesso</h4><p>A Meta define o texto. Seu sistema gera e valida o código; a ConnectyHub entrega pelo WhatsApp.</p></div></div><label className={styles.label}>Validade exibida (minutos)<input className={field} type="number" min={1} max={90} value={codeExpirationMinutes} onChange={e=>setCodeExpirationMinutes(Number(e.target.value))}/></label><label className={styles.label}><span><input type="checkbox" checked={securityRecommendation} onChange={e=>setSecurityRecommendation(e.target.checked)}/> Incluir recomendação para não compartilhar o código</span></label><p className={styles.hint}>Botão Copiar código incluído. A validade real é controlada pelo seu sistema. Envio individual pela API, sem campanhas de códigos.</p></section>}
+          </>}
+          {authentication && step === 2 && <section className={styles.section}><div className={styles.sectionTitle}><span>2</span><div><h4>Código de acesso</h4><p>A Meta define o texto. Seu sistema gera e valida o código; a ConnectyHub entrega pelo WhatsApp.</p></div></div><label className={styles.label}>Validade exibida (minutos)<input className={field} type="number" min={1} max={90} value={codeExpirationMinutes} onChange={e=>setCodeExpirationMinutes(Number(e.target.value))}/></label><label className={styles.label}><span><input type="checkbox" checked={securityRecommendation} onChange={e=>setSecurityRecommendation(e.target.checked)}/> Incluir recomendação para não compartilhar o código</span></label><p className={styles.hint}>Botão Copiar código incluído. A validade real é controlada pelo seu sistema. Envio individual pela API, sem campanhas de códigos.</p></section>}
           {!authentication && <>
+          {step === 1 && <>
           <TemplateMediaFields format={format} onFormat={value => { setFormat(value); if (value === "carousel") setDraft({...draft, category: "MARKETING"}); }} image={image} onImage={setImage} cards={cards} onCards={setCards} uploadUrl={uploadUrl} uploading={uploading} onUploading={setUploading} onError={setError}/>
           {format === "survey" && <SurveyFields value={survey} onChange={setSurvey}/>}
+          </>}
+          {step === 2 && <>
           <section className={styles.section}>
             <div className={styles.sectionTitle}><span>3</span><div><h4>Escreva sua mensagem</h4><p>Uma mensagem clara, com o jeito da sua empresa.</p></div></div>
             <div className={styles.composer}><textarea ref={input} aria-label="Mensagem do modelo" value={draft.text} maxLength={bodyLimit} required placeholder="Olá! Temos uma novidade para compartilhar com você…" onSelect={e => { selection.current = { start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd }; }} onChange={e => setDraft({ ...draft, text: e.target.value })}/><div className={styles.toolbar} role="group" aria-label="Formatação da mensagem">
@@ -126,9 +151,13 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
           </section>
           {format !== "survey" && <TemplateActionFields value={activeActions} onChange={format === "carousel"?setCardActions:setActions} carousel={format === "carousel"}/>}
           </>}
-          <div className={styles.destination}>Conta de destino<strong>{destination || "Selecione um número conectado"}</strong><p>A Meta decide a aprovação e a categoria final. Criar o modelo não envia mensagens aos seus contatos.</p></div>
+          </>}
+          {step === 2 && <div className={styles.destination}>Conta de destino<strong>{destination || "Selecione um número conectado"}</strong><p>A Meta decide a aprovação e a categoria final. Criar o modelo não envia mensagens aos seus contatos.</p></div>}
           {error && <p role="alert" className={styles.error}>{error}</p>}
-          <div className={styles.actions}><button className={primary} disabled={disabled || !connected || (!authentication && (!!variableError || !!signatureError || !!lengthError))}><Send size={15}/>{submitting ? "Enviando para análise…" : "Enviar para aprovação"}</button><button type="button" className={secondary} onClick={onCancel}>Voltar à biblioteca</button></div>
+          <div className={styles.actions}>
+            {step===1?<button className={primary} disabled={disabled}>Avançar <ArrowRight size={16}/></button>:<><button type="button" className={secondary} onClick={()=>goToStep(1)}><ArrowLeft size={16}/>Voltar</button><button className={primary} disabled={disabled || !connected || (!authentication && (!!variableError || !!signatureError || !!lengthError))}><Send size={15}/>{submitting ? "Enviando para análise…" : "Enviar para aprovação"}</button></>}
+            <button type="button" className={styles.libraryBack} onClick={onCancel}>Voltar à biblioteca</button>
+          </div>
           {!connected && <p className={styles.hint}>Conecte e selecione um número para enviar o modelo à sua conta WhatsApp.</p>}
         </fieldset>
         {uncertain && <div className={styles.error}><p>O resultado precisa ser conferido. O reenvio está bloqueado para evitar duplicar o modelo.</p><button type="button" className={secondary} onClick={onCancel}>Conferir na biblioteca</button></div>}

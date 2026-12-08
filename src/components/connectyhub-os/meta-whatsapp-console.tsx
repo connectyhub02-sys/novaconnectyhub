@@ -33,6 +33,7 @@ import {
   OfficialTemplatePreview,
   OfficialVariables,
 } from "./meta-whatsapp-models";
+import { MetaLogo } from "@/components/brand/meta-logo";
 import { MetaPaymentNotice } from "./meta-payment-notice";
 import {
   OfficialCampaignPanel,
@@ -317,21 +318,23 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
       const cell = (s: unknown) =>
         '"' +
         String(s ?? "")
-          .replace(/^[=+@-]/, "'")
+          .replace(/^(\s*[=+@-]|[\t\r\n])/, "'$&")
           .replaceAll('"', '""') +
         '"';
       const csv =
-        "Telefone;Status;Detalhe;Atualização\n" +
+        "Nome;Telefone;Status;Detalhe;Atualização\n" +
         v.recipients
           .map(
             (row: {
               phone: string;
+              recipient_name?: string;
               status: string;
               detail: string;
               updated_at: string;
               meta_whatsapp_messages?: { status: string };
             }) =>
               [
+                row.recipient_name,
                 row.phone,
                 officialStatus[
                   row.meta_whatsapp_messages?.status || row.status
@@ -397,14 +400,16 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
       <header className="border-b border-slate-100 px-5 py-5 lg:px-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">
+            <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
+              <MetaLogo size={30}/>
               Chat Meta oficial
             </h1>
             <p className="mt-1 text-sm text-slate-500">
               Atendimento e campanhas em um só lugar
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-start gap-2">
+            <MetaPaymentNotice key={selectedSender} url={connected ? makeUrl({ payment: selectedSender }) : null} placement="header"/>
             <button className={secondary} onClick={() => setTab("numbers")}>
               <Phone size={16} /> Meus números{" "}
               <span className="rounded-full bg-blue-50 px-2 text-blue-600">
@@ -483,9 +488,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
           {error}
         </p>
       )}
-      <MetaPaymentNotice
-        url={connected ? makeUrl({ payment: selectedSender }) : null}
-      />
+
       {notice && (
         <p
           role="status"
@@ -724,7 +727,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
           onExport={exportCampaign}
         />
       )}
-      {tab === "reports" && <><OfficialReports campaigns={campaigns} /><InteractionReports endpoint={endpoint} sender={sender}/></>}
+      {tab === "reports" && <><OfficialReports campaigns={campaigns} sender={sender} senders={data?.connections || []}/><InteractionReports endpoint={endpoint} sender={sender} campaigns={campaigns}/></>}
       {tab === "conversations" && data && (
         <div className="grid min-h-[650px] lg:h-[calc(100dvh-295px)] lg:min-h-[650px] lg:grid-cols-[260px_minmax(340px,1fr)] xl:grid-cols-[230px_minmax(280px,1fr)_250px] 2xl:grid-cols-[280px_minmax(360px,1fr)_290px]">
           <aside

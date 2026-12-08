@@ -1,10 +1,10 @@
 import "server-only";
+import {campaignContacts} from "./campaign-contacts";
 import { templateDefinition } from "./template-media-policy";
 import { templateImagesForSend } from "./template-media";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { assertBillableAccess } from "@/lib/billing/trial";
 import {
-  campaignPhones,
   templateParameters,
   templateVisibleText,
 } from "./whatsapp-workspace-policy";
@@ -59,7 +59,9 @@ export async function prepareOfficialCampaign(
     )
   )
     throw new Error("Identificador de campanha inválido.");
-  const phones = campaignPhones(body.phones);
+  const contacts = campaignContacts(body.phones);
+  const named = contacts.some(c=>!!c.name);
+  const phones = contacts.map(c=>c.phone);
   const template = (await listOfficialTemplates(client, connection)).find(
     (t) =>
       t.name === body.templateName &&
@@ -79,7 +81,7 @@ export async function prepareOfficialCampaign(
     scheduled.getTime() > Date.now() + 365 * 86400000
   )
     throw new Error("Data de agendamento inválida.");
-  const result = await client.rpc("create_meta_whatsapp_campaign", {
+  const result = await client.rpc(named ? "create_meta_whatsapp_campaign_with_contacts" : "create_meta_whatsapp_campaign", {
     p_org: org,
     p_actor: actor,
     p_key: body.requestKey,
@@ -88,7 +90,7 @@ export async function prepareOfficialCampaign(
     p_template: template,
     p_parameters: Array.isArray(body.parameters) ? body.parameters : [],
     p_consent: consent,
-    p_phones: phones,
+    p_phones: named ? contacts : phones,
     p_scheduled: body.scheduledAt ? scheduled.toISOString() : null,
   });
   if (result.error)

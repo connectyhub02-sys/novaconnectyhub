@@ -14,3 +14,10 @@ it("uses only the authorized organization, validates filters and avoids shared c
  expect(response.status).toBe(200);expect(response.headers.get('cache-control')).toBe('private, no-store');expect(f.filters).toEqual([['organization_id','authorized-org'],['phone_number_id','123456'],['kind','survey']]);expect(f.ranges).toEqual([[100,199]]);
  for(const query of ['offset=-1','offset=1.5','kind=unknown','sender=invalid'])expect((await f.route.GET(new NextRequest(`https://app.test/api?responses=1&${query}`))).status).toBe(422);
 });
+
+it("scopes survey responses to a campaign in the authorized organization",async()=>{
+ const f=fixture();const id="00000000-0000-4000-8000-000000000001";
+ expect((await f.route.GET(new NextRequest(`https://app.test/api?responses=1&campaign=${id}`))).status).toBe(200);
+ expect(f.filters).toContainEqual(['organization_id','authorized-org']);expect(f.filters).toContainEqual(['campaign_id',id]);
+ expect((await f.route.GET(new NextRequest('https://app.test/api?responses=1&campaign=bad'))).status).toBe(422);
+});

@@ -1,3 +1,4 @@
+import * as campaignContacts from "../../src/lib/meta/campaign-contacts";
 import * as authenticationPolicy from "../../src/lib/meta/authentication-policy";
 import * as socialPolicy from "../../src/lib/social/policy";
 import * as nodeCrypto from "node:crypto";
@@ -41,6 +42,7 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       if (name === "@/lib/gemini/models") return { ...geminiModels, ...(imports[name] as object | undefined) };
       if (name === "@/lib/billing/cost-optimizations" && !(name in imports)) return costOptimizations;
       if (name in imports) return imports[name];
+      if(name === "./campaign-contacts") return campaignContacts;
       if (name === "./policy" || name === "@/lib/social/policy") return socialPolicy;
       if (name === './extended-providers' || name === './provider-availability') return serverModuleHarness('src/lib/social/'+name.slice(2)+'.ts', {...imports, './policy': socialPolicy, 'node:crypto': nodeCrypto}, [], globals);
       if (name === './extended-publishing') return serverModuleHarness('src/lib/social/extended-publishing.ts', imports, [], globals);
