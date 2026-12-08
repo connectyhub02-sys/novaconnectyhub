@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 08/12/2026 — Correção BrasilAPI identificada e em publicação
+
+Teste controlado no container de produção, mesma origem/CNPJ: fetch padrão do Node retornou 403 e `x-vercel-mitigated: deny`; com `User-Agent: ConnectyHub-Consultas/1.0 (+https://www.connectyhub.com.br/consultas-e-pesquisa)` e Accept JSON retornou 200, CNPJ esperado e razão social. Identificação transparente do aplicativo, recomendada no repositório da fonte: https://github.com/BrasilAPI/BrasilAPI/issues/835 (relato também em /issues/826). Não foi necessário trocar fornecedor, usar proxy ou credenciais pagas. Alternativa gratuita pesquisada: Minha Receita, https://docs.minhareceita.org/; não integrada porque a causa da BrasilAPI foi reproduzida e corrigida.
+
+Correção restrita ao cabeçalho do conector BrasilAPI, sem alterar endpoint, limites, bloqueio de lotes, cobrança ou flags pagas. Reativação da política BrasilAPI somente após a publicação da correção. Vendas e fornecedores pagos continuam desativados. Sem nova migration.
+
 ## 08/12/2026 — Complemento de Consultas publicado: manutenção, ViaCEP e documentação
 
 Release **`7fb4c0497cfd3a23ae4289e6118549bec9c09c61`** ativa em **b/3131**, confirmada por HTTPS. Fallback **`9d59710a8eb7ea9c5af45b513cea871cc1c59763`** saudável em **a/3130**. Credenciais BigDataCorp/SerpApi integradas ao cofre existente (plataforma, criptografadas, precedência sobre ambiente, erro de descriptografia bloqueia execução). Categoria Consultas e Pesquisa na Sala de Manutenção; fontes sem chave identificadas como externas gratuitas. Teste administrativo real ViaCEP/CEP e BrasilAPI/CNPJ, sem carteira, com autenticação, mesma origem, allowlist fixa e limites em banco (10/min por administrador, 20/min plataforma); auditoria sem entrada ou resposta cadastral. Bloqueio de lotes para ambas as fontes.

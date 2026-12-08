@@ -9,6 +9,8 @@ export async function executeProvider(service:IntelligenceServiceDefinition,inpu
  let url:URL;let init:RequestInit={};
  if(service.provider==='brasilapi'&&service.code==='br.company.lookup'){
   const cnpj=String(input.cnpj).replace(/\D/g,'');if(!validateCnpj(cnpj).valid)throw new Error('INTELLIGENCE_INPUT_INVALID');url=new URL('https://brasilapi.com.br/api/cnpj/v1/'+cnpj);
+  // BrasilAPI recommends an explicit application identity; Node's default UA is denied by its edge.
+  init={headers:{'User-Agent':'ConnectyHub-Consultas/1.0 (+https://www.connectyhub.com.br/consultas-e-pesquisa)','Accept':'application/json'}};
  }else if(service.provider==='viacep'&&service.code==='br.address.lookup'){
   const cep=String(input.cep??'').replace(/[. -]/g,'');if(!/^\d{8}$/.test(cep))throw new Error('INTELLIGENCE_INPUT_INVALID');url=new URL('https://viacep.com.br/ws/'+cep+'/json/');
  }else if(service.provider==='serpapi'&&service.code==='web.search'){
