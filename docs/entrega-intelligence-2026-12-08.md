@@ -1,8 +1,8 @@
-# ConnectyHub — Consultas e Pesquisa: implementação local
+# ConnectyHub — Consultas e Pesquisa: prévia publicada
 
 Data: 08/12/2026. Branch `feat/intelligence-20261208`, base `0d6b958e`. Checkout: `C:/Users/conne/.codex/worktrees/intelligence-20261208/ConnectyHub`.
 
-Implementação local ampliada e corrigida após a entrega inicial. Não publicada; migrations 0257 e 0258 não aplicadas a ambientes externos. Nenhuma compra, pagamento, mensagem a cliente ou consulta paga foi realizada. O checkout principal e os trabalhos paralelos foram preservados.
+Implementação ampliada e corrigida após a entrega inicial, publicada em 08/12/2026 na release `9d59710a8eb7ea9c5af45b513cea871cc1c59763`. Migrations 0257 e 0258 aplicadas na VPS após autorização explícita, mantendo vendas e fornecedores desativados. Nenhuma compra, pagamento, mensagem a cliente ou consulta paga foi realizada. O checkout principal e os trabalhos paralelos foram preservados.
 
 ## Comportamento implementado
 
@@ -48,7 +48,7 @@ O catálogo é a definição única das tarifas propostas. Não vender serviços
 
 | Fonte | Código implementado | Falta para operação real |
 | --- | --- | --- |
-| Local | CPF, CNPJ, telefone, e-mail, CEP, higienização | Publicação e configuração do produto |
+| Local | CPF, CNPJ, telefone, e-mail, CEP, higienização | Publicado; configuração comercial e homologação com cliente pendentes |
 | BrasilAPI | Cadastro empresarial CNPJ | Validar política de uso aplicável, habilitar política; lotes bloqueados |
 | SerpApi | Google, uma página por chamada | Credencial, franquia/condições, custo e homologação |
 | BigDataCorp | Pessoas, `basic_data` | Contrato, credenciais, campos/dataset e homologação |
@@ -60,7 +60,7 @@ A recompra automática por cartão **não está implementada**: nenhuma API ofic
 
 Referências consultadas para os adaptadores: [BrasilAPI](https://github.com/BrasilAPI/BrasilAPI), [BigDataCorp basic_data](https://docs.bigdatacorp.com.br/plataforma/reference/pessoas-dados-cadastrais-basicos), [SerpApi](https://serpapi.com/search-api). Consulta à documentação não equivale a homologação com conta real.
 
-## Configuração e publicação futura
+## Configuração e ativação futura
 
 Variáveis novas documentadas em `.env.example`:
 
@@ -71,9 +71,9 @@ Variáveis novas documentadas em `.env.example`:
 - `BIGDATACORP_ACCESS_TOKEN`, `BIGDATACORP_TOKEN_ID`, `SERPAPI_API_KEY`: somente no servidor, conforme contratos.
 - `CREDENTIAL_ENCRYPTION_KEY`: configuração existente obrigatória para consultas reais e arquivos. Não trocar sem plano de migração dos dados criptografados.
 
-Sequência de ativação: revisar diff e migration em homologação; aplicar 0257 e 0258; publicar build criado com configuração do ambiente; registrar as funções Inngest de listas e retenção; verificar cadastro/checkout/retorno com conta de teste; homologar cada fornecedor; somente então ativar tarifas e flags aprovadas. Para interromper fornecedores, desligar a flag externa e políticas, mantendo histórico e reservas para conciliação. Não remover tabelas como rollback.
+Publicação, migrations e registro Inngest concluídos. Antes da ativação comercial: verificar cadastro/checkout/retorno com conta de teste; homologar listas/R2 e cada fornecedor; somente então ativar tarifas e flags aprovadas. Para interromper fornecedores, desligar a flag externa e políticas, mantendo histórico e reservas para conciliação. Não remover tabelas como rollback.
 
-A migração mantém as permissões de execução financeira apenas no servidor e RLS nos dados privados. Testes usam PGlite e doubles de serviço; não comprovam RLS/permissões de uma instalação externa que ainda não recebeu a migração.
+A migração mantém as permissões de execução financeira apenas no servidor e RLS nos dados privados. Testes locais usam PGlite e doubles de serviço. Após a migração, RLS das tabelas privadas e permissões de execução financeira foram também conferidos no banco da VPS: authenticated sem execução de débito, service_role autorizado.
 
 ## Validação e limites
 
@@ -86,4 +86,17 @@ A migração mantém as permissões de execução financeira apenas no servidor 
 - Smoke HTTP local: página, funil, cadastro, docs/OpenAPI e catálogo retornaram 200; APIs privadas rejeitaram acesso sem sessão/chave (401/403). Navegação preservou o pacote Profissional até o cadastro, em celular.
 - ESLint dos arquivos modificados: passou. `npm run lint` geral: 68 erros e 20 avisos em arquivos preexistentes; erros concentrados em scripts de preview e testes de outros módulos. Nenhum desses arquivos foi alterado para ocultar o resultado. Relatório local `tmp/intelligence-review/lint.json`.
 - Build/TypeScript: build isolado com catálogo vazio simulado, 158 páginas. Sem ambiente, a base exige Supabase para gerar o sitemap do catálogo; a simulação substitui somente leituras desse catálogo. **Não publicar o artefato `.next` deste ensaio**, pois foi compilado com URL local sintética. Recriar com configuração real na publicação.
-- Falta homologação ponta a ponta com sessão/OTP real, webhook de pagamento, Inngest registrado, R2 privado e contas dos fornecedores. Nada foi publicado nem comprado.
+- Falta homologação ponta a ponta do cliente com sessão/OTP real, webhook de pagamento, processamento de listas, R2 privado e contas dos fornecedores. Inngest está registrado; isso não comprova processamento real. Nenhuma compra ou consulta externa realizada.
+
+## Publicação verificada em 08/12/2026
+
+- Release ativa `9d59710a8eb7ea9c5af45b513cea871cc1c59763`, slot a/3130; fallback b/3131 `af1a35622e1a2334add72add9074928a45adb814`. Caddy validado, HTTPS/health com SHA correto e IndexNow aceito.
+- Backup privado de schema, planos/histórico de migrations e configuração em `/opt/connectyhub/app/backups/intelligence-20261208T153846Z`. Migrations ensaiadas com transação/rollback antes da aplicação atômica, versões 0257 e 0258 registradas e PostgREST notificado.
+- Build Docker/webpack e TypeScript com configuração real: passaram, 158 páginas. O artefato do ensaio local não foi usado na publicação.
+- Smokes candidata e domínio: página/funil/cadastro, catálogo, docs e OpenAPI 200; painel/admin sem sessão 307; APIs privadas 401/403; vinte assets 200.
+- Flags `INTELLIGENCE_COMMERCIAL_ENABLED`, `INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED` e `INTELLIGENCE_EXTERNAL_CALLS_ENABLED` falsas em build.env, production.env e container ativo. Quatro planos em rascunho; três fornecedores desabilitados e `auto_replenish=false`.
+- Inngest: registro assinado retornou sucesso/modified=true; banco confirmou 71 funções ativas na aplicação existente, incluindo evento `connectyhub/intelligence.batch` e retenção `17 3 * * *`. Nenhum evento de lote disparado manualmente.
+- Conferência CUA autenticada em `/admin/consultas`: painel renderizado, saldos/custos/execuções zerados; BrasilAPI, BigDataCorp e SerpApi desmarcados com controle Habilitado desabilitado. Nenhuma política alterada. Aba administrativa deixada aberta para o titular.
+- A sessão disponível é de administrador da plataforma; a interface cliente autenticada não foi homologada em produção nesta rodada. Não houve criação de cliente, compra, emissão de chave, consulta externa ou mensagem para testar a publicação.
+
+Acesso: [administração](https://www.connectyhub.com.br/admin/consultas), [painel cliente](https://www.connectyhub.com.br/dashboard/consultas), [produto](https://www.connectyhub.com.br/consultas-e-pesquisa), [documentação](https://www.connectyhub.com.br/docs/api#consultas). O roteamento existente direciona administradores da plataforma para o painel administrativo.

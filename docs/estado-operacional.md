@@ -1,8 +1,12 @@
 # Estado operacional da ConnectyHub
 
-## 08/12/2026 — Consultas e Pesquisa, migrations aplicadas e publicação em preparação
+## 08/12/2026 — Consultas e Pesquisa publicada para avaliação, vendas bloqueadas
 
-Branch `feat/intelligence-20261208`: página/funil, carteira separada, API própria, agentes opt-in, listas CSV/XLSX, admin e documentação implementados localmente. Migrations 0257/0258 ensaiadas com rollback e aplicadas/registradas atomicamente na VPS em 08/12/2026, após autorização do titular. Backup privado em `/opt/connectyhub/app/backups/intelligence-20261208T153846Z`. Flags comerciais e de execução/ativação de fornecedores explicitamente falsas no build e runtime; planos em rascunho. Publicação do aplicativo em preparação. Sem compras nem consultas pagas. Homologação real e ativação comercial pendentes; contatos/indicadores e recompra dependem de contratos/datasets/APIs de fornecedores. [Entrega, verificações e limites](entrega-intelligence-2026-12-08.md).
+Release **`9d59710a8eb7ea9c5af45b513cea871cc1c59763`** ativa em **a/3130**, confirmada por HTTPS público. Fallback **`af1a35622e1a2334add72add9074928a45adb814`** saudável em **b/3131**. Migrations **0257/0258** ensaiadas com rollback e aplicadas/registradas atomicamente após autorização do titular; PostgREST notificado. Backup privado em `/opt/connectyhub/app/backups/intelligence-20261208T153846Z`.
+
+Página/funil, carteira separada, API própria, agentes opt-in, listas CSV/XLSX, admin e documentação publicados. As três flags de comércio, ativação de fornecedores e chamadas externas estão explicitamente falsas no build/runtime. Quatro planos `draft`; BrasilAPI, BigDataCorp e SerpApi desativados, sem reposição automática. Não houve compra nem consulta externa.
+
+Build Docker/TypeScript com configuração real passou, 158 páginas. Smokes da candidata e HTTPS público passaram, incluindo 20 assets, catálogo/documentação, rotas privadas e SHA. RLS e permissões financeiras conferidos no banco real. Inngest registrado na aplicação existente, 71 funções ativas, incluindo listas e retenção. CUA autenticado confirmou `/admin/consultas`, indicadores zerados e três controles de ativação desabilitados; a aba foi deixada aberta. Painel cliente autenticado, pagamentos, processamento real de listas/R2 e fornecedores ainda não homologados nesta publicação. Contatos/indicadores e recompra dependem de contratos/datasets/APIs. [Entrega, verificações e limites](entrega-intelligence-2026-12-08.md).
 
 ## 08/12/2026 — Envio e acompanhamento de modelos Meta publicados
 
