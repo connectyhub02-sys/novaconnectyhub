@@ -30,7 +30,7 @@ export function AuthCard({
   supabaseConfigured: boolean;
   nextPath?: string;
   initialEmail?: string;
-  purpose?: "platform" | "video";
+  purpose?: "platform" | "video" | "intelligence";
 }) {
   const router = useRouter();
   const [email, setEmail] = useState(initialEmail);
@@ -42,11 +42,11 @@ export function AuthCard({
   const [documentValue, setDocumentValue] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
   const [awaitingPhoneVerification, setAwaitingPhoneVerification] = useState(false);
-  const [trialWhatsappOptIn, setTrialWhatsappOptIn] = useState(purpose !== "video");
+  const [trialWhatsappOptIn, setTrialWhatsappOptIn] = useState(purpose === "platform");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
   const [remoteWhatsappCheck, setRemoteWhatsappCheck] = useState<WhatsappCheckState | null>(null);
-  const [manualCredentialsOpen, setManualCredentialsOpen] = useState(purpose === "video");
+  const [manualCredentialsOpen, setManualCredentialsOpen] = useState(purpose !== "platform");
 
   const isSignup = mode === "signup";
   const benefitItems = ["Sessao persistente", "Painel do cliente", "Credenciais seguras"];
@@ -230,7 +230,7 @@ export function AuthCard({
           options: {
             emailRedirectTo: redirectTo,
             data: {
-              signup_intent: purpose === "video" ? "video_service" : "platform",
+              signup_intent: purpose === "intelligence" ? "intelligence_service" : purpose === "video" ? "video_service" : "platform",
               full_name: fullName,
               account_type: accountType,
               company_name: accountType === "company" ? companyName : null,
@@ -270,7 +270,7 @@ export function AuthCard({
           await requestPhoneVerification(phoneForVerification);
           setAwaitingPhoneVerification(true);
           setStatus("success");
-          setMessage(purpose === "video" ? "Confirme o código enviado ao WhatsApp para continuar ao pagamento." : "Enviamos um codigo para seu WhatsApp. Confirme para liberar o teste gratis.");
+          setMessage(purpose !== "platform" ? "Confirme o código enviado ao WhatsApp para continuar ao pagamento." : "Enviamos um codigo para seu WhatsApp. Confirme para liberar o teste gratis.");
           return;
         }
 
@@ -367,13 +367,13 @@ export function AuthCard({
           </Link>
 
           <p className="mt-10 font-mono text-[10px] uppercase text-[#0aff0a]">
-            {purpose === "video" ? "1 · Sua conta — 2 · Pagamento — 3 · Meus vídeos" : isSignup ? "Ativar teste gratis" : "Entrar no painel"}
+            {purpose !== "platform" ? (purpose === "intelligence" ? "1 · Sua conta — 2 · Créditos — 3 · Consultas" : "1 · Sua conta — 2 · Pagamento — 3 · Meus vídeos") : isSignup ? "Ativar teste gratis" : "Entrar no painel"}
           </p>
           <h1 className="display-type mt-3 max-w-3xl text-4xl leading-tight text-white md:text-6xl">
-            {purpose === "video" ? "Crie sua conta para contratar seus vídeos." : isSignup ? "Crie sua empresa digital no WhatsApp." : "Volte para sua operacao digital."}
+            {purpose !== "platform" ? (purpose === "intelligence" ? "Crie sua conta para Consultas e Pesquisa." : "Crie sua conta para contratar seus vídeos.") : isSignup ? "Crie sua empresa digital no WhatsApp." : "Volte para sua operacao digital."}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-8 text-zinc-400">
-            {purpose === "video" ? "Seu pedido permanece selecionado. Após confirmar o cadastro, você segue para o pagamento e recebe acesso a Meus vídeos." : isSignup
+            {purpose !== "platform" ? (purpose === "intelligence" ? "Seu pacote permanece selecionado. Use consultas e API sem contratar um plano de agentes." : "Seu pedido permanece selecionado. Após confirmar o cadastro, você segue para o pagamento e recebe acesso a Meus vídeos.") : isSignup
               ? "O primeiro acesso cria o usuario do lead. Depois disso, o painel pode ativar WhatsApp, agentes, rastreamento e creditos de IA."
               : "Se este navegador ja tiver uma sessao ativa, a ConnectyHub entra automaticamente no painel."}
           </p>
@@ -395,7 +395,7 @@ export function AuthCard({
                 {isSignup ? "Novo acesso" : "Acesso existente"}
               </p>
               <h2 className="mt-1 text-xl font-semibold text-white">
-                {purpose === "video" ? "Criar meu acesso" : isSignup ? "Comecar teste gratis" : "Entrar na ConnectyHub"}
+                {purpose !== "platform" ? "Criar meu acesso" : isSignup ? "Comecar teste gratis" : "Entrar na ConnectyHub"}
               </h2>
             </div>
             <span className="grid h-10 w-10 place-items-center rounded-md border border-[#0aff0a]/35 bg-[#0aff0a]/8 text-[#0aff0a]">
@@ -409,7 +409,7 @@ export function AuthCard({
             </div>
           ) : null}
 
-          {supabaseConfigured && purpose !== "video" ? (
+          {supabaseConfigured && purpose === "platform" ? (
             <button
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-white bg-white px-4 text-sm font-bold text-slate-950 shadow-[0_0_28px_rgba(255,255,255,0.10)] transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60"
               disabled={status === "loading"}
@@ -421,7 +421,7 @@ export function AuthCard({
             </button>
           ) : null}
 
-          {!awaitingPhoneVerification && purpose !== "video" ? (
+          {!awaitingPhoneVerification && purpose === "platform" ? (
             <div className="my-4">
               <button
                 className={cn(
@@ -515,7 +515,7 @@ export function AuthCard({
                         placeholder={accountType === "company" ? "00.000.000/0000-00" : "000.000.000-00"}
                         value={documentValue}
                       />
-                      {purpose !== "video" && <label className="flex gap-3 rounded-md border border-white/[0.08] bg-black/25 p-3 text-left">
+                      {purpose === "platform" && <label className="flex gap-3 rounded-md border border-white/[0.08] bg-black/25 p-3 text-left">
                         <input
                           checked={trialWhatsappOptIn}
                           className="mt-0.5 h-4 w-4 accent-[#0aff0a]"

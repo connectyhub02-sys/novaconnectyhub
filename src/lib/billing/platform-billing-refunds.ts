@@ -189,7 +189,9 @@ export async function refundPlatformBillingPayment(
     }).catch(() => providerPaymentBefore) as MercadoPagoPaymentLike | null;
     const providerPaymentStatus = readString(providerPayment?.status) ?? readString(providerPaymentBefore?.status) ?? "refunded";
     const creditsToReverse = calculateRefundedCredits({ subscription, invoice, payment, plan });
-    const creditReversal = creditsToReverse > 0
+    const creditReversal = subscription?.plan_code.startsWith('intelligence_')
+      ? await reverseConsultationPayment(client, payment.id)
+      : creditsToReverse > 0
       ? await reverseCreditsForRefund(client, {
           organizationId: payment.organization_id,
           amountCredits: creditsToReverse,
@@ -431,12 +433,17 @@ async function cancelProviderSubscription(client: SupabaseClient, providerSubscr
   }
 }
 
+async function reverseConsultationPayment(client: SupabaseClient, paymentId: string) {
+ const {data,error}=await client.rpc('reverse_intelligence_payment',{p_payment:paymentId});if(error)throw new Error('Falha ao estornar Créditos de Consulta.');return {transactionId:null,reversedCredits:Number(data.reversedCredits),uncoveredCredits:Number(data.uncoveredCredits),balanceAfterCredits:Number(data.balanceAfterCredits)};
+}
+
 function calculateRefundedCredits(input: {
   subscription: SubscriptionRow | null;
   invoice: InvoiceRow | null;
   payment: PaymentRow;
   plan: PlanRow | null;
 }) {
+  if(input.subscription?.plan_code.startsWith('intelligence_'))return toNumber((input.subscription.metadata?.commercial_terms as JsonRecord|undefined)?.intelligence_credits);
   const grantedPlanCredits = toNumber(input.subscription?.included_credits_granted);
   const fallbackPlanCredits = toNumber(input.plan?.included_credits);
   const includedCredits = grantedPlanCredits > 0 ? grantedPlanCredits : fallbackPlanCredits;
@@ -587,7 +594,7 @@ async function updateInternalBillingState(
           .eq("organization_id", input.subscription.organization_id)
           .eq("status", "open")
       : Promise.resolve({ error: null }),
-    client
+    input.subscription?.plan_code.startsWith("intelligence_") ? Promise.resolve({error:null}) : client
       .from("organizations")
       .update({ status: "canceled" })
       .eq("id", input.payment.organization_id),

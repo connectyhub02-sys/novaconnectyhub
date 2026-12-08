@@ -13,4 +13,5 @@ export const publicSiteNavItems = [
 export const solutionNavItems = [
   { href: "/solucoes-personalizadas", label: "Desenvolvimento sob medida", description: "Software pensado para o seu negócio", key: "custom" },
   { href: "/solucoes/producao-de-videos", label: "Produção e edição de vídeos", description: "Sua próxima ideia, pronta para dar play", key: "video" },
+  { href: "/consultas-e-pesquisa", label: "Consultas e Pesquisa", description: "Validações, dados cadastrais, pesquisa web e API", key: "intelligence" },
 ] as const;

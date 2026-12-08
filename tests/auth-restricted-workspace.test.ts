@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 import * as destinations from "../src/lib/auth/route-destinations";
 import * as companySetup from "../src/lib/account/workspace-required";
+import * as publishing from "../src/lib/billing/publishing-service-paths";
+import * as intelligence from "../src/lib/billing/intelligence-service-paths";
 import * as recovery from "../src/lib/billing/recovery-paths";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 
@@ -38,6 +40,8 @@ function fixture({ allowed = false, admin = false, authenticated = true, workspa
     ...imports, "@supabase/ssr": { createServerClient: () => supabase },
     "@/lib/auth/meta-review-access": { readMetaReviewAccess: () => null },
     "@/lib/billing/recovery-paths": recovery,
+    "@/lib/billing/publishing-service-paths": publishing,
+    "@/lib/billing/intelligence-service-paths": intelligence,
     "@/lib/account/workspace-required": companySetup,
     "./env": { getSupabasePublicEnv: () => ({ configured: true, url: "https://auth.example.test", publishableKey: "test" }) },
   });

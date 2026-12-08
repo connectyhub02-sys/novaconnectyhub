@@ -1,5 +1,9 @@
 # Estado operacional da ConnectyHub
 
+## 08/12/2026 — Consultas e Pesquisa, migrations aplicadas e publicação em preparação
+
+Branch `feat/intelligence-20261208`: página/funil, carteira separada, API própria, agentes opt-in, listas CSV/XLSX, admin e documentação implementados localmente. Migrations 0257/0258 ensaiadas com rollback e aplicadas/registradas atomicamente na VPS em 08/12/2026, após autorização do titular. Backup privado em `/opt/connectyhub/app/backups/intelligence-20261208T153846Z`. Flags comerciais e de execução/ativação de fornecedores explicitamente falsas no build e runtime; planos em rascunho. Publicação do aplicativo em preparação. Sem compras nem consultas pagas. Homologação real e ativação comercial pendentes; contatos/indicadores e recompra dependem de contratos/datasets/APIs de fornecedores. [Entrega, verificações e limites](entrega-intelligence-2026-12-08.md).
+
 ## 08/12/2026 — Envio e acompanhamento de modelos Meta publicados
 
 Release **`af1a35622e1a2334add72add9074928a45adb814`** ativa em **b/3131**, confirmada por HTTPS público. Fallback **`0e3d3a67333b5ce2cb0198200f6f3b84bbb58a81`** saudável em **a/3130**. Migration **0256 — meta_template_reviews** ensaiada com rollback e aplicada/registrada atomicamente; PostgREST notificado, RLS e permissões conferidas.

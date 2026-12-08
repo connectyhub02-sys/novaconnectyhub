@@ -131,6 +131,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
       </header>
       <div className="mx-auto grid max-w-[1760px] gap-0 px-4 py-6 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:px-8 xl:grid-cols-[320px_minmax(0,1fr)_420px]">
         <aside aria-label="Navegação da documentação" className="max-h-[26rem] min-w-0 overflow-y-auto lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:border-r lg:border-white/10 lg:pr-5">
+          <a href="#consultas" className="mb-3 block rounded-lg border border-blue-400/40 p-3 text-blue-200">Consultas e Pesquisa</a>
           <nav aria-label="Escolher API" className="mb-5 grid grid-cols-2 gap-2">
             <a href="#whatsapp" onClick={() => setSelected({ type: "overview" })} aria-current={!aiSection && !voiceSection && !officialSection ? "page" : undefined} className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-3 text-sm font-bold ${!aiSection && !voiceSection && !officialSection ? "border-cyan-300/30 bg-cyan-300/15 text-cyan-100" : "border-white/10 text-slate-400 hover:text-white"}`}><Webhook className="h-4 w-4 shrink-0" />WhatsApp</a>
             <a href="#ia" aria-current={aiSection ? "page" : undefined} className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-3 text-sm font-bold ${aiSection ? "border-emerald-300/30 bg-emerald-300/15 text-emerald-100" : "border-white/10 text-slate-300 hover:text-white"}`}><Sparkles className="h-4 w-4 shrink-0" />API de AI</a>

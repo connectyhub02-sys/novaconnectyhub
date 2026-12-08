@@ -22,6 +22,7 @@
     "clsx": "^2.1.1",
     "credit-card-type": "10.3.0",
     "cron-parser": "^5.10.0",
+    "exceljs": "^4.4.0",
     "framer-motion": "^12.40.0",
     "inngest": "4.13.0",
     "lucide-react": "^1.17.0",

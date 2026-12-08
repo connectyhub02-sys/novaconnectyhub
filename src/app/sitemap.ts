@@ -17,7 +17,8 @@ const contentUpdatedAt: Record<string, string> = {
   "/exclusao-de-dados": "2026-11-29T00:00:00-03:00",
   "/solucoes/agente-ia-whatsapp": "2026-11-29T00:00:00-03:00",
   "/solucoes-personalizadas": "2026-09-08T00:00:00-03:00",
-  "/docs/api": "2026-09-09T00:00:00-03:00",
+  "/docs/api": "2026-12-08T00:00:00-03:00",
+  "/consultas-e-pesquisa": "2026-12-08T00:00:00-03:00",
 };
 
 const staticRoutes: Array<{
@@ -29,6 +30,7 @@ const staticRoutes: Array<{
   { path: "/solucoes/producao-de-videos", changeFrequency: "monthly", priority: 0.9 },
   { path: "/solucoes", changeFrequency: "weekly", priority: 0.9 },
   { path: "/solucoes-personalizadas", changeFrequency: "monthly", priority: 0.9 },
+  { path: "/consultas-e-pesquisa", changeFrequency: "monthly", priority: 0.9 },
   { path: "/docs/api", changeFrequency: "weekly", priority: 0.9 },
   { path: "/cadastro", changeFrequency: "monthly", priority: 0.8 },
   { path: "/privacidade", changeFrequency: "yearly", priority: 0.3 },

@@ -1,3 +1,4 @@
+import { IntelligenceDocs } from "@/components/connectyhub-os/intelligence-docs";
 import type { Metadata } from "next";
 import { PublicSiteHeader } from "@/components/seo/public-site-header";
 import { ApiDocsReference } from "@/components/connectyhub-os/api-docs-reference";
@@ -58,6 +59,7 @@ export default function ApiDocsPage() {
       />
       <PublicSiteHeader active="api" fixed />
       <ApiDocsReference catalog={docsCatalog} />
+      <div className="mx-auto max-w-6xl px-4 py-12"><IntelligenceDocs/></div>
     </main>
   );
 }

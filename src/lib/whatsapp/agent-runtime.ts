@@ -1298,10 +1298,12 @@ async function processWhatsappAgentRunWithScope(input: {
     // ...and when to send the food store's menu button.
     const menuByAgent = shortcutsByAgent && Boolean(resolveSalesCatalogMenuUrl(context));
     const menuToSend = { chosen: false };
-    const extraTools: RuntimeExtraTools | null = agendaTools || postSaleModule || companyLocations.length || menuByAgent ? {
-      declarations: [...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : []),
+    const intelligenceTools = lead?.id && !isGroupChat ? await import("@/lib/intelligence/agent-verifications").then(({createIntelligenceAgentTools}) => createIntelligenceAgentTools({client, organizationId:organization.id, agentId:agent.id, leadId:lead.id, assertCurrent:()=>assertRunStillTargetsLatestInbound(client, context, latestInbound)})).catch(()=>null) : null;
+    const extraTools: RuntimeExtraTools | null = agendaTools || postSaleModule || companyLocations.length || menuByAgent || intelligenceTools ? {
+      declarations: [...(intelligenceTools?.declarations ?? []), ...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : []),
         ...(companyLocations.length ? [companyLocationToolDeclaration] : []), ...(menuByAgent ? [salesCatalogMenuToolDeclaration] : [])],
       execute: async (name, args) => {
+        if (intelligenceTools?.declarations.some(tool => tool.name === name)) return intelligenceTools.execute(name, args);
         if (name === companyLocationToolDeclaration.name) return selectCompanyLocationToSend(companyLocations, args, locationToSend);
         if (name === salesCatalogMenuToolDeclaration.name) {
           menuToSend.chosen = true;

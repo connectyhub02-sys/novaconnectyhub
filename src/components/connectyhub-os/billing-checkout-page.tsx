@@ -78,7 +78,8 @@ export default async function DashboardBillingCheckoutPage({
   const videoRenewal=(cycle:number)=>(Math.round(Number(videoTerms.video_base_brl)*(videoTerms.video_progressive?100-Math.min(cycle*5,15):100))/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
   const isPublishing = intent?.plan.plan_code === "social_publishing";
   const isVideo = intent?.plan.plan_code.startsWith("video_") === true;
-  const availableBumps = (isVideo||isPublishing) ? [] : await loadBillingCheckoutBumps(client, intent ?? undefined);
+  const isIntelligence = videoTerms.intelligence_service === true;
+  const availableBumps = (isVideo||isPublishing||isIntelligence) ? [] : await loadBillingCheckoutBumps(client, intent ?? undefined);
   const billingProvider = resolveBillingCheckoutProvider(intent);
   const failedAttempt = intent?.payment.status === "rejected" && billingProvider === "asaas"
     ? await client.from("billing_card_attempts").select("state,diagnostic")
@@ -131,7 +132,7 @@ export default async function DashboardBillingCheckoutPage({
             Volte para a tela de planos e gere uma nova tentativa de pagamento.
           </p>
           <Link
-            href={isVideo ? "/contratar/videos" : "/dashboard/planos"}
+            href={isIntelligence ? "/dashboard/consultas?tab=creditos" : isVideo ? "/contratar/videos" : "/dashboard/planos"}
             className="mt-5 inline-flex min-h-10 items-center justify-center rounded-[8px] bg-cyan-300 px-4 text-sm font-bold text-slate-950"
           >
             Ver planos
@@ -144,19 +145,19 @@ export default async function DashboardBillingCheckoutPage({
               <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Finalize sua compra</h1>
             </div>
             <Link
-              href={isVideo ? "/contratar/videos" : "/dashboard/planos"}
+              href={isIntelligence ? "/dashboard/consultas?tab=creditos" : isVideo ? "/contratar/videos" : "/dashboard/planos"}
               className="inline-flex min-h-10 items-center justify-center rounded-[8px] border border-white/10 px-4 text-sm font-bold text-blue-700 transition hover:bg-blue-50"
             >
               {isVideo ? "Escolher vídeos" : "Ver planos"}
             </Link>
           </div>
 
-          {!isVideo && !isPublishing && (intent.payment.payload?.campaign_pricing ? <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">{campaignPriceNotice(intent.payment.payload.campaign_pricing as CampaignPricing)}</p> : ["pending", "rejected"].includes(intent.payment.status) ? <PlatformOffers planCode={String(intent.payment.payload?.purchase_product_id ?? intent.targetPlanCode)} subscriptionId={subscriptionId}/> : null) }
+          {!isIntelligence && !isVideo && !isPublishing && (intent.payment.payload?.campaign_pricing ? <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">{campaignPriceNotice(intent.payment.payload.campaign_pricing as CampaignPricing)}</p> : ["pending", "rejected"].includes(intent.payment.status) ? <PlatformOffers planCode={String(intent.payment.payload?.purchase_product_id ?? intent.targetPlanCode)} subscriptionId={subscriptionId}/> : null) }
           <BillingPlanCheckout
-            serviceSummary={isVideo ? `${videoTerms.video_edit_quantity} edições + ${videoTerms.video_clone_quantity} clones. Produção contratada separadamente do plano do agente.` : isPublishing ? "Publicação e agendamento nas redes desta empresa. Sem agente, gestão humana ou créditos de IA incluídos." : undefined}
+            serviceSummary={isIntelligence ? `${Number(videoTerms.intelligence_credits).toLocaleString("pt-BR")} Créditos de Consulta, separados de IA e voz. O saldo pago permanece disponível ao cancelar a renovação.` : isVideo ? `${videoTerms.video_edit_quantity} edições + ${videoTerms.video_clone_quantity} clones. Produção contratada separadamente do plano do agente.` : isPublishing ? "Publicação e agendamento nas redes desta empresa. Sem agente, gestão humana ou créditos de IA incluídos." : undefined}
             renewalScheduleLabel={isVideo && videoTerms.billing_cycle === "recurring" ? `Próximo ciclo: ${videoRenewal(nextVideoCycle)}. ${nextVideoCycle<3?`A partir do 3º ciclo pago: ${videoRenewal(3)} por mês.`:"Por mês, conforme as condições aceitas."}` : undefined}
-            successPath={isVideo ? "/dashboard/meus-videos" : isPublishing ? "/dashboard/meus-videos/publicacao" : undefined}
-            contractScope={isVideo ? <div className="space-y-3 rounded-lg bg-blue-50 p-4 text-sm"><p>{String(videoTerms.video_edit_quantity)} edições + {String(videoTerms.video_clone_quantity)} clones. Após a confirmação do pagamento, envie seus materiais em Meus vídeos.</p><details><summary>Condições da produção aceitas nesta compra</summary><p className="mt-2 whitespace-pre-wrap">{String(videoTerms.video_terms??"")}</p></details></div> : isPublishing ? <details className="rounded-lg bg-blue-50 p-4 text-sm"><summary>Condições da publicação aceitas</summary><p className="mt-3 whitespace-pre-wrap">{String(videoTerms.publishing_terms??"")}</p></details> : developmentScope ? <ContractDevelopmentSummary scope={developmentScope} title="Desenvolvimento incluído nesta cobrança" /> : null}
+            successPath={(intent?.payment.payload?.commercial_terms as Record<string, unknown> | undefined)?.intelligence_service === true ? "/dashboard/consultas?payment=confirmed" : isVideo ? "/dashboard/meus-videos" : isPublishing ? "/dashboard/meus-videos/publicacao" : undefined}
+            contractScope={isIntelligence ? <div className="rounded-lg bg-blue-50 p-4 text-sm">Pacote de Consultas e Pesquisa. {videoTerms.billing_cycle === "recurring" ? "Renovação mensal até cancelamento." : "Compra avulsa, sem renovação."} Desconto de {Number(videoTerms.intelligence_discount_percent ?? 0)}% em serviços elegíveis durante o período pago. Nenhum plano de agentes é incluído. Cada consulta informa seu custo antes da execução.</div> : isVideo ? <div className="space-y-3 rounded-lg bg-blue-50 p-4 text-sm"><p>{String(videoTerms.video_edit_quantity)} edições + {String(videoTerms.video_clone_quantity)} clones. Após a confirmação do pagamento, envie seus materiais em Meus vídeos.</p><details><summary>Condições da produção aceitas nesta compra</summary><p className="mt-2 whitespace-pre-wrap">{String(videoTerms.video_terms??"")}</p></details></div> : isPublishing ? <details className="rounded-lg bg-blue-50 p-4 text-sm"><summary>Condições da publicação aceitas</summary><p className="mt-3 whitespace-pre-wrap">{String(videoTerms.publishing_terms??"")}</p></details> : developmentScope ? <ContractDevelopmentSummary scope={developmentScope} title="Desenvolvimento incluído nesta cobrança" /> : null}
             purchaseKind={intent.payment.payload?.purchase_kind === "product" ? "product" : "plan"}
             renewal={intent.checkoutKind === "renewal"}
             commercialLabel={billingTermsLabel(readCheckoutCommercialTerms(intent))}

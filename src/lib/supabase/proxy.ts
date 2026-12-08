@@ -1,4 +1,5 @@
 import {isPublishingServicePath} from "@/lib/billing/publishing-service-paths";
+import {isIntelligenceServicePath} from "@/lib/billing/intelligence-service-paths";
 import { isBillingRecoveryPath } from "@/lib/billing/recovery-paths";
 import { isFirstCompanySetupRequest } from "@/lib/account/workspace-required";
 import { createServerClient } from "@supabase/ssr";
@@ -168,12 +169,19 @@ export async function updateSession(request: NextRequest) {
       if (error || !access) return NextResponse.json({ error: "Não foi possível verificar o contrato. Tente novamente." }, { status: 503 });
       if (!access.allowed) {
         if(isPublishingServicePath(pathname)){const grant=await supabase.rpc("my_social_publishing_service");if(!grant.error&&grant.data===true)return response;}
+        if(isIntelligenceServicePath(pathname)){const grant=await supabase.rpc("my_intelligence_service");if(!grant.error&&grant.data===true)return response;}
         if (access.reason === "workspace_required") {
           if (isFirstCompanySetupRequest(pathname, request.method)) return response;
           if (isProtectedApi) return NextResponse.json({ error: "Crie sua primeira empresa para utilizar este recurso.", code: "workspace_required", setupUrl: "/dashboard/empresa" }, { status: 409 });
           return NextResponse.redirect(new URL("/dashboard/empresa", request.url));
         }
-        if (access.plan_code === "services" && pathname === "/dashboard") return NextResponse.redirect(new URL("/dashboard/meus-videos", request.url));
+        if (access.plan_code === "services" && pathname === "/dashboard") {
+          const intelGrant = await supabase.rpc("my_intelligence_service");
+          if ((!intelGrant.error && intelGrant.data === true) || user.user_metadata?.signup_intent === "intelligence_service") {
+            return NextResponse.redirect(new URL("/dashboard/consultas", request.url));
+          }
+          return NextResponse.redirect(new URL("/dashboard/meus-videos", request.url));
+        }
         if (access.plan_code === "services" && !isProtectedApi) return NextResponse.redirect(new URL("/dashboard/conhecer?recurso=" + encodeURIComponent(pathname), request.url));
         if (isProtectedApi) return NextResponse.json({ error: "Regularize o plano para utilizar este recurso.", code: "billing_access_required", checkoutUrl: "/dashboard/planos" }, { status: 402 });
         return NextResponse.redirect(new URL("/dashboard/planos?regularizar=1", request.url));

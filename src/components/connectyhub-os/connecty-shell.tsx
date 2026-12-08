@@ -215,6 +215,7 @@ const adminSections: NavSection[] = [
     items: [
       { label: "API WhatsApp",      href: "/admin/api-whatsapp",      icon: PlugZap, tone: "emerald" },
       { label: "API oficial Meta", href: "/admin/api-oficial", icon: ShieldCheck, tone: "blue" },
+      { label: "Consultas e Pesquisa", href: "/admin/consultas", icon: PlugZap, tone: "blue" },
       { label: "API de AI",         href: "/admin/api-ia",            icon: PlugZap, tone: "emerald" },
       { label: "Estúdio de Voz e Áudio",               href: "/admin/voz",               icon: Megaphone, tone: "violet" },
     ],
@@ -232,6 +233,7 @@ const adminSections: NavSection[] = [
 ];
 
 const restrictedClientSections: NavSection[] = [{ label: "Sua conta", items: [
+  { label: "Consultas e Pesquisa", href: "/dashboard/consultas", icon: PlugZap, tone: "blue" },
   { label: "Meus vídeos", href: "/dashboard/meus-videos", icon: Globe2, tone: "blue" },
   { label: "Minha Conta", href: "/dashboard/minha-conta", icon: CreditCard, tone: "blue" },
   { label: "Minha infraestrutura", href: "/dashboard/infraestrutura", icon: Server, tone: "teal" },
@@ -277,6 +279,7 @@ const clientSections: NavSection[] = [
       { label: "API oficial Meta", href: "/dashboard/api-oficial", icon: ShieldCheck, tone: "blue" },
       { label: "API de AI",        href: "/dashboard/api-ia",           icon: PlugZap, tone: "emerald" },
       { label: "Estúdio de Voz e Áudio AI",              href: "/dashboard/voz",              icon: Megaphone, tone: "violet" },
+      { label: "Consultas e Pesquisa",                   href: "/dashboard/consultas",        icon: PlugZap, tone: "emerald" },
       { label: "Saldo e créditos", href: "/dashboard/creditos", icon: Coins, tone: "amber" },
       { label: "Planos",           href: "/dashboard/planos",           icon: Coins, tone: "amber" },
       { label: "Minhas compras", href: "/dashboard/meus-produtos", icon: ShoppingBag, tone: "blue" },

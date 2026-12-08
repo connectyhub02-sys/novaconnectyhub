@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Consultas e Pesquisa — decisão de produto, 08/12/2026
+
+Produto independente no mesmo cadastro/painel, acessível também por API e agentes. Créditos de Consulta separados de IA/voz, sem cobrança por assento. Entrada pelo funil não retira produtos já contratados. Verificações dos agentes são opt-in; falta de saldo pausa só a consulta, e recarga não executa leads antigos. Carteira do cliente e consumo do fornecedor são unidades diferentes. Implementação local, ofertas e fornecedores desativados: [entrega e pendências](entrega-intelligence-2026-12-08.md).
+
 Referência de continuidade, criada em 11/09/2026. Estado e pendências ficam em [estado-operacional.md](estado-operacional.md). Este documento descreve o produto e decisões mantidas, não garante que todos os recursos listados estejam operacionais.
 
 ## Produto e usuários

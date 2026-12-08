@@ -1,4 +1,5 @@
 "use client";
+import { IntelligenceAgentSettings } from "./intelligence-agent-settings";
 import { AgentVoiceControls } from "./agent-voice-controls";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -2024,6 +2025,7 @@ export function WhatsAppConsole({
               onRemoveQuestion={removeQualificationQuestion}
             />
             <LeadQualificationSummary config={qualificationDraft} changed={qualificationChanged} />
+            <IntelligenceAgentSettings key={state.agent.id} agentId={state.agent.id}/>
             <div className="flex flex-wrap gap-2">
               <SecondaryAction
                 icon={RefreshCcw}

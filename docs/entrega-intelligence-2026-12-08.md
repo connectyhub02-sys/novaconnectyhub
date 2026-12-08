@@ -1,0 +1,89 @@
+# ConnectyHub — Consultas e Pesquisa: implementação local
+
+Data: 08/12/2026. Branch `feat/intelligence-20261208`, base `0d6b958e`. Checkout: `C:/Users/conne/.codex/worktrees/intelligence-20261208/ConnectyHub`.
+
+Implementação local ampliada e corrigida após a entrega inicial. Não publicada; migrations 0257 e 0258 não aplicadas a ambientes externos. Nenhuma compra, pagamento, mensagem a cliente ou consulta paga foi realizada. O checkout principal e os trabalhos paralelos foram preservados.
+
+## Comportamento implementado
+
+- Página `/consultas-e-pesquisa`, entrada `/contratar/consultas` e cadastro `/contratar/consultas/conta`. O pacote permanece selecionado no cadastro/login. A origem `intelligence_service` cria uma conta de serviços, sem iniciar um teste de agentes. Produtos existentes são preservados; permissões vêm dos produtos contratados.
+- Painel `/dashboard/consultas`: catálogo, consulta avulsa, listas, histórico e resultado, créditos/extrato, criação e revogação de chaves, documentação. A chave completa aparece uma vez; guarda-se seu hash. Documentação pública em `/docs/api#consultas` e OpenAPI em `/docs/api/intelligence/openapi.json`.
+- Carteira de **Créditos de Consulta** independente de IA/voz. Mesma carteira em painel, API, agentes e listas. Sem cobrança adicional por quantidade de usuários. Reserva e liquidação atômicas, resultado criptografado, chave idempotente vinculada ao conteúdo, organização e canal. Repetição de pagamento não concede créditos novamente.
+- Checkout reutiliza a cobrança existente como produto, com resumo específico e retorno ao painel de consultas. Somente confirmação persistida de pagamento concede saldo. Plano em rascunho não pode ser comprado. Estorno do pagamento reverte a carteira de consultas uma vez; saldo já consumido vira pendência e suspende apenas consultas. Cancelamento da renovação preserva saldo pago; desconto depende de período pago vigente.
+- Em Qualificação do agente: verificações opcionais, desligadas por padrão, escolha de serviços, finalidade, autorização exigida, limites por lead/dia e validade. Rascunho preservado, modal de saldo, compra e retorno. O runtime registra a referência do resultado no lead. Ausência de saldo/provedor pausa a verificação; o atendimento continua. Recarregar não dispara consultas antigas.
+- Listas CSV/XLSX: até 5 MB/5.000 linhas, mapeamento, prévia, orçamento, início explícito, progresso, cancelamento e retomada. Exportação CSV paginada, com proteção contra fórmulas. XLSX de uma planilha, sem fórmulas, macros ou vínculos externos; descompressão limitada. BrasilAPI não é usada em lotes. Chaves de API de lotes são revalidadas por linha, incluindo revogação e limite diário.
+- Arquivos e respostas criptografados. Entrada retida por 7 dias, resultado por 30 dias. Arquivo R2 opcional, em bucket privado exclusivo, sem fallback público. Job de retenção remove entradas/respostas vencidas preservando referências financeiras/idempotência. Operações incertas ficam retidas para conferência, sem repetição automática.
+- Admin `/admin/consultas`: saldo/consumo agregados, custos estimados e confirmados, políticas de fornecedores, tetos, conferência de não execução ou registro de resultado confirmado. Confirmação manual não envia outra consulta. Não há captura de cartão nem compra automatizada em páginas de terceiros.
+
+## API externa
+
+Autenticação `Authorization: Bearer chi_...`. Escopos `consultations:read`, `consultations:execute`, `batches:write`. Chaves geradas no painel expiram em 90 dias. Limites: 60 requisições/minuto por chave e 240/minuto por organização, além do orçamento diário. A chave não autoriza outros produtos.
+
+| Método e caminho | Uso |
+| --- | --- |
+| GET `/api/v1/intelligence/services` | Catálogo público |
+| GET `/api/v1/intelligence/credits/balance` | Saldo de consultas |
+| POST `/api/v1/intelligence/quotes` | Orçamento |
+| POST `/api/v1/intelligence/execute` | Execução com `Idempotency-Key`, `maxCredits` e sandbox explícito |
+| GET `/api/v1/intelligence/requests/{id}` | Estado/resultado da própria organização |
+| POST `/api/v1/intelligence/batches` | Multipart preview/create; JSON start/cancel |
+| GET `/api/v1/intelligence/batches?id=...` | CSV; `&format=status` retorna progresso JSON |
+
+Sandbox é explícito e não usa fornecedor nem saldo. Nunca substitui silenciosamente uma consulta real malsucedida. Se a execução externa ficou incerta, preserve a chave e confira o histórico; trocar a chave não é uma estratégia de retry.
+
+## Ofertas propostas, ainda desativadas
+
+Um crédito representa R$ 0,01. Valores não refletem custos contratados de fornecedores.
+
+| Pacote | Valor | Créditos | Modalidade | Desconto elegível |
+| --- | ---: | ---: | --- | ---: |
+| Avulso | R$ 29 | 2.900 | Compra única | 0% |
+| Essencial | R$ 99 | 9.900 | Mensal | 0% |
+| Profissional | R$ 299 | 29.900 | Mensal | 5% |
+| Escala | R$ 999 | 99.900 | Mensal | 10% |
+
+O catálogo é a definição única das tarifas propostas. Não vender serviços externos antes de confirmar custo, disponibilidade, condições de uso e margem. O preço é conferido novamente no servidor antes da reserva.
+
+## Fornecedores: código versus operação
+
+| Fonte | Código implementado | Falta para operação real |
+| --- | --- | --- |
+| Local | CPF, CNPJ, telefone, e-mail, CEP, higienização | Publicação e configuração do produto |
+| BrasilAPI | Cadastro empresarial CNPJ | Validar política de uso aplicável, habilitar política; lotes bloqueados |
+| SerpApi | Google, uma página por chamada | Credencial, franquia/condições, custo e homologação |
+| BigDataCorp | Pessoas, `basic_data` | Contrato, credenciais, campos/dataset e homologação |
+| Contatos/indicadores financeiros | Catálogo e sandbox | **Adaptadores reais ainda não implementados**; dependem da definição dos datasets contratados |
+
+Adaptadores usam destinos fixos, timeout, leitura limitada, nenhuma repetição automática e nenhum dado sintético como resposta real. Políticas começam desativadas. Cinco operações recentes sem conclusão ou teto de requisições/custos bloqueiam novas chamadas; sequência de resultados incertos abre bloqueio temporário.
+
+A recompra automática por cartão **não está implementada**: nenhuma API oficial de recarga desses fornecedores foi contratada/homologada. O modelo suporta políticas de pós-pago, franquia e reposição manual; `auto_replenish` permanece falso. Comprar 100 créditos na ConnectyHub não equivale a comprar 100 unidades de um fornecedor. Essa etapa depende da modalidade e API oficial de cada contrato.
+
+Referências consultadas para os adaptadores: [BrasilAPI](https://github.com/BrasilAPI/BrasilAPI), [BigDataCorp basic_data](https://docs.bigdatacorp.com.br/plataforma/reference/pessoas-dados-cadastrais-basicos), [SerpApi](https://serpapi.com/search-api). Consulta à documentação não equivale a homologação com conta real.
+
+## Configuração e publicação futura
+
+Variáveis novas documentadas em `.env.example`:
+
+- `INTELLIGENCE_COMMERCIAL_ENABLED=false`: checkout bloqueado, além dos planos `draft` no banco.
+- `INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED=false`: admin não pode ligar fornecedor.
+- `INTELLIGENCE_EXTERNAL_CALLS_ENABLED=false`: chamadas externas bloqueadas no executor.
+- `INTELLIGENCE_PRIVATE_R2_BUCKET`: opcional; exclusivamente privado. Configurar lifecycle para o prefixo `intelligence/` como defesa adicional de retenção.
+- `BIGDATACORP_ACCESS_TOKEN`, `BIGDATACORP_TOKEN_ID`, `SERPAPI_API_KEY`: somente no servidor, conforme contratos.
+- `CREDENTIAL_ENCRYPTION_KEY`: configuração existente obrigatória para consultas reais e arquivos. Não trocar sem plano de migração dos dados criptografados.
+
+Sequência de ativação: revisar diff e migration em homologação; aplicar 0257 e 0258; publicar build criado com configuração do ambiente; registrar as funções Inngest de listas e retenção; verificar cadastro/checkout/retorno com conta de teste; homologar cada fornecedor; somente então ativar tarifas e flags aprovadas. Para interromper fornecedores, desligar a flag externa e políticas, mantendo histórico e reservas para conciliação. Não remover tabelas como rollback.
+
+A migração mantém as permissões de execução financeira apenas no servidor e RLS nos dados privados. Testes usam PGlite e doubles de serviço; não comprovam RLS/permissões de uma instalação externa que ainda não recebeu a migração.
+
+## Validação e limites
+
+- **47 testes passaram em 8 arquivos**, incluindo regressões selecionadas.
+- Testes de banco: conta independente, ausência de créditos IA, planos rascunho, pagamento repetido, reserva/liquidação, orçamento, isolamento, fornecedor desativado/teto, estorno e conciliação de execução incerta.
+- Gateway: replay sem novo fornecedor/débito, conflito de entrada, timeout incerto, carteira estrangeira e orçamento máximo.
+- CSV/XLSX reais gerados localmente, leitura, exportação, rejeição de fórmula e de múltiplas planilhas; OpenAPI.
+- Regressões selecionadas: acesso restrito, destinos de autenticação, apresentação do checkout e carteira existente.
+- Navegador local com APIs simuladas: consulta sandbox, chave, configuração do agente, modal, desktop e 390 px. Sem erro JavaScript e sem transbordamento nos painéis verificados. A página temporária de revisão foi removida do código.
+- Smoke HTTP local: página, funil, cadastro, docs/OpenAPI e catálogo retornaram 200; APIs privadas rejeitaram acesso sem sessão/chave (401/403). Navegação preservou o pacote Profissional até o cadastro, em celular.
+- ESLint dos arquivos modificados: passou. `npm run lint` geral: 68 erros e 20 avisos em arquivos preexistentes; erros concentrados em scripts de preview e testes de outros módulos. Nenhum desses arquivos foi alterado para ocultar o resultado. Relatório local `tmp/intelligence-review/lint.json`.
+- Build/TypeScript: build isolado com catálogo vazio simulado, 158 páginas. Sem ambiente, a base exige Supabase para gerar o sitemap do catálogo; a simulação substitui somente leituras desse catálogo. **Não publicar o artefato `.next` deste ensaio**, pois foi compilado com URL local sintética. Recriar com configuração real na publicação.
+- Falta homologação ponta a ponta com sessão/OTP real, webhook de pagamento, Inngest registrado, R2 privado e contas dos fornecedores. Nada foi publicado nem comprado.
