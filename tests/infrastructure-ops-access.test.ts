@@ -22,7 +22,9 @@ describe("infrastructure ops access", () => {
 
   it("only knows the allowlisted consoles and reads the cookie from a header", () => {
     const ops = load();
-    expect(ops.isOpsTool("vision:inngest")).toBe(true);
+    expect(ops.isOpsTool("connectyhub:inngest")).toBe(true);
+    expect(ops.isOpsTool("vision:inngest")).toBe(false);
+    expect(ops.isOpsTool("vision:studio")).toBe(false);
     expect(ops.isOpsTool("https://evil.example")).toBe(false);
     expect(ops.readCookie("a=1; ch_ops=abc.def.ghi; b=2", "ch_ops")).toBe("abc.def.ghi");
     expect(ops.readCookie(null, "ch_ops")).toBeNull();

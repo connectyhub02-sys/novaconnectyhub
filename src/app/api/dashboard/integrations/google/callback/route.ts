@@ -17,6 +17,7 @@ import {
 import { queueGrowthIntegrationSyncJob, syncGoogleOAuthAssets } from "@/lib/client-os/growth-integrations";
 import { createServiceClient } from "@/lib/supabase/service";
 import { discoverGoogleAdsAccounts } from "@/lib/google/ads-accounts";
+import { resourceAllowed } from "@/lib/client-os/resource-exclusions";
 import { chooseGoogleAdsCustomer } from "@/lib/google/customer-selection";
 
 export const dynamic = "force-dynamic";
@@ -95,8 +96,8 @@ export async function GET(request: NextRequest) {
     const tokens = await exchangeGoogleAuthorizationCode({ code, config });
     const incremental = typeof stateMetadata.oauth_service === "string";
     // A missing Ads grant/quota must not invalidate successful Analytics/Search authorization.
-    const discovery = incremental ? { accounts: [], notices: [] } : await discoverGoogleAdsAccounts(tokens.access_token!, config).catch(() => ({ accounts: [], notices: ["Google autorizado. A lista de contas Ads está indisponível; consulte novamente na Central Google."] }));
-    const accessibleCustomers = incremental && Array.isArray(stateMetadata.accessible_customers) ? stateMetadata.accessible_customers.filter((id): id is string => typeof id === "string") : discovery.accounts.filter(a => a.available).map(a => a.id);
+    const discovery = incremental ? { accounts: [], notices: [] } : await discoverGoogleAdsAccounts(tokens.access_token!, config, stateMetadata).catch(() => ({ accounts: [], notices: ["Google autorizado. A lista de contas Ads está indisponível; consulte novamente na Central Google."] }));
+    const accessibleCustomers = (incremental && Array.isArray(stateMetadata.accessible_customers) ? stateMetadata.accessible_customers.filter((id): id is string => typeof id === "string") : discovery.accounts.filter(a => a.available).map(a => a.id)).filter(id => resourceAllowed(stateMetadata, "google_ads", id));
     const previousCustomer = readRecord(integration.metadata).selected_customer_id;
     const advertisers = discovery.accounts.filter(a => a.available && !a.manager && a.status === "ENABLED");
     const selectedCustomerId = incremental ? (typeof stateMetadata.selected_customer_id === "string" ? stateMetadata.selected_customer_id : "") : chooseGoogleAdsCustomer(advertisers.map(a => a.id), typeof previousCustomer === "string" ? previousCustomer : null);

@@ -1,5 +1,6 @@
 import "server-only";
 import { googleOAuthCredentialSource } from "@/lib/google/oauth-credential-source";
+import { resourceAllowed } from "@/lib/client-os/resource-exclusions";
 
 export { listMetaGrantedPermissions } from "@/lib/meta/oauth-permissions";
 
@@ -348,6 +349,7 @@ export async function listMetaConnectionAssets(input: {
   config: MetaGuidedOAuthConfig;
   preferredAdAccountId?: string;
   preferredPageId?: string;
+  resourceMetadata?: unknown;
 }) {
   const appsecretProof = buildMetaAppSecretProof(input.accessToken, input.config.appSecret);
   const accountUrl = new URL(`https://graph.facebook.com/${input.config.graphVersion}/me/adaccounts`);
@@ -366,7 +368,7 @@ export async function listMetaConnectionAssets(input: {
     fetchJson(accountUrl.toString(), { headers: { Accept: "application/json" } }),
     fetchJson(pagesUrl.toString(), { headers: { Accept: "application/json" } }).catch(() => ({ ok: false, data: null })),
   ]);
-  const adAccounts = readMetaDataArray(accountsResult.data);
+  const adAccounts = readMetaDataArray(accountsResult.data).filter(account => resourceAllowed(input.resourceMetadata, "meta_ads", normalizeMetaAdAccountId(readString(account.id) || readString(account.account_id))));
   const pages = pagesResult.ok ? readMetaDataArray(pagesResult.data) : [];
   const firstAdAccount = input.preferredAdAccountId
     ? adAccounts.find(account => readString(account.id) === input.preferredAdAccountId) ?? null

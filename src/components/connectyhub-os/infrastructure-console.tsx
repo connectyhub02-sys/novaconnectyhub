@@ -18,7 +18,7 @@ function Badge({ health }: { health: Health }) {
 }
 function Section({ title, children }: { title: string; children: ReactNode }) { return <section className={`${panel} min-w-0 space-y-4`}><h2 className="text-lg font-bold">{title}</h2>{children}</section>; }
 /** Consoles served on ops-*.connectyhub.com.br behind the admin session (see /api/admin/ops). */
-const opsToolKeys = new Set(["connectyhub:studio", "connectyhub:inngest", "vision:studio", "vision:inngest"]);
+const opsToolKeys = new Set(["connectyhub:studio", "connectyhub:inngest"]);
 function ToolFrame({ projectId, tool }: { projectId: string; tool: "studio" | "inngest" }) {
   const key = `${projectId}:${tool}`;
   const label = tool === "studio" ? "Supabase Studio" : "Painel do Inngest";

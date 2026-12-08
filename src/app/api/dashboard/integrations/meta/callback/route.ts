@@ -119,6 +119,7 @@ export async function GET(request: NextRequest) {
       config,
       preferredAdAccountId: readRecord(integration.metadata).selected_ad_account_id as string | undefined,
       preferredPageId: readRecord(integration.metadata).selected_facebook_page_id as string | undefined,
+      resourceMetadata: integration.metadata,
     });
     const credentials = [
       {

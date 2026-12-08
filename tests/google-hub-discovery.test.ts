@@ -7,6 +7,16 @@ import { discoverGoogleAdsAccounts, selectGoogleAdvertiser, googleAdsRead } from
 import { analyticsStreams, discoverAdditionalGoogleServices } from "@/lib/google/service-discovery";
 const fetchMock = vi.fn();
 const config = { apiVersion: "v24", developerToken: "developer", loginCustomerId: "9999999999" } as never;
+it("does not inspect excluded Ads accounts or allow a direct selection", async () => {
+  const metadata = { resource_exclusions: { google_ads: ["1111111111"] } };
+  fetchMock.mockResolvedValueOnce(Response.json({ resourceNames: ["customers/1111111111"] }));
+  expect((await discoverGoogleAdsAccounts("grant", config, metadata)).accounts).toEqual([]);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  mocks.token.mockResolvedValue({ token: "grant", integration: { metadata } });
+  fetchMock.mockClear();
+  await expect(selectGoogleAdvertiser({} as never, "own", "admin", "1111111111")).rejects.toThrow("excluída");
+  expect(fetchMock).not.toHaveBeenCalled();
+});
 beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("fetch", fetchMock); mocks.config.mockResolvedValue(config); mocks.token.mockResolvedValue({ token: "grant", integration: { metadata: {} } }); });
 afterEach(() => vi.unstubAllGlobals());
 describe("Google account discovery", () => {
