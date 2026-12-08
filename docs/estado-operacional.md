@@ -1,8 +1,14 @@
 # Estado operacional da ConnectyHub
 
-## 08/12/2026 — Navegação pública das APIs em preparação
+## 08/12/2026 — Navegação pública das APIs publicada
 
-Seletor horizontal compartilhado acima da referência, com cinco APIs sempre disponíveis e ícones SVG relacionados ao produto. Índices laterais separados por API, tópicos de Meta/Voz/Consultas com âncoras próprias, links diretos e histórico preservados. Guia dedicado de Consultas recebe o mesmo seletor. Conferência local CUA em desktop e celular: troca direta, busca/endpoint WhatsApp, links de tópicos, recarga e retorno entre páginas; sem requisição real no console. Doze testes existentes e TypeScript passaram. Publicação será registrada após o build e os smokes. Sem migration ou alteração de execução, cobrança e fornecedores.
+Release **`aa486e239150ef141efe8866b5e7bfaa29ac4ed6`** ativa em **a/3130**, confirmada pelo health HTTPS público; fallback **`27ff5d052ceaebd9e2e56ccfd314fd4026b73618`** saudável em b/3131.
+
+Seletor horizontal compartilhado acima da referência, com cinco APIs sempre disponíveis e ícones SVG relacionados ao produto. Índices laterais separados por API, tópicos de Meta/Voz/Consultas com âncoras próprias, links diretos e histórico preservados. Guia dedicado de Consultas recebe o mesmo seletor. Espaçamento das âncoras corrigido para não esconder títulos sob a barra fixa.
+
+Doze testes existentes, TypeScript, ESLint dos arquivos alterados e build de produção/160 páginas passaram. Smokes da candidata e domínio passaram: páginas e guias, cinco OpenAPI válidos, 20 assets, rotas privadas protegidas, nove serviços disponíveis e Inngest assinado/71 funções. Caddy validado e IndexNow aceito. CUA local em desktop e celular conferiu troca direta, busca/endpoint WhatsApp, tópicos, recarga e histórico; CUA em produção confirmou as cinco APIs e o título de Consultas abaixo da barra fixa após a publicação final (margem de 176px).
+
+Sem migration ou alteração de execução, cobrança e fornecedores. Nenhuma consulta real, compra, envio de mensagem ou alteração de agente realizada nesta entrega.
 
 ## 08/12/2026 — Saldos no topo e concessão administrativa publicados
 
