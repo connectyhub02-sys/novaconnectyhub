@@ -31,7 +31,7 @@ Relatórios: barras, distribuição em rosca, tabela comparativa, filtro por cam
 
 1. Ledger de interações com organização, remetente, lead, campanha, outbound/inbound IDs, botão/cartão e origem de atribuição; validar contexto e idempotência. Diferenciar texto digitado de clique. Opt-out permanece independente e prioritário.
 2. Expor cliques já registrados e respostas rápidas por campanha; separar eventos, destinatários únicos, acessos repetidos e origem não confirmada.
-3. Agregação de pesquisas por pergunta/opção, total de formulários e respondentes distintos, exportação e período. Não misturar perguntas diferentes só por título igual.
+3. Agregação de pesquisas por pergunta/opção, respondentes distintos e período. Total de respostas e exportação já estão disponíveis; total de respostas não equivale a pessoas únicas. Não misturar perguntas diferentes só por título igual.
 4. Conectar atendimento/IA e jornada do site quando houver vínculo verificável. Definir janela/modelo de atribuição, retenção e controles de coleta. Não atribuir automaticamente toda conversa futura à última campanha.
 5. Integrar analytics agregados da Meta (mensagens, modelos, preços/custos, cliques conforme elegibilidade), paginação completa e séries temporais. Números agregados da Meta não são identificação individual dos visitantes.
 
@@ -46,3 +46,9 @@ Não foram ativados analytics irreversíveis, coletores de IP, geolocalização 
 ## Validação
 
 24 verificações de navegador local com componentes reais e dados simulados: navegação, estado preservado, imagens ausentes, upload múltiplo, submissão simulada, autenticação, 390/320 px, prévia móvel, filtro por remetente, download e reimportação. Testes de parser, transação PostgreSQL/PGlite, idempotência, isolamento e autorização dos relatórios. Publicação/homologação externa registradas no estado operacional; testes simulados não comprovam entrega, aprovação Meta ou respostas reais.
+
+## Publicação verificada
+
+Release `7bbc6a43e37356425203aef074f8700d2f80358a` publicada na VPS em b/3131, com health público correspondente. Fallback `1da0e5a54446ee71a3a14b2d2582c2c6aa2d5df2` saudável em a/3130. Migration 0255 aplicada e registrada atomicamente após ensaio reversível; RLS e permissões da RPC conferidos. Build de 150 páginas, TypeScript/ESLint, 63 testes distintos em 14 arquivos e smokes da candidata/público passaram; Inngest assinado retornou 68 funções.
+
+Conferência autenticada no painel do Ivan: novo cabeçalho, avanço/retorno das etapas, relatório carregado sem erro, download oferecido na nova campanha e prévia móvel em diálogo. Nenhum modelo submetido ou mensagem/campanha enviada. O rascunho anterior do usuário permaneceu intacto em sua aba; o formulário de conferência foi cancelado. Não havia respostas reais de pesquisa/lista no banco consultado: persistência foi testada com dados simulados, mas entrega e resposta reais dependem de homologação posterior.

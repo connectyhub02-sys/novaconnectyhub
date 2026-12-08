@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Modelos em duas etapas, importação e relatórios publicados
+
+Release **`7bbc6a43e37356425203aef074f8700d2f80358a`** ativa em **b/3131**, confirmada por health HTTPS público. Fallback **`1da0e5a54446ee71a3a14b2d2582c2c6aa2d5df2`** saudável em **a/3130**. Migration **0255 — meta_campaign_contact_names** ensaiada com rollback e aplicada/registrada atomicamente; PostgREST notificado. RLS preservado, nova RPC restrita ao serviço e contrato anterior mantido.
+
+Editor cliente/admin dividido em Conteúdo e Mensagem e envio, com validação intermediária e preservação de imagens/campos ao voltar. Aviso de pagamento compacto no cabeçalho; marcas Meta/ConnectyHub nos respectivos canais. Campanhas ganham modelo CSV para download e importação de nomes/telefones; nomes são armazenados/exportados sem personalizar variáveis automaticamente. Relatórios ganham barras, rosca, comparação e filtros por campanha/número; respostas de pesquisa/lista têm total, paginação e exportação contextualizada.
+
+**Verificado:** 63 testes distintos em 14 arquivos, 24 verificações de navegador local, TypeScript/ESLint e build Docker com 150 páginas. Smokes da candidata e domínio público passaram (assets, rotas protegidas, documentação, contrato e Inngest assinado/68 funções). Caddy validado e IndexNow aceito. CUA autenticado na conta do Ivan confirmou duas etapas, cabeçalho, relatório vazio, modelo de importação e prévia móvel em 390 px; testes locais cobriram também 320 px. Rascunho original do usuário preservado, formulário temporário cancelado. Nenhum modelo submetido, campanha criada ou mensagem enviada nesta conferência.
+
+**Pendências explícitas:** relatório não integra todos os analytics da Meta. Contagem por botão/cartão, cliques consolidados, análise de pesquisas por pergunta, atribuição campanha → IA → site e geolocalização ainda não estão entregues. O relatório cobre as últimas 50 campanhas; recibo de leitura não mede cada imagem. Não havia respostas reais de pesquisa/lista no banco durante a conferência; homologação ponta a ponta continua pendente. [Auditoria, limites e próximos passos](meta-modelos-etapas-relatorios-2026-12-07.md).
+
 ## 07/12/2026 — Identificação Meta na API oficial publicada
 
 Release **`1da0e5a54446ee71a3a14b2d2582c2c6aa2d5df2`** ativa em **a/3130**, confirmada por HTTPS. Fallback `bfb75abaae94849bfae3d71480a3d6894fd3e02b` preservado em b/3131. Mudança visual, sem migration ou alteração de envio/cobrança/permissões.
