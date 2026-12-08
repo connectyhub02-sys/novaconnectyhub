@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — API oficial e autenticação publicadas na VPS
+
+Release **`bfb75abaae94849bfae3d71480a3d6894fd3e02b`** ativa em **b/3131**, confirmada por health HTTPS público e pela origem. Fallback **`b7799a29cbb8527526d97d7fdbd42816ce3741f7`** permanece saudável em **a/3130**. Migration **0254** ensaiada com BEGIN/ROLLBACK, aplicada e registrada atomicamente; PostgREST notificado para recarregar o schema. RLS ativo nas três tabelas, authenticated sem leitura/operação direta, service_role autorizado, trigger de recibos ativo.
+
+Build Docker/TypeScript passou com 150 páginas. Smoke candidata e público: painéis protegidos/307, dez consultas/envios API sem credenciais recusados/401, documentação/guia/OpenAPI/200, sete caminhos no contrato, vinte assets/200, health com SHA correto e Inngest GET assinado/68 funções. PUT no endpoint Inngest existente retornou **Successfully registered / modified=true**, sem segundo app. Caddy validado, IndexNow aceito.
+
+CUA autenticado no painel do Ivan confirmou menu/API oficial, projeto carregado e configuração inicial disponível. Acesso administrativo com essa sessão foi corretamente redirecionado ao painel do cliente; controles administrativos autenticados foram verificados apenas localmente nesta entrega. Documentação pública na aba oficial, exemplos e downloads conferidos ao vivo. Nenhuma chave criada, número autorizado, webhook externo cadastrado, modelo submetido ou OTP/mensagem enviado durante esta publicação. Configuração por projeto e homologação de entrega real continuam separadas do deploy. [Escopo e detalhes](api-oficial-autenticacao-2026-12-07.md).
+
 ## 07/12/2026 — API oficial e autenticação implementadas localmente
 
 Por autorização do titular, iniciado o produto sem esperar Technology Partner. Implementados painéis de usuário/admin para API oficial (números autorizados, chaves, webhook, limites e pausa), categoria Autenticação no editor, contrato REST oficial e documentação pública com OpenAPI/guia. Reutiliza o produto `connectyhub_api`, as conexões Meta e a cobrança existentes; não muda preços nem amplia permissões Meta.

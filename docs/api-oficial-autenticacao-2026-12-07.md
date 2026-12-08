@@ -1,6 +1,6 @@
-# API oficial e autenticação — implementação local de 07/12/2026
+# API oficial e autenticação — implementação e publicação de 07/12/2026
 
-Implementação no checkout `meta-visual-editor-20261207`, branch `codex/meta-visual-editor-20261207`. **Não publicada, migration 0254 ainda não aplicada na VPS, nenhum OTP ou modelo enviado à Meta nesta rodada.** Technology Partner e treinamento continuam adiados. Esta entrega usa as conexões e os serviços oficiais existentes; não concede novas permissões da Meta.
+Implementação no checkout `meta-visual-editor-20261207`, branch `codex/meta-visual-editor-20261207`. **Publicada na VPS, migration 0254 aplicada; nenhum OTP ou modelo enviado à Meta nesta rodada.** Technology Partner e treinamento continuam adiados. Esta entrega usa as conexões e os serviços oficiais existentes; não concede novas permissões da Meta.
 
 ## Produto implementado
 
@@ -35,11 +35,15 @@ Worker Inngest por minuto, até seis tentativas, assinatura HMAC v1 e transporte
 - CUA em desktop e larguras 390/320: painel do usuário/admin, chave fictícia, limite/pausa, editor de autenticação e prévia móvel, sem overflow horizontal. Prévia com componentes reais e shell/dados simulados.
 - Guia e OpenAPI locais retornaram HTTP 200; OpenAPI contém sete caminhos e oito operações.
 
-## Prévia e implantação pendente
+## Prévia, publicação e homologação restante
 
 `node scripts/preview-official-api/server.cjs` serve `http://127.0.0.1:8792`, com identificação permanente de dados fictícios. Nenhuma chamada do preview acessa produção.
 
-Para homologação: aplicar 0254 pelo procedimento normal, publicar build, conferir função Inngest registrada e acesso de cliente/admin, autorizar um número de teste elegível, criar/aprovar modelo AUTHENTICATION e enviar OTP solicitado pelo titular. Testar recebimento e assinatura num webhook de teste e revogação real. Verificar custos/conta Meta do cliente. Nada disso foi executado nesta rodada.
+Publicação autorizada e concluída: release `bfb75abaae94849bfae3d71480a3d6894fd3e02b` em b/3131; fallback `b7799a29cbb8527526d97d7fdbd42816ce3741f7` saudável em a/3130. Migration 0254 passou por ensaio transacional e foi aplicada/registrada atomicamente. RLS/privilégios/trigger conferidos, PostgREST recarregado. Build VPS gerou 150 páginas. Candidata e domínio público passaram pelos smokes da API/documentação, controle de acesso e vinte assets. Inngest assinado apresentou 68 funções; PUT confirmou Successfully registered/modified=true. IndexNow aceito.
+
+CUA em produção: painel do Ivan carregou projeto e configuração inicial; menu oficial presente. Tentativa de acessar admin com a mesma sessão retornou ao painel do cliente, conforme o papel. Documentação pública da aba oficial e links de download conferidos. Os controles autenticados de administrador permanecem com validação local, sem sessão administrativa usada nesta conferência.
+
+Para homologação de negócio: configurar projeto e autorizar número de teste elegível, criar/aprovar modelo AUTHENTICATION e enviar OTP solicitado pelo titular. Testar recebimento e assinatura num webhook de teste e revogação real; verificar custos/conta Meta do cliente. Nenhuma dessas operações de negócio foi executada como parte do deploy; publicação não comprova entrega real de OTP.
 
 Não inclui servidor MCP, endpoint Verify, geração/validação de OTP, plano de preços novo, autorização comercial de revenda/linha de crédito nem todos os recursos futuros do contrato proposto. Os planos existentes continuam separados; a API oficial usa o controle de acesso `connectyhub_api` atual e a cobrança oficial por modo existente. Homologar antes de oferecer como operacional.
 
