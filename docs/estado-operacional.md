@@ -4918,3 +4918,13 @@ identificar a métrica correta. Clientes dependem da revisão Meta dessas permis
 - Detalhes: [conferência das conexões do cliente](conexoes-cliente-2026-11-24.md).
 
 
+
+## 2026-12-08 — Manutenção Google corrigida e projeto GBP localizado
+
+Release `5d33f9bb51142449df544fbe975154b8716e462d` publicada no slot a/3130, baseada na produção `e0c9448cd493f173d2a65ec147fa84d085c77489`, preservada em b/3131 para retorno. Worktree isolada, branch `codex/google-maintenance-20261208`; sem migration. A manutenção e o teste reconhecem o par OAuth compartilhado de YouTube e não exigem Developer Token legado. Configuração não equivale a aprovação ou autorização de conta.
+
+24 testes em 6 arquivos, ESLint, build e TypeScript passaram. Smoke candidata/domínio: health/SHA, login, 21 assets, rotas protegidas, 401 sem autenticação no teste Google e Inngest assinado (71 funções). Produção autenticada: Google Pronta 2/2, campos Compartilhada do YouTube e teste concluído Configuração Google pronta para conexão. Central Google às 19:16:02 BRT confirmou leituras Ads, Analytics e Search; Merchant/GTM preservados.
+
+GBP: projeto 87966178425 citado como aprovado no caso Google 5-4392000041883 localizado como Vision Business Group, ID thinking-window-512520-v0. APIs GBP não ativadas, cotas não confirmadas, clientes OAuth existentes pertencem à Vision. Projeto atual da ConnectyHub: gen-lang-client-0089240657/989076448907. Pendente esclarecer associação com Google e preparar conector GBP isolado; não substituir as credenciais atuais nem considerar GBP operacional. Nenhuma configuração Vision ou solicitação externa alterada.
+
+Evidências, limites e minuta não enviada: [relatório da correção e GBP](google-manutencao-correcao-gbp-2026-12-08.md).
