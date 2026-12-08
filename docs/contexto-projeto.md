@@ -316,3 +316,7 @@ Admin e cliente usam conexão Bing própria da organização, com consentimento 
 ### Reservas de gerações de IA — decisão e correção de 29/11/2026
 
 Saldo total e saldo disponível são distintos: disponível desconta reservas. O topo dos painéis deve explicitar o disponível, com total/reservas acessíveis. Gerações síncronas incertas sem resultado ou consumo comprovado não prendem o saldo indefinidamente: após 24 horas, conciliação sob bloqueio libera a reserva sem débito, preserva auditoria e encerra a operação de forma idempotente. Eventual custo desconhecido do fornecedor é assumido pela plataforma e não apresentado como custo zero comprovado. Não aplicar essa regra a recursos assíncronos, resultados recuperáveis ou operações com evidência financeira. Detalhes e publicação em [recuperação de reservas](recuperacao-reservas-ia-2026-11-29.md).
+
+### Operação própria e consumidores API — 08/12/2026
+
+A operação própria e as aprovações de provedores deste projeto pertencem exclusivamente à ConnectyHub. Uma empresa consumidora das APIs mantém sua plataforma externa; seu cadastro, credenciais de consumo, cobrança, webhooks/recibos e histórico necessários à API não autorizam incorporar aqui sua hospedagem, painéis, contas sociais ou credenciais de projeto. Não reutilizar aprovação Google de cliente como aprovação da ConnectyHub. O projeto Google próprio é gen-lang-client-0089240657, número 989076448907. Ver [isolamento e limpeza verificados](connectyhub-isolamento-api-2026-12-08.md).

@@ -39,9 +39,12 @@ def service_delta(current, previous, seconds):
             ratio(throttled, periods) if periods > 0 and throttled >= 0 else None)
 
 
+def platform_service(name):
+    """Per-service details cover this platform; host totals still describe the whole VPS."""
+    return name.startswith(('connectyhub-', 'supabase-', 'buildx_buildkit_connectyhub-'))
+
+
 def group(name):
-    if 'vision' in name:
-        return 'Vision'
     if 'buildkit' in name:
         return 'Build'
     if 'managed-portal' in name:
@@ -107,6 +110,8 @@ def collect():
             raise ValueError('Too many containers')
         containers = json.loads(subprocess.check_output(['docker', 'inspect', *ids], timeout=12, stderr=subprocess.DEVNULL)) if ids else []
         for container in containers:
+            if not platform_service(container['Name'].lstrip('/')):
+                continue
             result, raw = container_metrics(container)
             if raw:
                 if valid:

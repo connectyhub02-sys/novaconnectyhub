@@ -4928,3 +4928,13 @@ Release `5d33f9bb51142449df544fbe975154b8716e462d` publicada no slot a/3130, bas
 GBP: projeto 87966178425 citado como aprovado no caso Google 5-4392000041883 localizado como Vision Business Group, ID thinking-window-512520-v0. APIs GBP não ativadas, cotas não confirmadas, clientes OAuth existentes pertencem à Vision. Projeto atual da ConnectyHub: gen-lang-client-0089240657/989076448907. Pendente esclarecer associação com Google e preparar conector GBP isolado; não substituir as credenciais atuais nem considerar GBP operacional. Nenhuma configuração Vision ou solicitação externa alterada.
 
 Evidências, limites e minuta não enviada: [relatório da correção e GBP](google-manutencao-correcao-gbp-2026-12-08.md).
+
+## 2026-12-08 — Operação própria isolada de plataforma consumidora API
+
+A diretriz atual substitui a recomendação anterior de reaproveitar projeto Google externo: ConnectyHub usa exclusivamente gen-lang-client-0089240657/989076448907. Cliente consumidor API mantém plataforma própria; aqui ficam apenas cadastro, chaves, cobrança, callbacks/recibos e histórico necessários ao consumo.
+
+Publicado `99663dbe0e9d272ac00947c001fc0780f7c888d2` em b/3131; retorno de imagem `5d33f9bb51142449df544fbe975154b8716e462d` em a/3130. Removidos cadastro de infraestrutura habilitado ao cliente, dois aliases/atalhos administrativos, mapeamentos de hospedagem/R2, um cron de retenção externa e seis ativos não selecionados das conexões próprias. Listas Google/Meta limpas e exclusões por conexão publicadas para impedir retorno/seleção dos recursos identificados. Coletor de serviços restrito à ConnectyHub, mantendo totais do host compartilhado. API cliente/chaves tiveram hash idêntico antes/depois; callback de entrega preservado. Nenhum recurso da plataforma externa foi parado, reiniciado ou excluído.
+
+71 testes, ESLint, build/TypeScript e smoke candidata/domínio passaram (21 assets, 71 funções Inngest assinadas, rotas protegidas e atalhos removidos 404). Central Google às 19:41:45 mostrou somente contas/propriedades próprias e leituras Ads/Analytics/Search conferidas. GBP do projeto ConnectyHub: API de informações desativada; aprovação/cota não confirmada. Corrigir associação no suporte usando somente o número 989076448907; nenhuma mensagem enviada.
+
+[Escopo, backup, remoções, validação e limites](connectyhub-isolamento-api-2026-12-08.md). Auditoria histórica preservada; rollback de imagem não recupera cadastros/aliases removidos automaticamente.

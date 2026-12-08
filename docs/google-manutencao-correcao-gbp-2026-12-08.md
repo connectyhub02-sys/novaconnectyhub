@@ -10,31 +10,21 @@ Developer Token passa a campo opcional legado. O botão de teste carrega `loadGo
 
 Validação: 24 testes em 6 arquivos passaram, incluindo configuração compartilhada/dedicada, par incompleto, credencial ausente/corrompida, ambiente, atualização da presença, leitura Ads sem Developer Token e bloqueio de não administrador. ESLint dos arquivos alterados, build webpack e TypeScript de produção aprovados.
 
-## Projeto aprovado para Perfil da Empresa localizado
+## Perfil da Empresa — somente o projeto ConnectyHub
 
-O número `87966178425`, indicado pelo suporte no caso `5-4392000041883`, corresponde ao projeto **Vision Business Group**, ID **thinking-window-512520-v0**. Acesso de leitura confirmado com a conta Connecty Hub. O painel exibe tráfego recente Ads, Search Console e Analytics; a lista completa (28 APIs ativadas) não inclui APIs Google Business Profile/My Business.
+O projeto próprio da ConnectyHub é **gen-lang-client-0089240657**, número **989076448907**. A verificação das credenciais em produção confirmou que esse é o projeto do par OAuth em uso.
 
-[Projeto no Google Cloud](https://console.cloud.google.com/home/dashboard?project=thinking-window-512520-v0).
+A resposta do suporte no caso `5-4392000041883` apontou um projeto externo. Essa resposta não comprova aprovação GBP do projeto próprio. A recomendação anterior de reaproveitar o projeto externo foi retirada após o esclarecimento do titular: aqui se administra somente ConnectyHub; consumidores API têm suas plataformas independentes.
 
-A aprovação referida no e-mail não comprova que as APIs foram ativadas nem que existe conexão GBP operacional. Nenhuma configuração do projeto Vision foi modificada. Não substituir as credenciais Google atuais da ConnectyHub pelas da Vision: o projeto atual da ConnectyHub já serve Ads, Analytics, Search, Merchant, Tag Manager e YouTube.
+Não usar credenciais ou aprovações de outro projeto. Próximo passo: solicitar no caso existente a correção da associação e análise do projeto **989076448907**. Nenhuma mensagem enviada e nenhuma alteração feita no projeto externo.
 
-O inventário OAuth tem três clientes Web: Vision Select — integração do painel (04/11/2026), Vision Comex — integração do painel (03/11/2026) e Vision Home — integração do painel (23/10/2026). Não há cliente específico ConnectyHub/GBP na lista. A visão geral informa app verificado, mas as três tabelas de escopos em Acesso a dados estão vazias; isso não comprova autorização de `business.manage`.
+[Projeto ConnectyHub no Google Cloud](https://console.cloud.google.com/home/dashboard?project=gen-lang-client-0089240657). A aprovação GBP desse projeto continua não confirmada. Ativação de APIs, consentimento OAuth e funcionamento da conexão são etapas separadas, conforme [pré-requisitos oficiais](https://developers.google.com/my-business/content/prereqs).
 
-A consulta de cotas de My Business Business Information API redirecionou à biblioteca, onde a API apresenta **Ativar**. Portanto, a aprovação consta da resposta do suporte, mas a cota efetiva não pôde ser confirmada sem ativar a API. Nenhuma API ou credencial foi alterada.
+A revisão de isolamento e remoções verificadas está em [ConnectyHub e consumidores API](connectyhub-isolamento-api-2026-12-08.md).
 
-## Como aproveitar a aprovação
+## Minuta corrigida para suporte (não enviada)
 
-O projeto Google atual da ConnectyHub é `gen-lang-client-0089240657`, número `989076448907`. O suporte associou o site connectyhub.com.br ao projeto aprovado `87966178425`, que na prática tem nome e clientes OAuth da Vision. Essa divergência deve ser esclarecida no caso existente `5-4392000041883`, pelo caminho General API Question indicado na resposta, antes de migrar credenciais ou abrir outra solicitação duplicada.
-
-Se o Google confirmar o uso do projeto aprovado para ConnectyHub, o caminho técnico é habilitar as APIs GBP necessárias, conferir a cota, criar um cliente OAuth dedicado à conexão GBP da ConnectyHub, configurar consentimento/callback e `business.manage`, implementar credenciais e tokens isolados desse conector e testar leitura de contas/locais com um perfil próprio autorizado. A configuração Google atual atende vários serviços e não deve ser substituída pelo par da Vision. A base atual contém alias de `business.manage` e tipo de ativo `google_business_profile`, mas não foi encontrado conector operacional GBP: há implementação adicional antes de anunciar esse serviço como pronto.
-
-Se a aprovação estiver associada ao projeto errado, pedir ao suporte orientação para reassociação ao projeto da ConnectyHub. A existência do e-mail não garante transferência automática.
-
-Conforme a [documentação de pré-requisitos](https://developers.google.com/my-business/content/prereqs), cota zero indica acesso ainda não aprovado e 300 QPM indica projeto aprovado. A [configuração oficial](https://developers.google.com/my-business/content/basic-setup) exige ativação das APIs e autorização OAuth após a aprovação. Esses passos são distintos da verificação OAuth do app.
-
-### Minuta para suporte (não enviada)
-
-Referente ao caso 5-4392000041883: vocês informaram que o projeto 87966178425 já está aprovado para o site connectyhub.com.br. Localizamos esse número no projeto Vision Business Group (thinking-window-512520-v0), que atualmente atende os aplicativos Vision Home, Vision Select e Vision Comex. O projeto da ConnectyHub é gen-lang-client-0089240657 (989076448907). Podem confirmar qual projeto deve operar a integração GBP da ConnectyHub e orientar a correção da associação, se necessária? Desejamos preservar as integrações atuais e evitar solicitações duplicadas.
+Referente ao caso 5-4392000041883: o projeto da ConnectyHub é gen-lang-client-0089240657, número 989076448907, associado a https://www.connectyhub.com.br/. A resposta anterior indicou um projeto que não pertence ao escopo da plataforma ConnectyHub. Solicitamos corrigir essa associação e informar o estado do acesso GBP do projeto 989076448907 e os passos necessários para sua análise. Não desejamos reutilizar o projeto de outra empresa nem abrir solicitações duplicadas.
 
 ## Publicação
 
