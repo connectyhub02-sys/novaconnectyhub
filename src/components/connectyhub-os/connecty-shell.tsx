@@ -358,6 +358,7 @@ function ConnectyShellRoot({
   const pathname  = usePathname();
   const active    = activeHref ?? pathname ?? "/";
   const [publishingService,setPublishingService]=useState(false);
+  const [consultationCredits, setConsultationCredits] = useState<number | null>(null);
   const [billingAccess, setBillingAccess] = useState<BillingAccessClientStatus | null>(null);
   const [workspaceRequired, setWorkspaceRequired] = useState(false);
   const [serviceUpgrade, setServiceUpgrade] = useState(false);
@@ -522,19 +523,20 @@ function ConnectyShellRoot({
     async function loadBillingAccess() {
       try {
         const response = await fetch("/api/dashboard/billing/status", { cache: "no-store" });
-        const data = (await response.json().catch(() => null)) as { publishingService?:boolean; billingAccess?: BillingAccessClientStatus; workspaceRequired?: boolean } | null;
+        const data = (await response.json().catch(() => null)) as { consultationCredits?:number|null; publishingService?:boolean; billingAccess?: BillingAccessClientStatus; workspaceRequired?: boolean } | null;
 
         if (!cancelled && response.ok && data?.billingAccess) {
           setBillingAccess(data.billingAccess);
           setPublishingService(data.publishingService===true);
+          setConsultationCredits(typeof data.consultationCredits === "number" ? data.consultationCredits : null);
           setWorkspaceRequired(data.workspaceRequired === true);
         } else if (!cancelled) {
-          setBillingAccess(null);
+          setBillingAccess(null); setConsultationCredits(null);
           setWorkspaceRequired(false);
         }
       } catch {
         if (!cancelled) {
-          setBillingAccess(null);
+          setBillingAccess(null); setConsultationCredits(null);
         }
       }
     }
@@ -879,7 +881,7 @@ function ConnectyShellRoot({
       <div className="flex min-w-0 flex-1 flex-col" data-connecty-shell-main="true">
         {/* Topbar */}
         <header
-          className="sticky top-0 z-40 flex h-14 items-center gap-2 px-4 lg:gap-3 lg:px-6"
+          className="sticky top-0 z-40 flex h-14 items-center gap-2 px-2 sm:px-4 lg:gap-3 lg:px-6"
           data-connecty-shell-topbar="true"
           style={{ background: "var(--ch-surface)", borderBottom: "1px solid var(--ch-border)" }}
         >
@@ -1009,7 +1011,7 @@ function ConnectyShellRoot({
             {mode === "client" ? (
               accountCompletionPending
                 ? <AccountCompletionPill />
-                : showAttendanceBillingHeader ? null : <CreditBalancePill status={billingAccess} />
+                : <div className="flex shrink-0 items-center gap-1 sm:gap-2"><CreditBalancePill status={billingAccess} /><Link href="/dashboard/consultas?tab=creditos" className="ch-credit-chip !h-auto !flex-col !gap-0 !px-2 !py-1 !text-[10px] sm:!h-9 sm:!flex-row sm:!gap-1 sm:!px-3 sm:!py-0 sm:!text-[13px]" aria-label={`Créditos de Consulta: ${consultationCredits === null ? 'saldo indisponível' : consultationCredits.toLocaleString('pt-BR')}. Comprar créditos de consulta`} title="Saldo de consultas, separado de IA. Clique para comprar créditos."><Search className="hidden h-4 w-4 text-blue-600 sm:block" aria-hidden="true"/><span className="max-w-16 truncate font-semibold tabular-nums sm:max-w-none">{consultationCredits === null ? '—' : consultationCredits.toLocaleString('pt-BR',{maximumFractionDigits:2})}</span><span className="hidden sm:inline">créditos de consulta</span><span className="sm:hidden">Consultas</span></Link></div>
             ) : null}
 
             {/* Mode switch */}
@@ -1273,20 +1275,20 @@ function CreditBalancePill({ status }: { status: BillingAccessClientStatus | nul
   const available = status ? Math.max(0, status.availableCredits ?? status.balanceCredits - (status.reservedCredits ?? 0)) : null;
   const creditLabel = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
   const label = available === null ? "--" : creditLabel(available);
-  const explanation = status ? `Disponível: ${label} créditos. Saldo total: ${creditLabel(status.balanceCredits)}. Reservados em chamadas: ${creditLabel(status.reservedCredits ?? 0)}.` : "Carregando saldo disponível";
+  const explanation = status ? `Créditos de IA disponíveis: ${label}. Saldo total: ${creditLabel(status.balanceCredits)}. Reservados em chamadas: ${creditLabel(status.reservedCredits ?? 0)}.` : "Carregando saldo disponível";
   const replies = typeof status?.estimatedReplies === "number" ? status.estimatedReplies : null;
   const repliesLabel = replies === null ? null : `≈ ${replies.toLocaleString("pt-BR")} ${replies === 1 ? "resposta" : "respostas"}`;
 
   return (
     <Link href="/dashboard/creditos" aria-label={`${explanation} Abrir créditos e recargas`}
-      className="ch-credit-chip"
+      className="ch-credit-chip !h-auto !flex-col !gap-0 !px-2 !py-1 !text-[10px] sm:!h-9 sm:!flex-row sm:!gap-1 sm:!px-3 sm:!py-0 sm:!text-[13px]"
       data-state={status?.canUseBillableFeatures === false ? "blocked" : undefined}
       title={`${explanation}${repliesLabel ? ` ${repliesLabel}.` : ""}`}
       style={{ color: status?.canUseBillableFeatures === false ? "var(--ch-danger)" : tone.color === "var(--ch-brand-primary)" ? "var(--ch-text)" : tone.color }}
     >
-      <Coins className="h-4 w-4 shrink-0" aria-hidden="true" style={{ color: "var(--ch-warning)" }} />
-      {status ? <span className="font-semibold tabular-nums">{label}</span> : <span className="ch-skeleton" aria-hidden="true" />}
-      <span className="hidden sm:inline" style={{ color: "var(--ch-muted)" }}>créditos disponíveis</span>
+      <Coins className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" style={{ color: "var(--ch-warning)" }} />
+      {status ? <span className="max-w-16 truncate font-semibold tabular-nums sm:max-w-none">{label}</span> : <span className="ch-skeleton" aria-hidden="true" />}
+      <span className="hidden sm:inline" style={{ color: "var(--ch-muted)" }}>créditos de IA</span><span className="sm:hidden">IA</span>
     </Link>
   );
 }
@@ -1348,7 +1350,7 @@ function BillingHeaderSummary({ status }: { status: BillingAccessClientStatus | 
 function AccountCompletionPill() {
   return (
     <div
-      className="ch-credit-chip"
+      className="ch-credit-chip !h-auto !flex-col !gap-0 !px-2 !py-1 !text-[10px] sm:!h-9 sm:!flex-row sm:!gap-1 sm:!px-3 sm:!py-0 sm:!text-[13px]"
       title="Cadastro pendente"
       style={{ color: "var(--ch-danger)", borderColor: "rgba(var(--ch-danger-rgb),0.35)", background: "var(--ch-danger-soft)" }}
     >

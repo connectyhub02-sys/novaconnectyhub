@@ -1,0 +1,15 @@
+import {it,expect,vi,beforeEach} from 'vitest';
+import {NextResponse} from 'next/server';
+const state=vi.hoisted(()=>({auth:vi.fn(),rpc:vi.fn(),origin:vi.fn()}));
+vi.mock('@/lib/supabase/admin-auth',()=>({requirePlatformAdmin:state.auth}));
+vi.mock('@/lib/supabase/service',()=>({createServiceClient:()=>({rpc:state.rpc})}));
+vi.mock('@/lib/security/same-origin-request',()=>({isSameOriginRequest:state.origin}));
+vi.mock('@/lib/intelligence/wallet',()=>({getIntelligenceWalletSummary:vi.fn()}));
+import {POST} from '@/app/api/admin/intelligence/credits/route';
+const body={action:'grant_consultation_credits',organizationId:'00000000-0000-0000-0000-000000000001',requestId:'00000000-0000-0000-0000-000000000002',amountCredits:100,reason:'Demonstração autorizada'};
+const request=(data:unknown=body)=>new Request('https://example.test/api/admin/intelligence/credits',{method:'POST',body:JSON.stringify(data)});
+beforeEach(()=>{vi.clearAllMocks();state.auth.mockResolvedValue({userId:'admin'});state.origin.mockReturnValue(true);state.rpc.mockResolvedValue({data:{ledgerId:'ledger'},error:null});});
+it('rejects customer access without touching the wallet',async()=>{state.auth.mockResolvedValue(NextResponse.json({error:'denied'},{status:403}));expect((await POST(request())).status).toBe(403);expect(state.rpc).not.toHaveBeenCalled();});
+it('rejects foreign origin and invalid input',async()=>{state.origin.mockReturnValue(false);expect((await POST(request())).status).toBe(403);state.origin.mockReturnValue(true);expect((await POST(request({...body,amountCredits:-1}))).status).toBe(400);expect(state.rpc).not.toHaveBeenCalled();});
+it('binds authenticated actor and calls the atomic grant only',async()=>{expect((await POST(request({...body,actorId:'spoofed'}))).status).toBe(200);expect(state.rpc).toHaveBeenCalledExactlyOnceWith('admin_grant_intelligence_credits',{p_org:body.organizationId,p_actor:'admin',p_amount:100,p_request:body.requestId,p_reason:body.reason});});
+it('returns conflict for a changed replay',async()=>{state.rpc.mockResolvedValue({data:null,error:{message:'INTELLIGENCE_IDEMPOTENCY_CONFLICT'}});expect((await POST(request())).status).toBe(409);});

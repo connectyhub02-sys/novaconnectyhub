@@ -14,6 +14,7 @@ import {
   Mail,
   MinusCircle,
   RefreshCw,
+  Search,
   Settings2,
   Shield,
   TimerReset,
@@ -54,6 +55,7 @@ type ControlAction =
   | "renew_plan"
   | "extend_trial"
   | "grant_credits"
+  | "grant_consultation_credits"
   | "remove_credits"
   | "block_access"
   | "unblock_access"
@@ -379,7 +381,7 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
     try {
       const customId = controlDraft.planCode.startsWith("custom:") ? controlDraft.planCode.slice(7) : null;
       const activateCustom = customId && (controlDraft.action === "activate_plan" || controlDraft.action === "renew_plan");
-      const response = await fetch(activateCustom ? "/api/admin/custom-contracts/activate" : "/api/admin/billing/customer-control", {
+      const response = await fetch(activateCustom ? "/api/admin/custom-contracts/activate" : controlDraft.action === "grant_consultation_credits" ? "/api/admin/intelligence/credits" : "/api/admin/billing/customer-control", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(activateCustom ? {
@@ -563,8 +565,9 @@ const CONTROL_ACTIONS: Array<{ action: ControlAction; label: string; description
   { action: "activate_plan", label: "Ativar plano", description: "Libera um plano manualmente.", icon: CheckCircle2 },
   { action: "renew_plan", label: "Renovar", description: "Abre novo ciclo e creditos.", icon: RefreshCw },
   { action: "extend_trial", label: "Dar dias gratis", description: "Estende o teste do cliente.", icon: TimerReset },
-  { action: "grant_credits", label: "Enviar creditos", description: "Adiciona saldo extra.", icon: Coins },
-  { action: "remove_credits", label: "Retirar creditos", description: "Debita saldo com motivo.", icon: MinusCircle },
+  { action: "grant_credits", label: "Enviar créditos de IA", description: "Adiciona saldo à carteira de IA.", icon: Coins },
+  { action: "grant_consultation_credits", label: "Enviar créditos de consulta", description: "Libera saldo para painel, API e agentes.", icon: Search },
+  { action: "remove_credits", label: "Retirar créditos de IA", description: "Debita saldo com motivo.", icon: MinusCircle },
   { action: "block_access", label: "Bloquear", description: "Pausa recursos com custo.", icon: Ban },
   { action: "unblock_access", label: "Desbloquear", description: "Reativa o cliente.", icon: CheckCircle2 },
   { action: "update_limits", label: "Limites", description: "Ajusta recursos manuais.", icon: Settings2 },
@@ -846,8 +849,10 @@ function CustomerControlModal({
   const latestEffective = [...availableContracts].filter(c => new Date(c.effective_at).getTime() <= checkedAt).sort((a,b) => new Date(b.effective_at).getTime() - new Date(a.effective_at).getTime() || b.version-a.version)[0];
   const contractUnavailable = Boolean(selectedContract && selectedContract.id !== latestEffective?.id);
 
+  const [consultationBalance, setConsultationBalance] = useState<number|null>(null);
+  useEffect(()=>{let current=true;if(!user.organizationId)return;fetch('/api/admin/intelligence/credits?organizationId='+user.organizationId,{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();return r.json();}).then(w=>{if(current)setConsultationBalance(w.availableCredits);}).catch(()=>{if(current)setConsultationBalance(null);});return()=>{current=false;};},[user.organizationId]);
   function update(patch: Partial<ControlDraft>) {
-    onChange({ ...draft, ...patch });
+    onChange({ ...draft, ...patch, requestId: crypto.randomUUID() });
   }
 
   return (
@@ -885,11 +890,12 @@ function CustomerControlModal({
         <div className="grid gap-4 p-4 xl:grid-cols-[1.05fr_1fr]">
           <div className="space-y-4">
             <div className="grid gap-2 sm:grid-cols-3">
-              <ControlStat label="Saldo" value={formatCredits(user.balanceCredits)} />
+              <ControlStat label="Saldo de IA" value={formatCredits(user.balanceCredits)} />
               <ControlStat label="Recebidos no histórico" value={formatCredits(user.lifetimePurchasedCredits)} />
               <ControlStat label="Consumos e retiradas" value={formatCredits(user.lifetimeUsedCredits)} />
             </div>
 
+            <div className="rounded-xl border border-blue-500/25 p-3 text-sm"><strong>Créditos de Consulta: {consultationBalance === null ? '—' : formatCredits(consultationBalance)}</strong><p className="mt-1 text-xs text-slate-500">Saldo separado de IA, disponível para a empresa deste usuário.</p></div>
             <div className="grid gap-2 sm:grid-cols-2">
               {CONTROL_ACTIONS.map((item) => {
                 const Icon = item.icon;
@@ -988,8 +994,8 @@ function CustomerControlModal({
               </div>
             )}
 
-            {(draft.action === "grant_credits" || draft.action === "remove_credits") && (
-              <ControlField label={draft.action === "grant_credits" ? "Creditos para adicionar" : "Creditos para retirar"}>
+            {(draft.action === "grant_credits" || draft.action === "grant_consultation_credits" || draft.action === "remove_credits") && (
+              <ControlField label={draft.action === "grant_consultation_credits" ? "Créditos de consulta para adicionar" : draft.action === "grant_credits" ? "Créditos de IA para adicionar" : "Créditos de IA para retirar"}>
                 <input
                   type="number"
                   min="0"
@@ -1001,6 +1007,7 @@ function CustomerControlModal({
               </ControlField>
             )}
 
+            {draft.action === "grant_consultation_credits" && <p className="rounded-lg bg-blue-500/10 p-3 text-sm">Concessão manual de Créditos de Consulta. Libera o produto sem gerar cobrança ou assinatura, sem alterar créditos de IA nem ativar verificações nos agentes. Quantidade e motivo ficam registrados no extrato e na auditoria.</p>}
             {draft.action === "update_limits" && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <ControlField label="Agentes">
@@ -1055,10 +1062,10 @@ function CustomerControlModal({
             <button
               type="submit"
               disabled={loading || !user.organizationId || (contractAction && !isCurrentContract && contractUnavailable)}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-300 px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-              {contractAction ? isCurrentContract ? "Liberar acesso do contrato" : "Ativar plano personalizado" : "Confirmar acao"}
+              {contractAction ? isCurrentContract ? "Liberar acesso do contrato" : "Ativar plano personalizado" : "Confirmar ação"}
             </button>
           </div>
         </div>

@@ -1,5 +1,9 @@
 # Estado operacional da ConnectyHub
 
+## 08/12/2026 — Saldos no topo e concessão administrativa em preparação
+
+Separados os indicadores de Créditos de IA e Créditos de Consulta no cabeçalho cliente. Controle administrativo inclui concessão de consultas com quantidade/motivo e botão azul. Migration 0261 prepara concessão atômica/idempotente/auditada, sem alterar IA, assinatura, plano ou agentes. Instruções de habilitação adicionadas à Qualificação do agente. Vinte e nove testes selecionados passaram, TypeScript e ESLint dos arquivos alterados passaram. Nenhum crédito enviado a cliente. Publicação será registrada após os smokes.
+
 ## 08/12/2026 — Consultas e Pesquisa: lançamento comercial publicado
 
 Release **`019bc1df1bb6aad1f47d7b6b27cfa305da400fd1`** ativa em **b/3131**, confirmada pelo health HTTPS público. Fallback a/3130 preserva `3fd2698404683c257b785b866260a91d4ff7ba47`. Migration **0260** ensaiada/aplicada/registrada; cache privado com RLS e RPCs financeiras exclusivas do servidor. Backup privado em `/opt/connectyhub/app/backups/intelligence-launch-20261208T174304Z`.

@@ -27,9 +27,11 @@ export async function GET() {
       organizationId: organization.id,
     });
 
+    const consultation = await createServiceClient().from('intelligence_wallets').select('balance_credits,reserved_credits').eq('organization_id',organization.id).maybeSingle();
+    const consultationCredits = consultation.error ? null : Math.max(0, Number(consultation.data?.balance_credits ?? 0)-Number(consultation.data?.reserved_credits ?? 0));
     const { estimatedReplies } = await estimateReplies(createServiceClient(), organization.id, billingAccess.availableCredits ?? billingAccess.balanceCredits);
 
-    return NextResponse.json({ publishingService: await hasPublishingService(createServiceClient(),organization.id), billingAccess: { ...billingAccess, estimatedReplies } });
+    return NextResponse.json({ consultationCredits, publishingService: await hasPublishingService(createServiceClient(),organization.id), billingAccess: { ...billingAccess, estimatedReplies } });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Nao foi possivel carregar creditos." },
