@@ -1,8 +1,18 @@
 # Estado operacional da ConnectyHub
 
-## 08/12/2026 — Lançamento de Consultas e Pesquisa em preparação
+## 08/12/2026 — Consultas e Pesquisa: lançamento comercial publicado
 
-Autorizada a conclusão e liberação comercial pelo titular. Implementação final e 49 testes passaram; TypeScript sem erros, UI local conferida. SerpApi configurada no cofre com a chave autorizada do navegador, plano gratuito confirmado e adaptador executado com resultado real. BigDataCorp fora da oferta, sem contratação de fornecedor pago. Migration 0260 e ativação comercial ainda serão verificadas no deploy. [Escopo, evidências e limites](lancamento-consultas-2026-12-08.md).
+Release **`019bc1df1bb6aad1f47d7b6b27cfa305da400fd1`** ativa em **b/3131**, confirmada pelo health HTTPS público. Fallback a/3130 preserva `3fd2698404683c257b785b866260a91d4ff7ba47`. Migration **0260** ensaiada/aplicada/registrada; cache privado com RLS e RPCs financeiras exclusivas do servidor. Backup privado em `/opt/connectyhub/app/backups/intelligence-launch-20261208T174304Z`.
+
+Por nova autorização do titular, quatro planos agora **ativos**: R$29/2.900 avulso; R$99/9.900, R$299/29.900 e R$999/99.900 mensais. Flags comercial, fontes gratuitas e chamadas externas verdadeiras; **ativação administrativa de fornecedores pagos permanece bloqueada**. BigDataCorp desativada e fora do catálogo público. SerpApi habilitada somente na franquia Free Plan de 250/mês, chave no cofre, custo externo zero, teto compartilhado de 40/hora e 240/mês e verificação de saldo antes de cada busca. Nenhuma recarga automática ou plano pago contratado. BrasilAPI e ViaCEP habilitados com teto atual de 60 chamadas/hora cada; cache de CNPJ/CEP por organização por até 24h e consultas externas sem lotes.
+
+Página comercial redesenhada, documentação dedicada `/docs/api/consultas` destacada entre as demais APIs e condições publicadas. Painel cliente com catálogo, compra, credenciais, listas, histórico e documentação; configurações dos agentes mostram somente serviços executáveis, mantêm verificação opcional e compra de saldo. Nenhum agente existente foi ativado ou regra de cliente alterada.
+
+**79 testes selecionados passaram** (49 do módulo + 30 regressões de cobrança), ESLint dos arquivos alterados e TypeScript passaram. Build real/160 páginas passou. Smokes candidata e domínio: páginas/docs/OpenAPI/20 assets 200, rotas temporárias 404, API privada 401/403, nove serviços executáveis e BigDataCorp ausente. Inngest assinado confirmou 71 funções e registro existente com sucesso (`modified=false`). Caddy validado e IndexNow aceito.
+
+Fontes reais: SerpApi retornou resultado em uma busca às 17:40:43 UTC; saldo confirmado depois em 249/250. Adaptadores CNPJ e CEP executados no container candidato às 18:01:32 UTC retornaram os identificadores públicos esperados. CUA autenticado no painel cliente confirmou os quatro pacotes disponíveis, saldo de consultas separado de IA e links de compra/documentação. Página comercial e navegação da documentação conferidas em produção; versões móveis conferidas localmente.
+
+**Limites:** nenhum pagamento real no Asaas foi feito, nem conversa real com lead/consulta debitada de cliente para homologação. Pagamento, carteira, API e agente foram exercitados em testes de integração locais; chamadas reais dos fornecedores testadas separadamente. Conferência administrativa autenticada em produção depende da sessão do titular; sessão cliente não foi elevada. [Entrega, evidências e operação](lancamento-consultas-2026-12-08.md).
 
 ## 08/12/2026 — BrasilAPI corrigida, publicada e reativada
 

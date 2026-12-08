@@ -21,3 +21,25 @@ O titular pediu concluir e liberar o produto no site, nos painéis e nos agentes
 49 testes em 8 arquivos passaram: SQL real em PGlite, pagamento idempotente, carteira isolada, API autenticada, consulta/replay/cache, falha sem cobrança, isolamento entre organizações, agente e lote. TypeScript sem erros. UI real conferida localmente em desktop e celular, com fixtures somente para dados/checkout; pacote selecionado preservado no cadastro. A rota temporária de conferência foi removida.
 
 Esses testes não constituem uma cobrança real no Asaas nem homologação de conversa real com lead. Nenhuma mensagem a cliente ou pagamento foi executado para testar. O acesso administrativo de produção não foi simulado usando permissões do cliente. Publicação, migration e flags devem ser registradas abaixo após verificação.
+
+## Migração e credenciais verificadas
+
+Migration 0260 ensaiada em transação com rollback e aplicada atomicamente com registro no histórico. Cache com RLS, acesso direto de authenticated recusado e service_role autorizado; RPC de fornecedor continua indisponível ao cliente. Backup privado de schema, políticas, planos e configuração: `/opt/connectyhub/app/backups/intelligence-launch-20261208T174304Z`.
+
+Chave SerpApi armazenada exclusivamente criptografada no cofre. A leitura de conta confirmou Free Plan/250 buscas mensais antes da chamada real. O teste usou o adaptador desta revisão e a descriptografia real no container ativo; a camada de consulta ao cofre foi adaptada a REST nativo porque o container standalone não expõe o pacote Supabase para scripts externos. Esse ensaio valida transporte, credencial e resposta do fornecedor, não uma requisição HTTP autenticada do produto.
+
+Além dos 49 testes do módulo, 30 testes de regressão de checkout, referência e feedback de pagamento passaram. ESLint dos arquivos alterados e `git diff --check` passaram.
+
+## Publicação e ativação verificadas
+
+Release `019bc1df1bb6aad1f47d7b6b27cfa305da400fd1`, slot b/3131, publicada por release.sh após build e smoke da candidata. Fallback a/3130 `3fd2698404683c257b785b866260a91d4ff7ba47`. Build/TypeScript/160 páginas passaram. Uma compilação intermediária anterior foi cancelada para incluir o ajuste que permite pausar fornecedor já habilitado; ela não foi publicada.
+
+Quatro planos ativos, SerpApi habilitada com custo zero/40 por hora/240 por mês, BigDataCorp desligada, auto_replenish=false em todos. Flags em build/runtime: comercial=true, external_calls=true, free_providers=true, supplier_activation_allowed=false. Saldo real SerpApi 249 após uma busca de teste; conta permanece Free Plan. O administrador pode pausar fornecedor ativo sem permissão para ativar fornecedores pagos.
+
+Smokes HTTPS públicos passaram para produto/funil/conta/documentação/OpenAPI, 20 assets, autenticação da API e Inngest (71 funções, registro com sucesso sem mudança de cadastro). Catálogo retorna nove serviços executáveis, sem BigDataCorp. API recusa consulta/orçamento/lote sem chave; rotas temporárias de revisão retornam 404. CNPJ e CEP reais conferidos no container candidato às 18:01:32 UTC, sem débito de cliente. A execução SerpApi não foi repetida no deploy: conta/chave/franquia foram revalidadas sem nova busca.
+
+Conferência visual em produção usando sessão de cliente existente: Consultas e Pesquisa no menu, quatro pacotes disponíveis, crédito separado de IA, termos/renovação explícitos, guia público acessível pelo índice das APIs e página comercial com preços e SerpApi disponível. Nenhum termo foi aceito em nome do cliente, pagamento iniciado, chave criada ou verificação de agente salva nessa conferência. Admin autenticado não foi conferido nessa sessão de cliente.
+
+Operação: os limites globais do fornecedor são adicionais aos tetos de chave/organização/lead. SerpApi depende da franquia gratuita compartilhada; ampliar exige avaliar/cadastrar um plano e atualizar custo/tetos de forma explícita. Não há recompra automática. Falha conhecida antes da consulta libera a reserva; conclusão incerta exige conciliação administrativa e não deve ser repetida com chave nova. Para interromper vendas, desligar flag comercial e colocar somente os quatro planos intelligence em draft; para parar uma fonte, desabilitar sua política. Não excluir carteira, ledger, cache/tabelas ou histórico como rollback.
+
+A única validação financeira externa que permanece para uma compra piloto é pagamento real/retorno do Asaas e concessão de saldo com evento real. Nenhum dado de pagamento ou identidade de cliente foi criado para simular essa etapa. Teste local de pagamento repetido/estorno e SQL não substitui essa evidência externa.
