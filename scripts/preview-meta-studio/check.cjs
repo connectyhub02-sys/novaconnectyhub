@@ -18,14 +18,15 @@ await page.getByText('2/10 fotos').waitFor();
 await page.getByRole('button',{name:'Avançar',exact:true}).click();
 check(await page.getByRole('textbox',{name:'Mensagem do modelo'}).inputValue()==='Olá! Confira as novidades.','preserves message');
 check(await page.getByRole('textbox',{name:'Assinatura / rodapé',exact:true}).inputValue()==='Empresa exemplo','preserves footer');
+await page.getByRole('button',{name:'Voltar',exact:true}).click();check(await page.getByText('2/10 fotos').isVisible(),'preserves cards');await page.getByRole('button',{name:'Avançar',exact:true}).click();
 await page.getByRole('button',{name:'Enviar para aprovação',exact:true}).click();
 await page.locator('#result').filter({hasText:'carousel'}).waitFor();
 const body=JSON.parse(await page.locator('#result').textContent());check(body.cards.length===2 && body.cards.every(c=>c.assetId),'carousel submission contains saved images');
 await page.screenshot({path:'output/preview-meta-studio/desktop-step2.png',fullPage:true});
-await page.getByRole('button',{name:'Voltar',exact:true}).click();check(await page.getByText('2/10 fotos').isVisible(),'preserves cards');
+await page.goto('http://127.0.0.1:8793/editor');
 await page.getByRole('button',{name:/^Pesquisa/}).click();
 await page.getByRole('button',{name:'Avançar',exact:true}).click();
-check(await page.getByRole('textbox',{name:'Mensagem do modelo'}).isVisible(),'survey advances');
+check(await page.getByRole('textbox',{name:'Mensagem do modelo'}).isVisible(),'survey advances');await page.getByRole('textbox',{name:'Mensagem do modelo'}).fill('Responda nossa pesquisa.');
 await page.getByRole('button',{name:'Enviar para aprovação',exact:true}).click();
 check(JSON.parse(await page.locator('#result').textContent()).format==='survey','survey submission');
 await page.goto('http://127.0.0.1:8793/editor?auth=1');await page.getByRole('button',{name:'Avançar',exact:true}).click();check(await page.getByText('Código de acesso',{exact:true}).isVisible(),'auth advances');
@@ -34,5 +35,5 @@ await page.goto('http://127.0.0.1:8793/editor');await page.getByRole('button',{n
 await page.locator('input[type=file]').setInputFiles({name:'Imagem.png',mimeType:'image/png',buffer:png});await page.getByText('Imagem salva para este modelo').waitFor();await page.getByRole('button',{name:'Avançar',exact:true}).click();check(await page.getByRole('textbox',{name:'Mensagem do modelo'}).isVisible(),'image advances');
 for(const width of [390,320]){await page.setViewportSize({width,height:844});await page.goto('http://127.0.0.1:8793/editor');check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow '+width);await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByRole('button',{name:'Ver mensagem',exact:true}).click();check(await page.locator('dialog[open]').isVisible(),'mobile preview '+width);await page.keyboard.press('Escape');check(!(await page.locator('aside [data-testid=template-phone]').first().isVisible()),'mobile inline phone hidden '+width);await page.screenshot({path:`output/preview-meta-studio/mobile-${width}.png`,fullPage:true});}
 await page.setViewportSize({width:1440,height:950});await page.goto('http://127.0.0.1:8793/reports');await page.getByRole('combobox',{name:'Número',exact:true}).selectOption('12345');check(await page.getByText('1 campanhas no recorte.',{exact:false}).isVisible(),'sender scopes totals');check(!(await page.getByRole('cell',{name:'Novidades'}).count()),'other sender excluded');check(!(await page.getByRole('alert').count()),'reports loads without errors');await page.screenshot({path:'output/preview-meta-studio/reports.png',fullPage:true});
-await page.goto('http://127.0.0.1:8793/campaigns');const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Baixar modelo da lista'}).click()]);const file=await download.path();await page.locator('input[type=file]').setInputFiles({name:'contatos.csv',mimeType:'text/csv',buffer:fs.readFileSync(file)});check(await page.getByText('2 números únicos · máximo 10.000').isVisible(),'downloaded CSV imports');
+await page.goto('http://127.0.0.1:8793/campaigns');const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Baixar modelo da lista'}).click()]);const file=await download.path();await page.locator('input[type=file]').setInputFiles({name:'contatos.csv',mimeType:'text/csv',buffer:fs.readFileSync(file)});await page.getByText('2 números únicos · máximo 10.000').waitFor();check(await page.getByText('2 números únicos · máximo 10.000').isVisible(),'downloaded CSV imports');
 check(!failures.length,failures.join(';'));console.log(JSON.stringify({checks,pageErrors:failures}));await browser.close();})().catch(e=>{console.error(e);process.exit(1)});

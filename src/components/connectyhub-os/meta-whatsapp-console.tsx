@@ -202,7 +202,10 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
         });
         const result = await r.json();
         if (!r.ok) throw Object.assign(new Error(result.error || "Falha na operação."), {uncertain: result.uncertain === true});
-        await latestLoad.current();
+        try {await latestLoad.current();}catch(refreshError){
+          if(body.action==="create_template"&&result.id){result.warning="O modelo foi recebido pela Meta. A biblioteca não pôde ser atualizada agora; atualize Meus modelos em instantes.";}
+          else throw refreshError;
+        }
         if (String(body.action).startsWith("campaign")) await loadCampaigns();
         setNotice(
           result.warning || (result.status === "running" && new Date(result.scheduledAt).getTime() > Date.now() ? "Campanha programada. O envio começará a partir do horário escolhido." : officialStatus[result.status]) || "Alteração salva.",
@@ -698,7 +701,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
           busy={busy}
           onError={data?.templateError ?? null}
           onCreate={async (body) => {
-            await perform({ action: "create_template", ...body });
+            return await perform({ action: "create_template", ...body });
           }}
         />
       )}

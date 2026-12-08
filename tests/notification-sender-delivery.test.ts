@@ -104,3 +104,11 @@ it("never resumes an unclaimed uncertain notice", async () => {
   const f=setup();f.client.rpc.mockResolvedValueOnce({data:false});
   expect(await f.deliver()).toBe(false);expect(f.fetch).not.toHaveBeenCalled();expect(f.resolver.resolveNotificationSender).not.toHaveBeenCalled();
 });
+
+it.each(["meta_template_approved","meta_template_rejected"])("sends %s only through the institutional sender",async event=>{
+ const f=setup([200],event);expect(await f.deliver()).toBe(true);
+ expect(f.resolver.resolveNotificationSender).not.toHaveBeenCalled();
+ expect(f.resolver.loadPlatformNotificationSender).toHaveBeenCalledTimes(1);
+ expect(f.fetch).toHaveBeenCalledWith("https://fixture.invalid/send/menu",expect.objectContaining({headers:expect.objectContaining({token:"global-secret"})}));
+ expect(f.updates.find(u=>u.status==="sent")).toMatchObject({metadata:{sender_kind:"platform",sender_fallback:false}});
+});

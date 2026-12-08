@@ -14,12 +14,14 @@ import { formatTemplateText, templateBodyWithSignature, templateSignature, type 
 
 import {initialSurvey, surveyDraft, templateActions, type TemplateAction} from "@/lib/meta/interaction-policy";
 import {SurveyFields, TemplateActionFields} from "./meta-interaction-fields";
+import {TemplateSubmissionDialog,type SubmissionState} from "./meta-template-submission";
+import type {TemplateSubmissionReceipt} from "@/lib/meta/template-review-policy";
 
 export type TemplateDraft = { name: string; text: string; category: string; buttons: readonly string[]; signature?: string };
 
-export function TemplateEditor({ initial, destination, connected, busy, uploadUrl, onCancel, onCreate }: {
+export function TemplateEditor({ initial, destination, connected, busy, uploadUrl, onCancel, onCreate, onSubmitted }: {
   uploadUrl: string; initial: TemplateDraft; destination: string; connected: boolean; busy: boolean;
-  onCancel: () => void; onCreate: (body: Record<string, unknown>) => Promise<void>;
+  onSubmitted?: (receipt: TemplateSubmissionReceipt) => void; onCancel: () => void; onCreate: (body: Record<string, unknown>) => Promise<TemplateSubmissionReceipt | void>;
 }) {
   const [draft, setDraft] = useState(initial);
   const [step, setStep] = useState<1 | 2>(1);
@@ -32,6 +34,7 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
   const [examples, setExamples] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [submission,setSubmission]=useState<SubmissionState|null>(null);
   const [format, setFormat] = useState<TemplateFormat>("text");
   const [image, setImage] = useState<TemplateImage>();
   const [cards, setCards] = useState<ImageCardDraft[]>([{id: "first", text: ""}, {id: "second", text: ""}]);
@@ -112,12 +115,13 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
     const typed=activeActions.some(b=>b.type!=="QUICK_REPLY");
     const body = authentication ? { name: draft.name, category: "AUTHENTICATION", language, format: "text", codeExpirationMinutes, securityRecommendation, requestKey: requestKey.current } : { ...draft, signature, format, assetId: image?.id, cards: cards.map(c => ({assetId: c.image?.id, text: c.text})), ...(format === "carousel" ? {cardButtons,...(typed?{cardActions}: {})} : typed?{actions}: {}), ...(format === "survey"?{survey}: {}), requestKey: requestKey.current, language, text: draft.text.trim(), buttons: format === "survey"?[]:actions.map(b=>b.text.trim()).filter(Boolean), examples: examples.slice(0, ids.length) };
     try { if(authentication){ authenticationTemplate(body); } else if(format === "survey"){ surveyDraft(survey); templateInput({...body,format:"text",buttons:[]}); } else {templateActions(activeActions,format === "carousel"?2:3);parseMediaTemplate(body);} } catch (e) { setError(e instanceof Error ? e.message : "Revise os campos do modelo."); return; }
-    lock.current = true; setSubmitting(true);
-    try { await onCreate(body); }
-    catch (e) { setError(e instanceof Error ? e.message : "Não foi possível concluir. Confira Meus modelos antes de tentar novamente."); if (!(e instanceof Error) || !("uncertain" in e) || e.uncertain !== false) setUncertain(true); }
+    lock.current = true; setSubmitting(true);setSubmission({phase:"sending"});
+    try {const receipt=await onCreate(body);if(!receipt?.id)throw new Error("O recebimento não foi confirmado. Confira Meus modelos antes de tentar novamente.");setSubmission({phase:"success",receipt});setUncertain(true);onSubmitted?.(receipt);}
+    catch (e) {const message=e instanceof Error ? e.message : "Não foi possível concluir. Confira Meus modelos antes de tentar novamente.";const unknown=!(e instanceof Error)||!("uncertain" in e)||e.uncertain!==false;setError(message);setSubmission({phase:"error",message,uncertain:unknown});if(unknown)setUncertain(true);}
     finally { lock.current = false; setSubmitting(false); }
   }
   return <section className={styles.studio} aria-label="Editor de modelo">
+    <TemplateSubmissionDialog state={submission} onClose={()=>setSubmission(null)} onLibrary={onCancel}/>
     <header className={styles.studioHeader}><div><span className={styles.eyebrow}>Estúdio de modelos</span><h3>Uma boa conversa começa aqui.</h3><p>Dois passos simples. Confira o resultado na prévia enquanto edita.</p></div><span className={styles.draftBadge}><span/>Rascunho</span></header>
     <div className={styles.mobilePreviewBar}><span>Prévia em tempo real</span><button type="button" onClick={() => previewDialog.current?.showModal()}><Smartphone size={16} aria-hidden="true"/>Ver mensagem</button></div>
     <div className={styles.studioGrid}>
@@ -160,7 +164,7 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
           </div>
           {!connected && <p className={styles.hint}>Conecte e selecione um número para enviar o modelo à sua conta WhatsApp.</p>}
         </fieldset>
-        {uncertain && <div className={styles.error}><p>O resultado precisa ser conferido. O reenvio está bloqueado para evitar duplicar o modelo.</p><button type="button" className={secondary} onClick={onCancel}>Conferir na biblioteca</button></div>}
+        {uncertain && submission?.phase!=="success" && <div className={styles.error}><p>O resultado precisa ser conferido. O reenvio está bloqueado para evitar duplicar o modelo.</p><button type="button" className={secondary} onClick={onCancel}>Conferir na biblioteca</button></div>}
       </form>
       <TemplatePhone template={template} values={authentication ? ["123456"] : examples} destination={destination} previewDialogRef={previewDialog}/>
     </div>

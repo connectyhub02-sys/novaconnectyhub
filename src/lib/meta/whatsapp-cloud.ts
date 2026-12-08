@@ -124,6 +124,11 @@ export async function listOfficialTemplates(client: SupabaseClient, connection: 
 }
 
 export async function createOfficialTemplate(client: SupabaseClient, connection: OfficialConnection, body: Record<string,unknown>, actor?: string) {
+  const result=await createOfficialTemplateRequest(client,connection,body,actor);
+  const tracking=await(await import("./template-review")).trackTemplateReview(client,connection,{id:String(result.id),status:result.status,name:String(body.name).trim(),language:String(body.language||"pt_BR").trim()});
+  return {...result,...tracking};
+}
+async function createOfficialTemplateRequest(client: SupabaseClient, connection: OfficialConnection, body: Record<string,unknown>, actor?: string) {
   if(body.category === "AUTHENTICATION") return cloudRequest<{id:string;status:string}>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.waba_id}/message_templates`,authenticationTemplate(body));
   if(body.format==="survey"||body.actions!==undefined||body.cardActions!==undefined){
     if(!actor)throw new Error("Sessão obrigatória para criar o modelo.");

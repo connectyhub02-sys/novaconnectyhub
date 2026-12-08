@@ -17,6 +17,10 @@ export async function ingestOfficialWhatsApp(payload: unknown, client: SupabaseC
     const entry = record(entryValue);
     for (const change of array(entry.changes)) {
       const value = record(record(change).value);
+      if(String(record(change).field)==="message_template_status_update"){
+        await(await import("./template-review")).templateReviewWebhook(client,String(entry.id??""),value);
+        continue;
+      }
       const phoneId = String(record(value.metadata).phone_number_id ?? "");
       if (String(record(change).field) === "account_update" && coexistenceOffboarded(value)) {
         await offboardCoexistence(client, String(record(value.waba_info).waba_id ?? entry.id ?? ""));

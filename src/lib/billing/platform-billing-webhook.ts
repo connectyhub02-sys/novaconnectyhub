@@ -1,5 +1,6 @@
 import { fetchWhatsappOutbound, type WhatsappOutboundScope } from "@/lib/whatsapp/outbound-delivery";
 import "server-only";
+import {institutionalTemplateNotice} from "@/lib/meta/template-review-policy";
 import { expandPlatformBillingReference } from "./payment-reference";
 import { planDiscountNotice } from "./plan-discounts";
 import { loadPlatformNotificationSender, resolveNotificationSender, type NotificationSender } from "./notification-sender";
@@ -2126,7 +2127,9 @@ async function sendBillingNotificationNow(
     if (!recipient.enabled) throw new AccountNoticesOptedOut();
     if (settings?.notification_whatsapp_enabled === false) throw new BillingNoticeBlocked("platform_disabled");
     const platformAgentId = readString(currentEvent.metadata?.platform_sender_agent_id) ?? input.agentId;
-    const sender = await resolveNotificationSender(client, currentEvent.organization_id, platformAgentId, input.phone);
+    const sender = institutionalTemplateNotice(currentEvent.event_type)
+      ? await loadPlatformNotificationSender(client,platformAgentId,input.phone)
+      : await resolveNotificationSender(client, currentEvent.organization_id, platformAgentId, input.phone);
     if (!sender) throw new BillingNoticeBlocked("sender_unavailable");
     const button = buildCheckoutActionButton({
       eventType: currentEvent?.event_type ?? null,

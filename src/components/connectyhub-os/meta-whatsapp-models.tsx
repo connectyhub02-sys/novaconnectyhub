@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import type {TemplateSubmissionReceipt} from "@/lib/meta/template-review-policy";
+import {TemplateSubmissionDialog} from "./meta-template-submission";
 import { MetaTemplateLibrary } from "./meta-template-library";
 import { LayoutTemplate, Plus, ChevronRight, Download, ShieldCheck, FolderOpen, Sparkles, Smartphone } from "lucide-react";
 import { TemplateEditor, type TemplateDraft } from "./meta-template-editor";
@@ -85,7 +87,7 @@ export function OfficialModels({
   templates: OfficialTemplate[];
   connected: boolean;
   busy: boolean;
-  onCreate: (body: Record<string, unknown>) => Promise<void>;
+  onCreate: (body: Record<string, unknown>) => Promise<TemplateSubmissionReceipt | void>;
   onError: string | null;
   librarySender?: string;
   libraryAdmin?: boolean;
@@ -94,6 +96,7 @@ export function OfficialModels({
 }) {
   const [source, setSource] = useState<"meta" | "suggestions" | "mine">("mine");
   const [draft, setDraft] = useState<TemplateDraft | null>(null);
+  const [receipt,setReceipt]=useState<TemplateSubmissionReceipt|null>(null);
   const [editorVersion, setEditorVersion] = useState(0);
   const [selected, setSelected] = useState<OfficialTemplate | null>(null);
   function edit(next: TemplateDraft) {
@@ -101,6 +104,7 @@ export function OfficialModels({
     requestAnimationFrame(() => document.getElementById("official-template-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
   return <div className="space-y-6 p-5 lg:p-7">
+    <TemplateSubmissionDialog state={receipt?{phase:"success",receipt}:null} onClose={()=>setReceipt(null)} onLibrary={()=>setReceipt(null)}/>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-xl font-semibold tracking-tight text-slate-900">Sua biblioteca de mensagens</h2><p className="mt-1 text-sm text-slate-500">Escolha um ponto de partida. Personalize. Comece uma boa conversa.</p></div>
       <button disabled={busy} className={primary} onClick={() => edit({ name: "", text: "", category: "MARKETING", buttons: [] })}><Plus size={16}/>Criar meu modelo</button>
@@ -108,8 +112,8 @@ export function OfficialModels({
     {!draft && <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Bibliotecas de modelos">
       {([{ id: "meta", label: "Prontos da Meta", description: "Textos da biblioteca oficial", Icon: ShieldCheck }, { id: "suggestions", label: "Sugestões ConnectyHub", description: "Ideias para adaptar ao seu negócio", Icon: Sparkles }, { id: "mine", label: "Meus modelos", description: "Mensagens da conta selecionada", Icon: FolderOpen }] as const).map(({ id, label, description, Icon }) => <button key={id} aria-pressed={source === id && !draft} className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${source === id && !draft ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-600 hover:border-blue-300"}`} onClick={() => { setSource(id); setSelected(null); }}><span className="rounded-xl bg-blue-50 p-2.5 text-blue-600"><Icon size={21}/></span><span><strong className="block text-sm font-semibold">{label}</strong><small className="mt-1 block text-xs font-normal text-slate-500">{description}</small></span></button>)}
     </div>}
-    {draft && <div id="official-template-editor" className="scroll-mt-5"><TemplateEditor uploadUrl={`/api/dashboard/integrations/meta/whatsapp/template-media?sender=${encodeURIComponent(librarySender)}${libraryAdmin ? "&admin=1" : ""}`} key={editorVersion} initial={draft} destination={libraryDestination} connected={connected} busy={busy} onCancel={() => setDraft(null)} onCreate={async body => { await onCreate(body); setDraft(null); setSource("mine"); }}/></div>}
-    {source === "meta" && !draft && <MetaTemplateLibrary key={`${libraryAdmin}:${librarySender}`} admin={libraryAdmin} sender={librarySender} destination={libraryDestination} onCreated={() => { onLibraryCreated?.(); setSource("mine"); }}/ >}
+    {draft && <div id="official-template-editor" className="scroll-mt-5"><TemplateEditor uploadUrl={`/api/dashboard/integrations/meta/whatsapp/template-media?sender=${encodeURIComponent(librarySender)}${libraryAdmin ? "&admin=1" : ""}`} key={editorVersion} initial={draft} destination={libraryDestination} connected={connected} busy={busy} onCancel={() => {setDraft(null);setSource("mine");}} onCreate={onCreate} onSubmitted={result=>{setReceipt(result);setDraft(null);setSource("mine");}}/></div>}
+    {source === "meta" && !draft && <MetaTemplateLibrary key={`${libraryAdmin}:${librarySender}`} admin={libraryAdmin} sender={librarySender} destination={libraryDestination} onCreated={result => {setReceipt(result);onLibraryCreated?.(); setSource("mine"); }}/ >}
     {source === "suggestions" && !draft && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{officialTemplatePresets.map(p => <button key={p.name} className="group rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:border-blue-400 hover:shadow-sm" onClick={() => edit({ ...p })}><LayoutTemplate className="mb-4 text-blue-600" size={22}/><strong className="text-sm text-slate-900">{p.title}</strong><p className="mt-2 text-xs leading-relaxed text-slate-500">{p.category === "MARKETING" ? "Marketing" : "Utilidade"} · Personalizável</p><p className="mt-5 flex items-center gap-1 text-xs font-semibold text-blue-600">Usar modelo <ChevronRight size={14}/></p></button>)}</div>}
     {source === "mine" && !draft && <>
       {onError && <p role="alert" className="text-sm text-amber-700">{onError}</p>}

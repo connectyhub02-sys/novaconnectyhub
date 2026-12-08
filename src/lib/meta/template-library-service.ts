@@ -2,6 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { provider } from "./template-library-provider";
 import { PreviewError, creationPayload } from "./template-library-policy";
+import {officialConnection} from "./whatsapp-cloud";
+import {trackTemplateReview} from "./template-review";
 export type LibraryAccess = { client: SupabaseClient; organizationId: string; actorId: string };
 export async function readTemplateLibrary(auth: LibraryAccess, params: URLSearchParams) {
   const action = params.get("action") || "library";
@@ -31,5 +33,7 @@ export async function createLibraryTemplate(auth: LibraryAccess, sender: string,
     const receipt = await auth.client.from("maintenance_audit_logs").insert({ actor_id: auth.actorId, event_type: "meta.template_library.created", target_table: "meta_whatsapp_connections", target_id: auth.organizationId, metadata: { template_id: result.id, status: result.status, template_name: payload.name, source } });
     auditPending = !!receipt.error;
   } catch { auditPending = true; }
-  return { ...result, name: payload.name, language: payload.language, auditPending };
+  let tracking:Awaited<ReturnType<typeof trackTemplateReview>>={monitoring:false,notification:"unavailable"};
+  try {const connection=await officialConnection(auth.client,auth.organizationId,sender);if(connection)tracking=await trackTemplateReview(auth.client,connection,{...result,name:payload.name,language:payload.language});}catch{}
+  return { ...result, name: payload.name, language: payload.language, auditPending,...tracking };
 }

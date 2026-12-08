@@ -1,3 +1,4 @@
+import * as templateReviewPolicy from "../../src/lib/meta/template-review-policy";
 import * as campaignContacts from "../../src/lib/meta/campaign-contacts";
 import * as campaignSchedule from "../../src/lib/meta/campaign-schedule";
 import * as authenticationPolicy from "../../src/lib/meta/authentication-policy";
@@ -61,6 +62,7 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       // Tests never reach the postal directory; a test that needs a district seeds cep-place directly.
       if (name === "./cep-lookup" || name === "@/lib/sales-catalog/cep-lookup") return { prefetchCepPlaces: async () => undefined };
       if (name === "./cep-place" || name === "@/lib/sales-catalog/cep-place") return cepPlace;
+      if (name.endsWith("/template-review-policy")) return templateReviewPolicy;
       if (name.endsWith("/outbound-delivery")) return { fetchWhatsappOutbound: (url: unknown, init: unknown) => {
         if (typeof globals.fetch !== "function") throw new Error("HTTP mock required for outbound transport");
         return globals.fetch(url, init);
