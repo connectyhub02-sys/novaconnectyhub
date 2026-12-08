@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 08/12/2026 — Avisos de Créditos de Consulta publicados
+
+Release **`e0c9448cd493f173d2a65ec147fa84d085c77489`** ativa em **b/3131**, confirmada por HTTPS público; slot anterior a/3130 preserva `aa486e239150ef141efe8866b5e7bfaa29ac4ed6`. Migration **0262** ensaiada com rollback, aplicada e registrada; trigger ativo e execução direta negada a anon/authenticated. Backup privado: `/opt/connectyhub/app/backups/intelligence-notices-20261208T204358Z`.
+
+Concessão manual agora deixa intenção de WhatsApp na mesma transação do crédito. Compra aprovada usa a mesma chave de notificação de checkout/webhook/conciliação, com conferência do lançamento de consulta antes de anunciar liberação. Mensagem específica informa quantidade, saldo de consulta após a liberação e separação de IA. Reutiliza remetente, preferências/opt-out, fila e proteção de entrega incerta existentes; processamento periódico a cada cinco minutos. [Regras e rollback compatível](lancamento-consultas-2026-12-08.md).
+
+**70 testes selecionados passaram**, incluindo SQL transacional, rollback da concessão se a intenção não puder ser gravada, compra repetida, outbox, preferências e voz. TypeScript, ESLint sem erros (warning preexistente de `addMonths`) e build/160 páginas passaram. Smokes candidata/público: páginas, documentação, cinco OpenAPI, 20 assets, API/admin protegidos, nove serviços e Inngest assinado/71 funções. Caddy validado e IndexNow aceito. Flags comerciais e de fornecedores preservadas; nenhuma compra ou pagamento real iniciado.
+
+A concessão real relatada pelo titular foi localizada, com 1.000 Créditos de Consulta e ausência de aviso. Recuperada somente a intenção dessa concessão. O ciclo automático enviou às **21:00:13 UTC / 18:00:13 Brasília**, em uma tentativa: evento `sent`, identificador do provedor presente, `delivery_uncertain=false`, remetente da plataforma e botões. Registro de saída confirmou HTTP 200, vínculo ao lead/conversa, mensagem arquivada e link de Consultas preservado. Fila consumida; apenas uma concessão permanece no ledger, saldo de consulta 1.000 e saldo de IA inalterado. Evidência confirma aceitação/envio pelo provedor, não leitura no aparelho. Compra real Asaas continua sem homologação nesta entrega.
+
 ## 08/12/2026 — Navegação pública das APIs publicada
 
 Release **`aa486e239150ef141efe8866b5e7bfaa29ac4ed6`** ativa em **a/3130**, confirmada pelo health HTTPS público; fallback **`27ff5d052ceaebd9e2e56ccfd314fd4026b73618`** saudável em b/3131.

@@ -1,5 +1,15 @@
 # Consultas e Pesquisa — lançamento comercial, 08/12/2026
 
+## Avisos de Créditos de Consulta — correção de 08/12/2026
+
+Concessões administrativas não estavam criando aviso de WhatsApp. Migration 0262 registra a intenção em `account_billing_notice_outbox` na mesma transação do lançamento positivo no ledger: concessão manual usa `consultation_credits_granted`; compra aprovada usa a chave canônica `billing:payment:<payment>:payment_approved`, compartilhada com checkout/webhook/conciliação. Repetição não concede novamente nem cria um segundo aviso. Falha de registro da intenção desfaz a transação; falha posterior no envio usa a fila e a política central de recuperação.
+
+O processamento existente a cada cinco minutos encaminha a intenção para o mesmo remetente, preferências, opt-out, registro de entrega e arquivo do lead dos avisos de conta. Compras normalmente continuam sendo avisadas pelo próprio processamento do pagamento; a fila durável cobre interrupções entre crédito e notificação. A mensagem informa quantidade, saldo de consulta após a liberação, separação da carteira de IA e acesso ao painel de Consultas. Não revela o motivo interno da concessão. Aprovação sem lançamento de consulta confirmado não anuncia saldo liberado; compra estornada antes de processar a intenção não dispara aprovação atrasada.
+
+Testes locais: 70 testes selecionados (SQL real em PGlite, outbox, cópia, idempotência, preferências e voz), TypeScript sem erros e ESLint sem erros; warning preexistente de `addMonths` no módulo de billing. Migration ensaiada no banco real com rollback e aplicada após publicar `e0c9448c`. Smokes candidata e domínio passaram. Aviso da concessão real relatada pelo titular recuperado pelo ciclo automático: enviado uma vez às 18:00:13 Brasília, com aceitação HTTP 200 do provedor, vínculo ao lead/conversa e arquivo da mensagem confirmados. Saldos preservados. Compra real Asaas continua sem homologação nesta entrega; detalhes de publicação no estado operacional.
+
+Em eventual rollback para código anterior à 0262, preservar as intenções e suspender seu processamento até um consumidor compatível; o leitor antigo não reconhece concessões de consulta. Não remover lançamentos, saldos ou históricos para desfazer a publicação.
+
 ## Complemento publicado: saldos, concessões e instruções dos agentes
 
 Release `0a75654c5cb1fc6a0c97dcf9e7987aa7df8a62b7` publicada em a/3130; anterior `019bc1df1bb6aad1f47d7b6b27cfa305da400fd1` preservada em b/3131. Migration 0261 aplicada com permissões verificadas e auditoria transacional. Cabeçalho mostra Créditos de IA e Créditos de Consulta separadamente, incluindo saldo zero; clicar em consultas abre os pacotes. Admin → Clientes → Controle → Enviar créditos de consulta recebe quantidade e motivo, com botão Confirmar ação azul. A concessão não altera IA, assinatura ou agentes; preserva suspensão e condições existentes. Repetição da mesma operação não duplica crédito ou auditoria.
