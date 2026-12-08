@@ -1,5 +1,13 @@
 # Consultas e Pesquisa — lançamento comercial, 08/12/2026
 
+## Complemento publicado: saldos, concessões e instruções dos agentes
+
+Release `0a75654c5cb1fc6a0c97dcf9e7987aa7df8a62b7` publicada em a/3130; anterior `019bc1df1bb6aad1f47d7b6b27cfa305da400fd1` preservada em b/3131. Migration 0261 aplicada com permissões verificadas e auditoria transacional. Cabeçalho mostra Créditos de IA e Créditos de Consulta separadamente, incluindo saldo zero; clicar em consultas abre os pacotes. Admin → Clientes → Controle → Enviar créditos de consulta recebe quantidade e motivo, com botão Confirmar ação azul. A concessão não altera IA, assinatura ou agentes; preserva suspensão e condições existentes. Repetição da mesma operação não duplica crédito ou auditoria.
+
+Cliente habilita em Agentes → seleciona agente → Qualificação → Verificações automáticas: adiciona serviço, define finalidade/momento/limites, marca Habilitar verificações neste agente e salva verificações. Guia na própria tela distingue consulta cadastral e validação de formato.
+
+29 testes, TypeScript, ESLint dos alterados, build real/160 páginas e smokes candidata/público passaram. Interface autenticada administrativa e cliente conferida em produção no acesso assistido do Ivan: saldos separados, consultas zero, botão azul e nove serviços no agente. Acesso assistido encerrado ao concluir. Nenhum saldo de cliente ou configuração de agente alterado; formulário exercitado com envio simulado somente na prévia local, removida antes da publicação. Pagamento real Asaas e concessão real para cliente continuam fora desta homologação.
+
 ## Escopo autorizado
 
 O titular pediu concluir e liberar o produto no site, nos painéis e nos agentes, com compra de créditos. Essa decisão substitui a pausa comercial anterior. BigDataCorp fica fora da oferta. SerpApi usa somente a franquia gratuita existente; não foi adquirido plano, cadastrado cartão nem autorizada reposição automática.

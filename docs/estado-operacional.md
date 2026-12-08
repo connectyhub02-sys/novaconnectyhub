@@ -1,8 +1,14 @@
 # Estado operacional da ConnectyHub
 
-## 08/12/2026 — Saldos no topo e concessão administrativa em preparação
+## 08/12/2026 — Saldos no topo e concessão administrativa publicados
 
-Separados os indicadores de Créditos de IA e Créditos de Consulta no cabeçalho cliente. Controle administrativo inclui concessão de consultas com quantidade/motivo e botão azul. Migration 0261 prepara concessão atômica/idempotente/auditada, sem alterar IA, assinatura, plano ou agentes. Instruções de habilitação adicionadas à Qualificação do agente. Vinte e nove testes selecionados passaram, TypeScript e ESLint dos arquivos alterados passaram. Nenhum crédito enviado a cliente. Publicação será registrada após os smokes.
+Release **`0a75654c5cb1fc6a0c97dcf9e7987aa7df8a62b7`** ativa em **a/3130**, confirmada pelo health HTTPS público; fallback **`019bc1df1bb6aad1f47d7b6b27cfa305da400fd1`** saudável em b/3131. Separados os indicadores de Créditos de IA e Créditos de Consulta no cabeçalho cliente. Controle administrativo inclui concessão de consultas com quantidade/motivo e botão azul. Instruções de habilitação adicionadas à Qualificação do agente.
+
+Migration **0261** ensaiada com rollback, aplicada e registrada; concessão atômica/idempotente/auditada, sem alterar IA, assinatura, plano ou agentes. Permissões reais conferidas: execução negada a anon/authenticated, permitida a service_role, com administrador validado na RPC. Backup privado em `/opt/connectyhub/app/backups/intelligence-credits-20261208T184807Z`. Nenhum crédito enviado a cliente.
+
+**29 testes selecionados passaram**, incluindo SQL real em PGlite, duplicação/conflito, isolamento da carteira de IA, preservação de suspensão/tier, rollback por falha de auditoria e autenticação/origem da rota. TypeScript, ESLint dos alterados e build/160 páginas passaram. Smokes da candidata e do domínio passaram: 20 assets, páginas/docs/OpenAPI, nove serviços, Inngest assinado/71 funções, GET/POST da nova rota administrativa sem autenticação retornando 401; rota temporária de revisão retorna 404. Caddy validado e IndexNow aceito. Flags comerciais e políticas de fornecedor preservadas.
+
+CUA autenticado confirmou controle do Ivan com saldo de consultas zero, opção de concessão e botão azul; cabeçalho cliente com os dois saldos e catálogo de nove serviços carregado em Agentes → Qualificação → Verificações automáticas. Conferência cliente usou o acesso assistido administrativo normal e retornou ao Admin OS ao terminar. Nenhuma concessão real, consulta, compra ou alteração de agente foi executada. Envio pelo formulário exercitado apenas em prévia local com dados fictícios; execução financeira validada nos testes SQL, sem crédito real de homologação.
 
 ## 08/12/2026 — Consultas e Pesquisa: lançamento comercial publicado
 
