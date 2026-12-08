@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BookOpen, Check, Copy, Download, FileJson, KeyRound, Search, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, BookOpen, Check, Copy, Download, FileJson, KeyRound, Search, Cpu } from "lucide-react";
 import { aiBaseUrl, aiDocPages, aiEndpointResponses, type AiDocBlock } from "@/lib/ai-api/documentation";
 import { aiOpenApiSpec } from "@/lib/ai-api/openapi";
 
@@ -36,15 +36,13 @@ export function AiDocsNavigation({ selected }: { selected: string }) {
 }
 
 export function AiDocsSidePanel() {
-  return <div className="space-y-5 rounded-xl border border-emerald-300/20 bg-slate-950/70 p-5"><h2 className="flex items-center gap-2 text-sm font-bold text-emerald-200"><Sparkles className="h-4 w-4" />Conectar à API de AI</h2><p className={paragraph}>Crie o projeto, copie sua chave e configure este endereço no servidor do seu sistema.</p><Code title="Configuração" code={`Base URL: ${aiBaseUrl}\nAuthorization: Bearer SUA_CHAVE`} /><AiDocsDownload /><p className="text-xs leading-6 text-slate-400">Referência pública com recursos, exemplos, respostas e créditos. Compartilhe o guia com sua equipe ou ferramenta de desenvolvimento.</p><Link href="/dashboard/api-ia" className={link}><KeyRound className="h-4 w-4" />Criar projeto e chave<ArrowRight className="h-4 w-4" /></Link></div>;
+  return <div className="space-y-5 rounded-xl border border-emerald-300/20 bg-slate-950/70 p-5"><h2 className="flex items-center gap-2 text-sm font-bold text-emerald-200"><Cpu className="h-4 w-4" />Conectar à API de AI</h2><p className={paragraph}>Crie o projeto, copie sua chave e configure este endereço no servidor do seu sistema.</p><Code title="Configuração" code={`Base URL: ${aiBaseUrl}\nAuthorization: Bearer SUA_CHAVE`} /><AiDocsDownload /><p className="text-xs leading-6 text-slate-400">Referência pública com recursos, exemplos, respostas e créditos. Compartilhe o guia com sua equipe ou ferramenta de desenvolvimento.</p><Link href="/dashboard/api-ia" className={link}><KeyRound className="h-4 w-4" />Criar projeto e chave<ArrowRight className="h-4 w-4" /></Link></div>;
 }
 
 export function AiApiDocs({ section }: { section: AiDocSection }) {
   const page = aiDocPages.find(page => page.id === section) ?? aiDocPages[0];
   const responses = aiEndpointResponses(page);
-  const article = useRef<HTMLElement>(null);
-  useEffect(() => { article.current?.scrollIntoView({ block: "start" }); }, [section]);
-  return <article ref={article} className="min-w-0 scroll-mt-24 space-y-7" aria-label={page.title}>
+  return <article className="min-w-0 scroll-mt-44 space-y-7" aria-label={page.title}>
     <header><p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-300">API de AI ConnectyHub · {page.group}</p><h2 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">{page.title}</h2><p className={`mt-4 ${paragraph}`}>{page.description}</p></header>
     {page.path && <div className="flex min-w-0 flex-wrap gap-3 rounded-lg border border-white/10 p-4"><strong className="font-mono text-xs text-emerald-200">{page.method}</strong><code className="break-all text-sm">{page.path}</code></div>}
     {page.id === "ia" && <div className="grid gap-3 sm:grid-cols-3">{[[String(Object.keys(aiOpenApiSpec.paths).length), "Rotas públicas"], [String(aiDocPages.length), "Seções de referência"], ["Créditos", "Consumo da conta"]].map(([value, label]) => <div key={label} className={card}><strong className="text-2xl font-black text-emerald-200">{value}</strong><p className="mt-2 text-xs leading-5 text-slate-400">{label}</p></div>)}</div>}

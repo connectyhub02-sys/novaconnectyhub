@@ -1,5 +1,9 @@
 # Estado operacional da ConnectyHub
 
+## 08/12/2026 — Navegação pública das APIs em preparação
+
+Seletor horizontal compartilhado acima da referência, com cinco APIs sempre disponíveis e ícones SVG relacionados ao produto. Índices laterais separados por API, tópicos de Meta/Voz/Consultas com âncoras próprias, links diretos e histórico preservados. Guia dedicado de Consultas recebe o mesmo seletor. Conferência local CUA em desktop e celular: troca direta, busca/endpoint WhatsApp, links de tópicos, recarga e retorno entre páginas; sem requisição real no console. Doze testes existentes e TypeScript passaram. Publicação será registrada após o build e os smokes. Sem migration ou alteração de execução, cobrança e fornecedores.
+
 ## 08/12/2026 — Saldos no topo e concessão administrativa publicados
 
 Release **`0a75654c5cb1fc6a0c97dcf9e7987aa7df8a62b7`** ativa em **a/3130**, confirmada pelo health HTTPS público; fallback **`019bc1df1bb6aad1f47d7b6b27cfa305da400fd1`** saudável em b/3131. Separados os indicadores de Créditos de IA e Créditos de Consulta no cabeçalho cliente. Controle administrativo inclui concessão de consultas com quantidade/motivo e botão azul. Instruções de habilitação adicionadas à Qualificação do agente.
