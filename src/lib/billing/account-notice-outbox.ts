@@ -33,6 +33,25 @@ export async function processAccountBillingNoticeOutbox(client: SupabaseClient, 
 
 async function loadOutboxNotice(client: SupabaseClient, row: OutboxRow, appUrl: string): Promise<AccountNoticeInput | null> {
   const base: AccountNoticeInput = { organizationId: row.organization_id, subscriptionId: null, invoiceId: null, paymentId: row.payment_id, planCode: "", planName: "Recarga de créditos", amountBrl: 0, includedCredits: 0, eventType: row.event_type, dedupeKey: row.dedupe_key, providerStatus: row.event_type, providerReference: null, metadata: { ...row.metadata, source: "account_notice_outbox", checkout_url: `${appUrl}/dashboard/creditos` } };
+  if (row.metadata.consultation_ledger_id) {
+    const ledger = await client.from("intelligence_ledger").select("id,entry_type,amount_credits,balance_after_credits,metadata")
+      .eq("id", row.metadata.consultation_ledger_id).eq("wallet_organization_id", row.organization_id).single();
+    if (ledger.error || !ledger.data) throw new Error("Liberação de Créditos de Consulta indisponível.");
+    const l = ledger.data;
+    if (Number(l.amount_credits) <= 0 || (row.payment_id ? l.entry_type !== "purchase" || l.metadata?.payment_id !== row.payment_id : l.entry_type !== "grant" || l.metadata?.source !== "admin_manual_grant")) throw new Error("Liberação de consulta incompatível com o aviso.");
+    base.planName = "Consultas e Pesquisa";
+    base.includedCredits = Number(l.amount_credits);
+    base.metadata = { ...base.metadata, consultation_credits: true, consultation_credit_amount: Number(l.amount_credits),
+      consultation_balance_after: Number(l.balance_after_credits), consultation_dashboard_url: `${appUrl}/dashboard/consultas`, checkout_url: `${appUrl}/dashboard/consultas` };
+    if (row.payment_id) {
+      const payment = await client.from("billing_payments").select("id,subscription_id,invoice_id,status,amount_brl,payload").eq("id", row.payment_id).eq("organization_id", row.organization_id).single();
+      if (payment.error || !payment.data) throw new Error("Pagamento de consulta indisponível.");
+      if (payment.data.status !== "approved") return null;
+      base.subscriptionId = payment.data.subscription_id; base.invoiceId = payment.data.invoice_id;
+      base.amountBrl = Number(payment.data.amount_brl); base.planCode = String(payment.data.payload?.target_plan_code ?? "");
+    }
+    return base;
+  }
   if (row.payment_id) {
     const payment = await client.from("billing_payments").select("id,organization_id,subscription_id,invoice_id,status,amount_brl,payload").eq("id", row.payment_id).eq("organization_id", row.organization_id).single();
     if (payment.error || !payment.data) throw new Error("Pagamento do aviso indisponível.");

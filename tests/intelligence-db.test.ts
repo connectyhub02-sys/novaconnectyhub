@@ -6,6 +6,9 @@ import {commercialDb} from './helpers/commercial-db';
 let db:PGlite;const user=randomUUID(),other=randomUUID();let org:string;
 beforeAll(async()=>{db=await commercialDb();await db.exec(`alter table profiles add column signup_completed_at timestamptz,add column cpf_hash text;alter table organizations add column slug text unique,add column metadata jsonb default '{}';alter table organization_members add column role text;alter table leads add column if not exists metadata jsonb default '{}';`);
  for(const file of ['0257_intelligence_product_and_wallet','0258_intelligence_execution'])await db.exec(readFileSync('supabase/migrations/'+file+'.sql','utf8'));
+ await db.exec('alter table billing_notification_events add column dedupe_key text unique');
+ await db.exec(readFileSync('supabase/migrations/0121_account_billing_notice_outbox.sql','utf8').split('create function public.queue_topup_attention')[0]);
+ await db.exec(readFileSync('supabase/migrations/0262_intelligence_credit_notices.sql','utf8'));
  for(const id of [user,other]){await db.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@example.test']);await db.query("insert into profiles(id,full_name,phone_verified_at,signup_completed_at,cpf_hash) values($1,'Test',now(),now(),'synthetic')",[id]);}
  org=(await db.query<{r:{id:string}}>('select ensure_intelligence_workspace($1) r',[user])).rows[0].r.id;
 },60000);afterAll(async()=>{await db?.close();});
@@ -20,8 +23,12 @@ it('credits confirmed payment once, preserving SaaS and the AI balance',async()=
  expect((await db.query('select * from intelligence_wallets where organization_id=$1',[org])).rows).toHaveLength(0);
  const payment=(await db.query<{id:string}>('select id from billing_payments where subscription_id=$1',[sub])).rows[0].id;
  await db.query("update billing_payments set status='approved',paid_at=now() where id=$1",[payment]);
+ expect((await db.query('select * from account_billing_notice_outbox')).rows).toHaveLength(0);
  for(let i=0;i<2;i++)await db.query("select fulfill_confirmed_billing_payment($1,'intelligence_avulso',now(),now()+interval '1 month','{}')",[payment]);
  expect(Number((await db.query<{balance_credits:string}>('select balance_credits from intelligence_wallets where organization_id=$1',[org])).rows[0].balance_credits)).toBe(2900);
+ const notices=(await db.query('select payment_id,event_type,dedupe_key,metadata from account_billing_notice_outbox')).rows;
+ expect(notices).toHaveLength(1);
+ expect(notices[0]).toMatchObject({payment_id:payment,event_type:'payment_approved',dedupe_key:`billing:payment:${payment}:payment_approved`});
  expect((await db.query('select * from test_credit_grants')).rows).toHaveLength(0);
  expect((await db.query('select plan_code from organizations where id=$1',[org])).rows[0]).toEqual({plan_code:'services'});
 });

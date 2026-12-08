@@ -7,6 +7,7 @@ import { loadPlatformNotificationSender, resolveNotificationSender, type Notific
 import { deliverWithPlatformFallback } from "./notification-sender-policy";
 import { accountNoticeMetadata, buildAccountCreditNotice, canonicalPaymentNoticeKey, subscriptionNoticeType } from "./account-notice-copy";
 import { processAccountBillingNoticeOutbox } from "./account-notice-outbox";
+import { buildConsultationCreditNotice } from "./consultation-notice-copy";
 import { renderAccountNoticeVoice } from "./account-notice-voice";
 import { AccountNoticesOptedOut, ensureNoticeRecipient, prepareNoticeActions } from "./account-notice-preferences";
 import { noticeActionChoices, noticeActionsMessage, type AccountNoticeActions } from "./account-notice-actions";
@@ -1696,7 +1697,19 @@ async function enqueuePlatformBillingNotification(
     if (existing.data) return existing.data as { id: string; status: string };
     input.dedupeKey = canonicalKey;
   }
-  const message = input.metadata.credit_topup === true || input.eventType.startsWith("credit_topup_")
+  if (input.paymentId && input.eventType === "payment_approved" && input.metadata.consultation_credits === true) {
+    const ledger = await client.from("intelligence_ledger")
+      .select("id,amount_credits,balance_after_credits")
+      .eq("wallet_organization_id", input.organizationId)
+      .eq("external_reference", `billing_payment:${input.paymentId}`)
+      .eq("entry_type", "purchase").single();
+    if (ledger.error || !ledger.data) throw new Error("Créditos de Consulta ainda não liberados; o aviso será retomado após a confirmação.");
+    input.metadata = { ...input.metadata, consultation_ledger_id: ledger.data.id,
+      consultation_credit_amount: Number(ledger.data.amount_credits), consultation_balance_after: Number(ledger.data.balance_after_credits) };
+  }
+  const message = input.metadata.consultation_credits === true
+    ? buildConsultationCreditNotice(input, recipient.profile?.full_name ?? "Olá")
+    : input.metadata.credit_topup === true || input.eventType.startsWith("credit_topup_")
     ? buildAccountCreditNotice(input, recipient.profile?.full_name ?? "Olá")
     : input.metadata.purchase_kind === "product"
     ? buildProductBillingMessage(input, recipient.profile?.full_name ?? "Olá")

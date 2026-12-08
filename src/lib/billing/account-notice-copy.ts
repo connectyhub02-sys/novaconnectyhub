@@ -26,6 +26,14 @@ export function accountNoticeMetadata(payload: unknown, metadata: RecordValue, a
     if (stored[key] !== undefined) result[key] = stored[key];
   }
   const terms = record(result.commercial_terms);
+  if (terms.intelligence_service === true) {
+    result.consultation_credits = true;
+    result.consultation_credit_amount = Number(terms.intelligence_credits ?? 0);
+    result.consultation_dashboard_url = `${appUrl}/dashboard/consultas`;
+    const checkout = text(stored.checkout_public_url) ?? text(stored.checkout_url) ?? text(metadata.checkout_url);
+    result.checkout_public_url = checkout?.startsWith("/") ? `${appUrl}${checkout}` : checkout ?? result.consultation_dashboard_url;
+    return result;
+  }
   const credits = Number(terms.included_credits ?? 0);
   const isTopup = result.automatic_topup === true || (result.purchase_kind === "product" && terms.billing_cycle === "one_time" && credits > 0);
   if (isTopup) {

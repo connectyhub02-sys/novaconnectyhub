@@ -43,3 +43,25 @@ it("notifies a direct refund and suppresses a cancellation superseded by approva
   f.row.event_type = "payment_canceled"; f.tables.billing_payments[0].status = "approved"; f.enqueue.mockClear();
   await f.process(); expect(f.enqueue).not.toHaveBeenCalled();
 });
+
+function consultationFixture(purchase = false) {
+  const f = fixture(purchase ? "payment_approved" : "consultation_credits_granted");
+  Object.assign(f.row.metadata, { consultation_ledger_id: "ledger" });
+  f.row.payment_id = purchase ? "payment" : null;
+  f.tables.intelligence_ledger = [{ id: "ledger", entry_type: purchase ? "purchase" : "grant", amount_credits: 1000, balance_after_credits: 1200, metadata: purchase ? { payment_id: "payment" } : { source: "admin_manual_grant" } }];
+  f.tables.billing_payments = [{ id: "payment", status: "approved", amount_brl: 29, subscription_id: "sub", invoice_id: "invoice", payload: { target_plan_code: "intelligence_avulso" } }];
+  return f;
+}
+it.each([false, true])("routes a consultation grant/purchase to the common sender: purchase=%s", async purchase => {
+  const f = consultationFixture(purchase); await f.process();
+  expect(f.enqueue).toHaveBeenCalledWith(expect.objectContaining({
+    eventType: purchase ? "payment_approved" : "consultation_credits_granted",
+    metadata: expect.objectContaining({ consultation_credits: true, consultation_credit_amount: 1000, consultation_balance_after: 1200, consultation_dashboard_url: "https://fixture.invalid/dashboard/consultas" }),
+  }));
+});
+it("keeps the consultation intent on ledger failure and suppresses a refunded purchase", async () => {
+  const f = consultationFixture(); f.tables.intelligence_ledger = [];
+  await f.process(); expect(f.enqueue).not.toHaveBeenCalled(); expect(f.deleted).not.toHaveBeenCalled(); expect(f.updated).toHaveBeenCalled();
+  const p = consultationFixture(true); p.tables.billing_payments[0].status = "refunded";
+  await p.process(); expect(p.enqueue).not.toHaveBeenCalled(); expect(p.deleted).toHaveBeenCalled();
+});
