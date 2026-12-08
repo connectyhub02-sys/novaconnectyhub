@@ -1,10 +1,16 @@
 # Estado operacional da ConnectyHub
 
-## 08/12/2026 — Correção BrasilAPI identificada e em publicação
+## 08/12/2026 — BrasilAPI corrigida, publicada e reativada
 
 Teste controlado no container de produção, mesma origem/CNPJ: fetch padrão do Node retornou 403 e `x-vercel-mitigated: deny`; com `User-Agent: ConnectyHub-Consultas/1.0 (+https://www.connectyhub.com.br/consultas-e-pesquisa)` e Accept JSON retornou 200, CNPJ esperado e razão social. Identificação transparente do aplicativo, recomendada no repositório da fonte: https://github.com/BrasilAPI/BrasilAPI/issues/835 (relato também em /issues/826). Não foi necessário trocar fornecedor, usar proxy ou credenciais pagas. Alternativa gratuita pesquisada: Minha Receita, https://docs.minhareceita.org/; não integrada porque a causa da BrasilAPI foi reproduzida e corrigida.
 
-Correção restrita ao cabeçalho do conector BrasilAPI, sem alterar endpoint, limites, bloqueio de lotes, cobrança ou flags pagas. Reativação da política BrasilAPI somente após a publicação da correção. Vendas e fornecedores pagos continuam desativados. Sem nova migration.
+Correção restrita ao cabeçalho do conector BrasilAPI, sem alterar endpoint, limites, bloqueio de lotes, cobrança ou flags pagas. Política BrasilAPI reativada após publicação e smokes, com verificação transacional de que planos continuam em rascunho e fornecedores pagos desativados. Sem nova migration.
+
+Release **`3fd2698404683c257b785b866260a91d4ff7ba47`** ativa em **a/3130**, confirmada por HTTPS público; fallback **`7fb4c0497cfd3a23ae4289e6118549bec9c09c61`** saudável em **b/3131**. Quinze testes selecionados em três arquivos e ESLint passaram; build Docker/TypeScript/159 páginas passou. Smokes candidata/público passaram, incluindo 20 assets, autenticação, documentação e Inngest assinado/71 funções. Caddy validado e IndexNow aceito.
+
+Conector da revisão publicada (fonte extraída por `git show` e transpilada, sem alterar o container) executado no container ativo com rede real em 08/12/2026 16:58:43 UTC: CNPJ público de teste retornou correspondente, com razão social, em uma chamada. Carregamento de credenciais pagas foi proibido no harness; as três flags comerciais/pagas foram verificadas falsas. Essa conferência valida o adaptador e transporte reais, não o fluxo HTTP autenticado de consulta. CUA encontrou sessão de cliente, corretamente redirecionada de admin para dashboard; nenhuma troca de conta, permissão, crédito ou consulta de cliente foi feita. Teste administrativo completo pelo navegador ainda não repetido nesta rodada; tela e handler foram validados na rodada anterior com ViaCEP.
+
+Estado final: BrasilAPI e ViaCEP habilitadas; BigDataCorp e SerpApi desativadas; reposição automática falsa em todos; quatro planos em rascunho. As flags `INTELLIGENCE_COMMERCIAL_ENABLED`, `INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED` e `INTELLIGENCE_EXTERNAL_CALLS_ENABLED` permanecem falsas; `INTELLIGENCE_FREE_PROVIDERS_ENABLED=true`. Custos externos das fontes gratuitas zero. A pendência de 403 da rodada anterior está resolvida para as chamadas identificadas testadas; não equivale a garantia de disponibilidade futura da fonte.
 
 ## 08/12/2026 — Complemento de Consultas publicado: manutenção, ViaCEP e documentação
 
