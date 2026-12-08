@@ -6,6 +6,8 @@ Referência de continuidade, criada em 11/09/2026. Estado e pendências ficam em
 
 ### API oficial, QR, autenticação e MCP — planejamento de 07/12/2026
 
+Identificação visual solicitada pelo titular: usar o símbolo da Meta junto ao nome da API oficial nos painéis de cliente/admin e na documentação pública, preservando o azul ConnectyHub. Componente compartilhado `MetaLogo` e vetor local `public/brand/meta-symbol.svg`; aplicar a mesma identificação na navegação desktop/móvel e na busca. A marca identifica a integração e não acrescenta certificação de parceria.
+
 Primeira versão publicada em 07/12: API oficial com painel de cliente, controles administrativos e documentação pública na aba Documentação. Inclui autenticação/entrega OTP, endpoints de números/modelos/mídias/mensagens, chaves, autorizações de ativos, limites e webhooks. Reutiliza `connectyhub_api` e cobrança oficial existentes. **Migration 0254 aplicada, ainda sem homologação com envio real de OTP**; configuração exige autorização de números por projeto, e chaves antigas QR não ganham novos escopos. MCP e novos planos comerciais continuam futuros. [Estado da implementação e publicação](api-oficial-autenticacao-2026-12-07.md).
 
 Decisão mais recente: **adiar a qualificação Technology Partner até atingir os requisitos do programa e desenvolver com os recursos já disponíveis como Tech Provider**. Não condicionar o desenvolvimento à obtenção do badge; manter a checagem de permissões e elegibilidade por recurso. Treinamento Blueprint é uma frente separada, ainda não concluída.

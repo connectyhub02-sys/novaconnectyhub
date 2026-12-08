@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Identificação Meta na API oficial publicada
+
+Release **`1da0e5a54446ee71a3a14b2d2582c2c6aa2d5df2`** ativa em **a/3130**, confirmada por HTTPS. Fallback `bfb75abaae94849bfae3d71480a3d6894fd3e02b` preservado em b/3131. Mudança visual, sem migration ou alteração de envio/cobrança/permissões.
+
+Símbolo vetorial Meta azul servido localmente (`/brand/meta-symbol.svg`), com origem registrada em `public/brand/meta-source.txt`. Componente `MetaLogo` reutilizado no cabeçalho cliente/admin, navegação desktop/móvel/busca e aba/cabeçalho da documentação oficial. A API recebe título visível API oficial Meta e subtítulo explica WhatsApp oficial. Proporção preservada e imagem decorativa acompanhada de texto acessível.
+
+TypeScript/ESLint e build VPS/150 páginas passaram. Conferência visual local em desktop/390 px; candidata passou por health, vinte assets, rotas protegidas, documentação, OpenAPI/guia e Inngest assinado/68 funções. Domínio público confirmou health/SHA, smokes oficiais e SVG/200 com MIME image/svg+xml. CUA na conta do Ivan confirmou imagens carregadas no menu (18 px) e cabeçalho (32 px); documentação confirmou aba (20 px) e título (36 px). Caddy validado e IndexNow aceito. Nenhuma mensagem, chave ou projeto de API criado nesta conferência.
+
 ## 07/12/2026 — API oficial e autenticação publicadas na VPS
 
 Release **`bfb75abaae94849bfae3d71480a3d6894fd3e02b`** ativa em **b/3131**, confirmada por health HTTPS público e pela origem. Fallback **`b7799a29cbb8527526d97d7fdbd42816ce3741f7`** permanece saudável em **a/3130**. Migration **0254** ensaiada com BEGIN/ROLLBACK, aplicada e registrada atomicamente; PostgREST notificado para recarregar o schema. RLS ativo nas três tabelas, authenticated sem leitura/operação direta, service_role autorizado, trigger de recibos ativo.
