@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 08/12/2026 — Envio e acompanhamento de modelos Meta publicados
+
+Release **`af1a35622e1a2334add72add9074928a45adb814`** ativa em **b/3131**, confirmada por HTTPS público. Fallback **`0e3d3a67333b5ce2cb0198200f6f3b84bbb58a81`** saudável em **a/3130**. Migration **0256 — meta_template_reviews** ensaiada com rollback e aplicada/registrada atomicamente; PostgREST notificado, RLS e permissões conferidas.
+
+Editor e Prontos da Meta abrem modal imediato com progresso indeterminado, espera explícita e confirmação somente após recibo. Retorno automático para Meus modelos, prazo informativo de até 24 horas da Meta e avisos condicionados ao telefone/preferência/conexão do titular. Falha preserva formulário; resultado incerto bloqueia duplicação; refresh malsucedido após recibo não vira falha de criação.
+
+Novos envios confirmados passam a ser acompanhados por organização/WABA/modelo. Cron a cada cinco minutos e webhook de status; decisão relida da Meta, persistida e aviso enfileirado uma vez em RPC transacional. Consultas à Meta encerram após decisão. Avisos usam obrigatoriamente o canal institucional da ConnectyHub (transporte UAZAPI existente), respeitando opt-out e controles de entrega incerta. Sem backfill de modelos anteriores ou mudança nas preferências financeiras existentes.
+
+**Verificado:** 69 testes em oito arquivos, 22 verificações do fluxo novo e 24 regressões de interface, TypeScript/ESLint e build/150 páginas passaram. Smokes candidata e domínio público passaram; chunk do modal público conferido por HTTPS/200. Inngest assinado com 69 funções; registro modificado com sucesso, cron novo não arquivado. Primeira execução automática confirmada em 08/12/2026 03:49:59 UTC, status Completed, com tabela de acompanhamento vazia na conferência. Canal institucional consta conectado/configurado. Nenhum modelo, campanha ou WhatsApp de teste enviado; homologação de entrega real permanece pendente. [Detalhes e limites](meta-modelos-envio-acompanhamento-2026-12-08.md).
+
 ## 07/12/2026 — Agendamento de campanhas oficiais publicado
 
 Release **`0e3d3a67333b5ce2cb0198200f6f3b84bbb58a81`** ativa em **a/3130**, confirmada por health HTTPS público e conferência autenticada. Fallback **`7bbc6a43e37356425203aef074f8700d2f80358a`** saudável em **b/3131**. Sem migration ou novo cron; preservados banco, fila e campanhas existentes.

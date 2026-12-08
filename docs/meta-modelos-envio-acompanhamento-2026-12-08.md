@@ -4,7 +4,7 @@
 
 Editor personalizado e biblioteca Prontos da Meta abrem um diálogo modal imediatamente após confirmar o envio. Indicador indeterminado e etapas reais (dados conferidos, aguardando confirmação, recebimento) não simulam porcentagem nem aprovação. Ao receber o ID da Meta, a interface abre Meus modelos com confirmação sobreposta. Falha definitiva preserva campos; resultado incerto bloqueia reenvio. Falha de atualização da biblioteca após confirmação não transforma criação concluída em erro de envio.
 
-Modal acessível com foco nativo, bloqueio de Escape enquanto envia, retorno do foco ao fechar e rolagem em telas pequenas. Mantém azul ConnectyHub e marca Meta. A Meta informa que a decisão pode levar até 24 horas; decisão exclusivamente da Meta. Fonte: https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review/ . O prazo não é promessa de aprovação nem SLA da ConnectyHub.
+Modal acessível com foco nativo, bloqueio de Escape enquanto envia, rolagem em telas pequenas. Mantém azul ConnectyHub e marca Meta. A Meta informa que a decisão pode levar até 24 horas; decisão exclusivamente da Meta. Fonte: https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review/ . O prazo não é promessa de aprovação nem SLA da ConnectyHub.
 
 ## Acompanhamento e avisos
 
@@ -26,4 +26,8 @@ Na VPS, somente leitura confirmou avisos institucionais habilitados, agente conf
 
 ## Publicação
 
-Migration 0256 aplicada e registrada atomicamente após ensaio com rollback; PostgREST notificado. Publicação, registro do cron e conferência pública ainda pendentes nesta versão do registro.
+Release `af1a35622e1a2334add72add9074928a45adb814` ativa em b/3131, confirmada por health HTTPS público. Fallback `0e3d3a67333b5ce2cb0198200f6f3b84bbb58a81` saudável em a/3130. Migration 0256 aplicada/registrada atomicamente após ensaio com rollback; PostgREST notificado. RLS e negação de leitura/execução para authenticated verificadas no banco real; service_role autorizado.
+
+Build webpack/TypeScript e 150 páginas passaram. Smokes candidata e domínio público confirmaram autenticação das rotas, vinte assets, health/SHA e Inngest assinado com 69 funções. O chunk público que contém template-submission-title foi baixado por HTTPS/200 e conferido. Caddy validado; IndexNow aceito. Registro Inngest retornou Successfully registered, modified=true; função não arquivada com cron */5 * * * *. Primeira execução automática confirmada em 08/12/2026 03:49:59 UTC, status Completed. Tabela de acompanhamento sem registros/avisos enfileirados na conferência: a execução comprova a rotina no servidor, não entrega real de uma decisão.
+
+Nenhum modelo real foi enviado para testar a interface; nenhum aviso WhatsApp de teste foi disparado. A inspeção visual foi local, com dados fictícios; a conferência pública verificou aplicação, assets e registro da rotina. A aba e o rascunho do usuário não foram manipulados.
