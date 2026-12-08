@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Bold, Italic, List, ListOrdered, Plus, Quote, Send, Smartphone, Strikethrough, Type } from "lucide-react";
+import { authenticationTemplate } from "@/lib/meta/authentication-policy";
 import { templateInput, variableCount } from "@/lib/meta/whatsapp-policy";
 import type { OfficialTemplate } from "@/lib/meta/whatsapp-workspace-policy";
 import { officialField as field, officialPrimary as primary, officialSecondary as secondary } from "./meta-whatsapp-types";
@@ -21,6 +22,9 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
   onCancel: () => void; onCreate: (body: Record<string, unknown>) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(initial);
+  const authentication = draft.category === "AUTHENTICATION";
+  const [codeExpirationMinutes, setCodeExpirationMinutes] = useState(10);
+  const [securityRecommendation, setSecurityRecommendation] = useState(true);
   const previewDialog = useRef<HTMLDialogElement>(null);
   const [language, setLanguage] = useState("pt_BR");
   const [examples, setExamples] = useState<string[]>([]);
@@ -68,6 +72,10 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
     template.components=template.components.filter(c=>c.type!=="BUTTONS");
     template.components.push({type:"BUTTONS",buttons:[{type:"FLOW",text:survey.button}]});
   }
+  if (authentication) {
+    template.components = [{type:"BODY",text:"{{1}} é seu código de verificação." + (securityRecommendation ? " Para sua segurança, não compartilhe este código." : "")}, {type:"FOOTER",text:`Este código expira em ${codeExpirationMinutes} minutos.`}, {type:"BUTTONS",buttons:[{type:"URL",text:"Copiar código"}]}];
+    delete template.media; delete template.survey;
+  }
   function applyEdit(edit: {text: string; start: number; end: number}) {
     if (edit.text.length > bodyLimit) { setError("A mensagem pode ter até 1.024 caracteres, incluindo a assinatura no carrossel."); return; }
     setDraft({...draft, text: edit.text}); setError("");
@@ -84,8 +92,8 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
     requestKey.current ??= crypto.randomUUID();
     const cardButtons=cardActions.map(b=>b.text.trim());
     const typed=activeActions.some(b=>b.type!=="QUICK_REPLY");
-    const body = { ...draft, signature, format, assetId: image?.id, cards: cards.map(c => ({assetId: c.image?.id, text: c.text})), ...(format === "carousel" ? {cardButtons,...(typed?{cardActions}: {})} : typed?{actions}: {}), ...(format === "survey"?{survey}: {}), requestKey: requestKey.current, language, text: draft.text.trim(), buttons: format === "survey"?[]:actions.map(b=>b.text.trim()).filter(Boolean), examples: examples.slice(0, ids.length) };
-    try { if(format === "survey"){ surveyDraft(survey); templateInput({...body,format:"text",buttons:[]}); } else {templateActions(activeActions,format === "carousel"?2:3);parseMediaTemplate(body);} } catch (e) { setError(e instanceof Error ? e.message : "Revise os campos do modelo."); return; }
+    const body = authentication ? { name: draft.name, category: "AUTHENTICATION", language, format: "text", codeExpirationMinutes, securityRecommendation, requestKey: requestKey.current } : { ...draft, signature, format, assetId: image?.id, cards: cards.map(c => ({assetId: c.image?.id, text: c.text})), ...(format === "carousel" ? {cardButtons,...(typed?{cardActions}: {})} : typed?{actions}: {}), ...(format === "survey"?{survey}: {}), requestKey: requestKey.current, language, text: draft.text.trim(), buttons: format === "survey"?[]:actions.map(b=>b.text.trim()).filter(Boolean), examples: examples.slice(0, ids.length) };
+    try { if(authentication){ authenticationTemplate(body); } else if(format === "survey"){ surveyDraft(survey); templateInput({...body,format:"text",buttons:[]}); } else {templateActions(activeActions,format === "carousel"?2:3);parseMediaTemplate(body);} } catch (e) { setError(e instanceof Error ? e.message : "Revise os campos do modelo."); return; }
     lock.current = true; setSubmitting(true);
     try { await onCreate(body); }
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível concluir. Confira Meus modelos antes de tentar novamente."); if (!(e instanceof Error) || !("uncertain" in e) || e.uncertain !== false) setUncertain(true); }
@@ -100,8 +108,10 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
           <section className={styles.section}>
             <div className={styles.sectionTitle}><span>1</span><div><h4>Identifique seu modelo</h4><p>Encontre a mensagem com facilidade depois.</p></div></div>
             <label className={styles.label}>Nome do modelo<input className={field} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} placeholder="novidades_e_ofertas" required pattern="[a-z][a-z0-9_]{2,511}" maxLength={512}/><small className={styles.hint}>Use letras minúsculas, números e sublinhado. Exemplo: boas_vindas.</small></label>
-            <div className={styles.fields}><label className={styles.label}>Objetivo da mensagem<select className={field} value={draft.category} disabled={format === "carousel"} onChange={e => setDraft({ ...draft, category: e.target.value })}><option value="MARKETING">Marketing · ofertas e novidades</option><option value="UTILITY">Utilidade · pedidos e agendamentos</option></select></label><label className={styles.label}>Idioma<select className={field} value={language} onChange={e => setLanguage(e.target.value)}><option value="pt_BR">Português (Brasil)</option><option value="en_US">Inglês</option><option value="es">Espanhol</option></select></label></div>
+            <div className={styles.fields}><label className={styles.label}>Objetivo da mensagem<select className={field} value={draft.category} onChange={e => { setDraft({ ...draft, category: e.target.value }); if(e.target.value !== "MARKETING") setFormat("text"); }}><option value="MARKETING">Marketing · ofertas e novidades</option><option value="UTILITY">Utilidade · pedidos e agendamentos</option><option value="AUTHENTICATION">Autenticação · código de acesso</option></select></label><label className={styles.label}>Idioma<select className={field} value={language} onChange={e => setLanguage(e.target.value)}><option value="pt_BR">Português (Brasil)</option><option value="en_US">Inglês</option><option value="es">Espanhol</option></select></label></div>
           </section>
+          {authentication && <section className={styles.section}><div className={styles.sectionTitle}><span>2</span><div><h4>Código de acesso</h4><p>A Meta define o texto. Seu sistema gera e valida o código; a ConnectyHub entrega pelo WhatsApp.</p></div></div><label className={styles.label}>Validade exibida (minutos)<input className={field} type="number" min={1} max={90} value={codeExpirationMinutes} onChange={e=>setCodeExpirationMinutes(Number(e.target.value))}/></label><label className={styles.label}><span><input type="checkbox" checked={securityRecommendation} onChange={e=>setSecurityRecommendation(e.target.checked)}/> Incluir recomendação para não compartilhar o código</span></label><p className={styles.hint}>Botão Copiar código incluído. A validade real é controlada pelo seu sistema. Envio individual pela API, sem campanhas de códigos.</p></section>}
+          {!authentication && <>
           <TemplateMediaFields format={format} onFormat={value => { setFormat(value); if (value === "carousel") setDraft({...draft, category: "MARKETING"}); }} image={image} onImage={setImage} cards={cards} onCards={setCards} uploadUrl={uploadUrl} uploading={uploading} onUploading={setUploading} onError={setError}/>
           {format === "survey" && <SurveyFields value={survey} onChange={setSurvey}/>}
           <section className={styles.section}>
@@ -115,14 +125,15 @@ export function TemplateEditor({ initial, destination, connected, busy, uploadUr
             <div className={styles.signatureField}><label className={styles.label}>Assinatura / rodapé <span className={styles.optional}>Opcional</span><input aria-label="Assinatura / rodapé" className={field} value={signature} maxLength={60} placeholder="Seu nome · Profissão · Registro profissional" onChange={e => setSignature(e.target.value)}/><small className={styles.hint}>{signature.length}/60 · texto simples, sem variáveis</small></label><p>{format === "carousel" ? "No carrossel, a assinatura aparece em itálico no fim da mensagem, antes das imagens. Ela conta no limite do texto." : "Aparece como um rodapé discreto abaixo da mensagem. Acompanhe na prévia ao lado."}</p>{signatureError && <p role="alert" className={styles.error}>{signatureError}</p>}</div>
           </section>
           {format !== "survey" && <TemplateActionFields value={activeActions} onChange={format === "carousel"?setCardActions:setActions} carousel={format === "carousel"}/>}
+          </>}
           <div className={styles.destination}>Conta de destino<strong>{destination || "Selecione um número conectado"}</strong><p>A Meta decide a aprovação e a categoria final. Criar o modelo não envia mensagens aos seus contatos.</p></div>
           {error && <p role="alert" className={styles.error}>{error}</p>}
-          <div className={styles.actions}><button className={primary} disabled={disabled || !connected || !!variableError || !!signatureError || !!lengthError}><Send size={15}/>{submitting ? "Enviando para análise…" : "Enviar para aprovação"}</button><button type="button" className={secondary} onClick={onCancel}>Voltar à biblioteca</button></div>
+          <div className={styles.actions}><button className={primary} disabled={disabled || !connected || (!authentication && (!!variableError || !!signatureError || !!lengthError))}><Send size={15}/>{submitting ? "Enviando para análise…" : "Enviar para aprovação"}</button><button type="button" className={secondary} onClick={onCancel}>Voltar à biblioteca</button></div>
           {!connected && <p className={styles.hint}>Conecte e selecione um número para enviar o modelo à sua conta WhatsApp.</p>}
         </fieldset>
         {uncertain && <div className={styles.error}><p>O resultado precisa ser conferido. O reenvio está bloqueado para evitar duplicar o modelo.</p><button type="button" className={secondary} onClick={onCancel}>Conferir na biblioteca</button></div>}
       </form>
-      <TemplatePhone template={template} values={examples} destination={destination} previewDialogRef={previewDialog}/>
+      <TemplatePhone template={template} values={authentication ? ["123456"] : examples} destination={destination} previewDialogRef={previewDialog}/>
     </div>
   </section>;
 }

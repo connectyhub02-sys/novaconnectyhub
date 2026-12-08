@@ -52,6 +52,7 @@ export function templateVisibleText(template: OfficialTemplate, bodyText: string
     : [c.type === "BODY" ? bodyText : c.text || ""]).filter(Boolean).join("\n");
 }
 export function templateParameters(template: OfficialTemplate, values: unknown, imageIds?: string[], context?: {flowToken: string; urlTokens: Record<string,string>}) {
+  if(template.category === "AUTHENTICATION") throw new Error("Envie códigos individualmente pela API de autenticação.");
   if(template.interactionError) throw new Error(template.interactionError);
   const text = template.components.find(c => c.type === "BODY")?.text || "";
   const count = variableCount(text);

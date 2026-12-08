@@ -41,6 +41,11 @@ const ADMIN_GATEWAY_PROVIDER_EVENT_LOOKBACK_DAYS = 14;
 const CONNECTYHUB_API_ACCESS_GUARD_KEY = "connectyhub_api_access_guard";
 
 export type GatewayScope =
+  | "whatsapp:read"
+  | "whatsapp:templates:write"
+  | "whatsapp:media:write"
+  | "whatsapp:messages:send"
+  | "whatsapp:authentication:send"
   | "instances:read"
   | "instances:write"
   | "messages:send"
@@ -3757,6 +3762,7 @@ async function sendExistingGatewayWebhookDelivery(
     publicInstanceId: string;
   },
 ) {
+  if (input.delivery.event_type.startsWith("whatsapp.")) return (await import("./official-webhooks")).deliverOfficialApiWebhook(client,input.delivery.id);
   if (input.endpoint.status !== "active") {
     throw new GatewayHttpError(409, "webhook_endpoint_inactive", "Endpoint de webhook pausado ou arquivado.");
   }
@@ -4235,7 +4241,7 @@ async function readResponse(response: Response) {
   }
 }
 
-async function recordUsageEvent(
+export async function recordUsageEvent(
   auth: GatewayAuthContext,
   input: {
     method: string;

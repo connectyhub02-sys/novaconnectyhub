@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type RefObject } from "react";
-import { ArrowLeft, BatteryFull, Camera, CheckCheck, ChevronLeft, ChevronRight, ExternalLink, FileText, ImageIcon, Maximize2, Mic, MoreVertical, Paperclip, Phone, Reply, Signal, Smile, Video, Wifi, X } from "lucide-react";
+import { ArrowLeft, BatteryFull, Camera, CheckCheck, ChevronLeft, ChevronRight, Copy, ExternalLink, FileText, ImageIcon, Maximize2, Mic, MoreVertical, Paperclip, Phone, Reply, Signal, Smile, Video, Wifi, X } from "lucide-react";
 import type { OfficialTemplate } from "@/lib/meta/whatsapp-workspace-policy";
 import styles from "./meta-template-studio.module.css";
 import { TemplateRichText } from "./meta-template-rich-text";
@@ -26,7 +26,7 @@ export function TemplateMessage({ template, values = [] }: { template: OfficialT
       <div className={styles.messageTime}>9:41 <CheckCheck size={15}/></div>
     </div>
     {buttons.map((b, i) => b.type === "FLOW" && template.survey ? <button type="button" className={`${styles.messageAction} w-full`} key={i} onClick={()=>surveyDialog.current?.showModal()}><FileText size={15}/>{b.text || "Responder pesquisa"}</button> : <div className={styles.messageAction} key={i}>
-      {b.type === "URL" ? <ExternalLink size={15}/> : b.type === "PHONE_NUMBER" ? <Phone size={15}/> : <Reply size={15}/>}{b.text || "Texto do botão"}
+      {template.category === "AUTHENTICATION" ? <Copy size={15}/> : b.type === "URL" ? <ExternalLink size={15}/> : b.type === "PHONE_NUMBER" ? <Phone size={15}/> : <Reply size={15}/>}{b.text || "Texto do botão"}
     </div>)}
     {carousel?.cards && <div className={styles.carouselPreview}>
       <div ref={rail} className={styles.carouselRail} aria-label="Cartões do carrossel">

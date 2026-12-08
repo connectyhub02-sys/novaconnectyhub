@@ -79,7 +79,7 @@ export function OfficialCampaignPanel(p: Props) {
           () => "exemplo",
         ),
       );
-      return t.status === "APPROVED";
+      return t.status === "APPROVED" && t.category !== "AUTHENTICATION";
     } catch {
       return false;
     }
@@ -295,7 +295,7 @@ export function OfficialCampaignPanel(p: Props) {
               envio. Contatos bloqueados não recebem.
             </p>
             {selected?.media?.ready && <p className="rounded-xl bg-blue-50 p-3 text-xs leading-relaxed text-blue-700">{selected.media.assets.length > 1 ? "As imagens do carrossel serão reutilizadas" : "A imagem do modelo será reutilizada"} automaticamente. Você não precisa anexar novamente nem informar links.</p>}
-            {p.templates.some(t => t.status === "APPROVED" && t.media && !t.media.ready) && <p className="text-xs text-amber-800">Há modelos aprovados cujas imagens não estão vinculadas à ConnectyHub. Crie-os com imagem no estúdio para habilitar o envio automático.</p>}
+            {p.templates.some(t => t.status === "APPROVED" && t.category !== "AUTHENTICATION" && t.media && !t.media.ready) && <p className="text-xs text-amber-800">Há modelos aprovados cujas imagens não estão vinculadas à ConnectyHub. Crie-os com imagem no estúdio para habilitar o envio automático.</p>}
             {selected && (
               <OfficialTemplatePreview
                 template={selected}

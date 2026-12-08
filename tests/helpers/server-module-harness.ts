@@ -1,3 +1,4 @@
+import * as authenticationPolicy from "../../src/lib/meta/authentication-policy";
 import * as socialPolicy from "../../src/lib/social/policy";
 import * as nodeCrypto from "node:crypto";
 import * as inboundFreshness from "../../src/lib/whatsapp/inbound-freshness";
@@ -29,6 +30,7 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
   const loadedModule = { exports: {} };
   runInNewContext(compiled, {
     module: loadedModule, exports: loadedModule.exports, require: (name: string) => {
+      if (name === "./authentication-policy") return authenticationPolicy;
       if (name === "server-only") return {};
       if (name === './message-text' || name === '@/lib/whatsapp/message-text') return messageText;
       if (name === "./speech-options") return speechOptions;

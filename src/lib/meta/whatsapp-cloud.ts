@@ -1,4 +1,5 @@
 import "server-only";
+import { authenticationCode, authenticationComponents, authenticationTemplate } from "./authentication-policy";
 import { templateDefinition } from "./template-media-policy";
 import { templateParameters, templateVisibleText, replyButtons, type OfficialTemplate } from "./whatsapp-workspace-policy";
 import { createHash, createHmac, randomUUID } from "node:crypto";
@@ -117,11 +118,13 @@ async function requestCoexistenceSync(client: SupabaseClient, config: {graphVers
 
 export async function listOfficialTemplates(client: SupabaseClient, connection: OfficialConnection) {
   const templates=await cloudList<MetaTemplate>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.waba_id}/message_templates`,{fields:"id,name,status,language,category,components"});
-  if(!JSON.stringify(templates).match(/"type":"(?:URL|FLOW)"/))return templates;
-  return (await import("./template-extras")).attachTemplateExtras(client,connection,templates);
+  if(!JSON.stringify(templates.filter(t=>t.category!=="AUTHENTICATION")).match(/"type":"(?:URL|FLOW)"/))return templates;
+  const enriched=await (await import("./template-extras")).attachTemplateExtras(client,connection,templates.filter(t=>t.category!=="AUTHENTICATION"));
+  return templates.map(t=>t.category==="AUTHENTICATION"?t:enriched.find(e=>e.id===t.id)??t);
 }
 
 export async function createOfficialTemplate(client: SupabaseClient, connection: OfficialConnection, body: Record<string,unknown>, actor?: string) {
+  if(body.category === "AUTHENTICATION") return cloudRequest<{id:string;status:string}>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.waba_id}/message_templates`,authenticationTemplate(body));
   if(body.format==="survey"||body.actions!==undefined||body.cardActions!==undefined){
     if(!actor)throw new Error("Sessão obrigatória para criar o modelo.");
     return(await import("./template-extras")).createInteractiveTemplate(client,connection,actor,body);
@@ -141,14 +144,15 @@ export async function registerOfficialNumber(client: SupabaseClient, connection:
   return {ok:true};
 }
 
-export async function sendOfficialMessage(client: SupabaseClient, connection: OfficialConnection, actorId: string, body: Record<string,unknown>) {
+export async function sendOfficialMessage(client: SupabaseClient, connection: OfficialConnection, actorId: string | null, body: Record<string,unknown>, options?: {authentication?: {code: string; expiresAt: string}; beforeSend?: () => Promise<void>}) {
   if (!connection.webhook_subscribed) throw new Error("Reconecte o número para concluir a assinatura dos recibos antes de enviar.");
   const phone = officialPhone(body.phone), key = String(body.requestKey ?? "");
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(key)) throw new Error("Identificador do envio obrigatório.");
   const type = String(body.type ?? "text");
   if(!["template","text","interactive","image","audio","video","document"].includes(type))throw new Error("Tipo de mensagem inválido.");
   const org = connection.organization_id;
-  const hash = createHash("sha256").update(JSON.stringify([connection.phone_number_id,phone,type,body.text,body.templateName,body.language,body.parameters,body.buttons,body.mediaId,...(body.list!==undefined?[body.list]:[])])).digest("hex");
+  const hashData = JSON.stringify([connection.phone_number_id,phone,type,body.text,body.templateName,body.language,body.parameters,body.buttons,body.mediaId,...(body.list!==undefined?[body.list]:[]), ...(options?.authentication ? [options.authentication] : [])]);
+  const hash = options?.authentication ? createHmac("sha256", requiredOtpHashKey()).update(hashData).digest("hex") : createHash("sha256").update(hashData).digest("hex");
   const existing = await client.from("meta_whatsapp_messages").select("id,status,request_hash").eq("organization_id",org).eq("request_key",key).maybeSingle();
   if (existing.error) throw new Error("Não foi possível conferir o envio anterior.");
   if (existing.data) {
@@ -181,7 +185,16 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
     const template = (await listOfficialTemplates(client,connection)).find(t=>t.name===body.templateName && t.language===body.language && t.status==="APPROVED");
     if (!template) throw new Error("Selecione um modelo aprovado pela Meta.");
     templateCategory = template.category;
+    if (templateCategory === "AUTHENTICATION" && !options?.authentication) throw new Error("Use o envio individual de autenticação pela API oficial.");
+    if (options?.authentication && templateCategory !== "AUTHENTICATION") throw new Error("Selecione um modelo de autenticação aprovado.");
     if(body.expectedTemplate && templateDefinition(template.components)!==templateDefinition(body.expectedTemplate as OfficialTemplate["components"]))throw new Error("O modelo mudou após a revisão da campanha.");
+    if (options?.authentication) {
+      authenticationCode(options.authentication.code, options.authentication.expiresAt);
+      const buttons = template.components.find(c=>c.type==="BUTTONS")?.buttons;
+      if (buttons?.length !== 1 || buttons[0].type !== "URL" || !buttons[0].url?.startsWith("https://www.whatsapp.com/otp/code/")) throw new Error("Use um modelo de autenticação com Copiar código.");
+      content = "[Código de autenticação ocultado]";
+      payload.template = {name:template.name,language:{code:template.language},components:authenticationComponents(options.authentication.code)};
+    } else {
     const imageIds = await (await import("./template-media")).templateImagesForSend(client,connection,template,true);
     const urlTokens:Record<string,string>={};
     for(const [index,url] of Object.entries(template.actionTargets||{})){const id=randomUUID();urlTokens[index]=id;links.push({id,target_url:url,label:template.name});}
@@ -190,6 +203,7 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
     content = templateVisibleText(template, rendered.text);
     payload.template = {name:template.name,language:{code:template.language},...(rendered.components.length?{components:rendered.components}:{})};
     payload.templatePreview = template.components;
+    }
     const created = await client.from("meta_whatsapp_contacts").upsert({organization_id:org,phone},{onConflict:"organization_id,phone",ignoreDuplicates:true});
     if (created.error) throw new Error("Não foi possível registrar o contato.");
     const consent = await client.from("meta_whatsapp_contacts").update({consent_note:consentNote,consent_at:new Date().toISOString()}).eq("organization_id",org).eq("phone",phone).eq("opted_out",false).select("phone").maybeSingle();
@@ -214,6 +228,7 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
   // The pilot does not bypass the platform's tracked-link/button delivery policy.
   if (collectOutboundLinks({text:content}).length) throw new Error("Coloque o link em um botão Abrir um link no modelo, para registrar os cliques automaticamente.");
   const storedContent:Record<string,unknown>={...payload,...(survey?{survey}:{}),...(typeof body.campaignId==="string"?{campaignId:body.campaignId}:{})};delete storedContent.to;delete storedContent.messaging_product;delete storedContent.recipient_type;
+  if (options?.authentication) { storedContent.template = {name:body.templateName,language:{code:body.language}}; storedContent.authentication = true; }
   delete payload.templatePreview;
   // Template/media preparation may take seconds. Honor an opt-out received while
   // preparing this recipient, including recipients already claimed by a campaign.
@@ -224,6 +239,8 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
   }
   // Senders billed through the ConnectyHub credit line reserve the BRL price first; the
   // database decides by the sender's billing mode. Nothing is sent without the reservation.
+  await options?.beforeSend?.();
+  if(options?.authentication) authenticationCode(options.authentication.code,options.authentication.expiresAt);
   const charge = await reserveOfficialMessageCharge(client,{organizationId:org,phoneNumberId:connection.phone_number_id,requestKey:key,phone:identity.phone,category:expectedMessageCategory(type,templateCategory),campaignId:typeof body.campaignId==="string"?body.campaignId:null});
   const billed = charge.billing === "connectyhub";
   const reserved = await client.from("meta_whatsapp_messages").insert({organization_id:org,phone_number_id:connection.phone_number_id,phone,direction:"outbound",message_type:type,text_content:content,request_key:key,request_hash:hash,status:"sending",content:storedContent,created_by:actorId}).select("id,status").single();
@@ -248,7 +265,11 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
       throw error;
     }
   }
+  let providerStarted = false;
   try {
+    await options?.beforeSend?.();
+    if(options?.authentication) authenticationCode(options.authentication.code,options.authentication.expiresAt);
+    providerStarted = true;
     const result = await cloudRequest<{messages:Array<{id:string}>;contacts?:unknown}>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.phone_number_id}/messages`,payload);
     const messageId = result.messages?.[0]?.id;
     if (!messageId) throw new MetaCloudError("sem_recibo",true);
@@ -263,11 +284,14 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
     if (receipt.error || archive.error) return {id,status:"accepted",warning:"Meta aceitou o envio; sincronização do histórico pendente. Não reenvie."};
     return {id,status:"accepted"};
   } catch (error) {
-    const status = error instanceof MetaCloudError && !error.uncertain ? "failed" : "uncertain";
+    const status = !providerStarted || (error instanceof MetaCloudError && !error.uncertain) ? "failed" : "uncertain";
     await client.from("meta_whatsapp_messages").update({status,error_code:error instanceof MetaCloudError ? error.code : "falha_interna",updated_at:new Date().toISOString()}).eq("id",id).eq("status","sending");
     // A definitive refusal was never delivered; an uncertain one keeps its reservation until
     // Meta reports the outcome (or the reservation expires without delivery).
     if (billed && status === "failed") await releaseOfficialMessageCharge(client,org,key,"Meta recusou o envio.");
+    if(status === "uncertain" && !(error instanceof MetaCloudError)) throw new MetaCloudError("falha_interna",true);
     throw error;
   }
 }
+
+function requiredOtpHashKey() { const key=process.env.CREDENTIAL_ENCRYPTION_KEY; if(!key)throw new Error("Cofre de autenticação indisponível."); return key; }

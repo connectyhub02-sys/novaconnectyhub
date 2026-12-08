@@ -55,6 +55,7 @@ scripts/seed/**/.photos/
 /output/video-services/
 
 /output/preview-paineis/
+/output/preview-official-api/
 /output/redesign/
 
 # local agent battery output (tests/bateria)

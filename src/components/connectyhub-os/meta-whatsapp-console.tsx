@@ -1089,7 +1089,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                         >
                           <option value="">Selecione um modelo</option>
                           {currentTemplates
-                            .filter((t) => t.status === "APPROVED")
+                            .filter((t) => t.status === "APPROVED" && t.category !== "AUTHENTICATION")
                             .map((t) => (
                               <option key={t.id} value={t.id}>
                                 {t.name} · {t.language}

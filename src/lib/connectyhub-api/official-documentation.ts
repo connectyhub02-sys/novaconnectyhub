@@ -1,0 +1,82 @@
+export const officialEndpoints = [
+ ["GET","/connections","Números autorizados e limites","whatsapp:read"],
+ ["GET","/templates","Modelos reais da Meta; informe connection_id","whatsapp:read"],
+ ["POST","/templates","Enviar modelo para aprovação","whatsapp:templates:write"],
+ ["POST","/media","Upload para mensagem ou modelo","whatsapp:media:write"],
+ ["POST","/messages","Enviar texto, mídia, lista, botões ou modelo","whatsapp:messages:send"],
+ ["POST","/authentication/messages","Entregar código usando modelo aprovado","whatsapp:authentication:send"],
+ ["GET","/messages/{id}","Consultar estado atual da entrega","whatsapp:read"],
+ ["GET","/usage","Últimas 100 operações, total e limites do projeto","whatsapp:read"],
+] as const;
+export const officialAuthenticationExample={connection_id:"123456789012345",to:"+5511999990000",template_name:"codigo_de_acesso",language:"pt_BR",code:"483921",code_expires_at:"CALCULE_AGORA_MAIS_10_MINUTOS_EM_ISO_8601",consent:true,consent_note:"Código solicitado pelo titular na tela de login"};
+const string={type:"string"};
+const messageProperties={connection_id:string,to:string,type:{type:"string",enum:["text","template","image","audio","video","document","interactive"]},text:string,template_name:string,language:string,parameters:{type:"array",items:string},media_id:string,consent:{type:"boolean"},consent_note:string,buttons:{type:"array",items:string},list:{type:"object",description:"Lista de opções da conversa; até dez itens. Consulte o guia."}};
+export const officialOpenApi={openapi:"3.1.0",info:{title:"ConnectyHub — WhatsApp oficial",version:"1.0.0",description:"Integração com números da empresa autorizados por projeto. Não concede permissões Meta adicionais. OTP: entrega, sem geração ou validação do código."},servers:[{url:"https://www.connectyhub.com.br/api/v1/whatsapp"}],security:[{bearerAuth:[]}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer"}},schemas:{
+ Message:{type:"object",required:["connection_id","to","type"],properties:messageProperties},
+ Authentication:{type:"object",additionalProperties:false,required:["connection_id","to","template_name","language","code","code_expires_at","consent","consent_note"],properties:{connection_id:string,to:string,template_name:string,language:string,code:{type:"string",pattern:"^[A-Za-z0-9]{4,15}$",writeOnly:true},code_expires_at:{type:"string",format:"date-time"},consent:{const:true},consent_note:{type:"string",minLength:5,maxLength:500}}},
+ Template:{type:"object",required:["connection_id","name","category","language"],properties:{connection_id:string,name:string,category:{enum:["MARKETING","UTILITY","AUTHENTICATION"]},language:{enum:["pt_BR","en_US","es"]},format:{enum:["text","image","carousel","survey"]},text:string,examples:{type:"array",items:string},buttons:{type:"array",items:string,maxItems:3},signature:{type:"string",maxLength:60},actions:{type:"array",maxItems:3,items:{type:"object",required:["type","text"],properties:{type:{enum:["QUICK_REPLY","URL","PHONE_NUMBER"]},text:string,url:string,phone_number:string}}},cardActions:{type:"array",maxItems:2,items:{type:"object",properties:{type:string,text:string,url:string,phone_number:string}}},survey:{type:"object",required:["title","button","questions"],properties:{title:string,button:string,questions:{type:"array",minItems:1,maxItems:5,items:{type:"object",required:["title","type"],properties:{title:string,type:{enum:["choice","text"]},required:{type:"boolean"},options:{type:"array",items:string}}}}}},assetId:string,cards:{type:"array",minItems:2,maxItems:10,items:{type:"object",properties:{assetId:string,text:string},required:["assetId","text"]}},cardButtons:{type:"array",items:string,maxItems:2},codeExpirationMinutes:{type:"integer",minimum:1,maximum:90,default:10},securityRecommendation:{type:"boolean",default:true}}},
+  }}, paths: {} as Record<string, Record<string, unknown>> };
+for (const [method,path,summary,scope] of officialEndpoints) {
+ const parameters: Record<string,unknown>[]=[];
+ if(method==="POST") parameters.push({in:"header",name:"Idempotency-Key",required:true,schema:{type:"string",minLength:8,maxLength:128}});
+ if(path==="/templates"&&method==="GET") parameters.push({in:"query",name:"connection_id",required:true,schema:string});
+ if(path.includes("{id}")) parameters.push({in:"path",name:"id",required:true,schema:{type:"string",format:"uuid"}});
+ const operation: Record<string,unknown>={summary,description:`Scope: ${scope}.`,parameters,responses:{"200":{description:"Operação registrada; accepted não significa delivered."},"400":{description:"Entrada inválida"},"401":{description:"Chave inválida"},"403":{description:"Acesso negado"},"409":{description:"Conflito ou conexão incompleta"},"422":{description:"Resultado recusado ou incerto"},"429":{description:"Limite excedido"},"503":{description:"Configuração indisponível"}}};
+ if(method==="POST") operation.requestBody={required:true,content:path==="/media" ? {"multipart/form-data":{schema:{type:"object",required:["connection_id","file"],properties:{connection_id:string,purpose:{enum:["template","message"]},file:{type:"string",format:"binary"}}}}} : {"application/json":{schema:{$ref:`#/components/schemas/${path==="/templates"?"Template":path==="/authentication/messages"?"Authentication":"Message"}`}}}};
+ officialOpenApi.paths[path]??={};officialOpenApi.paths[path][method.toLowerCase()]=operation;
+}
+export const officialApiGuide=`# API oficial WhatsApp — ConnectyHub
+
+Base: https://www.connectyhub.com.br/api/v1/whatsapp
+
+## Comece pelo painel
+1. Em Chat Meta, conecte o número da sua empresa e conclua a configuração de pagamento na Meta.
+2. Em API oficial Meta, configure o projeto e autorize os números que ele poderá usar.
+3. Gere uma chave exclusiva (somente leitura ou integração completa). Guarde no backend.
+4. Consulte GET /connections e copie o id para connection_id. Use Authorization: Bearer SUA_CHAVE.
+5. Cadastre uma URL HTTPS de webhook no mesmo painel. Guarde o segredo exibido uma vez.
+
+As chaves antigas da API por QR não recebem permissões oficiais. Revogar uma chave, pausar o projeto ou remover um número interrompe novas operações. Administradores controlam limites mensais e por minuto. A Meta mantém seus próprios limites, elegibilidade e aprovação de modelos. Technology Partner não é um requisito imposto por este produto.
+
+## Endpoints
+${officialEndpoints.map(([method,path,description,scope])=>`- ${method} ${path}: ${description}. Scope ${scope}.`).join("\n")}
+
+## Autenticação (entrega de OTP)
+Crie POST /templates com connection_id, name, category: AUTHENTICATION, language: pt_BR, format: text, codeExpirationMinutes: 10 e securityRecommendation: true. O texto e o botão Copiar código seguem o formato da Meta. Não envie text, mídia, assinatura ou botões personalizados. Consulte GET /templates até a Meta aprovar.
+
+Envie POST /authentication/messages com Idempotency-Key único para esta solicitação. Exemplo (telefone fictício; calcule uma data futura real):
+
+\`\`\`json
+${JSON.stringify(officialAuthenticationExample,null,2)}
+\`\`\`
+
+Seu sistema gera e valida o código, inclusive tentativas e expiração. A API entrega; não autentica a identidade do destinatário. Código alfanumérico de 4 a 15 caracteres; validade futura de até 90 minutos. Ajuste a validade ao aviso do modelo aprovado. Não reutilize códigos nem exponha a chave no navegador. Código não é persistido em histórico, fila ou recibo. Até cinco solicitações novas por destinatário/projeto em dez minutos; repetições idempotentes não consomem esse limite. Não há endpoint Verify nesta versão.
+
+## Mensagens e modelos
+POST /messages aceita connection_id, to e type. Para texto: text. Para template: template_name, language, parameters (array de valores), consent: true e consent_note (5 a 500 caracteres, descrevendo o consentimento real). Para mídia: media_id e text opcional como legenda (áudio não aceita legenda). Modelos Authentication só são enviados pelo endpoint de autenticação.
+
+Texto, mídia, botões de resposta e listas avulsas exigem mensagem recebida nas últimas 24 horas para aquele número e contato. Fora da janela use um modelo aprovado. Opt-out e preferências do CRM são respeitados. Nenhum envio migra automaticamente para a API por QR.
+
+POST /media usa multipart/form-data com connection_id, purpose e file. Content-Length obrigatório. purpose=message envia à Meta e retorna media.id para media_id; purpose=template armazena JPG/PNG privado (até 5 MB) e retorna media.id para assetId. Mensagens aceitam JPG/PNG até 5 MB, PDF/MP4/MP3/OGG até 16 MB, conforme o MIME suportado. Não envie URL remota arbitrária.
+
+Lista: type=interactive, text e list={button:"Ver opções",title:"Atendimento",rows:[{title:"Vendas",description:"Conhecer ofertas"},{title:"Suporte"}]}. Para botões avulsos, use type=interactive, text e buttons=["Quero conhecer","Sair da lista"].
+
+POST /templates aceita modelos de texto, imagem e carrossel do editor: name, category, language, text, examples, buttons; assinatura opcional em signature. Imagem: format=image e assetId. Carrossel: format=carousel, category=MARKETING, cards com assetId/text e cardButtons (até dois). Imagens permanecem vinculadas ao modelo para os envios. Upload de imagem não é aprovação de modelo.
+
+Para links e telefone, use actions (até três) no lugar de buttons; no carrossel, cardActions (até dois) no lugar de cardButtons. Cada ação tem type (QUICK_REPLY, URL ou PHONE_NUMBER), text e, conforme o tipo, url HTTPS ou phone_number com DDI. Links ficam vinculados ao modelo e rastreados no envio. Pesquisa: format=survey e survey com title, button e questions (1 a 5). Pergunta: title, type choice ou text, required e options (2 a 10 alternativas quando choice). A disponibilidade real depende do WhatsApp Flows da conta.
+
+## Idempotência e estados
+Todo POST exige Idempotency-Key de 8 a 128 caracteres (letras, números, ponto, traço, sublinhado ou dois-pontos). Mesma chave e corpo no mesmo projeto/operação devolvem o resultado anterior; corpo diferente retorna conflito. Não troque a chave automaticamente quando houver timeout. O ID público é o da operação, não o wamid da Meta.
+
+Estados: processing, accepted, sent, delivered, read, failed e uncertain. Consulte GET /messages/ID para o estado atual. accepted significa aceito pela Meta, não entregue. uncertain exige conferência, sem reenvio automático. A API faz o transporte na requisição, não guarda o código em uma fila. Limites contam solicitações novas de envio, inclusive as recusadas após o registro; repetir a mesma chave não consome outra solicitação. O período mensal usa UTC. Uso não equivale a cobrança: mensagens seguem o modo de faturamento do número.
+
+## Webhooks assinados
+Eventos de entrega: whatsapp.message.accepted, sent, delivered, read, failed e uncertain (sempre com prefixo whatsapp.message.). O envelope contém event_id, event, project_id, occurred_at e data com id, connection_id e status. O painel registra as tentativas. São feitas até seis tentativas com intervalo crescente; não há garantia de ordem. Deduplicate por event_id e não regrida estados confirmados.
+
+Valide X-ConnectyHub-Signature: v1=HMAC-SHA256(segredo, event_id + '.' + timestamp + '.' + corpo_bruto), com X-ConnectyHub-Event-Id e X-ConnectyHub-Timestamp. Compare em tempo constante, aceite no máximo cinco minutos de diferença e registre event_id. Cada tentativa tem assinatura temporal própria. Responda 2xx rapidamente. HTTPS público obrigatório, sem redirecionamentos ou IP privado. O segredo é distinto da chave da API.
+
+Webhooks oficiais reutilizam cadastro/histórico da API, mas usam a assinatura v1 acima (a API QR tem contrato próprio). Recibos de envio não incluem OTP, token Meta nem conteúdo enviado. Mensagens recebidas geram whatsapp.message.received nos projetos autorizados para o número: data contém id, connection_id, from, type e text. Mídia recebida aparece com sua indicação textual; download de mídia recebida permanece no atendimento. Mudanças de estado dos modelos são consultadas em GET /templates.
+
+## Limites desta versão
+Onboarding ocorre pelo painel Chat Meta. Campanhas, relatório de pesquisas e gerenciamento de contatos permanecem no painel; não estão publicados como endpoints desta versão. Não há MCP próprio ou serviço de geração/validação OTP neste lote. Homologação real do número, aprovação do template e entrega precisam ser conferidas no ambiente de teste do titular.
+`;

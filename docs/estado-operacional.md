@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — API oficial e autenticação implementadas localmente
+
+Por autorização do titular, iniciado o produto sem esperar Technology Partner. Implementados painéis de usuário/admin para API oficial (números autorizados, chaves, webhook, limites e pausa), categoria Autenticação no editor, contrato REST oficial e documentação pública com OpenAPI/guia. Reutiliza o produto `connectyhub_api`, as conexões Meta e a cobrança existentes; não muda preços nem amplia permissões Meta.
+
+Migration **0254 preparada, ainda não aplicada na VPS**. Preview local em `http://127.0.0.1:8792`, componentes reais com dados fictícios. **Nenhum deploy, OTP/modelo enviado ou webhook externo cadastrado.** Oitenta testes selecionados passaram, incluindo SQL/PGlite, isolamento, revogação, idempotência, limites, eventos e ocultação de OTP; UI conferida em desktop/390/320. TypeScript/ESLint e build Next/webpack (150 páginas) passaram. Homologação real e servidor MCP continuam pendentes. [Escopo, evidências e procedimento restante](api-oficial-autenticacao-2026-12-07.md).
+
+## 07/12/2026 — Treinamento Blueprint localizado e Technology Partner adiado
+
+O titular decidiu adiar Technology Partner até cumprir os requisitos e priorizar desenvolvimento com as habilitações atuais de Tech Provider. Consulta autenticada pelo botão Go to training da Partnership Home abriu a trilha [Meta Business Partner](https://www.facebookblueprint.com/student/collection/675312-meta-business-partner): quatro cursos (fundamentos, estratégia, implementação e avaliação/otimização) e quiz final de dez questões. Os cursos seguintes e o quiz aparecem bloqueados até cumprir os anteriores. A etapa posterior de certificação é separada do quiz de proficiência.
+
+Primeiro curso localizado e deixado aberto: [Foundations of Meta Business Messaging](https://www.facebookblueprint.com/student/collection/675312/path/721313). Nenhuma aula concluída, resposta enviada, credencial obtida ou solicitação de parceria submetida nesta conferência. Somente registro documental; sem implementação ou deploy. Próxima frente de produto mantém autenticação e API oficial conforme o plano, sem tratar permissões pendentes como concedidas.
+
 ## 07/12/2026 — Antecipação das solicitações: preparação e bloqueios reais
 
 Após autorização para solicitar primeiro e desenvolver em paralelo, incluído `whatsapp_business_manage_events` na preparação do aplicativo: agora **Ready for testing**, zero chamadas de teste. **Nenhuma nova submissão enviada.** Menus Add to App Review de eventos e `catalog_management` estão desabilitados. A revisão de insights `1123065153928058` segue em análise, preservada; a UI não informou causa exclusiva do bloqueio dos novos pedidos.
