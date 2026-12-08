@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 07/12/2026 — Agendamento de campanhas oficiais publicado
+
+Release **`0e3d3a67333b5ce2cb0198200f6f3b84bbb58a81`** ativa em **a/3130**, confirmada por health HTTPS público e conferência autenticada. Fallback **`7bbc6a43e37356425203aef074f8700d2f80358a`** saudável em **b/3131**. Sem migration ou novo cron; preservados banco, fila e campanhas existentes.
+
+Nova campanha oferece Após confirmar ou Programar data e hora, atalho Amanhã, fuso do dispositivo explícito e resumo do horário. Revisar campanha salva rascunho e abre revisão; somente Confirmar agendamento autoriza. Status Programada identifica campanhas futuras, com pausa/cancelamento. Permite várias campanhas no mesmo dia/horário e rejeita datas passadas/inválidas ou além de 365 dias. Hora persistida em UTC. Worker recebeu defesa adicional contra envio antecipado, além do filtro scheduled_at <= now() já existente no banco.
+
+**Verificado:** 28 testes/4 arquivos, 17 verificações do agendamento e 24 regressões de navegador local; TypeScript/ESLint, build de 150 páginas e smokes candidata/público passaram. Inngest assinado/68 funções, Caddy validado e IndexNow aceito. Cron real conferido não arquivado, a cada minuto; três execuções recentes concluíram com processed: 0 (fila sem destinatários elegíveis, não prova de entrega). CUA na conta do Ivan confirmou controles/data/fuso e layout de 390 px sem overflow; viewport restaurado e formulário temporário cancelado, preservando a aba original.
+
+Nenhuma campanha real criada ou confirmada, nenhum modelo submetido e nenhuma mensagem enviada nesta entrega. Início ocorre a partir do horário, em lotes de 20 e conforme fila/limites; não promete entrega simultânea. Modelo precisa estar aprovado antes de preparar. Homologação com envio real continua pendente. [Fluxo, limites e evidências](meta-campanhas-agendamento-2026-12-07.md).
+
 ## 07/12/2026 — Modelos em duas etapas, importação e relatórios publicados
 
 Release **`7bbc6a43e37356425203aef074f8700d2f80358a`** ativa em **b/3131**, confirmada por health HTTPS público. Fallback **`1da0e5a54446ee71a3a14b2d2582c2c6aa2d5df2`** saudável em **a/3130**. Migration **0255 — meta_campaign_contact_names** ensaiada com rollback e aplicada/registrada atomicamente; PostgREST notificado. RLS preservado, nova RPC restrita ao serviço e contrato anterior mantido.

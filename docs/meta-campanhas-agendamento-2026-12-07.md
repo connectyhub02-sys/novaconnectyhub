@@ -20,4 +20,10 @@ Data/hora aparecem no fuso do dispositivo que consulta; o instante salvo não mu
 
 28 testes em quatro arquivos: UTC/offset, calendário, data futura, contratos com/sem nomes, três campanhas futuras na mesma data, pausa/cancelamento/retomada, reserva única, opt-out, recuperação de execução incerta e guarda adicional do worker. Navegador local com componentes reais e transporte simulado verifica conversão São Paulo → UTC, escolha Amanhã, consentimento de revisão, várias campanhas, status Programada, pausa/cancelamento, data passada, troca para envio imediato, fuso Manaus e larguras 1440/390/320. Nenhuma campanha real foi criada ou autorizada para homologar o agendamento.
 
-Publicação e evidência de produção serão registradas no estado operacional após a conferência.
+Conferência somente leitura da VPS: definição real de claim_meta_whatsapp_campaign_batch mantém scheduled_at <= now(), status running e reserva com SKIP LOCKED. Função Inngest connectyhub-connectyhub-meta-whatsapp-campaigns ativa (não arquivada), cron a cada minuto. Três execuções recentes concluíram com processed: 0; isto comprova a rotina rodando sem destinatários elegíveis, não entrega real de uma campanha agendada.
+
+## Publicação verificada
+
+Release `0e3d3a67333b5ce2cb0198200f6f3b84bbb58a81` ativa em a/3130. Fallback `7bbc6a43e37356425203aef074f8700d2f80358a` saudável em b/3131. Sem migration, atualização de permissões ou alteração de campanhas reais. TypeScript/ESLint, build de 150 páginas, 17 verificações de agendamento e 24 regressões do editor passaram. Smokes da candidata e domínio público confirmaram health/SHA, páginas, vinte assets, autenticação das rotas e Inngest assinado/68 funções. Caddy validado e IndexNow aceito.
+
+CUA autenticado na conta do Ivan confirmou Nova campanha → Programar data e hora → Amanhã, resumo com America/Sao_Paulo e horário editável. Tela móvel de 390 px sem overflow e campos de data/hora legíveis. Formulário de conferência cancelado sem salvar/autorizar; viewport restaurado e aba original preservada. Nenhum envio real para testar o agendamento. Modelo aprovado e confirmação do titular continuam necessários para homologar a entrega.
