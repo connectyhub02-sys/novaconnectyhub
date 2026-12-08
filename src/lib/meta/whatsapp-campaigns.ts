@@ -1,5 +1,6 @@
 import "server-only";
 import {campaignContacts} from "./campaign-contacts";
+import {campaignScheduledAt} from "./campaign-schedule";
 import { templateDefinition } from "./template-media-policy";
 import { templateImagesForSend } from "./template-media";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -40,6 +41,7 @@ export async function prepareOfficialCampaign(
 ) {
   const sender = String(body.sender ?? "");
   if (!sender) throw new Error("Selecione o número remetente.");
+  const scheduled = campaignScheduledAt(body.scheduledAt);
   const connection = await officialConnection(client, org, sender);
   if (!connection?.webhook_subscribed)
     throw new Error(
@@ -73,14 +75,6 @@ export async function prepareOfficialCampaign(
   const rendered = templateParameters(template, body.parameters, await templateImagesForSend(client, connection, template, false));
   if (collectOutboundLinks({ text: templateVisibleText(template, rendered.text) }).length)
     throw new Error("Este modelo contém links sem rastreamento suportado.");
-  const scheduled = body.scheduledAt
-    ? new Date(String(body.scheduledAt))
-    : new Date();
-  if (
-    !Number.isFinite(scheduled.getTime()) ||
-    scheduled.getTime() > Date.now() + 365 * 86400000
-  )
-    throw new Error("Data de agendamento inválida.");
   const result = await client.rpc(named ? "create_meta_whatsapp_campaign_with_contacts" : "create_meta_whatsapp_campaign", {
     p_org: org,
     p_actor: actor,
@@ -91,7 +85,7 @@ export async function prepareOfficialCampaign(
     p_parameters: Array.isArray(body.parameters) ? body.parameters : [],
     p_consent: consent,
     p_phones: named ? contacts : phones,
-    p_scheduled: body.scheduledAt ? scheduled.toISOString() : null,
+    p_scheduled: scheduled,
   });
   if (result.error)
     throw new Error(
@@ -179,7 +173,7 @@ export async function changeOfficialCampaign(
         "Campanha cancelada; atualização dos pendentes será reconciliada pela fila.",
       );
   }
-  return { status: transition.to };
+  return { status: transition.to, scheduledAt: c.scheduled_at };
 }
 
 // Each recipient has a stable send key; a timeout is terminal/uncertain, never a blind resend.
@@ -200,7 +194,7 @@ export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
     if (campaign.error)
       throw new Error("Falha ao consultar campanha reservada.");
     const c = campaign.data;
-    if (!c || c.status !== "running" || Date.now() - started > 200000) {
+    if (!c || c.status !== "running" || new Date(c.scheduled_at).getTime() > Date.now() || Date.now() - started > 200000) {
       const released = await client
         .from("meta_whatsapp_campaign_recipients")
         .update({

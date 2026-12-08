@@ -134,6 +134,7 @@ conversas separadas por número + contato, modelos e campanhas consentidas.
 Cada campanha nasce como rascunho e exige revisão explícita antes de liberar
 envios; não repetir automaticamente resultados incertos. O estado publicado e
 os limites verificados estão em [meta-chat-oficial-2026-10-11.md](meta-chat-oficial-2026-10-11.md).
+Agendamento oficial: oferecer envio após confirmação ou data/hora futura, com fuso do dispositivo explícito e persistência UTC. Confirmar agendamento autoriza a fila; salvar rascunho não autoriza disparo. Exibir Programada enquanto o início for futuro e permitir várias campanhas agendadas. Execução ocorre em lotes a partir do horário escolhido, mesmo com o painel fechado. [Fluxo e validação](meta-campanhas-agendamento-2026-12-07.md).
 Anúncios podem encaminhar leads ao número atual. Disparo em massa deve exigir
 o canal oficial no servidor, sem fallback para UAZAPI. Coexistência oficial não
 será presumida como compatibilidade com UAZAPI no mesmo número.

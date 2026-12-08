@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {campaignContacts,campaignContactExample} from "@/lib/meta/campaign-contacts";
+import {localCampaignDate, localScheduleToIso} from "@/lib/meta/campaign-schedule";
 import {
   Plus,
   Pause,
@@ -40,7 +41,7 @@ type Props = {
   createOpen: boolean;
   setCreateOpen: (v: boolean) => void;
   onSender: (v: string) => void;
-  onPrepare: (body: Record<string, unknown>) => Promise<void>;
+  onPrepare: (body: Record<string, unknown>) => Promise<{id: string} | void>;
   onAction: (id: string, action: string, accepted?: boolean) => Promise<void>;
   onExport: (id: string) => Promise<void>;
 };
@@ -51,10 +52,29 @@ export function OfficialCampaignPanel(p: Props) {
     [parameters, setParameters] = useState<string[]>([]),
     [consent, setConsent] = useState(false),
     [consentNote, setConsentNote] = useState(""),
-    [scheduled, setScheduled] = useState(""),
+    [sendWhen, setSendWhen] = useState<"now" | "later">("now"),
+    [scheduleDay, setScheduleDay] = useState(""),
+    [scheduleTime, setScheduleTime] = useState("09:00"),
     [review, setReview] = useState<string | null>(null),
     [costAccepted, setCostAccepted] = useState(false);
   const [fileError,setFileError]=useState("");
+  const [scheduleError,setScheduleError]=useState("");
+  const [clock,setClock]=useState(0);
+  const [timeZone,setTimeZone]=useState("");
+  const reviewSection=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    // Resolve the device clock after hydration; the server's timezone is irrelevant.
+    const initial=setTimeout(()=>{setClock(Date.now());setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);},0);
+    const timer=setInterval(()=>setClock(Date.now()),15000);
+    return ()=>{clearTimeout(initial);clearInterval(timer);};
+  },[]);
+  useEffect(()=>{if(review)reviewSection.current?.scrollIntoView({block:"start",behavior:"smooth"});},[review]);
+  const dateLabel=(value:string)=>new Date(value).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+  const future=(c:Campaign)=>!!clock && new Date(c.scheduled_at).getTime()>clock;
+  let schedulePreview="";
+  if(sendWhen==="later" && scheduleDay && scheduleTime && clock){
+    try {schedulePreview=dateLabel(localScheduleToIso(scheduleDay,scheduleTime,clock));}catch{}
+  }
   const fileInput = useRef<HTMLInputElement>(null);
   const key = useRef<string | null>(null);
   const changed = () => {
@@ -93,7 +113,7 @@ export function OfficialCampaignPanel(p: Props) {
           </h2>
           <p className="mt-1 text-sm text-slate-500">
             Escolha o número, o público e um modelo aprovado. Revise antes de
-            iniciar.
+            enviar agora ou programar. Você pode agendar várias campanhas.
           </p>
         </div>
         <button className={primary} onClick={() => p.setCreateOpen(true)}>
@@ -105,6 +125,11 @@ export function OfficialCampaignPanel(p: Props) {
           className="grid gap-6 rounded-2xl border border-blue-100 bg-blue-50/30 p-5 lg:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
+            let scheduledAt: string | null = null;
+            try {
+              scheduledAt=sendWhen==="later"?localScheduleToIso(scheduleDay,scheduleTime):null;
+              setScheduleError("");
+            } catch(error) {setScheduleError((error as Error).message);return;}
             key.current ??= crypto.randomUUID();
             void p
               .onPrepare({
@@ -116,14 +141,15 @@ export function OfficialCampaignPanel(p: Props) {
                 parameters,
                 consent,
                 consentNote,
-                scheduledAt: scheduled
-                  ? new Date(scheduled).toISOString()
-                  : null,
+                scheduledAt,
                 requestKey: key.current,
               })
-              .then(() => {
+              .then((result) => {
                 p.setCreateOpen(false);
                 key.current = null;
+                if(result?.id){setReview(result.id);setCostAccepted(false);}
+                setName("");setPhones("");setModel("");setParameters([]);
+                setConsent(false);setConsentNote("");setSendWhen("now");setScheduleDay("");setScheduleTime("09:00");
               })
               .catch(() => {});
           }}
@@ -197,22 +223,31 @@ export function OfficialCampaignPanel(p: Props) {
                 setParameters(v);
               }}
             />
-            <label className="block text-xs text-slate-600">
-              Agendamento (opcional)
-              <input
-                className={`${field} mt-1`}
-                type="datetime-local"
-                value={scheduled}
-                onChange={(e) => {
-                  changed();
-                  setScheduled(e.target.value);
-                }}
-              />
-            </label>
-            <p className="text-xs text-slate-500">
-              Horário local deste navegador. Sem data, a fila começa após sua
-              confirmação.
-            </p>
+            <fieldset className="min-w-0 space-y-3 rounded-xl border border-blue-100 bg-white p-4">
+              <legend className="px-1 text-sm font-semibold text-slate-900">Quando enviar?</legend>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {([{value:"now",label:"Após confirmar",Icon:Send},{value:"later",label:"Programar data e hora",Icon:CalendarClock}] as const).map(({value,label,Icon})=>(
+                  <label key={value} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs ${sendWhen===value?"border-blue-500 bg-blue-50 text-blue-700":"border-slate-200 text-slate-600"}`}>
+                    <input type="radio" name="campaign-send-when" value={value} checked={sendWhen===value} onChange={()=>{changed();setSendWhen(value);setScheduleError("");}} className="accent-blue-600"/>
+                    <Icon size={16} className="shrink-0" aria-hidden="true"/>{label}
+                  </label>
+                ))}
+              </div>
+              {sendWhen==="later" && <>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-slate-500">Escolha o início da campanha</span>
+                  <button type="button" className="min-h-10 rounded-lg px-2 text-xs font-semibold text-blue-600 hover:bg-blue-50" onClick={()=>{const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);changed();setScheduleDay(localCampaignDate(tomorrow));setScheduleError("");}}>Amanhã</button>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="min-w-0 text-xs text-slate-600">Data<input type="date" required min={clock?localCampaignDate(new Date(clock)):undefined} max={clock?localCampaignDate(new Date(clock+365*86400000)):undefined} className={`${field} mt-1 min-w-0`} value={scheduleDay} onChange={e=>{changed();setScheduleDay(e.target.value);setScheduleError("");}}/></label>
+                  <label className="min-w-0 text-xs text-slate-600">Horário<input type="time" required className={`${field} mt-1 min-w-0`} value={scheduleTime} onChange={e=>{changed();setScheduleTime(e.target.value);setScheduleError("");}}/></label>
+                </div>
+                <p className="break-words text-xs text-slate-500">Fuso deste dispositivo: <strong>{timeZone||"Carregando…"}</strong>. A data é salva com o fuso correto.</p>
+                {schedulePreview&&<p className="rounded-lg bg-blue-50 p-3 text-xs leading-relaxed text-blue-800">Início a partir de <strong>{schedulePreview}</strong>, após confirmar o agendamento. Você poderá fechar o painel.</p>}
+              </>}
+              {scheduleError&&<p role="alert" className="text-xs text-red-600">{scheduleError}</p>}
+              <p className="text-xs leading-relaxed text-slate-500">{sendWhen==="later"?"A fila verifica campanhas a cada minuto. Os envios acontecem aos poucos, conforme a fila e os limites do número.":"A campanha só começa depois da sua revisão e confirmação."}</p>
+            </fieldset>
           </div>
           <div className="space-y-3">
             <label className="block text-xs text-slate-600">
@@ -307,7 +342,7 @@ export function OfficialCampaignPanel(p: Props) {
                 className={primary}
                 disabled={p.busy || !selected || !p.sender || !count}
               >
-                Salvar para revisão
+                Revisar campanha
               </button>
               <button
                 type="button"
@@ -322,13 +357,14 @@ export function OfficialCampaignPanel(p: Props) {
       )}
       {reviewing && (
         <section
-          className="rounded-2xl border-2 border-blue-500 bg-white p-5"
+          ref={reviewSection}
+          className="scroll-mt-24 rounded-2xl border-2 border-blue-500 bg-white p-5"
           aria-label="Revisão da campanha"
         >
           <div className="grid gap-5 lg:grid-cols-2">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
-                Revisão antes do envio
+                {future(reviewing)?"Revise seu agendamento":"Revisão antes do envio"}
               </p>
               <h3 className="mt-2 text-lg font-bold">{reviewing.name}</h3>
               <dl className="mt-4 space-y-2 text-sm text-slate-600">
@@ -347,10 +383,11 @@ export function OfficialCampaignPanel(p: Props) {
                 <div>
                   <dt className="inline font-semibold">Início: </dt>
                   <dd className="inline">
-                    {new Date(reviewing.scheduled_at).toLocaleString("pt-BR")}
+                    {future(reviewing)?`${dateLabel(reviewing.scheduled_at)} · ${timeZone}`:"Após esta confirmação"}
                   </dd>
                 </div>
               </dl>
+              <p className="mt-3 rounded-xl bg-blue-50 p-3 text-xs leading-relaxed text-blue-800">{future(reviewing)?"Ao confirmar, a campanha ficará programada. Nenhuma mensagem será enviada antes da data e hora escolhidas. Você pode fechar o painel e pausar ou cancelar antes do início.":"O horário desta campanha já está disponível. Ao confirmar, os envios poderão começar agora."}</p>
               <CampaignBillingNotice url={p.billingUrl(reviewing.id)} />
               <label className="mt-4 flex gap-2 text-sm">
                 <input
@@ -358,8 +395,8 @@ export function OfficialCampaignPanel(p: Props) {
                   checked={costAccepted}
                   onChange={(e) => setCostAccepted(e.target.checked)}
                 />{" "}
-                Revisei o número, os destinatários e o modelo e autorizo iniciar
-                os envios e a cobrança das mensagens entregues.
+                Revisei o número, os destinatários, o modelo e o horário. Autorizo
+                {future(reviewing)?" os envios a partir da data programada":" iniciar os envios agora"} e a cobrança das mensagens entregues.
               </label>
               <div className="mt-4 flex gap-2">
                 <button
@@ -372,7 +409,7 @@ export function OfficialCampaignPanel(p: Props) {
                       .catch(() => {})
                   }
                 >
-                  <Send size={16} /> Confirmar e iniciar
+                  {future(reviewing)?<CalendarClock size={16}/>:<Send size={16}/>} {future(reviewing)?"Confirmar agendamento":"Confirmar e iniciar agora"}
                 </button>
                 <button className={secondary} onClick={() => setReview(null)}>
                   Voltar
@@ -394,10 +431,10 @@ export function OfficialCampaignPanel(p: Props) {
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <h3 className="font-bold text-slate-900">{c.name}</h3>
                   <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700">
-                    {officialStatus[c.status] || c.status}
+                    {c.status==="running"&&future(c)?"Programada":officialStatus[c.status] || c.status}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
@@ -405,8 +442,10 @@ export function OfficialCampaignPanel(p: Props) {
                     (s) => s.phone_number_id === c.phone_number_id,
                   )?.display_phone ?? c.phone_number_id}{" "}
                   · {c.template_name} ·{" "}
-                  {new Date(c.scheduled_at).toLocaleString("pt-BR")}
+                  {dateLabel(c.scheduled_at)} · {timeZone}
                 </p>
+                {c.status==="running"&&future(c)&&<p className="mt-2 flex items-center gap-1.5 text-xs text-blue-700"><CalendarClock size={14}/>Aguardando a data e hora. Você pode fechar o painel.</p>}
+                {c.status==="draft"&&future(c)&&<p className="mt-2 text-xs text-amber-700">Horário escolhido, mas ainda falta confirmar o agendamento.</p>}
               </div>
               <div className="flex flex-wrap gap-2">
                 {["draft", "paused"].includes(c.status) && (
@@ -419,7 +458,7 @@ export function OfficialCampaignPanel(p: Props) {
                     }}
                   >
                     <Play size={14} /> Revisar{" "}
-                    {c.status === "paused" ? "retomada" : "envio"}
+                    {c.status === "paused" ? "retomada" : future(c)?"agendamento":"envio"}
                   </button>
                 )}
                 {c.status === "running" && (

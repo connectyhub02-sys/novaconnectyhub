@@ -8,6 +8,7 @@ function fixture(failure?: Error, existingStatus?: string) {
     phone_number_id: "123456",
     created_by: "actor",
     status: "running",
+    scheduled_at: new Date(Date.now()-60000).toISOString(),
     template_name: "approved",
     language: "pt_BR",
     parameters: [],
@@ -119,6 +120,13 @@ function fixture(failure?: Error, existingStatus?: string) {
   };
 }
 describe("official campaign worker", () => {
+  it("does not send early even if a future campaign is accidentally returned by the claim RPC", async () => {
+    const f=fixture();f.campaign.scheduled_at=new Date(Date.now()+86400000).toISOString();
+    expect(await f.run()).toEqual({processed:0});
+    expect(f.send).not.toHaveBeenCalled();expect(f.billing).not.toHaveBeenCalled();
+    expect(f.recipients.every(r=>r.status==='pending')).toBe(true);
+    expect(f.campaign.status).toBe('running');
+  });
   it("sends through the official transport using stable per-recipient keys and reviewed templates", async () => {
     const f = fixture();
     expect(await f.run()).toEqual({ processed: 2 });

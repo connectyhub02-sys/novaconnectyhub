@@ -139,4 +139,21 @@ describe("official multi-number inbox and campaign queue",()=>{
   const id=await campaign('10000000-0000-0000-0000-000000000005',['5511983333333','551183333333']);
   const result=await db.query<{phone:string}>("select phone from meta_whatsapp_campaign_recipients where campaign_id=$1",[id]);expect(result.rows).toEqual([{phone:'5511983333333'}]);
  });
+ it("keeps multiple future campaigns waiting and respects pause/cancel when their dates arrive",async()=>{
+  const ids:string[]=[];
+  for(let n=6;n<=8;n++){
+   const result=await db.query<{id:string}>("select create_meta_whatsapp_campaign($1,null,$2,'333333','Agendada',$3::jsonb,'[]'::jsonb,'Lista autorizada',$4::jsonb,now()+interval '1 day') id",[org,`10000000-0000-0000-0000-00000000000${n}`,JSON.stringify(template),JSON.stringify(['5511993333333'])]);
+   ids.push(result.rows[0].id);
+  }
+  await db.query("update meta_whatsapp_campaigns set status='running' where id=any($1::uuid[])",[ids]);
+  expect((await db.query('select * from claim_meta_whatsapp_campaign_batch(20)')).rows).toHaveLength(0);
+  await db.query("update meta_whatsapp_campaigns set status='paused' where id=$1",[ids[1]]);
+  await db.query("update meta_whatsapp_campaigns set status='cancelled' where id=$1",[ids[2]]);
+  await db.query("update meta_whatsapp_campaigns set scheduled_at=now()-interval '1 minute' where id=any($1::uuid[])",[ids]);
+  const due=await db.query<{campaign_id:string}>('select * from claim_meta_whatsapp_campaign_batch(20)');
+  expect(due.rows.map(r=>r.campaign_id)).toEqual([ids[0]]);
+  expect((await db.query('select * from claim_meta_whatsapp_campaign_batch(20)')).rows).toHaveLength(0);
+  await db.query("update meta_whatsapp_campaigns set status='running' where id=$1",[ids[1]]);
+  expect((await db.query<{campaign_id:string}>('select * from claim_meta_whatsapp_campaign_batch(20)')).rows.map(r=>r.campaign_id)).toEqual([ids[1]]);
+ });
 });

@@ -205,7 +205,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
         await latestLoad.current();
         if (String(body.action).startsWith("campaign")) await loadCampaigns();
         setNotice(
-          result.warning || officialStatus[result.status] || "Alteração salva.",
+          result.warning || (result.status === "running" && new Date(result.scheduledAt).getTime() > Date.now() ? "Campanha programada. O envio começará a partir do horário escolhido." : officialStatus[result.status]) || "Alteração salva.",
         );
         return result;
       } catch (e) {
@@ -714,7 +714,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
           setCreateOpen={setCreateCampaign}
           onSender={changeSender}
           onPrepare={async (body) => {
-            await perform({ action: "campaign_prepare", ...body });
+            return await perform({ action: "campaign_prepare", ...body });
           }}
           onAction={async (id, operation, costAccepted = false) => {
             await perform({
