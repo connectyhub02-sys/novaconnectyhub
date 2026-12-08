@@ -29,6 +29,7 @@ import {
   integrationArea,
   maintenanceAreas,
   resolveFieldSource,
+  resolveMaintenanceFieldSource,
   summarizeIntegration,
   type FieldSource,
   type MaintenanceArea,
@@ -429,7 +430,7 @@ export function CredentialVaultForm({ integrations }: { integrations: VaultInteg
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <RequirementBadge requirement={field.requirement} />
-            <SourceBadge source={resolveFieldSource(isSavedInVault(integration, field), Boolean(field.environmentConfigured))} requirement={field.requirement} />
+            <SourceBadge source={effectiveFieldSource(integration, field)} requirement={field.requirement} />
           </div>
         </div>
 
@@ -485,7 +486,7 @@ export function CredentialVaultForm({ integrations }: { integrations: VaultInteg
               onFocus={() => beginEdit(fieldKey, saved)}
               onBlur={() => resetEmptyEdit(fieldKey)}
               onChange={(e) => updateField(fieldKey, e.target.value)}
-              placeholder={getPlaceholder(field, saved ? null : isSavedInVault(integration, field) ? "vault" : field.environmentConfigured ? "environment" : null)}
+              placeholder={getPlaceholder(field, saved ? null : effectiveFieldSource(integration, field))}
               rows={4}
               className="min-h-24 w-full resize-y rounded-lg px-3 py-2 font-mono text-[11px] leading-5 outline-none transition"
               style={{
@@ -526,7 +527,7 @@ export function CredentialVaultForm({ integrations }: { integrations: VaultInteg
                 onFocus={() => beginEdit(fieldKey, saved)}
                 onBlur={() => resetEmptyEdit(fieldKey)}
                 onChange={(e) => updateField(fieldKey, e.target.value)}
-                placeholder={getPlaceholder(field, saved ? null : isSavedInVault(integration, field) ? "vault" : field.environmentConfigured ? "environment" : null)}
+                placeholder={getPlaceholder(field, saved ? null : effectiveFieldSource(integration, field))}
                 className={`h-9 w-full rounded-lg pl-9 font-mono text-[11px] outline-none transition ${field.kind === "secret" ? "pr-10" : "pr-3"}`}
                 style={{
                   background:   "var(--ch-surface)",
@@ -579,11 +580,19 @@ export function CredentialVaultForm({ integrations }: { integrations: VaultInteg
     credentialsLoaded
       ? Boolean(findSavedCredential(savedCredentialByField, integration.id, field))
       : Boolean(field.savedInVault);
+  const effectiveFieldSource = (integration: VaultIntegration, field: VaultField) =>
+    resolveMaintenanceFieldSource(integration.id, field.env, (id, env) => {
+      const target = integrations.find((item) => item.id === id);
+      const targetField = target?.fields.find((item) => item.env === env);
+      return target && targetField
+        ? resolveFieldSource(isSavedInVault(target, targetField), Boolean(targetField.environmentConfigured))
+        : "missing";
+    });
   const summaries = new Map(integrations.map((integration) => [
     integration.id,
     summarizeIntegration(integration.id, integration.fields.map((field) => ({
       requirement: field.requirement,
-      source: resolveFieldSource(isSavedInVault(integration, field), Boolean(field.environmentConfigured)),
+      source: effectiveFieldSource(integration, field),
     }))),
   ]));
   const summaryOf = (integration: VaultIntegration) => summaries.get(integration.id)!;
@@ -1028,6 +1037,10 @@ function SourceBadge({ source, requirement }: { source: FieldSource; requirement
       bg: "rgba(59,130,246,0.08)", border: "rgba(59,130,246,0.25)", color: "#2563eb",
       label: "No servidor", title: "Definida nas variáveis de ambiente do servidor. O sistema já usa este valor; salvar aqui passa a prevalecer.",
     },
+    shared: {
+      bg: "rgba(6,182,212,0.08)", border: "rgba(6,182,212,0.25)", color: "#0891b2",
+      label: "Compartilhada do YouTube", title: "Usa o mesmo par OAuth Google já configurado em YouTube. Não é necessário copiar as credenciais.",
+    },
     missing: requirement === "required"
       ? { bg: "rgba(239,68,68,0.08)", border: "rgba(239,68,68,0.25)", color: "#dc2626", label: "Faltando", title: "Obrigatória e não encontrada nesta tela nem no servidor." }
       : { bg: "var(--ch-hover)", border: "var(--ch-border)", color: "var(--ch-muted)", label: "Não preenchida", title: "Não encontrada nesta tela nem no servidor." },
@@ -1075,7 +1088,7 @@ function OAuthAppNotice({ integrationId }: { integrationId: string }) {
       }
     : {
         title: "Projeto Google para conexao guiada",
-        text: "Aqui ficam Client ID, Client Secret e Developer Token da ConnectyHub. O cliente clica em Conectar Google e o refresh token nasce no callback da empresa dele.",
+        text: "A conexão usa o par OAuth Google configurado em YouTube, ou um par dedicado informado aqui. O Developer Token legado é dispensável. O teste confere a configuração; a autorização e o acesso às contas são conferidos na Central Google.",
         items: ["OAuth", "Google Ads API", "GA4", "Search Console"],
         tone: "cyan" as const,
       };
@@ -1292,7 +1305,7 @@ function getConnectionTestTitle(integrationId: string, status: ConnectionTest["s
   const names: Record<string, string> = {
     elevenlabs: "ElevenLabs",
     gemini: "Gemini",
-    "google-ads": "Google Ads",
+    "google-ads": "Google",
     inngest: "Inngest",
     meta: "Meta",
     payments: "Stripe",
@@ -1397,7 +1410,8 @@ function getAutocomplete(field: VaultField) {
   return "off";
 }
 
-function getPlaceholder(field: VaultField, existing: "vault" | "environment" | null = null) {
+function getPlaceholder(field: VaultField, existing: FieldSource | null = null) {
+  if (existing === "shared") return "Usando as credenciais Google do YouTube.";
   if (existing === "vault") return "Valor salvo. Preencha só para substituir.";
   if (existing === "environment") return "Definida no servidor. Preencha só para substituir.";
   if (field.multiline) return "Cole uma lista separada por virgulas ou uma permissao por linha.";

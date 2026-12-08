@@ -1,9 +1,10 @@
+import { googleOAuthCredentialSource } from "@/lib/google/oauth-credential-source";
 import type { CredentialRequirement } from "@/lib/maintenance-vault";
 
 // Organização visual da Sala de Manutenção. Não altera onde nem como as credenciais são lidas.
 
 export type MaintenanceArea = "ia" | "whatsapp" | "redes" | "pagamentos" | "consultas" | "infra";
-export type FieldSource = "vault" | "environment" | "missing";
+export type FieldSource = "vault" | "environment" | "shared" | "missing";
 export type IntegrationState = "ready" | "pending" | "standby";
 
 export const maintenanceAreas: { key: MaintenanceArea; label: string }[] = [
@@ -82,4 +83,19 @@ export function summarizeIntegration(
     configured: fields.filter((field) => field.source !== "missing").length,
     total: fields.length,
   };
+}
+
+/** Same pair selection as guided OAuth, using presence only (no secrets in the UI). */
+export function resolveMaintenanceFieldSource(
+  integrationId: string,
+  env: string,
+  directSource: (integrationId: string, env: string) => FieldSource,
+): FieldSource {
+  if (integrationId !== "google-ads" || !["GOOGLE_ADS_CLIENT_ID", "GOOGLE_ADS_CLIENT_SECRET"].includes(env)) {
+    return directSource(integrationId, env);
+  }
+  const pair = googleOAuthCredentialSource(directSource("google-ads", "GOOGLE_ADS_CLIENT_ID") !== "missing");
+  const key = env === "GOOGLE_ADS_CLIENT_ID" ? pair.clientId : pair.clientSecret;
+  const source = directSource(pair.integrationId, key);
+  return pair.integrationId === "youtube" && source !== "missing" ? "shared" : source;
 }

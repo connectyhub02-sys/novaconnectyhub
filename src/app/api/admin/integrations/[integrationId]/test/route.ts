@@ -1,3 +1,4 @@
+import { loadGoogleGuidedOAuthConfig } from "@/lib/client-os/guided-oauth";
 import { getSerpAccount } from "@/lib/intelligence/providers/serp-account";
 import { createHash, createHmac } from "node:crypto";
 import { Inngest } from "inngest";
@@ -39,7 +40,6 @@ type ConnectionTestResult = {
   responseData?: unknown;
 };
 
-const googleAdsApiVersion = "v24";
 
 export async function POST(
   _request: Request,
@@ -77,7 +77,9 @@ export async function POST(
     );
   }
 
-  const result = await testIntegration(integration.id, credentialResult.credentials);
+  const result = integration.id === "google-ads"
+    ? await testGoogleAds(credentialResult.credentials, auth.supabase)
+    : await testIntegration(integration.id, credentialResult.credentials);
   const { promptText, outputText, responseData, ...publicResult } = result;
 
   if (integration.id === "gemini" && result.status === "online") {
@@ -208,8 +210,6 @@ async function testIntegration(integrationId: string, credentials: CredentialBag
       return testElevenLabs(credentials);
     case "meta":
       return testMeta(credentials);
-    case "google-ads":
-      return testGoogleAds(credentials);
     case "supabase":
       return testSupabase(credentials);
     case "r2":
@@ -398,32 +398,27 @@ async function testMeta(credentials: CredentialBag): Promise<ConnectionTestResul
   return online("Meta online. App oficial e token tecnico validados para leitura inicial.", { httpStatus: result.httpStatus, details });
 }
 
-async function testGoogleAds(credentials: CredentialBag): Promise<ConnectionTestResult> {
-  const clientId = getCredential(credentials, ["GOOGLE_ADS_CLIENT_ID"]);
-  const clientSecret = getCredential(credentials, ["GOOGLE_ADS_CLIENT_SECRET"]);
+async function testGoogleAds(credentials: CredentialBag, client: Awaited<ReturnType<typeof createClient>>): Promise<ConnectionTestResult> {
+  let config;
+  try {
+    config = await loadGoogleGuidedOAuthConfig({ client });
+  } catch {
+    return offline("Não foi possível carregar o par OAuth Google. Confira Client ID e Client Secret em YouTube ou o par dedicado em Google.");
+  }
+  const { clientId, clientSecret, developerToken, redirectUri, apiVersion } = config;
   const refreshToken = getCredential(credentials, ["GOOGLE_ADS_REFRESH_TOKEN"]);
-  const developerToken = getCredential(credentials, ["GOOGLE_ADS_DEVELOPER_TOKEN"]);
-  const redirectUri = getCredential(credentials, ["GOOGLE_OAUTH_REDIRECT_URI"]);
-  const enabledScopes = getCredential(credentials, ["GOOGLE_ENABLED_SCOPES"]);
-  const apiVersion = normalizeGoogleAdsApiVersion(getCredential(credentials, ["GOOGLE_ADS_API_VERSION"])) || googleAdsApiVersion;
-
-  if (!clientId || !clientSecret || !developerToken) {
-    return offline("Preencha Google Ads Developer Token, OAuth Client ID e OAuth Client Secret do app oficial ConnectyHub antes de testar.");
+  if (!isValidHttpUrl(redirectUri)) {
+    return offline("OAuth Redirect URI do Google precisa ser uma URL http ou https válida.");
   }
-
-  if (redirectUri && !isValidHttpUrl(redirectUri)) {
-    return offline("OAuth Redirect URI do Google precisa ser uma URL http ou https valida.");
-  }
-
   const details = [
-    "Client ID, Client Secret e Developer Token estao presentes.",
-    redirectUri ? "OAuth Redirect URI registrada no cofre." : "OAuth Redirect URI ainda nao registrada.",
-    enabledScopes ? "Lista de scopes Google registrada no cofre." : "Lista de scopes Google ainda nao registrada.",
+    "Client ID e Client Secret resolvidos pela mesma configuração usada em Conectar Google.",
+    "Developer Token legado não é obrigatório; o acesso Ads depende do projeto Google Cloud.",
+    `Retorno OAuth: ${redirectUri}`,
+    `${config.scopes.length} escopo(s) configurado(s). A aprovação é conferida no Google Cloud.`,
   ];
-
   if (!refreshToken) {
-    return online("Google pronto para OAuth guiado. O refresh token sera criado por empresa quando o cliente autorizar pelo painel.", {
-      details,
+    return online("Configuração Google pronta para conexão. Confira a autorização e o acesso às contas na Central Google.", {
+      details: [...details, "Sem token técnico: este teste não consulta contas nem comprova aprovação de permissões."],
     });
   }
 
@@ -453,12 +448,12 @@ async function testGoogleAds(credentials: CredentialBag): Promise<ConnectionTest
     headers: {
       Accept: "application/json",
       Authorization: `Bearer ${accessToken}`,
-      "developer-token": developerToken,
+      ...(developerToken ? { "developer-token": developerToken } : {}),
     },
   });
 
   if (!customersResult.ok) {
-    return offline(resolveProviderErrorMessage(customersResult.data) || "Google Ads OAuth funcionou, mas o Developer token nao liberou listAccessibleCustomers.", {
+    return offline(resolveProviderErrorMessage(customersResult.data) || "Google OAuth funcionou, mas o projeto não liberou a listagem de contas Ads.", {
       httpStatus: customersResult.httpStatus,
       details: [...details, "OAuth validado antes da chamada Google Ads."],
     });
@@ -466,7 +461,7 @@ async function testGoogleAds(credentials: CredentialBag): Promise<ConnectionTest
 
   const accessibleCustomers = readGoogleAdsAccessibleCustomers(customersResult.data);
 
-  return online("Google Ads online. OAuth, Developer token e listagem de contas acessiveis validados.", {
+  return online("Google Ads online. OAuth e listagem de contas acessíveis validados.", {
     httpStatus: customersResult.httpStatus,
     details: [...details, `${accessibleCustomers.length} conta(s) acessivel(is) retornada(s).`],
   });
@@ -878,16 +873,6 @@ function normalizeMetaGraphVersion(value: string) {
 
   if (!trimmed) {
     return "v25.0";
-  }
-
-  return trimmed.startsWith("v") ? trimmed : `v${trimmed}`;
-}
-
-function normalizeGoogleAdsApiVersion(value: string) {
-  const trimmed = value.trim();
-
-  if (!trimmed) {
-    return "";
   }
 
   return trimmed.startsWith("v") ? trimmed : `v${trimmed}`;

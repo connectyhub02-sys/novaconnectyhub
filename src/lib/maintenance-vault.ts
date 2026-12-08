@@ -1,3 +1,4 @@
+import { resolveMaintenanceFieldSource, type FieldSource } from "@/lib/maintenance-layout";
 import type { StatusTone, Tone } from "@/lib/connectyhub-os-data";
 import { getUazapiConfig } from "@/lib/uazapi/config";
 import { uazapiOperations } from "@/lib/uazapi/operations";
@@ -31,7 +32,8 @@ export type CredentialSnapshot = CredentialDefinition & {
   configured: boolean;
   displayValue: string;
   resolvedEnv: string;
-  source: "environment" | "vault" | "missing";
+  source: FieldSource;
+  directSource?: FieldSource;
   /** Valor presente nas variáveis de ambiente do servidor, mesmo quando o cofre prevalece. */
   environmentConfigured: boolean;
 };
@@ -418,17 +420,17 @@ export const maintenanceIntegrations: IntegrationDefinition[] = [
     sector: "OAuth guiado Google",
     owner: "Manutencao de Credenciais",
     description:
-      "Credenciais do projeto Google Cloud e do Developer Token da ConnectyHub. Elas liberam o botao Conectar Google no painel do cliente.",
+      "Credenciais Google da ConnectyHub. Sem um cliente OAuth dedicado, usamos o par já configurado em YouTube. A aprovação e a autorização de cada conta são verificadas separadamente.",
     tone: "cyan",
     modules: ["OAuth Google", "Google Ads API", "GA4", "Search Console", "Business Profile"],
     fields: [
       {
-        label: "Google Ads Developer Token",
+        label: "Google Ads Developer Token (legado)",
         env: "GOOGLE_ADS_DEVELOPER_TOKEN",
         kind: "secret",
-        requirement: "required",
+        requirement: "optional",
         section: "App oficial",
-        help: "Token de desenvolvedor da conta Google Ads API da ConnectyHub.",
+        help: "Campo legado, dispensável. O Google Ads controla o acesso pelo projeto Google Cloud; não é necessário solicitar um Developer Token.",
       },
       {
         label: "OAuth Client ID",
@@ -436,7 +438,7 @@ export const maintenanceIntegrations: IntegrationDefinition[] = [
         kind: "identifier",
         requirement: "required",
         section: "App oficial",
-        help: "Client ID do projeto Google Cloud usado para OAuth dos clientes.",
+        help: "Client ID dedicado, se necessário. Sem ele, usamos o par Google configurado em YouTube.",
       },
       {
         label: "OAuth Client Secret",
@@ -444,7 +446,7 @@ export const maintenanceIntegrations: IntegrationDefinition[] = [
         kind: "secret",
         requirement: "required",
         section: "App oficial",
-        help: "Client Secret do Google Cloud. Fica somente no servidor da ConnectyHub.",
+        help: "Secret do mesmo Client ID dedicado. Sem Client ID dedicado, usamos o par completo configurado em YouTube.",
       },
       {
         label: "OAuth Redirect URI",
@@ -452,7 +454,7 @@ export const maintenanceIntegrations: IntegrationDefinition[] = [
         kind: "endpoint",
         requirement: "recommended",
         section: "OAuth guiado",
-        help: "URL de retorno cadastrada no Google Cloud. Usaremos /api/dashboard/integrations/google/callback quando o fluxo guiado entrar.",
+        help: "Opcional: o padrão é /api/dashboard/integrations/google/callback no domínio da plataforma. Esse endereço deve estar cadastrado no projeto Google.",
       },
       {
         label: "Google Cloud Project ID",
@@ -1172,7 +1174,14 @@ function sortMaintenanceIntegrations(integrations: IntegrationSnapshot[]) {
 }
 
 function buildIntegrationSnapshot(integration: IntegrationDefinition, storedCredentials: StoredCredentialMap): IntegrationSnapshot {
-  const fields = integration.fields.map((field) => buildCredentialSnapshot(integration.id, field, storedCredentials));
+  const fields = integration.fields.map((field) => {
+    const direct = buildCredentialSnapshot(integration.id, field, storedCredentials);
+    const source = resolveMaintenanceFieldSource(integration.id, field.env, (id, env) => {
+      const definition = maintenanceIntegrations.find((item) => item.id === id)?.fields.find((item) => item.env === env);
+      return definition ? buildCredentialSnapshot(id, definition, storedCredentials).source : "missing";
+    });
+    return { ...direct, directSource: direct.source, source, configured: source !== "missing" };
+  });
   const requiredFields = fields.filter((field) => field.requirement === "required");
   const missingRequired = requiredFields.filter((field) => !field.configured).length;
   const configuredFields = fields.filter((field) => field.configured).length;

@@ -1,4 +1,5 @@
 import "server-only";
+import { googleOAuthCredentialSource } from "@/lib/google/oauth-credential-source";
 
 export { listMetaGrantedPermissions } from "@/lib/meta/oauth-permissions";
 
@@ -158,9 +159,10 @@ export async function loadGoogleGuidedOAuthConfig(input: { client?: SupabaseClie
   // One verified Google project serves YouTube, Ads, Analytics and Search Console:
   // without a dedicated Ads client, reuse that project's OAuth client.
   const youtube = await loadPlatformCredentialMap(input.client, "youtube", ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"]);
-  const dedicated = Boolean(getCredentialValue(credentials, ["GOOGLE_ADS_CLIENT_ID"]));
-  const clientId = dedicated ? getCredentialValue(credentials, ["GOOGLE_ADS_CLIENT_ID"]) : getCredentialValue(youtube, ["YOUTUBE_CLIENT_ID"]);
-  const clientSecret = dedicated ? getCredentialValue(credentials, ["GOOGLE_ADS_CLIENT_SECRET"]) : getCredentialValue(youtube, ["YOUTUBE_CLIENT_SECRET"]);
+  const source = googleOAuthCredentialSource(Boolean(getCredentialValue(credentials, ["GOOGLE_ADS_CLIENT_ID"])));
+  const pair = source.integrationId === "google-ads" ? credentials : youtube;
+  const clientId = getCredentialValue(pair, [source.clientId]);
+  const clientSecret = getCredentialValue(pair, [source.clientSecret]);
   // Google sunset developer tokens on 2026-09-09; sent only if still configured.
   const developerToken = getCredentialValue(credentials, ["GOOGLE_ADS_DEVELOPER_TOKEN"]);
   const redirectUri = getCredentialValue(credentials, ["GOOGLE_OAUTH_REDIRECT_URI"])
