@@ -3,6 +3,7 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { AiApiDocs, AiDocsSidePanel, AiDocsNavigation, isAiDocSection } from "./ai-api-docs";
 import { OfficialApiDocs, OfficialApiDocsDownloads } from "./official-api-docs";
+import { MetaLogo } from "@/components/brand/meta-logo";
 import { VoiceApiDocs } from "./voice-api-docs";
 import {
   BookOpen,
@@ -135,7 +136,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
             <a href="#ia" aria-current={aiSection ? "page" : undefined} className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-3 text-sm font-bold ${aiSection ? "border-emerald-300/30 bg-emerald-300/15 text-emerald-100" : "border-white/10 text-slate-300 hover:text-white"}`}><Sparkles className="h-4 w-4 shrink-0" />API de AI</a>
           </nav>
           {aiSection ? <AiDocsNavigation selected={aiSection} /> : null}
-          <a href="#oficial" aria-current={officialSection ? "page" : undefined} className={`mt-2 flex min-h-12 items-center justify-center rounded-lg border px-3 py-3 text-sm font-bold ${officialSection ? "border-blue-300/30 bg-blue-300/15 text-blue-100" : "border-white/10 text-slate-300 hover:text-white"}`}>WhatsApp oficial Meta</a>
+          <a href="#oficial" aria-current={officialSection ? "page" : undefined} className={`mt-2 flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-3 text-sm font-bold ${officialSection ? "border-blue-300/30 bg-blue-300/15 text-blue-100" : "border-white/10 text-slate-300 hover:text-white"}`}><MetaLogo size={20} className="shrink-0"/>WhatsApp oficial Meta</a>
           <a href="#voz" aria-current={voiceSection ? "page" : undefined} className={`mt-2 flex min-h-12 items-center justify-center rounded-lg border px-3 py-3 text-sm font-bold ${voiceSection ? "border-violet-300/30 bg-violet-300/15 text-violet-100" : "border-white/10 text-slate-300 hover:text-white"}`}>Estúdio de Voz e Áudio AI</a>
           <div hidden={Boolean(aiSection) || voiceSection || officialSection}>
           <div className="mb-4 flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-3">

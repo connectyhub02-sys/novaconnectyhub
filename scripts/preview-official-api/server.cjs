@@ -104,7 +104,10 @@ async function main() {
       return res.end(fs.readFileSync(path.join(out, name.slice(1))));
     }
     const asset = path.resolve(root, "public", "." + name);
-    if (asset.startsWith(path.join(root, "public") + path.sep) && fs.existsSync(asset) && fs.statSync(asset).isFile()) return res.end(fs.readFileSync(asset));
+    if (asset.startsWith(path.join(root, "public") + path.sep) && fs.existsSync(asset) && fs.statSync(asset).isFile()) {
+      if (asset.endsWith('.svg')) res.setHeader('content-type', 'image/svg+xml');
+      return res.end(fs.readFileSync(asset));
+    }
     res.setHeader("content-type", "text/html; charset=utf-8");
     if (name === "/") {
       const links = routes.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join("");

@@ -61,6 +61,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ConnectyLogo } from "@/components/brand/connecty-logo";
+import { MetaLogo } from "@/components/brand/meta-logo";
 import {
   clearAdminImpersonationReturn,
   readAdminImpersonationReturn,
@@ -1203,7 +1204,7 @@ function ShellComingSoonModal({
   item: NavItem;
   onClose: () => void;
 }) {
-  const Icon = item.icon;
+  const Icon = item.href.endsWith("/api-oficial") ? MetaLogo : item.icon;
 
   return (
     <DialogFrame onClose={onClose}
@@ -2415,7 +2416,7 @@ function SidebarLink({
   isActive: boolean;
   onComingSoonClick: (item: NavItem) => void;
 }) {
-  const Icon = item.icon;
+  const Icon = item.href.endsWith("/api-oficial") ? MetaLogo : item.icon;
   const area = panelAreas[panelAreaForHref(item.href)];
   const comingSoon = item.comingSoon || isMetaComingSoonClientHref(item.href);
   const badge = comingSoon ? item.badge ?? "Em breve" : item.badge;
@@ -2539,7 +2540,7 @@ function CommandPalette({ active, sections, onClose, onComingSoonClick }: {
       </label>
       <ul id="ch-palette-results" role="listbox" aria-label="Resultados" className="ch-palette-results">
         {results.map(({ item, section }, index) => {
-          const Icon = item.icon;
+          const Icon = item.href.endsWith("/api-oficial") ? MetaLogo : item.icon;
           const area = panelAreas[panelAreaForHref(item.href)];
           return <li key={item.href} id={`ch-palette-${index}`} role="option" aria-selected={index === selected}>
             <button type="button" className="ch-palette-option" data-selected={index === selected || undefined} onMouseEnter={() => setCursor(index)} onClick={() => open(item)}>
@@ -2566,7 +2567,7 @@ function MobileMenuLink({
   onComingSoonClick: (item: NavItem) => void;
   onClick: () => void;
 }) {
-  const Icon = item.icon;
+  const Icon = item.href.endsWith("/api-oficial") ? MetaLogo : item.icon;
   const area = panelAreas[panelAreaForHref(item.href)];
   const comingSoon = item.comingSoon || isMetaComingSoonClientHref(item.href);
   const badge = comingSoon ? item.badge ?? "Em breve" : item.badge;
@@ -2641,7 +2642,7 @@ function MobileDockLink({
   label: string;
   onComingSoonClick: (item: NavItem) => void;
 }) {
-  const Icon = item.icon;
+  const Icon = item.href.endsWith("/api-oficial") ? MetaLogo : item.icon;
   const comingSoon = item.comingSoon || isMetaComingSoonClientHref(item.href);
 
   return (
