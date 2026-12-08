@@ -242,7 +242,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
           </div>
         </aside>
 
-        <div id="doc-content" className="min-w-0 scroll-mt-44 pt-8 lg:pt-0 lg:pl-8 xl:pr-8">
+        <div id="doc-content" style={{scrollMarginTop:"11rem"}} className="min-w-0 scroll-mt-44 pt-8 lg:pt-0 lg:pl-8 xl:pr-8">
           {aiSection ? <AiApiDocs section={aiSection} /> : null}
           {consultationSection ? <IntelligenceDocs/> : null}
           {voiceSection ? <VoiceApiDocs /> : null}
