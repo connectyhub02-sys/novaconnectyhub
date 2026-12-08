@@ -108,3 +108,13 @@ Credenciais BigDataCorp e SerpApi integradas à Sala de Manutenção e ao execut
 Flag `INTELLIGENCE_FREE_PROVIDERS_ENABLED` separada das três flags de comércio/ativação paga/chamadas pagas. Migration 0259 habilita exclusivamente ViaCEP e BrasilAPI, custo externo zero e `auto_replenish=false`. Sem lotes para ambas as fontes. A documentação é uma seção selecionável na mesma referência de WhatsApp/IA/Voz, sem misturar o console de WhatsApp com Consultas.
 
 Referências de implementação: [ViaCEP](https://viacep.com.br/) e [BrasilAPI](https://github.com/BrasilAPI/BrasilAPI). APIs gratuitas não são serviço de comprovação financeira nem autorização de uso massivo. Credenciais pagas poderão ser preenchidas pelo titular; a validação real desses fornecedores continua pendente de ativação/contrato.
+
+### Resultado da publicação do complemento
+
+Release `7fb4c0497cfd3a23ae4289e6118549bec9c09c61` ativa b/3131; fallback a/3130 `9d59710a8eb7ea9c5af45b513cea871cc1c59763`. Migration 0259 ensaiada com rollback e aplicada/registrada atomicamente, PostgREST notificado. Backup privado `/opt/connectyhub/app/backups/intelligence-free-20261208T162603Z`.
+
+54 testes em dez arquivos, ESLint dos alterados, TypeScript local e build Docker/159 páginas passaram. Testes de UI local em 1440/390 px passaram após corrigir quebra de URL longa. Página temporária removida antes do commit/build. Smokes candidata/público passaram, incluindo 20 assets, autorização, OpenAPI, novo preview sem sessão 403 e rota temporária 404. Inngest assinado/71 funções preservadas, Caddy validado e IndexNow aceito.
+
+CUA em produção confirmou campos de credenciais (ainda vazios), categoria da manutenção e documentação na seção Consultas. ViaCEP retornou endereço real de teste público (Praça da Sé, CEP 01001-000), `sandbox:false`, zero crédito cobrado; evento `intelligence.free_preview` confirmado no banco. Nenhuma consulta de cliente, chave, pagamento ou mensagem criada. Nenhuma credencial paga inserida pelo agente.
+
+**Pendência externa:** BrasilAPI/CNPJ retornou HTTP 403 a partir da VPS; também conferido com Node/fetch no container. A política BrasilAPI foi desligada após essa evidência. Estado final: somente ViaCEP habilitado; BrasilAPI, BigDataCorp e SerpApi desativados. Quatro planos `draft`; as três flags de comércio/ativação paga/chamadas pagas falsas, flag de fontes gratuitas verdadeira. Reativação de BrasilAPI exige resolução e nova homologação. Documentação do conector não é prova de resposta do fornecedor.
