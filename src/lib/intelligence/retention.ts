@@ -9,6 +9,8 @@ export const intelligenceRetention = inngest.createFunction({
 }, async ({ step }) => step.run('expire-private-inputs-and-results', async () => {
   const client = createServiceClient();
   const now = new Date().toISOString();
+  const {error:cacheError}=await client.from('intelligence_source_cache').delete().lt('expires_at',now);
+  if(cacheError)throw cacheError;
   const { data: batches, error } = await client.from('intelligence_batches').select('id,object_key,status')
     .lt('expires_at', now).not('input_cipher', 'is', null).limit(500);
   if (error) throw error;

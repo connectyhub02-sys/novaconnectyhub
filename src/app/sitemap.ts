@@ -31,6 +31,8 @@ const staticRoutes: Array<{
   { path: "/solucoes", changeFrequency: "weekly", priority: 0.9 },
   { path: "/solucoes-personalizadas", changeFrequency: "monthly", priority: 0.9 },
   { path: "/consultas-e-pesquisa", changeFrequency: "monthly", priority: 0.9 },
+  { path: "/docs/api/consultas", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/consultas-e-pesquisa/termos", changeFrequency: "yearly", priority: 0.3 },
   { path: "/docs/api", changeFrequency: "weekly", priority: 0.9 },
   { path: "/cadastro", changeFrequency: "monthly", priority: 0.8 },
   { path: "/privacidade", changeFrequency: "yearly", priority: 0.3 },

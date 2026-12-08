@@ -49,7 +49,7 @@ export interface IntelligencePlanDefinition {
   highlight?: string;
 }
 
-export const INTELLIGENCE_PRICE_VERSION = "sandbox-v1-2026-12-08";
+export const INTELLIGENCE_PRICE_VERSION = "v1-2026-12-08";
 
 export const INTELLIGENCE_PLANS: IntelligencePlanDefinition[] = [
   {
@@ -98,7 +98,7 @@ export const INTELLIGENCE_SERVICES: IntelligenceServiceDefinition[] = [
     description: "Consulta real ao ViaCEP, fonte externa gratuita sem chave. Retorna endereço; não comprova residência. Sem lotes.",
     unitLabel: "endereço", baseCredits: 5, basePriceBrl: 0.05, discountEligible: true,
     status: "requires_enablement", provider: "viacep", evidenceLevel: "source_verified",
-    requiresAuthorization: false, chargeOnNotFound: false, cacheTtlSeconds: 0,
+    requiresAuthorization: false, chargeOnNotFound: false, cacheTtlSeconds: 86400,
     requiredFields: ["cep"], endpointPath: "/api/v1/intelligence/execute",
   },
   {
@@ -213,7 +213,7 @@ export const INTELLIGENCE_SERVICES: IntelligenceServiceDefinition[] = [
     code: "br.company.lookup",
     name: "Cadastro básico de empresa (CNPJ)",
     category: "empresas",
-    description: "Consulta dados cadastrais públicos de empresa por CNPJ. Requer habilitação de fornecedor ou modo sandbox.",
+    description: "Consulta razão social, situação cadastral, atividade e endereço da empresa. Não comprova renda ou capacidade de compra.",
     unitLabel: "empresa",
     baseCredits: 25,
     basePriceBrl: 0.25,
@@ -285,7 +285,7 @@ export const INTELLIGENCE_SERVICES: IntelligenceServiceDefinition[] = [
     code: "web.search",
     name: "Busca web (1 mecanismo / 1 página)",
     category: "pesquisa_web",
-    description: "Pesquisa web estruturada via SerpApi. Requer habilitação da chave/franquia ou modo sandbox.",
+    description: "Pesquisa web estruturada com títulos, resumos e links. Uma página de resultados por consulta, sujeita à franquia da fonte.",
     unitLabel: "busca",
     baseCredits: 79,
     basePriceBrl: 0.79,

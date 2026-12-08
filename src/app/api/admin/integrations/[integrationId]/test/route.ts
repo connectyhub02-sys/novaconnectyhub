@@ -1,3 +1,4 @@
+import { getSerpAccount } from "@/lib/intelligence/providers/serp-account";
 import { createHash, createHmac } from "node:crypto";
 import { Inngest } from "inngest";
 import { NextResponse } from "next/server";
@@ -192,6 +193,13 @@ function decryptStoredCredential(credential: CredentialRow) {
 
 async function testIntegration(integrationId: string, credentials: CredentialBag): Promise<ConnectionTestResult> {
   switch (integrationId) {
+    case "serpapi": {
+      const key = getCredential(credentials, ["SERPAPI_API_KEY"]);
+      if (!key) return offline("Cadastre a chave SerpApi antes de testar.");
+      try { const account = await getSerpAccount(key); return online("SerpApi conectada. Nenhuma pesquisa consumida neste teste.", { details: [account.plan, `${account.remaining} pesquisas restantes`, `Limite: ${account.hourlyLimit} por hora`] }); }
+      catch { return offline("Não foi possível validar a conta SerpApi. Confira a chave e tente novamente."); }
+    }
+    case "bigdatacorp": return offline("Fora da oferta atual. Contratação e homologação pendentes.");
     case "uazapi":
       return testUazapi(credentials);
     case "gemini":

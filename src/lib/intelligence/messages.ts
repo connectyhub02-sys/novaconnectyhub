@@ -1,0 +1,18 @@
+export const consultationFieldLabels:Record<string,string>={cpf:'CPF',cnpj:'CNPJ',cep:'CEP',phone:'Telefone',email:'E-mail',document:'CPF ou CNPJ',query:'O que deseja pesquisar?'};
+const messages:Record<string,string>={
+ INTELLIGENCE_BALANCE_INSUFFICIENT:'Seu saldo de consultas é insuficiente. Compre créditos para continuar.',
+ INTELLIGENCE_PRODUCT_REQUIRED:'Compre seu primeiro pacote para liberar as consultas reais.',
+ INTELLIGENCE_SERVICE_UNAVAILABLE:'Este serviço não está disponível no momento. Nenhum crédito foi consumido.',
+ INTELLIGENCE_PROVIDER_UNAVAILABLE:'A fonte está indisponível no momento. Nenhum crédito foi consumido. Tente mais tarde.',
+ INTELLIGENCE_SUPPLIER_QUOTA_EXHAUSTED:'A franquia da fonte está temporariamente esgotada. Nenhum crédito foi consumido.',
+ INTELLIGENCE_REQUEST_PENDING:'A conclusão desta consulta está em conferência. Consulte o histórico; não faça outro pedido para os mesmos dados.',
+ INTELLIGENCE_FIELDS_REQUIRED:'Preencha os campos obrigatórios do serviço.',
+ INTELLIGENCE_INPUT_INVALID:'Confira o formato dos dados informados.',
+ INTELLIGENCE_SUPPLIER_RATE_LIMIT:'O limite temporário da fonte foi atingido. Aguarde antes de tentar novamente.',
+ INTELLIGENCE_RATE_LIMIT:'Muitas solicitações em pouco tempo. Aguarde um minuto.',
+ INTELLIGENCE_PRICE_CHANGED:'O orçamento mudou. Confira o custo novamente antes de confirmar.',
+ INTELLIGENCE_OFFER_NOT_ACTIVE:'A contratação deste pacote ainda não está disponível.',
+ INTELLIGENCE_DAILY_LIMIT:'O limite diário de consumo foi atingido.',
+ INTELLIGENCE_PROVIDER_BATCH_DENIED:'Este serviço está disponível somente em consultas individuais.',
+};
+export function consultationErrorMessage(code:string){return messages[code]??(code.startsWith('INTELLIGENCE_')?'Não foi possível concluir esta operação. Atualize o painel ou procure o suporte.':code);}

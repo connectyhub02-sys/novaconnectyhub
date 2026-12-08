@@ -1,5 +1,6 @@
 import {afterEach,beforeEach,it,expect,vi} from 'vitest';
 vi.mock('server-only',()=>({}));
+vi.mock('@/lib/intelligence/providers/serp-account',()=>({getSerpAccount:vi.fn(async()=>({remaining:250,hourlyLimit:50}))}));
 vi.mock('@/lib/intelligence/providers/credentials',()=>({loadConsultationCredentials:vi.fn(async()=>({SERPAPI_API_KEY:'test-key'}))}));
 import {executeProvider} from '@/lib/intelligence/providers/execute';
 import {loadConsultationCredentials} from '@/lib/intelligence/providers/credentials';
@@ -17,7 +18,7 @@ it('rejects malformed input before any network call',async()=>{await expect(exec
 it('blocks paid sources even when free sources are enabled',async()=>{for(const code of ['web.search','br.person.lookup'])await expect(executeProvider(getIntelligenceService(code)!,{},dispatched)).rejects.toThrow('EXTERNAL_DISABLED');expect(loadConsultationCredentials).not.toHaveBeenCalled();expect(fetcher).not.toHaveBeenCalled();});
 it('blocks free sources independently',async()=>{vi.stubEnv('INTELLIGENCE_FREE_PROVIDERS_ENABLED','false');await expect(executeProvider(getIntelligenceService('br.address.lookup')!,{cep:'01001000'},dispatched)).rejects.toThrow('EXTERNAL_DISABLED');expect(fetcher).not.toHaveBeenCalled();});
 it('uses the credential resolver for paid execution only after enabling the flag',async()=>{vi.stubEnv('INTELLIGENCE_EXTERNAL_CALLS_ENABLED','true');fetcher.mockResolvedValue(new Response('{"organic_results":[]}'));await executeProvider(getIntelligenceService('web.search')!,{query:'test'},dispatched);expect(loadConsultationCredentials).toHaveBeenCalledWith('serpapi');expect(fetcher.mock.calls[0][0].searchParams.get('api_key')).toBe('test-key');});
-it('does not follow provider redirects or retry errors',async()=>{fetcher.mockResolvedValue(new Response('',{status:503}));await expect(executeProvider(getIntelligenceService('br.address.lookup')!,{cep:'01001000'},dispatched)).rejects.toThrow('PROVIDER_UNCERTAIN');expect(fetcher).toHaveBeenCalledOnce();expect(fetcher.mock.calls[0][1].redirect).toBe('error');});
+it('does not follow provider redirects or retry errors',async()=>{fetcher.mockResolvedValue(new Response('',{status:503}));await expect(executeProvider(getIntelligenceService('br.address.lookup')!,{cep:'01001000'},dispatched)).rejects.toThrow('PROVIDER_UNAVAILABLE');expect(fetcher).toHaveBeenCalledOnce();expect(fetcher.mock.calls[0][1].redirect).toBe('error');});
 
 it('identifies ConnectyHub to BrasilAPI rather than using the denied Node default',async()=>{
  fetcher.mockImplementation(async(_url,init)=>new Response(JSON.stringify({cnpj:'00000000000191',razao_social:'EMPRESA TESTE'}),{status:init?.headers?.['User-Agent']==='ConnectyHub-Consultas/1.0 (+https://www.connectyhub.com.br/consultas-e-pesquisa)'?200:403}));

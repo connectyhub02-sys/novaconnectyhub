@@ -1,3 +1,5 @@
+import {assertConsultationServiceReady} from './availability';
+import {readSourceCache,writeSourceCache} from './source-cache';
 import { createHmac, randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -17,7 +19,7 @@ export interface ExecuteIntelligenceRequest {
 export interface ExecuteIntelligenceResponse {
  requestId:string; serviceCode:string; priceVersion:string; status:'completed'|'failed'|'uncertain';
  sandbox:boolean; evidenceLevel:string; result:Record<string,unknown>|null; missingFields:string[];
- warnings:string[]; creditsCharged:number; amountBrl:number;
+ warnings:string[]; creditsCharged:number; amountBrl:number; sourceCheckedAt?:string; fromCache?:boolean;
 }
 function canonical(value:unknown):string {
  if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';
@@ -30,6 +32,7 @@ export function requestFingerprint(value:unknown){
 }
 export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,client:SupabaseClient=createServiceClient()):Promise<ExecuteIntelligenceResponse>{
  const service=getIntelligenceService(req.serviceCode);if(!service)throw new Error('INTELLIGENCE_SERVICE_NOT_FOUND');
+ if(service.provider==='bigdatacorp')throw new Error('INTELLIGENCE_SERVICE_UNAVAILABLE');
  if(!req.input||Array.isArray(req.input)||typeof req.input!=='object'||JSON.stringify(req.input).length>16000)throw new Error('INTELLIGENCE_INPUT_INVALID');
  const missing=service.requiredFields.filter(f=>f==='purpose'?!req.purpose?.trim():!String(req.input[f]??'').trim());
  if(service.code==='local.row.sanitize'?!Object.values(req.input).some(v=>String(v??'').trim()):missing.length>0)throw new Error('INTELLIGENCE_FIELDS_REQUIRED');
@@ -46,22 +49,30 @@ export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,cl
  if(!record.fresh){if(record.status==='completed'&&Date.parse(record.expires_at)<=Date.now())throw new Error('INTELLIGENCE_RESULT_EXPIRED');if(record.response_cipher)return JSON.parse(decryptCredentialValue(record.response_cipher));throw new Error(record.status==='failed'?record.error_code||'INTELLIGENCE_EXECUTION_FAILED':'INTELLIGENCE_REQUEST_PENDING');}
  const requestId=String(record.id);let reserved=false;let dispatched=false;
  try{
+  await assertConsultationServiceReady(service.code,client);
   const wallet=await getIntelligenceWalletSummary(req.walletOrganizationId,client);const quote=calculateIntelligenceQuote(service,1,wallet.discountPercent);
   if(req.maxCredits!==undefined&&(!Number.isFinite(req.maxCredits)||quote.totalCredits>req.maxCredits))throw new Error('INTELLIGENCE_PRICE_CHANGED');
   await reserveIntelligenceCredits({walletOrganizationId:req.walletOrganizationId,executorOrganizationId:req.executorOrganizationId,requestId,serviceCode:service.code,channel:req.channel,priceVersion:INTELLIGENCE_PRICE_VERSION,amountCredits:quote.totalCredits,idempotencyKey:req.idempotencyKey,metadata:{agentId:req.agentId,leadId:req.leadId,projectId:req.projectId,purpose:req.purpose,authorizationGranted:req.authorizationGranted,budgetScope:req.budgetScope,dailyLimit:req.dailyLimit,leadLimit:req.leadLimit}},client);reserved=true;
   const local=executeLocalService(service.code,req.input);let result:Record<string,unknown>|null=local?.result??null;let warnings=local?.warnings??[];
+  let sourceCheckedAt:string|undefined;let fromCache=false;
   if(!local){
-   if(req.channel==='batch'&&['brasilapi','viacep'].includes(service.provider))throw new Error('INTELLIGENCE_PROVIDER_BATCH_DENIED');
+   if(req.channel==='batch'&&service.provider!=='local')throw new Error('INTELLIGENCE_PROVIDER_BATCH_DENIED');
+   const cached=await readSourceCache(client,req.walletOrganizationId,service,req.input);
+   if(cached){result=cached.result;sourceCheckedAt=cached.checkedAt;fromCache=true;warnings=['Dados reutilizados da consulta à fonte em '+cached.checkedAt+'. A tarifa de consulta da plataforma se aplica.'];}
+   else {
    const {error}=await client.rpc('reserve_intelligence_supplier',{p_request:requestId,p_provider:service.provider});if(error)throw new Error(error.message);
    const output=await executeProvider(service,req.input,()=>{dispatched=true;});result=output.result;warnings=output.warnings;
+   sourceCheckedAt=new Date().toISOString();
+   await writeSourceCache(client,req.walletOrganizationId,service,req.input,result,sourceCheckedAt).catch(()=>{});
    const {error:usageError}=await client.from('intelligence_supplier_usage').update({status:'consumed'}).eq('request_id',requestId);if(usageError)throw new ProviderUncertainError();
+   }
   }
   const charged=result===null&&!service.chargeOnNotFound?0:quote.totalCredits;
-  const response:ExecuteIntelligenceResponse={...base,requestId,status:'completed',sandbox:false,evidenceLevel:result?service.evidenceLevel:'unavailable',result,warnings,creditsCharged:charged,amountBrl:Number((charged*.01).toFixed(6))};
+  const response:ExecuteIntelligenceResponse={...base,requestId,status:'completed',sandbox:false,evidenceLevel:result?service.evidenceLevel:'unavailable',result,warnings,sourceCheckedAt,fromCache,creditsCharged:charged,amountBrl:Number((charged*.01).toFixed(6))};
   const {error}=await client.rpc('complete_intelligence_request',{p_request:requestId,p_amount:charged,p_response:encryptCredentialValue(JSON.stringify(response))});if(error)throw new ProviderUncertainError();
   return response;
  }catch(error){
-  const uncertain=error instanceof ProviderUncertainError||dispatched;
+  const uncertain=error instanceof ProviderUncertainError||(dispatched&&!(error instanceof Error&&error.message==='INTELLIGENCE_PROVIDER_UNAVAILABLE'));
   if(reserved)await releaseIntelligenceReservation(requestId,uncertain?'uncertain':'released',{},client).catch(()=>{});
   const code=error instanceof Error&&/^INTELLIGENCE_[A-Z_]+$/.test(error.message)?error.message:'INTELLIGENCE_EXECUTION_FAILED';
   await client.from('intelligence_requests').update({status:uncertain?'uncertain':'failed',error_code:code}).eq('id',requestId).eq('status','processing');

@@ -130,6 +130,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-300">Documentação pública ConnectyHub</p>
         <h1 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">APIs de WhatsApp, IA, Voz e Consultas</h1>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Todas as APIs em uma referência. Escolha a integração no menu para consultar endpoints, exemplos e baixar o OpenAPI JSON de cada serviço. A documentação é aberta; cada API usa sua própria chave de acesso.</p>
+        <a href="/docs/api/consultas" className="mt-5 flex max-w-2xl items-center justify-between gap-4 rounded-xl border border-blue-400/30 bg-blue-500/10 px-5 py-4 text-sm text-blue-100"><span><strong className="block">API de Consultas e Pesquisa</strong><span className="mt-1 block text-xs text-slate-400">CNPJ, CEP e validações · Guia de início, exemplos e OpenAPI</span></span><span aria-hidden>→</span></a>
       </header>
       <div className="mx-auto grid max-w-[1760px] gap-0 px-4 py-6 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:px-8 xl:grid-cols-[320px_minmax(0,1fr)_420px]">
         <aside aria-label="Navegação da documentação" className="max-h-[26rem] min-w-0 overflow-y-auto lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:border-r lg:border-white/10 lg:pr-5">

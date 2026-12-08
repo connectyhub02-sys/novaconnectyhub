@@ -1,5 +1,9 @@
 # Estado operacional da ConnectyHub
 
+## 08/12/2026 — Lançamento de Consultas e Pesquisa em preparação
+
+Autorizada a conclusão e liberação comercial pelo titular. Implementação final e 49 testes passaram; TypeScript sem erros, UI local conferida. SerpApi configurada no cofre com a chave autorizada do navegador, plano gratuito confirmado e adaptador executado com resultado real. BigDataCorp fora da oferta, sem contratação de fornecedor pago. Migration 0260 e ativação comercial ainda serão verificadas no deploy. [Escopo, evidências e limites](lancamento-consultas-2026-12-08.md).
+
 ## 08/12/2026 — BrasilAPI corrigida, publicada e reativada
 
 Teste controlado no container de produção, mesma origem/CNPJ: fetch padrão do Node retornou 403 e `x-vercel-mitigated: deny`; com `User-Agent: ConnectyHub-Consultas/1.0 (+https://www.connectyhub.com.br/consultas-e-pesquisa)` e Accept JSON retornou 200, CNPJ esperado e razão social. Identificação transparente do aplicativo, recomendada no repositório da fonte: https://github.com/BrasilAPI/BrasilAPI/issues/835 (relato também em /issues/826). Não foi necessário trocar fornecedor, usar proxy ou credenciais pagas. Alternativa gratuita pesquisada: Minha Receita, https://docs.minhareceita.org/; não integrada porque a causa da BrasilAPI foi reproduzida e corrigida.

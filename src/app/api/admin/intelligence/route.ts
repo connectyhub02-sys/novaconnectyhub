@@ -1,3 +1,4 @@
+import {getSerpAccount} from '@/lib/intelligence/providers/serp-account';
 import { consultationCredentialStatus } from '@/lib/intelligence/providers/credentials';
 import { isFreeConsultationProvider } from '@/lib/intelligence/providers/execute';
 import {getIntelligenceService,INTELLIGENCE_PRICE_VERSION} from '@/lib/intelligence/catalog';
@@ -9,6 +10,7 @@ import {isSameOriginRequest} from '@/lib/security/same-origin-request';
 async function admin(r?:Request){const w=await getCurrentWorkspace({allowRestricted:true});if(!w?.profile.isPlatformAdmin)throw new IntelligenceError('INTELLIGENCE_ADMIN_REQUIRED',403);if(r&&!isSameOriginRequest(r))throw new IntelligenceError('INTELLIGENCE_ORIGIN_DENIED',403);return createServiceClient();}
 export async function GET(){try{const c=await admin();const [totals,policies,pending,usage]=await Promise.all([c.rpc('intelligence_admin_totals'),c.from('intelligence_supplier_policies').select('*'),c.from('intelligence_requests').select('id,organization_id,service_code,status,created_at,error_code').in('status',['processing','uncertain']).order('created_at').limit(100),c.from('intelligence_supplier_usage').select('*').order('created_at',{ascending:false}).limit(100)]);if(totals.error||policies.error||pending.error||usage.error)throw new Error('INTELLIGENCE_UNAVAILABLE');return Response.json({totals:totals.data,policies:policies.data,pending:pending.data,usage:usage.data,credentials:await consultationCredentialStatus(),freeProvidersAllowed:process.env.INTELLIGENCE_FREE_PROVIDERS_ENABLED==='true',commercialEnabled:process.env.INTELLIGENCE_COMMERCIAL_ENABLED==='true',liveConfigurationAllowed:process.env.INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED==='true'});}catch(e){return errorResponse(e);}}
 export async function POST(r:Request){try{const c=await admin(r);const b=await readJson(r);
+ if(b.action==='serpAccount'){return Response.json(await getSerpAccount());}
  if(b.action==='policy'){
   const free=isFreeConsultationProvider(String(b.providerId));const enabled=b.enabled===true;if(enabled&&(free?process.env.INTELLIGENCE_FREE_PROVIDERS_ENABLED:process.env.INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED)!=='true')throw new Error('INTELLIGENCE_ACTIVATION_NOT_ALLOWED');
   if(!['brasilapi','viacep','bigdatacorp','serpapi'].includes(String(b.providerId))||![b.cost,b.daily,b.monthly].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0))throw new Error('INTELLIGENCE_POLICY_INVALID');

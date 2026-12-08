@@ -1,5 +1,7 @@
 import {beforeEach,it,expect,vi} from 'vitest';
 vi.mock('server-only',()=>({}));
+vi.mock('@/lib/intelligence/availability',()=>({assertConsultationServiceReady:vi.fn(async()=>{})}));
+vi.mock('@/lib/intelligence/source-cache',()=>({readSourceCache:vi.fn(async()=>null),writeSourceCache:vi.fn(async()=>{})}));
 vi.mock('@/lib/intelligence/access',()=>({assertConsultationAccess:vi.fn(async()=>{})}));
 vi.mock('@/lib/intelligence/wallet',()=>({getIntelligenceWalletSummary:vi.fn(async()=>({discountPercent:0})),reserveIntelligenceCredits:vi.fn(async()=>{}),releaseIntelligenceReservation:vi.fn(async()=>{})}));
 vi.mock('@/lib/intelligence/providers/execute',()=>({executeProvider:vi.fn(async(_service,_input,dispatch)=>{dispatch();return {result:{records:[]},warnings:[]};}),ProviderUncertainError:class extends Error{}}));

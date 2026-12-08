@@ -21,24 +21,24 @@ export default async function ContratarConsultasPage({
   const nextTarget = `/dashboard/consultas?checkout=${selectedPlan.code}`;
 
   return (
-    <div className="min-h-screen bg-black text-zinc-100">
+    <div className="min-h-screen bg-[#070b14] text-zinc-100">
       <PublicSiteHeader active="intelligence" />
       <main className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
         <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-8">
-          <p className="text-xs font-mono uppercase tracking-wider text-emerald-400">
+          <p className="text-xs font-mono uppercase tracking-wider text-blue-400">
             Etapa 1 de 3 · Seleção de pacote
           </p>
           <h1 className="mt-2 text-2xl font-bold text-white">
             Contratar {selectedPlan.name} — Consultas e Pesquisa
           </h1>
           <p className="mt-2 text-sm text-zinc-400">
-            Sua seleção será preservada durante o cadastro ou login. Você não receberá cobrança de plano de agentes.
+            Sua seleção será preservada durante o cadastro ou login. Você está contratando somente Créditos de Consulta. Não é necessário contratar um plano de agentes.
           </p>
 
-          <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5">
+          <div className="mt-6 rounded-2xl border border-blue-500/30 bg-blue-500/5 p-5">
             <div className="flex items-baseline justify-between">
               <span className="text-base font-semibold text-white">{selectedPlan.name}</span>
-              <span className="text-xl font-bold text-emerald-400">
+              <span className="text-xl font-bold text-blue-400">
                 R$ {selectedPlan.priceBrl}
                 {selectedPlan.billingCycle === "recurring" ? "/mês" : ""}
               </span>
@@ -58,7 +58,7 @@ export default async function ContratarConsultasPage({
                 href={`/contratar/consultas?plan=${plan.code}`}
                 className={`rounded-xl border p-3 text-sm transition ${
                   plan.code === selectedPlan.code
-                    ? "border-emerald-400 bg-emerald-500/10 text-white"
+                    ? "border-blue-400 bg-blue-500/10 text-white"
                     : "border-zinc-800 text-zinc-400 hover:border-zinc-700"
                 }`}
               >
@@ -73,7 +73,7 @@ export default async function ContratarConsultasPage({
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href={`/contratar/consultas/conta?plan=${selectedPlan.code}`}
-              className="inline-flex items-center justify-center rounded-full bg-emerald-400 px-6 py-3 text-sm font-bold text-black transition hover:bg-emerald-300"
+              className="inline-flex items-center justify-center rounded-full bg-blue-400 px-6 py-3 text-sm font-bold text-white transition hover:bg-blue-300"
             >
               Criar conta e continuar
             </Link>
