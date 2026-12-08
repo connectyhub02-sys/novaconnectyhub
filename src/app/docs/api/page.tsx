@@ -1,4 +1,3 @@
-import { IntelligenceDocs } from "@/components/connectyhub-os/intelligence-docs";
 import type { Metadata } from "next";
 import { PublicSiteHeader } from "@/components/seo/public-site-header";
 import { ApiDocsReference } from "@/components/connectyhub-os/api-docs-reference";
@@ -8,9 +7,9 @@ import { connectyhubOpenApiSpec } from "@/lib/connectyhub-api/openapi";
 import { buildApiDocsStructuredData } from "@/lib/seo/structured-data";
 
 export const metadata: Metadata = {
-  title: "API WhatsApp, API de AI e Estúdio de Voz e Áudio AI | ConnectyHub",
+  title: "APIs de WhatsApp, IA, Voz e Consultas | ConnectyHub",
   description:
-    "Documentação pública da API WhatsApp, API de AI e Estúdio de Voz e Áudio AI ConnectyHub. Endpoints, clonagem privada, autenticação, créditos e OpenAPI JSON.",
+    "Documentação pública da APIs de WhatsApp, IA, Voz e Consultas ConnectyHub. Endpoints, clonagem privada, autenticação, créditos e OpenAPI JSON.",
   keywords: [
     "API WhatsApp ConnectyHub",
     "API de AI ConnectyHub",
@@ -22,7 +21,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/docs/api" },
   openGraph: {
-    title: "API WhatsApp, API de AI e Estúdio de Voz e Áudio AI | ConnectyHub",
+    title: "APIs de WhatsApp, IA, Voz e Consultas | ConnectyHub",
     description:
       "Integre WhatsApp e geração de IA: referência pública, exemplos e OpenAPI JSON de cada API.",
     url: "/docs/api",
@@ -33,9 +32,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "API WhatsApp, API de AI e Estúdio de Voz e Áudio AI | ConnectyHub",
+    title: "APIs de WhatsApp, IA, Voz e Consultas | ConnectyHub",
     description:
-      "Documentação pública da API WhatsApp, API de AI e Estúdio de Voz e Áudio AI, com exemplos e downloads OpenAPI JSON.",
+      "Documentação pública da APIs de WhatsApp, IA, Voz e Consultas, com exemplos e downloads OpenAPI JSON.",
     images: ["/opengraph-image"],
   },
   robots: {
@@ -59,7 +58,6 @@ export default function ApiDocsPage() {
       />
       <PublicSiteHeader active="api" fixed />
       <ApiDocsReference catalog={docsCatalog} />
-      <div className="mx-auto max-w-6xl px-4 py-12"><IntelligenceDocs/></div>
     </main>
   );
 }

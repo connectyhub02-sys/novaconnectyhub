@@ -97,3 +97,11 @@ it('settles a supplier result verified manually without dispatching again',async
  expect((await db.query('select status,response_cipher from intelligence_requests where id=$1',[id])).rows[0]).toEqual({status:'completed',response_cipher:'verified-cipher'});
  const wallet=(await db.query<{balance_credits:string;reserved_credits:string}>('select * from intelligence_wallets where organization_id=$1',[second])).rows[0];expect(Number(wallet.balance_credits)).toBe(8);expect(Number(wallet.reserved_credits)).toBe(0);
 });
+
+it('enables only the two free sources while keeping paid sources and offers disabled',async()=>{
+ await db.exec(readFileSync('supabase/migrations/0259_intelligence_free_sources.sql','utf8'));
+ const policies=(await db.query<{provider_id:string;enabled:boolean;billing_model:string;auto_replenish:boolean}>('select provider_id,enabled,billing_model,auto_replenish from intelligence_supplier_policies order by provider_id')).rows;
+ expect(policies.filter(p=>p.enabled).map(p=>p.provider_id)).toEqual(['brasilapi','viacep']);
+ expect(policies.every(p=>!p.auto_replenish)).toBe(true);
+ expect((await db.query("select plan_code from billing_plans where plan_code like 'intelligence_%' and status<>'draft'")).rows).toHaveLength(0);
+});

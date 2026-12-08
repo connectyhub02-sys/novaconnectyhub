@@ -1,5 +1,5 @@
 export interface ExternalProviderDescriptor {
-  id: "brasilapi" | "bigdatacorp" | "serpapi";
+  id: "brasilapi" | "viacep" | "bigdatacorp" | "serpapi";
   name: string;
   enabled: boolean;
   requiresContract: boolean;
@@ -9,6 +9,7 @@ export interface ExternalProviderDescriptor {
 }
 
 export const EXTERNAL_PROVIDERS: ExternalProviderDescriptor[] = [
+  {id:"viacep",name:"ViaCEP",enabled:false,requiresContract:false,resaleAuthorized:false,rateLimitNote:"Consulta pontual por CEP, sem lotes ou varredura.",envKeys:["INTELLIGENCE_FREE_PROVIDERS_ENABLED"]},
   {
     id: "brasilapi",
     name: "BrasilAPI",
@@ -16,7 +17,7 @@ export const EXTERNAL_PROVIDERS: ExternalProviderDescriptor[] = [
     requiresContract: false,
     resaleAuthorized: false,
     rateLimitNote: "Uso pontual; não usar para varredura massiva em lotes comerciais.",
-    envKeys: ["INTELLIGENCE_EXTERNAL_CALLS_ENABLED"],
+    envKeys: ["INTELLIGENCE_FREE_PROVIDERS_ENABLED"],
   },
   {
     id: "bigdatacorp",

@@ -27,7 +27,7 @@ export async function postBatch(r:Request,a:BatchAccess){try{
   const w=await getIntelligenceWalletSummary(a.organizationId,a.client);const quote=quoteBatchOperation(code,table.totalRows,w.discountPercent);
   if(form.get('action')!=='create')return Response.json({headers:table.headers,rows:table.rows.slice(0,10),totalRows:table.totalRows,quote});
   const sandbox=form.get('sandbox')==='true';if(!sandbox&&(!w.hasAccess||w.availableCredits<quote.totalCredits))throw new Error('INTELLIGENCE_BALANCE_INSUFFICIENT');
-  if(!sandbox&&service.provider==='brasilapi')throw new Error('INTELLIGENCE_PROVIDER_BATCH_DENIED');
+  if(!sandbox&&['brasilapi','viacep'].includes(service.provider))throw new Error('INTELLIGENCE_PROVIDER_BATCH_DENIED');
   const purpose=String(form.get('purpose')??'');const authorized=form.get('authorized')==='true';if(service.requiresAuthorization&&(!purpose.trim()||!authorized))throw new Error('INTELLIGENCE_AUTHORIZATION_REQUIRED');
   if(Number(form.get('maxCredits'))!==quote.totalCredits)throw new Error('INTELLIGENCE_PRICE_CHANGED');
   const mapping=JSON.parse(String(form.get('mapping')??'{}')) as Record<string,string>;

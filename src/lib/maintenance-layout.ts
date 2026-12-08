@@ -2,7 +2,7 @@ import type { CredentialRequirement } from "@/lib/maintenance-vault";
 
 // Organização visual da Sala de Manutenção. Não altera onde nem como as credenciais são lidas.
 
-export type MaintenanceArea = "ia" | "whatsapp" | "redes" | "pagamentos" | "infra";
+export type MaintenanceArea = "ia" | "whatsapp" | "redes" | "pagamentos" | "consultas" | "infra";
 export type FieldSource = "vault" | "environment" | "missing";
 export type IntegrationState = "ready" | "pending" | "standby";
 
@@ -11,10 +11,12 @@ export const maintenanceAreas: { key: MaintenanceArea; label: string }[] = [
   { key: "whatsapp", label: "WhatsApp" },
   { key: "redes", label: "Redes e anúncios" },
   { key: "pagamentos", label: "Pagamentos" },
+  { key: "consultas", label: "Consultas e Pesquisa" },
   { key: "infra", label: "Infraestrutura" },
 ];
 
 const areaByIntegration: Record<string, MaintenanceArea> = {
+  bigdatacorp: "consultas", serpapi: "consultas", brasilapi: "consultas", viacep: "consultas",
   gemini: "ia",
   elevenlabs: "ia",
   uazapi: "whatsapp",

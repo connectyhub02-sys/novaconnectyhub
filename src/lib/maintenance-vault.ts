@@ -78,6 +78,32 @@ type StoredCredentialMap = Map<string, MaintenanceStoredCredential>;
 
 export const maintenanceIntegrations: IntegrationDefinition[] = [
   {
+    id: "bigdatacorp", name: "BigDataCorp · Consultas", sector: "Consultas e Pesquisa", owner: "Administrador da plataforma",
+    description: "Cadastro de pessoas. Salvar credenciais não habilita consultas pagas. Contrato e homologação por dataset continuam necessários.",
+    tone: "cyan", modules: ["Consultas e Pesquisa"], fields: [
+      { label: "Access Token", env: "BIGDATACORP_ACCESS_TOKEN", kind: "secret", requirement: "required", help: "Token da conta contratada. Uso exclusivo no servidor; cofre prevalece sobre ambiente." },
+      { label: "Token ID", env: "BIGDATACORP_TOKEN_ID", kind: "secret", requirement: "required", help: "Identificador associado ao Access Token. Não é uma chave da API ConnectyHub." },
+    ],
+  },
+  {
+    id: "serpapi", name: "SerpApi · Pesquisa web", sector: "Consultas e Pesquisa", owner: "Administrador da plataforma",
+    description: "Pesquisa web estruturada. Credencial configurada não significa conexão homologada nem autoriza consumo pago.",
+    tone: "cyan", modules: ["Consultas e Pesquisa"], fields: [
+      { label: "Chave SerpApi", env: "SERPAPI_API_KEY", kind: "secret", requirement: "required", help: "Chave da conta do fornecedor; franquia e custos controlados em Administração de Consultas." },
+    ],
+  },
+  {
+    id: "brasilapi", name: "BrasilAPI · CNPJ", sector: "Consultas e Pesquisa", owner: "Administrador da plataforma",
+    description: "API externa gratuita, sem chave. Consultas pontuais de empresa; sem varredura ou processamento em lotes. Teste uma consulta real na seção abaixo.",
+    tone: "cyan", modules: ["Consultas e Pesquisa"], fields: [],
+  },
+  {
+    id: "viacep", name: "ViaCEP · Endereços", sector: "Consultas e Pesquisa", owner: "Administrador da plataforma",
+    description: "API externa gratuita, sem chave. Retorna endereço por CEP; não comprova residência. Consulta pontual, sem lotes. Teste uma consulta real na seção abaixo.",
+    tone: "cyan", modules: ["Consultas e Pesquisa"], fields: [],
+  },
+
+  {
     id: "google-analytics", name: "Google Analytics · site ConnectyHub", sector: "Divulgação", owner: "Administrador da plataforma",
     description: "Leitura dos relatórios GA4 do site público, independente de Google Ads e YouTube. O acesso real é validado no painel Analytics do site.",
     tone: "cyan", modules: ["Analytics do site"], fields: [

@@ -13,6 +13,7 @@ export type IntelligenceEvidenceLevel =
 
 export type IntelligenceCategory =
   | "validacao_local"
+  | "enderecos"
   | "empresas"
   | "pessoas_contatos"
   | "pesquisa_web"
@@ -28,7 +29,7 @@ export interface IntelligenceServiceDefinition {
   basePriceBrl: number;
   discountEligible: boolean;
   status: IntelligenceServiceStatus;
-  provider: "local" | "brasilapi" | "bigdatacorp" | "serpapi";
+  provider: "local" | "brasilapi" | "viacep" | "bigdatacorp" | "serpapi";
   evidenceLevel: IntelligenceEvidenceLevel;
   requiresAuthorization: boolean;
   chargeOnNotFound: boolean;
@@ -92,6 +93,14 @@ export const INTELLIGENCE_PLANS: IntelligencePlanDefinition[] = [
 ];
 
 export const INTELLIGENCE_SERVICES: IntelligenceServiceDefinition[] = [
+  {
+    code: "br.address.lookup", name: "Endereço por CEP", category: "enderecos",
+    description: "Consulta real ao ViaCEP, fonte externa gratuita sem chave. Retorna endereço; não comprova residência. Sem lotes.",
+    unitLabel: "endereço", baseCredits: 5, basePriceBrl: 0.05, discountEligible: true,
+    status: "requires_enablement", provider: "viacep", evidenceLevel: "source_verified",
+    requiresAuthorization: false, chargeOnNotFound: false, cacheTtlSeconds: 0,
+    requiredFields: ["cep"], endpointPath: "/api/v1/intelligence/execute",
+  },
   {
     code: "local.cpf.validate",
     name: "Validação local de CPF",

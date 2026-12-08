@@ -610,6 +610,7 @@ export function CredentialVaultForm({ integrations }: { integrations: VaultInteg
 
   function renderIntegration(integration: VaultIntegration) {
           const summary = summaryOf(integration);
+          const consultationProvider = ["brasilapi", "viacep", "bigdatacorp", "serpapi"].includes(integration.id);
           const isOpen = openIds.has(integration.id);
           const isSaving = savingIntegrationId === integration.id;
           const message  = messages[integration.id];
@@ -647,9 +648,9 @@ export function CredentialVaultForm({ integrations }: { integrations: VaultInteg
                     </span>
                   </button>
                   <div className="flex shrink-0 items-center gap-2">
-                    <IntegrationStateBadge summary={summary} />
+                    {consultationProvider ? <span className="text-xs text-slate-500">{integration.fields.length===0?"Sem chave":summary.missingRequired?"Credenciais pendentes":"Configurada; não homologada"}</span> : <IntegrationStateBadge summary={summary} />}
                     {connectionTest.status !== "idle" && <span className="hidden sm:inline-flex"><ConnectionTestBadge test={connectionTest} /></span>}
-                    <button
+                    {consultationProvider ? <Link className="text-xs text-blue-600 underline" href="/admin/consultas">Consultas e testes</Link> : <button
                       type="button"
                       onClick={() => void handleTestConnection(integration)}
                       disabled={connectionTest.status === "testing"}
@@ -661,7 +662,7 @@ export function CredentialVaultForm({ integrations }: { integrations: VaultInteg
                         ? <Loader2 className="h-3 w-3 animate-spin" />
                         : <Wifi className="h-3 w-3" />}
                       <span className="hidden sm:inline">Testar</span>
-                    </button>
+                    </button>}
                   </div>
                 </div>
 
@@ -782,7 +783,7 @@ export function CredentialVaultForm({ integrations }: { integrations: VaultInteg
                   )}
                   <button
                     type="submit"
-                    disabled={isSaving}
+                    disabled={isSaving || integration.fields.length===0}
                     className="flex h-9 items-center gap-1.5 rounded-lg px-4 text-[12px] font-semibold transition disabled:opacity-60"
                     style={{ background: "var(--ch-accent)", color: "#fff" }}
                   >

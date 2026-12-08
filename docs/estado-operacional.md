@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 08/12/2026 — Complemento de Consultas: manutenção, fontes gratuitas e documentação
+
+Em preparação para publicação autorizada: credenciais BigDataCorp/SerpApi integradas ao cofre existente (plataforma, criptografadas, precedência sobre ambiente, erro de descriptografia bloqueia execução). Categoria Consultas e Pesquisa na Sala de Manutenção; fontes sem chave identificadas como externas gratuitas. Teste administrativo real ViaCEP/CEP e BrasilAPI/CNPJ, sem carteira, com autenticação, mesma origem, allowlist fixa e limites em banco (10/min por administrador, 20/min plataforma); auditoria sem entrada ou resposta cadastral. Bloqueio de lotes para ambas as fontes.
+
+Documentação de Consultas passa a integrar a seleção das demais APIs, com painel de downloads e título atualizado. Catálogo/API incluem `br.address.lookup`. Migration 0259 ensaiada com rollback e aplicada/registrada atomicamente; backup privado em `/opt/connectyhub/app/backups/intelligence-free-20261208T162603Z`. Habilitadas somente fontes gratuitas; vendas e fornecedores pagos permanecem desligados. Fontes: https://viacep.com.br/ e https://github.com/BrasilAPI/BrasilAPI (consulta pontual; sem varredura massiva). Custos gratuitos no fornecedor não alteram tarifas propostas ao cliente. Homologação comercial continua pendente.
+
 ## 08/12/2026 — Consultas e Pesquisa publicada para avaliação, vendas bloqueadas
 
 Release **`9d59710a8eb7ea9c5af45b513cea871cc1c59763`** ativa em **a/3130**, confirmada por HTTPS público. Fallback **`af1a35622e1a2334add72add9074928a45adb814`** saudável em **b/3131**. Migrations **0257/0258** ensaiadas com rollback e aplicadas/registradas atomicamente após autorização do titular; PostgREST notificado. Backup privado em `/opt/connectyhub/app/backups/intelligence-20261208T153846Z`.

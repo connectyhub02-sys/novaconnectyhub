@@ -51,7 +51,7 @@ export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,cl
   await reserveIntelligenceCredits({walletOrganizationId:req.walletOrganizationId,executorOrganizationId:req.executorOrganizationId,requestId,serviceCode:service.code,channel:req.channel,priceVersion:INTELLIGENCE_PRICE_VERSION,amountCredits:quote.totalCredits,idempotencyKey:req.idempotencyKey,metadata:{agentId:req.agentId,leadId:req.leadId,projectId:req.projectId,purpose:req.purpose,authorizationGranted:req.authorizationGranted,budgetScope:req.budgetScope,dailyLimit:req.dailyLimit,leadLimit:req.leadLimit}},client);reserved=true;
   const local=executeLocalService(service.code,req.input);let result:Record<string,unknown>|null=local?.result??null;let warnings=local?.warnings??[];
   if(!local){
-   if(req.channel==='batch'&&service.provider==='brasilapi')throw new Error('INTELLIGENCE_PROVIDER_BATCH_DENIED');
+   if(req.channel==='batch'&&['brasilapi','viacep'].includes(service.provider))throw new Error('INTELLIGENCE_PROVIDER_BATCH_DENIED');
    const {error}=await client.rpc('reserve_intelligence_supplier',{p_request:requestId,p_provider:service.provider});if(error)throw new Error(error.message);
    const output=await executeProvider(service,req.input,()=>{dispatched=true;});result=output.result;warnings=output.warnings;
    const {error:usageError}=await client.from('intelligence_supplier_usage').update({status:'consumed'}).eq('request_id',requestId);if(usageError)throw new ProviderUncertainError();

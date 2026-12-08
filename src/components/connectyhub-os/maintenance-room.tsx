@@ -1,3 +1,4 @@
+import { IntelligenceFreePreview } from "./intelligence-free-preview";
 import type { MaintenanceStoredCredential } from "@/lib/maintenance-vault";
 import { getMaintenanceVaultSnapshot } from "@/lib/maintenance-vault";
 import { ConnectyShell } from "./connecty-shell";
@@ -42,6 +43,7 @@ export function MaintenanceRoom({
           }))}
         />
       </section>
+      <div className="mt-6"><IntelligenceFreePreview/></div>
     </ConnectyShell>
   );
 }

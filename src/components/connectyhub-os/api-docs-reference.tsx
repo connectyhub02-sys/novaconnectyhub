@@ -4,6 +4,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { AiApiDocs, AiDocsSidePanel, AiDocsNavigation, isAiDocSection } from "./ai-api-docs";
 import { OfficialApiDocs, OfficialApiDocsDownloads } from "./official-api-docs";
 import { MetaLogo } from "@/components/brand/meta-logo";
+import { IntelligenceDocs } from "./intelligence-docs";
 import { VoiceApiDocs } from "./voice-api-docs";
 import {
   BookOpen,
@@ -79,6 +80,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
   const aiSection = isAiDocSection(hash) ? hash : null;
   const voiceSection = hash === "voz";
   const officialSection = hash === "oficial";
+  const consultationSection = hash === "consultas";
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<SelectedDoc>({ type: "overview" });
   const [sideTab, setSideTab] = useState<SideTab>("try");
@@ -88,7 +90,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
 
   function selectWhatsApp(doc: SelectedDoc) {
     setSelected(doc);
-    if (aiSection || voiceSection || officialSection) window.location.hash = "whatsapp";
+    if (aiSection || voiceSection || officialSection || consultationSection) window.location.hash = "whatsapp";
   }
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -126,20 +128,20 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
     <section id="referencia" className="border-t border-white/10 bg-[#05070a] pt-20">
       <header className="mx-auto max-w-[1760px] border-b border-white/10 px-4 pb-6 pt-8 sm:px-6 lg:px-8">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-300">Documentação pública ConnectyHub</p>
-        <h1 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">API WhatsApp, API de AI e Estúdio de Voz e Áudio AI</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Duas APIs, uma referência. Escolha a integração no menu para consultar endpoints, exemplos e baixar o OpenAPI JSON de cada serviço. A documentação é aberta; cada API usa sua própria chave de acesso.</p>
+        <h1 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">APIs de WhatsApp, IA, Voz e Consultas</h1>
+        <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Todas as APIs em uma referência. Escolha a integração no menu para consultar endpoints, exemplos e baixar o OpenAPI JSON de cada serviço. A documentação é aberta; cada API usa sua própria chave de acesso.</p>
       </header>
       <div className="mx-auto grid max-w-[1760px] gap-0 px-4 py-6 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:px-8 xl:grid-cols-[320px_minmax(0,1fr)_420px]">
         <aside aria-label="Navegação da documentação" className="max-h-[26rem] min-w-0 overflow-y-auto lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:border-r lg:border-white/10 lg:pr-5">
-          <a href="#consultas" className="mb-3 block rounded-lg border border-blue-400/40 p-3 text-blue-200">Consultas e Pesquisa</a>
+          <a href="#consultas" aria-current={consultationSection ? "page" : undefined} className={`mb-3 block rounded-lg border p-3 ${consultationSection ? "border-blue-300 bg-blue-400/15 text-white" : "border-white/10 text-slate-300"}`}>Consultas e Pesquisa</a>
           <nav aria-label="Escolher API" className="mb-5 grid grid-cols-2 gap-2">
-            <a href="#whatsapp" onClick={() => setSelected({ type: "overview" })} aria-current={!aiSection && !voiceSection && !officialSection ? "page" : undefined} className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-3 text-sm font-bold ${!aiSection && !voiceSection && !officialSection ? "border-cyan-300/30 bg-cyan-300/15 text-cyan-100" : "border-white/10 text-slate-400 hover:text-white"}`}><Webhook className="h-4 w-4 shrink-0" />WhatsApp</a>
+            <a href="#whatsapp" onClick={() => setSelected({ type: "overview" })} aria-current={!aiSection && !voiceSection && !officialSection && !consultationSection ? "page" : undefined} className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-3 text-sm font-bold ${!aiSection && !voiceSection && !officialSection && !consultationSection ? "border-cyan-300/30 bg-cyan-300/15 text-cyan-100" : "border-white/10 text-slate-400 hover:text-white"}`}><Webhook className="h-4 w-4 shrink-0" />WhatsApp</a>
             <a href="#ia" aria-current={aiSection ? "page" : undefined} className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-3 text-sm font-bold ${aiSection ? "border-emerald-300/30 bg-emerald-300/15 text-emerald-100" : "border-white/10 text-slate-300 hover:text-white"}`}><Sparkles className="h-4 w-4 shrink-0" />API de AI</a>
           </nav>
           {aiSection ? <AiDocsNavigation selected={aiSection} /> : null}
           <a href="#oficial" aria-current={officialSection ? "page" : undefined} className={`mt-2 flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-3 text-sm font-bold ${officialSection ? "border-blue-300/30 bg-blue-300/15 text-blue-100" : "border-white/10 text-slate-300 hover:text-white"}`}><MetaLogo size={20} className="shrink-0"/>WhatsApp oficial Meta</a>
           <a href="#voz" aria-current={voiceSection ? "page" : undefined} className={`mt-2 flex min-h-12 items-center justify-center rounded-lg border px-3 py-3 text-sm font-bold ${voiceSection ? "border-violet-300/30 bg-violet-300/15 text-violet-100" : "border-white/10 text-slate-300 hover:text-white"}`}>Estúdio de Voz e Áudio AI</a>
-          <div hidden={Boolean(aiSection) || voiceSection || officialSection}>
+          <div hidden={Boolean(aiSection) || voiceSection || officialSection || consultationSection}>
           <div className="mb-4 flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-3">
             <Search className="h-4 w-4 text-slate-500" />
             <input
@@ -238,9 +240,10 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
 
         <div id="doc-content" className="min-w-0 scroll-mt-24 pt-8 lg:pt-0 lg:pl-8 xl:pr-8">
           <div hidden={!aiSection}><AiApiDocs section={aiSection ?? "ia"} /></div>
+          <div hidden={!consultationSection}><IntelligenceDocs/></div>
           {voiceSection ? <VoiceApiDocs /> : null}
           {officialSection ? <OfficialApiDocs /> : null}
-          {!aiSection && !voiceSection && !officialSection ? <>
+          {!aiSection && !voiceSection && !officialSection && !consultationSection ? <>
           {selected.type === "overview" ? <Overview catalog={catalog} /> : null}
           {selectedGroup ? <TagView group={selectedGroup} onSelectEndpoint={(id) => selectWhatsApp({ type: "endpoint", id })} /> : null}
           {selectedEndpoint ? <EndpointView endpoint={selectedEndpoint} /> : null}
@@ -249,7 +252,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
         </div>
 
         <aside className="mt-8 min-w-0 lg:col-start-2 xl:sticky xl:top-20 xl:col-start-auto xl:mt-0 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto xl:border-l xl:border-white/10 xl:pl-5">
-          {officialSection ? <OfficialApiDocsDownloads /> : voiceSection ? <div className="rounded-xl border border-violet-300/20 p-5 text-sm text-slate-300"><p className="font-semibold text-white">Conta → projeto → chave</p><p className="mt-3 leading-6">O catálogo e os recibos identificam o projeto e a conta pagadora. Use uma chave dedicada de Voz; amostras e áudios privados nunca recebem acesso público.</p><a href="/docs/api/voz/openapi.json" download="connectyhub-voz-openapi.json" className="mt-4 block text-violet-200 underline">Baixar OpenAPI de Voz (JSON)</a><a href="/docs/api/voz/guide.md" download="connectyhub-voz.md" className="mt-3 block text-violet-200 underline">Baixar guia de Voz (Markdown)</a></div> : aiSection ? <AiDocsSidePanel /> : <SidePanel
+          {consultationSection ? <div className="rounded-xl border border-blue-300/20 p-5 text-sm"><p>Consultas e Pesquisa</p><p className="my-3">Chave própria, créditos separados de IA e voz. Sandbox não consulta fornecedores.</p><a className="block text-blue-200 underline" href="/docs/api/intelligence/openapi.json">Baixar OpenAPI de Consultas</a><a className="mt-3 block text-blue-200 underline" href="/consultas-e-pesquisa">Conhecer o produto</a></div> : officialSection ? <OfficialApiDocsDownloads /> : voiceSection ? <div className="rounded-xl border border-violet-300/20 p-5 text-sm text-slate-300"><p className="font-semibold text-white">Conta → projeto → chave</p><p className="mt-3 leading-6">O catálogo e os recibos identificam o projeto e a conta pagadora. Use uma chave dedicada de Voz; amostras e áudios privados nunca recebem acesso público.</p><a href="/docs/api/voz/openapi.json" download="connectyhub-voz-openapi.json" className="mt-4 block text-violet-200 underline">Baixar OpenAPI de Voz (JSON)</a><a href="/docs/api/voz/guide.md" download="connectyhub-voz.md" className="mt-3 block text-violet-200 underline">Baixar guia de Voz (Markdown)</a></div> : aiSection ? <AiDocsSidePanel /> : <SidePanel
             apiToken={apiToken}
             baseUrl={baseUrl}
             catalog={catalog}

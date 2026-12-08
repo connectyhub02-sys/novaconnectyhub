@@ -37,6 +37,8 @@ export function executeLocalService(serviceCode: string, input: Record<string, u
 
 export function executeSandboxExternalService(serviceCode: string, input: Record<string, unknown>) {
   switch (serviceCode) {
+    case "br.address.lookup":
+      return {sandbox:true,cep:String(input.cep??"01001000"),logradouro:"ENDEREÇO SINTÉTICO",localidade:"DEMONSTRAÇÃO"};
     case "br.company.lookup":
       return {
         sandbox: true,

@@ -100,3 +100,11 @@ A migração mantém as permissões de execução financeira apenas no servidor 
 - A sessão disponível é de administrador da plataforma; a interface cliente autenticada não foi homologada em produção nesta rodada. Não houve criação de cliente, compra, emissão de chave, consulta externa ou mensagem para testar a publicação.
 
 Acesso: [administração](https://www.connectyhub.com.br/admin/consultas), [painel cliente](https://www.connectyhub.com.br/dashboard/consultas), [produto](https://www.connectyhub.com.br/consultas-e-pesquisa), [documentação](https://www.connectyhub.com.br/docs/api#consultas). O roteamento existente direciona administradores da plataforma para o painel administrativo.
+
+## Complemento autorizado: manutenção e fontes gratuitas
+
+Credenciais BigDataCorp e SerpApi integradas à Sala de Manutenção e ao executor, com isolamento platform/organization_id null. Chave cadastrada não ativa consumo. Sem chave inventada, compra ou chamada paga. Consultas administrativas reais ViaCEP/CEP e BrasilAPI/CNPJ usam `/api/admin/intelligence/preview`, somente para administradores, mesma origem e limite compartilhado em banco. Resultado real é identificado com `sandbox:false`, fonte e horário. Não utiliza carteira de clientes. Consulta normal do cliente/API/agentes mantém habilitação, carteira e tarifa; vendas permanecem bloqueadas.
+
+Flag `INTELLIGENCE_FREE_PROVIDERS_ENABLED` separada das três flags de comércio/ativação paga/chamadas pagas. Migration 0259 habilita exclusivamente ViaCEP e BrasilAPI, custo externo zero e `auto_replenish=false`. Sem lotes para ambas as fontes. A documentação é uma seção selecionável na mesma referência de WhatsApp/IA/Voz, sem misturar o console de WhatsApp com Consultas.
+
+Referências de implementação: [ViaCEP](https://viacep.com.br/) e [BrasilAPI](https://github.com/BrasilAPI/BrasilAPI). APIs gratuitas não são serviço de comprovação financeira nem autorização de uso massivo. Credenciais pagas poderão ser preenchidas pelo titular; a validação real desses fornecedores continua pendente de ativação/contrato.
