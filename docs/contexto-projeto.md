@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Campanhas oficiais — retomada automática, 09/12/2026
+
+Após a confirmação inicial, limites temporários de consulta Meta devem mostrar motivo e contagem regressiva, com retomada pelo servidor e esperas progressivas até a liberação. O usuário pode interromper a retomada ou cancelar. Pausa manual, problemas de saldo/permissão/modelo e envios incertos não autorizam repetição automática. Preservar chaves por destinatário, opt-outs e registros anteriores. [Regras e estado verificado](meta-campaign-auto-resume-2026-12-09.md).
+
 ## Consultas — fornecedores mantidos, 09/12/2026
 
 Decisão posterior do titular: manter APIBrasil para expansão de consultas pagas, SerpApi para pesquisa web e fontes gratuitas atuais (BrasilAPI, ViaCEP, validações locais). Retirar BigDataCorp, Twilio Lookup, ZeroBounce e Serpro do produto de consultas, sem apagar histórico, contratos anteriores, saldos ou credenciais armazenadas. A escolha de manter SerpApi não autoriza compra de plano, recarga ou implementação de mecanismos adicionais. Sua integração atual é uma página de resultados orgânicos do Google; demais recursos continuam futuros.

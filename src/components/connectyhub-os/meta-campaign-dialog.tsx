@@ -48,7 +48,10 @@ export function CampaignLiveProgress({ campaign: c, updatedAt, error, now, compa
   const percent = c.total ? Math.min(100, Math.round(processed / c.total * 100)) : 0;
   const scheduled = new Date(c.scheduled_at).getTime() > now;
   const active = c.status === "running" && !scheduled;
-  const status = c.status === "completed" ? "Processamento concluído" : c.status === "cancelled" ? "Campanha cancelada" : c.status === "paused" ? "Campanha pausada" : c.status === "draft" ? "Aguardando sua confirmação" : scheduled ? "Campanha programada" : processed || count("processing") ? "Envios em andamento" : "Aguardando o início dos envios";
+  const automatic=c.status === "paused" && c.auto_resume;
+  const seconds=c.retry_after && now ? Math.max(0,Math.ceil((Date.parse(c.retry_after)-now)/1000)) : 0;
+  const countdown=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(n=>String(n).padStart(2,"0")).join(":");
+  const status = c.status === "completed" ? "Processamento concluído" : c.status === "cancelled" ? "Campanha cancelada" : automatic ? "Aguardando retomada automática" : c.status === "paused" ? "Campanha pausada" : c.status === "draft" ? "Aguardando sua confirmação" : scheduled ? "Campanha programada" : processed || count("processing") ? "Envios em andamento" : "Aguardando o início dos envios";
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
       <p className="flex items-center gap-2 font-semibold text-blue-800">
@@ -63,7 +66,11 @@ export function CampaignLiveProgress({ campaign: c, updatedAt, error, now, compa
     {c.status === "paused" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
       <p className="font-semibold">Motivo da pausa{c.pause_code === "80008" ? " · Limite temporário da Meta" : ""}</p>
       <p className="mt-1">{c.pause_reason || "O motivo desta pausa antiga não foi registrado. Confira os resultados antes de retomar."}</p>
-      {c.retry_after && now < Date.parse(c.retry_after) && <p className="mt-2">Tente novamente a partir de {new Date(c.retry_after).toLocaleString("pt-BR")}. A liberação depende da Meta.</p>}
+      {automatic ? <div className="mt-3 rounded-lg bg-white/80 p-3 text-blue-900">
+        <p className="text-xs font-semibold">{seconds>0?"Próxima tentativa automática em":"Aguardando a próxima execução da fila"}</p>
+        {seconds>0 && <p role="timer" aria-label="Tempo até a próxima tentativa automática" className="mt-1 text-2xl font-bold tabular-nums">{countdown}</p>}
+        <p className="mt-2 text-xs leading-relaxed">Você pode fechar o painel. O servidor tentará novamente, sem nova confirmação. Ao zerar, a fila verifica a retomada em até cerca de um minuto; se a Meta ainda limitar, uma nova espera será exibida.</p>
+      </div> : c.retry_after && now < Date.parse(c.retry_after) && <p className="mt-2">Tente novamente a partir de {new Date(c.retry_after).toLocaleString("pt-BR")}. A liberação depende da Meta.</p>}
       <p className="mt-2 text-xs">Ao retomar, somente os contatos pendentes serão processados. Envios já registrados não serão repetidos.</p>
     </div>}
     {!compact && <>

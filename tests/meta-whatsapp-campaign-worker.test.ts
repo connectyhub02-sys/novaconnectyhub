@@ -8,6 +8,7 @@ function fixture(failure?: Error, existingStatus?: string) {
     phone_number_id: "123456",
     created_by: "actor",
     status: "running",
+    auto_retry_attempts:0,
     scheduled_at: new Date(Date.now()-60000).toISOString(),
     template_name: "approved",
     language: "pt_BR",
@@ -31,8 +32,8 @@ function fixture(failure?: Error, existingStatus?: string) {
   });
   const billing = vi.fn(async () => {});
   const client = {
-    rpc: vi.fn(async () => ({
-      data: recipients.map((r) => ({ ...r })),
+    rpc: vi.fn(async (name:string) => ({
+      data: name==="resume_due_meta_campaigns"?0:recipients.map((r) => ({ ...r })),
       error: null,
     })),
     from: (table: string) => {
@@ -117,6 +118,8 @@ function fixture(failure?: Error, existingStatus?: string) {
     recipients,
     send,
     billing,
+    client,
+    worker,
     run: () => worker.dispatchOfficialCampaignBatch(client as never),
   };
 }
@@ -124,14 +127,26 @@ describe("official campaign worker", () => {
   it("keeps an unsent rate-limited recipient pending and records the pause cause",async()=>{
     const f=fixture(Object.assign(new Error("Limite temporário da Meta"),{code:"80008",retryAt:"2026-12-10T00:00:00Z",uncertain:false}));
     await f.run();expect(f.send).toHaveBeenCalledTimes(1);expect(f.recipients.map(r=>r.status)).toEqual(["pending","pending"]);
-    expect(f.campaign).toMatchObject({status:"paused",pause_code:"80008",pause_reason:"Limite temporário da Meta",retry_after:"2026-12-10T00:00:00Z"});
+    expect(f.campaign).toMatchObject({status:"paused",auto_resume:true,auto_retry_attempts:1,pause_code:"80008",pause_reason:"Limite temporário da Meta",retry_after:"2026-12-10T00:00:00.000Z"});
     expect(f.recipients[0].request_key).toBe("stable-1");
   });
   it("never retries an existing accepted, delivered, read, failed or uncertain reservation on a lookup error",async()=>{
     for(const status of ["accepted","delivered","read","failed","uncertain"]){
       const f=fixture(Object.assign(new Error("Limite temporário"),{code:"80008",uncertain:false}),status);
       await f.run();expect(f.recipients[0].status).not.toBe("pending");expect(f.recipients[0].message_id).toBe("existing");expect(f.send).toHaveBeenCalledTimes(1);
+      expect(f.campaign).toMatchObject({auto_resume:false});
     }
+  });
+  it("checks due resumptions before claiming and resets consecutive attempts after success",async()=>{
+    const f=fixture();f.campaign.auto_retry_attempts=3;await f.run();
+    expect(f.client.rpc.mock.calls.map(c=>c[0])).toEqual(['resume_due_meta_campaigns','claim_meta_whatsapp_campaign_batch']);
+    expect(f.campaign.auto_retry_attempts).toBe(0);
+  });
+  it("manual pause disarms automatic recovery without changing recipients",async()=>{
+    const f=fixture();Object.assign(f.campaign,{status:'paused',auto_resume:true});
+    await f.worker.changeOfficialCampaign(f.client as never,'org','campaign','pause',false);
+    expect(f.campaign).toMatchObject({status:'paused',auto_resume:false,pause_code:'manual',retry_after:null});
+    expect(f.send).not.toHaveBeenCalled();expect(f.recipients.every(r=>r.status==='processing')).toBe(true);
   });
   it("binds each name to its own phone at the actual outbound transport boundary",async()=>{
     const f=fixture();f.campaign.parameters=[{source:"recipient_name",fallback:""},"novidade"];

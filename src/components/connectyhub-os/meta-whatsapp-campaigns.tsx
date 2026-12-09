@@ -78,7 +78,7 @@ export function OfficialCampaignPanel(p: Props) {
   useEffect(()=>{
     // Resolve the device clock after hydration; the server's timezone is irrelevant.
     const initial=setTimeout(()=>{setClock(Date.now());setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);},0);
-    const timer=setInterval(()=>setClock(Date.now()),15000);
+    const timer=setInterval(()=>setClock(Date.now()),1000);
     return ()=>{clearTimeout(initial);clearInterval(timer);};
   },[]);
 
@@ -103,6 +103,11 @@ export function OfficialCampaignPanel(p: Props) {
   const reviewing = p.campaigns.find((c) => c.id === review);
   const reviewCooling = !!reviewing?.retry_after && Date.parse(reviewing.retry_after)>clock;
   const tracked = p.campaigns.find((c) => c.id === tracking);
+  useEffect(()=>{
+    if(!reviewing?.auto_resume)return;
+    const timer=setTimeout(()=>{setTracking(reviewing.id);setReview(null);},0);
+    return ()=>clearTimeout(timer);
+  },[reviewing?.auto_resume,reviewing?.id]);
   const working = p.busy || operation !== null;
   const startCampaign = async () => {
     if (!reviewing || !costAccepted || reviewCooling || working || operationLock.current) return;
@@ -392,7 +397,8 @@ export function OfficialCampaignPanel(p: Props) {
           </div>
         </CampaignDialog>
       )}
-      {tracking && <CampaignDialog title="Acompanhar campanha" onClose={()=>setTracking(null)} footer={<div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">{tracked?.status === "running"?"Você pode fechar esta janela. A campanha continua no servidor.":"Você pode fechar esta janela e consultar os resultados novamente."}</p><button className={primary} onClick={()=>setTracking(null)}>Voltar às campanhas</button></div>}>
+      {tracking && <CampaignDialog title="Acompanhar campanha" onClose={()=>setTracking(null)} footer={<div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">{tracked?.status === "running"||tracked?.auto_resume?"Você pode fechar esta janela. A campanha continua no servidor.":"Você pode fechar esta janela e consultar os resultados novamente."}</p>{tracked?.status === "paused" && tracked.auto_resume && <button className={secondary} disabled={working} onClick={()=>void p.onAction(tracked.id,"pause").catch(error=>setActionError(error instanceof Error?error.message:"Não foi possível pausar."))}><Pause size={14}/>Pausar retomada</button>}<button className={primary} onClick={()=>setTracking(null)}>Voltar às campanhas</button></div>}>
+        {actionError && <p role="alert" className="mb-3 text-sm text-red-700">{actionError}</p>}
         {tracked ? <><h3 className="mb-4 break-words font-bold">{tracked.name}</h3><CampaignLiveProgress now={clock} campaign={tracked} updatedAt={p.updatedAt} error={p.refreshError}/></> : <p role="status">Carregando os dados da campanha…</p>}
       </CampaignDialog>}
       {p.refreshError && !p.campaigns.length && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as campanhas. Tentando novamente automaticamente.</p>}
@@ -407,7 +413,7 @@ export function OfficialCampaignPanel(p: Props) {
                 <div className="flex flex-wrap items-center gap-3">
                   <h3 className="font-bold text-slate-900">{c.name}</h3>
                   <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700">
-                    {c.status==="draft"?"Aguardando confirmação":c.status==="running"&&future(c)?"Programada":officialStatus[c.status] || c.status}
+                    {c.status==="draft"?"Aguardando confirmação":c.status==="paused"&&c.auto_resume?"Retomada automática":c.status==="running"&&future(c)?"Programada":officialStatus[c.status] || c.status}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
@@ -421,7 +427,7 @@ export function OfficialCampaignPanel(p: Props) {
                 {c.status==="draft"&&<p className="mt-2 text-sm text-blue-700">Nenhum envio iniciado. Revise e confirme {future(c)?"o agendamento":"para começar"} no botão azul.</p>}
               </div>
               <div className="flex flex-wrap gap-2">
-                {["draft", "paused"].includes(c.status) && (
+                {["draft", "paused"].includes(c.status) && !c.auto_resume && (
                   <button
                     className={`${primary} min-h-11`}
                     disabled={working}
@@ -434,8 +440,8 @@ export function OfficialCampaignPanel(p: Props) {
                     <Send size={17} /> {c.status === "paused" ? "Revisar e retomar" : future(c)?"Revisar agendamento":"Revisar e enviar"}
                   </button>
                 )}
-                {c.status !== "draft" && <button className={primary} onClick={()=>setTracking(c.id)}><Activity size={16}/>Acompanhar envios</button>}
-                {c.status === "running" && (
+                {c.status !== "draft" && <button className={primary} onClick={()=>{setActionError("");setTracking(c.id);}}><Activity size={16}/>Acompanhar envios</button>}
+                {(c.status === "running" || (c.status === "paused" && c.auto_resume)) && (
                   <button
                     className={secondary}
                     disabled={p.busy}
@@ -443,7 +449,7 @@ export function OfficialCampaignPanel(p: Props) {
                       void p.onAction(c.id, "pause").catch(() => {})
                     }
                   >
-                    <Pause size={14} /> Pausar
+                    <Pause size={14} /> {c.auto_resume?"Pausar retomada":"Pausar"}
                   </button>
                 )}
                 {["draft", "paused", "running"].includes(c.status) && (

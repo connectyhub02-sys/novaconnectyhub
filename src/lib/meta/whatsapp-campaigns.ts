@@ -1,5 +1,5 @@
 import "server-only";
-import {campaignPause,retryableTemplateLookup} from "./campaign-pause-policy";
+import {campaignPause,automaticCampaignPause,retryableTemplateLookup} from "./campaign-pause-policy";
 import {loadContactList} from './contact-lists';
 import {normalizeCampaignParameters,resolveCampaignParameters} from "./campaign-personalization";
 import {campaignContacts} from "./campaign-contacts";
@@ -121,7 +121,7 @@ export async function changeOfficialCampaign(
   const c = row.data;
   const transitions: Record<string, { from: string[]; to: string }> = {
     start: { from: ["draft", "paused"], to: "running" },
-    pause: { from: ["running"], to: "paused" },
+    pause: { from: ["running", "paused"], to: "paused" },
     cancel: { from: ["draft", "running", "paused"], to: "cancelled" },
   };
   const transition = transitions[action];
@@ -161,12 +161,13 @@ export async function changeOfficialCampaign(
         throw new Error(`Saldo do WhatsApp oficial insuficiente: esta campanha pode custar até ${formatBrl(billing.estimateBrl)} e há ${formatBrl(billing.availableBrl)} disponíveis. Recarregue em Saldo e créditos.`);
     }
   }
-  const result = await client
+  const update = client
     .from("meta_whatsapp_campaigns")
-    .update({ status: transition.to, updated_at: new Date().toISOString(), ...(action === "pause" ? {pause_code:"manual",pause_reason:"Campanha pausada pelo usuário.",paused_at:new Date().toISOString(),retry_after:null} : action === "start" ? {pause_code:null,pause_reason:null,paused_at:null,retry_after:null} : {}) })
+    .update({ status: transition.to, updated_at: new Date().toISOString(), auto_resume:false, ...(action === "pause" ? {pause_code:"manual",pause_reason:"Campanha pausada pelo usuário. Retomada automática desativada.",paused_at:new Date().toISOString(),retry_after:null} : action === "start" ? {pause_code:null,pause_reason:null,paused_at:null,retry_after:null,auto_retry_attempts:0} : {}) })
     .eq("organization_id", org)
-    .eq("id", id)
-    .eq("status", c.status)
+    .eq("id", id);
+  // A manual stop still wins if the scheduler just changed paused -> running.
+  const result = await (action === "pause" ? update.in("status",["running","paused"]) : update.eq("status",c.status))
     .select("id")
     .maybeSingle();
   if (result.error || !result.data)
@@ -188,6 +189,8 @@ export async function changeOfficialCampaign(
 
 // Each recipient has a stable send key; a timeout is terminal/uncertain, never a blind resend.
 export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
+  const resumed=await client.rpc("resume_due_meta_campaigns");
+  if(resumed.error)throw new Error("Falha ao conferir retomadas automáticas.");
   const claim = await client.rpc("claim_meta_whatsapp_campaign_batch", {
     p_limit: 20,
   });
@@ -249,6 +252,10 @@ export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
       if (["sending", "uncertain"].includes(result.status))
         status = "uncertain";
       if (result.status === "failed") status = "failed";
+      if(status === "sent" && c.auto_retry_attempts>0){
+        const reset=await client.from("meta_whatsapp_campaigns").update({auto_retry_attempts:0}).eq("organization_id",c.organization_id).eq("id",c.id).eq("status","running");
+        if(reset.error)throw new Error("Envio registrado; falha ao atualizar as tentativas da campanha.");
+      }
     } catch (error) {
       if (error instanceof MetaMessageBillingError) {
         // Nothing was sent: the recipient waits for a top-up instead of being skipped.
@@ -271,7 +278,7 @@ export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
         );
       if(retryableTemplateLookup(error,!!existing.data)) {
         const waiting=await client.from("meta_whatsapp_campaign_recipients").update({status:"pending",detail:(error as Error).message.slice(0,500),updated_at:new Date().toISOString()}).eq("id",r.id).eq("organization_id",r.organization_id).eq("status","processing");
-        const paused=await client.from("meta_whatsapp_campaigns").update({status:"paused",...campaignPause(error),updated_at:new Date().toISOString()}).eq("id",c.id).eq("organization_id",c.organization_id).eq("status","running");
+        const paused=await client.from("meta_whatsapp_campaigns").update({status:"paused",...automaticCampaignPause(error,c.auto_retry_attempts),updated_at:new Date().toISOString()}).eq("id",c.id).eq("organization_id",c.organization_id).eq("status","running");
         if(waiting.error||paused.error)throw new Error("Não foi possível registrar a espera da Meta. A reserva será recuperada sem repetição.");
         continue;
       }

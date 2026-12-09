@@ -45,6 +45,8 @@ export type ChatMessage = {
   };
 };
 export type Campaign = {
+  auto_resume?:boolean;
+  auto_retry_attempts?:number;
   pause_code?:string|null;
   pause_reason?:string|null;
   paused_at?:string|null;

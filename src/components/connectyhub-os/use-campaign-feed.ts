@@ -12,7 +12,7 @@ export function useCampaignFeed(url: string, enabled: boolean, interval = 5000) 
   const confirmAction = useCallback((id: string, status: string) => {
     // Only call after the server confirms the mutation. Counts remain untouched.
     ++sequence.current;
-    setCampaigns(previous => previous.map(c => c.id === id ? {...c, status} : c));
+    setCampaigns(previous => previous.map(c => c.id === id ? {...c, status, auto_resume:false} : c));
   }, []);
   const refresh = useCallback(async () => {
     const own = ++sequence.current;
