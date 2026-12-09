@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 08/12/2026 — Expansão de consultas pagas publicada, fornecedores bloqueados
+
+Release **`1abbaa313e2cdb6c6a5e8e863afb7420afe7f6bb`** ativa em **a/3130**, HTTPS público verificado; fallback **`7ff2cc39c4c4de7405317e787f429be0649104f0`** em b/3131. Migration **0265** ensaiada com rollback, aplicada e registrada; backup privado `/opt/connectyhub/app/backups/intelligence-paid-20261209T021817Z`.
+
+Catálogo contém 13 serviços: nove anteriores disponíveis e quatro pagos preparados, desativados. Twilio Lookup: operadora/tipo e comparação de identidade fornecida pelo titular; ZeroBounce: entregabilidade de e-mail; Serpro CPF v3: situação cadastral e comparação do nome informado. Não há descoberta de dados privados pelo telefone, patrimônio ou score financeiro. Admin → Planos → Consultas e Pesquisa → Serviços pagos mostra fontes, requisitos e tarifas propostas; cofre da Sala de Manutenção inclui os três fornecedores na área de Consultas. Documentação, API, painel, página comercial e agentes reconhecem o catálogo e bloqueiam serviços indisponíveis. Planos ativos não podem incluir os novos serviços sem configuração e disponibilidade; rascunhos podem selecioná-los.
+
+Custos externos novos permanecem desconhecidos, fornecedores desabilitados e ativação global paga false. Flags comerciais/free/external existentes preservadas; BigDataCorp continua desligada. Nenhum contrato, compra, crédito, mensagem ou chamada paga realizada. Saldo de consulta existente de 1.000, reserva zero e nove permissões preservados; nenhum pacote ativo recebeu serviços novos. Concessão manual/compra legada permanece limitada aos nove serviços anteriores; pacote com seleção explícita pode acrescentar permissões após habilitação.
+
+Verificação: 171 testes selecionados (170 na bateria mais um bloqueio adicional pela API), suíte adicional de manutenção/Google com 14 testes, TypeScript, ESLint, builds Docker/Next e smokes candidata/público aprovados. Smokes conferiram 13 serviços, cinco OpenAPI, 20 assets, autenticação privada e 71 funções Inngest assinadas. CUA autenticado confirmou cartões e campos de credenciais na primeira publicação; revisão visual final do filtro corrigido ficou pendente por perda de conexão do navegador. O filtro tem mapeamento testado e código publicado. Homologação real dos novos fornecedores continua pendente. [Detalhes, fontes e limites](consultas-pagas-2026-12-08.md).
+
 ## Planos de Consultas e Pesquisa — publicado em 08/12/2026
 
 Release **`4fbe740db7178de5ce8e9162992d5ed4edc15161`** ativa em **a/3130**, HTTPS público e CUA administrativo verificados. Inclui a base 99663dbe, preservada no slot b/3131 para retorno. Migrations **0263/0264** aplicadas e registradas, com backup privado em `/opt/connectyhub/app/backups/intelligence-plans-20261209T010939Z` e ensaio transacional de 0263.

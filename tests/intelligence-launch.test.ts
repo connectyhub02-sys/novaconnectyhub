@@ -157,3 +157,20 @@ it('keeps new paid SKUs unavailable and blocks active plans until the supplier i
  const policies=[{provider_id:'twilio_line',enabled:true,contract_approved:true,cost_per_request_brl:.05,max_daily_brl:1,max_monthly_brl:10}];
  expect(resolveConsultationCatalog(policies,['twilio_line'],{free:true,paid:true,paidActivation:true}).find(s=>s.code==='br.phone.carrier')?.executable).toBe(true);
 });
+
+it('never dispatches or debits the new paid services while activation is blocked',async()=>{
+ const before=await balance();
+ const paidTestKey='chi_'+('7'.repeat(64));
+ await db.query("insert into intelligence_api_keys(id,organization_id,name,key_hash,key_prefix,scopes,max_daily_credits,expires_at) values($1,$2,'paid-disabled-test',$3,'chi_test',array['consultations:read','consultations:execute'],1000,now()+interval '90 days')",[randomUUID(),org,createHash('sha256').update(paidTestKey).digest('hex')]);
+ const inputs:Record<string,Record<string,string>>={
+  'br.phone.carrier':{phone:'11999999999'},
+  'br.phone.identity_match':{phone:'11999999999',firstName:'TEST',lastName:'SYNTHETIC',addressLine1:'TEST ONLY 1'},
+  'email.deliverability':{email:'synthetic@example.test'},
+  'br.cpf.registration':{cpf:'52998224725',birthDate:'2000-01-01',fullName:'TEST SYNTHETIC'},
+ };
+ for(const [serviceCode,input] of Object.entries(inputs)){
+  const result=await execute({serviceCode,input,purpose:'Synthetic verification test',authorizationGranted:true},randomUUID(),paidTestKey);
+  expect(result.status).toBeGreaterThanOrEqual(400);expect(await result.json()).toMatchObject({error:'INTELLIGENCE_SERVICE_UNAVAILABLE'});
+ }
+ expect(await balance()).toBe(before);expect(fetcher).not.toHaveBeenCalled();
+});
