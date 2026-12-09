@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
 import { INTELLIGENCE_SERVICES, type IntelligenceServiceDefinition } from './catalog';
 import { consultationCredentialStatus } from './providers/credentials';
+import {getConsultationRates,applyConsultationRate} from './commercial';
 
 export type ConsultationService = IntelligenceServiceDefinition & {
   executable: boolean;
@@ -28,7 +29,8 @@ export async function getConsultationCatalog(client: SupabaseClient = createServ
   if (error) throw new Error('INTELLIGENCE_UNAVAILABLE');
   const paid = process.env.INTELLIGENCE_EXTERNAL_CALLS_ENABLED === 'true';
   const credentials = paid ? await consultationCredentialStatus() : [];
-  return resolveConsultationCatalog(data ?? [], credentials.filter(c => c.configured && c.readable).map(c => c.provider), { free: process.env.INTELLIGENCE_FREE_PROVIDERS_ENABLED === 'true', paid });
+  const rates=await getConsultationRates(client);
+  return resolveConsultationCatalog(data ?? [], credentials.filter(c => c.configured && c.readable).map(c => c.provider), { free: process.env.INTELLIGENCE_FREE_PROVIDERS_ENABLED === 'true', paid }).map(s=>({...s,...applyConsultationRate(s,rates)}));
 }
 
 export async function assertConsultationServiceReady(code: string, client: SupabaseClient) {

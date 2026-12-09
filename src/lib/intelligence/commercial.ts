@@ -1,0 +1,36 @@
+import 'server-only';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { createServiceClient } from '@/lib/supabase/service';
+import { INTELLIGENCE_SERVICES, type IntelligenceServiceDefinition } from './catalog';
+
+export type ConsultationPlan = {
+  id: string; code: string; tier: string; name: string; description: string; status: 'draft'|'active'|'archived';
+  billingCycle: 'one_time'|'recurring'; priceBrl: number; credits: number; discountPercent: number;
+  serviceCodes: string[]; updatedAt: string; enabled: boolean;
+};
+export type ConsultationRate = { service_code: string; credits: number; operational_cost_brl: number | null; target_margin_percent: number; updated_at: string };
+
+export async function getConsultationPlans(client: SupabaseClient = createServiceClient(), includeInactive = false): Promise<ConsultationPlan[]> {
+  let query = client.from('billing_plans').select('id,plan_code,name,short_description,status,billing_cycle,monthly_price_brl,included_credits,metadata,updated_at').eq('offer_kind','product').like('plan_code','intelligence_%').order('sort_order').order('monthly_price_brl');
+  if (!includeInactive) query = query.eq('status','active');
+  const {data,error} = await query;
+  if(error) throw new Error('INTELLIGENCE_UNAVAILABLE');
+  return (data??[]).map(p=>({id:p.id,code:p.plan_code,tier:p.plan_code.replace('intelligence_',''),name:p.name,description:p.short_description??'',status:p.status,
+    billingCycle:p.billing_cycle,priceBrl:Number(p.monthly_price_brl),credits:Number(p.included_credits),discountPercent:Number(p.metadata?.intelligence_discount_percent??0),
+    serviceCodes:p.metadata?.intelligence_service_codes??[],updatedAt:p.updated_at,enabled:p.status==='active'&&process.env.INTELLIGENCE_COMMERCIAL_ENABLED==='true'}));
+}
+export async function getConsultationRates(client: SupabaseClient = createServiceClient()): Promise<ConsultationRate[]> {
+  const {data,error}=await client.from('intelligence_service_rates').select('service_code,credits,operational_cost_brl,target_margin_percent,updated_at');
+  if(error)throw new Error('INTELLIGENCE_UNAVAILABLE');
+  return (data??[]).map(r=>({...r,credits:Number(r.credits),operational_cost_brl:r.operational_cost_brl==null?null:Number(r.operational_cost_brl),target_margin_percent:Number(r.target_margin_percent)}));
+}
+export function applyConsultationRate(service: IntelligenceServiceDefinition, rates: ConsultationRate[]) {
+  const rate=rates.find(r=>r.service_code===service.code);
+  if(!rate)throw new Error('INTELLIGENCE_SERVICE_UNAVAILABLE');
+  return {...service,baseCredits:rate.credits,basePriceBrl:Number((rate.credits*.01).toFixed(6)),priceVersion:`rate:${rate.updated_at}`};
+}
+export async function getPricedConsultationService(code:string,client:SupabaseClient=createServiceClient()) {
+  const service=INTELLIGENCE_SERVICES.find(s=>s.code===code&&s.provider!=='bigdatacorp');
+  if(!service)throw new Error('INTELLIGENCE_SERVICE_NOT_FOUND');
+  return applyConsultationRate(service,await getConsultationRates(client));
+}

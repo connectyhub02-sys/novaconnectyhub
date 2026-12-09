@@ -1,4 +1,5 @@
 import {assertConsultationServiceReady} from './availability';
+import {getPricedConsultationService} from './commercial';
 import {readSourceCache,writeSourceCache} from './source-cache';
 import { createHmac, randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -31,7 +32,7 @@ export function requestFingerprint(value:unknown){
  return createHmac('sha256',key).update(canonical(value)).digest('hex');
 }
 export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,client:SupabaseClient=createServiceClient()):Promise<ExecuteIntelligenceResponse>{
- const service=getIntelligenceService(req.serviceCode);if(!service)throw new Error('INTELLIGENCE_SERVICE_NOT_FOUND');
+ let service=getIntelligenceService(req.serviceCode);if(!service)throw new Error('INTELLIGENCE_SERVICE_NOT_FOUND');
  if(service.provider==='bigdatacorp')throw new Error('INTELLIGENCE_SERVICE_UNAVAILABLE');
  if(!req.input||Array.isArray(req.input)||typeof req.input!=='object'||JSON.stringify(req.input).length>16000)throw new Error('INTELLIGENCE_INPUT_INVALID');
  const missing=service.requiredFields.filter(f=>f==='purpose'?!req.purpose?.trim():!String(req.input[f]??'').trim());
@@ -50,9 +51,12 @@ export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,cl
  const requestId=String(record.id);let reserved=false;let dispatched=false;
  try{
   await assertConsultationServiceReady(service.code,client);
-  const wallet=await getIntelligenceWalletSummary(req.walletOrganizationId,client);const quote=calculateIntelligenceQuote(service,1,wallet.discountPercent);
+  const wallet=await getIntelligenceWalletSummary(req.walletOrganizationId,client);
+  if(!wallet.allowedServiceCodes.includes(service.code))throw new Error('INTELLIGENCE_SERVICE_NOT_INCLUDED');
+  const priced=await getPricedConsultationService(service.code,client);service=priced;base.priceVersion=priced.priceVersion;
+  const quote=calculateIntelligenceQuote(service,1,wallet.serviceDiscounts[service.code]??0);
   if(req.maxCredits!==undefined&&(!Number.isFinite(req.maxCredits)||quote.totalCredits>req.maxCredits))throw new Error('INTELLIGENCE_PRICE_CHANGED');
-  await reserveIntelligenceCredits({walletOrganizationId:req.walletOrganizationId,executorOrganizationId:req.executorOrganizationId,requestId,serviceCode:service.code,channel:req.channel,priceVersion:INTELLIGENCE_PRICE_VERSION,amountCredits:quote.totalCredits,idempotencyKey:req.idempotencyKey,metadata:{agentId:req.agentId,leadId:req.leadId,projectId:req.projectId,purpose:req.purpose,authorizationGranted:req.authorizationGranted,budgetScope:req.budgetScope,dailyLimit:req.dailyLimit,leadLimit:req.leadLimit}},client);reserved=true;
+  await reserveIntelligenceCredits({walletOrganizationId:req.walletOrganizationId,executorOrganizationId:req.executorOrganizationId,requestId,serviceCode:service.code,channel:req.channel,priceVersion:base.priceVersion,amountCredits:quote.totalCredits,idempotencyKey:req.idempotencyKey,metadata:{agentId:req.agentId,leadId:req.leadId,projectId:req.projectId,purpose:req.purpose,authorizationGranted:req.authorizationGranted,budgetScope:req.budgetScope,dailyLimit:req.dailyLimit,leadLimit:req.leadLimit}},client);reserved=true;
   const local=executeLocalService(service.code,req.input);let result:Record<string,unknown>|null=local?.result??null;let warnings=local?.warnings??[];
   let sourceCheckedAt:string|undefined;let fromCache=false;
   if(!local){

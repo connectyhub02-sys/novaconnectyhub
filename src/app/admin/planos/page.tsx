@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Configuracao dos planos, creditos e assinatura mensal da ConnectyHub.",
 };
 
-export default async function AdminPlanosPage() {
+export default async function AdminPlanosPage({searchParams}:{searchParams:Promise<{produto?:string}>}) {
   await connection();
   const workspace = await getCurrentWorkspace();
 
@@ -23,6 +23,7 @@ export default async function AdminPlanosPage() {
   return (
     <BillingPlansConsole
       catalog={catalog}
+      initialSection={(await searchParams).produto==="consultas"?"consultations":"plans"}
       userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"}
     />
   );

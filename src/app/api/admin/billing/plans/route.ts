@@ -88,6 +88,7 @@ export async function PATCH(request: NextRequest) {
     .from("billing_plans")
     .update(toPlanDatabasePayload(parsed.plan))
     .eq("id", parsed.plan.planId)
+    .eq("offer_kind", "plan")
     .select(PLAN_SELECT)
     .single<BillingPlanRow>();
 

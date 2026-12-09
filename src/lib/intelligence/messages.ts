@@ -1,5 +1,7 @@
 export const consultationFieldLabels:Record<string,string>={cpf:'CPF',cnpj:'CNPJ',cep:'CEP',phone:'Telefone',email:'E-mail',document:'CPF ou CNPJ',query:'O que deseja pesquisar?'};
 const messages:Record<string,string>={
+ INTELLIGENCE_SERVICE_NOT_INCLUDED:'Este serviço não está incluído nos seus pacotes de consulta. Escolha um pacote que o inclua para usar com seu saldo.',
+ INTELLIGENCE_TERMS_CHANGED:'O pacote foi atualizado. Recarregue a página e confira preço, créditos e serviços antes de contratar.',
  INTELLIGENCE_BALANCE_INSUFFICIENT:'Seu saldo de consultas é insuficiente. Compre créditos para continuar.',
  INTELLIGENCE_PRODUCT_REQUIRED:'Compre seu primeiro pacote para liberar as consultas reais.',
  INTELLIGENCE_SERVICE_UNAVAILABLE:'Este serviço não está disponível no momento. Nenhum crédito foi consumido.',

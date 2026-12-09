@@ -42,7 +42,8 @@ async function balance(){return Number((await db.query<{n:string}>('select balan
 const company={serviceCode:'br.company.lookup',input:{cnpj:'00000000000191'},maxCredits:25};
 beforeAll(async()=>{
  db=await commercialDb();await db.exec(`alter table profiles add column signup_completed_at timestamptz,add column cpf_hash text;alter table organizations add column slug text unique,add column metadata jsonb default '{}';alter table organization_members add column role text;alter table leads add column if not exists metadata jsonb default '{}';`);
- for(const n of ['0257_intelligence_product_and_wallet','0258_intelligence_execution','0259_intelligence_free_sources','0260_intelligence_commercial_readiness'])await db.exec(readFileSync('supabase/migrations/'+n+'.sql','utf8'));
+ await db.exec(`alter table profiles add column is_platform_admin boolean default false;alter table billing_plans add column metadata jsonb default '{}',add column short_description text,add column updated_at timestamptz default now(),add column sort_order integer default 0;create table maintenance_audit_logs(actor_id uuid,event_type text,target_table text,target_id uuid,metadata jsonb);`);
+ for(const n of ['0257_intelligence_product_and_wallet','0258_intelligence_execution','0259_intelligence_free_sources','0260_intelligence_commercial_readiness','0263_intelligence_commercial_configuration','0264_intelligence_plan_discount_guard'])await db.exec(readFileSync('supabase/migrations/'+n+'.sql','utf8'));
  for(const id of [user,other]){await db.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@example.test']);await db.query("insert into profiles(id,full_name,phone_verified_at,signup_completed_at,cpf_hash) values($1,'TEST ONLY',now(),now(),'synthetic')",[id]);}
  org=(await db.query<{r:{id:string}}>('select ensure_intelligence_workspace($1) r',[user])).rows[0].r.id;
  foreign=(await db.query<{r:{id:string}}>('select ensure_intelligence_workspace($1) r',[other])).rows[0].r.id;
@@ -98,4 +99,46 @@ it('enforces a supplier quota without financial cost bypass',async()=>{
  await db.exec("update intelligence_supplier_policies set max_monthly_requests=1 where provider_id='brasilapi'");
  const id=(await db.query<{r:{id:string}}>("select claim_intelligence_request($1,$2,'quota','br.company.lookup','api') r",[org,randomUUID()])).rows[0].r.id;
  await expect(db.query("select reserve_intelligence_supplier($1,'brasilapi')",[id])).rejects.toThrow('INTELLIGENCE_SUPPLIER_QUOTA_EXHAUSTED');
+});
+it('saves selected-service packages atomically and snapshots them into purchases',async()=>{
+ const admin=randomUUID(),buyer=randomUUID();
+ for(const id of [admin,buyer]){await db.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@example.test']);await db.query("insert into profiles(id,is_platform_admin,full_name,phone_verified_at,signup_completed_at,cpf_hash) values($1,$2,'TEST ONLY',now(),now(),'synthetic')",[id,id===admin]);}
+ const o=(await db.query<{r:{id:string}}>('select ensure_intelligence_workspace($1) r',[buyer])).rows[0].r.id;
+ const value={code:'intelligence_custom',name:'Pacote CPF',status:'active',billingCycle:'one_time',priceBrl:12,credits:1000,discountPercent:0,serviceCodes:['local.cpf.validate']};
+ await expect(db.query('select admin_save_intelligence_plan($1,$2)',[buyer,JSON.stringify(value)])).rejects.toThrow('INTELLIGENCE_ADMIN_REQUIRED');
+ await expect(db.query('select admin_save_intelligence_plan($1,$2)',[admin,JSON.stringify({...value,discountPercent:5})])).rejects.toThrow('intelligence_recurring_discount_check');
+ const saved=(await db.query<{r:{updatedAt:string}}>('select admin_save_intelligence_plan($1,$2) r',[admin,JSON.stringify(value)])).rows[0].r;
+ await expect(db.query('select admin_save_intelligence_plan($1,$2)',[admin,JSON.stringify(value)])).rejects.toThrow('INTELLIGENCE_CONFIGURATION_CONFLICT');
+ const sub=(await db.query<{id:string}>("select create_intelligence_checkout_v2($1,$2,'intelligence_custom',1000,12,$3,'consultas-v2-2026-12-08',$4) id",[buyer,o,randomUUID(),saved.updatedAt])).rows[0].id;
+ const pay=(await db.query<{id:string}>('select id from billing_payments where subscription_id=$1',[sub])).rows[0].id;
+ await db.query("update billing_payments set status='approved',paid_at=now() where id=$1",[pay]);
+ await db.query("select fulfill_confirmed_billing_payment($1,'intelligence_custom',now(),now()+interval '1 month','{}')",[pay]);
+ const allowed=async()=> (await db.query<{codes:string[]}>('select intelligence_allowed_services($1) codes',[o])).rows[0].codes;
+ expect(await allowed()).toEqual(['local.cpf.validate']);
+ const edited={...value,serviceCodes:['local.email.validate'],priceBrl:15};
+ await db.query('select admin_save_intelligence_plan($1,$2,$3)',[admin,JSON.stringify(edited),saved.updatedAt]);
+ expect(await allowed()).toEqual(['local.cpf.validate']);
+ await expect(db.query("select create_intelligence_checkout_v2($1,$2,'intelligence_custom',1000,12,$3,'consultas-v2-2026-12-08',$4)",[buyer,o,randomUUID(),saved.updatedAt])).rejects.toThrow('INTELLIGENCE_TERMS_CHANGED');
+ await expect(db.query("select reserve_intelligence_credits($1,$1,$2,'local.email.validate','api','test',2)",[o,randomUUID()])).rejects.toThrow('INTELLIGENCE_SERVICE_NOT_INCLUDED');
+ expect((await db.query('select balance_credits::float balance,reserved_credits::float reserved from intelligence_wallets where organization_id=$1',[o])).rows[0]).toEqual({balance:1000,reserved:0});
+ const version=(await db.query<{v:string}>("select updated_at::text v from billing_plans where plan_code='intelligence_custom'")).rows[0].v;
+ const second=(await db.query<{id:string}>("select create_intelligence_checkout_v2($1,$2,'intelligence_custom',1000,15,$3,'consultas-v2-2026-12-08',$4) id",[buyer,o,randomUUID(),version])).rows[0].id;
+ const pay2=(await db.query<{id:string}>('select id from billing_payments where subscription_id=$1',[second])).rows[0].id;
+ await db.query("update billing_payments set status='approved',paid_at=now() where id=$1",[pay2]);
+ await db.query("select fulfill_confirmed_billing_payment($1,'intelligence_custom',now(),now()+interval '1 month','{}')",[pay2]);
+ expect((await allowed()).sort()).toEqual(['local.cpf.validate','local.email.validate'].sort());
+ await db.query("update billing_payments set status='refunded' where id=$1",[pay]);expect(await allowed()).toEqual(['local.email.validate']);
+ await db.query("select grant_intelligence_credits($1,50,'grant',$2,'{\"source\":\"admin_manual_grant\"}')",[o,randomUUID()]);expect(await allowed()).toHaveLength(9);
+ expect((await db.query("select * from maintenance_audit_logs where event_type='intelligence.plan_saved'")).rows).toHaveLength(2);
+ expect((await db.query("select has_function_privilege('authenticated','admin_save_intelligence_plan(uuid,jsonb,timestamptz)','execute') allowed")).rows[0]).toEqual({allowed:false});
+});
+it('updates a service rate with optimistic locking and validates its cost',async()=>{
+ const admin=(await db.query<{id:string}>('select id from profiles where is_platform_admin')).rows[0].id;
+ const rate=(await db.query<{v:string}>("select updated_at::text v from intelligence_service_rates where service_code='local.cpf.validate'")).rows[0];
+ const value={code:'local.cpf.validate',credits:3,operationalCost:.001,targetMargin:70};
+ await expect(db.query('select admin_save_intelligence_rate($1,$2,$3)',[admin,JSON.stringify({...value,credits:-1}),rate.v])).rejects.toThrow('INTELLIGENCE_INVALID_CONFIGURATION');
+ await db.query('select admin_save_intelligence_rate($1,$2,$3)',[admin,JSON.stringify(value),rate.v]);
+ await expect(db.query('select admin_save_intelligence_rate($1,$2,$3)',[admin,JSON.stringify(value),rate.v])).rejects.toThrow('INTELLIGENCE_CONFIGURATION_CONFLICT');
+ expect((await db.query("select credits::float credits,operational_cost_brl::float cost from intelligence_service_rates where service_code='local.cpf.validate'")).rows[0]).toEqual({credits:3,cost:.001});
+ expect((await db.query("select has_table_privilege('anon','intelligence_service_rates','select') allowed")).rows[0]).toEqual({allowed:false});
 });

@@ -83,7 +83,8 @@ describe("Google maintenance uses the connected OAuth configuration", () => {
   });
   it("detects missing and undecryptable configuration without provider calls", async () => {
     expect(snapshot({}).missingRequired).toBe(2);
-    for (const values of [{}, { youtube: { YOUTUBE_CLIENT_ID: "shared-id", YOUTUBE_CLIENT_SECRET: "corrupt" } }]) {
+    const cases: Values[] = [{}, { youtube: { YOUTUBE_CLIENT_ID: "shared-id", YOUTUBE_CLIENT_SECRET: "corrupt" } }];
+    for (const values of cases) {
       const s = setup(values); expect((await s.run()).status).toBe(502); expect(s.fetch).not.toHaveBeenCalled();
     }
   });

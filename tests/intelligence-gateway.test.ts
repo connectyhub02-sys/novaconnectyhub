@@ -1,9 +1,11 @@
 import {beforeEach,it,expect,vi} from 'vitest';
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/intelligence/availability',()=>({assertConsultationServiceReady:vi.fn(async()=>{})}));
+vi.mock('@/lib/intelligence/commercial',()=>({getPricedConsultationService:vi.fn(async(code:string)=>({...getIntelligenceService(code)!,priceVersion:'test-rate'}))}));
+import {getIntelligenceService} from '@/lib/intelligence/catalog';
 vi.mock('@/lib/intelligence/source-cache',()=>({readSourceCache:vi.fn(async()=>null),writeSourceCache:vi.fn(async()=>{})}));
 vi.mock('@/lib/intelligence/access',()=>({assertConsultationAccess:vi.fn(async()=>{})}));
-vi.mock('@/lib/intelligence/wallet',()=>({getIntelligenceWalletSummary:vi.fn(async()=>({discountPercent:0})),reserveIntelligenceCredits:vi.fn(async()=>{}),releaseIntelligenceReservation:vi.fn(async()=>{})}));
+vi.mock('@/lib/intelligence/wallet',()=>({getIntelligenceWalletSummary:vi.fn(async()=>({discountPercent:0,serviceDiscounts:{},allowedServiceCodes:['br.company.lookup','local.cpf.validate']})),reserveIntelligenceCredits:vi.fn(async()=>{}),releaseIntelligenceReservation:vi.fn(async()=>{})}));
 vi.mock('@/lib/intelligence/providers/execute',()=>({executeProvider:vi.fn(async(_service,_input,dispatch)=>{dispatch();return {result:{records:[]},warnings:[]};}),ProviderUncertainError:class extends Error{}}));
 import {executeIntelligenceQuery} from '@/lib/intelligence/gateway';
 import {executeProvider} from '@/lib/intelligence/providers/execute';
@@ -37,4 +39,16 @@ it('rejects a foreign paying wallet and honors the approved maximum before reser
  await expect(executeIntelligenceQuery({...request,executorOrganizationId:'foreign'},client as never)).rejects.toThrow('INTELLIGENCE_PAYER_LINK_REQUIRED');
  await expect(executeIntelligenceQuery({...request,maxCredits:1},client as never)).rejects.toThrow('INTELLIGENCE_PRICE_CHANGED');
  expect(executeProvider).not.toHaveBeenCalled();expect(reserveIntelligenceCredits).not.toHaveBeenCalled();
+});
+import {getIntelligenceWalletSummary} from '@/lib/intelligence/wallet';
+import {getPricedConsultationService} from '@/lib/intelligence/commercial';
+it('denies a service outside purchased packages before reserving or dispatching',async()=>{
+ vi.mocked(getIntelligenceWalletSummary).mockResolvedValueOnce({allowedServiceCodes:['local.cpf.validate'],serviceDiscounts:{}} as never);
+ await expect(executeIntelligenceQuery(request,client as never)).rejects.toThrow('INTELLIGENCE_SERVICE_NOT_INCLUDED');
+ expect(reserveIntelligenceCredits).not.toHaveBeenCalled();expect(executeProvider).not.toHaveBeenCalled();
+});
+it('uses a changed database tariff and protects the accepted spending cap',async()=>{
+ vi.mocked(getPricedConsultationService).mockResolvedValueOnce({...getIntelligenceService(request.serviceCode)!,baseCredits:30,priceVersion:'new-rate'});
+ await expect(executeIntelligenceQuery(request,client as never)).rejects.toThrow('INTELLIGENCE_PRICE_CHANGED');
+ expect(reserveIntelligenceCredits).not.toHaveBeenCalled();expect(executeProvider).not.toHaveBeenCalled();
 });

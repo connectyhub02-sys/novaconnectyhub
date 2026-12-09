@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicSiteHeader } from "@/components/seo/public-site-header";
-import { INTELLIGENCE_PLANS } from "@/lib/intelligence/catalog";
+import {getConsultationPlans} from "@/lib/intelligence/commercial";
+import {redirect} from "next/navigation";
+import {INTELLIGENCE_SERVICES} from "@/lib/intelligence/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +18,9 @@ export default async function ContratarConsultasPage({
   searchParams: Promise<{ plan?: string }>;
 }) {
   const params = await searchParams;
+  const plans=await getConsultationPlans();if(!plans.length)redirect("/dashboard/consultas");
   const selectedPlan =
-    INTELLIGENCE_PLANS.find((p) => p.code === params.plan) ?? INTELLIGENCE_PLANS[0];
+    plans.find((p) => p.code === params.plan) ?? plans[0];
   const nextTarget = `/dashboard/consultas?checkout=${selectedPlan.code}`;
 
   return (
@@ -51,8 +54,9 @@ export default async function ContratarConsultasPage({
             </p>
           </div>
 
+          <p className="mt-4 text-sm text-zinc-400">Serviços incluídos: {selectedPlan.serviceCodes.map(code=>INTELLIGENCE_SERVICES.find(s=>s.code===code)?.name??code).join(", ")}. Confira a descrição de cada serviço no catálogo antes de contratar.</p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {INTELLIGENCE_PLANS.map((plan) => (
+            {plans.map((plan) => (
               <Link
                 key={plan.code}
                 href={`/contratar/consultas?plan=${plan.code}`}

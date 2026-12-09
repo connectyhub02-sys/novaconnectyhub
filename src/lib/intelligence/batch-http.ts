@@ -1,9 +1,10 @@
 import {assertConsultationServiceReady} from './availability';
 import {randomUUID} from 'node:crypto';
 import {errorResponse,readJson} from '@/lib/intelligence/access';
-import {readBatchFile,quoteBatchOperation,exportCsv,MAX_BATCH_BYTES} from '@/lib/intelligence/batches';
+import {readBatchFile,exportCsv,MAX_BATCH_BYTES} from '@/lib/intelligence/batches';
 import {getIntelligenceWalletSummary} from '@/lib/intelligence/wallet';
-import {getIntelligenceService} from '@/lib/intelligence/catalog';
+import {calculateIntelligenceQuote} from '@/lib/intelligence/catalog';
+import {getPricedConsultationService} from './commercial';
 import {requestFingerprint} from '@/lib/intelligence/gateway';
 import {encryptCredentialValue,decryptCredentialValue} from '@/lib/security/credentials-crypto';
 import {inngest} from '@/lib/inngest/client';
@@ -24,11 +25,11 @@ export async function postBatch(r:Request,a:BatchAccess){try{
  if(r.headers.get('content-type')?.startsWith('multipart/form-data')){
   const length=Number(r.headers.get('content-length'));if(!length||length>MAX_BATCH_BYTES+65536)throw new Error('INTELLIGENCE_FILE_TOO_LARGE');
   const form=await r.formData();const file=form.get('file');if(!(file instanceof File))throw new Error('INTELLIGENCE_FILE_REQUIRED');
-  const table=await readBatchFile(Buffer.from(await file.arrayBuffer()),file.name);const code=String(form.get('serviceCode')??'');const service=getIntelligenceService(code);if(!service)throw new Error('INTELLIGENCE_SERVICE_NOT_FOUND');
-  const w=await getIntelligenceWalletSummary(a.organizationId,a.client);const quote=quoteBatchOperation(code,table.totalRows,w.discountPercent);
+  const table=await readBatchFile(Buffer.from(await file.arrayBuffer()),file.name);const code=String(form.get('serviceCode')??'');const service=await getPricedConsultationService(code,a.client);if(!service)throw new Error('INTELLIGENCE_SERVICE_NOT_FOUND');
+  const w=await getIntelligenceWalletSummary(a.organizationId,a.client);const quote=calculateIntelligenceQuote(service,table.totalRows,w.serviceDiscounts[service.code]??0);
   if(form.get('action')!=='create')return Response.json({headers:table.headers,rows:table.rows.slice(0,10),totalRows:table.totalRows,quote});
   const sandbox=form.get('sandbox')==='true';if(!sandbox&&(!w.hasAccess||w.availableCredits<quote.totalCredits))throw new Error('INTELLIGENCE_BALANCE_INSUFFICIENT');
-  if(!sandbox)await assertConsultationServiceReady(service.code,a.client);
+  if(!sandbox){if(!w.allowedServiceCodes.includes(service.code))throw new Error('INTELLIGENCE_SERVICE_NOT_INCLUDED');await assertConsultationServiceReady(service.code,a.client);}
   if(!sandbox&&service.provider!=='local')throw new Error('INTELLIGENCE_PROVIDER_BATCH_DENIED');
   const purpose=String(form.get('purpose')??'');const authorized=form.get('authorized')==='true';if(service.requiresAuthorization&&(!purpose.trim()||!authorized))throw new Error('INTELLIGENCE_AUTHORIZATION_REQUIRED');
   if(Number(form.get('maxCredits'))!==quote.totalCredits)throw new Error('INTELLIGENCE_PRICE_CHANGED');
@@ -51,7 +52,7 @@ export async function postBatch(r:Request,a:BatchAccess){try{
  if(batch.error_code==='INTELLIGENCE_REQUEST_PENDING'){const {data:last}=await a.client.from('intelligence_requests').select('status,error_code').eq('organization_id',a.organizationId).eq('idempotency_key',`batch:batch:${id}:${batch.processed}:${batch.attempt}`).maybeSingle();if(!last||['processing','uncertain'].includes(last.status))throw new Error('INTELLIGENCE_RECONCILIATION_REQUIRED');reconciledFailure=last.status==='failed'&&last.error_code==='INTELLIGENCE_NOT_EXECUTED_CONFIRMED';}
  if(!batch.input_cipher||Date.parse(batch.expires_at)<Date.now())throw new Error('INTELLIGENCE_FILE_EXPIRED');
  // Reuse the same row key after an infrastructure failure. A fresh attempt is safe only for a known failed execution, which released its reservation.
- const safeNewAttempt=['INTELLIGENCE_BALANCE_INSUFFICIENT','INTELLIGENCE_DAILY_LIMIT','INTELLIGENCE_PRICE_CHANGED','INTELLIGENCE_PROVIDER_DISABLED','INTELLIGENCE_PROVIDER_CREDENTIALS_REQUIRED','INTELLIGENCE_SUPPLIER_BUDGET','INTELLIGENCE_EXTERNAL_DISABLED','INTELLIGENCE_SUPPLIER_RATE_LIMIT','INTELLIGENCE_SUPPLIER_CIRCUIT_OPEN'];
+ const safeNewAttempt=['INTELLIGENCE_SERVICE_NOT_INCLUDED','INTELLIGENCE_BALANCE_INSUFFICIENT','INTELLIGENCE_DAILY_LIMIT','INTELLIGENCE_PRICE_CHANGED','INTELLIGENCE_PROVIDER_DISABLED','INTELLIGENCE_PROVIDER_CREDENTIALS_REQUIRED','INTELLIGENCE_SUPPLIER_BUDGET','INTELLIGENCE_EXTERNAL_DISABLED','INTELLIGENCE_SUPPLIER_RATE_LIMIT','INTELLIGENCE_SUPPLIER_CIRCUIT_OPEN'];
  const attempt=batch.status==='paused'&&(reconciledFailure||safeNewAttempt.includes(batch.error_code))?Number(batch.attempt)+1:Number(batch.attempt);
  const {data:updated,error:stateError}=await a.client.from('intelligence_batches').update({status:'queued',attempt,error_code:null}).eq('id',id).eq('status',batch.status).eq('attempt',batch.attempt).select('id').maybeSingle();if(stateError||!updated)throw new Error('INTELLIGENCE_BATCH_ALREADY_ACTIVE');
  await inngest.send({name:'connectyhub/intelligence.batch',id:`intelligence-${id}-${attempt}-${batch.processed}-${batch.status==='paused'?randomUUID():'start'}`,data:{batchId:id,attempt}});

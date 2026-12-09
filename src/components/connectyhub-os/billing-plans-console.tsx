@@ -23,6 +23,7 @@ import {
 import type { BillingPlan, BillingPlanCatalog, BillingPlanStatus } from "@/lib/billing/plans";
 import { billingTermsLabel, readCommercialTerms, type BillingCycle, type BillingInterval } from "@/lib/billing/commercial-terms";
 import { previewPlanDiscounts } from "@/lib/billing/plan-discounts";
+import { IntelligencePlansAdmin } from './intelligence-plans-admin';
 import { ConnectyShell } from "./connecty-shell";
 import { NeonBadge, PageHeader, Panel, StatusBadge } from "./panel-primitives";
 
@@ -76,12 +77,15 @@ const DEFAULT_MODULES = [
 
 export function BillingPlansConsole({
   catalog,
+  initialSection = "plans",
   userLabel = "CEO_HUMAN_ADM",
 }: {
   catalog: BillingPlanCatalog;
+  initialSection?: "plans" | "consultations";
   userLabel?: string;
 }) {
   const router = useRouter();
+  const [section,setSection]=useState(initialSection);
   const [plans, setPlans] = useState(catalog.plans);
   const [selectedPlanId, setSelectedPlanId] = useState(catalog.plans[0]?.id ?? "new");
   const selectedPlan = selectedPlanId === "new" ? null : plans.find((plan) => plan.id === selectedPlanId) ?? null;
@@ -181,7 +185,7 @@ export function BillingPlansConsole({
         description="Configure pagamento único ou recorrente, período de acesso, créditos e limites dos planos ConnectyHub."
         actions={
           <div className="flex flex-wrap gap-2">
-            {catalog.schemaReady ? (
+            {catalog.schemaReady && section === "plans" ? (
               <button
                 type="button"
                 disabled={presetSaving}
@@ -201,6 +205,8 @@ export function BillingPlansConsole({
         }
       />
 
+      <div className="mb-6 flex flex-wrap gap-2" aria-label="Tipo de plano">{([["plans","Agentes e IA"],["consultations","Consultas e Pesquisa"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={section===id} onClick={()=>setSection(id)} className={"rounded-xl border px-5 py-3 text-sm font-semibold "+(section===id?"border-blue-500 bg-blue-500/10 text-blue-500":"[border-color:var(--ch-border)] [color:var(--ch-text)]")}>{label}</button>)}</div>
+      {section==="consultations"?<IntelligencePlansAdmin/>:<>
       {!catalog.schemaReady ? (
         <Panel title="Migration pendente" eyebrow="supabase">
           <div
@@ -543,6 +549,7 @@ export function BillingPlansConsole({
           </div>
         </div>
       )}
+      </>}
     </ConnectyShell>
   );
 
