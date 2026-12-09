@@ -1,8 +1,16 @@
 # Estado operacional da ConnectyHub
 
-## 09/12/2026 — APIBrasil preparada; publicação em verificação
+## 09/12/2026 — APIBrasil: portfólio e quatro conectores publicados
 
-Catálogo de 648 produtos, cofre, conexão MCP, quatro conectores revisados, três pacotes em rascunho e proteções de margem implementados. Migration 0266 ensaiada com rollback na VPS, preservando saldo de 1.000 e reserva zero. Publicação e aplicação definitiva ainda não confirmadas neste registro. Não houve consulta paga nem cadastro de cartão. Demais 644 produtos são inventário, não execução implementada. [Escopo, tarifas e próximos passos](apibrasil-integracao-2026-12-09.md).
+Release **`36c3bac465da9864b10fbfc7e595dd8c64a93016`** ativa em **b/3131**, SHA e HTTPS público conferidos. Fallback **`1abbaa313e2cdb6c6a5e8e863afb7420afe7f6bb`** preservado em a/3130. Migration **0266** ensaiada com rollback, aplicada e registrada atomicamente; backup privado `/opt/connectyhub/app/backups/apibrasil-20261209T043200Z`.
+
+Portfólio de **648 produtos / 18 categorias** visível no administrativo, painel, página comercial e documentação. Quatro conectores preparados: FIPE/placa, CEP/IBGE, cadastro CNPJ e comparação cadastral autorizada, com políticas, tarifas, carteira e agentes existentes. **Os outros 644 produtos são inventário, ainda sem implementação executável.** Três pacotes em rascunho, visíveis como ofertas em preparação: R$49/4.900, R$199/19.900 e R$499/49.900 créditos. Proteções de margem rejeitam tarifas/pacotes abaixo dos pisos de lançamento e pausam serviços quando o custo confirmado supera o estimado.
+
+Cofre APIBrasil publicado; CUA autenticado confirmou campo Bearer Token vazio e deixou a tela aberta nele. `tools/list` confirmado pelo código novo e pelo botão administrativo em produção: **23 ferramentas**, sem consulta paga. Cadastro PJ e saldo são requisitos por serviço; painel APIBrasil observado com **R$0,00** e aviso de cadastro PJ para diversos produtos. Nenhuma credencial, cartão, recarga, compra, mensagem ou consulta pessoal foi cadastrada/executada nesta rodada.
+
+Flag `INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED=true` permite ao administrador configurar/habilitar individualmente os fornecedores; **todas as quatro políticas APIBrasil continuam desabilitadas, sem homologação nem orçamento, e os outros fornecedores pagos permanecem desligados**. Flags comerciais/free/external anteriores preservadas. Não existe bloqueio adicional por uma suposta licença de revenda. Saldo existente 1.000, reserva zero, permissões e compras anteriores preservados.
+
+Verificação: testes de adaptadores, autorização administrativa, banco/cobrança, margem, custos divergentes e regressões de consultas aprovados; TypeScript e ESLint passaram. Build Docker/Next completo, 160 páginas. Smokes candidata e público: 17 serviços documentados (9 disponíveis/8 pagos inativos), portfólio 648/4 conectores, três prévias de pacotes, 20 assets, cinco OpenAPI, autenticação privada e 71 funções Inngest assinadas. Caddy validado e IndexNow aceito. CUA confirmou pacotes, catálogo, cofre e MCP. **Não houve homologação real dos quatro retornos pagos; próxima etapa depende de token, conta habilitada, saldo e conferência por serviço.** [Escopo, tarifas, hipóteses e limites](apibrasil-integracao-2026-12-09.md).
 
 ## 08/12/2026 — Expansão de consultas pagas publicada, fornecedores bloqueados
 
