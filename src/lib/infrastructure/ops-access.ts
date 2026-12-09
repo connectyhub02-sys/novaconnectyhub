@@ -9,8 +9,6 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const opsTools = {
   "connectyhub:studio": "https://ops-studio.connectyhub.com.br/",
   "connectyhub:inngest": "https://ops-inngest.connectyhub.com.br/",
-  "vision:studio": "https://ops-vision-studio.connectyhub.com.br/",
-  "vision:inngest": "https://ops-vision-inngest.connectyhub.com.br/",
 } as const;
 export type OpsToolKey = keyof typeof opsTools;
 export const opsCookieName = "ch_ops";

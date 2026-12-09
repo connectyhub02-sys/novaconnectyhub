@@ -27,6 +27,10 @@ describe("Meta reconnect selection", () => {
     const revoked = await oauth.listMetaConnectionAssets({ accessToken: "test", config, preferredAdAccountId: "act_revoked", preferredPageId: "revoked" });
     expect(revoked.adAccountId).toBe("");
     expect(revoked.pageId).toBeNull();
+    const excluded = await oauth.listMetaConnectionAssets({ accessToken: "test", config, preferredAdAccountId: "act_other", preferredPageId: "own", resourceMetadata: { resource_exclusions: { meta_ads: ["act_other"] } } });
+    expect(excluded.adAccountId).toBe("");
+    expect(excluded.adAccounts.map(a => a.id)).not.toContain("act_other");
+    expect(own.adAccounts.map(a => a.id)).toContain("act_other");
   });
   it("allows user-token review only for a matching active trusted grant", () => {
     const reviewer = { ...input, isPlatformAdmin: false, slug: "review", planCode: "trial",

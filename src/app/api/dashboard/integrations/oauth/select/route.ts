@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { selectGoogleAdvertiser } from "@/lib/google/ads-accounts";
+import { resourceAllowed } from "@/lib/client-os/resource-exclusions";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
 // Platform admins select assets for ConnectyHub's internal company, like the OAuth connect routes.
@@ -152,12 +153,13 @@ async function saveMetaSelection(input: {
   metadata: JsonRecord;
   selection: JsonRecord;
 }) {
-  const adAccountOptions = readOptionArray(input.metadata.ad_accounts).map((option) => ({ ...option, id: normalizeMetaAdAccountId(option.id) }));
+  const adAccountOptions = readOptionArray(input.metadata.ad_accounts).map((option) => ({ ...option, id: normalizeMetaAdAccountId(option.id) })).filter(option => resourceAllowed(input.metadata, "meta_ads", option.id));
   const pageOptions = readOptionArray(input.metadata.facebook_pages);
   const instagramOptions = readOptionArray(input.metadata.instagram_accounts);
   const adAccountId = normalizeMetaAdAccountId(readString(input.selection.adAccountId));
   const pageId = readString(input.selection.pageId) ?? "";
   const instagramBusinessId = readString(input.selection.instagramBusinessId) ?? "";
+  if (!resourceAllowed(input.metadata, "meta_ads", adAccountId)) throw new Error("Esta conta foi excluída desta operação.");
 
   if (adAccountOptions.length > 0 && !adAccountId) {
     throw new Error("Escolha uma conta de anuncios Meta.");

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resourceAllowed } from "@/lib/client-os/resource-exclusions";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { requireClientCompanyAccess } from "@/lib/client-os/companies";
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
       catch (error) { throw new OrganizationAnalyticsError(error instanceof Error ? error.message : "Não foi possível consultar este relatório.", 422); }
     }
     // Members only see the explicitly selected property, never every property on the owner's Google login.
-    const properties = ctx.canManage ? await listAnalyticsProperties(token) : [];
+    const properties = ctx.canManage ? (await listAnalyticsProperties(token)).filter(p => resourceAllowed(integration.metadata, "analytics", p.id)) : [];
     let report = null, reportError: string | null = null;
     if (propertyId && !new URL(request.url).searchParams.has("setup")) {
       try { report = await organizationAnalyticsReport(token, propertyId); }

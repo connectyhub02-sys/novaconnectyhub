@@ -1,4 +1,5 @@
 import "server-only";
+import { resourceAllowed } from "@/lib/client-os/resource-exclusions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadGoogleGuidedOAuthConfig } from "@/lib/client-os/guided-oauth";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
@@ -59,6 +60,7 @@ export async function listAnalyticsProperties(token: string): Promise<AnalyticsP
 export async function selectAnalyticsProperty(client: SupabaseClient, organizationId: string, propertyId: string) {
   if (!/^\d{1,20}$/.test(propertyId)) throw new OrganizationAnalyticsError("Escolha uma propriedade válida.");
   const { token, integration } = await organizationAnalyticsToken(client, organizationId);
+  if (!resourceAllowed(integration.metadata, "analytics", propertyId)) throw new OrganizationAnalyticsError("Esta propriedade foi excluída desta operação.", 403);
   const properties = await listAnalyticsProperties(token);
   const property = properties.find(item => item.id === propertyId);
   if (!property) throw new OrganizationAnalyticsError("Propriedade fora da conexão Google desta empresa.", 403);

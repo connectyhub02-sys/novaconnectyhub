@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resourceAllowed } from "@/lib/client-os/resource-exclusions";
 import { googleHubAccess } from "@/lib/google/hub-access";
 import { organizationAnalyticsToken, listAnalyticsProperties, OrganizationAnalyticsError } from "@/lib/analytics/organization-analytics";
 import { searchSites } from "@/lib/analytics/search-explorer";
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
     const ctx = await googleHubAccess(request);
     const { token, integration } = await organizationAnalyticsToken(ctx.client, ctx.organizationId, null);
     const propertyId = new URL(request.url).searchParams.get("propertyId");
+    if (propertyId && !resourceAllowed(integration.metadata, "analytics", propertyId)) throw new OrganizationAnalyticsError("Esta propriedade foi excluída desta operação.", 403);
     if (propertyId) return json({ streams: await analyticsStreams(token, propertyId) });
     const scopes: string[] = integration.scopes ?? [];
     const [properties, sites, tag] = await Promise.allSettled([
@@ -23,8 +25,8 @@ export async function GET(request: Request) {
       ctx.client.from("google_store_tags").select("measurement_id,ads_conversion_id,lead_label,enabled").eq("organization_id", ctx.organizationId).maybeSingle(),
     ]);
     return json({ connected: true, siteUrl: ctx.siteUrl, platform: ctx.platform, scopes,
-      properties: properties.status === "fulfilled" ? properties.value : [],
-      sites: sites.status === "fulfilled" ? sites.value : [], services: [],
+      properties: properties.status === "fulfilled" ? properties.value.filter(p => resourceAllowed(integration.metadata, "analytics", p.id)) : [],
+      sites: sites.status === "fulfilled" ? sites.value.filter(s => resourceAllowed(integration.metadata, "search", s.siteUrl)) : [], services: [],
       selection: { propertyId: integration.metadata?.analytics_property_id || "", streamId: integration.metadata?.analytics_stream_id || "", siteUrl: integration.metadata?.search_console_site_url || "", customerId: integration.metadata?.selected_customer_id || "" },
       tag: tag.status === "fulfilled" && !tag.value.error ? googleStoreTagFromRow(tag.value.data) : null,
       notices: [properties, sites].flatMap(r => r.status === "rejected" ? [r.reason instanceof Error ? r.reason.message : "Parte da consulta está indisponível."] : []),
@@ -42,6 +44,10 @@ export async function POST(request: Request) {
     if (!["analytics", "search", "all"].includes(action)) throw new Error("Escolha qual serviço deseja configurar.");
     const { token, integration } = await organizationAnalyticsToken(ctx.client, ctx.organizationId, action === "search" ? "webmasters.readonly" : "analytics.readonly");
     const metadata = { ...integration.metadata };
+    if ((action !== "search" && !resourceAllowed(metadata, "analytics", body.propertyId)) ||
+        ((action === "search" || action === "all") && body.siteUrl && !resourceAllowed(metadata, "search", body.siteUrl))) {
+      throw new OrganizationAnalyticsError("Este recurso foi excluído desta operação.", 403);
+    }
     let property: { id: string; name: string } | null = null;
     let stream: Awaited<ReturnType<typeof analyticsStreams>>[number] | null = null;
     if (action !== "search") {

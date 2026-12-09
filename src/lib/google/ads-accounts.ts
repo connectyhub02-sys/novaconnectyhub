@@ -1,4 +1,5 @@
 import "server-only";
+import { resourceAllowed } from "@/lib/client-os/resource-exclusions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { organizationAnalyticsToken } from "@/lib/analytics/organization-analytics";
 import { loadGoogleGuidedOAuthConfig, saveOAuthCredentials, deleteOAuthCredentials, logIntegrationAction } from "@/lib/client-os/guided-oauth";
@@ -15,7 +16,7 @@ export async function googleAdsRead(token: string, config: Config, customerId: s
   if (!r.ok) throw new Error(`O Google não disponibilizou esta conta (HTTP ${r.status}). Ela pode estar em cadastro ou sem acesso para consulta.`);
   return r.json();
 }
-export async function discoverGoogleAdsAccounts(token: string, config: Config) {
+export async function discoverGoogleAdsAccounts(token: string, config: Config, metadata?: unknown) {
   const r = await fetch(`https://googleads.googleapis.com/${config.apiVersion}/customers:listAccessibleCustomers`, { cache: "no-store", signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${token}`, ...(config.developerToken ? { "developer-token": config.developerToken } : {}) } });
   if (!r.ok) throw new Error("O Google não permitiu listar as contas Ads desta conexão.");
   const data = await r.json();
@@ -23,6 +24,7 @@ export async function discoverGoogleAdsAccounts(token: string, config: Config) {
   const accounts = new Map<string, GoogleAdsAccount>();
   const notices: string[] = ids.length > 20 ? ["Mostrando as primeiras 20 contas de acesso direto."] : [];
   for (const id of ids.slice(0, 20)) {
+    if (!resourceAllowed(metadata, "google_ads", id)) continue;
     try {
       const identity = await googleAdsRead(token, config, id, "SELECT customer.id, customer.descriptive_name, customer.manager, customer.status FROM customer LIMIT 1");
       const customer = identity.results?.[0]?.customer;
@@ -34,7 +36,7 @@ export async function discoverGoogleAdsAccounts(token: string, config: Config) {
           if (hierarchy.results?.length >= 1000) notices.push(`A hierarquia de ${id} excede o limite desta consulta.`);
           for (const row of hierarchy.results ?? []) {
             const child = row.customerClient;
-            if (!child || !/^\d{10}$/.test(child.id) || accounts.has(child.id)) continue;
+            if (!child || !/^\d{10}$/.test(child.id) || accounts.has(child.id) || !resourceAllowed(metadata, "google_ads", child.id)) continue;
             accounts.set(child.id, { id: child.id, name: child.descriptiveName || child.id, manager: child.manager === true, status: child.status || "UNKNOWN", loginCustomerId: id, available: true });
           }
         } catch { notices.push(`Não foi possível listar as contas vinculadas à administradora ${id}.`); }
@@ -48,7 +50,8 @@ export async function discoverGoogleAdsAccounts(token: string, config: Config) {
 export async function selectGoogleAdvertiser(client: SupabaseClient, organizationId: string, actorId: string, customerId: string) {
   const { token, integration } = await organizationAnalyticsToken(client, organizationId, "adwords");
   const config = await loadGoogleGuidedOAuthConfig({ client });
-  const { accounts } = await discoverGoogleAdsAccounts(token, config);
+  if (!resourceAllowed(integration.metadata, "google_ads", customerId)) throw new Error("Esta conta foi excluída desta operação.");
+  const { accounts } = await discoverGoogleAdsAccounts(token, config, integration.metadata);
   const selected = accounts.find(a => a.id === customerId && a.available && !a.manager && a.status === "ENABLED");
   if (!selected) throw new Error("Escolha uma conta anunciante ativa desta conexão. Contas administradoras e cadastros incompletos não veiculam campanhas próprias.");
   await googleAdsRead(token, config, selected.id, "SELECT customer.id FROM customer LIMIT 1", selected.loginCustomerId);

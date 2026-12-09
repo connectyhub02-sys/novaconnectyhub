@@ -38,7 +38,7 @@ export function MaintenanceRoom({
               multiline: field.multiline,
               help: field.help,
               environmentConfigured: field.environmentConfigured,
-              savedInVault: field.source === "vault",
+              savedInVault: (field.directSource ?? field.source) === "vault",
             })),
           }))}
         />
