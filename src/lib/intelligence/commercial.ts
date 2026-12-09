@@ -13,7 +13,7 @@ export type ConsultationRate = { service_code: string; credits: number; operatio
 
 export async function getConsultationPlans(client: SupabaseClient = createServiceClient(), includeInactive = false): Promise<ConsultationPlan[]> {
   let query = client.from('billing_plans').select('id,plan_code,name,short_description,status,billing_cycle,monthly_price_brl,included_credits,metadata,updated_at').eq('offer_kind','product').like('plan_code','intelligence_%').order('sort_order').order('monthly_price_brl');
-  if (!includeInactive) query = query.eq('status','active');
+  if (!includeInactive) query = query.in('status',['active','draft']);
   const {data,error} = await query;
   if(error) throw new Error('INTELLIGENCE_UNAVAILABLE');
   const paidCodes = new Set(INTELLIGENCE_SERVICES.filter(s=>s.requiresPaidActivation).map(s=>s.code));
@@ -29,7 +29,7 @@ export async function getConsultationPlans(client: SupabaseClient = createServic
       if(policy?.enabled&&policy.contract_approved&&Number(policy.cost_per_request_brl)>0&&Number(policy.max_daily_brl)>=Number(policy.cost_per_request_brl)&&Number(policy.max_monthly_brl)>=Number(policy.cost_per_request_brl)&&credentials.some(c=>c.provider===service.provider&&c.configured&&c.readable))ready.add(service.code);
     }
   }
-  return (data??[]).map(p=>({id:p.id,code:p.plan_code,tier:p.plan_code.replace('intelligence_',''),name:p.name,description:p.short_description??'',status:p.status,
+  return (data??[]).filter(p=>includeInactive||p.status==='active'||p.metadata?.apibrasil_launch===true).map(p=>({id:p.id,code:p.plan_code,tier:p.plan_code.replace('intelligence_',''),name:p.name,description:p.short_description??'',status:p.status,
     billingCycle:p.billing_cycle,priceBrl:Number(p.monthly_price_brl),credits:Number(p.included_credits),discountPercent:Number(p.metadata?.intelligence_discount_percent??0),
     serviceCodes:p.metadata?.intelligence_service_codes??[],updatedAt:p.updated_at,enabled:p.status==='active'&&process.env.INTELLIGENCE_COMMERCIAL_ENABLED==='true'&&(p.metadata?.intelligence_service_codes??[]).every((code:string)=>!paidCodes.has(code)||ready.has(code))}));
 }

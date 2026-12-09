@@ -1,5 +1,9 @@
 # Estado operacional da ConnectyHub
 
+## 09/12/2026 — APIBrasil preparada; publicação em verificação
+
+Catálogo de 648 produtos, cofre, conexão MCP, quatro conectores revisados, três pacotes em rascunho e proteções de margem implementados. Migration 0266 ensaiada com rollback na VPS, preservando saldo de 1.000 e reserva zero. Publicação e aplicação definitiva ainda não confirmadas neste registro. Não houve consulta paga nem cadastro de cartão. Demais 644 produtos são inventário, não execução implementada. [Escopo, tarifas e próximos passos](apibrasil-integracao-2026-12-09.md).
+
 ## 08/12/2026 — Expansão de consultas pagas publicada, fornecedores bloqueados
 
 Release **`1abbaa313e2cdb6c6a5e8e863afb7420afe7f6bb`** ativa em **a/3130**, HTTPS público verificado; fallback **`7ff2cc39c4c4de7405317e787f429be0649104f0`** em b/3131. Migration **0265** ensaiada com rollback, aplicada e registrada; backup privado `/opt/connectyhub/app/backups/intelligence-paid-20261209T021817Z`.

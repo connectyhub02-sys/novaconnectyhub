@@ -24,6 +24,6 @@ export async function POST(request:Request){
   }catch{return NextResponse.json({error:'Não foi possível conferir a disponibilidade dos serviços.'},{status:503});}
  }
  const {data,error}=await createServiceClient().rpc(body.action==='plan'?'admin_save_intelligence_plan':'admin_save_intelligence_rate',{p_actor:auth.userId,p_value:body.value,p_expected:body.expectedUpdatedAt??null});
- if(error)return NextResponse.json({error:error.message.includes('CONFLICT')?'Esta configuração foi alterada em outra tela. Atualize antes de salvar.':'Confira os campos, os serviços selecionados e os valores informados.'},{status:error.message.includes('CONFLICT')?409:400});
+ if(error)return NextResponse.json({error:error.message.includes('APIBRASIL_')?'Preço insuficiente para a margem de lançamento. Use pelo menos R$ 0,01 por crédito, desconto de até 10% e a tarifa mínima sugerida para APIBrasil.':error.message.includes('CONFLICT')?'Esta configuração foi alterada em outra tela. Atualize antes de salvar.':'Confira os campos, os serviços selecionados e os valores informados.'},{status:error.message.includes('CONFLICT')?409:400});
  return NextResponse.json({ok:true,result:data},{headers:{'Cache-Control':'no-store'}});
 }

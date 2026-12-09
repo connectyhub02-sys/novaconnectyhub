@@ -14,6 +14,7 @@
   "dependencies": {
     "@elevenlabs/client": "^1.26.0",
     "@elevenlabs/elevenlabs-js": "^2.51.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@splinetool/react-spline": "^4.1.0",
     "@splinetool/runtime": "^1.12.95",
     "@supabase/ssr": "^0.10.3",

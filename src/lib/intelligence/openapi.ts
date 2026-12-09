@@ -11,6 +11,7 @@ export const intelligenceOpenApi = {
   servers:[{url:'https://www.connectyhub.com.br'}],
   components:{securitySchemes:{ConsultationKey:{type:'http',scheme:'bearer',bearerFormat:'chi_<64 caracteres hexadecimais>',description:'Gerada no painel. Escopos consultations:read, consultations:execute e batches:write. Limite de 60 requisições/minuto por chave e orçamento diário configurável.'}}},
   paths:{
+    '/api/v1/intelligence/portfolio':{get:{summary:'Portfólio do fornecedor; somente executable=true está operacional',responses:{'200':responses['200']}}},
     '/api/v1/intelligence/services':{get:{summary:'Catálogo público',responses:{'200':responses['200']}}},
     '/api/v1/intelligence/credits/balance':{get:{...secured,summary:'Saldo de consultas (consultations:read)',responses}},
     '/api/v1/intelligence/quotes':{post:{...secured,summary:'Orçamento (consultations:read)',requestBody:{required:true,content:json({type:'object',required:['serviceCode'],properties:{serviceCode,quantity:{type:'integer',minimum:1,maximum:5000,default:1}}})},responses}},

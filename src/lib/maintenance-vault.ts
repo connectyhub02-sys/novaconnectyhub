@@ -95,6 +95,13 @@ export const maintenanceIntegrations: IntegrationDefinition[] = [
     ],
   },
   {
+    id: 'apibrasil', name: 'APIBrasil · Catálogo e consultas', sector: 'Consultas e Pesquisa', owner: 'Administrador da plataforma',
+    description: 'Uma credencial no servidor para os serviços APIBrasil. Catálogo, margens e conexão MCP em Admin → Planos → Consultas → Catálogo APIBrasil. Recarga e cartão são gerenciados diretamente no fornecedor.',
+    tone: 'cyan', modules: ['Consultas e Pesquisa'], fields: [
+      {label:'Bearer Token APIBrasil',env:'APIBRASIL_BEARER_TOKEN',kind:'secret',requirement:'required',help:'Token de integração da conta APIBrasil, sem o prefixo Bearer. Não informe senha nem dados do cartão. Salvar não executa consultas.'},
+    ],
+  },
+  {
     id: 'serpro_cpf', name: 'Serpro · Consulta CPF v3', sector: 'Consultas e Pesquisa', owner: 'Administrador da plataforma',
     description: 'Situação cadastral com CPF e nascimento informados; comparação do nome fornecido. Não retorna renda ou patrimônio. Exige contrato Consulta CPF v3 e homologação; salvar credenciais não habilita consumo.',
     tone: 'cyan', modules: ['Consultas e Pesquisa'], fields: [

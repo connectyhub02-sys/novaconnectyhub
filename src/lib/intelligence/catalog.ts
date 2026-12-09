@@ -1,3 +1,4 @@
+import {APIBRASIL_SERVICES} from './apibrasil-catalog';
 import { PAID_CONSULTATION_SERVICES } from './paid-catalog';
 export type IntelligenceServiceStatus =
   | "available"
@@ -18,7 +19,8 @@ export type IntelligenceCategory =
   | "empresas"
   | "pessoas_contatos"
   | "pesquisa_web"
-  | "credito_risco";
+  | "credito_risco"
+  | "veiculos";
 
 export interface IntelligenceServiceDefinition {
   code: string;
@@ -30,7 +32,7 @@ export interface IntelligenceServiceDefinition {
   basePriceBrl: number;
   discountEligible: boolean;
   status: IntelligenceServiceStatus;
-  provider: "local" | "brasilapi" | "viacep" | "bigdatacorp" | "serpapi" | "twilio_line" | "twilio_identity" | "zerobounce" | "serpro_cpf";
+  provider: "local" | "brasilapi" | "viacep" | "bigdatacorp" | "serpapi" | "twilio_line" | "twilio_identity" | "zerobounce" | "serpro_cpf" | "apibrasil_fipe" | "apibrasil_cep" | "apibrasil_cnpj" | "apibrasil_match";
   requiresPaidActivation?: boolean;
   supplierDocs?: string;
   supplierPriceNote?: string;
@@ -99,6 +101,7 @@ export const INTELLIGENCE_PLANS: IntelligencePlanDefinition[] = [
 
 export const INTELLIGENCE_SERVICES: IntelligenceServiceDefinition[] = [
   ...PAID_CONSULTATION_SERVICES,
+  ...APIBRASIL_SERVICES,
   {
     code: "br.address.lookup", name: "Endereço por CEP", category: "enderecos",
     description: "Consulta real ao ViaCEP, fonte externa gratuita sem chave. Retorna endereço; não comprova residência. Sem lotes.",

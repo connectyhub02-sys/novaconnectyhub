@@ -619,7 +619,7 @@ export function CredentialVaultForm({ integrations }: { integrations: VaultInteg
 
   function renderIntegration(integration: VaultIntegration) {
           const summary = summaryOf(integration);
-          const consultationProvider = ["brasilapi", "viacep", "bigdatacorp", "serpapi", "twilio_lookup", "zerobounce", "serpro_cpf"].includes(integration.id);
+          const consultationProvider = ["apibrasil", "brasilapi", "viacep", "bigdatacorp", "serpapi", "twilio_lookup", "zerobounce", "serpro_cpf"].includes(integration.id);
           const isOpen = openIds.has(integration.id);
           const isSaving = savingIntegrationId === integration.id;
           const message  = messages[integration.id];

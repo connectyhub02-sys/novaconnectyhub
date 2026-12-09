@@ -1,3 +1,4 @@
+import {IntelligencePortfolio} from '@/components/connectyhub-os/intelligence-portfolio';
 import type {Metadata} from "next";
 import Link from "next/link";
 import {ArrowRight, Bot, Building2, Check, Code2, FileSpreadsheet, MapPin, SearchCheck, ShieldCheck, Wallet, Zap} from "lucide-react";
@@ -32,7 +33,7 @@ export default async function Page(){
      <div><p className="inline-flex items-center gap-2 rounded-full border border-blue-400/25 bg-blue-400/10 px-3 py-1.5 text-xs font-medium text-blue-200"><SearchCheck size={15}/> CONSULTAS E PESQUISA</p>
       <h1 className="mt-6 text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">Conheça melhor<br/>quem chega<br/><span className="text-blue-400">até você.</span></h1>
       <p className="mt-6 max-w-lg text-base leading-7 text-slate-400 sm:text-lg">Confira dados, consulte empresas e complete endereços. Tudo no seu painel, integrado ao seu sistema ou durante o atendimento do seu agente.</p>
-      <div className="mt-8 flex flex-wrap gap-3"><a href="#planos" className="inline-flex items-center gap-3 rounded-xl bg-blue-600 px-6 py-3.5 font-semibold text-white hover:bg-blue-500">Escolher meus créditos <ArrowRight size={18}/></a><Link href="/docs/api/consultas" className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-3.5 text-sm hover:bg-white/5"><Code2 size={18}/>Explorar a API</Link></div>
+      <div className="mt-8 flex flex-wrap gap-3"><a href="#planos" className="inline-flex items-center gap-3 rounded-xl bg-blue-600 px-6 py-3.5 font-semibold text-white hover:bg-blue-500">Escolher meus créditos <ArrowRight size={18}/></a><Link href="/docs/api/consultas" className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-3.5 text-sm hover:bg-white/5"><Code2 size={18}/>Explorar a API</Link><a href="#portfolio" className="inline-flex items-center px-3 py-3 text-sm text-blue-300 underline">Ver portfólio de produtos</a></div>
       <p className="mt-4 text-xs text-slate-500">{plans.length?"A partir de "+brl(Math.min(...plans.map(p=>p.priceBrl))):"Pacotes em preparação"} · Sem cobrança por usuário · Saldo separado de IA</p>
      </div>
      <div className="relative rounded-2xl border border-white/10 bg-[#0d1423] p-5 shadow-2xl shadow-black/30 sm:p-7">
@@ -59,6 +60,7 @@ export default async function Page(){
    </section>
    <section className="border-y border-white/10 bg-[#0a101d]"><div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-3">{[[Wallet,"Você controla o saldo","Confira o custo antes de executar e acompanhe cada débito no extrato."],[Zap,"Comece com uma simulação","Experimente o sandbox sem saldo, sem consulta externa e sem cobrança."],[FileSpreadsheet,"Organize sua base","Valide listas de contatos e exporte os resultados pelo painel."]].map(([Icon,title,body])=>{const I=Icon as typeof Wallet;return <div key={String(title)}><I size={22} className="text-blue-400"/><h3 className="mt-4 font-medium">{String(title)}</h3><p className="mt-2 text-sm leading-6 text-slate-400">{String(body)}</p></div>;})}</div></section>
    <section className="mx-auto max-w-3xl px-5 py-20 sm:px-8"><h2 className="mb-8 text-3xl font-semibold tracking-tight">Antes de começar.</h2>{faqs.map(([q,a])=><details key={q} className="group border-b border-white/10 py-5"><summary className="cursor-pointer text-base font-medium text-slate-200">{q}</summary><p className="mt-4 text-sm leading-7 text-slate-400">{a}</p></details>)}<div className="mt-10 flex flex-wrap gap-5 text-sm"><Link className="text-blue-300 hover:underline" href="/docs/api/consultas">Documentação e exemplos →</Link><Link className="text-blue-300 hover:underline" href="/login?next=/dashboard/consultas">Já tenho conta →</Link><Link className="text-slate-400 hover:underline" href="/consultas-e-pesquisa/termos">Condições do serviço</Link></div></section>
+   <section id="portfolio" className="mx-auto max-w-6xl px-5 py-16 sm:px-8"><IntelligencePortfolio/></section>
   </main><footer className="border-t border-white/10 px-5 py-8 text-center text-xs text-slate-500">ConnectyHub · Consultas e Pesquisa</footer>
  </div>;
 }

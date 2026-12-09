@@ -1,4 +1,5 @@
 'use client';
+import {IntelligencePortfolio} from './intelligence-portfolio';
 import {consultationErrorMessage,consultationFieldLabels} from '@/lib/intelligence/messages';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
@@ -6,7 +7,7 @@ import type {overview} from '@/lib/intelligence/panel';
 import {IntelligenceDocs} from './intelligence-docs';
 import {IntelligenceBatchPanel} from './intelligence-batch-panel';
 type Overview=Awaited<ReturnType<typeof overview>>;
-const tabs=['Catálogo','Nova consulta','Listas','Histórico','Créditos','Credenciais','Documentação'];
+const tabs=['Catálogo','Portfólio','Nova consulta','Listas','Histórico','Créditos','Credenciais','Documentação'];
 const button='rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-40';
 const field='rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900';
 async function json<T>(url:string,body?:unknown):Promise<T>{const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});const data=await r.json();if(!r.ok){const e=Error(consultationErrorMessage(data.error??'Não foi possível concluir.'));e.name=data.error??'Error';throw e;}return data;}
@@ -25,6 +26,7 @@ export function IntelligenceConsole(){
  {error&&<div role="alert" className="rounded-lg border border-red-400 p-3">{error}<button className="ml-3 underline" onClick={()=>void load()}>Atualizar</button></div>}
  <nav aria-label="Áreas de Consultas e Pesquisa" className="flex flex-wrap gap-2">{tabs.map(t=><button key={t} className={t===tab?button:'rounded-lg border px-3 py-2 text-sm'} onClick={()=>{setTab(t);setToken('');}}>{t}</button>)}</nav>
  {!data&&!error&&<p>Carregando…</p>}
+ {tab==='Portfólio'&&<IntelligencePortfolio/>}
  {data&&tab==='Catálogo'&&<div className="grid gap-3 md:grid-cols-2">{data.catalog.map(s=><article key={s.code} className="rounded-xl border border-current/15 p-4"><h2 className="font-semibold">{s.name}</h2><p className="my-2 text-sm">{s.description}</p><p>{s.requiresPaidActivation&&!s.executable?'Tarifa em preparação':s.baseCredits+' créditos por '+s.unitLabel}</p><p className="text-xs">{s.availabilityReason} · {data.wallet.allowedServiceCodes.includes(s.code)?"Incluído nos seus pacotes":"Requer pacote com este serviço"}</p><button disabled={!s.executable} className="mt-3 text-blue-500 underline disabled:opacity-40" onClick={()=>{setCode(s.code);setInput({});invalidate();setTab('Nova consulta');}}>Selecionar</button></article>)}</div>}
  {data&&tab==='Nova consulta'&&<section className="space-y-4 rounded-xl border border-current/15 p-5"><select aria-label="Serviço" className={field+' w-full'} value={code} onChange={e=>{setCode(e.target.value);setInput({});setResult(null);invalidate();}}>{data.catalog.map(s=><option disabled={!s.executable} key={s.code} value={s.code}>{s.name}{s.executable?'':' — indisponível'}</option>)}</select><div className="grid gap-3 sm:grid-cols-2">{[...(service?.requiredFields??[]),...(service?.optionalFields??[])].filter(f=>f!=='purpose').map(f=><label key={f} className="text-sm">{consultationFieldLabels[f]??f}{service?.optionalFields?.includes(f)?' (opcional)':''}<input className={field+' block w-full'} value={input[f]??''} onChange={e=>{setInput({...input,[f]:e.target.value});invalidate();}}/></label>)}</div><label className="block">Finalidade<input className={field+' ml-2'} value={purpose} onChange={e=>{setPurpose(e.target.value);invalidate();}}/></label>
  {service?.requiresAuthorization&&<label className="flex gap-2"><input type="checkbox" checked={authorized} onChange={e=>{setAuthorized(e.target.checked);invalidate();}}/>Confirmo que tenho a autorização exigida para esta consulta.</label>}<label className="flex gap-2"><input type="checkbox" checked={sandbox} onChange={e=>{setSandbox(e.target.checked);invalidate();}}/>Testar em sandbox, sem fornecedor e sem débito</label>
