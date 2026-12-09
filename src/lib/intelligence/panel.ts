@@ -1,3 +1,4 @@
+import {customerService} from './catalog-presentation';
 import {getConsultationCatalog} from './availability';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {getConsultationPlans} from './commercial';
@@ -14,7 +15,7 @@ export async function overview(org:string,client:SupabaseClient){
   getConsultationCatalog(client),
  ]);
  if(history.error||keys.error||batches.error)throw new Error('INTELLIGENCE_UNAVAILABLE');
- return {wallet,ledger,history:history.data,keys:keys.data,batches:batches.data,catalog,
+ return {wallet,ledger,history:history.data,keys:keys.data,batches:batches.data,catalog:catalog.map(customerService),
   plans,
   priceVersion:catalog.map(s=>s.priceVersion).sort().at(-1),termsVersion:CONSULTATION_TERMS};
 }

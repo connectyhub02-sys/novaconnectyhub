@@ -1,12 +1,12 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import type {ConsultationService} from '@/lib/intelligence/availability';
+import type {CustomerConsultationService} from '@/lib/intelligence/catalog-presentation';
 import {DEFAULT_AGENT_VERIFICATION_CONFIG,type AgentVerificationConfig} from '@/lib/intelligence/agent-config';
 import {IntelligenceBalanceModal} from './intelligence-balance-modal';
 export function IntelligenceAgentSettings({agentId}:{agentId:string}){
  const router=useRouter();
- const [catalog,setCatalog]=useState<ConsultationService[]>([]);
+ const [catalog,setCatalog]=useState<CustomerConsultationService[]>([]);
  const [hasAccess,setHasAccess]=useState(false);const [allowed,setAllowed]=useState<string[]>([]);
  function buy(){router.push('/dashboard/consultas?tab=creditos&returnTo='+encodeURIComponent(window.location.pathname+window.location.search));}
  const [config,setConfig]=useState<AgentVerificationConfig>(DEFAULT_AGENT_VERIFICATION_CONFIG);const [balance,setBalance]=useState(0);const [error,setError]=useState('');const [modal,setModal]=useState<string|null>(null);const [ready,setReady]=useState(false);

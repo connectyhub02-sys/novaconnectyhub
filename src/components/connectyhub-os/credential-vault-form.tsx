@@ -659,7 +659,7 @@ export function CredentialVaultForm({ integrations }: { integrations: VaultInteg
                   <div className="flex shrink-0 items-center gap-2">
                     {consultationProvider ? <span className="text-xs text-slate-500">{integration.fields.length===0?"Sem chave":summary.missingRequired?"Credenciais pendentes":"Configurada; não homologada"}</span> : <IntegrationStateBadge summary={summary} />}
                     {connectionTest.status !== "idle" && <span className="hidden sm:inline-flex"><ConnectionTestBadge test={connectionTest} /></span>}
-                    {consultationProvider ? <Link className="text-xs text-blue-600 underline" href="/admin/consultas">Consultas e testes</Link> : <button
+                    {consultationProvider ? <Link className="text-xs text-blue-600 underline" href="/admin/planos?produto=consultas&area=operacao">Consultas e testes</Link> : <button
                       type="button"
                       onClick={() => void handleTestConnection(integration)}
                       disabled={connectionTest.status === "testing"}

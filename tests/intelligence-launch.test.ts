@@ -11,6 +11,7 @@ import {encryptCredentialValue} from '@/lib/security/credentials-crypto';
 import {POST} from '@/app/api/v1/intelligence/execute/route';
 import {GET as getResult} from '@/app/api/v1/intelligence/requests/[id]/route';
 import {createIntelligenceAgentTools} from '@/lib/intelligence/agent-verifications';
+import {executeInternalConsultation} from '@/lib/intelligence/internal-use';
 import {resolveConsultationCatalog} from '@/lib/intelligence/availability';
 let db:PGlite;let org:string;let foreign:string;const user=randomUUID(),other=randomUUID();
 const token='chi_'+ 'a'.repeat(64),otherToken='chi_'+'b'.repeat(64),keyId=randomUUID();
@@ -25,12 +26,15 @@ class Query{
  select(cols:string){this.columns=cols;return this;}eq(k:string,v:unknown){this.filters.push([k,'=',v]);return this;}
  gt(k:string,v:unknown){this.filters.push([k,'>',v]);return this;}gte(k:string,v:unknown){this.filters.push([k,'>=',v]);return this;}
  like(k:string,v:unknown){this.filters.push([k,'like',v]);return this;}in(k:string,v:unknown[]){this.filters.push([k,'in',v]);return this;}
+ limit(_n:number){void _n;return this;}
+ insert(v:Record<string,unknown>){this.mode='insert';this.values=v;return this;}
  maybeSingle(){this.singleRow=true;return this;}single(){this.singleRow=true;return this;}
  update(v:Record<string,unknown>){this.mode='update';this.values=v;return this;}
  upsert(v:Record<string,unknown>,opts:{onConflict:string}){this.mode='upsert';this.values=v;this.conflict=opts.onConflict;return this;}
  then(resolve:(value:unknown)=>unknown){return this.run().then(resolve);}
  async run(){try{const args:unknown[]=[];const value=(v:unknown)=>{args.push(v);return '$'+args.length;};let sql='';
- if(this.mode==='upsert'){const keys=Object.keys(this.values);sql=`insert into ${this.table}(${keys.join(',')}) values(${keys.map(k=>value(this.values[k])).join(',')}) on conflict (${this.conflict}) do update set ${keys.map(k=>k+'=excluded.'+k).join(',')} returning *`;}
+ if(this.mode==='insert'){const keys=Object.keys(this.values);sql=`insert into ${this.table}(${keys.join(',')}) values(${keys.map(k=>value(this.values[k])).join(',')}) returning *`;}
+ else if(this.mode==='upsert'){const keys=Object.keys(this.values);sql=`insert into ${this.table}(${keys.join(',')}) values(${keys.map(k=>value(this.values[k])).join(',')}) on conflict (${this.conflict}) do update set ${keys.map(k=>k+'=excluded.'+k).join(',')} returning *`;}
  else{sql=this.mode==='select'?`select ${this.columns} from ${this.table}`:`update ${this.table} set ${Object.entries(this.values).map(([k,v])=>k+'='+value(v)).join(',')}`;
  if(this.filters.length)sql+=' where '+this.filters.map(([k,op,v])=>op==='in'?`${k} in (${(v as unknown[]).map(value).join(',')})`:`${k} ${op} ${value(v)}`).join(' and ');
  if(this.mode==='update')sql+=' returning *';}
@@ -197,4 +201,49 @@ it('pauses APIBrasil after confirmed supplier cost drift without increasing a cu
  const before=await balance();
  await db.query("update intelligence_supplier_usage set actual_cost_brl=.07 where request_id=$1",[request]);
  expect((await db.query("select enabled from intelligence_supplier_policies where provider_id='apibrasil_fipe'")).rows[0]).toEqual({enabled:false});expect(await balance()).toBe(before);
+});
+
+
+it('saves all catalog prices atomically, protects versions and never enables inventory',async()=>{
+ await db.exec(readFileSync('supabase/migrations/0267_intelligence_unified_catalog.sql','utf8'));
+ const admin=(await db.query<{id:string}>('select id from profiles where is_platform_admin')).rows[0].id;
+ const rate=(await db.query<{v:string}>("select updated_at::text v from intelligence_service_rates where service_code='br.vehicle.fipe'")).rows[0].v;
+ const policy=(await db.query<{v:string}>("select updated_at::text v from intelligence_supplier_policies where provider_id='apibrasil_fipe'")).rows[0].v;
+ const value={key:'apibrasil:12ac7a9-ecaf-44b7-a765-99b6741f2dbc',serviceCode:'br.vehicle.fipe',providerId:'apibrasil_fipe',cost:.08,operationalCost:.01,saleBrl:.12,targetMargin:30,updatedAt:null,rateUpdatedAt:rate,policyUpdatedAt:policy};
+ await expect(db.query('select admin_save_intelligence_product($1,$2)',[other,JSON.stringify(value)])).rejects.toThrow('ADMIN_REQUIRED');
+ await db.query('select admin_save_intelligence_product($1,$2)',[admin,JSON.stringify(value)]);
+ expect((await db.query("select credits::float credits from intelligence_service_rates where service_code='br.vehicle.fipe'")).rows[0]).toEqual({credits:12});
+ expect((await db.query("select cost_per_request_brl::float cost,enabled from intelligence_supplier_policies where provider_id='apibrasil_fipe'")).rows[0]).toEqual({cost:.08,enabled:false});
+ await expect(db.query('select admin_save_intelligence_product($1,$2)',[admin,JSON.stringify({...value,cost:999})])).rejects.toThrow('CONFLICT');
+ expect((await db.query("select cost_per_request_brl::float cost from intelligence_supplier_policies where provider_id='apibrasil_fipe'")).rows[0]).toEqual({cost:.08});
+ const inventory={...value,key:'apibrasil:inventory-only',serviceCode:null,providerId:null,updatedAt:null,saleBrl:7.23,cost:2.42};
+ await db.query('select admin_save_intelligence_product($1,$2)',[admin,JSON.stringify(inventory)]);
+ expect((await db.query("select * from intelligence_catalog_prices where product_key='apibrasil:inventory-only'")).rows).toHaveLength(1);
+ expect((await db.query("select * from intelligence_service_rates where service_code='inventory-only'")).rows).toHaveLength(0);
+ expect((await db.query("select has_table_privilege('authenticated','intelligence_catalog_prices','select') allowed")).rows[0]).toEqual({allowed:false});
+ expect((await db.query("select has_function_privilege('authenticated','admin_save_intelligence_product(uuid,jsonb)','execute') allowed")).rows[0]).toEqual({allowed:false});
+ const before=await balance(),request=randomUUID();
+ await db.query("insert into intelligence_requests(id,organization_id,idempotency_key,fingerprint,service_code,channel,status) values($1,$2,$3,'test','br.vehicle.fipe','admin_internal','uncertain')",[request,org,randomUUID()]);
+ await db.query("insert into intelligence_supplier_usage(request_id,provider_id,estimated_cost_brl,status) values($1,'apibrasil_fipe',.08,'uncertain')",[request]);
+ await db.query('select reconcile_intelligence_internal($1,$2,$3,$4)',[admin,request,encryptCredentialValue('{}'),'Supplier verified manually']);
+ expect(await balance()).toBe(before);
+ expect((await db.query('select status from intelligence_requests where id=$1',[request])).rows[0]).toEqual({status:'completed'});
+ await expect(db.query('select reconcile_intelligence_internal($1,$2,null,$3)',[admin,request,'Supplier verified manually'])).rejects.toThrow('REQUEST_STATE');
+});
+
+
+it('records internal real usage once without a customer ledger entry, including uncertain dispatch',async()=>{
+ const admin=(await db.query<{id:string}>('select id from profiles where is_platform_admin')).rows[0].id;
+ await db.query("insert into organization_members(organization_id,user_id,role) values($1,$2,'owner')",[org,admin]);
+ const before=await balance(),ledger=(await db.query('select count(*) n from intelligence_ledger')).rows[0];
+ const input={serviceCode:'br.address.lookup',input:{cep:'01001000'},purpose:'Verificar endereco interno',idempotencyKey:randomUUID(),maxCostBrl:0,sandbox:false};
+ const first=await executeInternalConsultation(admin,input);expect(first).toMatchObject({internalUse:true,creditsCharged:0,status:'completed'});
+ expect(await executeInternalConsultation(admin,input)).toEqual(first);expect(fetcher).toHaveBeenCalledOnce();expect(await balance()).toBe(before);
+ expect((await db.query('select count(*) n from intelligence_ledger')).rows[0]).toEqual(ledger);
+ await expect(executeInternalConsultation(other,input)).rejects.toThrow('ADMIN_REQUIRED');
+ fetcher.mockRejectedValueOnce(Error('network timeout'));
+ const failure={...input,idempotencyKey:randomUUID()};
+ await expect(executeInternalConsultation(admin,failure)).rejects.toThrow('REQUEST_PENDING');
+ await expect(executeInternalConsultation(admin,failure)).rejects.toThrow('REQUEST_PENDING');
+ expect(fetcher).toHaveBeenCalledTimes(2);expect(await balance()).toBe(before);
 });
