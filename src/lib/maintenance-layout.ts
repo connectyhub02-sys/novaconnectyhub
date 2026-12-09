@@ -17,6 +17,7 @@ export const maintenanceAreas: { key: MaintenanceArea; label: string }[] = [
 ];
 
 const areaByIntegration: Record<string, MaintenanceArea> = {
+  twilio_lookup: "consultas", zerobounce: "consultas", serpro_cpf: "consultas",
   bigdatacorp: "consultas", serpapi: "consultas", brasilapi: "consultas", viacep: "consultas",
   gemini: "ia",
   elevenlabs: "ia",
