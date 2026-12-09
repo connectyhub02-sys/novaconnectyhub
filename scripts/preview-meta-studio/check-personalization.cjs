@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1440,height:1000}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));let checks=0;
  const check=(v,m)=>{if(!v)throw Error(m);checks++;};
- await page.goto('http://127.0.0.1:8794/campaigns?personalized=1');
+ await page.goto((process.env.PREVIEW_URL||'http://127.0.0.1:8796')+'/campaigns?personalized=1');
  await page.getByRole('textbox',{name:'Nome da campanha',exact:true}).fill('Nomes por destinatário');
  await page.getByRole('combobox',{name:'Modelo aprovado',exact:true}).selectOption('template');
  const source=page.getByRole('combobox',{name:/Preencher/});
@@ -35,7 +35,7 @@ const {chromium}=require('playwright');
   await page.screenshot({path:`output/preview-meta-studio/personalization-${width}.png`});
  }
  await page.getByRole('button',{name:'Revisar campanha',exact:true}).click();
- await page.getByRole('region',{name:'Revisão da campanha'}).waitFor();
+ await page.getByRole('dialog',{name:'Revisão da campanha'}).waitFor();
  check(await page.evaluate(()=>JSON.stringify(window.__prepared.parameters)===JSON.stringify([{source:'recipient_name',fallback:'amigo(a)'}])),'binding stored');
  check(await page.evaluate(()=>!window.__action),'review never activates campaign');
  check(!errors.length,errors.join(';'));

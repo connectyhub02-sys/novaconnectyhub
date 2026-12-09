@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import {CampaignDialog, CampaignLiveProgress} from "./meta-campaign-dialog";
 import {CampaignPersonalization} from "./meta-campaign-personalization";
 import {defaultCampaignParameters,campaignPreviewParameters,resolveCampaignParameters,isRecipientName,type CampaignParameter} from "@/lib/meta/campaign-personalization";
 import {campaignContacts,type CampaignContact} from "@/lib/meta/campaign-contacts";
@@ -9,13 +10,14 @@ import {localCampaignDate, localScheduleToIso} from "@/lib/meta/campaign-schedul
 import {
   Plus,
   Pause,
-  Play,
   Download,
   CalendarClock,
   Users,
   Send,
   CheckCheck,
   AlertCircle,
+  LoaderCircle,
+  Activity,
 } from "lucide-react";
 import {
   templateParameters,
@@ -35,6 +37,8 @@ import {
 } from "./meta-whatsapp-types";
 type Props = {
   listsEndpoint?:string;
+  updatedAt?:number;
+  refreshError?:string;
   billingUrl: (campaignId: string) => string;
   campaigns: Campaign[];
   senders: Sender[];
@@ -67,14 +71,17 @@ export function OfficialCampaignPanel(p: Props) {
   const [scheduleError,setScheduleError]=useState("");
   const [clock,setClock]=useState(0);
   const [timeZone,setTimeZone]=useState("");
-  const reviewSection=useRef<HTMLElement>(null);
+  const [tracking,setTracking]=useState<string|null>(null);
+  const [operation,setOperation]=useState<"prepare"|"start"|null>(null);
+  const operationLock=useRef(false);
+  const [actionError,setActionError]=useState("");
   useEffect(()=>{
     // Resolve the device clock after hydration; the server's timezone is irrelevant.
     const initial=setTimeout(()=>{setClock(Date.now());setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);},0);
     const timer=setInterval(()=>setClock(Date.now()),15000);
     return ()=>{clearTimeout(initial);clearInterval(timer);};
   },[]);
-  useEffect(()=>{if(review)reviewSection.current?.scrollIntoView({block:"start",behavior:"smooth"});},[review]);
+
   const dateLabel=(value:string)=>new Date(value).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
   const future=(c:Campaign)=>!!clock && new Date(c.scheduled_at).getTime()>clock;
   let schedulePreview="";
@@ -94,6 +101,15 @@ export function OfficialCampaignPanel(p: Props) {
   const missingNames=contacts.filter(c=>!c.name).length;
   const needsNames=parameters.some(p=>isRecipientName(p)&&!p.fallback.trim());
   const reviewing = p.campaigns.find((c) => c.id === review);
+  const tracked = p.campaigns.find((c) => c.id === tracking);
+  const working = p.busy || operation !== null;
+  const startCampaign = async () => {
+    if (!reviewing || !costAccepted || working || operationLock.current) return;
+    operationLock.current = true; setOperation("start"); setActionError("");
+    try { await p.onAction(reviewing.id,"start",true); setTracking(reviewing.id); setReview(null); }
+    catch(error) { setActionError(error instanceof Error ? error.message : "Não foi possível confirmar. Tente novamente."); }
+    finally { operationLock.current = false; setOperation(null); }
+  };
   const supported = p.templates.filter((t) => {
     try {
       templateParameters(
@@ -133,6 +149,7 @@ export function OfficialCampaignPanel(p: Props) {
           className="grid gap-6 rounded-2xl border border-blue-100 bg-blue-50/30 p-5 lg:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
+            if (working || operationLock.current) return;
             let scheduledAt: string | null = null;
             try {
               scheduledAt=sendWhen==="later"?localScheduleToIso(scheduleDay,scheduleTime):null;
@@ -145,6 +162,7 @@ export function OfficialCampaignPanel(p: Props) {
               setPersonalizationError("");
             } catch(error) {setPersonalizationError((error as Error).message);return;}
             key.current ??= crypto.randomUUID();
+            operationLock.current = true; setOperation("prepare"); setActionError("");
             void p
               .onPrepare({
                 name,
@@ -166,7 +184,8 @@ export function OfficialCampaignPanel(p: Props) {
                 setAudience(null);setPreviewIndex(0);
                 setConsent(false);setConsentNote("");setSendWhen("now");setScheduleDay("");setScheduleTime("09:00");
               })
-              .catch(error => setPersonalizationError(error instanceof Error?error.message:"Não foi possível preparar a campanha. Revise os dados."));
+              .catch(error => setPersonalizationError(error instanceof Error?error.message:"Não foi possível preparar a campanha. Revise os dados."))
+              .finally(() => {operationLock.current=false;setOperation(null);});
           }}
         >
           <div className="space-y-3">
@@ -328,75 +347,53 @@ export function OfficialCampaignPanel(p: Props) {
           </div>
         </form>
       )}
-      {reviewing && (
-        <section
-          ref={reviewSection}
-          className="scroll-mt-24 rounded-2xl border-2 border-blue-500 bg-white p-5"
-          aria-label="Revisão da campanha"
-        >
-          <div className="grid gap-5 lg:grid-cols-2">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
-                {future(reviewing)?"Revise seu agendamento":"Revisão antes do envio"}
-              </p>
-              <h3 className="mt-2 text-lg font-bold">{reviewing.name}</h3>
-              <dl className="mt-4 space-y-2 text-sm text-slate-600">
-                <div>
-                  <dt className="inline font-semibold">Remetente: </dt>
-                  <dd className="inline">
-                    {p.senders.find(
-                      (s) => s.phone_number_id === reviewing.phone_number_id,
-                    )?.display_phone ?? "Desconectado"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="inline font-semibold">Público: </dt>
-                  <dd className="inline">{reviewing.total} números únicos{reviewing.contact_list_name?` · Lista: ${reviewing.contact_list_name} (versão ${reviewing.contact_list_revision})`:""}</dd>
-                </div>
-                <div>
-                  <dt className="inline font-semibold">Início: </dt>
-                  <dd className="inline">
-                    {future(reviewing)?`${dateLabel(reviewing.scheduled_at)} · ${timeZone}`:"Após esta confirmação"}
-                  </dd>
-                </div>
-              </dl>
-              <p className="mt-3 rounded-xl bg-blue-50 p-3 text-xs leading-relaxed text-blue-800">{future(reviewing)?"Ao confirmar, a campanha ficará programada. Nenhuma mensagem será enviada antes da data e hora escolhidas. Você pode fechar o painel e pausar ou cancelar antes do início.":"O horário desta campanha já está disponível. Ao confirmar, os envios poderão começar agora."}</p>
-              <CampaignBillingNotice url={p.billingUrl(reviewing.id)} />
-              <label className="mt-4 flex gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={costAccepted}
-                  onChange={(e) => setCostAccepted(e.target.checked)}
-                />{" "}
-                Revisei o número, os destinatários, o modelo e o horário. Autorizo
-                {future(reviewing)?" os envios a partir da data programada":" iniciar os envios agora"} e a cobrança das mensagens entregues.
-              </label>
-              <div className="mt-4 flex gap-2">
-                <button
-                  className={primary}
-                  disabled={p.busy || !costAccepted}
-                  onClick={() =>
-                    void p
-                      .onAction(reviewing.id, "start", true)
-                      .then(() => setReview(null))
-                      .catch(() => {})
-                  }
-                >
-                  {future(reviewing)?<CalendarClock size={16}/>:<Send size={16}/>} {future(reviewing)?"Confirmar agendamento":"Confirmar e iniciar agora"}
-                </button>
-                <button className={secondary} onClick={() => setReview(null)}>
-                  Voltar
-                </button>
-              </div>
-            </div>
-            {reviewing.parameters.some(isRecipientName)&&<p className="mb-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-800">Personalização por destinatário: cada pessoa receberá o nome associado ao seu telefone. A prévia abaixo identifica esses espaços como [nome do contato].</p>}
-            <OfficialTemplatePreview
-              template={reviewing.template_snapshot}
-              values={campaignPreviewParameters(reviewing.parameters,"[nome do contato]")}
-            />
+      {operation === "prepare" && <CampaignDialog title="Preparando sua campanha" busy onClose={()=>{}}>
+        <div className="py-8 text-center" role="status"><LoaderCircle className="mx-auto mb-4 text-blue-600 motion-safe:animate-spin" size={36}/><p className="font-semibold">Conferindo o modelo e os destinatários…</p><p className="mt-2 text-sm text-slate-500">Nenhum envio foi iniciado. Em seguida, você poderá revisar e confirmar.</p></div>
+      </CampaignDialog>}
+      {review && !reviewing && operation !== "prepare" && <CampaignDialog title="Carregando revisão" onClose={()=>setReview(null)}>
+        <p role="status">A campanha foi salva. Aguardando os dados para abrir sua revisão; nenhum envio foi iniciado.</p>
+        {p.refreshError && <p role="alert" className="mt-3 text-sm text-amber-800">Não foi possível atualizar agora. Tentando novamente automaticamente.</p>}
+      </CampaignDialog>}
+      {reviewing && operation !== "prepare" && (
+        <CampaignDialog title="Revisão da campanha" busy={operation === "start"} onClose={()=>setReview(null)} footer={<>
+          {actionError && <p role="alert" className="mb-3 text-sm text-red-700">{actionError}</p>}
+          <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
+            <input type="checkbox" className="mt-1 size-4 shrink-0 accent-blue-600" checked={costAccepted} disabled={working} onChange={e=>setCostAccepted(e.target.checked)}/>
+            <span>Revisei o número, os destinatários, o modelo e o horário. Autorizo {future(reviewing)?"os envios a partir da data programada":reviewing.status === "paused"?"retomar os envios agora":"iniciar os envios agora"} e a cobrança das mensagens entregues.</span>
+          </label>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button className={`${primary} min-h-12 flex-1 sm:flex-none sm:min-w-64`} disabled={working || !costAccepted} onClick={()=>void startCampaign()}>
+              {operation === "start" ? <LoaderCircle size={18} className="motion-safe:animate-spin"/> : future(reviewing)?<CalendarClock size={18}/>:<Send size={18}/>}
+              {operation === "start" ? "Confirmando…" : future(reviewing)?"Confirmar agendamento":reviewing.status === "paused"?"Confirmar e retomar":"Confirmar e iniciar agora"}
+            </button>
+            <button className={secondary} disabled={working} onClick={()=>setReview(null)}>Voltar</button>
           </div>
-        </section>
+          <p className="mt-2 text-xs text-slate-500" role="status">{operation === "start" ? "Registrando sua confirmação. Aguarde, sem fechar esta janela." : !costAccepted ? "Marque a confirmação acima para liberar o botão." : "Tudo revisado? Confirme no botão azul."}</p>
+        </>}>
+          <div className="grid items-start gap-5 md:grid-cols-2">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">{future(reviewing)?"Revise seu agendamento":"Última etapa antes do envio"}</p>
+              <h3 className="mt-2 break-words text-lg font-bold">{reviewing.name}</h3>
+              <dl className="mt-4 space-y-3 text-sm text-slate-600">
+                <div><dt className="font-semibold">Remetente</dt><dd>{p.senders.find(s=>s.phone_number_id === reviewing.phone_number_id)?.display_phone ?? "Desconectado"}</dd></div>
+                <div><dt className="font-semibold">Público</dt><dd>{reviewing.total} números únicos{reviewing.contact_list_name?` · Lista: ${reviewing.contact_list_name} (versão ${reviewing.contact_list_revision})`:""}</dd></div>
+                <div><dt className="font-semibold">Início</dt><dd>{future(reviewing)?`${dateLabel(reviewing.scheduled_at)} · ${timeZone}`:"Após sua confirmação"}</dd></div>
+              </dl>
+              <p className="mt-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-800">{future(reviewing)?"A campanha só será programada após sua confirmação. Nenhuma mensagem será enviada antes do horário escolhido.":reviewing.status === "paused"?"Campanha pausada. Confira os dados e confirme para retomar os próximos envios.":"Nenhum envio iniciado. Confira a mensagem e confirme abaixo para começar."}</p>
+              <CampaignBillingNotice url={p.billingUrl(reviewing.id)}/>
+            </div>
+            <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <p className="mb-3 text-xs font-semibold text-slate-600">Mensagem que será enviada</p>
+              {reviewing.parameters.some(isRecipientName)&&<p className="mb-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-800">Cada pessoa receberá o nome associado ao seu telefone. Na prévia: [nome do contato].</p>}
+              <OfficialTemplatePreview template={reviewing.template_snapshot} values={campaignPreviewParameters(reviewing.parameters,"[nome do contato]")}/>
+            </div>
+          </div>
+        </CampaignDialog>
       )}
+      {tracking && <CampaignDialog title="Acompanhar campanha" onClose={()=>setTracking(null)} footer={<div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">{tracked?.status === "running"?"Você pode fechar esta janela. A campanha continua no servidor.":"Você pode fechar esta janela e consultar os resultados novamente."}</p><button className={primary} onClick={()=>setTracking(null)}>Voltar às campanhas</button></div>}>
+        {tracked ? <><h3 className="mb-4 break-words font-bold">{tracked.name}</h3><CampaignLiveProgress now={clock} campaign={tracked} updatedAt={p.updatedAt} error={p.refreshError}/></> : <p role="status">Carregando os dados da campanha…</p>}
+      </CampaignDialog>}
+      {p.refreshError && !p.campaigns.length && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as campanhas. Tentando novamente automaticamente.</p>}
       <div className="space-y-3">
         {p.campaigns.map((c) => (
           <article
@@ -408,7 +405,7 @@ export function OfficialCampaignPanel(p: Props) {
                 <div className="flex flex-wrap items-center gap-3">
                   <h3 className="font-bold text-slate-900">{c.name}</h3>
                   <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700">
-                    {c.status==="running"&&future(c)?"Programada":officialStatus[c.status] || c.status}
+                    {c.status==="draft"?"Aguardando confirmação":c.status==="running"&&future(c)?"Programada":officialStatus[c.status] || c.status}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
@@ -419,22 +416,23 @@ export function OfficialCampaignPanel(p: Props) {
                   {dateLabel(c.scheduled_at)} · {timeZone}
                 </p>
                 {c.status==="running"&&future(c)&&<p className="mt-2 flex items-center gap-1.5 text-xs text-blue-700"><CalendarClock size={14}/>Aguardando a data e hora. Você pode fechar o painel.</p>}
-                {c.status==="draft"&&future(c)&&<p className="mt-2 text-xs text-amber-700">Horário escolhido, mas ainda falta confirmar o agendamento.</p>}
+                {c.status==="draft"&&<p className="mt-2 text-sm text-blue-700">Nenhum envio iniciado. Revise e confirme {future(c)?"o agendamento":"para começar"} no botão azul.</p>}
               </div>
               <div className="flex flex-wrap gap-2">
                 {["draft", "paused"].includes(c.status) && (
                   <button
-                    className={secondary}
-                    disabled={p.busy}
+                    className={`${primary} min-h-11`}
+                    disabled={working}
                     onClick={() => {
+                      setActionError("");
                       setReview(c.id);
                       setCostAccepted(false);
                     }}
                   >
-                    <Play size={14} /> Revisar{" "}
-                    {c.status === "paused" ? "retomada" : future(c)?"agendamento":"envio"}
+                    <Send size={17} /> {c.status === "paused" ? "Revisar e retomar" : future(c)?"Revisar agendamento":"Revisar e enviar"}
                   </button>
                 )}
+                {c.status !== "draft" && <button className={primary} onClick={()=>setTracking(c.id)}><Activity size={16}/>Acompanhar envios</button>}
                 {c.status === "running" && (
                   <button
                     className={secondary}
@@ -465,12 +463,13 @@ export function OfficialCampaignPanel(p: Props) {
                 </button>
               </div>
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-3 text-sm lg:grid-cols-6">
+            {c.status !== "draft" && <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/30 p-3"><CampaignLiveProgress now={clock} campaign={c} updatedAt={p.updatedAt} error={p.refreshError} compact/></div>}
+            <div className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
               {[
                 ["Público", c.total],
-                ["Na fila", c.counts.pending ?? 0],
+                [c.status === "draft" ? "Aguardando confirmação" : "Aguardando envio", c.counts.pending ?? 0],
                 [
-                  "Aceitas / enviadas",
+                  "Aceitas pela Meta",
                   (c.counts.sent ?? 0) +
                     (c.counts.delivered ?? 0) +
                     (c.counts.read ?? 0),

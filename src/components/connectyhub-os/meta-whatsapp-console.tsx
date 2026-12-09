@@ -1,4 +1,5 @@
 "use client";
+import {useCampaignFeed} from "./use-campaign-feed";
 import {ContactLists,contactListsEndpoint} from './meta-contact-lists';
 import {initialList,interactiveList} from "@/lib/meta/interaction-policy";
 import {ListFields} from "./meta-interaction-fields";
@@ -43,7 +44,6 @@ import {
 import {
   type OfficialSnapshot,
   type ChatMessage,
-  type Campaign,
   type Thread,
   officialField as field,
   officialPrimary as primary,
@@ -63,7 +63,6 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
   } | null>(null);
   const endpoint = `/api/dashboard/integrations/meta/whatsapp${admin ? "?admin=1" : ""}`;
   const [data, setData] = useState<OfficialSnapshot | null>(null),
-    [campaigns, setCampaigns] = useState<Campaign[]>([]),
     [tab, setTab] = useState<string>(initialTab);
   const [sender, setSender] = useState(""),
     [phone, setPhone] = useState(""),
@@ -163,14 +162,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
   useEffect(() => {
     latestLoad.current = load;
   }, [load]);
-  const loadCampaigns = useCallback(async () => {
-    const r = await fetch(makeUrl({ view: "campaigns" }), {
-      cache: "no-store",
-    });
-    const v = await r.json();
-    if (!r.ok) throw new Error(v.error || "Falha ao carregar campanhas.");
-    setCampaigns(v.campaigns);
-  }, [makeUrl]);
+  const {campaigns,updatedAt:campaignsUpdatedAt,error:campaignRefreshError,refresh:loadCampaigns,confirmAction} = useCampaignFeed(makeUrl({view:"campaigns"}), ["campaigns","reports"].includes(tab));
   useEffect(() => {
     void load().catch((e) => setError(e.message));
     const timer = setInterval(() => {
@@ -179,17 +171,6 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
     }, 30000);
     return () => clearInterval(timer);
   }, [load]);
-  useEffect(() => {
-    if (!["campaigns", "reports"].includes(tab)) return;
-    void Promise.resolve()
-      .then(loadCampaigns)
-      .catch((e) => setError(e.message));
-    const timer = setInterval(
-      () => void loadCampaigns().catch((e) => setError(e.message)),
-      30000,
-    );
-    return () => clearInterval(timer);
-  }, [tab, loadCampaigns]);
   const perform = useCallback(
     async (body: Record<string, unknown>) => {
       setBusy(true);
@@ -203,14 +184,19 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
         });
         const result = await r.json();
         if (!r.ok) throw Object.assign(new Error(result.error || "Falha na operação."), {uncertain: result.uncertain === true});
-        try {await latestLoad.current();}catch(refreshError){
-          if(body.action==="create_template"&&result.id){result.warning="O modelo foi recebido pela Meta. A biblioteca não pôde ser atualizada agora; atualize Meus modelos em instantes.";}
-          else throw refreshError;
+        const campaignAction = String(body.action).startsWith("campaign");
+        if (campaignAction) {
+          // The mutation has succeeded. A subsequent refresh error must not invite a duplicate start.
+          if (body.action === "campaign_action" && result.status) confirmAction(String(body.id), result.status);
+          try { await loadCampaigns(); }
+          catch { result.warning = "Alteração confirmada. A atualização dos contadores está atrasada; o painel tentará novamente automaticamente."; }
+        } else {
+          try { await latestLoad.current(); } catch(refreshError) {
+            if(body.action==="create_template"&&result.id) result.warning="O modelo foi recebido pela Meta. A biblioteca não pôde ser atualizada agora; atualize Meus modelos em instantes.";
+            else throw refreshError;
+          }
         }
-        if (String(body.action).startsWith("campaign")) await loadCampaigns();
-        setNotice(
-          result.warning || (result.status === "running" && new Date(result.scheduledAt).getTime() > Date.now() ? "Campanha programada. O envio começará a partir do horário escolhido." : officialStatus[result.status]) || "Alteração salva.",
-        );
+        setNotice(result.warning || (body.action === "campaign_prepare" ? "Campanha preparada. Revise e confirme para iniciar os envios." : result.status === "running" ? (new Date(result.scheduledAt).getTime() > Date.now() ? "Campanha programada. Acompanhe aqui até o horário escolhido." : "Início autorizado. Acompanhe abaixo as confirmações do sistema.") : officialStatus[result.status]) || "Alteração salva.");
         return result;
       } catch (e) {
         setError(e instanceof Error ? e.message : "Não foi possível concluir.");
@@ -219,7 +205,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
         setBusy(false);
       }
     },
-    [endpoint, selectedSender, loadCampaigns],
+    [endpoint, selectedSender, loadCampaigns, confirmAction],
   );
   const onConnected = useCallback(
     async (result: OfficialSignupResult) => {
@@ -712,6 +698,8 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
           listsEndpoint={contactListsEndpoint+(admin?'?admin=1':'')}
           billingUrl={(id) => makeUrl({ billing: id })}
           campaigns={campaigns}
+          updatedAt={campaignsUpdatedAt}
+          refreshError={campaignRefreshError}
           senders={data?.connections ?? []}
           sender={selectedSender}
           templates={currentTemplates}
