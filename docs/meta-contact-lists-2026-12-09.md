@@ -18,4 +18,8 @@ Não modifica campanhas anteriores nem cria automaticamente listas a partir de c
 
 Testes de parser/arquivo (incluindo XLSX real), banco PostgreSQL em PGlite, rotas autorizadas, isolamento, preparação por id/versão e regressões de personalização/agendamento/fila. Interface real com persistência fictícia local: importar parcialmente, conferir, salvar, recarregar, reutilizar na campanha, editar, baixar, bloquear inválidos e arquivar. Capturas desktop e 320/390 px revisadas, sem transbordamento.
 
-Publicação/migração na VPS e resultados finais serão registrados após verificação. Não houve envio de mensagens nem criação/ativação de campanhas reais durante a implementação.
+Publicada em a/3130, release **`d326f5c4a247996947eae28bd7cdc74a65d4c573`**, com fallback **`d9268bf3df3ae948c945f03b6f9a6828cae095f8`** em b/3131. Migration 0268 ensaiada com rollback e aplicada/registrada em transação, com backup privado `/opt/connectyhub/app/backups/meta-contact-lists-20261209T200747Z/before.dump`. RLS/privilégios e funções conferidos no banco da VPS; schema PostgREST recarregado. Rollback da aplicação deve manter a migration e os dados de listas.
+
+54 testes em 11 suítes, ESLint, TypeScript e build de produção/162 páginas passaram. Cinquenta verificações de UI isolada: 22 listas, 11 personalização e 17 agendamento. Inclui bloqueio de edição durante conferência/salvamento e seletor de público em 320/390 px. Smokes candidata/público passaram: páginas e APIs protegidas, 20 assets, Inngest assinado/71 funções e nove verificações do endpoint de listas sem sessão. Bundle público `58126-b2d94a827885518f.js` respondeu 200 com a nova biblioteca; health confirmou a release. Caddy validado e IndexNow aceito.
+
+Não houve envio de mensagens nem criação/ativação de campanhas reais durante a implementação. Testes de fluxo usaram dados fictícios e banco isolado; homologação com importação real pelo titular permanece como próximo passo.
