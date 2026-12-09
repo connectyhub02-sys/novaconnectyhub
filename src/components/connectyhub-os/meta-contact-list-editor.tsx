@@ -24,7 +24,7 @@ export function ContactListEditor({endpoint,initial,onClose,onSaved}:{endpoint:s
  const rows=report?.rows.filter(r=>r.status===filter)||[];
  return createPortal(<dialog ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)onClose();}} aria-labelledby="contact-editor-title" className="m-auto max-h-[92dvh] w-[calc(100%_-_24px)] max-w-3xl overflow-y-auto rounded-2xl border-0 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/50">
   <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-blue-100 bg-white p-4 sm:p-6"><div><p className="text-xs font-semibold text-blue-600">Listas de contatos · {report?'2 de 2':'1 de 2'}</p><h2 id="contact-editor-title" className="mt-1 text-lg font-bold">{report?'Confira antes de salvar':initial?'Editar lista':'Importar nova lista'}</h2></div><button type="button" className={secondary} aria-label="Fechar lista" disabled={busy} onClick={onClose}><X size={18}/></button></header>
-  <div className="space-y-4 p-4 sm:p-6">
+  <fieldset disabled={busy} className="min-w-0 space-y-4 p-4 sm:p-6">
    <p className="text-sm text-slate-500">{report?'Somente os contatos válidos serão salvos. Nenhuma mensagem será enviada.':'Salve uma vez e reutilize em outras campanhas desta conta.'}</p>
    {!report?<>
     <label className="block text-sm font-medium">Nome da lista<input autoFocus className={`${field} mt-1`} value={name} maxLength={120} placeholder="Ex.: Clientes de Bombinhas" onChange={e=>setName(e.target.value)}/></label>
@@ -43,7 +43,7 @@ export function ContactListEditor({endpoint,initial,onClose,onSaved}:{endpoint:s
     <button type="button" className={secondary} onClick={()=>downloadContactFile(contactReportCsv(report.rows),'conferencia-da-lista.csv')}><Download size={16}/>Baixar relatório da conferência</button>
    </>}
    {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-  </div>
+  </fieldset>
   <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-blue-100 bg-white p-4"><button type="button" disabled={busy} className={secondary} onClick={()=>report?setReport(null):onClose()}>{report?<><ArrowLeft size={16}/>Corrigir arquivo</>:'Cancelar'}</button><button type="button" disabled={busy||!!report&&!report.valid} className={primary} onClick={()=>void submit(!!report)}>{busy?<><LoaderCircle size={16} className="animate-spin"/>{report?'Salvando…':'Conferindo…'}</>:report?<><Check size={16}/>Salvar somente {report.valid} {report.valid===1?'válido':'válidos'}</>:'Conferir contatos'}</button></footer>
  </dialog>,document.body);
 }
