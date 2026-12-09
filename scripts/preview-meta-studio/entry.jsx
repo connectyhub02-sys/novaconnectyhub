@@ -17,7 +17,7 @@ window.fetch=async(input,init={})=>{
  if(url.pathname.endsWith('/whatsapp/lists')){
   let lists=JSON.parse(localStorage.getItem('preview-contact-lists')||'[]');const id=url.searchParams.get('id');
   if(init.method==='DELETE'){lists=lists.filter(l=>l.id!==id);localStorage.setItem('preview-contact-lists',JSON.stringify(lists));return Response.json({archived:true});}
-  if(init.method==='POST'){const f=init.body,file=f.get('file'),text=file?await file.text():f.get('text');let report;try{report=parseContactText(text,file?.name.endsWith('.txt'));}catch(e){return Response.json({error:e.message},{status:422});}
+  if(init.method==='POST'){await new Promise(r=>setTimeout(r,window.__listsDelay||0));const f=init.body,file=f.get('file'),text=file?await file.text():f.get('text');let report;try{report=parseContactText(text,file?.name.endsWith('.txt'));}catch(e){return Response.json({error:e.message},{status:422});}
    if(!report.valid)return Response.json({error:'Nenhum contato com formato válido. Corrija o arquivo.',report},{status:422});
    if(f.get('action')==='preview')return Response.json({report});
    const existing=lists.find(l=>l.id===f.get('id'));const list={id:f.get('id'),name:f.get('name'),revision:(existing?.revision||0)+1,contacts:report.contacts,report:report.rows.filter(r=>r.status!=='valid'),contact_count:report.valid,created_at:existing?.created_at||new Date().toISOString(),updated_at:new Date().toISOString(),campaigns:[]};

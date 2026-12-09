@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  await page.getByRole('button',{name:'Importar nova lista',exact:true}).click();
  const modal=page.getByRole('dialog');await modal.getByRole('textbox',{name:'Nome da lista',exact:true}).fill('Clientes de Bombinhas');
  await modal.locator('input[type=file]').setInputFiles({name:'clientes.csv',mimeType:'text/csv',buffer:Buffer.from('nome;telefone\nMaria Silva;5511999990001\nMaria Silva;5511999990001\nJoão Souza;5521999990002\nErro;telefone-invalido')});
- await modal.getByRole('button',{name:'Conferir contatos',exact:true}).click();await modal.getByRole('button',{name:'Salvar somente 2 válidos',exact:true}).waitFor();
+ await page.evaluate(()=>window.__listsDelay=1000);await modal.getByRole('button',{name:'Conferir contatos',exact:true}).click();check(await modal.getByRole('textbox',{name:'Nome da lista',exact:true}).isDisabled(),'inputs frozen while checking');check(await modal.getByRole('button',{name:'Trocar arquivo',exact:true}).isDisabled(),'file frozen while checking');await modal.getByRole('button',{name:'Salvar somente 2 válidos',exact:true}).waitFor();await page.evaluate(()=>window.__listsDelay=0);
  check(await page.evaluate(()=>!localStorage.getItem('preview-contact-lists')),'preview does not save');
  check(await modal.getByText('Linha 5',{exact:true}).isVisible(),'error reports original line');
  await modal.getByRole('button',{name:'2 Válidos',exact:true}).click();check(await modal.getByText('Maria Silva',{exact:true}).isVisible(),'valid names shown');
