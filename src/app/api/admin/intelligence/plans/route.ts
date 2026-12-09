@@ -18,6 +18,8 @@ export async function POST(request:Request){
  if(!isSameOriginRequest(request))return NextResponse.json({error:'Origem não autorizada.'},{status:403});
  const body=await request.json().catch(()=>null);
  if(!body||!['plan','rate'].includes(body.action)||!body.value||typeof body.value!=='object')return NextResponse.json({error:'Configuração inválida.'},{status:400});
+ const codes=body.action==='plan'?body.value.serviceCodes:[body.value.code];
+ if(!Array.isArray(codes)||codes.some((code:unknown)=>!INTELLIGENCE_SERVICES.some(s=>s.code===code)))return NextResponse.json({error:'Selecione serviços do catálogo atual.'},{status:400});
  if(body.action==='plan'&&body.value.status==='active'){
   try{const catalog=await getConsultationCatalog();const selected=Array.isArray(body.value.serviceCodes)?body.value.serviceCodes:[];
    if(catalog.some(s=>selected.includes(s.code)&&s.requiresPaidActivation&&!s.executable))return NextResponse.json({error:'Salve como rascunho: serviços pagos exigem contratação, custos, credenciais e homologação antes de ativar o pacote.'},{status:400});

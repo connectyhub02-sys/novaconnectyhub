@@ -10,6 +10,7 @@ import {
 import {
   calculateIntelligenceQuote,
   getIntelligenceService,
+  getHistoricalIntelligenceService,
 } from "@/lib/intelligence/catalog";
 import { executeIntelligenceQuery } from "@/lib/intelligence/gateway";
 import { parseCsvPreview, sanitizeCsvCell } from "@/lib/intelligence/batches";
@@ -31,7 +32,7 @@ describe("ConnectyHub Intelligence", () => {
   });
 
   it("calculates quotes with decimal precision and discounts", () => {
-    const person = getIntelligenceService("br.person.lookup")!;
+    const person = getHistoricalIntelligenceService("br.person.lookup")!;
     const q5 = calculateIntelligenceQuote(person, 1, 5);
     expect(q5.unitCredits).toBe(27.55);
     expect(q5.totalBrl).toBe(0.2755);

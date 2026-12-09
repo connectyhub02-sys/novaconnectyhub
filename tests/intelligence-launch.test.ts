@@ -72,7 +72,7 @@ it('reuses private cached source data on a new request and charges the disclosed
  expect((await db.query("select has_table_privilege('authenticated','intelligence_source_cache','select') allowed")).rows[0]).toEqual({allowed:false});
 });
 it('rejects insufficient budget and unavailable datasets without debiting',async()=>{
- const before=await balance();expect((await execute({...company,maxCredits:1})).status).toBe(409);expect((await execute({serviceCode:'br.person.lookup',input:{cpf:'52998224725'},sandbox:true})).status).toBe(503);expect(await balance()).toBe(before);expect(fetcher).not.toHaveBeenCalled();
+ const before=await balance();expect((await execute({...company,maxCredits:1})).status).toBe(409);expect((await execute({serviceCode:'br.person.lookup',input:{cpf:'52998224725'},sandbox:true})).status).toBe(404);expect(await balance()).toBe(before);expect(fetcher).not.toHaveBeenCalled();
 });
 it('does not charge when a free source returns a known failure',async()=>{
  fetcher.mockResolvedValueOnce(new Response('',{status:503}));const before=await balance();const r=await execute({serviceCode:'br.address.lookup',input:{cep:'01001000'},maxCredits:5});expect(r.status).toBe(503);expect(await balance()).toBe(before);expect((await db.query('select reserved_credits::float n from intelligence_wallets where organization_id=$1',[org])).rows[0]).toEqual({n:0});
@@ -160,7 +160,7 @@ it('keeps new paid SKUs unavailable and blocks active plans until the supplier i
  expect((await db.query("select * from intelligence_service_rates where not legacy_grant_eligible")).rows).toHaveLength(8);
  await expect(db.exec("update billing_plans set metadata=jsonb_set(metadata,'{intelligence_service_codes}','[\"br.phone.carrier\"]') where plan_code='intelligence_avulso'")).rejects.toThrow('PAID_SERVICE_NOT_READY');
  const policies=[{provider_id:'twilio_line',enabled:true,contract_approved:true,cost_per_request_brl:.05,max_daily_brl:1,max_monthly_brl:10}];
- expect(resolveConsultationCatalog(policies,['twilio_line'],{free:true,paid:true,paidActivation:true}).find(s=>s.code==='br.phone.carrier')?.executable).toBe(true);
+ expect(resolveConsultationCatalog(policies,['twilio_line'],{free:true,paid:true,paidActivation:true}).find(s=>s.code==='br.phone.carrier')).toBeUndefined();
 });
 
 it('never dispatches or debits the new paid services while activation is blocked',async()=>{
@@ -175,7 +175,7 @@ it('never dispatches or debits the new paid services while activation is blocked
  };
  for(const [serviceCode,input] of Object.entries(inputs)){
   const result=await execute({serviceCode,input,purpose:'Synthetic verification test',authorizationGranted:true},randomUUID(),paidTestKey);
-  expect(result.status).toBeGreaterThanOrEqual(400);expect(await result.json()).toMatchObject({error:'INTELLIGENCE_SERVICE_UNAVAILABLE'});
+  expect(result.status).toBeGreaterThanOrEqual(400);expect(await result.json()).toMatchObject({error:'INTELLIGENCE_SERVICE_NOT_FOUND'});
  }
  expect(await balance()).toBe(before);expect(fetcher).not.toHaveBeenCalled();
 });
@@ -248,4 +248,17 @@ it('records internal real usage once without a customer ledger entry, including 
  await expect(executeInternalConsultation(admin,failure)).rejects.toThrow('REQUEST_PENDING');
  await expect(executeInternalConsultation(admin,failure)).rejects.toThrow('REQUEST_PENDING');
  expect(fetcher).toHaveBeenCalledTimes(2);expect(await balance()).toBe(before);
+});
+
+it('retires suppliers without touching wallets, past usage or the SerpApi policy',async()=>{
+ const before=await db.query('select * from intelligence_wallets order by organization_id');
+ const usage=await db.query('select count(*) n from intelligence_supplier_usage');
+ const serp=await db.query("select * from intelligence_supplier_policies where provider_id='serpapi'");
+ await db.exec(readFileSync('supabase/migrations/0268_intelligence_provider_retirement.sql','utf8'));
+ expect((await db.query('select * from intelligence_wallets order by organization_id')).rows).toEqual(before.rows);
+ expect((await db.query('select count(*) n from intelligence_supplier_usage')).rows).toEqual(usage.rows);
+ expect((await db.query("select * from intelligence_supplier_policies where provider_id='serpapi'")).rows).toEqual(serp.rows);
+ await expect(db.exec("update intelligence_supplier_policies set enabled=true where provider_id='twilio_line'")).rejects.toThrow('PROVIDER_RETIRED');
+ await expect(db.query("insert into intelligence_supplier_usage(request_id,provider_id,estimated_cost_brl) values($1,'twilio_line',1)",[randomUUID()])).rejects.toThrow('PROVIDER_RETIRED');
+ await expect(db.exec("update billing_plans set status='draft',metadata=jsonb_set(metadata,'{intelligence_service_codes}','[\"br.phone.carrier\"]') where plan_code='intelligence_avulso'")).rejects.toThrow('SERVICE_RETIRED');
 });

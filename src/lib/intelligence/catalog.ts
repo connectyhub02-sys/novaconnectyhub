@@ -1,3 +1,4 @@
+import {isActiveConsultationProvider} from './provider-policy';
 import {APIBRASIL_SERVICES} from './apibrasil-catalog';
 import { PAID_CONSULTATION_SERVICES } from './paid-catalog';
 export type IntelligenceServiceStatus =
@@ -99,12 +100,12 @@ export const INTELLIGENCE_PLANS: IntelligencePlanDefinition[] = [
   },
 ];
 
-export const INTELLIGENCE_SERVICES: IntelligenceServiceDefinition[] = [
+const HISTORICAL_SERVICE_DEFINITIONS: IntelligenceServiceDefinition[] = [
   ...PAID_CONSULTATION_SERVICES,
   ...APIBRASIL_SERVICES,
   {
     code: "br.address.lookup", name: "Endereço por CEP", category: "enderecos",
-    description: "Consulta real ao ViaCEP, fonte externa gratuita sem chave. Retorna endereço; não comprova residência. Sem lotes.",
+    description: "Consulta de endereço por CEP em fonte pública gratuita. Não comprova residência. Sem lotes.",
     unitLabel: "endereço", baseCredits: 5, basePriceBrl: 0.05, discountEligible: true,
     status: "requires_enablement", provider: "viacep", evidenceLevel: "source_verified",
     requiresAuthorization: false, chargeOnNotFound: false, cacheTtlSeconds: 86400,
@@ -309,6 +310,10 @@ export const INTELLIGENCE_SERVICES: IntelligenceServiceDefinition[] = [
     endpointPath: "/api/v1/intelligence/execute",
   },
 ];
+
+export const INTELLIGENCE_SERVICES = HISTORICAL_SERVICE_DEFINITIONS.filter(s=>isActiveConsultationProvider(s.provider));
+// Reconciliation only: never use this lookup to authorize new queries.
+export function getHistoricalIntelligenceService(code:string){return HISTORICAL_SERVICE_DEFINITIONS.find(s=>s.code===code);}
 
 export function getIntelligenceService(code: string): IntelligenceServiceDefinition | undefined {
   return INTELLIGENCE_SERVICES.find((service) => service.code === code);

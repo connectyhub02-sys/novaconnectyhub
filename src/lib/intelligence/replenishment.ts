@@ -28,16 +28,6 @@ export const DEFAULT_REPLENISHMENT_POLICIES: SupplierReplenishmentPolicy[] = [
     maxMonthlyBrl: 0,
   },
   {
-    providerId: "bigdatacorp",
-    billingModel: "postpaid",
-    autoReplenishEnabled: false,
-    minQuotaThreshold: 0,
-    replenishBatchSize: 0,
-    maxPerPurchaseBrl: 0,
-    maxDailyBrl: 0,
-    maxMonthlyBrl: 0,
-  },
-  {
     providerId: "serpapi",
     billingModel: "subscription_quota",
     autoReplenishEnabled: false,

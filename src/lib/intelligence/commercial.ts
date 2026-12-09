@@ -31,7 +31,7 @@ export async function getConsultationPlans(client: SupabaseClient = createServic
   }
   return (data??[]).filter(p=>includeInactive||p.status==='active'||p.metadata?.apibrasil_launch===true).map(p=>({id:p.id,code:p.plan_code,tier:p.plan_code.replace('intelligence_',''),name:p.name,description:p.short_description??'',status:p.status,
     billingCycle:p.billing_cycle,priceBrl:Number(p.monthly_price_brl),credits:Number(p.included_credits),discountPercent:Number(p.metadata?.intelligence_discount_percent??0),
-    serviceCodes:p.metadata?.intelligence_service_codes??[],updatedAt:p.updated_at,enabled:p.status==='active'&&process.env.INTELLIGENCE_COMMERCIAL_ENABLED==='true'&&(p.metadata?.intelligence_service_codes??[]).every((code:string)=>!paidCodes.has(code)||ready.has(code))}));
+    serviceCodes:p.metadata?.intelligence_service_codes??[],updatedAt:p.updated_at,enabled:p.status==='active'&&process.env.INTELLIGENCE_COMMERCIAL_ENABLED==='true'&&(p.metadata?.intelligence_service_codes??[]).every((code:string)=>INTELLIGENCE_SERVICES.some(s=>s.code===code)&&(!paidCodes.has(code)||ready.has(code)))}));
 }
 export async function getConsultationRates(client: SupabaseClient = createServiceClient()): Promise<ConsultationRate[]> {
   const {data,error}=await client.from('intelligence_service_rates').select('service_code,credits,operational_cost_brl,target_margin_percent,updated_at');

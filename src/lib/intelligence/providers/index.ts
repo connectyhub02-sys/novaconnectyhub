@@ -1,3 +1,4 @@
+import {isActiveConsultationProvider} from '../provider-policy';
 export interface ExternalProviderDescriptor {
   id: "brasilapi" | "viacep" | "bigdatacorp" | "serpapi" | "twilio_line" | "twilio_identity" | "zerobounce" | "serpro_cpf" | "apibrasil_fipe" | "apibrasil_cep" | "apibrasil_cnpj" | "apibrasil_match";
   name: string;
@@ -8,7 +9,7 @@ export interface ExternalProviderDescriptor {
   envKeys: string[];
 }
 
-export const EXTERNAL_PROVIDERS: ExternalProviderDescriptor[] = [
+const providerDefinitions: ExternalProviderDescriptor[] = [
   ...(['apibrasil_fipe','apibrasil_cep','apibrasil_cnpj','apibrasil_match'] as const).map(id=>({id,name:'APIBrasil · '+id.replace('apibrasil_',''),enabled:false,requiresContract:false,rateLimitNote:'Conta, custos, saldo e homologação por serviço. Recarga no fornecedor.',envKeys:['APIBRASIL_BEARER_TOKEN']})),
   ...[
     {id:'twilio_line' as const,name:'Twilio · operadora',envKeys:['INTELLIGENCE_TWILIO_API_KEY','INTELLIGENCE_TWILIO_API_SECRET']},
@@ -45,3 +46,5 @@ export const EXTERNAL_PROVIDERS: ExternalProviderDescriptor[] = [
     envKeys: ["SERPAPI_API_KEY"],
   },
 ];
+
+export const EXTERNAL_PROVIDERS = providerDefinitions.filter(p=>isActiveConsultationProvider(p.id));

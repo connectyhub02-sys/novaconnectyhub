@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Consultas — fornecedores mantidos, 09/12/2026
+
+Decisão posterior do titular: manter APIBrasil para expansão de consultas pagas, SerpApi para pesquisa web e fontes gratuitas atuais (BrasilAPI, ViaCEP, validações locais). Retirar BigDataCorp, Twilio Lookup, ZeroBounce e Serpro do produto de consultas, sem apagar histórico, contratos anteriores, saldos ou credenciais armazenadas. A escolha de manter SerpApi não autoriza compra de plano, recarga ou implementação de mecanismos adicionais. Sua integração atual é uma página de resultados orgânicos do Google; demais recursos continuam futuros.
+
 ## Consultas — gestão unificada em Planos, 09/12/2026
 
 Decisão do titular: centralizar fornecedores, catálogo completo, custos contratados e preços de venda editáveis em Planos → Consultas e Pesquisa. O cliente vê descrições, filtros e tarifas em créditos, sem nomes de fornecedores ou custos. Preço do serviço determina consumo; pacote determina saldo adquirido. Margem é estimativa e sugestão configurável. Preservar controles de operação, histórico e permissões; precificar inventário não habilita execução. [Implementação e verificação](consultas-catalogo-unificado-2026-12-09.md).
