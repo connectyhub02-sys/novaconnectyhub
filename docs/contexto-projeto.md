@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Listas de contatos para campanhas oficiais — 09/12/2026
+
+Listas nomeadas pertencem à conta/organização e podem ser preparadas antes das campanhas. Importação em duas etapas, com conferência de válidos, repetidos e erros; salvar apenas válidos após confirmação e impedir arquivos estruturalmente inválidos ou sem contatos aproveitáveis. Campanhas escolhem uma lista salva ou recebem contatos digitados. A preparação copia o público e a versão da lista atomicamente; edições e arquivamento posteriores não alteram campanhas já preparadas/agendadas. Nomes continuam vinculados aos respectivos telefones; importação nunca remove opt-out nem dispara mensagens. [Implementação, formatos e validação](meta-contact-lists-2026-12-09.md).
+
 ## Consultas — gestão unificada em Planos, 09/12/2026
 
 Decisão do titular: centralizar fornecedores, catálogo completo, custos contratados e preços de venda editáveis em Planos → Consultas e Pesquisa. O cliente vê descrições, filtros e tarifas em créditos, sem nomes de fornecedores ou custos. Preço do serviço determina consumo; pacote determina saldo adquirido. Margem é estimativa e sugestão configurável. Preservar controles de operação, histórico e permissões; precificar inventário não habilita execução. [Implementação e verificação](consultas-catalogo-unificado-2026-12-09.md).

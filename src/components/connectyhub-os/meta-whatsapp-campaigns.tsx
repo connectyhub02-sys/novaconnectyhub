@@ -2,14 +2,15 @@
 import { useEffect, useRef, useState } from "react";
 import {CampaignPersonalization} from "./meta-campaign-personalization";
 import {defaultCampaignParameters,campaignPreviewParameters,resolveCampaignParameters,isRecipientName,type CampaignParameter} from "@/lib/meta/campaign-personalization";
-import {campaignContacts,campaignContactExample,type CampaignContact} from "@/lib/meta/campaign-contacts";
+import {campaignContacts,type CampaignContact} from "@/lib/meta/campaign-contacts";
+import {ContactListPicker} from './meta-contact-lists';
+import type {ContactList} from '@/lib/meta/contact-list-policy';
 import {localCampaignDate, localScheduleToIso} from "@/lib/meta/campaign-schedule";
 import {
   Plus,
   Pause,
   Play,
   Download,
-  Upload,
   CalendarClock,
   Users,
   Send,
@@ -33,6 +34,7 @@ import {
   officialStatus,
 } from "./meta-whatsapp-types";
 type Props = {
+  listsEndpoint?:string;
   billingUrl: (campaignId: string) => string;
   campaigns: Campaign[];
   senders: Sender[];
@@ -60,7 +62,8 @@ export function OfficialCampaignPanel(p: Props) {
     [costAccepted, setCostAccepted] = useState(false);
   const [previewIndex,setPreviewIndex]=useState(0);
   const [personalizationError,setPersonalizationError]=useState("");
-  const [fileError,setFileError]=useState("");
+  const [audienceMode,setAudienceMode]=useState<'list'|'manual'>('list');
+  const [audience,setAudience]=useState<ContactList|null>(null);
   const [scheduleError,setScheduleError]=useState("");
   const [clock,setClock]=useState(0);
   const [timeZone,setTimeZone]=useState("");
@@ -78,14 +81,14 @@ export function OfficialCampaignPanel(p: Props) {
   if(sendWhen==="later" && scheduleDay && scheduleTime && clock){
     try {schedulePreview=dateLabel(localScheduleToIso(scheduleDay,scheduleTime,clock));}catch{}
   }
-  const fileInput = useRef<HTMLInputElement>(null);
   const key = useRef<string | null>(null);
   const changed = () => {
     key.current = null;
   };
   const selected = p.templates.find((t) => t.id === model);
   let contacts:CampaignContact[]=[],contactsError="";
-  try {contacts=campaignContacts(phones);}catch(error){if(phones.trim())contactsError=(error as Error).message;}
+  if(audienceMode==='list')contacts=audience?.contacts||[];
+  else try {contacts=campaignContacts(phones);}catch(error){if(phones.trim())contactsError=(error as Error).message;}
   const count=contacts.length;
   const previewContact=contacts[Math.min(previewIndex,Math.max(0,count-1))];
   const missingNames=contacts.filter(c=>!c.name).length;
@@ -137,6 +140,7 @@ export function OfficialCampaignPanel(p: Props) {
             } catch(error) {setScheduleError((error as Error).message);return;}
             try {
               if(!selected)throw new Error("Escolha um modelo aprovado.");
+              if(!contacts.length)throw new Error('Escolha uma lista ou digite os contatos.');
               for(const contact of contacts)templateParameters(selected,resolveCampaignParameters(parameters,contact.name));
               setPersonalizationError("");
             } catch(error) {setPersonalizationError((error as Error).message);return;}
@@ -144,7 +148,7 @@ export function OfficialCampaignPanel(p: Props) {
             void p
               .onPrepare({
                 name,
-                phones,
+                ...(audienceMode==='list'?{listId:audience?.id,listRevision:audience?.revision}:{phones}),
                 sender: p.sender,
                 templateName: selected?.name,
                 language: selected?.language,
@@ -159,6 +163,7 @@ export function OfficialCampaignPanel(p: Props) {
                 key.current = null;
                 if(result?.id){setReview(result.id);setCostAccepted(false);}
                 setName("");setPhones("");setModel("");setParameters([]);
+                setAudience(null);setPreviewIndex(0);
                 setConsent(false);setConsentNote("");setSendWhen("now");setScheduleDay("");setScheduleTime("09:00");
               })
               .catch(error => setPersonalizationError(error instanceof Error?error.message:"Não foi possível preparar a campanha. Revise os dados."));
@@ -253,55 +258,18 @@ export function OfficialCampaignPanel(p: Props) {
             </fieldset>
           </div>
           <div className="space-y-3">
-            <label className="block text-xs text-slate-600">
-              Destinatários · cole telefones ou importe nome e telefone
-              <textarea
-                className={`${field} mt-1 font-mono`}
-                rows={5}
-                maxLength={300000}
-                value={phones}
-                onChange={(e) => {
-                  changed();
-                  setPhones(e.target.value);
-                }}
-                placeholder={"5511999999999\n5521999999999"}
-                required
-              />
-            </label>
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-              <span>
-                {count.toLocaleString("pt-BR")} números únicos · máximo 10.000
-              </span>
-              <button
-                type="button"
-                className={`${primary} min-h-11 w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto`}
-                disabled={p.busy}
-                onClick={() => fileInput.current?.click()}
-              >
-                <Upload size={17} aria-hidden="true" />
-                Importar lista
-              </button>
-                <input
-                  ref={fileInput}
-                  type="file"
-                  hidden
-                  aria-label="Arquivo de destinatários (TXT ou CSV)"
-                  accept=".txt,.csv"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    setFileError(f&&f.size>300000?"Use um arquivo de até 300 KB, com nomes e telefones.":"");
-                    if (f && f.size <= 300000)
-                      void f.text().then((v) => {
-                        try { campaignContacts(v); changed(); setPhones(v); } catch(error) { setFileError((error as Error).message); }
-                      }).catch(()=>setFileError("Não foi possível ler o arquivo."));
-                    e.target.value = "";
-                  }}
-                />
-            </div>
-            {contactsError&&<p role="alert" className="text-xs text-red-600">{contactsError}</p>}
-            {fileError&&<p role="alert" className="text-xs text-red-600">{fileError}</p>}
-            <button type="button" className={secondary} onClick={()=>{const url=URL.createObjectURL(new Blob([campaignContactExample],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="modelo-contatos-whatsapp.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}><Download size={16}/>Baixar modelo da lista</button>
-            <p className="text-xs text-slate-500">Abra o modelo no Excel, substitua os exemplos e salve como CSV UTF-8. Telefone com DDI e DDD é obrigatório; nome é opcional. Também aceita TXT com um telefone por linha. Escolha “Nome de cada contato da lista” para personalizar a mensagem com o nome associado a cada telefone.</p>
+            <fieldset className="space-y-3">
+              <legend className="mb-2 text-sm font-semibold text-slate-900">Quem vai receber?</legend>
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Origem do público">
+                {([['list','Usar uma lista'],['manual','Digitar contatos']] as const).map(([value,label])=><button type="button" key={value} aria-pressed={audienceMode===value} className={`${secondary} min-h-11 ${audienceMode===value?'border-blue-500 bg-blue-50 text-blue-700':''}`} onClick={()=>{changed();setAudienceMode(value);setPreviewIndex(0);setPersonalizationError('');}}>{label}</button>)}
+              </div>
+              {audienceMode==='list'?<ContactListPicker endpoint={p.listsEndpoint} value={audience} onChange={list=>{changed();setAudience(list);setPreviewIndex(0);setPersonalizationError('');}}/>:<>
+                <label className="block text-xs text-slate-600">Destinatários · nome e telefone<textarea className={`${field} mt-1 font-mono`} rows={5} maxLength={300000} value={phones} onChange={e=>{changed();setPhones(e.target.value);setPreviewIndex(0);}} placeholder={"nome;telefone\nMaria;5511999990001\nJoão;5521999990002"} required/></label>
+                <p className="text-xs text-slate-500">Cole nome e telefone com o cabeçalho acima, ou um telefone por linha. Para guardar e reutilizar, escolha Usar uma lista → Importar nova lista.</p>
+                {contactsError&&<p role="alert" className="text-xs text-red-600">{contactsError}</p>}
+              </>}
+              <p className="text-xs text-slate-500">{count.toLocaleString('pt-BR')} números únicos · máximo 10.000</p>
+            </fieldset>
             <label className="flex gap-2 text-xs text-slate-600">
               <input
                 type="checkbox"
@@ -383,7 +351,7 @@ export function OfficialCampaignPanel(p: Props) {
                 </div>
                 <div>
                   <dt className="inline font-semibold">Público: </dt>
-                  <dd className="inline">{reviewing.total} números únicos</dd>
+                  <dd className="inline">{reviewing.total} números únicos{reviewing.contact_list_name?` · Lista: ${reviewing.contact_list_name} (versão ${reviewing.contact_list_revision})`:""}</dd>
                 </div>
                 <div>
                   <dt className="inline font-semibold">Início: </dt>
