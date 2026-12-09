@@ -1,5 +1,5 @@
 export interface ExternalProviderDescriptor {
-  id: "brasilapi" | "viacep" | "bigdatacorp" | "serpapi";
+  id: "brasilapi" | "viacep" | "bigdatacorp" | "serpapi" | "twilio_line" | "twilio_identity" | "zerobounce" | "serpro_cpf";
   name: string;
   enabled: boolean;
   requiresContract: boolean;
@@ -9,6 +9,12 @@ export interface ExternalProviderDescriptor {
 }
 
 export const EXTERNAL_PROVIDERS: ExternalProviderDescriptor[] = [
+  ...[
+    {id:'twilio_line' as const,name:'Twilio · operadora',envKeys:['INTELLIGENCE_TWILIO_API_KEY','INTELLIGENCE_TWILIO_API_SECRET']},
+    {id:'twilio_identity' as const,name:'Twilio · identidade',envKeys:['INTELLIGENCE_TWILIO_API_KEY','INTELLIGENCE_TWILIO_API_SECRET']},
+    {id:'zerobounce' as const,name:'ZeroBounce',envKeys:['ZEROBOUNCE_API_KEY']},
+    {id:'serpro_cpf' as const,name:'Serpro · CPF v3',envKeys:['SERPRO_CPF_CONSUMER_KEY','SERPRO_CPF_CONSUMER_SECRET']},
+  ].map(p=>({...p,enabled:false,requiresContract:true,resaleAuthorized:false,rateLimitNote:'Depende de contratação, custos, limites e homologação. Sem recompra automática.'})),
   {id:"viacep",name:"ViaCEP",enabled:false,requiresContract:false,resaleAuthorized:false,rateLimitNote:"Consulta pontual por CEP, sem lotes ou varredura.",envKeys:["INTELLIGENCE_FREE_PROVIDERS_ENABLED"]},
   {
     id: "brasilapi",

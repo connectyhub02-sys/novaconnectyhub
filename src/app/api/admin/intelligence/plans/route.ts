@@ -18,6 +18,11 @@ export async function POST(request:Request){
  if(!isSameOriginRequest(request))return NextResponse.json({error:'Origem não autorizada.'},{status:403});
  const body=await request.json().catch(()=>null);
  if(!body||!['plan','rate'].includes(body.action)||!body.value||typeof body.value!=='object')return NextResponse.json({error:'Configuração inválida.'},{status:400});
+ if(body.action==='plan'&&body.value.status==='active'){
+  try{const catalog=await getConsultationCatalog();const selected=Array.isArray(body.value.serviceCodes)?body.value.serviceCodes:[];
+   if(catalog.some(s=>selected.includes(s.code)&&s.requiresPaidActivation&&!s.executable))return NextResponse.json({error:'Salve como rascunho: serviços pagos exigem contratação, custos, credenciais e homologação antes de ativar o pacote.'},{status:400});
+  }catch{return NextResponse.json({error:'Não foi possível conferir a disponibilidade dos serviços.'},{status:503});}
+ }
  const {data,error}=await createServiceClient().rpc(body.action==='plan'?'admin_save_intelligence_plan':'admin_save_intelligence_rate',{p_actor:auth.userId,p_value:body.value,p_expected:body.expectedUpdatedAt??null});
  if(error)return NextResponse.json({error:error.message.includes('CONFLICT')?'Esta configuração foi alterada em outra tela. Atualize antes de salvar.':'Confira os campos, os serviços selecionados e os valores informados.'},{status:error.message.includes('CONFLICT')?409:400});
  return NextResponse.json({ok:true,result:data},{headers:{'Cache-Control':'no-store'}});

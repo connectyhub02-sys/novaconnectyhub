@@ -1,3 +1,4 @@
+import {executePaidProvider} from './paid';
 import {getSerpAccount} from './serp-account';
 import { loadConsultationCredentials } from './credentials';
 export function isFreeConsultationProvider(provider:string){return provider==='brasilapi'||provider==='viacep';}
@@ -7,6 +8,7 @@ export class ProviderUncertainError extends Error{constructor(){super('INTELLIGE
 // Fixed destinations and datasets. No customer-controlled URL or authentication.
 export async function executeProvider(service:IntelligenceServiceDefinition,input:Record<string,unknown>,onDispatch:()=>void){
  if((isFreeConsultationProvider(service.provider)?process.env.INTELLIGENCE_FREE_PROVIDERS_ENABLED:process.env.INTELLIGENCE_EXTERNAL_CALLS_ENABLED)!=='true')throw new Error('INTELLIGENCE_EXTERNAL_DISABLED');
+ if(service.requiresPaidActivation)return executePaidProvider(service,input,onDispatch);
  const failure=()=>isFreeConsultationProvider(service.provider)?new Error('INTELLIGENCE_PROVIDER_UNAVAILABLE'):new ProviderUncertainError();
  let url:URL;let init:RequestInit={};
  if(service.provider==='brasilapi'&&service.code==='br.company.lookup'){

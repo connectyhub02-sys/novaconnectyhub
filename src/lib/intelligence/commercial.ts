@@ -1,4 +1,5 @@
 import 'server-only';
+import {consultationCredentialStatus} from './providers/credentials';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
 import { INTELLIGENCE_SERVICES, type IntelligenceServiceDefinition } from './catalog';
@@ -15,9 +16,22 @@ export async function getConsultationPlans(client: SupabaseClient = createServic
   if (!includeInactive) query = query.eq('status','active');
   const {data,error} = await query;
   if(error) throw new Error('INTELLIGENCE_UNAVAILABLE');
+  const paidCodes = new Set(INTELLIGENCE_SERVICES.filter(s=>s.requiresPaidActivation).map(s=>s.code));
+  const needed = (data??[]).some(p=>(p.metadata?.intelligence_service_codes??[]).some((code:string)=>paidCodes.has(code)));
+  const ready = new Set<string>();
+  if (needed && process.env.INTELLIGENCE_EXTERNAL_CALLS_ENABLED==='true' && process.env.INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED==='true') {
+    const [{data:policies,error:policyError},credentials] = await Promise.all([
+      client.from('intelligence_supplier_policies').select('provider_id,enabled,contract_approved,cost_per_request_brl,max_daily_brl,max_monthly_brl'), consultationCredentialStatus(),
+    ]);
+    if(policyError)throw new Error('INTELLIGENCE_UNAVAILABLE');
+    for(const service of INTELLIGENCE_SERVICES.filter(s=>s.requiresPaidActivation)) {
+      const policy=policies?.find(p=>p.provider_id===service.provider);
+      if(policy?.enabled&&policy.contract_approved&&Number(policy.cost_per_request_brl)>0&&Number(policy.max_daily_brl)>=Number(policy.cost_per_request_brl)&&Number(policy.max_monthly_brl)>=Number(policy.cost_per_request_brl)&&credentials.some(c=>c.provider===service.provider&&c.configured&&c.readable))ready.add(service.code);
+    }
+  }
   return (data??[]).map(p=>({id:p.id,code:p.plan_code,tier:p.plan_code.replace('intelligence_',''),name:p.name,description:p.short_description??'',status:p.status,
     billingCycle:p.billing_cycle,priceBrl:Number(p.monthly_price_brl),credits:Number(p.included_credits),discountPercent:Number(p.metadata?.intelligence_discount_percent??0),
-    serviceCodes:p.metadata?.intelligence_service_codes??[],updatedAt:p.updated_at,enabled:p.status==='active'&&process.env.INTELLIGENCE_COMMERCIAL_ENABLED==='true'}));
+    serviceCodes:p.metadata?.intelligence_service_codes??[],updatedAt:p.updated_at,enabled:p.status==='active'&&process.env.INTELLIGENCE_COMMERCIAL_ENABLED==='true'&&(p.metadata?.intelligence_service_codes??[]).every((code:string)=>!paidCodes.has(code)||ready.has(code))}));
 }
 export async function getConsultationRates(client: SupabaseClient = createServiceClient()): Promise<ConsultationRate[]> {
   const {data,error}=await client.from('intelligence_service_rates').select('service_code,credits,operational_cost_brl,target_margin_percent,updated_at');

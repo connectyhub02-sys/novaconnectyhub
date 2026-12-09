@@ -68,7 +68,7 @@ export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,cl
    const output=await executeProvider(service,req.input,()=>{dispatched=true;});result=output.result;warnings=output.warnings;
    sourceCheckedAt=new Date().toISOString();
    await writeSourceCache(client,req.walletOrganizationId,service,req.input,result,sourceCheckedAt).catch(()=>{});
-   const {error:usageError}=await client.from('intelligence_supplier_usage').update({status:'consumed'}).eq('request_id',requestId);if(usageError)throw new ProviderUncertainError();
+   const {error:usageError}=await client.from('intelligence_supplier_usage').update({status:'consumed',...('costWaived' in output && output.costWaived ? {actual_cost_brl:0,reconciliation_note:'Fonte retornou unknown sem cobrança.'} : {})}).eq('request_id',requestId);if(usageError)throw new ProviderUncertainError();
    }
   }
   const charged=result===null&&!service.chargeOnNotFound?0:quote.totalCredits;

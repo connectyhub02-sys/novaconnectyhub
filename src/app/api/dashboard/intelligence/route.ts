@@ -21,6 +21,7 @@ export async function POST(request:Request){try{
  if(action==='checkout'){
   if(process.env.INTELLIGENCE_COMMERCIAL_ENABLED!=='true')throw new Error('INTELLIGENCE_OFFER_NOT_ACTIVE');
   const plan=(await getConsultationPlans(a.client)).find(p=>p.code===body.planCode);if(!plan||body.termsVersion!==CONSULTATION_TERMS||body.acceptedTerms!==true||!/^[-a-f0-9]{36}$/.test(String(body.requestId)))throw new Error('INTELLIGENCE_TERMS_REQUIRED');
+  if(!plan.enabled)throw new Error('INTELLIGENCE_OFFER_NOT_ACTIVE');
   const {data,error}=await a.client.rpc('create_intelligence_checkout_v2',{p_user:a.workspace.user.id,p_org:a.organizationId,p_plan_code:plan.code,p_credits:plan.credits,p_amount_brl:plan.priceBrl,p_request:body.requestId,p_accepted_terms:CONSULTATION_TERMS,p_version:body.planVersion});if(error)throw new Error(error.message);
   return Response.json({checkoutUrl:'/dashboard/meus-produtos/checkout/'+data});
  }

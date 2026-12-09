@@ -13,7 +13,7 @@ export async function POST(r:Request){try{const c=await admin(r);const b=await r
  if(b.action==='serpAccount'){return Response.json(await getSerpAccount());}
  if(b.action==='policy'){
   const free=isFreeConsultationProvider(String(b.providerId));const enabled=b.enabled===true;if(enabled&&(free?process.env.INTELLIGENCE_FREE_PROVIDERS_ENABLED:process.env.INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED)!=='true')throw new Error('INTELLIGENCE_ACTIVATION_NOT_ALLOWED');
-  if(!['brasilapi','viacep','bigdatacorp','serpapi'].includes(String(b.providerId))||![b.cost,b.daily,b.monthly].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0))throw new Error('INTELLIGENCE_POLICY_INVALID');
+  if(!['brasilapi','viacep','bigdatacorp','serpapi','twilio_line','twilio_identity','zerobounce','serpro_cpf'].includes(String(b.providerId))||![b.daily,b.monthly].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0)||!(b.cost===null&&!enabled||typeof b.cost==='number'&&Number.isFinite(b.cost)&&b.cost>=0))throw new Error('INTELLIGENCE_POLICY_INVALID');
   if(free&&[b.cost,b.daily,b.monthly].some(v=>v!==0))throw new Error('INTELLIGENCE_FREE_COST_MUST_BE_ZERO');
   const {error}=await c.from('intelligence_supplier_policies').update({enabled,contract_approved:b.contractApproved===true,cost_per_request_brl:b.cost,max_daily_brl:b.daily,max_monthly_brl:b.monthly,updated_at:new Date().toISOString()}).eq('provider_id',String(b.providerId));if(error)throw error;
  }else if(b.action==='confirmNotExecuted'){

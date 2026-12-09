@@ -4,7 +4,7 @@ const object = { type: 'object', additionalProperties: true };
 const error = { description: 'Código de erro INTELLIGENCE_*; nunca repita uma operação incerta com outra chave.', content: json({type:'object',properties:{error:{type:'string'}}}) };
 const responses = { '200': { description: 'Operação concluída', content: json(object) }, '400':error,'401':error,'402':error,'403':error,'409':error,'429':error,'503':error };
 const secured = { security: [{ ConsultationKey: [] }] };
-const serviceCode = { type: 'string', enum: INTELLIGENCE_SERVICES.filter(s=>s.provider!=='bigdatacorp').map(s=>s.code) };
+const serviceCode = { type: 'string', description:'Consulte GET /services para disponibilidade real, requiredFields e optionalFields. Serviços pagos em preparação não executam em produção.', enum: INTELLIGENCE_SERVICES.filter(s=>s.provider!=='bigdatacorp').map(s=>s.code) };
 export const intelligenceOpenApi = {
   openapi:'3.1.0', info:{title:'ConnectyHub — Consultas e Pesquisa',version:INTELLIGENCE_PRICE_VERSION,
     description:'Carteira exclusiva de Créditos de Consulta. Tarifas publicadas no catálogo; consulte executable para disponibilidade real. Sandbox explícito, sem débito. Resultados: 30 dias; arquivos de entrada: 7 dias.'},
@@ -17,7 +17,7 @@ export const intelligenceOpenApi = {
     '/api/v1/intelligence/execute':{post:{...secured,summary:'Executar consulta (consultations:execute)',
       description:'Sandbox não exige compra. Execução real exige acesso ao produto, serviço incluído no pacote e saldo. Serviços contratados constam em allowedServiceCodes de /credits/balance; INTELLIGENCE_SERVICE_NOT_INCLUDED retorna 403. Mesma chave e entrada repetem o resultado sem novo débito. Conflito de entrada: 409. Operação pendente: consulte o histórico; não envie outra chave.',
       parameters:[{in:'header',name:'Idempotency-Key',required:true,schema:{type:'string',minLength:1,maxLength:160}}],
-      requestBody:{required:true,content:json({type:'object',required:['serviceCode','input'],properties:{serviceCode,input:object,sandbox:{type:'boolean',default:false},purpose:{type:'string'},authorizationGranted:{type:'boolean',default:false},maxCredits:{type:'number',minimum:0}},example:{serviceCode:'local.email.validate',input:{email:'contato@example.test'},sandbox:true,maxCredits:2}})},
+      requestBody:{required:true,content:json({type:'object',required:['serviceCode','input'],properties:{serviceCode,input:object,sandbox:{type:'boolean',default:false},purpose:{type:'string',description:'Finalidade da consulta; obrigatória para verificação de dados pessoais.'},authorizationGranted:{type:'boolean',default:false},maxCredits:{type:'number',minimum:0}},example:{serviceCode:'local.email.validate',input:{email:'contato@example.test'},sandbox:true,maxCredits:2}})},
       responses:{...responses,'200':{description:'Resultado (ou replay idempotente)',content:json({type:'object',properties:{requestId:{type:'string',format:'uuid'},serviceCode,status:{type:'string'},sandbox:{type:'boolean'},evidenceLevel:{type:'string'},result:{type:['object','null']},creditsCharged:{type:'number'},amountBrl:{type:'number'},sourceCheckedAt:{type:'string',format:'date-time'},fromCache:{type:'boolean'},warnings:{type:'array',items:{type:'string'}}}})}}}},
     '/api/v1/intelligence/requests/{id}':{get:{...secured,summary:'Estado e resultado da própria organização (consultations:read)',parameters:[{in:'path',name:'id',required:true,schema:{type:'string',format:'uuid'}}],responses}},
     '/api/v1/intelligence/batches':{

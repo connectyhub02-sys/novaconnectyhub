@@ -37,6 +37,10 @@ export function executeLocalService(serviceCode: string, input: Record<string, u
 
 export function executeSandboxExternalService(serviceCode: string, input: Record<string, unknown>) {
   switch (serviceCode) {
+    case 'br.phone.carrier': return {sandbox:true,carrier_name:'OPERADORA SINTÉTICA',type:'mobile'};
+    case 'br.phone.identity_match': return {sandbox:true,first_name_match:'no_data_available',last_name_match:'no_data_available',address_lines_match:'no_data_available',national_id_match:'no_data_available',summary_score:null};
+    case 'email.deliverability': return {sandbox:true,status:'valid',mx_found:true};
+    case 'br.cpf.registration': return {sandbox:true,matched:true,registrationStatus:{codigo:'0',descricao:'REGULAR (SINTÉTICO)'},nameMatches:true,partial:false};
     case "br.address.lookup":
       return {sandbox:true,cep:String(input.cep??"01001000"),logradouro:"ENDEREÇO SINTÉTICO",localidade:"DEMONSTRAÇÃO"};
     case "br.company.lookup":

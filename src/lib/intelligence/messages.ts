@@ -1,4 +1,4 @@
-export const consultationFieldLabels:Record<string,string>={cpf:'CPF',cnpj:'CNPJ',cep:'CEP',phone:'Telefone',email:'E-mail',document:'CPF ou CNPJ',query:'O que deseja pesquisar?'};
+export const consultationFieldLabels:Record<string,string>={firstName:'Primeiro nome informado pelo titular',lastName:'Restante do nome',addressLine1:'Endereço informado (rua, número, complemento e bairro)',fullName:'Nome completo informado pelo titular',birthDate:'Nascimento (AAAA-MM-DD)',cpf:'CPF',cnpj:'CNPJ',cep:'CEP',phone:'Telefone',email:'E-mail',document:'CPF ou CNPJ',query:'O que deseja pesquisar?'};
 const messages:Record<string,string>={
  INTELLIGENCE_SERVICE_NOT_INCLUDED:'Este serviço não está incluído nos seus pacotes de consulta. Escolha um pacote que o inclua para usar com seu saldo.',
  INTELLIGENCE_TERMS_CHANGED:'O pacote foi atualizado. Recarregue a página e confira preço, créditos e serviços antes de contratar.',

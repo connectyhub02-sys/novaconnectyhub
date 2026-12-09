@@ -80,6 +80,29 @@ type StoredCredentialMap = Map<string, MaintenanceStoredCredential>;
 
 export const maintenanceIntegrations: IntegrationDefinition[] = [
   {
+    id: 'twilio_lookup', name: 'Twilio Lookup · Telefone e identidade', sector: 'Consultas e Pesquisa', owner: 'Administrador da plataforma',
+    description: 'Operadora/tipo de linha e comparação de dados informados pelo titular. Custos separados por serviço. Não revela endereço pelo telefone. Salvar a chave não habilita consumo pago.',
+    tone: 'cyan', modules: ['Consultas e Pesquisa'], fields: [
+      {label:'API Key SID do Lookup',env:'INTELLIGENCE_TWILIO_API_KEY',kind:'secret',requirement:'required',help:'Chave dedicada da conta Twilio com acesso a Lookup. Não altera WhatsApp ou outros módulos.'},
+      {label:'API Key Secret do Lookup',env:'INTELLIGENCE_TWILIO_API_SECRET',kind:'secret',requirement:'required',help:'Segredo da API Key. Contratação, cobertura Brasil e homologação de cada serviço são necessárias.'},
+    ],
+  },
+  {
+    id: 'zerobounce', name: 'ZeroBounce · Verificação de e-mail', sector: 'Consultas e Pesquisa', owner: 'Administrador da plataforma',
+    description: 'Verifica entregabilidade, MX e endereço descartável. Exige saldo contratado. Recursos adicionais pagos são desabilitados no conector. Salvar a chave não habilita consumo.',
+    tone: 'cyan', modules: ['Consultas e Pesquisa'], fields: [
+      {label:'Chave da API ZeroBounce',env:'ZEROBOUNCE_API_KEY',kind:'secret',requirement:'required',help:'Chave da conta da plataforma. Confirmar uso integrado, custo por crédito e homologação antes de liberar.'},
+    ],
+  },
+  {
+    id: 'serpro_cpf', name: 'Serpro · Consulta CPF v3', sector: 'Consultas e Pesquisa', owner: 'Administrador da plataforma',
+    description: 'Situação cadastral com CPF e nascimento informados; comparação do nome fornecido. Não retorna renda ou patrimônio. Exige contrato Consulta CPF v3 e homologação; salvar credenciais não habilita consumo.',
+    tone: 'cyan', modules: ['Consultas e Pesquisa'], fields: [
+      {label:'Consumer Key — Consulta CPF',env:'SERPRO_CPF_CONSUMER_KEY',kind:'secret',requirement:'required',help:'Chave do contrato Consulta CPF v3 da plataforma, obtida na Área do Cliente Serpro.'},
+      {label:'Consumer Secret — Consulta CPF',env:'SERPRO_CPF_CONSUMER_SECRET',kind:'secret',requirement:'required',help:'Segredo OAuth2. Tokens temporários são obtidos no servidor; não cole tokens de sessão.'},
+    ],
+  },
+  {
     id: "bigdatacorp", name: "BigDataCorp · Consultas", sector: "Consultas e Pesquisa", owner: "Administrador da plataforma",
     description: "Cadastro de pessoas. Salvar credenciais não habilita consultas pagas. Contrato e homologação por dataset continuam necessários.",
     tone: "cyan", modules: ["Consultas e Pesquisa"], fields: [

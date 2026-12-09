@@ -43,7 +43,7 @@ const company={serviceCode:'br.company.lookup',input:{cnpj:'00000000000191'},max
 beforeAll(async()=>{
  db=await commercialDb();await db.exec(`alter table profiles add column signup_completed_at timestamptz,add column cpf_hash text;alter table organizations add column slug text unique,add column metadata jsonb default '{}';alter table organization_members add column role text;alter table leads add column if not exists metadata jsonb default '{}';`);
  await db.exec(`alter table profiles add column is_platform_admin boolean default false;alter table billing_plans add column metadata jsonb default '{}',add column short_description text,add column updated_at timestamptz default now(),add column sort_order integer default 0;create table maintenance_audit_logs(actor_id uuid,event_type text,target_table text,target_id uuid,metadata jsonb);`);
- for(const n of ['0257_intelligence_product_and_wallet','0258_intelligence_execution','0259_intelligence_free_sources','0260_intelligence_commercial_readiness','0263_intelligence_commercial_configuration','0264_intelligence_plan_discount_guard'])await db.exec(readFileSync('supabase/migrations/'+n+'.sql','utf8'));
+ for(const n of ['0257_intelligence_product_and_wallet','0258_intelligence_execution','0259_intelligence_free_sources','0260_intelligence_commercial_readiness','0263_intelligence_commercial_configuration','0264_intelligence_plan_discount_guard','0265_intelligence_paid_catalog'])await db.exec(readFileSync('supabase/migrations/'+n+'.sql','utf8'));
  for(const id of [user,other]){await db.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@example.test']);await db.query("insert into profiles(id,full_name,phone_verified_at,signup_completed_at,cpf_hash) values($1,'TEST ONLY',now(),now(),'synthetic')",[id]);}
  org=(await db.query<{r:{id:string}}>('select ensure_intelligence_workspace($1) r',[user])).rows[0].r.id;
  foreign=(await db.query<{r:{id:string}}>('select ensure_intelligence_workspace($1) r',[other])).rows[0].r.id;
@@ -148,4 +148,12 @@ it('scopes subscription consumption discounts to the purchased services and paid
  const wallet=await getIntelligenceWalletSummary(org,client as never);expect(wallet.serviceDiscounts).toEqual({'br.company.lookup':10});expect(wallet.allowedServiceCodes).toHaveLength(9);
  await db.query("update organization_subscriptions set current_period_end=now()-interval '1 second' where organization_id=$1",[org]);
  expect((await getIntelligenceWalletSummary(org,client as never)).serviceDiscounts).toEqual({});
+});
+
+it('keeps new paid SKUs unavailable and blocks active plans until the supplier is configured',async()=>{
+ expect((await db.query("select * from intelligence_supplier_policies where provider_id in ('twilio_line','twilio_identity','zerobounce','serpro_cpf') and (enabled or contract_approved or cost_per_request_brl is not null)")).rows).toHaveLength(0);
+ expect((await db.query("select * from intelligence_service_rates where not legacy_grant_eligible")).rows).toHaveLength(4);
+ await expect(db.exec("update billing_plans set metadata=jsonb_set(metadata,'{intelligence_service_codes}','[\"br.phone.carrier\"]') where plan_code='intelligence_avulso'")).rejects.toThrow('PAID_SERVICE_NOT_READY');
+ const policies=[{provider_id:'twilio_line',enabled:true,contract_approved:true,cost_per_request_brl:.05,max_daily_brl:1,max_monthly_brl:10}];
+ expect(resolveConsultationCatalog(policies,['twilio_line'],{free:true,paid:true,paidActivation:true}).find(s=>s.code==='br.phone.carrier')?.executable).toBe(true);
 });
