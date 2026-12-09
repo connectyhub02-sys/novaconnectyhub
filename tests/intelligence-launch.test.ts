@@ -254,7 +254,7 @@ it('retires suppliers without touching wallets, past usage or the SerpApi policy
  const before=await db.query('select * from intelligence_wallets order by organization_id');
  const usage=await db.query('select count(*) n from intelligence_supplier_usage');
  const serp=await db.query("select * from intelligence_supplier_policies where provider_id='serpapi'");
- await db.exec(readFileSync('supabase/migrations/0268_intelligence_provider_retirement.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/0269_intelligence_provider_retirement.sql','utf8'));
  expect((await db.query('select * from intelligence_wallets order by organization_id')).rows).toEqual(before.rows);
  expect((await db.query('select count(*) n from intelligence_supplier_usage')).rows).toEqual(usage.rows);
  expect((await db.query("select * from intelligence_supplier_policies where provider_id='serpapi'")).rows).toEqual(serp.rows);
