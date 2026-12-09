@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 09/12/2026 — Fontes de consultas simplificadas; SerpApi mantida
+
+Release **`1e2c09f1b3c44689229bfde34ac90554b7084d84`** publicada em **b/3131**, SHA e HTTPS público conferidos. Fallback **`d326f5c4a247996947eae28bd7cdc74a65d4c573`** mantido em a/3130. As listas de contatos Meta e sua correção de edição concorrente foram incorporadas antes do build. **Migration 0269** aplicada e registrada, com backup `/opt/connectyhub/app/backups/provider-retirement-20261209T200757Z`; 0268 pertence às listas Meta e permanece preservada.
+
+Mantidos APIBrasil, SerpApi, BrasilAPI, ViaCEP e validações locais. BigDataCorp, Twilio Lookup, ZeroBounce e Serpro retirados das ofertas, execução, configurações de Consultas e campos do cofre. Cinco políticas desabilitadas; banco impede reativação e novas reservas para essas fontes. Histórico, contratos anteriores, saldos e credenciais cifradas preservados. Nenhuma oferta existente precisou de limpeza de serviços nesta aplicação. SerpApi continua com uma página de resultados orgânicos Google; nenhum novo mecanismo, assinatura ou recarga foi contratado.
+
+Catálogo público/cliente com **657 itens**, **13 serviços mapeados**, **nove disponíveis** e quatro conectores APIBrasil desabilitados. Os outros 644 itens APIBrasil continuam inventário, sem execução implementada. Campos de custo e fornecedor não aparecem no DTO do cliente; textos legados da página comercial também foram corrigidos. Flags comerciais anteriores preservadas; nenhuma ativação adicional de fornecedor.
+
+Verificação: **76 testes distintos** de consultas, manutenção e regressão Meta; ESLint, TypeScript e build Docker/Next com 162 páginas aprovados. Smokes candidata e público passaram: catálogo, retirada das fontes, SerpApi disponível, preços, cinco OpenAPI, 20 assets, rotas protegidas e 71 funções Inngest autenticadas. Caddy validado e IndexNow aceito. Banco confirmou migrations 0268/0269 e políticas esperadas.
+
+CUA em produção confirmou o catálogo do cliente, filtro **Disponíveis agora** com nove serviços, busca web por **79 créditos** e saldo de **1.000 Créditos de Consulta**, separado dos **24.395,42 créditos de IA**. A sessão aberta estava como cliente e recusou acesso administrativo; a interface administrativa final não foi revalidada visualmente nesta publicação. Nenhuma consulta externa, compra, mensagem ou alteração de preço/saldo de teste foi executada. [Escopo e limites](consultas-fornecedores-2026-12-09.md).
+
 ## 09/12/2026 — Listas reutilizáveis de contatos publicadas
 
 Release **`d326f5c4a247996947eae28bd7cdc74a65d4c573`** ativa em **a/3130**, health HTTPS e bundle público conferidos; fallback **`d9268bf3df3ae948c945f03b6f9a6828cae095f8`** preservado em b/3131. **Migration 0268** ensaiada com rollback, aplicada e registrada atomicamente; backup privado `/opt/connectyhub/app/backups/meta-contact-lists-20261209T200747Z/before.dump`. RLS habilitada, leitura/escrita direta de anon/authenticated negada, funções e controle de revisão conferidos na VPS. Reversão da aplicação deve preservar a migration e os dados novos.

@@ -14,4 +14,8 @@ Textos legados da página comercial foram alinhados à projeção do cliente: no
 
 ## Verificação
 
-Testes de catálogo, retirada, ausência de dispatch, cofre, APIBrasil, APIs, planos e banco executados. Migration ensaiada na VPS com ROLLBACK; saldo 1.000 e reserva zero preservados, nenhuma oferta precisou de alteração. Publicação e resultados finais serão registrados no estado operacional.
+76 testes distintos de consultas, manutenção e regressão Meta aprovados; ESLint, TypeScript e build de produção com 162 páginas passaram. Migration 0269 ensaiada com ROLLBACK, aplicada e registrada; saldo 1.000 e reserva zero preservados, nenhuma oferta precisou de alteração. Backup privado em `/opt/connectyhub/app/backups/provider-retirement-20261209T200757Z`.
+
+Release `1e2c09f1b3c44689229bfde34ac90554b7084d84` publicada no slot b/3131, preservando as listas Meta de `d326f5c4` no código e no fallback a/3130. Smokes candidata e público confirmaram 657 itens, 13 serviços, nove disponíveis, ausência de fontes retiradas, pesquisa web preservada, preços privados protegidos, cinco OpenAPI, 20 assets e 71 funções Inngest autenticadas.
+
+Painel de cliente observado em produção com filtro de nove disponíveis, busca web por 79 créditos e saldo de consulta 1.000. A sessão disponível estava como cliente, portanto o administrativo final não foi conferido visualmente após a publicação. Nenhuma consulta externa, mensagem, pagamento, recarga ou assinatura realizada nesta etapa. Os quatro conectores APIBrasil continuam desativados; 644 itens restantes são inventário sem conector.
