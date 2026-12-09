@@ -32,7 +32,7 @@ export async function getManagedCatalog(){
   const sale=service?service.baseCredits*.01:edit?.sale_brl??suggestion?.nominalBrl??null;
   products.push({...base,provider,providerName:providerNames[provider]??provider,cost:cost===null?null:Number(cost),
    operationalCost:rate?rate.operational_cost_brl:edit?(edit.operational_cost_brl==null?null:Number(edit.operational_cost_brl)):suggestion ? .05 : null,
-   saleBrl:sale===null?null:Number(sale),credits:sale===null?null:saleCredits(Number(sale)),targetMargin:Number(rate?.target_margin_percent??edit?.target_margin_percent??50),
+   saleBrl:sale===null?null:Number(Number(sale).toFixed(6)),credits:sale===null?null:saleCredits(Number(sale)),targetMargin:Number(rate?.target_margin_percent??edit?.target_margin_percent??50),
    updatedAt:edit?.updated_at??null,rateUpdatedAt:rate?.updated_at??null,policyUpdatedAt:policy?.updated_at??null,
    serviceCode:service?.code??null,executable:service?.executable??false,requiredFields:service?.requiredFields??[],optionalFields:service?.optionalFields??[],requiresAuthorization:service?.requiresAuthorization??false,
    plans:plans.filter(p=>p.serviceCodes.includes(service?.code??'')).map(p=>p.name),priceConfigured:Boolean(service||edit),

@@ -11,6 +11,7 @@ import {encryptCredentialValue} from '@/lib/security/credentials-crypto';
 import {POST} from '@/app/api/v1/intelligence/execute/route';
 import {GET as getResult} from '@/app/api/v1/intelligence/requests/[id]/route';
 import {createIntelligenceAgentTools} from '@/lib/intelligence/agent-verifications';
+import {requestResult} from '@/lib/intelligence/panel';
 import {executeInternalConsultation} from '@/lib/intelligence/internal-use';
 import {resolveConsultationCatalog} from '@/lib/intelligence/availability';
 let db:PGlite;let org:string;let foreign:string;const user=randomUUID(),other=randomUUID();
@@ -238,6 +239,7 @@ it('records internal real usage once without a customer ledger entry, including 
  const before=await balance(),ledger=(await db.query('select count(*) n from intelligence_ledger')).rows[0];
  const input={serviceCode:'br.address.lookup',input:{cep:'01001000'},purpose:'Verificar endereco interno',idempotencyKey:randomUUID(),maxCostBrl:0,sandbox:false};
  const first=await executeInternalConsultation(admin,input);expect(first).toMatchObject({internalUse:true,creditsCharged:0,status:'completed'});
+ await expect(requestResult(org,first.requestId,client as never)).rejects.toThrow('REQUEST_NOT_FOUND');
  expect(await executeInternalConsultation(admin,input)).toEqual(first);expect(fetcher).toHaveBeenCalledOnce();expect(await balance()).toBe(before);
  expect((await db.query('select count(*) n from intelligence_ledger')).rows[0]).toEqual(ledger);
  await expect(executeInternalConsultation(other,input)).rejects.toThrow('ADMIN_REQUIRED');
