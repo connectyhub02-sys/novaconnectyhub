@@ -16,6 +16,8 @@ Sem migration: `parameters` já é JSONB; `recipient_name` existe desde 0255; a 
 
 - 40 testes em sete suítes: associação nome/telefone na chamada ao transporte, alternativa explícita, bloqueio sem nome, parâmetros legados, CSV, duplicatas, agendamento, autorização SQL, idempotência e regressões da fila.
 - Onze verificações Playwright sobre componentes reais em ambiente isolado: importação CSV, nome automático na saudação, prévia por pessoa, texto fixo, bloqueio e alternativa, payload persistido, revisão sem início e larguras 390/320 px. Nenhum erro de JavaScript; screenshots desktop/móvel revisadas.
-- Publicação e verificações de produção: pendentes neste commit; serão registradas após ativação.
+- Dezessete verificações adicionais da interface de agendamento passaram, preservando confirmação explícita, datas futuras e revisão.
+- ESLint e TypeScript sem erros; build de produção compilou e gerou 160 páginas.
+- Publicada em a/3130, release `c4b16c89745e70fc681567c408782dae33ee5803`, base/fallback `36c3bac465da9864b10fbfc7e595dd8c64a93016` preservada em b/3131. Health HTTPS confirmou a release, e o bundle público `9541-7849e10a54e3de7d.js` respondeu 200 contendo a nova opção. Smokes candidata/público: páginas, 20 assets, APIs privadas protegidas, relatório/interações, link inválido 404 e Inngest assinado com 71 funções. Caddy validado e IndexNow aceito. Tipos e funções existentes conferidos em consulta somente leitura ao banco da VPS.
 
 Nenhuma campanha real criada, ativada ou mensagem enviada nos testes. Aceitação/entrega pela Meta do disparo real continua a ser conferida após a confirmação do titular.
