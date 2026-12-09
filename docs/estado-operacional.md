@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 09/12/2026 — Listas reutilizáveis de contatos publicadas
+
+Release **`d326f5c4a247996947eae28bd7cdc74a65d4c573`** ativa em **a/3130**, health HTTPS e bundle público conferidos; fallback **`d9268bf3df3ae948c945f03b6f9a6828cae095f8`** preservado em b/3131. **Migration 0268** ensaiada com rollback, aplicada e registrada atomicamente; backup privado `/opt/connectyhub/app/backups/meta-contact-lists-20261209T200747Z/before.dump`. RLS habilitada, leitura/escrita direta de anon/authenticated negada, funções e controle de revisão conferidos na VPS. Reversão da aplicação deve preservar a migration e os dados novos.
+
+WhatsApp oficial → **Listas de contatos** permite importar XLSX/CSV/TXT, nomear, conferir válidos/repetidos/erros e salvar somente válidos. Inclui consulta/edição, download, relatório de pendências, busca, histórico de uso e arquivamento. Campanhas escolhem lista salva ou contatos digitados. Id/nome/versão e público são copiados atomicamente: edições posteriores não alteram campanhas preparadas/agendadas. Campos ficam bloqueados durante conferência/salvamento para preservar o arquivo revisado. Escopo por conta, nomes vinculados aos telefones e opt-out existentes preservados.
+
+Verificação: **54 testes em 11 suítes**, ESLint e TypeScript passaram; **50 verificações de interface** (22 listas, 11 personalização e 17 agendamento), capturas desktop e 320/390 px revisadas sem transbordamento. Build completo com 162 páginas. Candidata/público passaram em páginas, 20 assets, APIs protegidas, 71 funções Inngest autenticadas e nove verificações GET/POST/DELETE de listas sem sessão. Bundle `58126-b2d94a827885518f.js` respondeu 200 com a nova biblioteca. Caddy validado e IndexNow aceito. Não foram criadas/ativadas campanhas reais nem enviados WhatsApps; homologação com a lista real do titular é a próxima etapa. [Detalhes e limites](meta-contact-lists-2026-12-09.md).
+
 ## 09/12/2026 — Consultas centralizadas em Planos e catálogo unificado publicados
 
 Release **`d9268bf3df3ae948c945f03b6f9a6828cae095f8`** ativa em **b/3131**, SHA e HTTPS público conferidos. Fallback **`c4b16c89745e70fc681567c408782dae33ee5803`** em a/3130, preservando a personalização de campanhas Meta. Migration **0267** ensaiada com rollback, aplicada e registrada; backup privado `/opt/connectyhub/app/backups/catalog-20261209T192009Z`.
