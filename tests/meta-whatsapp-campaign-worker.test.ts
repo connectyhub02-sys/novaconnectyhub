@@ -121,6 +121,18 @@ function fixture(failure?: Error, existingStatus?: string) {
   };
 }
 describe("official campaign worker", () => {
+  it("keeps an unsent rate-limited recipient pending and records the pause cause",async()=>{
+    const f=fixture(Object.assign(new Error("Limite temporário da Meta"),{code:"80008",retryAt:"2026-12-10T00:00:00Z",uncertain:false}));
+    await f.run();expect(f.send).toHaveBeenCalledTimes(1);expect(f.recipients.map(r=>r.status)).toEqual(["pending","pending"]);
+    expect(f.campaign).toMatchObject({status:"paused",pause_code:"80008",pause_reason:"Limite temporário da Meta",retry_after:"2026-12-10T00:00:00Z"});
+    expect(f.recipients[0].request_key).toBe("stable-1");
+  });
+  it("never retries an existing accepted, delivered, read, failed or uncertain reservation on a lookup error",async()=>{
+    for(const status of ["accepted","delivered","read","failed","uncertain"]){
+      const f=fixture(Object.assign(new Error("Limite temporário"),{code:"80008",uncertain:false}),status);
+      await f.run();expect(f.recipients[0].status).not.toBe("pending");expect(f.recipients[0].message_id).toBe("existing");expect(f.send).toHaveBeenCalledTimes(1);
+    }
+  });
   it("binds each name to its own phone at the actual outbound transport boundary",async()=>{
     const f=fixture();f.campaign.parameters=[{source:"recipient_name",fallback:""},"novidade"];
     await f.run();

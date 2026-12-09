@@ -1,4 +1,5 @@
 import "server-only";
+import {invalidateOfficialTemplates} from "./template-cache";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {cloudRequest,officialConnection,officialSettings,type OfficialConnection} from "./whatsapp-cloud";
 import {decryptCredentialValue} from "@/lib/security/credentials-crypto";
@@ -30,7 +31,9 @@ export async function trackTemplateReview(client:SupabaseClient,connection:Pick<
 /** Signed webhook wakes the poller; it never sends a WhatsApp from the webhook handler. */
 export async function templateReviewWebhook(client:SupabaseClient,waba:string,value:Record<string,unknown>){
  const id=String(value.message_template_id??"");
- if(!/^\d{5,30}$/.test(waba)||!/^\d{5,30}$/.test(id)||!isTemplateReviewDecision(String(value.event)))return;
+ if(!/^\d{5,30}$/.test(waba)||!/^\d{5,30}$/.test(id))return;
+ await invalidateOfficialTemplates(client,waba);
+ if(!isTemplateReviewDecision(String(value.event)))return;
  // Re-read current status from Meta rather than trusting webhook arrival order.
  const result=await client.from(table).update({next_check_at:new Date().toISOString()}).eq("waba_id",waba).eq("template_id",id).eq("status","PENDING").eq("notice_state","waiting");
  if(result.error)throw new Error("Não foi possível registrar a atualização do modelo.");

@@ -101,10 +101,11 @@ export function OfficialCampaignPanel(p: Props) {
   const missingNames=contacts.filter(c=>!c.name).length;
   const needsNames=parameters.some(p=>isRecipientName(p)&&!p.fallback.trim());
   const reviewing = p.campaigns.find((c) => c.id === review);
+  const reviewCooling = !!reviewing?.retry_after && Date.parse(reviewing.retry_after)>clock;
   const tracked = p.campaigns.find((c) => c.id === tracking);
   const working = p.busy || operation !== null;
   const startCampaign = async () => {
-    if (!reviewing || !costAccepted || working || operationLock.current) return;
+    if (!reviewing || !costAccepted || reviewCooling || working || operationLock.current) return;
     operationLock.current = true; setOperation("start"); setActionError("");
     try { await p.onAction(reviewing.id,"start",true); setTracking(reviewing.id); setReview(null); }
     catch(error) { setActionError(error instanceof Error ? error.message : "Não foi possível confirmar. Tente novamente."); }
@@ -362,13 +363,13 @@ export function OfficialCampaignPanel(p: Props) {
             <span>Revisei o número, os destinatários, o modelo e o horário. Autorizo {future(reviewing)?"os envios a partir da data programada":reviewing.status === "paused"?"retomar os envios agora":"iniciar os envios agora"} e a cobrança das mensagens entregues.</span>
           </label>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button className={`${primary} min-h-12 flex-1 sm:flex-none sm:min-w-64`} disabled={working || !costAccepted} onClick={()=>void startCampaign()}>
+            <button className={`${primary} min-h-12 flex-1 sm:flex-none sm:min-w-64`} disabled={working || !costAccepted || reviewCooling} onClick={()=>void startCampaign()}>
               {operation === "start" ? <LoaderCircle size={18} className="motion-safe:animate-spin"/> : future(reviewing)?<CalendarClock size={18}/>:<Send size={18}/>}
               {operation === "start" ? "Confirmando…" : future(reviewing)?"Confirmar agendamento":reviewing.status === "paused"?"Confirmar e retomar":"Confirmar e iniciar agora"}
             </button>
             <button className={secondary} disabled={working} onClick={()=>setReview(null)}>Voltar</button>
           </div>
-          <p className="mt-2 text-xs text-slate-500" role="status">{operation === "start" ? "Registrando sua confirmação. Aguarde, sem fechar esta janela." : !costAccepted ? "Marque a confirmação acima para liberar o botão." : "Tudo revisado? Confirme no botão azul."}</p>
+          <p className="mt-2 text-xs text-slate-500" role="status">{operation === "start" ? "Registrando sua confirmação. Aguarde, sem fechar esta janela." : reviewCooling ? "Aguarde o intervalo de consultas informado pela Meta antes de retomar." : !costAccepted ? "Marque a confirmação acima para liberar o botão." : "Tudo revisado? Confirme no botão azul."}</p>
         </>}>
           <div className="grid items-start gap-5 md:grid-cols-2">
             <div className="min-w-0">
@@ -380,6 +381,7 @@ export function OfficialCampaignPanel(p: Props) {
                 <div><dt className="font-semibold">Início</dt><dd>{future(reviewing)?`${dateLabel(reviewing.scheduled_at)} · ${timeZone}`:"Após sua confirmação"}</dd></div>
               </dl>
               <p className="mt-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-800">{future(reviewing)?"A campanha só será programada após sua confirmação. Nenhuma mensagem será enviada antes do horário escolhido.":reviewing.status === "paused"?"Campanha pausada. Confira os dados e confirme para retomar os próximos envios.":"Nenhum envio iniciado. Confira a mensagem e confirme abaixo para começar."}</p>
+              {reviewing.status === "paused" && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><strong>Motivo da pausa: </strong>{reviewing.pause_reason || "Não registrado nesta campanha antiga."}<br/>{reviewCooling && reviewing.retry_after ? `Nova tentativa a partir de ${dateLabel(reviewing.retry_after)}. ` : ""}{reviewing.counts.pending ?? 0} contatos aguardando retomada. Envios já registrados não serão repetidos.</p>}
               <CampaignBillingNotice url={p.billingUrl(reviewing.id)}/>
             </div>
             <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3">

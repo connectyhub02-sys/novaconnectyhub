@@ -1,4 +1,5 @@
 import "server-only";
+import {campaignPause,retryableTemplateLookup} from "./campaign-pause-policy";
 import {loadContactList} from './contact-lists';
 import {normalizeCampaignParameters,resolveCampaignParameters} from "./campaign-personalization";
 import {campaignContacts} from "./campaign-contacts";
@@ -127,6 +128,7 @@ export async function changeOfficialCampaign(
   if (!transition || !transition.from.includes(c.status))
     throw new Error("A campanha não permite essa ação no estado atual.");
   if (action === "start") {
+    if(c.retry_after && Date.parse(c.retry_after)>Date.now())throw new Error("A Meta limitou temporariamente as consultas. Aguarde até "+new Date(c.retry_after).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+" (Brasília) antes de tentar retomar.");
     if (!costAccepted)
       throw new Error(
         "Revise e confirme os destinatários e a cobrança de uso da Meta antes de iniciar.",
@@ -161,7 +163,7 @@ export async function changeOfficialCampaign(
   }
   const result = await client
     .from("meta_whatsapp_campaigns")
-    .update({ status: transition.to, updated_at: new Date().toISOString() })
+    .update({ status: transition.to, updated_at: new Date().toISOString(), ...(action === "pause" ? {pause_code:"manual",pause_reason:"Campanha pausada pelo usuário.",paused_at:new Date().toISOString(),retry_after:null} : action === "start" ? {pause_code:null,pause_reason:null,paused_at:null,retry_after:null} : {}) })
     .eq("organization_id", org)
     .eq("id", id)
     .eq("status", c.status)
@@ -252,7 +254,7 @@ export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
         // Nothing was sent: the recipient waits for a top-up instead of being skipped.
         const waiting = await client.from("meta_whatsapp_campaign_recipients").update({ status: "pending", detail: error.message, updated_at: new Date().toISOString() })
           .eq("id", r.id).eq("organization_id", r.organization_id).eq("status", "processing");
-        const paused = await client.from("meta_whatsapp_campaigns").update({ status: "paused", updated_at: new Date().toISOString() })
+        const paused = await client.from("meta_whatsapp_campaigns").update({ status: "paused", ...campaignPause(error), updated_at: new Date().toISOString() })
           .eq("id", c.id).eq("organization_id", c.organization_id).eq("status", "running");
         if (waiting.error || paused.error) throw new Error("Falha ao pausar a campanha sem saldo. A reserva será recuperada sem repetição.");
         continue;
@@ -267,6 +269,12 @@ export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
         throw new Error(
           "Não foi possível conferir o resultado do envio. A reserva será recuperada.",
         );
+      if(retryableTemplateLookup(error,!!existing.data)) {
+        const waiting=await client.from("meta_whatsapp_campaign_recipients").update({status:"pending",detail:(error as Error).message.slice(0,500),updated_at:new Date().toISOString()}).eq("id",r.id).eq("organization_id",r.organization_id).eq("status","processing");
+        const paused=await client.from("meta_whatsapp_campaigns").update({status:"paused",...campaignPause(error),updated_at:new Date().toISOString()}).eq("id",c.id).eq("organization_id",c.organization_id).eq("status","running");
+        if(waiting.error||paused.error)throw new Error("Não foi possível registrar a espera da Meta. A reserva será recuperada sem repetição.");
+        continue;
+      }
       messageId = existing.data?.id ?? null;
       status = existing.data
         ? ["accepted", "sent", "delivered", "read"].includes(
@@ -288,7 +296,7 @@ export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
       ) {
         const paused = await client
           .from("meta_whatsapp_campaigns")
-          .update({ status: "paused", updated_at: new Date().toISOString() })
+          .update({ status: "paused", ...campaignPause(error), updated_at: new Date().toISOString() })
           .eq("id", c.id)
           .eq("organization_id", c.organization_id)
           .eq("status", "running");

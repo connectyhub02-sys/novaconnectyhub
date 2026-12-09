@@ -60,6 +60,12 @@ export function CampaignLiveProgress({ campaign: c, updatedAt, error, now, compa
       className="h-2 overflow-hidden rounded-full bg-blue-100">
       <div className="h-full rounded-full bg-blue-600 motion-safe:transition-[width] motion-safe:duration-500" style={{width:`${percent}%`}}/>
     </div>
+    {c.status === "paused" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+      <p className="font-semibold">Motivo da pausa{c.pause_code === "80008" ? " · Limite temporário da Meta" : ""}</p>
+      <p className="mt-1">{c.pause_reason || "O motivo desta pausa antiga não foi registrado. Confira os resultados antes de retomar."}</p>
+      {c.retry_after && now < Date.parse(c.retry_after) && <p className="mt-2">Tente novamente a partir de {new Date(c.retry_after).toLocaleString("pt-BR")}. A liberação depende da Meta.</p>}
+      <p className="mt-2 text-xs">Ao retomar, somente os contatos pendentes serão processados. Envios já registrados não serão repetidos.</p>
+    </div>}
     {!compact && <>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-live="polite" aria-atomic="true">
         {[["Aguardando envio",count("pending")],["Em processamento",count("processing")],["Aceitas pela Meta",accepted],["Entregues",count("delivered")+count("read")],["Lidas",count("read")],["Falhas",count("failed")],["Não enviadas",count("skipped")+count("cancelled")],["Sem confirmação",count("uncertain")]].map(([label,value]) =>

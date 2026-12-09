@@ -1,4 +1,5 @@
 import "server-only";
+import {cachedOfficialTemplates,invalidateOfficialTemplates} from "./template-cache";
 import { authenticationCode, authenticationComponents, authenticationTemplate } from "./authentication-policy";
 import { templateDefinition } from "./template-media-policy";
 import { templateParameters, templateVisibleText, replyButtons, type OfficialTemplate } from "./whatsapp-workspace-policy";
@@ -17,7 +18,7 @@ import { linkOfficialMessageCharge, recordOfficialMessagePricing, releaseOfficia
 export type OfficialConnection = { billing_mode?: string; coexistence?: boolean; organization_id: string; waba_id: string; phone_number_id: string; display_phone: string; verified_name: string; encrypted_token: string; permissions: string[]; status: string; connected_at: string; webhook_at: string | null; webhook_subscribed: boolean };
 export type MetaTemplate = OfficialTemplate;
 export class MetaCloudError extends Error {
-  constructor(public code: string, public uncertain = false) { super(code === "131042" ? "A Meta recusou o envio por falta de método de pagamento. Adicione um cartão de crédito na sua conta da Meta (Chat Meta → Adicionar cartão na Meta)." : `Meta recusou a operação (${code}). Confira a conexão, as permissões e o status do número.`); }
+  constructor(public code: string, public uncertain = false, public retryAfterSeconds = 300) { super(code === "80008" ? "A Meta limitou temporariamente as consultas desta conta. Aguarde antes de retomar os envios." : code === "131042" ? "A Meta recusou o envio por falta de método de pagamento. Adicione um cartão de crédito na sua conta da Meta (Chat Meta → Adicionar cartão na Meta)." : `Meta recusou a operação (${code}). Confira a conexão, as permissões e o status do número.`); }
 }
 export async function officialSettings(client: SupabaseClient) {
   const config = await loadMetaGuidedOAuthConfig({ client });
@@ -37,8 +38,18 @@ export async function cloudRequest<T>(config: {graphVersion:string;appSecret:str
   try { response = await fetch(url, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${token}`, "Content-Type":"application/json" }, ...(body ? {body:JSON.stringify(body)} : {}), cache:"no-store", signal:AbortSignal.timeout(20000) }); }
   catch { throw new MetaCloudError("conexão_indeterminada", true); }
   const data = await response.json().catch(() => null);
-  if (!response.ok || data?.error || !data) throw new MetaCloudError(String(data?.error?.code ?? response.status), response.status >= 500 || response.status === 408 || !data);
+  if (!response.ok || data?.error || !data) throw new MetaCloudError(String(data?.error?.code ?? response.status), response.status >= 500 || response.status === 408 || !data, metaRetryDelay(response.headers));
   return data as T;
+}
+
+export function metaRetryDelay(headers:Headers,now=Date.now()) {
+  const retry=headers.get("retry-after");
+  let seconds=retry ? (/^\d+$/.test(retry)?Number(retry):Math.ceil((Date.parse(retry)-now)/1000)) : 0;
+  try {
+    const usage=JSON.parse(headers.get("x-business-use-case-usage")||"{}");
+    for(const entries of Object.values(usage))if(Array.isArray(entries))for(const entry of entries)seconds=Math.max(seconds||0,Number(entry.estimated_time_to_regain_access||0)*60);
+  } catch {}
+  return Math.max(60,Math.min(86400,Number.isFinite(seconds)&&seconds>0?seconds:300));
 }
 
 async function cloudList<T>(config: {graphVersion:string;appSecret:string}, token: string, path: string, query: Record<string,string> = {}) {
@@ -117,7 +128,7 @@ async function requestCoexistenceSync(client: SupabaseClient, config: {graphVers
 }
 
 export async function listOfficialTemplates(client: SupabaseClient, connection: OfficialConnection) {
-  const templates=await cloudList<MetaTemplate>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.waba_id}/message_templates`,{fields:"id,name,status,language,category,components"});
+  const templates=await cachedOfficialTemplates(client,connection,async()=>cloudList<MetaTemplate>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.waba_id}/message_templates`,{fields:"id,name,status,language,category,components"}));
   if(!JSON.stringify(templates.filter(t=>t.category!=="AUTHENTICATION")).match(/"type":"(?:URL|FLOW)"/))return templates;
   const enriched=await (await import("./template-extras")).attachTemplateExtras(client,connection,templates.filter(t=>t.category!=="AUTHENTICATION"));
   return templates.map(t=>t.category==="AUTHENTICATION"?t:enriched.find(e=>e.id===t.id)??t);
@@ -125,6 +136,7 @@ export async function listOfficialTemplates(client: SupabaseClient, connection: 
 
 export async function createOfficialTemplate(client: SupabaseClient, connection: OfficialConnection, body: Record<string,unknown>, actor?: string) {
   const result=await createOfficialTemplateRequest(client,connection,body,actor);
+  await invalidateOfficialTemplates(client,connection.waba_id,connection.organization_id).catch(()=>{});
   const tracking=await(await import("./template-review")).trackTemplateReview(client,connection,{id:String(result.id),status:result.status,name:String(body.name).trim(),language:String(body.language||"pt_BR").trim()});
   return {...result,...tracking};
 }

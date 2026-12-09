@@ -45,6 +45,10 @@ export type ChatMessage = {
   };
 };
 export type Campaign = {
+  pause_code?:string|null;
+  pause_reason?:string|null;
+  paused_at?:string|null;
+  retry_after?:string|null;
   contact_list_name?:string;
   contact_list_revision?:number;
   id: string;
