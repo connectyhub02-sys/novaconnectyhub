@@ -21,4 +21,10 @@ O modal usa diálogo nativo, foco contido, Escape, retorno de foco, fundo inerte
 - 19 testes de worker, agenda, personalização e listas passaram.
 - ESLint e TypeScript passaram. Capturas locais revisadas em `output/preview-meta-studio/campaign-review-*.png` e `campaign-progress-*.png`.
 
-Publicação e verificações da VPS ainda pendentes neste registro inicial. Nenhuma campanha real foi criada, iniciada, pausada ou cancelada para teste; nenhuma mensagem de teste foi enviada.
+## Publicação verificada
+
+Release `ac2a7cdc1fe7699e1be6124e45bf549bae0b1066` ativa em **a/3130**, com fallback `1e2c09f1b3c44689229bfde34ac90554b7084d84` em b/3131. Build Docker/Next completo aprovado; health da candidata e HTTPS público confirmaram o SHA. Rotas públicas/privadas, biblioteca Meta, interações, listas e vinte assets passaram nos smokes; Inngest autenticado retornou 71 funções. Bundle público `1537-9c842d23b4880eca.js` retornou HTTP 200 com os marcadores da revisão e do acompanhamento. Caddy validado e IndexNow aceito. Nenhuma migration.
+
+CUA em sessão autenticada confirmou em produção o cartão **Aguardando confirmação**, botão azul **Revisar e enviar**, abertura do modal, resumo com 250 destinatários, personalização, oito cartões do carrossel e confirmação desmarcada com envio desabilitado. A nova aba foi deixada aberta nessa revisão para o titular. O acompanhamento com evolução dos contadores foi testado com servidor simulado usando o hook real; confirmação de entregas reais continua dependente do disparo autorizado pelo titular e dos eventos da Meta.
+
+Nenhuma campanha real foi criada, iniciada, pausada ou cancelada para teste; nenhuma mensagem de teste foi enviada.

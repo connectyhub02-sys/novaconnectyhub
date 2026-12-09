@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 09/12/2026 — Revisão em modal e acompanhamento das campanhas publicados
+
+Release **`ac2a7cdc1fe7699e1be6124e45bf549bae0b1066`** ativa em **a/3130**, com SHA confirmado no HTTPS público; fallback **`1e2c09f1b3c44689229bfde34ac90554b7084d84`** em b/3131. Base preserva as listas de contatos já publicadas e demais mudanças da release anterior. Sem migration.
+
+Rascunhos mostram **Aguardando confirmação** e ação azul **Revisar e enviar**. Revisão em modal responsivo com resumo, prévia e confirmação fixa; corrigida a coluna vazia causada pelo aviso de personalização fora do agrupamento da prévia. Preparação e confirmação exibem espera, bloqueiam repetição e mostram erro. Ao confirmar, abre acompanhamento com contadores persistidos, barra de processados e consulta a cada cinco segundos na aba visível. Aceitas, entregues, lidas, falhas e resultados inconclusivos ficam distintos; falha de leitura preserva últimos dados e sinaliza atraso. Fechar o acompanhamento não altera a campanha.
+
+Validação: 36 verificações novas de UI, 17 de agendamento, 11 de personalização, 19 testes selecionados, ESLint, TypeScript e build de produção aprovados. Smokes candidata/público passaram para páginas, APIs protegidas, biblioteca, listas, interações, vinte assets e Inngest autenticado/71 funções. Novo bundle confirmado no domínio. CUA autenticado abriu a revisão da campanha existente com 250 contatos e oito imagens, mantendo confirmação desmarcada e envio desabilitado. **Não houve disparo real de teste**; a evolução de entregas foi validada com servidor simulado e depende do envio confirmado pelo titular para observação real. [Detalhes e evidências](meta-campaign-review-live-2026-12-09.md).
+
 ## 09/12/2026 — Consultas centralizadas em Planos e catálogo unificado publicados
 
 Release **`d9268bf3df3ae948c945f03b6f9a6828cae095f8`** ativa em **b/3131**, SHA e HTTPS público conferidos. Fallback **`c4b16c89745e70fc681567c408782dae33ee5803`** em a/3130, preservando a personalização de campanhas Meta. Migration **0267** ensaiada com rollback, aplicada e registrada; backup privado `/opt/connectyhub/app/backups/catalog-20261209T192009Z`.
