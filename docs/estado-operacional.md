@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## Planos de Consultas e Pesquisa — publicado em 08/12/2026
+
+Release **`4fbe740db7178de5ce8e9162992d5ed4edc15161`** ativa em **a/3130**, HTTPS público e CUA administrativo verificados. Inclui a base 99663dbe, preservada no slot b/3131 para retorno. Migrations **0263/0264** aplicadas e registradas, com backup privado em `/opt/connectyhub/app/backups/intelligence-plans-20261209T010939Z` e ensaio transacional de 0263.
+
+**Admin → Planos → Consultas e Pesquisa** permite criar/editar pacotes, preço, créditos, modalidade, situação e serviços selecionados; **Custos e tarifas** exibe custos externos, custo operacional informado, sugestão por margem-alvo e pacotes associados. Site, contratação, painel, API, agentes e lotes usam configuração persistida. Compras guardam os serviços e condições aceitos; permissões são cumulativas, e descontos de assinaturas são limitados aos serviços e período pagos. Concessões manuais e compras legadas preservadas. Valores dos quatro pacotes e saldo existente de 1.000 créditos inalterados.
+
+Verificação: 160 testes em 23 suítes, TypeScript, ESLint e build Docker/Next aprovados; candidata/público com nove tarifas dinâmicas sem custos internos expostos; cinco OpenAPI; Inngest assinado 71 funções. UI local desktop/móvel e admin autenticado de produção conferidos. Flags de venda/free/external preservadas habilitadas; ativação de fornecedor pago continua proibida, BigDataCorp desligada. Nenhum pagamento, compra, crédito, mensagem ou consumo externo real disparado na tarefa. Custos operacionais ainda precisam ser preenchidos pelo titular para estimativas completas. [Detalhes e limites](planos-consultas-2026-12-08.md).
+
+
 ## 08/12/2026 — Avisos de Créditos de Consulta publicados
 
 Release **`e0c9448cd493f173d2a65ec147fa84d085c77489`** ativa em **b/3131**, confirmada por HTTPS público; slot anterior a/3130 preserva `aa486e239150ef141efe8866b5e7bfaa29ac4ed6`. Migration **0262** ensaiada com rollback, aplicada e registrada; trigger ativo e execução direta negada a anon/authenticated. Backup privado: `/opt/connectyhub/app/backups/intelligence-notices-20261208T204358Z`.

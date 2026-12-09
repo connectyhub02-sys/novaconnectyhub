@@ -142,3 +142,10 @@ it('updates a service rate with optimistic locking and validates its cost',async
  expect((await db.query("select credits::float credits,operational_cost_brl::float cost from intelligence_service_rates where service_code='local.cpf.validate'")).rows[0]).toEqual({credits:3,cost:.001});
  expect((await db.query("select has_table_privilege('anon','intelligence_service_rates','select') allowed")).rows[0]).toEqual({allowed:false});
 });
+import {getIntelligenceWalletSummary} from '@/lib/intelligence/wallet';
+it('scopes subscription consumption discounts to the purchased services and paid period',async()=>{
+ await db.query("update organization_subscriptions set status='active',current_period_end=now()+interval '1 month',metadata=jsonb_set(metadata,'{commercial_terms}',(metadata->'commercial_terms') || '{\"billing_cycle\":\"recurring\",\"intelligence_discount_percent\":10,\"intelligence_service_codes\":[\"br.company.lookup\"]}'::jsonb) where organization_id=$1",[org]);
+ const wallet=await getIntelligenceWalletSummary(org,client as never);expect(wallet.serviceDiscounts).toEqual({'br.company.lookup':10});expect(wallet.allowedServiceCodes).toHaveLength(9);
+ await db.query("update organization_subscriptions set current_period_end=now()-interval '1 second' where organization_id=$1",[org]);
+ expect((await getIntelligenceWalletSummary(org,client as never)).serviceDiscounts).toEqual({});
+});

@@ -18,8 +18,10 @@ Backup privado de schema, configurações e dados comerciais: `/opt/connectyhub/
 
 ## Verificação e publicação
 
-Validação local: TypeScript, ESLint, testes de consulta/cobrança/permissão; criação/edição, oferta desatualizada, serviços selecionados, soma de compras, reembolso, concessão manual, tarifas e isolamento de custos. Prévia CUA em desktop e 390px: novo pacote com apenas CPF, salvar, editar custo e recalcular estimativa. Dados de UI fictícios; prova de persistência real vem dos testes SQL e do ensaio com rollback, não da prévia.
+Validação local: TypeScript, ESLint, 160 testes em 23 suítes de consulta/cobrança/permissão; criação/edição, oferta desatualizada, serviços selecionados, soma de compras, reembolso, concessão manual, tarifas e isolamento de custos. Prévia CUA em desktop e 390px: novo pacote com apenas CPF, salvar, editar custo e recalcular estimativa. Dados de UI fictícios; prova de persistência real vem dos testes SQL e do ensaio com rollback, não da prévia.
 
-Publicação da aplicação: pendente nesta revisão do documento. Preservar release corrente 99663dbe e os controles de fornecedores e vendas. Conferência autenticada do novo editor em produção e smoke da candidata serão registrados após a ativação.
+Release **4fbe740db7178de5ce8e9162992d5ed4edc15161** publicada em **a/3130**, preservando 99663dbe em b/3131 para retorno. Smoke da candidata e HTTPS público aprovados: catálogo com nove tarifas persistidas sem custos privados, quatro ofertas do banco, termos v2, cinco documentos OpenAPI, rotas administrativas/autenticadas protegidas e previews locais ausentes. Inngest assinado confirmou 71 funções; registro sem alterações. CUA autenticado confirmou os quatro pacotes e as duas abas do editor em produção; nenhuma oferta real foi editada para teste.
+
+Flags preservadas: comercial/free/external habilitados; ativação de fornecedor pago proibida. BigDataCorp continua desligada; ViaCEP, BrasilAPI e SerpApi usam as políticas existentes sem custo externo configurado. Os valores dos pacotes continuam R$ 29/99/299/999; carteira existente continua em 1.000 créditos e nove serviços. Sem nova chamada real aos fornecedores durante os testes desta tarefa.
 
 Limite: não houve compra financeira real Asaas nesta tarefa. Estimativas dependem dos custos preenchidos pelo administrador e do consumo efetivo dos clientes.
