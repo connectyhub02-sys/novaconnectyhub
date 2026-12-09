@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Consultas — gestão unificada em Planos, 09/12/2026
+
+Decisão do titular: centralizar fornecedores, catálogo completo, custos contratados e preços de venda editáveis em Planos → Consultas e Pesquisa. O cliente vê descrições, filtros e tarifas em créditos, sem nomes de fornecedores ou custos. Preço do serviço determina consumo; pacote determina saldo adquirido. Margem é estimativa e sugestão configurável. Preservar controles de operação, histórico e permissões; precificar inventário não habilita execução. [Implementação e verificação](consultas-catalogo-unificado-2026-12-09.md).
+
 ## APIBrasil — decisão de produto, 09/12/2026
 
 Integrar o portfólio APIBrasil ao painel e precificar para revenda com margem, reutilizando a carteira de consultas, API e agentes. Titular gerencia cartão e recarga diretamente no fornecedor. O catálogo completo não equivale a conectores homologados: distinguir inventário, configuração e execução real. Não impor licença adicional de revenda como requisito estabelecido sem evidência. Catálogo e pacotes preparados, hipóteses de margem e pendências em [integração APIBrasil](apibrasil-integracao-2026-12-09.md); publicação confirmada fica no estado operacional.

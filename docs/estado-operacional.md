@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 09/12/2026 — Personalização por nome nas campanhas oficiais publicada
+
+Release **`c4b16c89745e70fc681567c408782dae33ee5803`** ativa em **a/3130**, confirmada no HTTPS público; fallback **`36c3bac465da9864b10fbfc7e595dd8c64a93016`** em b/3131. Cada destinatário recebe o nome associado ao seu telefone na lista quando a variável usa **Nome de cada contato da lista**. Saudações como `Olá, {{1}}!` já selecionam essa opção; outros campos permitem escolher nome ou texto fixo. Prévia por destinatário e alternativa explícita para contatos sem nome. Preparação bloqueada quando falta nome e não há alternativa; campanhas antigas não são convertidas silenciosamente.
+
+Sem migration: tipos de parâmetros/nome, função de criação e retorno completo da reserva foram conferidos no banco da VPS. Quarenta testes, ESLint, TypeScript, onze verificações de personalização e dezessete de agendamento na interface isolada passaram; revisão visual desktop/móvel e build de produção/160 páginas aprovados. Smokes da candidata e domínio confirmaram páginas, 20 assets, APIs protegidas e Inngest autenticado/71 funções. Bundle público com a nova opção respondeu HTTP 200. Nenhuma campanha real criada ou iniciada, nem mensagem enviada para teste; entrega real pela Meta permanece dependente do disparo confirmado pelo titular. [Detalhes e orientação para campanhas antigas](meta-campaign-personalization-2026-12-09.md).
+
 ## 09/12/2026 — APIBrasil: portfólio e quatro conectores publicados
 
 Release **`36c3bac465da9864b10fbfc7e595dd8c64a93016`** ativa em **b/3131**, SHA e HTTPS público conferidos. Fallback **`1abbaa313e2cdb6c6a5e8e863afb7420afe7f6bb`** preservado em a/3130. Migration **0266** ensaiada com rollback, aplicada e registrada atomicamente; backup privado `/opt/connectyhub/app/backups/apibrasil-20261209T043200Z`.

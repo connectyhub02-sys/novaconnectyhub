@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import {campaignContacts,campaignContactExample} from "@/lib/meta/campaign-contacts";
+import {CampaignPersonalization} from "./meta-campaign-personalization";
+import {defaultCampaignParameters,campaignPreviewParameters,resolveCampaignParameters,isRecipientName,type CampaignParameter} from "@/lib/meta/campaign-personalization";
+import {campaignContacts,campaignContactExample,type CampaignContact} from "@/lib/meta/campaign-contacts";
 import {localCampaignDate, localScheduleToIso} from "@/lib/meta/campaign-schedule";
 import {
   Plus,
@@ -21,7 +23,6 @@ import {
 } from "@/lib/meta/whatsapp-workspace-policy";
 import {
   OfficialTemplatePreview,
-  OfficialVariables,
 } from "./meta-whatsapp-models";
 import {
   type Campaign,
@@ -49,7 +50,7 @@ export function OfficialCampaignPanel(p: Props) {
   const [name, setName] = useState(""),
     [phones, setPhones] = useState(""),
     [model, setModel] = useState(""),
-    [parameters, setParameters] = useState<string[]>([]),
+    [parameters, setParameters] = useState<CampaignParameter[]>([]),
     [consent, setConsent] = useState(false),
     [consentNote, setConsentNote] = useState(""),
     [sendWhen, setSendWhen] = useState<"now" | "later">("now"),
@@ -57,6 +58,8 @@ export function OfficialCampaignPanel(p: Props) {
     [scheduleTime, setScheduleTime] = useState("09:00"),
     [review, setReview] = useState<string | null>(null),
     [costAccepted, setCostAccepted] = useState(false);
+  const [previewIndex,setPreviewIndex]=useState(0);
+  const [personalizationError,setPersonalizationError]=useState("");
   const [fileError,setFileError]=useState("");
   const [scheduleError,setScheduleError]=useState("");
   const [clock,setClock]=useState(0);
@@ -81,10 +84,12 @@ export function OfficialCampaignPanel(p: Props) {
     key.current = null;
   };
   const selected = p.templates.find((t) => t.id === model);
-  let count = 0;
-  try {
-    count = campaignContacts(phones).length;
-  } catch {}
+  let contacts:CampaignContact[]=[],contactsError="";
+  try {contacts=campaignContacts(phones);}catch(error){if(phones.trim())contactsError=(error as Error).message;}
+  const count=contacts.length;
+  const previewContact=contacts[Math.min(previewIndex,Math.max(0,count-1))];
+  const missingNames=contacts.filter(c=>!c.name).length;
+  const needsNames=parameters.some(p=>isRecipientName(p)&&!p.fallback.trim());
   const reviewing = p.campaigns.find((c) => c.id === review);
   const supported = p.templates.filter((t) => {
     try {
@@ -130,6 +135,11 @@ export function OfficialCampaignPanel(p: Props) {
               scheduledAt=sendWhen==="later"?localScheduleToIso(scheduleDay,scheduleTime):null;
               setScheduleError("");
             } catch(error) {setScheduleError((error as Error).message);return;}
+            try {
+              if(!selected)throw new Error("Escolha um modelo aprovado.");
+              for(const contact of contacts)templateParameters(selected,resolveCampaignParameters(parameters,contact.name));
+              setPersonalizationError("");
+            } catch(error) {setPersonalizationError((error as Error).message);return;}
             key.current ??= crypto.randomUUID();
             void p
               .onPrepare({
@@ -151,7 +161,7 @@ export function OfficialCampaignPanel(p: Props) {
                 setName("");setPhones("");setModel("");setParameters([]);
                 setConsent(false);setConsentNote("");setSendWhen("now");setScheduleDay("");setScheduleTime("09:00");
               })
-              .catch(() => {});
+              .catch(error => setPersonalizationError(error instanceof Error?error.message:"Não foi possível preparar a campanha. Revise os dados."));
           }}
         >
           <div className="space-y-3">
@@ -201,7 +211,7 @@ export function OfficialCampaignPanel(p: Props) {
                 onChange={(e) => {
                   changed();
                   setModel(e.target.value);
-                  setParameters([]);
+                  setParameters(defaultCampaignParameters(p.templates.find(t=>t.id===e.target.value)?.components.find(c=>c.type==="BODY")?.text||""));
                 }}
                 required
               >
@@ -213,16 +223,9 @@ export function OfficialCampaignPanel(p: Props) {
                 ))}
               </select>
             </label>
-            <OfficialVariables
-              text={
-                selected?.components.find((c) => c.type === "BODY")?.text ?? ""
-              }
-              values={parameters}
-              onChange={(v) => {
-                changed();
-                setParameters(v);
-              }}
-            />
+            <CampaignPersonalization parameters={parameters} onChange={values=>{changed();setParameters(values);setPersonalizationError("");}}/>
+            {needsNames&&missingNames>0&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{missingNames} contato(s) sem nome. Complete a lista ou preencha o texto alternativo acima antes de revisar.</p>}
+            {personalizationError&&<p role="alert" className="text-sm text-red-700">{personalizationError}</p>}
             <fieldset className="min-w-0 space-y-3 rounded-xl border border-blue-100 bg-white p-4">
               <legend className="px-1 text-sm font-semibold text-slate-900">Quando enviar?</legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -295,9 +298,10 @@ export function OfficialCampaignPanel(p: Props) {
                   }}
                 />
             </div>
+            {contactsError&&<p role="alert" className="text-xs text-red-600">{contactsError}</p>}
             {fileError&&<p role="alert" className="text-xs text-red-600">{fileError}</p>}
             <button type="button" className={secondary} onClick={()=>{const url=URL.createObjectURL(new Blob([campaignContactExample],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="modelo-contatos-whatsapp.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}><Download size={16}/>Baixar modelo da lista</button>
-            <p className="text-xs text-slate-500">Abra o modelo no Excel, substitua os exemplos e salve como CSV UTF-8. Telefone com DDI e DDD é obrigatório; nome é opcional. Também aceita TXT com um telefone por linha. Os nomes ficam na lista da campanha; não substituem automaticamente as variáveis da mensagem.</p>
+            <p className="text-xs text-slate-500">Abra o modelo no Excel, substitua os exemplos e salve como CSV UTF-8. Telefone com DDI e DDD é obrigatório; nome é opcional. Também aceita TXT com um telefone por linha. Escolha “Nome de cada contato da lista” para personalizar a mensagem com o nome associado a cada telefone.</p>
             <label className="flex gap-2 text-xs text-slate-600">
               <input
                 type="checkbox"
@@ -331,10 +335,11 @@ export function OfficialCampaignPanel(p: Props) {
             </p>
             {selected?.media?.ready && <p className="rounded-xl bg-blue-50 p-3 text-xs leading-relaxed text-blue-700">{selected.media.assets.length > 1 ? "As imagens do carrossel serão reutilizadas" : "A imagem do modelo será reutilizada"} automaticamente. Você não precisa anexar novamente nem informar links.</p>}
             {p.templates.some(t => t.status === "APPROVED" && t.category !== "AUTHENTICATION" && t.media && !t.media.ready) && <p className="text-xs text-amber-800">Há modelos aprovados cujas imagens não estão vinculadas à ConnectyHub. Crie-os com imagem no estúdio para habilitar o envio automático.</p>}
+            {selected&&count>0&&<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50 p-3 text-xs text-blue-900"><span>Prévia para <strong>{previewContact?.name||"Contato sem nome"}</strong> · final {previewContact?.phone.slice(-4)}<small className="mt-1 block">{Math.min(previewIndex,count-1)+1} de {count} destinatários</small></span><div className="flex gap-2"><button type="button" className={secondary} disabled={!previewIndex} onClick={()=>setPreviewIndex(i=>Math.max(0,Math.min(i,count-1)-1))}>Anterior</button><button type="button" className={secondary} disabled={previewIndex>=count-1} onClick={()=>setPreviewIndex(i=>Math.min(count-1,i+1))}>Próximo</button></div></div>}
             {selected && (
               <OfficialTemplatePreview
                 template={selected}
-                values={parameters}
+                values={campaignPreviewParameters(parameters,previewContact?.name)}
               />
             )}
             <div className="flex gap-2">
@@ -416,9 +421,10 @@ export function OfficialCampaignPanel(p: Props) {
                 </button>
               </div>
             </div>
+            {reviewing.parameters.some(isRecipientName)&&<p className="mb-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-800">Personalização por destinatário: cada pessoa receberá o nome associado ao seu telefone. A prévia abaixo identifica esses espaços como [nome do contato].</p>}
             <OfficialTemplatePreview
               template={reviewing.template_snapshot}
-              values={reviewing.parameters}
+              values={campaignPreviewParameters(reviewing.parameters,"[nome do contato]")}
             />
           </div>
         </section>
