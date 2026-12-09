@@ -11,12 +11,13 @@ function fixture(failure?: Error, existingStatus?: string) {
     scheduled_at: new Date(Date.now()-60000).toISOString(),
     template_name: "approved",
     language: "pt_BR",
-    parameters: [],
+    parameters: [] as import("../src/lib/meta/campaign-personalization").CampaignParameter[],
     template_snapshot: { components: [] },
     consent_note: "Formulário com autorização",
   };
   const recipients = [1, 2].map((n) => ({
     id: String(n),
+    recipient_name: n===1?"Maria Silva":"João Souza",
     organization_id: "org",
     campaign_id: "campaign",
     phone: "551199999999" + n,
@@ -120,6 +121,24 @@ function fixture(failure?: Error, existingStatus?: string) {
   };
 }
 describe("official campaign worker", () => {
+  it("binds each name to its own phone at the actual outbound transport boundary",async()=>{
+    const f=fixture();f.campaign.parameters=[{source:"recipient_name",fallback:""},"novidade"];
+    await f.run();
+    const calls=f.send.mock.calls as unknown as Array<[unknown,unknown,unknown,{phone:string;parameters:string[];requestKey:string}]>;
+    expect(calls.map(call=>({phone:call[3].phone,parameters:call[3].parameters}))).toEqual([{phone:"5511999999991",parameters:["Maria Silva","novidade"]},{phone:"5511999999992",parameters:["João Souza","novidade"]}]);
+    expect(calls[0][3].requestKey).not.toBe(calls[1][3].requestKey);
+  });
+  it("does not send an unnamed recipient without an explicit fallback",async()=>{
+    const f=fixture();f.campaign.parameters=[{source:"recipient_name",fallback:""}];f.recipients[0].recipient_name="";
+    await f.run();expect(f.send).not.toHaveBeenCalled();
+    expect(f.campaign.status).toBe("paused");
+    expect(f.recipients.map(r=>r.status)).toEqual(["skipped","pending"]);
+  });
+  it("uses fallback only for missing names, preserving names and phone-only legacy fixed campaigns",async()=>{
+    const f=fixture();f.campaign.parameters=[{source:"recipient_name",fallback:"amigo(a)"}];f.recipients[0].recipient_name="";
+    await f.run();expect((f.send.mock.calls[0] as unknown[])[3]).toMatchObject({parameters:["amigo(a)"]});expect((f.send.mock.calls[1] as unknown[])[3]).toMatchObject({parameters:["João Souza"]});
+    const legacy=fixture();legacy.campaign.parameters=["pessoal"];await legacy.run();expect(legacy.send.mock.calls.every(call=>(call as unknown[])[3]&&JSON.stringify((call as unknown[])[3]).includes('"parameters":["pessoal"]'))).toBe(true);
+  });
   it("does not send early even if a future campaign is accidentally returned by the claim RPC", async () => {
     const f=fixture();f.campaign.scheduled_at=new Date(Date.now()+86400000).toISOString();
     expect(await f.run()).toEqual({processed:0});

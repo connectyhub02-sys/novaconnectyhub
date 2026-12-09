@@ -1,4 +1,5 @@
 import "server-only";
+import {normalizeCampaignParameters,resolveCampaignParameters} from "./campaign-personalization";
 import {campaignContacts} from "./campaign-contacts";
 import {campaignScheduledAt} from "./campaign-schedule";
 import { templateDefinition } from "./template-media-policy";
@@ -72,9 +73,13 @@ export async function prepareOfficialCampaign(
   );
   if (!template)
     throw new Error("Escolha um modelo aprovado para este número.");
-  const rendered = templateParameters(template, body.parameters, await templateImagesForSend(client, connection, template, false));
-  if (collectOutboundLinks({ text: templateVisibleText(template, rendered.text) }).length)
-    throw new Error("Este modelo contém links sem rastreamento suportado.");
+  const parameters=normalizeCampaignParameters(body.parameters);
+  const images=await templateImagesForSend(client, connection, template, false);
+  for(const contact of contacts){
+    const rendered=templateParameters(template,resolveCampaignParameters(parameters,contact.name),images);
+    if(collectOutboundLinks({text:templateVisibleText(template,rendered.text)}).length)
+      throw new Error("Este modelo contém links sem rastreamento suportado.");
+  }
   const result = await client.rpc(named ? "create_meta_whatsapp_campaign_with_contacts" : "create_meta_whatsapp_campaign", {
     p_org: org,
     p_actor: actor,
@@ -82,7 +87,7 @@ export async function prepareOfficialCampaign(
     p_sender: sender,
     p_name: name,
     p_template: template,
-    p_parameters: Array.isArray(body.parameters) ? body.parameters : [],
+    p_parameters: parameters,
     p_consent: consent,
     p_phones: named ? contacts : phones,
     p_scheduled: scheduled,
@@ -140,7 +145,7 @@ export async function changeOfficialCampaign(
       throw new Error(
         "O modelo mudou ou deixou de estar aprovado. Prepare uma nova campanha.",
       );
-    templateParameters(template, c.parameters, await templateImagesForSend(client, connection, template, false));
+    templateParameters(template, resolveCampaignParameters(c.parameters,"Nome do contato"), await templateImagesForSend(client, connection, template, false));
     // Customer-paid senders: Meta blocks campaigns while the WABA has no card.
     await assertOfficialPaymentReady(client, connection);
     const billing = await officialCampaignBilling(client, org, c);
@@ -228,7 +233,7 @@ export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
           requestKey: r.request_key,
           templateName: c.template_name,
           language: c.language,
-          parameters: c.parameters,
+          parameters: resolveCampaignParameters(c.parameters,r.recipient_name),
           expectedTemplate: c.template_snapshot.components,
           consent: true,
           consentNote: c.consent_note,

@@ -1,3 +1,4 @@
+import * as campaignPersonalization from "../../src/lib/meta/campaign-personalization";
 import * as templateReviewPolicy from "../../src/lib/meta/template-review-policy";
 import * as campaignContacts from "../../src/lib/meta/campaign-contacts";
 import * as campaignSchedule from "../../src/lib/meta/campaign-schedule";
@@ -46,6 +47,7 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       if (name === "@/lib/gemini/models") return { ...geminiModels, ...(imports[name] as object | undefined) };
       if (name === "@/lib/billing/cost-optimizations" && !(name in imports)) return costOptimizations;
       if (name in imports) return imports[name];
+      if(name === "./campaign-personalization") return campaignPersonalization;
       if(name === "./campaign-contacts") return campaignContacts;
       if(name === "./campaign-schedule") return campaignSchedule;
       if (name === "./policy" || name === "@/lib/social/policy") return socialPolicy;

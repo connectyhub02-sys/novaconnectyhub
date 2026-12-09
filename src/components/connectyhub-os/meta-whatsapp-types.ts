@@ -1,3 +1,4 @@
+import type {CampaignParameter} from "@/lib/meta/campaign-personalization";
 import type { OfficialTemplate } from "@/lib/meta/whatsapp-workspace-policy";
 export type Sender = {
   phone_number_id: string;
@@ -50,7 +51,7 @@ export type Campaign = {
   template_name: string;
   language: string;
   template_snapshot: OfficialTemplate;
-  parameters: string[];
+  parameters: CampaignParameter[];
   consent_note: string;
   status: string;
   scheduled_at: string;
