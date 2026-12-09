@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 09/12/2026 — Consultas Meta reduzidas e pausa explicada no painel
+
+Release **`2af3fb0fccb68441f4a0edbb1c47230c4c03af85`** ativa em **b/3131**, SHA público confirmado; fallback **`ac2a7cdc1fe7699e1be6124e45bf549bae0b1066`** em a/3130. Migration **0270** ensaiada, aplicada e registrada; backup privado `/opt/connectyhub/app/backups/meta-cache-20261209T2220Z`.
+
+Cache privado de modelos por organização/WABA/credencial por dois minutos, atualização concorrente coordenada, invalidação por criação/webhook e espera compartilhada para limite Meta 80008. Não usa aprovação vencida. Contadores continuam consultando o banco local. Pausas têm motivo/código/horário e próxima tentativa no painel; confirmação respeita a espera. Erro de consulta antes da reserva mantém contato pendente.
+
+Recuperação autorizada de um contato comprovadamente não enviado: **97 pendentes**, **153 tentativas anteriores preservadas**, campanha **pausada**. Conferidos hashes dos outros 249 registros e de todas as chaves; uma auditoria, zero destinatários em processamento. Cinco falhas individuais não foram reenfileiradas. A consulta real ainda recebeu limite e informou espera até **19:47:50 Brasília em 09/12**; prazo associado à campanha e visível na revisão. Desbloqueio depende da Meta; nenhum envio ou retomada foi executado nesta tarefa.
+
+Testes de cache, SQL, worker e regressões passaram, além de 39 verificações de UI, TypeScript, ESLint e build/162 páginas. Smokes candidata/público conferiram biblioteca, interações, listas, proteção de acesso, vinte assets e Inngest autenticado/71 funções. CUA autenticado confirmou motivo, 97 pendentes, próxima tentativa e confirmação desmarcada. [Detalhes e limites](meta-campaign-rate-limit-2026-12-09.md).
+
 ## 09/12/2026 — Revisão em modal e acompanhamento das campanhas publicados
 
 Release **`ac2a7cdc1fe7699e1be6124e45bf549bae0b1066`** ativa em **a/3130**, com SHA confirmado no HTTPS público; fallback **`1e2c09f1b3c44689229bfde34ac90554b7084d84`** em b/3131. Base preserva as listas de contatos já publicadas e demais mudanças da release anterior. Sem migration.
