@@ -45,6 +45,8 @@ export type ChatMessage = {
   };
 };
 export type Campaign = {
+  contact_list_name?:string;
+  contact_list_revision?:number;
   id: string;
   phone_number_id: string;
   name: string;

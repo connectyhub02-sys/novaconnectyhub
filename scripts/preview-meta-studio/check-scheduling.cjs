@@ -10,6 +10,7 @@ const {chromium}=require('playwright');
  async function fill(name){
   await page.getByRole('textbox',{name:'Nome da campanha',exact:true}).fill(name);
   await page.getByRole('combobox',{name:'Modelo aprovado',exact:true}).selectOption('template');
+  await page.getByRole('button',{name:'Digitar contatos',exact:true}).click();
   await page.getByRole('textbox',{name:/Destinatários/}).fill('5511999990001');
   await page.getByRole('checkbox',{name:/Tenho autorização/}).check();
   await page.getByRole('textbox',{name:'Como essa autorização foi obtida?'}).fill('Formulário de inscrição');

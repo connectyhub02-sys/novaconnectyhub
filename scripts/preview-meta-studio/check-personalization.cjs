@@ -10,7 +10,8 @@ const {chromium}=require('playwright');
  const source=page.getByRole('combobox',{name:/Preencher/});
  check(await source.inputValue()==='recipient_name','greeting defaults to recipient name');
  const csv='nome;telefone\nMaria Silva;5511999990001\nJoão Souza;5511999990002';
- await page.locator('input[type=file]').setInputFiles({name:'contatos.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+ await page.getByRole('button',{name:'Digitar contatos',exact:true}).click();
+ await page.getByRole('textbox',{name:/Destinatários/}).fill(csv);
  await page.getByText('Maria Silva',{exact:true}).waitFor();
  check(await page.getByText('Olá, Maria Silva! Temos novidades para você.',{exact:true}).isVisible(),'first contact preview');
  await page.getByRole('button',{name:'Próximo',exact:true}).click();
@@ -24,7 +25,7 @@ const {chromium}=require('playwright');
  await page.getByRole('button',{name:'Revisar campanha',exact:true}).click();
  check(await page.evaluate(()=>!window.__prepared),'missing name cannot prepare');
  await page.getByRole('textbox',{name:/Se faltar nome/}).fill('amigo(a)');
- await page.getByRole('button',{name:'Anterior',exact:true}).click();
+ if(await page.getByRole('button',{name:'Anterior',exact:true}).isEnabled())await page.getByRole('button',{name:'Anterior',exact:true}).click();
  check(await page.getByText('Olá, amigo(a)! Temos novidades para você.',{exact:true}).isVisible(),'explicit missing-name fallback');
  await page.screenshot({path:'output/preview-meta-studio/personalization-desktop.png',fullPage:true});
  for(const width of [390,320]){

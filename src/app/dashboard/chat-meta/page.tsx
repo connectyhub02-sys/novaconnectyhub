@@ -13,6 +13,7 @@ export default async function ChatMetaPage({
   const initialTab =
     requestedTab === "campaigns" ||
     requestedTab === "models" ||
+    requestedTab === "lists" ||
     requestedTab === "numbers" ||
     requestedTab === "reports"
       ? requestedTab

@@ -1,4 +1,5 @@
 import "server-only";
+import {loadContactList} from './contact-lists';
 import {normalizeCampaignParameters,resolveCampaignParameters} from "./campaign-personalization";
 import {campaignContacts} from "./campaign-contacts";
 import {campaignScheduledAt} from "./campaign-schedule";
@@ -62,7 +63,9 @@ export async function prepareOfficialCampaign(
     )
   )
     throw new Error("Identificador de campanha inválido.");
-  const contacts = campaignContacts(body.phones);
+  if(body.listId&&(!Number.isSafeInteger(body.listRevision)||Number(body.listRevision)<1))throw new Error('Selecione novamente a lista de contatos.');
+  const audience=body.listId?await loadContactList(client,org,body.listId,body.listRevision):null;
+  const contacts = audience?audience.contacts:campaignContacts(body.phones);
   const named = contacts.some(c=>!!c.name);
   const phones = contacts.map(c=>c.phone);
   const template = (await listOfficialTemplates(client, connection)).find(
@@ -80,7 +83,7 @@ export async function prepareOfficialCampaign(
     if(collectOutboundLinks({text:templateVisibleText(template,rendered.text)}).length)
       throw new Error("Este modelo contém links sem rastreamento suportado.");
   }
-  const result = await client.rpc(named ? "create_meta_whatsapp_campaign_with_contacts" : "create_meta_whatsapp_campaign", {
+  const result = await client.rpc(audience?"create_meta_campaign_from_list":named ? "create_meta_whatsapp_campaign_with_contacts" : "create_meta_whatsapp_campaign", {
     p_org: org,
     p_actor: actor,
     p_key: body.requestKey,
@@ -89,12 +92,12 @@ export async function prepareOfficialCampaign(
     p_template: template,
     p_parameters: parameters,
     p_consent: consent,
-    p_phones: named ? contacts : phones,
+    ...(audience?{p_list:audience.id,p_revision:audience.revision}:{p_phones:named?contacts:phones}),
     p_scheduled: scheduled,
   });
   if (result.error)
     throw new Error(
-      "Não foi possível preparar a campanha. Confira os números e a conexão.",
+      result.error.message?.includes('LIST_CHANGED')?'A lista foi atualizada. Selecione-a novamente e confira o público.':"Não foi possível preparar a campanha. Confira os números, a lista e a conexão.",
     );
   return { id: result.data };
 }
