@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 09/12/2026 — Retomada automática de campanhas publicada e observada
+
+Release **`42562a0ece5dfa741b4bda7589a2a9ca90ffe247`** ativa em **a/3130**, confirmada no domínio; fallback **`2af3fb0fccb68441f4a0edbb1c47230c4c03af85`** em b/3131. Migration **0271** ensaiada, aplicada e registrada; backup privado `/opt/connectyhub/app/backups/meta-auto-resume-20261209T2234Z`.
+
+Limite 80008 e atualização de modelos pendente, comprovadamente antes da reserva de mensagem, geram espera progressiva e retomada pelo servidor. Painel apresenta motivo, contagem local e **Pausar retomada**. Cron retoma somente campanhas elegíveis, sem alterar destinatários; pausa manual e cancelamento desarmam. Falhas de cobrança, desconexão, alteração do modelo e resultado incerto não são repetidos automaticamente. Consultas do contador continuam no banco local.
+
+Campanha do Ivan habilitada conforme pedido: hash dos 250 destinatários preservado, **97 pendentes/153 processados**, incluindo cinco falhas individuais não reenfileiradas. Primeiro ciclo automático real registrado às **19:49:01 Brasília**; Meta ainda respondeu **80008**, provocando reagendamento automático para **19:59:01**. Conferência às **19:50:39** manteve os mesmos totais. Retomada e reagendamento reais verificados; desbloqueio da Meta e conclusão das entregas continuam pendentes.
+
+22 testes selecionados, 46 verificações de interface, TypeScript, ESLint, build/162 páginas e smokes candidata/público passaram. Bundle servido, Inngest assinado/71 funções e contador autenticado conferidos. [Detalhes e limites](meta-campaign-auto-resume-2026-12-09.md).
+
 ## 09/12/2026 — Consultas Meta reduzidas e pausa explicada no painel
 
 Release **`2af3fb0fccb68441f4a0edbb1c47230c4c03af85`** ativa em **b/3131**, SHA público confirmado; fallback **`ac2a7cdc1fe7699e1be6124e45bf549bae0b1066`** em a/3130. Migration **0270** ensaiada, aplicada e registrada; backup privado `/opt/connectyhub/app/backups/meta-cache-20261209T2220Z`.
