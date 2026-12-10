@@ -1,4 +1,5 @@
 "use client";
+import { WhatsAppFormatted } from "./meta-whatsapp-message";
 import { attendanceDraftKey, acknowledgeAttendanceDraft } from "@/lib/client-os/attendance-drafts";
 import { readHumanMessageText } from '@/lib/whatsapp/message-text';
 import { whatsappConversationBackgroundUrl } from "@/lib/whatsapp/chat-appearance";
@@ -4768,7 +4769,7 @@ function isEmojiOnlyText(value: string) {
 
 function ChatMessageBody({ emojiOnly, isSticker, message }: { emojiOnly: boolean; isSticker: boolean; message: ClientLeadMessage }) {
   const caption = message.text ? redactInternalProviderNames(message.text) : "";
-  const captionNode = caption ? <p className={cn("whitespace-pre-wrap", message.mediaUrl && "mt-1.5")}>{caption}</p> : null;
+  const captionNode = caption ? <p className={cn("whitespace-pre-wrap", message.mediaUrl && "mt-1.5")}><WhatsAppFormatted text={caption} /></p> : null;
 
   if (message.reaction) {
     return <p className="text-[12px] opacity-75">Reagiu com <span className="text-[16px]">{message.reaction.emoji}</span> a uma mensagem</p>;
@@ -4815,7 +4816,7 @@ function ChatMessageBody({ emojiOnly, isSticker, message }: { emojiOnly: boolean
     );
   }
   if (!caption) return <p className="italic opacity-60">Mensagem sem conteúdo para exibir</p>;
-  return <p className={cn("whitespace-pre-wrap", emojiOnly && "text-[32px] leading-10")}>{caption}</p>;
+  return <p className={cn("whitespace-pre-wrap", emojiOnly && "text-[32px] leading-10")}><WhatsAppFormatted text={caption} /></p>;
 }
 
 function ChatMediaImage({ message, sticker }: { message: ClientLeadMessage; sticker: boolean }) {

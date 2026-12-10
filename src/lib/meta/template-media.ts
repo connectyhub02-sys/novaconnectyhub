@@ -135,6 +135,20 @@ export async function attachTemplateImages(client: SupabaseClient, connection: O
   return enriched;
 }
 
+/** Local image asset IDs of an approved template, in send order (for the chat preview). */
+export async function templateImageAssetIds(client: SupabaseClient, connection: OfficialConnection, template: OfficialTemplate) {
+  return (await bindingAssets(client, connection, template)).map(a => a.id);
+}
+
+/** Maps Meta media IDs already used in sent templates back to the stored originals. */
+export async function templateAssetsByMediaId(client: SupabaseClient, organizationId: string, mediaIds: string[]) {
+  const ids = [...new Set(mediaIds.filter(id => /^\d{5,40}$/.test(id)))];
+  if (!ids.length) return new Map<string, string>();
+  const rows = await client.from(assetsTable).select("id,media_id").eq("organization_id", organizationId).in("media_id", ids);
+  if (rows.error) return new Map<string, string>();
+  return new Map((rows.data as Array<{id: string; media_id: string}>).map(r => [r.media_id, r.id]));
+}
+
 /** Validate at review/start without uploading anything; create a fresh Meta media ID only when sending. */
 export async function templateImagesForSend(client: SupabaseClient, connection: OfficialConnection, template: OfficialTemplate, upload: boolean) {
   const assets = await bindingAssets(client, connection, template);

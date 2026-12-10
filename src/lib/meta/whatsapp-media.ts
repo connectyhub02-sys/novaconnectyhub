@@ -7,6 +7,7 @@ import {
   officialSettings,
   type OfficialConnection,
 } from "./whatsapp-cloud";
+import { inlineMediaType } from "./whatsapp-message-display";
 
 const types: Record<string, { type: string; max: number }> = {
   "image/jpeg": { type: "image", max: 5 },
@@ -66,6 +67,7 @@ export async function downloadOfficialMedia(
   client: SupabaseClient,
   connection: OfficialConnection,
   messageId: string,
+  inline = false,
 ) {
   const row = await client
     .from("meta_whatsapp_messages")
@@ -128,6 +130,18 @@ export async function downloadOfficialMedia(
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
+  // Only passive image/audio/video types play inside the chat, sandboxed and never sniffed.
+  const playable = inline ? inlineMediaType(row.data.message_type === "sticker" ? "image" : row.data.message_type, String(media.mime_type || "")) : null;
+  if (playable)
+    return new Response(bytes, {
+      headers: {
+        "Content-Type": playable,
+        "Content-Disposition": "inline",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "Cache-Control": "private, max-age=600",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
   // Downloads are attachments: never render untrusted active content on the app origin.
   return new Response(bytes, {
     headers: {

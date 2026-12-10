@@ -74,6 +74,7 @@ export async function GET(request: NextRequest) {
         auth.client,
         connection,
         params.get("download")!,
+        params.get("inline") === "1",
       );
     }
     if (params.get("export")) {

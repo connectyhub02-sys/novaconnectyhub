@@ -196,6 +196,7 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
   let templateCategory: string | undefined;
   const links:Array<{id:string;target_url:string;label:string}>=[];
   let survey:OfficialTemplate["survey"];
+  let templateRender:{body:string;images:string[]}|undefined;
   if (type === "template") {
     const consentNote = String(body.consentNote ?? "").trim();
     if (body.consent !== true || consentNote.length < 5 || consentNote.length > 500) throw new Error("Registre como o destinatário autorizou o contato.");
@@ -212,12 +213,15 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
       content = "[Código de autenticação ocultado]";
       payload.template = {name:template.name,language:{code:template.language},components:authenticationComponents(options.authentication.code)};
     } else {
-    const imageIds = await (await import("./template-media")).templateImagesForSend(client,connection,template,true);
+    const templateMedia = await import("./template-media");
+    const imageIds = await templateMedia.templateImagesForSend(client,connection,template,true);
+    const imageAssets = imageIds.length ? await templateMedia.templateImageAssetIds(client,connection,template).catch(()=>[] as string[]) : [];
     const urlTokens:Record<string,string>={};
     for(const [index,url] of Object.entries(template.actionTargets||{})){const id=randomUUID();urlTokens[index]=id;links.push({id,target_url:url,label:template.name});}
     const rendered=templateParameters(template,body.parameters,imageIds,{flowToken:key,urlTokens});
     survey=template.survey;
     content = templateVisibleText(template, rendered.text);
+    templateRender = {body: rendered.text, images: imageAssets};
     payload.template = {name:template.name,language:{code:template.language},...(rendered.components.length?{components:rendered.components}:{})};
     payload.templatePreview = template.components;
     }
@@ -244,7 +248,7 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
   }
   // The pilot does not bypass the platform's tracked-link/button delivery policy.
   if (collectOutboundLinks({text:content}).length) throw new Error("Coloque o link em um botão Abrir um link no modelo, para registrar os cliques automaticamente.");
-  const storedContent:Record<string,unknown>={...payload,...(survey?{survey}:{}),...(typeof body.campaignId==="string"?{campaignId:body.campaignId}:{})};delete storedContent.to;delete storedContent.messaging_product;delete storedContent.recipient_type;
+  const storedContent:Record<string,unknown>={...payload,...(survey?{survey}:{}),...(templateRender?{templateRender}:{}),...(typeof body.campaignId==="string"?{campaignId:body.campaignId}:{})};delete storedContent.to;delete storedContent.messaging_product;delete storedContent.recipient_type;
   if (options?.authentication) { storedContent.template = {name:body.templateName,language:{code:body.language}}; storedContent.authentication = true; }
   delete payload.templatePreview;
   // Template/media preparation may take seconds. Honor an opt-out received while

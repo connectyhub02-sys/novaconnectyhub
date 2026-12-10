@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { officialAssetId, officialPhone } from "./whatsapp-policy";
 import { recipientAliases, recipientIdentity } from "./whatsapp-recipient";
 import { enrichOfficialContacts } from "./whatsapp-contact-profile";
+import { templateAssetsByMediaId } from "./template-media";
+import { templateSentMediaIds } from "./whatsapp-message-display";
 
 export async function officialInbox(
   client: SupabaseClient,
@@ -83,7 +85,7 @@ export async function officialInbox(
     if (chat.error || noteRows.error || contacts.error || threadRow.error)
       throw new Error("Falha ao carregar histórico e dados do lead.");
     selectedThread = threadRow.data;
-    messages = (chat.data ?? []).reverse();
+    messages = await withTemplateImages(client, org, (chat.data ?? []).reverse());
     notes = noteRows.data ?? [];
     const rows = contacts.data ?? [];
     contact = rows.find((c) => c.phone === identity.phone) ?? rows[0] ?? null;
@@ -166,4 +168,23 @@ export async function officialCampaigns(client: SupabaseClient, org: string) {
   });
   if (result.error) throw new Error("Falha ao consultar campanhas.");
   return result.data ?? [];
+}
+
+// Older template messages kept only Meta media IDs; link them to the stored originals
+// so the chat can show the same header and carousel images the recipient received.
+async function withTemplateImages(client: SupabaseClient, org: string, rows: Record<string, unknown>[]) {
+  const pending = rows.filter((m) => {
+    const content = (m.content ?? {}) as Record<string, unknown>;
+    const render = (content.templateRender ?? {}) as Record<string, unknown>;
+    return m.message_type === "template" && !(Array.isArray(render.images) && render.images.length) && templateSentMediaIds(content).length;
+  });
+  if (!pending.length) return rows;
+  const map = await templateAssetsByMediaId(client, org, pending.flatMap((m) => templateSentMediaIds(m.content)));
+  if (!map.size) return rows;
+  return rows.map((m) => {
+    if (!pending.includes(m)) return m;
+    const content = (m.content ?? {}) as Record<string, unknown>;
+    const images = templateSentMediaIds(content).map((id) => map.get(id) ?? "");
+    return { ...m, content: { ...content, templateRender: { ...((content.templateRender ?? {}) as Record<string, unknown>), images } } };
+  });
 }

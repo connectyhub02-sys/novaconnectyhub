@@ -109,7 +109,7 @@ export function coexistenceInstanceConflict(
   );
 }
 
-export type CoexistenceEcho = { id: string; to: string; type: string; text: string; timestamp: number };
+export type CoexistenceEcho = { id: string; to: string; type: string; text: string; timestamp: number; media?: { id: string; mime_type?: string; filename?: string; caption?: string } };
 
 // Messages typed in the WhatsApp Business app (or a companion such as the QR
 // session). They are records of something already sent, never AI input.
@@ -126,7 +126,10 @@ export function coexistenceEchoes(value: unknown): CoexistenceEcho[] {
     const text = String(
       rec(echo.text).body ?? (typeof media.caption === "string" ? media.caption : `[${type}: enviado pelo app WhatsApp Business]`),
     ).slice(0, 4096);
-    echoes.push({ id, to, type, text, timestamp });
+    const stored = ["image", "video", "audio", "document", "sticker"].includes(type) && typeof media.id === "string"
+      ? { id: media.id, ...(typeof media.mime_type === "string" ? { mime_type: media.mime_type } : {}), ...(typeof media.filename === "string" ? { filename: media.filename } : {}), ...(typeof media.caption === "string" ? { caption: media.caption } : {}) }
+      : undefined;
+    echoes.push({ id, to, type, text, timestamp, ...(stored ? { media: stored } : {}) });
   }
   return echoes;
 }

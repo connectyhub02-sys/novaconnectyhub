@@ -30,6 +30,7 @@ import {
 import { officialTemplatePresets } from "@/lib/meta/whatsapp-workspace-policy";
 import { serviceWindowOpen } from "@/lib/meta/whatsapp-policy";
 import { OfficialSignup, type OfficialSignupResult } from "./meta-whatsapp-signup";
+import { OfficialMessageBubble } from "./meta-whatsapp-message";
 import {
   OfficialModels,
   OfficialTemplatePreview,
@@ -973,53 +974,20 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                     </button>
                   )}
                   {messages.map((m) => (
-                    <article
+                    <OfficialMessageBubble
                       key={m.id}
-                      className={`max-w-[88%] rounded-2xl border p-3.5 text-sm ${m.direction === "outbound" ? "ml-auto rounded-tr-sm border-[#d2e8be] bg-[#d9fdd3] shadow-sm" : "mr-auto rounded-tl-sm border-slate-200 bg-white shadow-sm"}`}
-                    >
-                      <p className="whitespace-pre-wrap break-words leading-6">
-                        {m.text_content}
-                      </p>
-                      {m.content?.templatePreview
-                        ?.flatMap((c) => c.buttons ?? [])
-                        .map((b, i) => (
-                          <div
-                            key={i}
-                            className="mt-2 rounded-lg border border-blue-100 bg-white p-2 text-center text-xs text-blue-600"
-                          >
-                            {b.text}
-                          </div>
-                        ))}
-                      {m.content?.interactive?.action?.buttons?.map((b, i) => (
-                        <div
-                          key={i}
-                          className="mt-2 rounded-lg border border-blue-100 bg-white p-2 text-center text-xs text-blue-600"
-                        >
-                          {b.reply.title}
-                        </div>
-                      ))}
-                      {m.content?.interactive?.type==="list"&&<details className="mt-2 rounded-xl border border-blue-100 bg-white p-3"><summary className="cursor-pointer text-blue-600">{m.content.interactive.action?.button||"Ver opções"}</summary>{m.content.interactive.action?.sections?.flatMap(s=>s.rows).map(r=><div key={r.id} className="mt-2 border-t border-slate-100 pt-2"><strong className="text-xs">{r.title}</strong>{r.description&&<p className="text-xs text-slate-500">{r.description}</p>}</div>)}</details>}
-                      {["image", "video", "audio", "document"].includes(
-                        m.message_type,
-                      ) &&
-                        m.content?.[m.message_type] !== undefined && (
-                          <a
-                            className="mt-2 inline-flex items-center gap-2 text-xs text-blue-600 underline"
-                            href={makeUrl({
-                              sender: m.phone_number_id,
-                              download: m.id,
-                            })}
-                          >
-                            <Paperclip size={13} /> Baixar arquivo
-                          </a>
-                        )}
-                      <p className="mt-2 text-right text-[10px] text-slate-400">
-                        {new Date(m.occurred_at).toLocaleDateString("pt-BR")} ·{" "}
-                        {stamp(m.occurred_at)} ·{" "}
-                        {officialStatus[m.status] || m.status}
-                        {m.error_code ? " · " + m.error_code : ""}
-                      </p>
-                    </article>
+                      message={m}
+                      mediaUrl={(msg, inline) =>
+                        makeUrl({
+                          sender: msg.phone_number_id,
+                          download: msg.id,
+                          inline: inline ? "1" : "",
+                        })
+                      }
+                      templateImageUrl={(msg, assetId) =>
+                        `/api/dashboard/integrations/meta/whatsapp/template-media?${new URLSearchParams({ sender: msg.phone_number_id, id: assetId, ...(admin ? { admin: "1" } : {}) })}`
+                      }
+                    />
                   ))}
                   {!messages.length && (
                     <p className="py-10 text-center text-xs text-slate-400">

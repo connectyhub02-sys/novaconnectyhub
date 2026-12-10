@@ -44,7 +44,7 @@ export async function ingestOfficialWhatsApp(payload: unknown, client: SupabaseC
         const interaction=interactionType==="nfm_reply"||interactionType==="list_reply"?await(await import("./interaction-responses")).receivedInteraction(client,org,phoneId,phone,message):null;
         const text = interaction?.text || String(record(message.text).body ?? record(record(message.interactive).button_reply).title ?? record(record(message.interactive).list_reply).title ?? record(message.button).text ?? (interactionType==="nfm_reply"?"Pesquisa recebida sem vínculo confirmado com um envio.":`[${type}: recebido no WhatsApp oficial]`)).slice(0,4096);
         const media=record(message[type]);
-        const content=['image','video','audio','document'].includes(type)&&typeof media.id==='string'?{[type]:{id:media.id,mime_type:media.mime_type,filename:media.filename,caption:media.caption}}:{};
+        const content=['image','video','audio','document','sticker'].includes(type)&&typeof media.id==='string'?{[type]:{id:media.id,mime_type:media.mime_type,filename:media.filename,caption:media.caption}}:{};
         const timestamp = Number(message.timestamp) * 1000;
         if (!Number.isFinite(timestamp) || timestamp <= 0 || timestamp > Date.now()+60000) continue;
         const inserted = await client.from("meta_whatsapp_messages").upsert({organization_id:org,phone_number_id:phoneId,phone,direction:"inbound",message_type:type,text_content:typeof media.caption==="string"?media.caption.slice(0,1024):text,content,provider_message_id:message.id,status:"received",occurred_at:new Date(timestamp).toISOString()},{onConflict:"phone_number_id,provider_message_id",ignoreDuplicates:true}).select("id");
@@ -107,7 +107,7 @@ async function ingestCoexistenceRecords(client: SupabaseClient, org: string, pho
     if (echo.timestamp > Date.now()+60000) continue;
     let phone: string;
     try { phone = officialPhone(echo.to); } catch { continue; }
-    const saved = await client.from("meta_whatsapp_messages").upsert({organization_id:org,phone_number_id:phoneId,phone,direction:"outbound",message_type:echo.type,text_content:echo.text,content:{source:"business_app_echo"},provider_message_id:echo.id,status:"sent",occurred_at:new Date(echo.timestamp).toISOString()},{onConflict:"phone_number_id,provider_message_id",ignoreDuplicates:true});
+    const saved = await client.from("meta_whatsapp_messages").upsert({organization_id:org,phone_number_id:phoneId,phone,direction:"outbound",message_type:echo.type,text_content:echo.text,content:{source:"business_app_echo",...(echo.media?{[echo.type]:echo.media}:{})},provider_message_id:echo.id,status:"sent",occurred_at:new Date(echo.timestamp).toISOString()},{onConflict:"phone_number_id,provider_message_id",ignoreDuplicates:true});
     if (saved.error) throw new Error("Falha ao registrar mensagem enviada pelo app WhatsApp Business.");
     stored++;
   }
