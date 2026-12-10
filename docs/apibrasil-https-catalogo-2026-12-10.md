@@ -26,6 +26,6 @@ As políticas dos quatro serviços pagos e seus pacotes permanecem na configura�
 
 ## Verificação local
 
-52 testes passaram: contratos de resposta, ausência de dados internos, persistência de idempotência, rejeição sem cobrança, saldo, homologação e fluxos de lançamento. TypeScript e ESLint serão registrados após término. Filtros e modal conferidos em prévia com dados fictícios; isso não é evidência de consulta externa.
+65 testes passaram: contratos de resposta, ausência de dados internos, persistência de idempotência, rejeição sem cobrança, saldo, homologação e fluxos de lançamento. TypeScript (`--noEmit --incremental false`) e ESLint passaram. Filtros e modal conferidos em desktop e largura de 390 px, em prévia com dados fictícios; isso não é evidência de consulta externa.
 
-Publicação e aplicação da migration ainda pendentes nesta revisão.
+Migration 0279 aplicada em transação após backup do schema e ensaio com rollback. Comparação das 12 políticas confirmou que nenhum valor anterior foi alterado. Publicação em preparação; versão candidata `14a03b00bdf42d95d1d69d46448b2861d82033ed`.
