@@ -1159,7 +1159,8 @@ function isCommercePublicPath(pathname: string | null) {
     pathname?.startsWith("/docs/api")
     || pathname?.startsWith("/loja/")
     || pathname?.startsWith("/produto/")
-    || pathname?.startsWith("/checkout/"),
+    || pathname?.startsWith("/checkout/")
+    || pathname?.startsWith("/editor-loja/"),
   );
 }
 

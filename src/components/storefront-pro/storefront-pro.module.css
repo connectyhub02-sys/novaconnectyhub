@@ -1,0 +1,94 @@
+/* Animações do modelo Vitrine Pro. Cores vêm das variáveis --sp-* do tema. */
+
+.tickerTrack {
+  display: flex;
+  width: max-content;
+  animation: tickerScroll var(--sp-ticker-speed, 40s) linear infinite;
+}
+.ticker:hover .tickerTrack {
+  animation-play-state: paused;
+}
+@keyframes tickerScroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.kenBurns {
+  animation: kenBurns 9s ease-out both;
+}
+@keyframes kenBurns {
+  from { transform: scale(1.12); }
+  to { transform: scale(1); }
+}
+
+.heroText > * {
+  animation: riseIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.heroText > *:nth-child(2) { animation-delay: 0.12s; }
+.heroText > *:nth-child(3) { animation-delay: 0.24s; }
+.heroText > *:nth-child(4) { animation-delay: 0.36s; }
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.progress {
+  transform-origin: left;
+  animation: progress linear both;
+}
+@keyframes progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.waEnter {
+  animation: waEnter 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 1.5s both;
+}
+@keyframes waEnter {
+  from { opacity: 0; transform: translateX(-140%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.waBubble {
+  animation: waBubble var(--sp-wa-cycle, 14s) ease-in-out 3s infinite both;
+}
+@keyframes waBubble {
+  0%, 60% { opacity: 0; transform: translateY(8px) scale(0.96); }
+  64%, 86% { opacity: 1; transform: translateY(0) scale(1); }
+  90%, 100% { opacity: 0; transform: translateY(8px) scale(0.96); }
+}
+.waPulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: #25d366;
+  animation: waPulse 2.4s ease-out infinite;
+  z-index: -1;
+}
+@keyframes waPulse {
+  from { transform: scale(1); opacity: 0.55; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+
+.toastIn {
+  animation: toastIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 16px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.dropIn {
+  animation: dropIn 0.2s ease-out both;
+}
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tickerTrack, .kenBurns, .heroText > *, .waEnter, .waBubble, .waPulse::after, .toastIn, .dropIn {
+    animation: none !important;
+  }
+  .waBubble { opacity: 1; }
+}

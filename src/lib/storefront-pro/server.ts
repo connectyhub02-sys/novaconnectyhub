@@ -1,0 +1,139 @@
+import "server-only";
+
+import { createHash } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { storefrontProDemoConfig } from "./demo-config";
+import { normalizeStorefrontProConfig } from "./normalize";
+import type { StorefrontProConfig } from "./types";
+
+// Configuração do editor da loja (Vitrine Pro), uma por empresa.
+// Fica em intelligence_memory com memory_type próprio, separada das
+// configurações do catálogo, para não alterar a loja pública atual.
+
+const MEMORY_TYPE = "storefront_pro_settings";
+export const STOREFRONT_PRO_MAX_BYTES = 400_000;
+
+export class StorefrontProConflict extends Error {
+  constructor() {
+    super("A configuração foi alterada em outra aba. Recarregue o editor antes de salvar.");
+    this.name = "StorefrontProConflict";
+  }
+}
+
+type Row = { id: string; metadata: Record<string, unknown> | null; updated_at: string | null };
+
+function settingsId(organizationId: string) {
+  const seed = createHash("sha256").update(`${MEMORY_TYPE}:${organizationId}`).digest("hex");
+  return `${seed.slice(0, 8)}-${seed.slice(8, 12)}-5${seed.slice(13, 16)}-a${seed.slice(17, 20)}-${seed.slice(20, 32)}`;
+}
+
+/** Modelo inicial para quem ainda não salvou: o padrão com o nome da empresa. */
+export function defaultStorefrontProConfig(storeName: string): StorefrontProConfig {
+  const name = storeName.trim().slice(0, 80) || "Minha loja";
+  const base = structuredClone(storefrontProDemoConfig);
+  return {
+    ...base,
+    storeName: name,
+    logoText: name.toUpperCase().slice(0, 18),
+    logoSubtitle: "",
+    logoMark: name.charAt(0).toUpperCase(),
+    footer: { ...base.footer, copyright: `© ${new Date().getFullYear()} ${name}. Todos os direitos reservados.` },
+  };
+}
+
+export async function loadStorefrontProSettings(input: { client: SupabaseClient; organizationId: string; storeName: string; initialConfig?: StorefrontProConfig }) {
+  const { data, error } = await input.client
+    .from("intelligence_memory")
+    .select("id, metadata, updated_at")
+    .eq("scope", "organization")
+    .eq("organization_id", input.organizationId)
+    .eq("memory_type", MEMORY_TYPE)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<Row>();
+  if (error) throw new Error(`Não foi possível carregar o editor da loja: ${error.message}`);
+
+  const fallback = defaultStorefrontProConfig(input.storeName);
+  const saved = data?.metadata?.config;
+  return {
+    config: saved ? normalizeStorefrontProConfig(saved, fallback) : (input.initialConfig ?? fallback),
+    revision: data?.updated_at ?? null,
+    saved: Boolean(saved),
+    /** A loja pública usa este layout só depois que a empresa ativa. */
+    published: data?.metadata?.published === true && Boolean(saved),
+  };
+}
+
+/** Layout ativado para a loja pública, ou null para manter a loja atual. Nunca derruba a página. */
+export async function loadPublishedStorefrontPro(input: { client: SupabaseClient; organizationId: string; storeName: string }) {
+  try {
+    const settings = await loadStorefrontProSettings(input);
+    return settings.published ? settings.config : null;
+  } catch (error) {
+    console.error("[storefront-pro] falha ao carregar layout publicado", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+export async function saveStorefrontProSettings(input: {
+  client: SupabaseClient;
+  organizationId: string;
+  userId: string;
+  storeName: string;
+  config: unknown;
+  revision: string | null;
+  /** true ativa na loja pública, false volta à loja atual, undefined mantém como está. */
+  published?: boolean;
+}) {
+  const fallback = defaultStorefrontProConfig(input.storeName);
+  const config = normalizeStorefrontProConfig(input.config, fallback);
+  const now = new Date().toISOString();
+
+  const { data: existing, error: readError } = await input.client
+    .from("intelligence_memory")
+    .select("id, metadata, updated_at")
+    .eq("scope", "organization")
+    .eq("organization_id", input.organizationId)
+    .eq("memory_type", MEMORY_TYPE)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<Row>();
+  if (readError) throw new Error(`Não foi possível verificar a configuração atual: ${readError.message}`);
+  if ((existing?.updated_at ?? null) !== (input.revision ?? null)) throw new StorefrontProConflict();
+
+  const payload = {
+    scope: "organization",
+    organization_id: input.organizationId,
+    memory_type: MEMORY_TYPE,
+    title: "Editor da loja (Vitrine Pro)",
+    content: `Layout configurado da loja ${config.storeName}: ${config.sections.filter((s) => s.enabled).length} seções na página inicial, ${config.customPages.length} páginas extras.`,
+    importance: 0.3,
+    tags: ["storefront_pro"],
+    metadata: {
+      config,
+      schema_version: 1,
+      published: input.published ?? existing?.metadata?.published === true,
+      updated_by: input.userId,
+      updated_from: "storefront_pro_editor",
+    },
+    updated_at: now,
+  };
+
+  let query;
+  if (existing) {
+    const update = input.client
+      .from("intelligence_memory")
+      .update(payload)
+      .eq("id", existing.id)
+      .eq("organization_id", input.organizationId)
+      .eq("memory_type", MEMORY_TYPE);
+    query = existing.updated_at ? update.eq("updated_at", existing.updated_at) : update.is("updated_at", null);
+  } else {
+    query = input.client.from("intelligence_memory").insert({ ...payload, id: settingsId(input.organizationId), created_at: now });
+  }
+  const { data, error } = await query.select("id, updated_at").maybeSingle<{ id: string; updated_at: string }>();
+  if (error?.code === "23505" || (!error && !data)) throw new StorefrontProConflict();
+  if (error || !data) throw new Error(error?.message ?? "Não foi possível salvar a configuração da loja.");
+
+  return { config, revision: data.updated_at, published: payload.metadata.published };
+}

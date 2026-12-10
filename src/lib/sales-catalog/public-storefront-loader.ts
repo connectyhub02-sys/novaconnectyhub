@@ -665,6 +665,8 @@ export function mapStorefrontProduct(
     priceLabel: item.foodComposition?.enabled ? "Monte para ver o preço" : price !== null ? formatCurrency(price) : "Sob consulta",
     priceCents: price !== null ? Math.round(price * 100) : null,
     compareAtLabel,
+    compareAtCents: compareAtLabel && basePrice !== null ? Math.round(basePrice * 100) : null,
+    imageUrls: item.media.filter((media) => media.kind === "image" && media.storageUrl).map((media) => media.storageUrl as string).slice(0, 8),
     coverUrl: cover?.storageUrl ?? null,
     stockLabel: formatStockLabel(item),
     fulfillmentLabel: formatFulfillment(item.fulfillment.mode),
