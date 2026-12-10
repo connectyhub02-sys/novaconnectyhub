@@ -9,6 +9,7 @@ vi.mock('@/lib/intelligence/wallet',()=>({getIntelligenceWalletSummary:vi.fn(asy
 vi.mock('@/lib/intelligence/providers/execute',()=>({executeProvider:vi.fn(async(_service,_input,dispatch)=>{dispatch();return {result:{records:[]},warnings:[]};}),ProviderUncertainError:class extends Error{}}));
 import {executeIntelligenceQuery} from '@/lib/intelligence/gateway';
 import {executeProvider} from '@/lib/intelligence/providers/execute';
+import {ApiBrasilRejectedError} from '@/lib/intelligence/providers/apibrasil-http';
 import {reserveIntelligenceCredits,releaseIntelligenceReservation} from '@/lib/intelligence/wallet';
 type Saved={id:string;fingerprint:string;status:string;response_cipher?:string;expires_at:string};
 let saved:Saved|undefined;
@@ -34,6 +35,12 @@ it('holds funds after dispatched timeout and refuses blind retry',async()=>{
  await expect(executeIntelligenceQuery(request,client as never)).rejects.toThrow('INTELLIGENCE_REQUEST_PENDING');
  expect(releaseIntelligenceReservation).toHaveBeenCalledWith(expect.any(String),'uncertain',{},client);
  await expect(executeIntelligenceQuery(request,client as never)).rejects.toThrow('INTELLIGENCE_REQUEST_PENDING');expect(executeProvider).toHaveBeenCalledTimes(1);
+});
+it('releases customer credits after a definitive unbilled supplier refusal',async()=>{
+ vi.mocked(executeProvider).mockImplementationOnce(async(_s,_i,dispatch)=>{dispatch();throw new ApiBrasilRejectedError('INTELLIGENCE_SUPPLIER_BALANCE_INSUFFICIENT');});
+ await expect(executeIntelligenceQuery(request,client as never)).rejects.toThrow('INTELLIGENCE_SUPPLIER_BALANCE_INSUFFICIENT');
+ expect(releaseIntelligenceReservation).toHaveBeenCalledWith(expect.any(String),'released',{},client);
+ expect(client.rpc).not.toHaveBeenCalledWith('complete_intelligence_request',expect.anything());
 });
 it('rejects a foreign paying wallet and honors the approved maximum before reserving',async()=>{
  await expect(executeIntelligenceQuery({...request,executorOrganizationId:'foreign'},client as never)).rejects.toThrow('INTELLIGENCE_PAYER_LINK_REQUIRED');

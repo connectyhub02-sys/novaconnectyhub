@@ -10,6 +10,7 @@ import { getIntelligenceWalletSummary, reserveIntelligenceCredits, releaseIntell
 import { assertConsultationAccess } from './access';
 import { executeLocalService, executeSandboxExternalService } from './local-services';
 import { executeProvider, ProviderUncertainError } from './providers/execute';
+import {ApiBrasilRejectedError} from './providers/apibrasil-http';
 export type IntelligenceChannel = 'panel' | 'api' | 'agent' | 'batch';
 export interface ExecuteIntelligenceRequest {
  walletOrganizationId:string; executorOrganizationId:string; serviceCode:string; channel:IntelligenceChannel;
@@ -65,7 +66,7 @@ export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,cl
    if(cached){result=cached.result;sourceCheckedAt=cached.checkedAt;fromCache=true;warnings=['Dados reutilizados da consulta à fonte em '+cached.checkedAt+'. A tarifa de consulta da plataforma se aplica.'];}
    else {
    const {error}=await client.rpc('reserve_intelligence_supplier',{p_request:requestId,p_provider:service.provider});if(error)throw new Error(error.message);
-   const output=await executeProvider(service,req.input,()=>{dispatched=true;});result=output.result;warnings=output.warnings;
+   const output=await executeProvider(service,req.input,()=>{dispatched=true;},requestId);result=output.result;warnings=output.warnings;
    sourceCheckedAt=new Date().toISOString();
    await writeSourceCache(client,req.walletOrganizationId,service,req.input,result,sourceCheckedAt).catch(()=>{});
    const {error:usageError}=await client.from('intelligence_supplier_usage').update({status:'consumed',...('actualCostBrl' in output ? {actual_cost_brl:output.actualCostBrl,reconciliation_note:'Custo retornado pela APIBrasil.'} : {}),...('costWaived' in output && output.costWaived ? {actual_cost_brl:0,reconciliation_note:'Fonte retornou unknown sem cobrança.'} : {})}).eq('request_id',requestId);if(usageError)throw new ProviderUncertainError();
@@ -76,7 +77,7 @@ export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,cl
   const {error}=await client.rpc('complete_intelligence_request',{p_request:requestId,p_amount:charged,p_response:encryptCredentialValue(JSON.stringify(response))});if(error)throw new ProviderUncertainError();
   return response;
  }catch(error){
-  const uncertain=error instanceof ProviderUncertainError||(dispatched&&!(error instanceof Error&&error.message==='INTELLIGENCE_PROVIDER_UNAVAILABLE'));
+  const uncertain=!(error instanceof ApiBrasilRejectedError)&&(error instanceof ProviderUncertainError||(dispatched&&!(error instanceof Error&&error.message==='INTELLIGENCE_PROVIDER_UNAVAILABLE')));
   if(reserved)await releaseIntelligenceReservation(requestId,uncertain?'uncertain':'released',{},client).catch(()=>{});
   const code=error instanceof Error&&/^INTELLIGENCE_[A-Z_]+$/.test(error.message)?error.message:'INTELLIGENCE_EXECUTION_FAILED';
   await client.from('intelligence_requests').update({status:uncertain?'uncertain':'failed',error_code:code}).eq('id',requestId).eq('status','processing');

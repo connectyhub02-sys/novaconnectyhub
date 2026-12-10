@@ -2,7 +2,7 @@ import {NextResponse} from 'next/server';
 import {requirePlatformAdmin} from '@/lib/supabase/admin-auth';
 import {isSameOriginRequest} from '@/lib/security/same-origin-request';
 import {getApiBrasilPortfolio,refreshApiBrasilPortfolio} from '@/lib/intelligence/apibrasil-store';
-import {diagnoseApiBrasilMcp} from '@/lib/intelligence/providers/apibrasil-mcp';
+import {diagnoseApiBrasil} from '@/lib/intelligence/providers/apibrasil-diagnostics';
 import {createServiceClient} from '@/lib/supabase/service';
 import {getConsultationCatalog} from '@/lib/intelligence/availability';
 export const dynamic='force-dynamic';
@@ -18,7 +18,7 @@ export async function POST(request:Request){
  try{
   const {error}=await createServiceClient().rpc('take_intelligence_rate',{p_key:auth.userId,p_limit:5});if(error)return NextResponse.json({error:'Aguarde um minuto antes de repetir a verificação.'},{status:429});
   if(body?.action==='sync')return NextResponse.json(await refreshApiBrasilPortfolio(auth.userId),{headers:{'Cache-Control':'no-store'}});
-  if(body?.action==='diagnose')return NextResponse.json(await diagnoseApiBrasilMcp(),{headers:{'Cache-Control':'no-store'}});
+  if(body?.action==='diagnose')return NextResponse.json(await diagnoseApiBrasil(auth.userId),{headers:{'Cache-Control':'no-store'}});
   return NextResponse.json({error:'Ação inválida.'},{status:400});
- }catch{return NextResponse.json({error:'Não foi possível concluir. Nenhuma consulta paga foi disparada. Tente novamente mais tarde.'},{status:503});}
+ }catch{return NextResponse.json({error:'Não foi possível concluir a verificação. Confira a credencial e a conta do fornecedor. Serviços não foram ativados.'},{status:503});}
 }
