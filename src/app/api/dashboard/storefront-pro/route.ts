@@ -5,6 +5,7 @@ import { resolveDashboardCompanyId, statusForDashboardCompanyScopeError } from "
 import {
   loadStorefrontProSettings,
   saveStorefrontProSettings,
+  setStorefrontEnabled,
   STOREFRONT_PRO_MAX_BYTES,
   StorefrontProConflict,
 } from "@/lib/storefront-pro/server";
@@ -73,6 +74,23 @@ export async function PUT(request: NextRequest) {
       published: typeof body.published === "boolean" ? body.published : undefined,
     });
     return NextResponse.json(saved, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+/** Liga ou desliga a loja pública (página Loja do painel). */
+export async function PATCH(request: NextRequest) {
+  try {
+    const body = (await request.json().catch(() => null)) as { enabled?: unknown } | null;
+    if (!body || typeof body.enabled !== "boolean") {
+      return NextResponse.json({ error: "Informe se a loja deve ficar ligada." }, { status: 400 });
+    }
+    const scope = await resolveCompany();
+    if ("error" in scope) return scope.error;
+    if (body.enabled) await assertBillableAccess({ organizationId: scope.company.id, client: scope.client });
+    const result = await setStorefrontEnabled({ client: scope.client, organizationId: scope.company.id, userId: scope.workspace.user.id, enabled: body.enabled });
+    return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return errorResponse(error);
   }

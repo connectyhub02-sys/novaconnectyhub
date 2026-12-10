@@ -270,7 +270,7 @@ const clientSections: NavSection[] = [
       { label: "Google Analytics", href: "/dashboard/analytics", icon: BarChart3, tone: "blue" },
       { label: "Busca orgânica", href: "/dashboard/seo", icon: Search, tone: "blue" },
       { label: "Catálogo de Vendas", href: "/dashboard/links",         icon: ShoppingBag, tone: "sky" },
-      { label: "Editor da loja",  href: "/dashboard/loja-editor",     icon: LayoutTemplate, tone: "sky" },
+      { label: "Loja",            href: "/dashboard/loja",            icon: LayoutTemplate, tone: "sky" },
       { label: "Campanhas e benefícios", href: "/dashboard/campanhas-comerciais", icon: Coins, tone: "emerald" },
       { label: "Automações",      href: "/dashboard/automacoes",       icon: Zap, tone: "violet" },
       { label: "Produtos",        href: "/dashboard/produtos",         icon: ShoppingBag, tone: "amber" },

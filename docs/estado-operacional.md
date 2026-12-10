@@ -1,5 +1,26 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 — Vitrine Pro como loja padrão e página Loja no painel
+
+A pedido do titular, a Vitrine Pro é o visual padrão de todas as lojas públicas. Release `cefe0c936d7cb154f3dd5f2ede9432cbb61f2c57` ativada em b/3131 (a/3130 mantém `9d99fa9b` para rollback). Branch `claude/vitrine-pro-20261210`.
+
+- `/loja/<slug>`, `/produtos` e `/carrinho` usam a Vitrine Pro para toda empresa. Sem layout salvo, monta um modelo inicial com catálogo, logo e cor principal da própria loja (banner principal na cor da loja, sem fotos de demonstração). Só volta ao visual anterior a empresa que escolher "Voltar ao visual anterior" no editor. Falha de leitura do layout usa o modelo inicial. Página de produto `/loja/<slug>/produto/<id>` inalterada.
+- Candidata e domínio: health com SHA; Buffalo Mass, Pizzaria Macedo&Dias e ConnectyHub20 com a Vitrine Pro em `/`, `/produtos` e `/carrinho`; Renata Macedo segue "temporariamente indisponível" por contrato, como já estava; painel 307, API 401, Inngest assinado 71 funções.
+- Release seguinte (este commit): menu Vendas → **Loja** (`/dashboard/loja`), no modelo da Agenda: "Ativar loja"; com a loja ativa, "Editar loja" (editor ao vivo), "Abrir loja ao vivo", "Copiar link", envio de logotipo e "Desativar loja" com confirmação. Desligada (`metadata.store_enabled = false` no registro `storefront_pro_settings`), `/loja/<slug>`, `/produtos` e `/carrinho` mostram "Loja temporariamente indisponível"; páginas de produto e checkouts enviados pelo WhatsApp continuam funcionando. Ligada por padrão para todas as empresas. Aba "Loja Publica" e cartão de loja removidos do Catálogo; os campos antigos continuam salvos e servem de cor inicial. "Editor da loja" saiu do menu (acesso pela página Loja).
+- **Pendências:** nenhum pedido real criado pela Vitrine Pro; ligar/desligar a loja não foi exercitado em produção numa empresa real (testado só na prévia local).
+
+## 10/12/2026 — Editor da loja (Vitrine Pro) publicado, ativação opcional por empresa
+
+Release `ea61f76f120e3b959d35f99fb25e3b0970e98726` ativa em b/3131; a/3130 mantém `f014e53a545c3a4bca46c5c51946817d49706972` para rollback (`release.sh activate a`). Branch `claude/vitrine-pro-20261210` (checkout isolado `ConnectyHub-vitrine-pro`), refeita sobre `f014e53a` depois que outra publicação ocupou a trava. Sem migrations: configuração em `intelligence_memory` (`memory_type = storefront_pro_settings`, `metadata.published`).
+
+- Painel: menu Crescimento → "Editor da loja" (`/dashboard/loja-editor`), prévia com produtos reais (`/editor-loja/preview?fonte=empresa`), salvar e "Salvar e ativar na loja"/"Voltar ao visual anterior".
+- `/loja/<slug>`, `/produtos` e `/carrinho` só usam a Vitrine Pro com `published = true`; sem ativação ou com falha de leitura, loja atual. Nenhuma empresa ativada na publicação. Página de produto `/loja/<slug>/produto/<id>` inalterada.
+- Checkout da Vitrine Pro cria pedido pela API pública existente; entrega e pagamento seguem no checkout atual. Páginas de demonstração (`/demo/loja-pro`) fora da release.
+- Verificação: tsc, ESLint, 8 testes novos e 61/62 de shell/tracking/loja (a falha `connecty-shell-responsive-layout` "billing lock" é preexistente em `a0bf794c`). Candidata e domínio: health com SHA, home e loja 200, editor 307, API 401, PUT sem sessão 401, prévia sem sessão 404, Inngest assinado 71 funções, IndexNow aceito.
+- Produção, acesso assistido do admin na conta Buffalo Mass (Luna): editor abriu com produtos/logo reais e item no menu; salvar sem ativar gravou e persistiu após recarregar; loja pública seguiu no visual atual; texto de teste revertido e salvo. Fica um registro salvo não ativado (`published = false`) nessa conta.
+- **Buffalo Mass ativada** (10/12/2026, a pedido do titular, via "Salvar e ativar na loja" no acesso assistido da Luna): `/loja/empresa-cliente-buffalomass-mq4aqurw` usa a Vitrine Pro com o modelo inicial. Conferidos no domínio: vitrine, carrinho salvo, `/carrinho` abrindo o checkout novo, celular sem rolagem lateral, sem erros de console na loja. Desfazer: "Voltar ao visual anterior" no editor da conta.
+- **Pendências:** nenhum pedido real criado pela Vitrine Pro (primeiro pedido real deve ser acompanhado); demais empresas seguem no visual anterior. [Detalhes](loja-vitrine-pro-analise-2026-12-10.md).
+
 ## 10/12/2026 — Modal, contador visível e espera automática por capacidade
 
 Release `683cbf3b121476d9460b1ec6df80015aff547dd8` ativa em b/3131 às 15h17; a/3130 preserva `dee8335bb6e85ef585836228b037b733f3f76cf3`. Contador local visível junto ao relógio; interrogação abre diálogo central por mouse/clique/toque. Layout conferido em desktop e celular.

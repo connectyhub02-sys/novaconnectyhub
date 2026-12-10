@@ -83,7 +83,8 @@ export default async function StorePage({ params, searchParams }: StorePageProps
   if ("unavailable" in data) return <StoreUnavailable />;
 
   // Vitrine Pro é o padrão; o visual anterior só aparece se a empresa escolheu voltar a ele no editor.
-  const proConfig = await loadPublishedStorefrontPro({ client: createServiceClient(), organizationId: data.organizationId, storeName: data.branding.displayName, initialConfig: liveConfigFromPageData(data) });
+  const { config: proConfig, storeEnabled } = await loadPublishedStorefrontPro({ client: createServiceClient(), organizationId: data.organizationId, storeName: data.branding.displayName, initialConfig: liveConfigFromPageData(data) });
+  if (!storeEnabled) return <StoreUnavailable />;
   const q = typeof (await searchParams)?.q === "string" ? String((await searchParams)?.q).trim() : "";
   const proHref = q ? `/busca/${encodeURIComponent(q)}` : null;
 

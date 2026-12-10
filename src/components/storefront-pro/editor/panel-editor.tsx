@@ -42,8 +42,8 @@ export function PanelStorefrontEditor({
       defaultConfig={defaultConfig}
       products={products}
       previewSrc="/editor-loja/preview?fonte=empresa"
-      backHref="/dashboard/links"
-      backLabel="Voltar ao painel"
+      backHref="/dashboard/loja"
+      backLabel="Voltar à Loja"
       notice={products.length === 0 ? <>Nenhum produto à venda no catálogo ainda. Cadastre produtos em <strong>Catálogo de Vendas</strong> para vê-los na prévia.</> : null}
       publish={{ published: initialPublished, storeUrl, onSave: (config, published) => put(config, published) }}
       onSave={(config) => put(config)}

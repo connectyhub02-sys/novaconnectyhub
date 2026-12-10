@@ -67,12 +67,9 @@ import {
   formatSalesCatalogSalesDestination,
   formatSalesCatalogStockStatus,
   formatSalesCatalogWeight,
-  normalizeSalesCatalogStorefrontFontPreset,
-  resolveSalesCatalogStorefrontFontFamily,
   resolveSalesCatalogCheckoutStatus,
   salesCatalogLeadDataFields,
   salesCatalogBusinessTemplates,
-  salesCatalogStorefrontFontPresetOptions,
   type ClientSalesCatalogItem,
   type ClientSalesCatalogOrder,
   type ClientSalesCatalogPaymentIntegration,
@@ -115,7 +112,6 @@ import {
   type SalesCatalogShippingService,
   type SalesCatalogShippingWeightTier,
   type SalesCatalogStockStatus,
-  type SalesCatalogStorefrontFontPreset,
   type SalesCatalogStorefrontSettings,
   type SalesCatalogWhatsAppMessageTemplates,
 } from "@/lib/sales-catalog/shared";
@@ -195,7 +191,7 @@ type SalesCatalogConsoleProps = {
   initialCompanyId: string | null;
 };
 
-type CatalogTab = "setup" | "storefront" | "shipping" | "products" | "checkout" | "orders" | "payments" | "whatsapp";
+type CatalogTab = "setup" | "shipping" | "products" | "checkout" | "orders" | "payments" | "whatsapp";
 type SalesCatalogProductFormTab = "essential" | "pricing" | "page" | "media" | "stock" | "delivery";
 type CommercialFlowFilter = "all" | SalesCatalogCommercialFlowType;
 type CheckoutStageFilter = "all" | SalesCatalogCheckoutStage;
@@ -752,7 +748,7 @@ export function SalesCatalogConsole({
   const initialSelectedSettings = initialSettings.find((settings) => settings.companyId === initialSelectedCompanyId) ?? null;
   const initialSelectedShippingSettings = initialShippingSettings.find((settings) => settings.companyId === initialSelectedCompanyId) ?? null;
   const initialSelectedCompanyLocations = initialCompanyLocations[initialSelectedCompanyId] ?? [];
-  const [companies, setCompanies] = useState(initialCompanies);
+  const [companies] = useState(initialCompanies);
   const [items, setItems] = useState(initialItems);
   const [orders, setOrders] = useState(initialOrders);
   const [paymentSessions, setPaymentSessions] = useState(initialPaymentSessions);
@@ -770,8 +766,6 @@ export function SalesCatalogConsole({
   const [categoryIconPicker, setCategoryIconPicker] = useState<string | null>(null);
   const [shippingDraft, setShippingDraft] = useState<ShippingDraft>(() => buildShippingDraft(initialSelectedShippingSettings));
   const [companyLocationDrafts, setCompanyLocationDrafts] = useState<CompanyLocationDraft[]>(() => toCompanyLocationDrafts(initialSelectedCompanyLocations));
-  const [storefrontSettingsHighlighted, setStorefrontSettingsHighlighted] = useState(false);
-  const [logoUploadingId, setLogoUploadingId] = useState<string | null>(null);
   const [selectedShippingUf, setSelectedShippingUf] = useState(() => initialSelectedShippingSettings?.rules.find((rule) => rule.active)?.uf ?? "SP");
   const [selectedLocalDeliveryZoneId, setSelectedLocalDeliveryZoneId] = useState(() => resolveInitialLocalDeliveryZoneId(initialSelectedShippingSettings));
   const [googleMapsConfig, setGoogleMapsConfig] = useState<GoogleMapsConfig | null>(null);
@@ -987,48 +981,7 @@ export function SalesCatalogConsole({
     [checkoutRecords, checkoutStageFilter],
   );
   const checkoutSummary = useMemo(() => buildCheckoutStageSummary(checkoutRecords), [checkoutRecords]);
-  const featuredProductsCount = useMemo(
-    () => visibleItems.filter((item) => item.storeFeatured && item.status === "active").length,
-    [visibleItems],
-  );
-  const currentFeaturedItem = useMemo(
-    () => visibleItems.find((item) => item.storeFeatured && item.status === "active") ?? null,
-    [visibleItems],
-  );
   const activeCartIncreaseCount = settingsDraft.orderBumps.items.filter((item) => item.active).length;
-  const selectedStoreSlug = selectedCompany?.slug ?? selectedCompany?.id ?? "";
-  const selectedStorePath = selectedStoreSlug ? `/loja/${encodeURIComponent(selectedStoreSlug)}` : "";
-  const storefrontDisplayName = settingsDraft.storefront.publicDisplayName?.trim() || selectedCompany?.name || "sua loja";
-  const storefrontHeroTitleLines = splitStorefrontHeroTitle(settingsDraft.storefront.heroTitle || settingsDraft.storefront.headerText);
-  const customStorefrontHeroTitle = storefrontHeroTitleLines[0] ?? "";
-  const customStorefrontHeroHighlight = settingsDraft.storefront.heroHighlight?.trim() || storefrontHeroTitleLines.slice(1).join(" ");
-  const storefrontHeroTitle = customStorefrontHeroTitle || "Produtos favoritos,";
-  const storefrontHeroHighlight = customStorefrontHeroTitle
-    ? customStorefrontHeroHighlight
-    : (settingsDraft.storefront.heroHighlight?.trim() || `da ${storefrontDisplayName} até você.`);
-  const storefrontHeroSubtitle = settingsDraft.storefront.heroSubtitle?.trim()
-    || `Produtos selecionados pela ${storefrontDisplayName}, compra segura e atendimento conectado ao WhatsApp.`;
-  const legacyStorefrontHeaderText = `${storefrontHeroTitle} ${storefrontHeroHighlight}`.trim();
-  const storefrontHeaderText = storefrontHeroSubtitle || legacyStorefrontHeaderText;
-  const storefrontFooterText = settingsDraft.storefront.footerText?.trim()
-    || `${storefrontDisplayName} atende seus clientes com catálogo, checkout e suporte conectados ao WhatsApp.`;
-  const storefrontFooterContactText = settingsDraft.storefront.footerContactText?.trim() || "Atendimento pelo WhatsApp oficial da loja.";
-  const storefrontPrimaryColor = normalizeStorefrontPreviewColor(settingsDraft.storefront.primaryColor) ?? "#063f2c";
-  const storefrontTextColor = normalizeStorefrontTextPreviewColor(settingsDraft.storefront.textColor) ?? "#111111";
-  const storefrontAccentColor = getPreviewReadableAccentColor(storefrontPrimaryColor, storefrontTextColor);
-  const storefrontButtonColor = normalizeStorefrontTextPreviewColor(settingsDraft.storefront.buttonColor) ?? storefrontPrimaryColor;
-  const storefrontButtonTextColor = normalizeStorefrontTextPreviewColor(settingsDraft.storefront.buttonTextColor) ?? getPreviewReadableTextColor(storefrontButtonColor);
-  const storefrontCardTextColor = normalizeStorefrontTextPreviewColor(settingsDraft.storefront.cardTextColor) ?? storefrontTextColor;
-  const storefrontOfferTextColor = normalizeStorefrontTextPreviewColor(settingsDraft.storefront.offerTextColor) ?? getPreviewReadableTextColor(storefrontPrimaryColor);
-  const storefrontHeroTitleColor = normalizeStorefrontTextPreviewColor(settingsDraft.storefront.heroTitleColor) ?? storefrontTextColor;
-  const storefrontHeroHighlightColor = normalizeStorefrontTextPreviewColor(settingsDraft.storefront.heroHighlightColor) ?? storefrontHeroTitleColor;
-  const storefrontCategoryStripColor = normalizeStorefrontPreviewColor(settingsDraft.storefront.categoryStripColor) ?? storefrontPrimaryColor;
-  const storefrontCategoryIconColor = normalizeStorefrontTextPreviewColor(settingsDraft.storefront.categoryIconColor) ?? getPreviewReadableTextColor(storefrontCategoryStripColor);
-  const storefrontCategoryTextColor = getPreviewReadableTextColor(storefrontCategoryStripColor);
-  const storefrontBodyFontFamily = resolveSalesCatalogStorefrontFontFamily(settingsDraft.storefront.bodyFont);
-  const storefrontHeadingFontFamily = settingsDraft.storefront.headingFont
-    ? resolveSalesCatalogStorefrontFontFamily(settingsDraft.storefront.headingFont)
-    : storefrontBodyFontFamily;
   const categoryRows = useMemo(() => getCategoryRows(settingsDraft.categoriesText), [settingsDraft.categoriesText]);
   const storefrontHomeCategoryOrder = useMemo(
     () => buildHomeCategoryPayload(categoryRows, settingsDraft.storefront.homeCategoryNames),
@@ -1047,10 +1000,6 @@ export function SalesCatalogConsole({
     () => (selectedSettings?.configured ? selectedSettings.attributes : settingsDraft.attributes).filter((attribute) => attribute.values.length > 0),
     [selectedSettings, settingsDraft.attributes],
   );
-  const storefrontPreviewCategories = useMemo(() => {
-    const rows = categoryRows.filter((categoryName) => Boolean(cleanCategoryIconKey(categoryName)));
-    return (storefrontHomeCategoryOrder.length > 0 ? storefrontHomeCategoryOrder : rows).slice(0, 6);
-  }, [categoryRows, storefrontHomeCategoryOrder]);
   const categoryOptions = selectedSettings?.configured ? selectedSettings.categories : parseLines(settingsDraft.categoriesText);
   const configuredCategoryOptions = selectedSettings?.configured ? selectedSettings.categories : [];
   const whatsappCatalogImportJobs = useMemo(
@@ -1272,13 +1221,6 @@ export function SalesCatalogConsole({
     setSettingsDraft((current) => ({
       ...current,
       businessType: value,
-    }));
-  }
-
-  function updateStorefrontSettings(patch: Partial<SalesCatalogStorefrontSettings>) {
-    setSettingsDraft((current) => ({
-      ...current,
-      storefront: { ...current.storefront, ...patch },
     }));
   }
 
@@ -3092,61 +3034,6 @@ export function SalesCatalogConsole({
     }
   }
 
-  async function copyStoreLink() {
-    if (!selectedStorePath) return;
-
-    const url = `${window.location.origin}${selectedStorePath}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setNotice({ tone: "success", message: "Link da loja copiado." });
-    } catch {
-      setNotice({ tone: "warning", message: url });
-    }
-  }
-
-  async function uploadCompanyLogoFromStorefront(file: File | null) {
-    if (!selectedCompany || !file || logoUploadingId) return;
-
-    setLogoUploadingId(selectedCompany.id);
-    setNotice(null);
-
-    try {
-      const formData = new FormData();
-      formData.set("companyId", selectedCompany.id);
-      formData.set("logo", file);
-
-      const response = await fetch("/api/dashboard/companies/logo", {
-        method: "POST",
-        body: formData,
-      });
-      const data = await response.json().catch(() => null) as { company?: ClientCompany; error?: string } | null;
-
-      if (!response.ok || !data?.company) {
-        throw new Error(data?.error ?? "Nao foi possivel salvar o logotipo.");
-      }
-
-      setCompanies((current) => current.map((company) => (company.id === data.company!.id ? data.company! : company)));
-      setNotice({ tone: "success", message: "Logotipo publico da loja atualizado." });
-    } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao atualizar logotipo." });
-    } finally {
-      setLogoUploadingId(null);
-    }
-  }
-
-  function openStorefrontSettings() {
-    setActiveTab("storefront");
-    setStorefrontSettingsHighlighted(true);
-    window.setTimeout(() => {
-      document.getElementById("sales-catalog-storefront-settings")?.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
-      document.getElementById("sales-catalog-storefront-header-text")?.focus();
-    }, 0);
-    window.setTimeout(() => setStorefrontSettingsHighlighted(false), 3600);
-  }
-
   function editItem(item: ClientSalesCatalogItem) {
     if (item.companyId && item.companyId !== selectedCompanyId) {
       changeCompany(item.companyId);
@@ -3392,65 +3279,8 @@ export function SalesCatalogConsole({
         <CommerceTile label="Comissao" value={String(stats.commissionOrders)} tone="amber" />
       </div>
 
-      <div className="mb-4 rounded-xl border p-3" style={{ background: "var(--ch-panel)", borderColor: "var(--ch-border)" }}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-400/30 bg-emerald-400/10 text-emerald-300">
-              <Store className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Loja publica</p>
-              <p className="mt-1 truncate text-[14px] font-semibold text-slate-100">{selectedCompany?.name ?? "Empresa"}</p>
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">
-                {selectedStorePath ? selectedStorePath : "Escolha uma empresa para liberar o link da loja."}
-              </p>
-              <div className="mt-3 max-w-3xl rounded-lg border border-emerald-300/25 bg-emerald-300/5 px-3 py-2">
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-200">Identidade publica</p>
-                <p className="mt-1 line-clamp-2 text-[12px] font-semibold leading-4 text-slate-100">{storefrontHeaderText}</p>
-                <p className="mt-1 line-clamp-1 text-[11px] leading-4 text-slate-400">{storefrontFooterContactText}</p>
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <NeonBadge tone={featuredProductsCount > 0 ? "green" : "zinc"}>
-              {featuredProductsCount === 1 ? "1 destaque" : `${featuredProductsCount} destaques`}
-            </NeonBadge>
-            <button
-              type="button"
-              onClick={openStorefrontSettings}
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-blue-600 px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-500"
-            >
-              <PencilLine className="h-3.5 w-3.5" />
-              Loja publica
-            </button>
-            {selectedStorePath ? (
-              <>
-                <button
-                  type="button"
-                  onClick={copyStoreLink}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10"
-                  style={{ borderColor: "var(--ch-border)" }}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  Copiar link
-                </button>
-                <Link
-                  className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-emerald-400 px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-950 transition hover:bg-emerald-300"
-                  href={selectedStorePath}
-                  target="_blank"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  Abrir loja
-                </Link>
-              </>
-            ) : null}
-          </div>
-        </div>
-      </div>
-
       <div id="sales-catalog-tour-tabs" className="mb-4 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
         <TabButton active={activeTab === "setup"} icon={Settings2} label="Configuracao" mobileLabel="Config." onClick={() => setActiveTab("setup")} />
-        <TabButton active={activeTab === "storefront"} icon={Store} label="Loja Publica" mobileLabel="Loja" onClick={() => setActiveTab("storefront")} />
         <TabButton active={activeTab === "shipping"} icon={Truck} label="Entrega e Frete" mobileLabel="Frete" onClick={() => setActiveTab("shipping")} />
         <TabButton active={activeTab === "products"} icon={PackagePlus} label="Produtos" onClick={() => setActiveTab("products")} />
         <TabButton active={activeTab === "checkout"} icon={CreditCard} label="Checkouts" mobileLabel="Checkouts" onClick={() => setActiveTab("checkout")} />
@@ -3851,358 +3681,6 @@ export function SalesCatalogConsole({
                 {savingSettings ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 Salvar e continuar
               </button>
-            </div>
-          </div>
-        </Panel>
-      ) : activeTab === "storefront" ? (
-        <Panel
-          id="sales-catalog-storefront-settings"
-          title="Loja Publica"
-          eyebrow={selectedCompany?.name ?? "personalizacao"}
-          tone="green"
-          compact
-          className={storefrontSettingsHighlighted ? "ring-2 ring-emerald-400/70 ring-offset-2 ring-offset-white" : undefined}
-        >
-          <div className="grid gap-4 xl:grid-cols-[minmax(280px,0.38fr)_minmax(0,1fr)]">
-            <div className="space-y-3">
-              <label className="block">
-                <FieldLabel>Empresa</FieldLabel>
-                <select
-                  value={selectedCompanyId}
-                  onChange={(event) => changeCompany(event.target.value)}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                  style={{ borderColor: "var(--ch-border)" }}
-                >
-                  {companies.map((company) => (
-                    <option key={company.id} value={company.id}>{company.name}</option>
-                  ))}
-                </select>
-              </label>
-
-              <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-                <div className="flex items-center gap-3">
-                  <div className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-emerald-300/25 bg-white">
-                    {selectedCompany?.brandLogoUrl ? (
-                      <Image
-                        alt={selectedCompany.brandLogoAlt ?? selectedCompany.name}
-                        className="object-contain p-1.5"
-                        fill
-                        sizes="56px"
-                        src={selectedCompany.brandLogoUrl}
-                        unoptimized
-                      />
-                    ) : (
-                      <Store className="h-6 w-6 text-emerald-500" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-200">Logotipo publico</p>
-                    <p className="mt-1 truncate text-[12px] font-semibold text-slate-100">{storefrontDisplayName}</p>
-                    <p className="mt-1 text-[11px] leading-4 text-slate-500">Aparece na loja, produto, checkout e confirmacao.</p>
-                  </div>
-                </div>
-                <label
-                  className={cn(
-                    "mt-3 inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-emerald-400 px-3 font-mono text-[11px] font-black uppercase tracking-wide text-slate-950 transition hover:bg-emerald-300",
-                    logoUploadingId === selectedCompany?.id && "pointer-events-none opacity-60",
-                  )}
-                >
-                  {logoUploadingId === selectedCompany?.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-                  Enviar logotipo
-                  <input
-                    accept="image/jpeg,image/png,image/webp"
-                    className="sr-only"
-                    disabled={logoUploadingId === selectedCompany?.id}
-                    type="file"
-                    onChange={(event) => {
-                      const file = event.currentTarget.files?.[0] ?? null;
-                      event.currentTarget.value = "";
-                      void uploadCompanyLogoFromStorefront(file);
-                    }}
-                  />
-                </label>
-              </div>
-
-              <label className="block">
-                <FieldLabel>Nome público da loja</FieldLabel>
-                <input
-                  value={settingsDraft.storefront.publicDisplayName ?? ""}
-                  onChange={(event) => updateStorefrontSettings({ publicDisplayName: event.target.value.slice(0, 80) })}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                  placeholder={selectedCompany?.name ?? "Ex.: BuffaloMass"}
-                  style={{ borderColor: "var(--ch-border)" }}
-                />
-              </label>
-
-              <label className="block">
-                <FieldLabel>Primeira linha do topo</FieldLabel>
-                <input
-                  id="sales-catalog-storefront-header-text"
-                  value={settingsDraft.storefront.heroTitle ?? ""}
-                  onChange={(event) => {
-                    const value = event.target.value.slice(0, 120);
-                    updateStorefrontSettings({ heroTitle: value, headerText: value });
-                  }}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                  placeholder="Ex.: Qualidade premium"
-                  style={{ borderColor: "var(--ch-border)" }}
-                />
-              </label>
-
-              <label className="block">
-                <FieldLabel>Segunda linha do topo</FieldLabel>
-                <input
-                  value={settingsDraft.storefront.heroHighlight ?? ""}
-                  onChange={(event) => updateStorefrontSettings({ heroHighlight: event.target.value.slice(0, 90) })}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                  placeholder="Ex.: Para fisiculturistas e performance atletica"
-                  style={{ borderColor: "var(--ch-border)" }}
-                />
-              </label>
-
-              <label className="block">
-                <FieldLabel>Frase de apoio do header</FieldLabel>
-                <textarea
-                  value={settingsDraft.storefront.heroSubtitle ?? ""}
-                  onChange={(event) => updateStorefrontSettings({ heroSubtitle: event.target.value.slice(0, 180) })}
-                  className="min-h-20 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
-                  placeholder="Ex.: Produtos selecionados, compra segura e atendimento pelo WhatsApp."
-                  style={{ borderColor: "var(--ch-border)" }}
-                />
-              </label>
-
-              <label className="block">
-                <FieldLabel>Sobre a empresa no rodapé</FieldLabel>
-                <textarea
-                  value={settingsDraft.storefront.footerText ?? ""}
-                  onChange={(event) => updateStorefrontSettings({ footerText: event.target.value.slice(0, 320) })}
-                  className="min-h-28 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
-                  placeholder="Ex.: Loja especializada em produtos de qualidade, com suporte direto pelo WhatsApp."
-                  style={{ borderColor: "var(--ch-border)" }}
-                />
-              </label>
-
-              <label className="block">
-                <FieldLabel>Contato no rodapé</FieldLabel>
-                <input
-                  value={settingsDraft.storefront.footerContactText ?? ""}
-                  onChange={(event) => updateStorefrontSettings({ footerContactText: event.target.value.slice(0, 180) })}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                  placeholder="Ex.: Atendimento pelo WhatsApp oficial da loja."
-                  style={{ borderColor: "var(--ch-border)" }}
-                />
-              </label>
-
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
-                <p className="mb-1 text-[12px] font-semibold text-slate-700">Tema visual</p>
-                <p className="mb-3 text-[11px] leading-4 text-slate-500">Poucos controles, layout fixo e resultado aplicado na loja toda.</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <ThemeFontSelect
-                    label="Fonte da loja"
-                    value={settingsDraft.storefront.bodyFont}
-                    onChange={(bodyFont) => updateStorefrontSettings({ bodyFont })}
-                  />
-                  <ThemeFontSelect
-                    label="Fonte dos titulos"
-                    value={settingsDraft.storefront.headingFont}
-                    onChange={(headingFont) => updateStorefrontSettings({ headingFont })}
-                  />
-                  <ThemeColorField
-                    label="Cor principal"
-                    value={settingsDraft.storefront.primaryColor}
-                    previewValue={storefrontPrimaryColor}
-                    placeholder="#063f2c"
-                    onChange={(primaryColor) => updateStorefrontSettings({ primaryColor, offerTextColor: "" })}
-                  />
-                  <ThemeColorField
-                    label="Cor dos botões"
-                    value={settingsDraft.storefront.buttonColor}
-                    previewValue={storefrontButtonColor}
-                    placeholder="#063f2c"
-                    onChange={(buttonColor) => updateStorefrontSettings({ buttonColor, buttonTextColor: "" })}
-                  />
-                  <ThemeColorField
-                    label="Cor dos textos"
-                    value={settingsDraft.storefront.textColor}
-                    previewValue={storefrontTextColor}
-                    placeholder="#111111"
-                    onChange={(textColor) => updateStorefrontSettings({ textColor, cardTextColor: "" })}
-                  />
-                  <ThemeColorField
-                    label="Cor linha 1 topo"
-                    value={settingsDraft.storefront.heroTitleColor}
-                    previewValue={storefrontHeroTitleColor}
-                    placeholder="#111111"
-                    onChange={(heroTitleColor) => updateStorefrontSettings({ heroTitleColor })}
-                  />
-                  <ThemeColorField
-                    label="Cor linha 2 topo"
-                    value={settingsDraft.storefront.heroHighlightColor}
-                    previewValue={storefrontHeroHighlightColor}
-                    placeholder="#111111"
-                    onChange={(heroHighlightColor) => updateStorefrontSettings({ heroHighlightColor })}
-                  />
-                  <ThemeColorField
-                    label="Fundo das categorias"
-                    value={settingsDraft.storefront.categoryStripColor}
-                    previewValue={storefrontCategoryStripColor}
-                    placeholder="#000000"
-                    onChange={(categoryStripColor) => updateStorefrontSettings({ categoryStripColor })}
-                  />
-                  <ThemeColorField
-                    label="Ícone das categorias"
-                    value={settingsDraft.storefront.categoryIconColor}
-                    previewValue={storefrontCategoryIconColor}
-                    placeholder="#ffffff"
-                    onChange={(categoryIconColor) => updateStorefrontSettings({ categoryIconColor })}
-                  />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                disabled={!selectedCompanyId || savingSettings}
-                onClick={saveSettings}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-400 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {savingSettings ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                Salvar loja publica
-              </button>
-            </div>
-
-            <div
-              className="min-w-0 rounded-xl border border-emerald-300/25 bg-white p-4 shadow-xl shadow-emerald-950/10"
-              style={{ color: storefrontTextColor, fontFamily: storefrontBodyFontFamily }}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white">
-                    {selectedCompany?.brandLogoUrl ? (
-                      <Image
-                        alt={selectedCompany.brandLogoAlt ?? selectedCompany.name}
-                        className="object-contain p-1.5"
-                        fill
-                        sizes="48px"
-                        src={selectedCompany.brandLogoUrl}
-                        unoptimized
-                      />
-                    ) : (
-                      <Store className="h-5 w-5" style={{ color: storefrontAccentColor }} />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-[15px] font-semibold">{storefrontDisplayName}</p>
-                    <p className="line-clamp-1 text-[11px] font-semibold opacity-70">{storefrontHeaderText}</p>
-                  </div>
-                </div>
-                <span className="rounded-lg border px-3 py-2 text-[11px] font-black" style={{
-                  backgroundColor: storefrontButtonColor,
-                  borderColor: getPreviewReadableBorderColor(storefrontButtonColor),
-                  color: storefrontButtonTextColor,
-                }}>
-                  Sacola
-                </span>
-              </div>
-
-              <div className="grid gap-4 py-5 lg:grid-cols-[minmax(0,1fr)_220px]">
-                <div className="min-w-0">
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: storefrontAccentColor }}>
-                    Loja oficial
-                  </p>
-                  <h3 className="mt-2 text-2xl font-semibold leading-tight sm:text-[28px]" style={{ fontFamily: storefrontHeadingFontFamily }}>
-                    <span className="block" style={{ color: storefrontHeroTitleColor }}>{storefrontHeroTitle}</span>
-                    {storefrontHeroHighlight ? <span className="block" style={{ color: storefrontHeroHighlightColor }}>{storefrontHeroHighlight}</span> : null}
-                  </h3>
-                  <p className="mt-3 line-clamp-2 max-w-xl text-[13px] leading-5 opacity-75">{storefrontHeroSubtitle}</p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <span className="rounded-lg border px-4 py-2 text-[11px] font-semibold" style={{
-                      backgroundColor: storefrontButtonColor,
-                      borderColor: getPreviewReadableBorderColor(storefrontButtonColor),
-                      color: storefrontButtonTextColor,
-                    }}>
-                      Ver produtos
-                    </span>
-                    <span className="rounded-lg border border-slate-200 px-4 py-2 text-[11px] font-semibold opacity-85">
-                      WhatsApp
-                    </span>
-                  </div>
-                </div>
-                <div className="grid min-h-40 place-items-center rounded-lg bg-slate-50">
-                  {currentFeaturedItem?.media[0]?.storageUrl ? (
-                    <div className="relative h-full min-h-40 w-full overflow-hidden rounded-lg">
-                      <Image alt={currentFeaturedItem.title} className="object-cover" fill sizes="220px" src={currentFeaturedItem.media[0].storageUrl} unoptimized />
-                    </div>
-                  ) : (
-                    <PackagePlus className="h-12 w-12 text-slate-300" />
-                  )}
-                </div>
-              </div>
-
-              {storefrontPreviewCategories.length > 0 ? (
-                <div
-                  className="mb-4 rounded-lg border px-3 py-3"
-                  style={{
-                    backgroundColor: storefrontCategoryStripColor,
-                    borderColor: getPreviewReadableBorderColor(storefrontCategoryStripColor),
-                    color: storefrontCategoryTextColor,
-                  }}
-                >
-                  <p className="text-center font-mono text-[11px] font-semibold uppercase tracking-[0.24em] opacity-75">Compre por categoria</p>
-                  <div className="mt-3 flex gap-3 overflow-hidden">
-                    {storefrontPreviewCategories.map((categoryName) => {
-                      const iconId = resolveSalesCatalogCategoryIconId(
-                        categoryName,
-                        settingsDraft.storefront.categoryIcons[cleanCategoryIconKey(categoryName)],
-                      );
-
-                      return (
-                        <span className="grid w-16 shrink-0 place-items-center gap-1 text-center" key={categoryName}>
-                          <span className="line-clamp-1 w-full text-[11px] font-semibold">{categoryName}</span>
-                          <span className="grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-white/10" style={{ color: storefrontCategoryIconColor }}>
-                            <SalesCatalogCategoryIconGlyph className="h-5 w-5" id={iconId} />
-                          </span>
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="mb-4 rounded-lg border px-4 py-3" style={{
-                backgroundColor: storefrontPrimaryColor,
-                borderColor: getPreviewReadableBorderColor(storefrontPrimaryColor),
-                color: storefrontOfferTextColor,
-              }}>
-                <p className="text-[11px] font-semibold uppercase opacity-85">Card de oferta</p>
-                <p className="mt-1 line-clamp-1 text-[13px] font-semibold">Produtos selecionados para comprar agora</p>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-3">
-                {visibleItems.slice(0, 3).map((item) => (
-                  <div key={item.id} className="overflow-hidden rounded-lg border border-slate-100 bg-white shadow-sm" style={{ color: storefrontCardTextColor }}>
-                    <div className="relative aspect-[4/3] bg-slate-50">
-                      {item.media[0]?.storageUrl ? (
-                        <Image alt={item.title} className="object-cover" fill sizes="180px" src={item.media[0].storageUrl} unoptimized />
-                      ) : (
-                        <div className="grid h-full place-items-center text-slate-300">
-                          <PackagePlus className="h-8 w-8" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="p-3">
-                      <p className="line-clamp-1 text-[12px] font-semibold">{item.title}</p>
-                      <p className="mt-1 text-[11px] font-semibold opacity-70">{item.price ?? "Preço sob consulta"}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-5 rounded-lg border border-slate-100 bg-slate-50 p-4">
-                <p className="text-[13px] font-semibold">{storefrontDisplayName}</p>
-                <p className="mt-1 line-clamp-3 text-[12px] leading-5 opacity-75">{storefrontFooterText}</p>
-                <p className="mt-2 text-[11px] font-semibold" style={{ color: storefrontAccentColor }}>{storefrontFooterContactText}</p>
-                <p className="mt-3 text-[11px] font-bold uppercase tracking-wide opacity-55">Desenvolvido por ConnectyHub</p>
-              </div>
             </div>
           </div>
         </Panel>
@@ -10090,72 +9568,6 @@ function FieldLabel({ children, help }: { children: string; help?: string }) {
   );
 }
 
-function ThemeFontSelect({
-  label,
-  onChange,
-  value,
-}: {
-  label: string;
-  onChange: (value: SalesCatalogStorefrontFontPreset | null) => void;
-  value: SalesCatalogStorefrontFontPreset | null;
-}) {
-  return (
-    <label className="block">
-      <FieldLabel>{label}</FieldLabel>
-      <select
-        className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] font-semibold outline-none"
-        value={value ?? ""}
-        onChange={(event) => onChange(normalizeSalesCatalogStorefrontFontPreset(event.target.value))}
-        style={{ borderColor: "var(--ch-border)" }}
-      >
-        <option value="">Padrao do tema</option>
-        {salesCatalogStorefrontFontPresetOptions.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function ThemeColorField({
-  label,
-  onChange,
-  placeholder,
-  previewValue,
-  value,
-}: {
-  label: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-  previewValue: string;
-  value: string | null;
-}) {
-  return (
-    <label className="block">
-      <FieldLabel>{label}</FieldLabel>
-      <div className="grid grid-cols-[44px_minmax(0,1fr)] gap-2">
-        <input
-          aria-label={label}
-          className="h-11 w-11 rounded-lg border bg-transparent p-1"
-          type="color"
-          value={previewValue}
-          onChange={(event) => onChange(event.target.value)}
-          style={{ borderColor: "var(--ch-border)" }}
-        />
-        <input
-          value={value ?? ""}
-          onChange={(event) => onChange(event.target.value.slice(0, 7))}
-          className="h-11 w-full rounded-lg border bg-transparent px-3 font-mono text-[12px] outline-none"
-          placeholder={placeholder}
-          style={{ borderColor: "var(--ch-border)" }}
-        />
-      </div>
-    </label>
-  );
-}
-
 function MediaIcon({ media }: { media: SalesCatalogMedia }) {
   if (media.kind === "image") return <ImageIcon className="h-3 w-3" />;
   if (media.kind === "video") return <Video className="h-3 w-3" />;
@@ -10625,40 +10037,6 @@ function formatBytes(value: number) {
   return `${(value / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function normalizeStorefrontPreviewColor(value: string | null | undefined) {
-  if (!value) return null;
-
-  const normalized = value.trim().toLowerCase();
-  return /^#[0-9a-f]{6}$/.test(normalized) ? normalized : null;
-}
-
-function normalizeStorefrontTextPreviewColor(value: string | null | undefined) {
-  if (!value) return null;
-
-  const normalized = value.trim().toLowerCase();
-  return /^#[0-9a-f]{6}$/.test(normalized) ? normalized : null;
-}
-
-function getPreviewReadableTextColor(hex: string) {
-  return getPreviewColorLuminance(hex) > 0.66 ? "#111111" : "#ffffff";
-}
-
-function getPreviewReadableAccentColor(hex: string, fallbackTextColor: string) {
-  return getPreviewColorLuminance(hex) > 0.82 ? fallbackTextColor : hex;
-}
-
-function getPreviewReadableBorderColor(hex: string) {
-  return getPreviewColorLuminance(hex) > 0.82 ? "#d9ded7" : hex;
-}
-
-function getPreviewColorLuminance(hex: string) {
-  const red = Number.parseInt(hex.slice(1, 3), 16);
-  const green = Number.parseInt(hex.slice(3, 5), 16);
-  const blue = Number.parseInt(hex.slice(5, 7), 16);
-
-  return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
-}
-
 function formatPaymentProviderLabel(provider: string | null | undefined) {
   if (provider === "asaas") return "Asaas";
   if (provider === "pagbank") return "PagBank";
@@ -10883,13 +10261,6 @@ function normalizeHomeCategoryKey(value: string) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
-}
-
-function splitStorefrontHeroTitle(value: string | null | undefined) {
-  return (value ?? "")
-    .split(/\r?\n/)
-    .map((line) => line.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
 }
 
 function getCategoryIconOptionLabel(iconId: SalesCatalogCategoryIconId) {

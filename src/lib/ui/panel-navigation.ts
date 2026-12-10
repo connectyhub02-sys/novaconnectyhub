@@ -267,6 +267,11 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Catálogo e pedidos",
     "aliases": "Catálogo de Vendas Crescimento"
   },
+  "/dashboard/loja": {
+    "group": "Vendas",
+    "label": "Loja",
+    "aliases": "Loja online landing page site vitrine editor da loja Crescimento"
+  },
   "/dashboard/campanhas-comerciais": {
     "group": "Vendas",
     "label": "Ofertas e benefícios",

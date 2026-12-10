@@ -61,6 +61,8 @@ export async function loadStorefrontProSettings(input: { client: SupabaseClient;
     saved: Boolean(saved),
     /** Vitrine Pro é o padrão da plataforma: só fica desligada se a empresa voltar ao visual anterior. */
     published: saved ? data?.metadata?.published !== false : true,
+    /** Loja ligada para os compradores. Ligada por padrão; a empresa pode desligar na página Loja. */
+    storeEnabled: data?.metadata?.store_enabled !== false,
   };
 }
 
@@ -68,14 +70,47 @@ export async function loadStorefrontProSettings(input: { client: SupabaseClient;
  * Layout da loja pública. A Vitrine Pro é o padrão da plataforma: sem configuração salva usa o
  * modelo inicial montado com os dados da loja; null só quando a empresa voltou ao visual anterior.
  */
-export async function loadPublishedStorefrontPro(input: { client: SupabaseClient; organizationId: string; storeName: string; initialConfig: StorefrontProConfig }) {
+export async function loadPublishedStorefrontPro(input: { client: SupabaseClient; organizationId: string; storeName: string; initialConfig: StorefrontProConfig }): Promise<{ config: StorefrontProConfig | null; storeEnabled: boolean }> {
   try {
     const settings = await loadStorefrontProSettings(input);
-    return settings.published ? settings.config : null;
+    return { config: settings.published ? settings.config : null, storeEnabled: settings.storeEnabled };
   } catch (error) {
     console.error("[storefront-pro] falha ao carregar layout salvo; usando o modelo inicial", error instanceof Error ? error.message : error);
-    return input.initialConfig;
+    return { config: input.initialConfig, storeEnabled: true };
   }
+}
+
+/** Liga ou desliga a loja pública da empresa sem mexer no layout salvo. */
+export async function setStorefrontEnabled(input: { client: SupabaseClient; organizationId: string; userId: string; enabled: boolean }) {
+  const { data: existing, error: readError } = await input.client
+    .from("intelligence_memory")
+    .select("id, metadata, updated_at")
+    .eq("scope", "organization")
+    .eq("organization_id", input.organizationId)
+    .eq("memory_type", MEMORY_TYPE)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<Row>();
+  if (readError) throw new Error(`Não foi possível verificar a loja: ${readError.message}`);
+  const now = new Date().toISOString();
+  const metadata = { ...(existing?.metadata ?? { schema_version: 1 }), store_enabled: input.enabled, updated_by: input.userId, updated_from: "storefront_status" };
+  const { error } = existing
+    ? await input.client.from("intelligence_memory").update({ metadata, updated_at: now }).eq("id", existing.id).eq("organization_id", input.organizationId).eq("memory_type", MEMORY_TYPE)
+    : await input.client.from("intelligence_memory").insert({
+        id: settingsId(input.organizationId),
+        scope: "organization",
+        organization_id: input.organizationId,
+        memory_type: MEMORY_TYPE,
+        title: "Editor da loja (Vitrine Pro)",
+        content: input.enabled ? "Loja pública ligada." : "Loja pública desligada.",
+        importance: 0.3,
+        tags: ["storefront_pro"],
+        metadata,
+        created_at: now,
+        updated_at: now,
+      });
+  if (error) throw new Error(`Não foi possível ${input.enabled ? "ativar" : "desativar"} a loja: ${error.message}`);
+  return { storeEnabled: input.enabled };
 }
 
 export async function saveStorefrontProSettings(input: {
@@ -116,6 +151,7 @@ export async function saveStorefrontProSettings(input: {
       config,
       schema_version: 1,
       published: input.published ?? (existing ? existing.metadata?.published !== false : true),
+      store_enabled: existing?.metadata?.store_enabled !== false,
       updated_by: input.userId,
       updated_from: "storefront_pro_editor",
     },
