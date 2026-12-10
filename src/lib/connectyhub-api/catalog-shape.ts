@@ -71,7 +71,8 @@ export function normalizeCatalogProduct(value: unknown): CatalogProduct | null {
     name: text(product.name) ?? "",
     description: typeof product.description === "string" ? product.description : "",
     price: fromThousandths(product.price),
-    salePrice: fromThousandths(product.sale_price),
+    // Read back as { price, start_date?, end_date? }; sent as the bare value.
+    salePrice: fromThousandths(record(product.sale_price)?.price ?? product.sale_price),
     currency: text(product.currency),
     url: text(product.url),
     hidden: product.is_hidden === true,
