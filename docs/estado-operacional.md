@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 09/12/2026 (noite) — Chat Meta oficial mostra mensagens como entregues no WhatsApp
+
+Release **`dfa6d0e6bcf4914f569612386da2e2cb019820ab`** ativa em **b/3131**, confirmada no domínio; fallback **`42562a0ece5dfa741b4bda7589a2a9ca90ffe247`** em a/3130. Branch `claude/meta-chat-fidelity-20261209`, checkout `C:/Users/conne/Documents/ConnectyHub-chat-fidelity`, derivado de e9dc090d (produção anterior + documentos). Sem migration, configuração ou função Inngest nova.
+
+Pedido do titular após teste com o número do Ivan (final 4838): o carrossel aparecia como "Cobertura Bombinhas" repetido e áudios só como download. Agora o balão do Chat Meta desenha modelo com imagem de cabeçalho, corpo com formatação WhatsApp, rodapé e botões; carrossel como cartões deslizáveis com imagem, texto e botões; áudio, imagem e vídeo tocam no chat (tipos passivos permitidos, `inline` com CSP sandbox e nosniff; demais seguem como anexo). Envios novos gravam `templateRender` (corpo e imagens locais); mensagens antigas são ligadas às imagens guardadas pelo `media_id` usado no envio. Ecos do app WhatsApp Business passam a guardar a mídia. Atendimento (UAZAPI) recebeu apenas a formatação WhatsApp; o carrossel não chega estruturado por esse canal.
+
+Verificado: TypeScript, ESLint, 168 testes Meta (única falha `retry_after` pré-existente e dependente do horário), 4 testes novos, prévia local com a mensagem reconstruída, candidata/público (health, páginas, APIs 401 sem sessão). **Pendente:** conferência logada da conversa da Vilma em produção (a leitura do banco foi negada nesta sessão, então a ligação das imagens antigas não foi confirmada no registro real) e exibição do carrossel no Atendimento, que depende de amostra do payload UAZAPI. Primeira tentativa de build falhou por queda de rede no Docker Hub; a segunda passou.
+
 ## 09/12/2026 — Retomada automática de campanhas publicada e observada
 
 Release **`42562a0ece5dfa741b4bda7589a2a9ca90ffe247`** ativa em **a/3130**, confirmada no domínio; fallback **`2af3fb0fccb68441f4a0edbb1c47230c4c03af85`** em b/3131. Migration **0271** ensaiada, aplicada e registrada; backup privado `/opt/connectyhub/app/backups/meta-auto-resume-20261209T2234Z`.
