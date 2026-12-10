@@ -156,7 +156,7 @@ export function OfficialCampaignPanel(p: Props) {
   return (
     <div className="space-y-5 p-5 lg:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full lg:basis-0 lg:flex-1">
           <h2 className="text-xl font-bold text-slate-900">
             Campanhas oficiais
           </h2>
