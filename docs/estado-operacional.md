@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 — Rotas de catálogo na API da ConnectyHub
+
+Release `3a3d1b53` (sobre `8923e062`), ativa no slot a em 10/12/2026 (`/api/health` confirmado; slot b mantém `8923e062` para rollback). Novas rotas nativas: `GET/POST /api/v1/catalog/products`, `GET/PATCH/DELETE /api/v1/catalog/products/{id}`, `POST /api/v1/catalog/products/{id}/visibility`, `GET/POST /api/v1/catalog/collections`, `PATCH/DELETE /api/v1/catalog/collections/{id}`. Leitura exige `instances:read`; alteração, `instances:write`. Preços em reais; edição parcial mantém campos e fotos atuais; edição de coleção devolve o id novo (`previousId` = enviado) e recusa esvaziar (409 `collection_would_be_empty`); erros do WhatsApp traduzidos (`catalog_not_enabled` para 2498052, `collection_id_outdated` para 2498055). OpenAPI regenerado (186 endpoints; 23 caminhos nativos). O proxy `/provider/business/catalog/*` continua disponível.
+
+Verificado: TypeScript, ESLint, testes das formas (preço, mescla, coleção, erros) e da documentação; candidata e domínio respondem 401 sem chave ou com chave inválida, `/docs/api/openapi.json` lista as rotas, sem erros no log. As respostas da UAZAPI usadas são as mesmas do ensaio no número interno. **Pendente:** chamada real com chave de API (nenhuma chave foi criada para teste).
+
 ## 10/12/2026 — Catálogo do painel enviado ao WhatsApp Business
 
 Release `8923e062` (sobre `f93761f5`), branch `claude/meta-chat-fidelity-20261209`, ativa no slot b em 10/12/2026 (`/api/health` confirmado; slot a mantém `f93761f5` para rollback). Candidata testada antes: páginas 200/307, catálogo e mídia 401 sem sessão, sem erros no log. Exportar do painel cria/atualiza o produto no catálogo do WhatsApp (nome, descrição, preço em milésimos, promoção, link, `retailer_id` = id do item, oculto se inativo; foto do WhatsApp mantida quando a foto não mudou); categoria vira coleção; botão "Remover do WhatsApp" apaga só lá; falhas por produto aparecem no aviso e ficam em `whatsapp_catalog_last_error`. Importar mapeia coleção → categoria existente.

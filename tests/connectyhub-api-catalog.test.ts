@@ -14,7 +14,7 @@ const provider = {
   name: "Camiseta",
   description: "Algodão",
   price: "19990",
-  sale_price: "14990",
+  sale_price: { price: "14990" },
   currency: "BRL",
   url: "https://loja.example/camiseta",
   is_hidden: true,
@@ -28,6 +28,7 @@ describe("public catalog API shapes", () => {
       price: 19.99, salePrice: 14.99, currency: "BRL", url: "https://loja.example/camiseta", hidden: true,
       images: ["https://media-fra3-1.cdn.whatsapp.net/v/t45/a.jpg"],
     });
+    expect(normalizeCatalogProduct({ ...provider, sale_price: "9990" })?.salePrice).toBe(9.99);
     expect(catalogPriceInput(199.9)).toBe("199900");
     expect(catalogPriceInput("R$ 1.299,90")).toBe("1299900");
     expect(() => catalogPriceInput("abc")).toThrow(/Preço inválido/);
