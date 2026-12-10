@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default async function DashboardPlanosPage() {
   await connection();
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace) {
     redirect("/login?next=%2Fdashboard%2Fplanos");

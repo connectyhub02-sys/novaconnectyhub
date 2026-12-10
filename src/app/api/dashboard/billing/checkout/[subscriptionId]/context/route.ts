@@ -7,7 +7,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ su
   const guard = validatePublicWriteRequest({ headers: request.headers, requestUrl: request.url, routeKey: "billing-context", maxPayloadBytes: 300, rateLimit: { limit: 30, windowMs: 60000 } });
   if (!guard.ok) return NextResponse.json({ error: guard.message }, { status: guard.status });
   if (!isSameOriginRequest(request) || !request.headers.get("content-type")?.startsWith("application/json")) return NextResponse.json({ error: "Origem não autorizada." }, { status: 403 });
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
   if (!workspace?.organization) return NextResponse.json({}, { status: 401 });
   if (!["owner", "admin"].includes(workspace.organization.role)) return NextResponse.json({}, { status: 403 });
   const raw = await request.text();

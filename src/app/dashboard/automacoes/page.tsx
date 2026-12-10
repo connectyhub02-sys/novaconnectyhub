@@ -57,7 +57,7 @@ export default async function DashboardAutomacoesPage() {
     >
       <ClientAutomationsCenter
         agents={agentWorkspace?.agents ?? []}
-        companies={companies}
+        companies={onlySelectedCompany(companies, organizationCompanyId)}
         initialCompanyId={organizationCompanyId ?? companies[0]?.id ?? null}
         initialSettings={settings}
         products={products}
@@ -65,4 +65,10 @@ export default async function DashboardAutomacoesPage() {
       />
     </ConnectyShell>
   );
+}
+
+/** O seletor do menu escolhe a empresa; a página mostra só ela. */
+function onlySelectedCompany<T extends { id: string }>(companies: T[], selectedId: string | null | undefined) {
+  const selected = companies.filter((company) => company.id === selectedId);
+  return selected.length ? selected : companies;
 }

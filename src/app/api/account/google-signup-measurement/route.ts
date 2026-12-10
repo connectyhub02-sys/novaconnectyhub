@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
 export async function GET(request: Request) {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
   if (!workspace) return Response.json({ active: false }, { status: 401, headers });
   try {
     const config = await signupMeasurement(createServiceClient(), workspace.user.id);

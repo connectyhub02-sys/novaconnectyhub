@@ -7,7 +7,7 @@ import {
 } from "@/lib/commerce/platform-campaigns";
 export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
   if (!workspace?.organization)
     return NextResponse.json({ error: "Entre no painel." }, { status: 401 });
   try {
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   }
 }
 export async function POST(request: NextRequest) {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
   if (!workspace?.organization)
     return NextResponse.json({ error: "Entre no painel." }, { status: 401 });
   const body = await request.json();

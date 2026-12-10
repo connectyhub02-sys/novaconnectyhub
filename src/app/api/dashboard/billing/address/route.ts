@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 
 export async function GET() {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
   if (!workspace?.organization) return json({ error: "Sessão obrigatória." }, 401);
   if (!["owner", "admin"].includes(workspace.organization.role)) return json({ error: "Somente responsáveis pela conta podem acessar o faturamento." }, 403);
   try { return json(await loadBillingProfile(createServiceClient(), workspace.organization.id)); }
@@ -21,7 +21,7 @@ export async function GET() {
 export async function PATCH(request: NextRequest) {
   const guard = validatePublicWriteRequest({ headers: request.headers, requestUrl: request.url, routeKey: "billing-address", maxPayloadBytes: 4000 });
   if (!guard.ok) return json({ error: guard.message }, guard.status);
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
   if (!workspace?.organization) return json({ error: "Sessão obrigatória." }, 401);
   if (!["owner", "admin"].includes(workspace.organization.role)) return json({ error: "Somente responsáveis pela conta podem editar o faturamento." }, 403);
   if (!isSameOriginRequest(request) || !request.headers.get("content-type")?.startsWith("application/json")) return json({ error: "Origem ou formato não autorizado." }, 403);

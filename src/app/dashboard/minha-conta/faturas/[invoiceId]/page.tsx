@@ -74,7 +74,7 @@ export default async function DashboardInvoicePage({
     notFound();
   }
 
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace) {
     redirect(`/login?next=${encodeURIComponent(`/dashboard/minha-conta/faturas/${invoiceId}`)}`);

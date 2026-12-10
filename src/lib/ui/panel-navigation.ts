@@ -353,7 +353,7 @@ export function groupPanelNavigation<T extends { href: string; label: string }>(
     const group=definition?.group ?? (mode==="admin"?"Sistema":"Ferramentas");
     groups.set(group,[...(groups.get(group)??[]),{...item,label:definition?.label??item.label}]);
   }
-  const order=mode==="admin"?["Início","Clientes","Operação","Redes sociais","Comercial","Divulgação","Financeiro","Sistema","Conta"]:["Início","Atendimento","Redes sociais","Vendas","Divulgação","Automações","Conta","Ferramentas"];
+  const order=mode==="admin"?["Início","Clientes","Operação","Redes sociais","Comercial","Divulgação","Financeiro","Sistema","Conta"]:["Início","Conta","Atendimento","Redes sociais","Vendas","Divulgação","Automações","Ferramentas"];
   return order.filter(label=>groups.has(label)).map(label=>({label,items:groups.get(label)!}));
 }
 

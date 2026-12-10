@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
   if (!workspace?.organization) return NextResponse.json({ error: "Sessão obrigatória." }, { status: 401 });
   const cep = request.nextUrl.searchParams.get("cep") ?? "";
   if (!/^\d{8}$/.test(cep)) return NextResponse.json({ error: "Informe um CEP com 8 dígitos." }, { status: 422 });

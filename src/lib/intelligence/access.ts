@@ -17,7 +17,7 @@ export function errorResponse(error: unknown) {
 }
 export async function panelAccess(request?: Request, manage = false) {
   if (request && request.method !== 'GET' && !isSameOriginRequest(request)) throw new IntelligenceError('INTELLIGENCE_ORIGIN_DENIED', 403);
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
   if (!workspace || readMetaReviewAccess(workspace.user)) throw new IntelligenceError('INTELLIGENCE_LOGIN_REQUIRED', 401);
   const client = createServiceClient();
   await assertAccountComplete({ userId: workspace.user.id, client });

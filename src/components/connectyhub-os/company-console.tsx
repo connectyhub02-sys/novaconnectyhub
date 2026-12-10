@@ -49,6 +49,12 @@ export function CompanyConsole() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  // "Nova empresa" no seletor do menu abre direto o formulário.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("nova") !== "1") return;
+    const timer = window.setTimeout(() => setShowForm(true), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [name, setName] = useState("");
   const [editCompanyId, setEditCompanyId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
