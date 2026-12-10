@@ -43,6 +43,8 @@ import {
 export type CampaignBrowse = {q:string;status:string;page:number};
 type Props = {
   capacityNotice?:ReactNode;
+  recoveryUrl?:(id:string)=>string;
+  onRecover?:(id:string,key:string)=>Promise<{id:string}>;
   browse?:CampaignBrowse;
   pageInfo?:{total:number;page:number;pageSize:number};
   onBrowse?:(value:CampaignBrowse)=>void;
@@ -91,6 +93,25 @@ export function OfficialCampaignPanel(p: Props) {
   const [clock,setClock]=useState(0);
   const [timeZone,setTimeZone]=useState("");
   const [tracking,setTracking]=useState<string|null>(null);
+  const [recovery,setRecovery]=useState<{id:string;name:string;key:string;eligible?:number;excluded?:number;error?:string}|null>(null);
+  const [recoveryBusy,setRecoveryBusy]=useState(false);
+  const recoveryRequest=useRef(0);
+  const openRecovery=async(c:Campaign)=>{
+    const request=++recoveryRequest.current;
+    setRecovery({id:c.id,name:c.name,key:crypto.randomUUID()});
+    try{
+      const response=await fetch(p.recoveryUrl!(c.id));const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Não foi possível conferir as falhas.");
+      if(request===recoveryRequest.current)setRecovery(value=>value?.id===c.id?{...value,eligible:data.eligible,excluded:data.excluded}:value);
+    }catch(error){if(request===recoveryRequest.current)setRecovery(value=>value?{...value,error:error instanceof Error?error.message:"Falha ao conferir."}:value);}
+  };
+  const prepareRecovery=async()=>{
+    if(!recovery?.eligible||!p.onRecover||recoveryBusy||operationLock.current)return;
+    operationLock.current=true;setRecoveryBusy(true);
+    try{const result=await p.onRecover(recovery.id,recovery.key);setReview(result.id);setCostAccepted(false);setRecovery(null);}
+    catch(error){setRecovery(value=>value?{...value,error:error instanceof Error?error.message:"Falha ao preparar recuperação."}:value);}
+    finally{operationLock.current=false;setRecoveryBusy(false);}
+  };
   const [operation,setOperation]=useState<"prepare"|"start"|null>(null);
   const operationLock=useRef(false);
   const [actionError,setActionError]=useState("");
@@ -375,6 +396,13 @@ export function OfficialCampaignPanel(p: Props) {
           </div>
         </form>
       )}
+      {recovery&&<CampaignDialog title="Recuperar falhas da campanha" size="sm" busy={recoveryBusy} onClose={()=>setRecovery(null)} footer={<button className={primary} disabled={recoveryBusy||!recovery.eligible} onClick={()=>void prepareRecovery()}>{recoveryBusy?"Preparando…":"Preparar recuperação para revisão"}</button>}>
+        <p className="font-semibold">{recovery.name}</p>
+        {recovery.eligible===undefined&&!recovery.error?<p className="mt-3" role="status">Conferindo os resultados registrados…</p>:<p className="mt-3 text-sm"><strong>{recovery.eligible??0} falhas elegíveis</strong> · {recovery.excluded??0} excluídas desta recuperação.</p>}
+        <p className="mt-3 text-sm text-slate-600">Cria uma nova campanha em rascunho com as falhas temporárias confirmadas. Você revisa os contatos, o modelo e o custo antes de autorizar os envios. A campanha original mantém seu histórico.</p>
+        <p className="mt-3 text-sm text-slate-600">Entregues, envios sem confirmação, erros permanentes e contatos já recuperados ficam de fora. O código 131049 só é elegível após pelo menos 24 horas. Se a conta continuar sem capacidade, a nova campanha aguardará a liberação.</p>
+        {recovery.error&&<p role="alert" className="mt-3 text-sm text-red-700">{recovery.error}</p>}
+      </CampaignDialog>}
       {operation === "prepare" && <CampaignDialog title="Preparando sua campanha" busy onClose={()=>{}}>
         <div className="py-8 text-center" role="status"><LoaderCircle className="mx-auto mb-4 text-blue-600 motion-safe:animate-spin" size={36}/><p className="font-semibold">Conferindo o modelo e os destinatários…</p><p className="mt-2 text-sm text-slate-500">Nenhum envio foi iniciado. Em seguida, você poderá revisar e confirmar.</p></div>
       </CampaignDialog>}
@@ -387,7 +415,7 @@ export function OfficialCampaignPanel(p: Props) {
           {actionError && <p role="alert" className="mb-3 text-sm text-red-700">{actionError}</p>}
           <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
             <input type="checkbox" className="mt-1 size-4 shrink-0 accent-blue-600" checked={costAccepted} disabled={working} onChange={e=>setCostAccepted(e.target.checked)}/>
-            <span>Revisei o número, os destinatários, o modelo e o horário. Autorizo {future(reviewing)?"os envios a partir da data programada":reviewing.status === "paused"?"retomar os envios agora":"iniciar os envios agora"} e a cobrança das mensagens entregues.</span>
+            <span>Revisei o número, os destinatários, o modelo e o horário. Autorizo {future(reviewing)?"os envios a partir da data programada":reviewing.status === "paused"?"retomar os envios agora":"iniciar os envios agora"} e a cobrança das mensagens entregues. Se o limite da conta for atingido, autorizo aguardar e continuar automaticamente pelos pendentes após a conferência da Meta.</span>
           </label>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button className={`${primary} min-h-12 flex-1 sm:flex-none sm:min-w-64`} disabled={working || !costAccepted || reviewCooling} onClick={()=>void startCampaign()}>
@@ -510,6 +538,7 @@ export function OfficialCampaignPanel(p: Props) {
                     <Send size={17} /> {c.status === "paused" ? "Revisar e retomar" : future(c)?"Revisar agendamento":"Revisar e enviar"}
                   </button>
                 )}
+                {p.onRecover&&p.recoveryUrl&&["completed","paused"].includes(c.status)&&(c.counts.failed??0)>0&&<button className={`${secondary} !px-3 !py-2 !text-xs`} disabled={working} onClick={()=>void openRecovery(c)}><RefreshCw size={14}/>Recuperar falhas</button>}
                 {c.status !== "draft" && <button className={`${primary} !px-3 !py-2 !text-xs`} onClick={()=>{setActionError("");void p.onRefresh?.().catch(()=>{});setTracking(c.id);}}><Activity size={16}/>Acompanhar envios</button>}
                 {(c.status === "running" || (c.status === "paused" && c.auto_resume)) && (
                   <button

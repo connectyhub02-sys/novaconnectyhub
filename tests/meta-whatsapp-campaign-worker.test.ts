@@ -32,6 +32,8 @@ function fixture(failure?: Error, existingStatus?: string) {
     return { id: "message", status: "accepted" };
   });
   const billing = vi.fn(async () => {});
+  const gate=vi.fn(async()=>({pause:null as Record<string,unknown>|null,reserve:()=>{}}));
+  const recovery=vi.fn(async()=>true);
   const client = {
     rpc: vi.fn(async (name:string) => ({
       data: name==="resume_due_meta_campaigns"?0:recipients.map((r) => ({ ...r })),
@@ -102,6 +104,7 @@ function fixture(failure?: Error, existingStatus?: string) {
   >(
     "src/lib/meta/whatsapp-campaigns.ts",
     {
+      "./campaign-capacity":{armConfirmedCapacityPauses:async()=>{},campaignCapacityGate:()=>gate,recoveryStillEligible:recovery},
       "@/lib/billing/trial": { assertBillableAccess: billing },
       "./whatsapp-cloud": {
         officialConnection: async () => ({ phone_number_id: "123456" }),
@@ -116,6 +119,7 @@ function fixture(failure?: Error, existingStatus?: string) {
   );
   return {
     campaign,
+    gate,recovery,
     recipients,
     send,
     billing,
@@ -125,6 +129,14 @@ function fixture(failure?: Error, existingStatus?: string) {
   };
 }
 describe("official campaign worker", () => {
+  it('waits before transport when shared capacity is exhausted, preserving all pending keys',async()=>{
+    const f=fixture();f.gate.mockResolvedValue({pause:{pause_code:'meta_capacity_wait',auto_resume:true,retry_after:new Date(Date.now()+60000).toISOString(),pause_reason:'Limite'},reserve:()=>{}});
+    await f.run();expect(f.send).not.toHaveBeenCalled();expect(f.recipients.map(r=>r.status)).toEqual(['pending','pending']);expect(f.recipients.map(r=>r.request_key)).toEqual(['stable-1','stable-2']);expect(f.campaign).toMatchObject({status:'paused',auto_resume:true});
+  });
+  it('does not replay a recovered message if an original delivery arrived before dispatch',async()=>{
+    const f=fixture();Object.assign(f.recipients[0],{recovery_source_id:'original'});f.recovery.mockResolvedValue(false);
+    await f.run();expect(f.recipients[0].status).toBe('skipped');expect(f.send).toHaveBeenCalledTimes(1);expect((f.send.mock.calls[0] as unknown[])[3]).toMatchObject({phone:f.recipients[1].phone});
+  });
   it('skips the sender without stopping the next recipient or reserving another message',async()=>{
     const f=fixture();f.send.mockRejectedValueOnce(new RecipientSelfSendError());
     await f.run();expect(f.recipients.map(r=>r.status)).toEqual(['skipped','sent']);

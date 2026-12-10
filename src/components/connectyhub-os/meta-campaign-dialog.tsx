@@ -5,8 +5,8 @@ import {campaignPollLabel} from "@/lib/meta/campaign-polling";
 import type { Campaign } from "./meta-whatsapp-types";
 
 /** Native modal: focus stays inside, the page is inert, Escape restores focus. */
-export function CampaignDialog({ title, children, footer, busy = false, onClose }: {
-  title: string; children: ReactNode; footer?: ReactNode; busy?: boolean; onClose: () => void;
+export function CampaignDialog({ title, children, footer, busy = false, onClose, size = "lg" }: {
+  title: string; children: ReactNode; footer?: ReactNode; busy?: boolean; onClose: () => void; size?: "sm" | "lg";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -27,7 +27,7 @@ export function CampaignDialog({ title, children, footer, busy = false, onClose 
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }}
-    className="fixed inset-0 m-auto max-h-[94dvh] w-[calc(100%-1rem)] max-w-4xl overflow-hidden rounded-2xl border border-blue-100 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/50">
+    className={`fixed inset-0 m-auto max-h-[94dvh] w-[calc(100%-1rem)] ${size === "sm" ? "max-w-xl" : "max-w-4xl"} overflow-hidden rounded-2xl border border-blue-100 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/50`}>
     <div className="flex max-h-[94dvh] flex-col">
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-6">
         <h2 className="text-lg font-bold">{title}</h2>

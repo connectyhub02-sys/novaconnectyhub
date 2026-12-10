@@ -77,6 +77,11 @@ export async function GET(request: NextRequest) {
         params.get("inline") === "1",
       );
     }
+    if(params.get("recovery")){
+      const preview=await auth.client.rpc("meta_campaign_recovery_preview",{p_org:auth.organizationId,p_campaign:params.get("recovery")});
+      if(preview.error)throw new Error("Não foi possível conferir as falhas desta campanha.");
+      return json(preview.data);
+    }
     if (params.get("export")) {
       const id = params.get("export")!;
       const rows = [];
@@ -261,6 +266,12 @@ export async function POST(request: NextRequest) {
           body,
         ),
       );
+    if(body.action==="campaign_recovery"){
+      if(!/^[0-9a-f-]{36}$/i.test(String(body.id))||!/^[0-9a-f-]{36}$/i.test(String(body.requestKey)))throw new Error("Identificador inválido.");
+      const draft=await auth.client.rpc("create_meta_campaign_recovery",{p_org:auth.organizationId,p_campaign:body.id,p_actor:auth.actorId,p_key:body.requestKey});
+      if(draft.error)throw new Error(draft.error.message.includes("NO_ELIGIBLE")?"Não há falhas elegíveis para recuperação agora. Confira os resultados.":"Não foi possível preparar a recuperação.");
+      return json({id:draft.data,status:"draft"});
+    }
     if (body.action === "campaign_prepare")
       return json(
         await prepareOfficialCampaign(

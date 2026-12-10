@@ -1,4 +1,5 @@
 import "server-only";
+import {armConfirmedCapacityPauses,campaignCapacityGate,recoveryStillEligible} from "./campaign-capacity";
 import {RecipientSelfSendError} from './provider-error';
 import {campaignPause,automaticCampaignPause,retryableTemplateLookup} from "./campaign-pause-policy";
 import {loadContactList} from './contact-lists';
@@ -190,6 +191,8 @@ export async function changeOfficialCampaign(
 
 // Each recipient has a stable send key; a timeout is terminal/uncertain, never a blind resend.
 export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
+  await armConfirmedCapacityPauses(client);
+  const capacityGate=campaignCapacityGate(client);
   const resumed=await client.rpc("resume_due_meta_campaigns");
   if(resumed.error)throw new Error("Falha ao conferir retomadas automáticas.");
   const claim = await client.rpc("claim_meta_whatsapp_campaign_batch", {
@@ -232,6 +235,19 @@ export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
         c.phone_number_id,
       );
       if (!connection) throw new Error("Número oficial desconectado.");
+      if(r.recovery_source_id&&!await recoveryStillEligible(client,c.organization_id,r.recovery_source_id)){
+        const skipped=await client.from("meta_whatsapp_campaign_recipients").update({status:"skipped",detail:"O envio original deixou de ser uma falha elegível. Não foi repetido.",updated_at:new Date().toISOString()}).eq("organization_id",r.organization_id).eq("id",r.id).eq("status","processing");
+        if(skipped.error)throw new Error("Falha ao registrar contato já resolvido.");
+        processed++;continue;
+      }
+      const capacity=await capacityGate(c.organization_id,c.phone_number_id,c.auto_retry_attempts);
+      if(capacity.pause){
+        const waiting=await client.from("meta_whatsapp_campaign_recipients").update({status:"pending",detail:capacity.pause.pause_reason,updated_at:new Date().toISOString()}).eq("organization_id",r.organization_id).eq("id",r.id).eq("status","processing");
+        const paused=await client.from("meta_whatsapp_campaigns").update({status:"paused",...capacity.pause,updated_at:new Date().toISOString()}).eq("organization_id",c.organization_id).eq("id",c.id).eq("status","running");
+        if(waiting.error||paused.error)throw new Error("Falha ao registrar espera de capacidade. A reserva será recuperada.");
+        continue;
+      }
+      capacity.reserve();
       const result = await sendOfficialMessage(
         client,
         connection,

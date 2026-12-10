@@ -733,6 +733,12 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
               costAccepted,
             });
           }}
+          recoveryUrl={id=>makeUrl({recovery:id})}
+          onRecover={async(id,requestKey)=>{
+            const result=await perform({action:"campaign_recovery",id,requestKey});
+            setCampaignBrowse({q:"",status:"",page:1});setCampaignSearch("");
+            return result;
+          }}
           onExport={exportCampaign}
         />
       )}
