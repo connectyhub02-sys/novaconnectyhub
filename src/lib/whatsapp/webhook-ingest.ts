@@ -2,7 +2,7 @@ import "server-only";
 import { historicalWhatsappPayload, whatsappInboundBlockReason } from "./inbound-freshness";
 import { readHumanMessageText, readProviderMessageText, readSerializedMediaRecord } from './message-text';
 import { optOutLeadContact } from "@/lib/automations/lead-contact-preferences";
-import { isExplicitLeadOptOut, leadOptOutButtonReply } from "@/lib/automations/lead-contact-message";
+import { isExplicitLeadOptOut, leadOptOutButtonReply, templateButtonReplyText } from "@/lib/automations/lead-contact-message";
 import { sanitizePaymentAuditPayload } from "@/lib/security/payment-audit";
 
 import { createHash } from "node:crypto";
@@ -1675,6 +1675,7 @@ function extractMessageSnapshot(payload: JsonRecord): MessageSnapshot {
     || false;
   const textContent =
     leadOptOutButtonReply(messageRecord)
+    ?? templateButtonReplyText(messageRecord)
     ?? readProviderMessageText(messageRecord)
     ?? readHumanMessageText(findNestedString(messageRecord, ["conversation", "text", "caption"]));
   const outbound = typeof fromMe === "boolean" ? fromMe : sentByApi === true ? true : null;

@@ -73,3 +73,17 @@ it("recognizes actual exit replies without treating quoted buttons or appointmen
   expect(leadOptOutButtonReply({interactiveResponseMessage:{nativeFlowResponseMessage:{paramsJson:'{"id":"sair_da_lista"}'}}})).toBe("sair_da_lista");
   expect(leadOptOutButtonReply({contextInfo:{quotedMessage:{buttonsResponseMessage:{selectedButtonId:"sair_da_lista"}}}})).toBeNull();
 });
+
+it("treats a template quick reply to stop as opt-out and keeps other choices readable with their card", async () => {
+  const { templateButtonReplyText, templateButtonSelection } = await import("../src/lib/automations/lead-contact-message");
+  const reply = (selectedID: string) => ({ messageType: "TemplateButtonReplyMessage", content: { selectedID, contextInfo: { stanzaID: "X", quotedMessage: { interactiveMessage: { body: { text: "Cobertura Bombinhas" } } } } } });
+  expect(leadOptOutButtonReply(reply("cartao_1:Sair da lista"))).toBe("sair_da_lista");
+  expect(leadOptOutButtonReply(reply("SAIR"))).toBe("sair_da_lista");
+  expect(isExplicitLeadOptOut(leadOptOutButtonReply(reply("cartao_5:Sair da lista")))).toBe(true);
+  expect(leadOptOutButtonReply(reply("cartao_1:Quero conhecer"))).toBeNull();
+  expect(leadOptOutButtonReply(reply("Cancelar pedido"))).toBeNull();
+  expect(templateButtonSelection(reply("cartao_3:Quero conhecer"))).toEqual({ text: "Quero conhecer", card: 3, cardText: "Cobertura Bombinhas" });
+  expect(templateButtonReplyText(reply("cartao_3:Quero conhecer"))).toBe("Quero conhecer · cartão 3 (Cobertura Bombinhas)");
+  expect(templateButtonReplyText({ message: { content: { selectedID: "Confirmar" } } })).toBe("Confirmar");
+  expect(templateButtonReplyText({ content: { quotedMessage: {} } })).toBeNull();
+});

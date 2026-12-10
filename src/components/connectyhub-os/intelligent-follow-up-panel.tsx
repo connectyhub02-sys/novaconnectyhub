@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Panel, NeonBadge } from "./panel-primitives";
+import { LeadStatusInteractionPanel } from "./lead-status-interaction";
 
 type Policy = {
   follow_up_enabled: boolean;
@@ -442,6 +443,7 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
             </button>
           </p>
         )}
+        {companyId ? <div className="mt-4"><LeadStatusInteractionPanel companyId={companyId} /></div> : null}
       </Panel>
       <Panel title="Resultados do follow-up" collapsible tone="cyan">
         {!results || !results.rows.length ? (

@@ -20,11 +20,13 @@ export type StatusRecord = { messageId: string; phone: string; type: string | nu
 
 const hourMs = 3600_000;
 /**
- * The WhatsApp provider (UAZAPI) does not hand over the status posts the number receives (checked against its
- * full API on 27/09/2026: no event, filter or search returns them). Everything below is ready and switched off
- * until the provider exposes them; LEAD_STATUS_PROVIDER_AVAILABLE=true turns it on.
+ * UAZAPI 3.1.2 delivers the status posts the number receives through the `status_posts` webhook event, which
+ * captureStatusFromWebhook stores. Acting on them (view, react, comment) follows each number's routine and is
+ * on unless LEAD_STATUS_INTERACTION=false. The message search never returned statuses (checked 27/09/2026), so
+ * the polling fallback stays off unless LEAD_STATUS_PROVIDER_AVAILABLE=true.
  */
 const leadStatusProviderAvailable = () => process.env.LEAD_STATUS_PROVIDER_AVAILABLE === "true";
+const leadStatusInteractionEnabled = () => process.env.LEAD_STATUS_INTERACTION !== "false";
 const statusLifetimeMs = 24 * hourMs;
 /** Daily ceilings per number and per run: enough to be present, far from what looks like a robot. */
 export const statusLimits = { viewsPerDay: 200, reactionsPerDay: 40, commentsPerDay: 20, viewsPerRun: 8, reactionsPerRun: 3, commentsPerRun: 2 };
@@ -133,7 +135,7 @@ async function countToday(client: SupabaseClient, instanceId: string, column: "v
  * most once a day per lead.
  */
 export async function actOnLeadStatuses(client: SupabaseClient, now = new Date()) {
-  if (!leadStatusProviderAvailable()) return [];
+  if (!leadStatusInteractionEnabled()) return [];
   const results = [];
   for (const routine of await routinesWithInteraction(client)) {
     try {

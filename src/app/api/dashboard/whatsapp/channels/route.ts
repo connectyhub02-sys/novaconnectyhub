@@ -138,6 +138,20 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  if (request.nextUrl.searchParams.get("statusInteraction") === "1") {
+    // Lead Status interaction per WhatsApp number, shared by the routines and the intelligent follow-up.
+    const client = createServiceClient();
+    const { data, error } = await client.from("whatsapp_traffic_routines").select("agent_id, lead_status_view, lead_status_react, lead_status_comment").eq("organization_id", context.organization.id);
+    if (error) return NextResponse.json({ error: "Não foi possível carregar a interação com Status." }, { status: 500 });
+    const byAgent = new Map(((data ?? []) as Array<{ agent_id: string; lead_status_view: boolean; lead_status_react: boolean; lead_status_comment: boolean }>).map(row => [row.agent_id, row]));
+    return NextResponse.json({
+      numbers: context.agents.filter(agent => agent.whatsappStatus).map(agent => {
+        const row = byAgent.get(agent.id);
+        return { agentId: agent.id, name: agent.personaName || agent.name, whatsappStatus: agent.whatsappStatus, leadStatusView: row?.lead_status_view ?? false, leadStatusReact: row?.lead_status_react ?? false, leadStatusComment: row?.lead_status_comment ?? false };
+      }),
+    });
+  }
+
   try {
     const client = createServiceClient();
     const whatsapp = await resolveClientWhatsappOperationalContext(client, context.organization.id, context.selectedAgentId);

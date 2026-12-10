@@ -5,6 +5,7 @@ import { Loader2, Megaphone, MessagesSquare, Pause, Pencil, Play, Plus, Trash2 }
 import type { ClientSalesCatalogItem } from "@/lib/sales-catalog/shared";
 import { CampaignEditor, campaignDestination, campaignFormatValue, destinationLabels, postFormats, trafficToday } from "./whatsapp-traffic-campaign-editor";
 import { cn } from "@/lib/utils";
+import { LeadStatusSwitches, leadStatusFootnote } from "./lead-status-interaction";
 import { describeHolder, holderConflicts, type GroupHolder } from "@/lib/whatsapp/group-schedule";
 
 export type TrafficNumberSettings = {
@@ -205,6 +206,13 @@ function NumberSettings(props: { saved: TrafficNumberSettings; groups: TrafficTa
   const busy = Boolean(props.busy);
   return (
     <>
+      <div className="rounded-lg border border-slate-200 p-3">
+        <p className="text-sm font-semibold text-slate-800">Status dos leads</p>
+        <p className="mb-2 text-xs text-slate-500">Além de postar no seu Status, o agente acompanha o Status dos leads deste número.</p>
+        <LeadStatusSwitches flags={props.saved} disabled={props.disabled} busyKey={props.busy?.startsWith("status:") ? props.busy.slice(7) : null}
+          onToggle={key => void props.onSave({ ...props.saved, [key]: !props.saved[key] }, `status:${key}`)} />
+        <p className="mt-2 text-xs text-slate-500">{leadStatusFootnote}</p>
+      </div>
       <div className="rounded-lg border border-slate-200 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
