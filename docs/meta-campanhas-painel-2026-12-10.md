@@ -19,10 +19,18 @@ Não é uma reprodução integral do WhatsApp Manager. Histórico anterior de qu
 
 ## Publicação
 
-Pendente de build, aplicação das migrations 0273–0275 e conferência na VPS. Atualizar esta seção após observar o resultado.
+Release `52c8232906dcd9327d8c6a3a7795a8f3e1ad22f5` publicada e conferida no domínio em 10/12/2026. Migrations 0273–0275 aplicadas e registradas; backup de esquema em `/opt/connectyhub/app/backups/meta-number-health-20261210/schema-before.sql`. Ensaio transacional anterior preservou as campanhas existentes. Verificação da candidata e domínio: saúde, páginas, 20 assets, endpoints privados com 401 e Inngest autenticado com 71 funções.
+
+Sessão autenticada do Ivan: cartões compactos, pesquisa por “Lista 02” retornando uma campanha, filtro Concluídas com duas campanhas, atualização a cada 5 minutos, diagnóstico com qualidade elevada, limite 250 e condição bloqueada. Sem reenvio de mensagens. Ajuste adicional `a0bf794c6a130c3f0034757450411fc02f528493` publicado no slot b/3131 às 12h25; slot a mantém `52c82329` para rollback. Candidata e domínio passaram na mesma verificação. UI autenticada confirmou 1.544 recebidas no período de 7 dias às 12h25, saída 253/252, duas campanhas e consulta periódica a cada 5 min.
 
 ## Conferência real antes da ativação
 
 Leituras autorizadas da Graph API em 10/12 às 11h33–11h36 (Brasília), sem mensagens: qualidade GREEN, limite TIER_250 e can_send_message BLOCKED. Health informou 141012/141015 (limite de conversas atingido), 141010 (verificação comercial pendente), além de avisos separados sobre SIP e nome de exibição. A qualidade elevada não explicava nem descartava o bloqueio por capacidade.
 
 Perfil retornou campos esperados, estatísticas de saída/entrada e pricing_analytics retornaram pontos reais em BRL; links retornaram lista vazia. Corrigida a sintaxe de dimensions da consulta de custos após resposta 100. Nenhuma consulta fictícia foi registrada como envio ou cobrança.
+
+## Estatísticas e custo desta conta
+
+Conferência real da tela às 12h03: saída 253/252 no período exibido; resultados aproximados da Meta não são os contadores por campanha. A projeção de entrada foi corrigida para preservar `received` (o retorno não usa `sent` para recebidas), com teste da resposta real e verificação visual local.
+
+A consulta de pricing sem métrica explícita retornou volume e moeda BRL, mas não custo. Solicitar explicitamente `metric_types(COST,VOLUME)` retornou erro 10/subcódigo 2388184: “Custo não disponível”, orientando consultar o parceiro de cobrança desta conta. Não calcular custo inventado nem tratar a ausência como zero. O painel mantém “Não informado” quando esse campo não vier. A indicação da Meta não altera por si só a configuração de cobrança da plataforma. Referência do parâmetro: https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/pricing_analytics/.

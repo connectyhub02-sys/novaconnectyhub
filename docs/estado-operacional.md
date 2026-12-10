@@ -1,5 +1,20 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 — Campanhas compactas, atualização adaptativa e diagnóstico Meta
+
+Release final `a0bf794c6a130c3f0034757450411fc02f528493` ativa em b/3131 às 12h25; a/3130 mantém `52c8232906dcd9327d8c6a3a7795a8f3e1ad22f5` para rollback. Inclui a base publicada `87e7885704f4ee716a5bc52cf966e5025aa70983`. Branch `codex/meta-number-health-20261210`; main e outras worktrees preservadas. Candidata e domínio passaram nas verificações após a correção de `received`; UI real confirmou 1.544 mensagens recebidas no período de 7 dias, duas campanhas e atualização de 5 min.
+
+- Campanhas: grade de até quatro cartões por linha, seis indicadores e ações preservados; busca no histórico por nome/modelo, situação, páginas de 12 via RPC privada. Relatórios mantém o limite anterior de 50 explicitado.
+- Polling: 5 s durante envio; 1 min nos primeiros 15 min após terminar, 5 min até 24 h da última alteração e depois manual. Ocultar a aba interrompe a consulta; erros têm espera progressiva. Webhooks continuam recebendo status independentemente. Atualização geral de 30 s restrita a conversas.
+- Meus números: qualidade, limite oficial, condição de envio, perfil, estatísticas e links; leituras com cache privado por organização/número/credencial de 10 min, sem polling. Histórico de qualidade, regras/editoração e chamadas ainda no WhatsApp Manager.
+- Recibo assíncrono novo 131048 pausa a campanha correspondente e desabilita retomada automática; pendentes preservados, mensagem em voo pode terminar. Nenhum reenvio de falhas.
+- Migrations 0273–0275 aplicadas/registradas após ensaio transacional. Backup `/opt/connectyhub/app/backups/meta-number-health-20261210/schema-before.sql`; permissões RPC/cache negadas a authenticated/anon; campanhas existentes preservadas.
+- Diagnóstico Lista 02: 232 falhas = 206 de código 131048, 15 de 131049, 6 de 131026, 4 de 130472 e 1 síncrona 100 (próprio remetente). 231 recibos reais do provedor. O comportamento anterior continuava após erros assíncronos. Graph real confirmou qualidade GREEN, limite TIER_250, envio BLOCKED, 141012/141015 (capacidade atingida), 141010 (verificação pendente). Qualidade elevada não exclui bloqueio por limite.
+- Verificado: 34 testes relevantes, TypeScript, lint selecionado, build; 46 verificações existentes de revisão e 18 de busca/polling com 150 campanhas; layout desktop/celular. Candidata/domínio: páginas, 20 assets, endpoints privados 401 e Inngest autenticado/71 funções. UI autenticada: duas campanhas, pesquisa Lista 02 retorna uma, filtro concluídas retorna duas, atualização 5 min, limite e restrições reais visíveis.
+- Estatísticas: custo omitido pela Graph; solicitação explícita COST retornou 10/2388184 e orientação de cobrança via parceiro. Campo indisponível fica “Não informado”, sem custo estimado inventado. Nenhuma mensagem enviada, campanha retomada ou cobrança efetuada para testar.
+
+Detalhes e limites: [Campanhas e diagnóstico](meta-campanhas-painel-2026-12-10.md).
+
 ## 10/12/2026 — Rotas de catálogo na API da ConnectyHub
 
 Release `3a3d1b53` (sobre `8923e062`), ativa no slot a em 10/12/2026 (`/api/health` confirmado; slot b mantém `8923e062` para rollback). Novas rotas nativas: `GET/POST /api/v1/catalog/products`, `GET/PATCH/DELETE /api/v1/catalog/products/{id}`, `POST /api/v1/catalog/products/{id}/visibility`, `GET/POST /api/v1/catalog/collections`, `PATCH/DELETE /api/v1/catalog/collections/{id}`. Leitura exige `instances:read`; alteração, `instances:write`. Preços em reais; edição parcial mantém campos e fotos atuais; edição de coleção devolve o id novo (`previousId` = enviado) e recusa esvaziar (409 `collection_would_be_empty`); erros do WhatsApp traduzidos (`catalog_not_enabled` para 2498052, `collection_id_outdated` para 2498055). OpenAPI regenerado (186 endpoints; 23 caminhos nativos). O proxy `/provider/business/catalog/*` continua disponível.
