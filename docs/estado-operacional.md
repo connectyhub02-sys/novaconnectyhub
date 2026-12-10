@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 09/12/2026 (noite) — API pública na UAZAPI 3.1.2 e rotação de token bloqueada
+
+Release **`22830b3ea90c6f95bebc65b255f36d53d1c008c7`** ativa em **a/3130**, confirmada no domínio; fallback **`dfa6d0e6bcf4914f569612386da2e2cb019820ab`** em b/3131. Mesma branch `claude/meta-chat-fidelity-20261209`. Sem migration ou configuração.
+
+Spec UAZAPI do repositório atualizada de 2.1.1 para **3.1.2** (fornecida pelo titular); spec pública regenerada: 176 endpoints, cobertura 150/141 no proxy/9 bloqueados/0 lacunas. Proxy é lista de bloqueio: `POST /instance/token/rotate` estava acessível a clientes e desligaria a instância da ConnectyHub; bloqueado com `GET /status`. Proxy aceita PATCH (respostas rápidas e coleções). Evento `blocks` (inexistente na 3.1.2) substituído por `status_posts`, entregue só a endpoints que o nomeiam; instâncias do painel passam a assinar `status_posts` quando o webhook for configurado.
+
+Verificado: TypeScript, ESLint, 250 testes de API/gateway/webhooks + teste de caminhos do proxy; candidata e domínio servem `/docs/api/openapi.json` com UAZAPI 3.1.2, `status_posts` e `quick-replies`, sem `instance/token/rotate`; PATCH no proxy responde 401 sem chave (antes 405). **Pendente:** reconfigurar webhooks das instâncias existentes; implementar os serviços do plano em blocos. [Plano de serviços](uazapi-spec-3.1.2-lacunas-2026-12-09.md).
+
 ## 09/12/2026 (noite) — Chat Meta oficial mostra mensagens como entregues no WhatsApp
 
 Release **`dfa6d0e6bcf4914f569612386da2e2cb019820ab`** ativa em **b/3131**, confirmada no domínio; fallback **`42562a0ece5dfa741b4bda7589a2a9ca90ffe247`** em a/3130. Branch `claude/meta-chat-fidelity-20261209`, checkout `C:/Users/conne/Documents/ConnectyHub-chat-fidelity`, derivado de e9dc090d (produção anterior + documentos). Sem migration, configuração ou função Inngest nova.
