@@ -1,4 +1,5 @@
 import 'server-only';
+import {APIBRASIL_CONTRACTS} from '../apibrasil-contracts';
 import {isActiveConsultationProvider} from '../provider-policy';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -15,8 +16,10 @@ export async function loadConsultationCredentials(provider: keyof typeof fields,
  return values;
 }
 export async function consultationCredentialStatus(){
- return Promise.all((Object.keys(fields) as Array<keyof typeof fields>).filter(isActiveConsultationProvider).map(async provider=>{
+ const states=await Promise.all((Object.keys(fields) as Array<keyof typeof fields>).filter(isActiveConsultationProvider).map(async provider=>{
   try{const values=await loadConsultationCredentials(provider);return {provider,configured:fields[provider].every(name=>Boolean(values[name])),readable:true};}
   catch{return {provider,configured:false,readable:false};}
  }));
+ const shared=states.find(s=>s.provider==='apibrasil_fipe')!;
+ return [...states,...APIBRASIL_CONTRACTS.map(c=>({...shared,provider:c.provider}))];
 }

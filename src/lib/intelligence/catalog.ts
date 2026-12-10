@@ -1,3 +1,4 @@
+import type {ConsultationInputField} from './apibrasil-contracts';
 import {isActiveConsultationProvider} from './provider-policy';
 import {APIBRASIL_SERVICES} from './apibrasil-catalog';
 import { PAID_CONSULTATION_SERVICES } from './paid-catalog';
@@ -33,11 +34,12 @@ export interface IntelligenceServiceDefinition {
   basePriceBrl: number;
   discountEligible: boolean;
   status: IntelligenceServiceStatus;
-  provider: "local" | "brasilapi" | "viacep" | "bigdatacorp" | "serpapi" | "twilio_line" | "twilio_identity" | "zerobounce" | "serpro_cpf" | "apibrasil_fipe" | "apibrasil_cep" | "apibrasil_cnpj" | "apibrasil_match";
+  provider: "local" | "brasilapi" | "viacep" | "bigdatacorp" | "serpapi" | "twilio_line" | "twilio_identity" | "zerobounce" | "serpro_cpf" | "apibrasil_fipe" | "apibrasil_cep" | "apibrasil_cnpj" | "apibrasil_match" | `apibrasil_${string}`;
   requiresPaidActivation?: boolean;
   supplierDocs?: string;
   supplierPriceNote?: string;
   optionalFields?: string[];
+  inputFields?: ConsultationInputField[];
   evidenceLevel: IntelligenceEvidenceLevel;
   requiresAuthorization: boolean;
   chargeOnNotFound: boolean;

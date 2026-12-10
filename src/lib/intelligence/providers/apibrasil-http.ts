@@ -1,9 +1,10 @@
 import 'server-only';
+import {APIBRASIL_CONTRACTS} from '../apibrasil-contracts';
 
 // A definitive rejection is different from a timeout after a paid dispatch.
 export class ApiBrasilRejectedError extends Error {}
 export type ApiBrasilHttpRequest = {path: string; payload: Record<string, unknown>};
-const paths = new Set(['/consulta/veiculos/credits', '/consulta/cep/credits', '/dados/cnpj/credits', '/consulta/data-match/credits']);
+const paths = new Set([...APIBRASIL_CONTRACTS.map(c=>c.path),'/consulta/veiculos/credits', '/consulta/cep/credits', '/dados/cnpj/credits', '/consulta/data-match/credits']);
 const object = (v: unknown): Record<string, unknown> => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
 
 export async function callApiBrasilHttp(request: ApiBrasilHttpRequest, bearer: string, requestId: string, onDispatch: () => void) {

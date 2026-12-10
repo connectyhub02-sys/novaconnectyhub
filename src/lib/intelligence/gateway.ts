@@ -1,3 +1,4 @@
+import {reviewedApiBrasilRequest} from './providers/apibrasil-contract-execution';
 import {assertConsultationServiceReady} from './availability';
 import {getPricedConsultationService} from './commercial';
 import {readSourceCache,writeSourceCache} from './source-cache';
@@ -39,6 +40,7 @@ export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,cl
  const missing=service.requiredFields.filter(f=>f==='purpose'?!req.purpose?.trim():!String(req.input[f]??'').trim());
  if(service.code==='local.row.sanitize'?!Object.values(req.input).some(v=>String(v??'').trim()):missing.length>0)throw new Error('INTELLIGENCE_FIELDS_REQUIRED');
  if(service.requiresAuthorization&&!req.sandbox&&(!req.authorizationGranted||!req.purpose?.trim()))throw new Error('INTELLIGENCE_AUTHORIZATION_REQUIRED');
+ reviewedApiBrasilRequest(service.code,req.input);
  const base={serviceCode:service.code,priceVersion:INTELLIGENCE_PRICE_VERSION,missingFields:[],warnings:[],creditsCharged:0,amountBrl:0};
  // Live failures never silently become synthetic successes.
  if(req.sandbox===true){const local=executeLocalService(service.code,req.input);return {...base,requestId:randomUUID(),status:'completed',sandbox:true,evidenceLevel:local?'format_validated':'declared',result:local?.result??executeSandboxExternalService(service.code,req.input),warnings:['Sandbox: sem fornecedor externo e sem débito.']};}

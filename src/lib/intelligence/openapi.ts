@@ -9,7 +9,7 @@ export const intelligenceOpenApi = {
   openapi:'3.1.0', info:{title:'ConnectyHub — Consultas e Pesquisa',version:INTELLIGENCE_PRICE_VERSION,
     description:'Carteira exclusiva de Créditos de Consulta. Tarifas publicadas no catálogo; consulte executable para disponibilidade real. Sandbox explícito, sem débito. Resultados: 30 dias; arquivos de entrada: 7 dias.'},
   servers:[{url:'https://www.connectyhub.com.br'}],
-  components:{securitySchemes:{ConsultationKey:{type:'http',scheme:'bearer',bearerFormat:'chi_<64 caracteres hexadecimais>',description:'Gerada no painel. Escopos consultations:read, consultations:execute e batches:write. Limite de 60 requisições/minuto por chave e orçamento diário configurável.'}}},
+  components:{schemas:Object.fromEntries(INTELLIGENCE_SERVICES.map(s=>[s.code,{type:'object',required:s.requiredFields,properties:Object.fromEntries(s.requiredFields.map(name=>[name,{type:'string',description:s.inputFields?.find(f=>f.name===name)?.label??name}]))}])),securitySchemes:{ConsultationKey:{type:'http',scheme:'bearer',bearerFormat:'chi_<64 caracteres hexadecimais>',description:'Gerada no painel. Escopos consultations:read, consultations:execute e batches:write. Limite de 60 requisições/minuto por chave e orçamento diário configurável.'}}},
   paths:{
     '/api/v1/intelligence/portfolio':{get:{summary:'Portfólio de serviços; somente executable=true está operacional',responses:{'200':responses['200']}}},
     '/api/v1/intelligence/services':{get:{summary:'Catálogo público',responses:{'200':responses['200']}}},

@@ -1,6 +1,7 @@
+import {APIBRASIL_CONTRACTS} from '../apibrasil-contracts';
 import {isActiveConsultationProvider} from '../provider-policy';
 export interface ExternalProviderDescriptor {
-  id: "brasilapi" | "viacep" | "bigdatacorp" | "serpapi" | "twilio_line" | "twilio_identity" | "zerobounce" | "serpro_cpf" | "apibrasil_fipe" | "apibrasil_cep" | "apibrasil_cnpj" | "apibrasil_match";
+  id: "brasilapi" | "viacep" | "bigdatacorp" | "serpapi" | "twilio_line" | "twilio_identity" | "zerobounce" | "serpro_cpf" | "apibrasil_fipe" | "apibrasil_cep" | "apibrasil_cnpj" | "apibrasil_match" | `apibrasil_${string}`;
   name: string;
   enabled: boolean;
   requiresContract: boolean;
@@ -10,6 +11,7 @@ export interface ExternalProviderDescriptor {
 }
 
 const providerDefinitions: ExternalProviderDescriptor[] = [
+ ...APIBRASIL_CONTRACTS.map(c=>({id:c.provider,name:'APIBrasil · '+c.label,enabled:false,requiresContract:false,rateLimitNote:'Conta PJ, saldo e homologação por serviço.',envKeys:['APIBRASIL_BEARER_TOKEN']})),
   ...(['apibrasil_fipe','apibrasil_cep','apibrasil_cnpj','apibrasil_match'] as const).map(id=>({id,name:'APIBrasil · '+id.replace('apibrasil_',''),enabled:false,requiresContract:false,rateLimitNote:'Conta, custos, saldo e homologação por serviço. Recarga no fornecedor.',envKeys:['APIBRASIL_BEARER_TOKEN']})),
   ...[
     {id:'twilio_line' as const,name:'Twilio · operadora',envKeys:['INTELLIGENCE_TWILIO_API_KEY','INTELLIGENCE_TWILIO_API_SECRET']},

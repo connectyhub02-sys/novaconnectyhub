@@ -1,3 +1,4 @@
+import {APIBRASIL_CONTRACTS} from './apibrasil-contracts';
 // Public supplier metadata. Presence here does not authorize execution or spending.
 export type ApiBrasilProduct = {id:string;name:string;category:string;description:string;docsUrl:string;costBrl:number|null;billing:'query'|'subscription'|'unknown'};
 export type ApiBrasilSnapshot = {source:string;observedAt:string;products:ApiBrasilProduct[]};
@@ -26,7 +27,8 @@ export function apiBrasilPrice(cost:number|null,operationalBrl:number=APIBRASIL_
  const nominalBrl=credits*.01,minimumRevenue=nominalBrl*.9;
  return {credits,nominalBrl,minimumRevenue,contributionPercent:(minimumRevenue*.88-cost-operationalBrl)/minimumRevenue*100};
 }
-export const APIBRASIL_REVIEWED = {
+export const APIBRASIL_REVIEWED:Record<string,{code:string;provider:`apibrasil_${string}`;label:string;cost:number}> = {
+ ...Object.fromEntries(APIBRASIL_CONTRACTS.map(c=>[c.id,{code:c.code,provider:c.provider,label:c.label,cost:c.cost}])),
  '12ac7a9-ecaf-44b7-a765-99b6741f2dbc':{code:'br.vehicle.fipe',provider:'apibrasil_fipe',label:'FIPE por placa',cost:.06},
  '18278ca2-3601-4439-8ccb-73ba662282f':{code:'br.address.ibge',provider:'apibrasil_cep',label:'CEP com IBGE',cost:.04},
  '116132f2-77cb-47e9-b818-1ef5c3222ab':{code:'br.company.apibrasil',provider:'apibrasil_cnpj',label:'Cadastro de empresa',cost:.04},

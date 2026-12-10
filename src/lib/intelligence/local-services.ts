@@ -1,3 +1,4 @@
+import {apiBrasilContract,type ApiBrasilOutputShape} from './apibrasil-contracts';
 import { sanitizeLeadRow,validateCep,validateCnpj,validateCpf,validateEmail,validatePhone } from "./validators";
 export function executeLocalService(serviceCode: string, input: Record<string, unknown>) {
   switch (serviceCode) {
@@ -36,6 +37,8 @@ export function executeLocalService(serviceCode: string, input: Record<string, u
 }
 
 export function executeSandboxExternalService(serviceCode: string, input: Record<string, unknown>) {
+  const contract=apiBrasilContract(serviceCode);
+  if(contract){const synthetic=(shape:ApiBrasilOutputShape):unknown=>shape===true?'EXEMPLO SINTÉTICO':Array.isArray(shape)?[synthetic(shape[0])]:Object.fromEntries(Object.entries(shape).map(([k,v])=>[k,synthetic(v)]));return {sandbox:true,...synthetic(contract.output) as Record<string,unknown>};}
   switch (serviceCode) {
     case 'br.phone.carrier': return {sandbox:true,carrier_name:'OPERADORA SINTÉTICA',type:'mobile'};
     case 'br.phone.identity_match': return {sandbox:true,first_name_match:'no_data_available',last_name_match:'no_data_available',address_lines_match:'no_data_available',national_id_match:'no_data_available',summary_score:null};

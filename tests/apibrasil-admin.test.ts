@@ -14,7 +14,7 @@ it('refuses unauthenticated and foreign-origin calls before any supplier operati
  expect((await POST(request('sync','https://foreign.test'))).status).toBe(403);expect(sync).not.toHaveBeenCalled();expect(diagnose).not.toHaveBeenCalled();
 });
 it('runs only fixed homologation diagnostics and refuses arbitrary tool dispatch',async()=>{
- expect((await POST(request('execute'))).status).toBe(400);expect((await POST(request('diagnose'))).status).toBe(200);expect(diagnose).toHaveBeenCalledWith('admin');expect(sync).not.toHaveBeenCalled();
+ expect((await POST(request('execute'))).status).toBe(400);expect((await POST(request('diagnose'))).status).toBe(200);expect(diagnose).toHaveBeenCalledWith('admin',undefined);expect(sync).not.toHaveBeenCalled();
 });
 it('rate-limits admin supplier metadata calls and records the authenticated sync actor',async()=>{
  rpc.mockResolvedValueOnce({error:{message:'rate limit'}});expect((await POST(request('sync'))).status).toBe(429);expect(sync).not.toHaveBeenCalled();
