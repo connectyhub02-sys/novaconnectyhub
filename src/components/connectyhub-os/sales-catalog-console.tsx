@@ -893,6 +893,7 @@ export function SalesCatalogConsole({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [visibilityId, setVisibilityId] = useState<string | null>(null);
+  const [confirmWhatsappRemoveId, setConfirmWhatsappRemoveId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const visibleItems = useMemo(
@@ -2954,6 +2955,8 @@ export function SalesCatalogConsole({
         items?: ClientSalesCatalogItem[];
         exported?: number;
         providerSupported?: boolean;
+        failures?: Array<{ itemId: string; title: string; reason: string }>;
+        collectionError?: string | null;
         error?: string;
       } | null;
 
@@ -2967,12 +2970,11 @@ export function SalesCatalogConsole({
       });
       setSelectedCatalogExportItemIds([]);
 
-      setNotice({
-        tone: data.providerSupported ? "success" : "warning",
-        message: data.providerSupported
-          ? `${data.exported ?? 0} produto(s) exportado(s) para o WhatsApp.`
-          : `${data.exported ?? 0} produto(s) vinculados a ${selectedCatalogExportInstance.label}. A criacao nativa no catalogo WhatsApp fica pendente do endpoint de cadastro do provedor.`,
-      });
+      const failures = data.failures ?? [];
+      const parts = [`${data.exported ?? 0} produto(s) enviado(s) ao catálogo do WhatsApp de ${selectedCatalogExportInstance.label}.`];
+      if (failures.length) parts.push(`Não enviados: ${failures.slice(0, 5).map((failure) => `${failure.title} (${failure.reason})`).join("; ")}${failures.length > 5 ? ` e mais ${failures.length - 5}` : ""}.`);
+      if (data.collectionError) parts.push(`Os produtos foram enviados, mas as coleções (categorias) não foram atualizadas: ${data.collectionError}`);
+      setNotice({ tone: failures.length || data.collectionError ? "warning" : "success", message: parts.join(" ") });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao exportar catalogo WhatsApp." });
     } finally {
@@ -3016,6 +3018,33 @@ export function SalesCatalogConsole({
       setNotice({ tone: "success", message: visible ? "Produto exibido no catalogo WhatsApp." : "Produto ocultado no catalogo WhatsApp." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao sincronizar produto." });
+    } finally {
+      setVisibilityId(null);
+    }
+  }
+
+  async function removeFromWhatsapp(item: ClientSalesCatalogItem) {
+    if (!item.whatsappCatalogId || visibilityId) return;
+    if (confirmWhatsappRemoveId !== item.id) {
+      setConfirmWhatsappRemoveId(item.id);
+      return;
+    }
+    setConfirmWhatsappRemoveId(null);
+    setVisibilityId(item.id);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/dashboard/sales-catalog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete_whatsapp_catalog_product", companyId: item.companyId, itemId: item.id }),
+      });
+      const data = await response.json().catch(() => null) as { item?: ClientSalesCatalogItem; error?: string } | null;
+      if (!response.ok || !data?.item) throw new Error(data?.error ?? "Não foi possível remover do WhatsApp.");
+      setItems((current) => current.map((entry) => (entry.id === data.item!.id ? data.item! : entry)));
+      publishSalesCatalogUpdated({ companyId: data.item.companyId, itemIds: [data.item.id] });
+      setNotice({ tone: "success", message: "Produto removido do catálogo do WhatsApp. Ele continua no seu catálogo da ConnectyHub." });
+    } catch (error) {
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao remover do WhatsApp." });
     } finally {
       setVisibilityId(null);
     }
@@ -6150,6 +6179,8 @@ export function SalesCatalogConsole({
                   onDelete={() => deleteItem(item)}
                   onEdit={() => editItem(item)}
                   onWhatsappVisibility={(visible) => setWhatsappVisibility(item, visible)}
+                  confirmWhatsappRemove={confirmWhatsappRemoveId === item.id}
+                  onWhatsappRemove={() => removeFromWhatsapp(item)}
                 />
               ))}
             </div>
@@ -8362,6 +8393,8 @@ function CatalogItemCard({
   onDelete,
   onEdit,
   onWhatsappVisibility,
+  confirmWhatsappRemove,
+  onWhatsappRemove,
 }: {
   item: ClientSalesCatalogItem;
   agendaEnabled: boolean;
@@ -8372,6 +8405,8 @@ function CatalogItemCard({
   onDelete: () => void;
   onEdit: () => void;
   onWhatsappVisibility: (visible: boolean) => void;
+  confirmWhatsappRemove: boolean;
+  onWhatsappRemove: () => void;
 }) {
   const cover = item.media.find((media) => media.kind === "image");
   const sourceLabel = item.source === "whatsapp_catalog" ? "WhatsApp" : "Interno";
@@ -8581,6 +8616,19 @@ function CatalogItemCard({
                 <EyeOff className="h-3.5 w-3.5" />
               )}
               {item.whatsappCatalogHidden ? "Mostrar no WhatsApp" : "Ocultar no WhatsApp"}
+            </button>
+          ) : null}
+          {item.whatsappCatalogId ? (
+            <button
+              type="button"
+              onClick={onWhatsappRemove}
+              disabled={visibilityLoading}
+              className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-50"
+              style={{ borderColor: "var(--ch-border)" }}
+              title="Apaga o produto do catálogo do WhatsApp; ele continua na ConnectyHub"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {confirmWhatsappRemove ? "Confirmar remoção" : "Remover do WhatsApp"}
             </button>
           ) : null}
           <button

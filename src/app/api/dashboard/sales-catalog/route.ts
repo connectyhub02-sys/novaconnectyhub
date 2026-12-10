@@ -107,6 +107,7 @@ import {
   exportWhatsappCatalogProducts,
   queueWhatsappCatalogImportReview,
   setWhatsappCatalogVisibility,
+  deleteWhatsappCatalogProduct,
   whatsappCatalogImportProcessRequestedEventName,
 } from "@/lib/sales-catalog/whatsapp-sync";
 import {
@@ -972,6 +973,15 @@ async function handleJsonPost(request: NextRequest, workspace: CurrentWorkspace)
       revalidatePath("/dashboard/links");
       revalidatePath("/dashboard/whatsapp");
 
+      return NextResponse.json(result);
+    }
+
+    if (action === "delete_whatsapp_catalog_product") {
+      const itemId = readFormString(body?.itemId);
+      if (!itemId) return NextResponse.json({ error: "Informe o produto." }, { status: 422 });
+      const result = await deleteWhatsappCatalogProduct({ userId: workspace.user.id, companyId, itemId, client });
+      revalidatePath("/dashboard/links");
+      revalidatePath("/dashboard/whatsapp");
       return NextResponse.json(result);
     }
 

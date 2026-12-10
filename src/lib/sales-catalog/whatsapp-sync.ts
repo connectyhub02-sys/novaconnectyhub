@@ -3,6 +3,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapSalesCatalogItem } from "@/lib/client-os/sales-catalog";
+import { buildWhatsappCatalogSaveBody, catalogImageSource, planCatalogCollections } from "./whatsapp-catalog-payload";
 import { requireClientCompanyAccess } from "@/lib/client-os/companies";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -121,10 +122,13 @@ export type WhatsappCatalogImportQueuedResult = WhatsappCatalogImportReviewResul
   queued: true;
 };
 
+export type WhatsappCatalogExportFailure = { itemId: string; title: string; reason: string };
 export type WhatsappCatalogExportResult = {
   items: ClientSalesCatalogItem[];
   exported: number;
   skipped: number;
+  failures: WhatsappCatalogExportFailure[];
+  collectionError: string | null;
   providerSupported: boolean;
   whatsappInstanceId: string;
   agentId: string | null;
@@ -264,6 +268,8 @@ export async function createWhatsappCatalogImportReview(input: {
     whatsappInstanceId: instance.id,
     agentId,
     now: new Date().toISOString(),
+    collectionByProduct: await whatsappCollectionByProduct(credentials, token),
+    categories,
   });
 
   if (drafts.length === 0) {
@@ -613,6 +619,8 @@ async function processWhatsappCatalogImportReviewJob(input: {
     whatsappInstanceId: instance.id,
     agentId,
     now: new Date().toISOString(),
+    collectionByProduct: await whatsappCollectionByProduct(credentials, token),
+    categories,
   });
 
   if (drafts.length === 0) {
@@ -710,8 +718,11 @@ export async function exportWhatsappCatalogProducts(input: {
   }
 
   const instance = await requireCatalogWhatsappInstance(client, company.id, input.whatsappInstanceId);
+  const token = decryptInstanceToken(instance);
+  if (!token) throw new Error("Conecte o WhatsApp antes de enviar produtos ao catálogo.");
+  const credentials = await loadUazapiCredentials(client);
+  const catalogJid = resolveInstanceCatalogJidCandidates(instance)[0]?.jid ?? null;
   const agentId = resolveInstanceAgentId(instance);
-  const now = new Date().toISOString();
   const { data, error } = await client
     .from("intelligence_memory")
     .select("id, organization_id, title, content, metadata, created_at, updated_at")
@@ -727,67 +738,123 @@ export async function exportWhatsappCatalogProducts(input: {
   }
 
   const rows = data ?? [];
-  const items: ClientSalesCatalogItem[] = [];
+  const saved: Array<{ row: SalesCatalogMemoryRow; metadata: JsonRecord; productId: string; category: string | null }> = [];
+  const failures: WhatsappCatalogExportFailure[] = [];
 
   for (const row of rows) {
     const metadata = readRecord(row.metadata) ?? {};
-    const exportTargets = upsertWhatsappExportTarget(metadata.whatsapp_export_targets, {
-      whatsappInstanceId: instance.id,
-      agentId,
-      now,
-    });
+    const item = mapSalesCatalogItem(row);
+    // A product imported from (or sent to) another number has another WhatsApp id: only this number's id is ours to edit.
+    const sameInstance = (readString(metadata.whatsapp_catalog_instance_id) ?? readString(metadata.source_whatsapp_instance_id)) === instance.id;
+    const existingId = sameInstance ? readString(metadata.whatsapp_catalog_id) : null;
+    try {
+      let keepImageUrls: string[] | null = null;
+      const imageSource = catalogImageSource(item);
+      if (existingId && catalogJid && (!imageSource || readString(metadata.whatsapp_catalog_image_source) === imageSource)) {
+        const info = await callUazapi(credentials, "/business/catalog/info", { method: "POST", token, body: { jid: catalogJid, id: existingId } }).catch(() => null);
+        keepImageUrls = readCatalogProductImageUrls(info?.data);
+      }
+      const { body } = buildWhatsappCatalogSaveBody({ item, existingId, keepImageUrls });
+      const response = await callUazapi(credentials, "/business/catalog/save", { method: "POST", token, body, timeoutMs: 45000 });
+      const product = readRecord(readRecord(response.data)?.response) ?? readRecord(response.data) ?? {};
+      const productId = readString(product.id) ?? existingId;
+      if (!productId) throw new Error("O WhatsApp não devolveu o código do produto.");
+      saved.push({ row, metadata: { ...metadata, whatsapp_catalog_image_source: imageSource ?? metadata.whatsapp_catalog_image_source ?? null }, productId, category: item.category });
+    } catch (failure) {
+      const reason = failure instanceof Error ? failure.message.slice(0, 300) : "Falha ao enviar.";
+      failures.push({ itemId: row.id, title: row.title, reason });
+      await client.from("intelligence_memory").update({ metadata: { ...metadata, whatsapp_catalog_last_error: reason, whatsapp_catalog_last_error_at: new Date().toISOString() } })
+        .eq("id", row.id).eq("organization_id", company.id);
+    }
+  }
+
+  // Category → collection of the WhatsApp catalog. A collection that fails never undoes the products.
+  const collectionOf = new Map<string, string | null>();
+  let collectionError: string | null = null;
+  if (saved.length) {
+    try {
+      const collections = await listWhatsappCatalogCollections(credentials, token);
+      const plan = planCatalogCollections({
+        products: saved.map(entry => ({ productId: entry.productId, category: entry.category, previousCollectionId: readString(entry.metadata.whatsapp_collection_id) })),
+        collections,
+      });
+      for (const [collectionId, productIds] of plan.remove) {
+        await callUazapi(credentials, `/business/catalog/collection/${encodeURIComponent(collectionId)}`, { method: "PATCH", token, body: { remove_product_ids: productIds } }).catch(() => null);
+        for (const id of productIds) collectionOf.set(id, null);
+      }
+      for (const [collectionId, productIds] of plan.add) {
+        await callUazapi(credentials, `/business/catalog/collection/${encodeURIComponent(collectionId)}`, { method: "PATCH", token, body: { add_product_ids: productIds } });
+        for (const id of productIds) collectionOf.set(id, collectionId);
+      }
+      for (const collection of collections) for (const id of collection.productIds) if (!collectionOf.has(id) && saved.some(entry => entry.productId === id)) collectionOf.set(id, collection.id);
+      for (const created of plan.create) {
+        const response = await callUazapi(credentials, "/business/catalog/collection/create", { method: "POST", token, body: { name: created.name, product_ids: created.productIds } });
+        const id = readString(readRecord(readRecord(response.data)?.response)?.id);
+        for (const productId of created.productIds) collectionOf.set(productId, id);
+      }
+    } catch (failure) {
+      collectionError = failure instanceof Error ? failure.message.slice(0, 300) : "Falha nas coleções.";
+    }
+  }
+
+  const now = new Date().toISOString();
+  const items: ClientSalesCatalogItem[] = [];
+  for (const entry of saved) {
+    const { whatsapp_catalog_last_error: _error, whatsapp_catalog_last_error_at: _errorAt, ...metadata } = entry.metadata;
+    void _error; void _errorAt;
     const updatedMetadata = {
       ...metadata,
+      whatsapp_catalog_id: entry.productId,
+      whatsapp_catalog_instance_id: instance.id,
+      source_whatsapp_instance_id: readString(metadata.source_whatsapp_instance_id) ?? instance.id,
+      ...(catalogJid ? { whatsapp_catalog_jid: catalogJid } : {}),
+      whatsapp_catalog_hidden: mapSalesCatalogItem(entry.row).status !== "active",
+      whatsapp_catalog_synced_at: now,
+      whatsapp_catalog_last_action: "save",
+      ...(collectionOf.has(entry.productId) ? { whatsapp_collection_id: collectionOf.get(entry.productId) } : {}),
       assigned_agent_ids: mergeStringLists(metadata.assigned_agent_ids ?? metadata.agent_ids, agentId),
       assigned_whatsapp_instance_ids: mergeStringLists(metadata.assigned_whatsapp_instance_ids ?? metadata.whatsapp_instance_ids, instance.id),
-      whatsapp_export_targets: exportTargets,
+      whatsapp_export_targets: upsertWhatsappExportTarget(metadata.whatsapp_export_targets, { whatsappInstanceId: instance.id, agentId, now }),
       whatsapp_catalog_export_requested_at: now,
       whatsapp_catalog_export_requested_by: input.userId,
-      whatsapp_catalog_export_provider_supported: false,
+      whatsapp_catalog_export_provider_supported: true,
       updated_by: input.userId,
     };
-
     const { data: updated, error: updateError } = await client
       .from("intelligence_memory")
-      .update({
-        metadata: updatedMetadata,
-        updated_at: now,
-      })
-      .eq("id", row.id)
+      .update({ metadata: updatedMetadata, updated_at: now })
+      .eq("id", entry.row.id)
       .eq("scope", "organization")
       .eq("organization_id", company.id)
       .eq("memory_type", "sales_catalog_item")
       .select("id, organization_id, title, content, metadata, created_at, updated_at")
       .single<SalesCatalogMemoryRow>();
-
-    if (updateError || !updated) {
-      throw new Error(updateError?.message ?? "Nao foi possivel vincular o produto ao agente WhatsApp.");
-    }
-
+    if (updateError || !updated) throw new Error(updateError?.message ?? "Produto enviado ao WhatsApp, mas não foi possível registrar o vínculo.");
     items.push(mapSalesCatalogItem(updated));
   }
 
-  const skipped = Math.max(0, itemIds.length - items.length);
+  const skipped = Math.max(0, itemIds.length - rows.length);
 
   await client.from("intelligence_events").insert({
     scope: "organization",
     organization_id: company.id,
     source_type: "sales_catalog",
     source_id: company.id,
-    event_type: "sales_catalog.whatsapp_export_prepared",
-    title: "Catalogo preparado para WhatsApp",
-    summary: `${items.length} produto(s) vinculados a instancia WhatsApp.`,
+    event_type: "sales_catalog.whatsapp_exported",
+    title: "Produtos enviados ao catálogo do WhatsApp",
+    summary: `${items.length} enviado(s), ${failures.length} com erro.`,
     confidence: 1,
     visibility: "organization",
-    tags: ["sales_catalog", "whatsapp_catalog", "whatsapp_agent", "lead_tracking"],
+    tags: ["sales_catalog", "whatsapp_catalog", "whatsapp_agent"],
     payload: {
       whatsapp_instance_id: instance.id,
       agent_id: agentId,
       item_ids: items.map((item) => item.id),
+      failures,
+      collection_error: collectionError,
       skipped,
       exported_by: input.userId,
-      provider_supported: false,
-      provider_note: "Uazapi operations registered in this codebase do not expose product create/update for native WhatsApp catalog yet.",
+      provider_supported: true,
     },
   });
 
@@ -795,10 +862,80 @@ export async function exportWhatsappCatalogProducts(input: {
     items,
     exported: items.length,
     skipped,
-    providerSupported: false,
+    failures,
+    collectionError,
+    providerSupported: true,
     whatsappInstanceId: instance.id,
     agentId,
   };
+}
+
+/** Removes the product from this number's WhatsApp catalog. The ConnectyHub product stays. */
+export async function deleteWhatsappCatalogProduct(input: { userId: string; companyId: string; itemId: string; client?: SupabaseClient }) {
+  const client = input.client ?? createServiceClient();
+  const company = await requireClientCompanyAccess({ userId: input.userId, companyId: input.companyId, client });
+  const row = await requireSalesCatalogMemoryRow(client, company.id, input.itemId);
+  const metadata = readRecord(row.metadata) ?? {};
+  const whatsappCatalogId = readString(metadata.whatsapp_catalog_id);
+  if (!whatsappCatalogId) throw new Error("Este produto não está no catálogo do WhatsApp.");
+  const instance = await requireCatalogWhatsappInstance(client, company.id,
+    readString(metadata.whatsapp_catalog_instance_id) ?? readString(metadata.source_whatsapp_instance_id) ?? firstString(metadata.assigned_whatsapp_instance_ids));
+  const token = decryptInstanceToken(instance);
+  if (!token) throw new Error("Conecte o WhatsApp antes de remover do catálogo.");
+  const credentials = await loadUazapiCredentials(client);
+  await callUazapi(credentials, "/business/catalog/delete", { method: "POST", token, body: { id: whatsappCatalogId } });
+  const now = new Date().toISOString();
+  const {
+    whatsapp_catalog_id: _id, whatsapp_catalog_instance_id: _instance, whatsapp_collection_id: _collection, whatsapp_catalog_image_source: _image, ...rest
+  } = metadata;
+  void _id; void _instance; void _collection; void _image;
+  const { data, error } = await client.from("intelligence_memory")
+    .update({ metadata: { ...rest, whatsapp_catalog_removed_at: now, whatsapp_catalog_removed_id: whatsappCatalogId, whatsapp_catalog_last_action: "delete" }, updated_at: now })
+    .eq("id", row.id).eq("organization_id", company.id)
+    .select("id, organization_id, title, content, metadata, created_at, updated_at").single<SalesCatalogMemoryRow>();
+  if (error || !data) throw new Error(error?.message ?? "Removido do WhatsApp, mas não foi possível atualizar o produto.");
+  await client.from("intelligence_events").insert({
+    scope: "organization", organization_id: company.id, source_type: "sales_catalog", source_id: row.id,
+    event_type: "sales_catalog.whatsapp_deleted", title: `Produto removido do WhatsApp: ${row.title}`,
+    summary: `Produto nativo ${whatsappCatalogId} removido do catálogo do WhatsApp.`, confidence: 1, visibility: "organization",
+    tags: ["sales_catalog", "whatsapp_catalog"], payload: { product_id: row.id, whatsapp_catalog_id: whatsappCatalogId, removed_by: input.userId },
+  });
+  return { item: mapSalesCatalogItem(data) };
+}
+
+/** Collections are optional: a catalog without them (or a failure listing them) imports without categories. */
+async function whatsappCollectionByProduct(credentials: UazapiCredentials, token: string) {
+  const map = new Map<string, string>();
+  const collections = await listWhatsappCatalogCollections(credentials, token).catch(() => []);
+  for (const collection of collections) for (const id of collection.productIds) if (!map.has(id)) map.set(id, collection.name);
+  return map;
+}
+
+async function listWhatsappCatalogCollections(credentials: UazapiCredentials, token: string) {
+  const collections: Array<{ id: string; name: string; productIds: string[] }> = [];
+  let after: string | null = null;
+  for (let page = 0; page < 10; page += 1) {
+    const response = await callUazapi(credentials, `/business/catalog/collection/list${after ? `?after=${encodeURIComponent(after)}` : ""}`, { method: "GET", token });
+    const result = readRecord(readRecord(response.data)?.response) ?? {};
+    for (const value of readArray(result.collections) ?? []) {
+      const collection = readRecord(value);
+      const id = readString(collection?.id), name = readString(collection?.name);
+      if (!id || !name) continue;
+      collections.push({ id, name, productIds: (readArray(collection?.products) ?? []).map(product => readString(readRecord(product)?.id)).filter((v): v is string => Boolean(v)) });
+    }
+    after = readString(result.next);
+    if (!after) break;
+  }
+  return collections;
+}
+
+function readCatalogProductImageUrls(value: unknown) {
+  const root = readRecord(value);
+  const product = readRecord(root?.response) ?? root ?? {};
+  const urls = (readArray(readRecord(product.media)?.images) ?? [])
+    .map(image => readString(readRecord(image)?.original_image_url) ?? readString(readRecord(image)?.request_image_url))
+    .filter((url): url is string => Boolean(url && url.startsWith("https://")));
+  return urls.length ? urls.slice(0, 10) : null;
 }
 
 export async function setWhatsappCatalogVisibility(input: {
@@ -821,7 +958,7 @@ export async function setWhatsappCatalogVisibility(input: {
   const instance = await requireCatalogWhatsappInstance(
     client,
     company.id,
-    readString(metadata.source_whatsapp_instance_id) ?? firstString(metadata.assigned_whatsapp_instance_ids),
+    readString(metadata.whatsapp_catalog_instance_id) ?? readString(metadata.source_whatsapp_instance_id) ?? firstString(metadata.assigned_whatsapp_instance_ids),
   );
   const token = decryptInstanceToken(instance);
 
@@ -1081,8 +1218,12 @@ export function buildWhatsappCatalogImportDrafts(input: {
   whatsappInstanceId: string;
   agentId: string | null;
   now: string;
+  /** WhatsApp product id → its collection name; used as category when it matches one of the company's categories. */
+  collectionByProduct?: Map<string, string>;
+  categories?: string[];
 }) {
   const drafts: SalesCatalogImportDraft[] = [];
+  const configured = new Map((input.categories ?? []).map((category) => [category.trim().toLocaleLowerCase("pt-BR"), category]));
   let skipped = 0;
 
   for (const product of input.products) {
@@ -1093,11 +1234,14 @@ export function buildWhatsappCatalogImportDrafts(input: {
       continue;
     }
 
-    drafts.push(mapWhatsappProductToImportDraft(normalized, {
+    const draft = mapWhatsappProductToImportDraft(normalized, {
       whatsappInstanceId: input.whatsappInstanceId,
       agentId: input.agentId,
       now: input.now,
-    }));
+    });
+    const collection = input.collectionByProduct?.get(normalized.productId);
+    const category = collection ? configured.get(collection.trim().toLocaleLowerCase("pt-BR")) : undefined;
+    drafts.push(category ? { ...draft, category } : draft);
   }
 
   return { drafts, skipped };
@@ -1619,7 +1763,7 @@ async function callUazapi(
   credentials: UazapiCredentials,
   path: string,
   options: {
-    method: "GET" | "POST" | "PUT" | "DELETE";
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     body?: unknown;
     token: string;
     timeoutMs?: number;

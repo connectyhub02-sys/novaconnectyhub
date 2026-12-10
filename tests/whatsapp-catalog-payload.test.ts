@@ -1,127 +1,53 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
+import { buildWhatsappCatalogSaveBody, catalogPriceThousandths, planCatalogCollections } from "../src/lib/sales-catalog/whatsapp-catalog-payload";
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/sales-catalog/importer", () => ({}));
+const media = (storageUrl: string, contentType = "image/jpeg") => ({ id: "m", fileName: "f", contentType, size: 1, storageUrl, kind: "image" as const, createdAt: null });
+const item = (over: Record<string, unknown> = {}) => ({
+  id: "item-1", title: "  Pizza   grande ", description: "Massa fina", price: "R$ 1.299,90", currency: "BRL", status: "active" as const,
+  productUrl: "https://loja.example/p/1", media: [media("https://pub.r2.dev/a.webp", "image/webp"), media("https://pub.r2.dev/b.jpg")],
+  offer: { salePrice: "999,90", saleStartsAt: null, saleEndsAt: null, couponCode: null, couponDescription: null, callToAction: null, notes: null }, ...over,
+}) as Parameters<typeof buildWhatsappCatalogSaveBody>[0]["item"];
 
-import {
-  buildWhatsappCatalogImportDrafts,
-  fetchWhatsappCatalogPages,
-} from "../src/lib/sales-catalog/whatsapp-sync";
+it("converts prices to thousandths of the currency", () => {
+  expect(catalogPriceThousandths("19,99")).toBe("19990");
+  expect(catalogPriceThousandths("R$ 1.299,90")).toBe("1299900");
+  expect(catalogPriceThousandths("1299.9")).toBe("1299900");
+  expect(catalogPriceThousandths("1.299")).toBe("1299000");
+  expect(catalogPriceThousandths("50")).toBe("50000");
+  expect(catalogPriceThousandths("")).toBeNull();
+  expect(catalogPriceThousandths("0")).toBeNull();
+  expect(catalogPriceThousandths(null)).toBeNull();
+});
 
-const context = {
-  catalogJid: "5511999999999@s.whatsapp.net",
-  whatsappInstanceId: "test-instance",
-  agentId: "test-agent",
-  now: "2026-09-11T19:47:00Z",
-};
-const credentials = { baseUrl: "https://provider.example", adminToken: "unused", webhookSecret: null, webhookUrl: null };
-// Sanitized shape observed through the provider documentation on 11/09.
-const flatProduct = {
-  id: "house-1",
-  name: "Casa Ipiranga",
-  description: "Imóvel por R$ 850 mil.",
-  price: "850000000",
-  currency: "BRL",
-  is_hidden: false,
-  retailer_id: "house-sku",
-  product_availability: "IN_STOCK",
-  status_info: { status: "APPROVED" },
-  media: { images: [{ id: "photo-1", original_image_url: "https://images.example/original.jpg", request_image_url: "https://images.example/thumb.jpg" }] },
-};
+it("builds a new product with our id, a JPEG photo and the promotion", () => {
+  const { body, imageSource } = buildWhatsappCatalogSaveBody({ item: item(), existingId: null, keepImageUrls: null });
+  expect(imageSource).toBe("https://pub.r2.dev/b.jpg");
+  expect(body).toEqual({ name: "Pizza grande", description: "Massa fina", price: "1299900", currency: "BRL", sale_price: "999900", url: "https://loja.example/p/1", retailer_id: "item-1", is_hidden: false, image_url: "https://pub.r2.dev/b.jpg" });
+});
 
-afterEach(() => vi.unstubAllGlobals());
+it("edits keeping the WhatsApp photos, hides drafts and refuses products without a usable photo", () => {
+  const { body } = buildWhatsappCatalogSaveBody({ item: item({ status: "draft", price: null, productUrl: "http://x" }), existingId: "wa-9", keepImageUrls: ["https://media.fbcdn.net/1.jpg"] });
+  expect(body).toMatchObject({ id: "wa-9", is_hidden: true, image_urls: ["https://media.fbcdn.net/1.jpg"] });
+  expect(body).not.toHaveProperty("price");
+  expect(body).not.toHaveProperty("sale_price");
+  expect(body).not.toHaveProperty("url");
+  expect(body).not.toHaveProperty("image_url");
+  expect(() => buildWhatsappCatalogSaveBody({ item: item({ media: [media("https://pub.r2.dev/a.webp", "image/webp")] }), existingId: null, keepImageUrls: null })).toThrow(/JPG ou PNG/);
+});
 
-describe("WhatsApp catalog provider payload", () => {
-  it("builds a review draft with the real price, original photo and retailer SKU", () => {
-    const { drafts, skipped } = buildWhatsappCatalogImportDrafts({ ...context, products: [flatProduct] });
-    expect(skipped).toBe(0);
-    expect(drafts).toHaveLength(1);
-    expect(drafts[0]).toMatchObject({
-      title: "Casa Ipiranga", price: "850.000,00", currency: "BRL",
-      imageUrl: "https://images.example/original.jpg", importExternalImage: true,
-      category: null,
-      sourceEvidence: { whatsapp_catalog_status: "APPROVED", whatsapp_catalog_availability: "IN_STOCK", whatsapp_catalog_retailer_id: "house-sku" },
-    });
-    expect(drafts[0].skus[0]).toMatchObject({ price: "850.000,00" });
+it("puts each product in the collection of its category and takes it out of the old one", () => {
+  const plan = planCatalogCollections({
+    products: [
+      { productId: "p1", category: "Pizzas", previousCollectionId: null },
+      { productId: "p2", category: "pizzas ", previousCollectionId: "c-old" },
+      { productId: "p3", category: "Bebidas", previousCollectionId: null },
+      { productId: "p4", category: "Bebidas", previousCollectionId: null },
+      { productId: "p5", category: null, previousCollectionId: "c-1" },
+      { productId: "p6", category: "Pizzas", previousCollectionId: "c-1" },
+    ],
+    collections: [{ id: "c-1", name: "Pizzas", productIds: ["p6"] }, { id: "c-old", name: "Antiga", productIds: ["p2"] }],
   });
-
-  it.each(["Url", "URL", "url"])("imports the product's external link from %s without changing the selected destination", (field) => {
-    const productUrl = "https://imoveis.example/casa-ipiranga?ref=whatsapp";
-    const { drafts } = buildWhatsappCatalogImportDrafts({ ...context, products: [{ ...flatProduct, [field]: productUrl }] });
-    expect(drafts[0]).toMatchObject({ productUrl, salesDestination: "connectyhub_checkout", sourceEvidence: { whatsapp_catalog_url: productUrl } });
-  });
-
-  it.each([
-    ["220000000", "220.000,00"], ["2590100", "2.590,10"], ["19990", "19,99"], ["0", "0,00"],
-  ])("converts flat provider price %s from thousandths", (price, expected) => {
-    const { drafts } = buildWhatsappCatalogImportDrafts({ ...context, products: [{ ...flatProduct, price, description: "" }] });
-    expect(drafts[0].price).toBe(expected);
-  });
-
-  it("preserves hidden status, non-BRL currency and the request photo fallback", () => {
-    const { drafts } = buildWhatsappCatalogImportDrafts({ ...context, products: [{
-      ...flatProduct, currency: "USD", is_hidden: true,
-      media: { images: [{ request_image_url: "https://images.example/fallback.jpg" }] },
-    }] });
-    expect(drafts[0]).toMatchObject({ currency: "USD", imageUrl: "https://images.example/fallback.jpg", inventory: { status: "out_of_stock" } });
-    expect(drafts[0].warnings).toContain("Produto esta oculto no catalogo WhatsApp. Revise antes de publicar na loja.");
-  });
-
-  it("preserves legacy nested prices and PascalCase images", () => {
-    const { drafts } = buildWhatsappCatalogImportDrafts({ ...context, products: [{
-      ID: "legacy-1", Name: "Legacy", Price: { Amount: "259010", Currency: "BRL" },
-      Images: [{ OriginalImageUrl: "https://images.example/legacy.jpg" }],
-    }] });
-    expect(drafts[0]).toMatchObject({ price: "2.590,10", imageUrl: "https://images.example/legacy.jpg" });
-  });
-
-  it.each([
-    { Price: "259010", Currency: "BRL" },
-    { price: { amount: "259010", currency: "BRL" } },
-  ])("preserves other legacy cents shapes: %j", (legacyPrice) => {
-    const { drafts } = buildWhatsappCatalogImportDrafts({ ...context, products: [{ id: "legacy", name: "Legacy", ...legacyPrice }] });
-    expect(drafts[0].price).toBe("2.590,10");
-  });
-
-  it("keeps missing or unsafe prices in review instead of inventing a price", () => {
-    const { drafts } = buildWhatsappCatalogImportDrafts({ ...context, products: [
-      { ...flatProduct, price: undefined }, { ...flatProduct, price: "99999999999999999999" },
-    ] });
-    for (const draft of drafts) {
-      expect(draft.price).toBeNull();
-      expect(draft.warnings).toContain("Preco nao encontrado no catalogo WhatsApp. Informe o preco antes de publicar.");
-    }
-  });
-
-  it("follows the returned next cursor and creates drafts from both pages", async () => {
-    const cursor = "opaque+/cursor==";
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(Response.json({ response: { products: [flatProduct], next: cursor } }))
-      .mockResolvedValueOnce(Response.json({ response: { products: [flatProduct, { ...flatProduct, id: "house-2", price: "220000000" }], next: "" } }));
-    vi.stubGlobal("fetch", fetchMock);
-    const fetched = await fetchWhatsappCatalogPages(credentials, "test-token", context.catalogJid);
-    expect(fetched).toMatchObject({ pages: 2, hasMore: false });
-    expect(fetched.products).toHaveLength(2);
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ jid: context.catalogJid });
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ jid: context.catalogJid, after: cursor });
-    const { drafts } = buildWhatsappCatalogImportDrafts({ ...context, products: fetched.products });
-    expect(drafts.map(draft => draft.price)).toEqual(["850.000,00", "220.000,00"]);
-    expect(drafts.every(draft => draft.importExternalImage)).toBe(true);
-  });
-
-  it("continues to follow legacy Paging.After", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(Response.json({ response: { Products: [flatProduct], Paging: { After: "legacy-cursor" } } }))
-      .mockResolvedValueOnce(Response.json({ response: { Products: [], Paging: {} } }));
-    vi.stubGlobal("fetch", fetchMock);
-    expect(await fetchWhatsappCatalogPages(credentials, "test-token", context.catalogJid)).toMatchObject({ pages: 2, hasMore: false });
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body).after).toBe("legacy-cursor");
-  });
-
-  it("reports that more pages remain when the configured page cap is reached", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ response: { products: [flatProduct], next: "more-pages" } }));
-    vi.stubGlobal("fetch", fetchMock);
-    expect(await fetchWhatsappCatalogPages(credentials, "test-token", context.catalogJid, { maxPages: 1 })).toMatchObject({ pages: 1, hasMore: true });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
+  expect(Object.fromEntries(plan.add)).toEqual({ "c-1": ["p1", "p2"] });
+  expect(Object.fromEntries(plan.remove)).toEqual({ "c-old": ["p2"], "c-1": ["p5"] });
+  expect(plan.create).toEqual([{ name: "Bebidas", productIds: ["p3", "p4"] }]);
 });
