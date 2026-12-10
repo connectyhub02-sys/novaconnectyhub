@@ -95,6 +95,10 @@ export type PublicStorefrontProduct = {
   priceLabel: string;
   priceCents: number | null;
   compareAtLabel: string | null;
+  /** Preço "de" em centavos, quando há oferta. */
+  compareAtCents?: number | null;
+  /** Todas as fotos do produto (a primeira é a capa). */
+  imageUrls?: string[];
   coverUrl: string | null;
   stockLabel: string;
   fulfillmentLabel: string;

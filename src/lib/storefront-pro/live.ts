@@ -1,0 +1,142 @@
+import type { PublicStorefrontProduct } from "@/components/checkout/public-storefront";
+import { storefrontProDemoConfig } from "./demo-config";
+import type { StorefrontProConfig, StorefrontProProduct, StorefrontProSection } from "./types";
+
+// Ligação da Vitrine Pro com a loja real: converte produtos do catálogo e
+// monta um modelo inicial neutro (sem depoimentos, políticas ou contatos inventados).
+
+export function toRelativeStoreHref(url: string) {
+  try {
+    const parsed = new URL(url, "https://connectyhub.local");
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}
+
+export function toStorefrontProProduct(product: PublicStorefrontProduct): StorefrontProProduct {
+  const priceCents = typeof product.priceCents === "number" ? product.priceCents : 0;
+  const simple = product.canCheckout && typeof product.priceCents === "number" && !product.foodComposition?.enabled && !product.actionLabel;
+  const images = (product.imageUrls?.length ? product.imageUrls : product.coverUrl ? [product.coverUrl] : []).filter(Boolean);
+  return {
+    id: product.id,
+    name: product.title,
+    brand: "",
+    category: product.category,
+    priceCents,
+    compareAtCents: product.compareAtCents && product.compareAtCents > priceCents ? product.compareAtCents : null,
+    rating: 0,
+    reviews: 0,
+    badge: product.isFeatured ? "featured" : product.compareAtCents ? "sale" : null,
+    live: true,
+    imageUrls: images,
+    description: product.description,
+    priceLabel: typeof product.priceCents === "number" && !product.foodComposition?.enabled ? null : product.priceLabel,
+    stockLabel: product.stockLabel || null,
+    fulfillmentLabel: product.fulfillmentLabel || null,
+    purchaseUrl: simple ? null : toRelativeStoreHref(product.productUrl),
+    purchaseLabel: simple ? null : product.actionLabel ?? (product.foodComposition?.enabled ? "Montar pedido" : product.canCheckout ? "Ver opções" : "Ver detalhes"),
+  };
+}
+
+/** Modelo inicial para uma loja real, montado com as categorias e produtos dela. */
+export function liveDefaultStorefrontProConfig(input: { storeName: string; products: StorefrontProProduct[]; whatsappPhone?: string | null; logoUrl?: string | null }): StorefrontProConfig {
+  const base = structuredClone(storefrontProDemoConfig);
+  const name = input.storeName.trim().slice(0, 80) || "Minha loja";
+  const categories = [...new Set(input.products.map((p) => p.category).filter((c) => c && !/^produtos?$/i.test(c)))].slice(0, 9);
+  const featured = input.products.filter((p) => p.badge === "featured");
+  const onSale = input.products.filter((p) => p.compareAtCents);
+  const ids = (list: StorefrontProProduct[], n: number) => list.slice(0, n).map((p) => p.id);
+  const all = input.products;
+  const firstImages = all.flatMap((p) => p.imageUrls ?? []).slice(0, 6);
+  const heroImage = base.sections.find((s) => s.type === "hero")?.type === "hero" ? (base.sections[0] as Extract<StorefrontProSection, { type: "hero" }>).slides[0].image : "";
+
+  const columns = [];
+  for (let i = 0; i < categories.length; i += 3) {
+    columns.push({ title: i === 0 ? "Categorias" : "Mais categorias", links: categories.slice(i, i + 3).map((c) => ({ label: c, href: `/categoria/${c}` })) });
+  }
+
+  const sections: StorefrontProSection[] = [
+    {
+      id: "hero",
+      type: "hero",
+      enabled: true,
+      autoplayMs: 6000,
+      transition: "fade",
+      height: { desktop: 480, mobile: 400 },
+      slides: [
+        { id: "s1", image: heroImage, eyebrow: "Bem-vindo", title: name, subtitle: "Conheça nossos produtos e compre com atendimento pelo WhatsApp.", buttonLabel: "Ver produtos", buttonHref: "/loja", align: "left", overlay: 0.5 },
+      ],
+    },
+    { id: "ticker", type: "ticker", enabled: true, speedSeconds: 40, background: base.theme.primary, color: "#ffffff", items: ["Atendimento pelo WhatsApp", "Pagamento seguro", "Compre sem sair de casa"] },
+    {
+      id: "categorias",
+      type: "category-banners",
+      enabled: categories.length >= 2 && firstImages.length >= 2,
+      banners: categories.slice(0, 2).map((c, i) => ({ id: `b${i}`, image: firstImages[i] ?? heroImage, title: c.toUpperCase(), subtitle: "", buttonLabel: "Ver produtos", href: `/categoria/${c}` })),
+    },
+    {
+      id: "destaques",
+      type: "featured-with-sidebar",
+      enabled: all.length >= 4,
+      title: "Produtos em destaque",
+      tabs: [
+        { label: "Destaques", productIds: ids(featured.length ? featured : all, 8) },
+        ...categories.slice(0, 3).map((c) => ({ label: c, productIds: ids(all.filter((p) => p.category === c), 8) })),
+      ],
+      carousel: { perView: { mobile: 2, tablet: 3, desktop: 3 }, autoplayMs: 3500, arrows: true, dots: true, loop: true },
+      sidebar: {
+        dealTitle: "Ofertas",
+        dealProductIds: ids(onSale.length ? onSale : featured, 4),
+        dealAutoplayMs: 4000,
+        topRatedTitle: "Novidades",
+        topRatedProductIds: ids(all.slice(-5).reverse(), 5),
+        verticalBanner: null,
+      },
+      wideBanner: null,
+      gridTitle: "Mais produtos",
+      gridProductIds: ids(all.slice(8), 6),
+    },
+    { id: "vantagens", type: "features", enabled: false, items: base.sections.find((s) => s.type === "features")?.type === "features" ? (base.sections.find((s) => s.type === "features") as Extract<StorefrontProSection, { type: "features" }>).items : [] },
+    { id: "mais-vendidos", type: "product-carousel", enabled: all.length >= 4, title: "Todos os produtos", productIds: ids(all, 12), carousel: { perView: { mobile: 2, tablet: 3, desktop: 4 }, autoplayMs: 3500, arrows: true, dots: false, loop: true } },
+    { id: "depoimentos", type: "testimonials", enabled: false, title: "Quem compra, recomenda", autoplayMs: 5000, items: [{ quote: "Escreva aqui o depoimento de um cliente real.", name: "Nome do cliente", role: "Cliente", initials: "NC" }] },
+  ];
+
+  return {
+    ...base,
+    storeName: name,
+    logoText: name.toUpperCase().slice(0, 18),
+    logoSubtitle: "",
+    logoMark: name.charAt(0).toUpperCase(),
+    logoImage: input.logoUrl && /^https:\/\//i.test(input.logoUrl) ? input.logoUrl : null,
+    topBar: { ...base.topBar, text: "Atendimento pelo WhatsApp · Pagamento seguro" },
+    searchPlaceholder: "Buscar produtos…",
+    menu: [
+      { id: "home", label: "Início", href: "/" },
+      { id: "loja", label: "Produtos", href: "/loja", columns: columns.slice(0, 3) },
+      ...(onSale.length ? [{ id: "ofertas", label: "Ofertas", href: "/ofertas" }] : []),
+    ],
+    header: { ...base.header, account: false, wishlist: false },
+    freeShippingCents: 0,
+    sections,
+    whatsapp: { ...base.whatsapp, agentName: "nossa equipe", greeting: "Precisa de ajuda?", phone: input.whatsappPhone ?? "" , enabled: Boolean(input.whatsappPhone) },
+    pages: {
+      ...base.pages,
+      catalog: { ...base.pages.catalog, title: "Produtos", filters: { ...base.pages.catalog.filters, brands: false, rating: false } },
+      product: { ...base.pages.product, trustBadges: false },
+      cart: { freeShippingBar: false, note: "Você informa seus dados e paga no checkout seguro." },
+    },
+    customPages: [],
+    footer: {
+      ...base.footer,
+      about: "",
+      newsletter: { ...base.footer.newsletter, enabled: false },
+      contacts: input.whatsappPhone ? [{ id: "c1", type: "whatsapp", label: "WhatsApp", value: input.whatsappPhone }] : [],
+      socials: [],
+      columns: categories.length ? [{ title: "Categorias", links: categories.slice(0, 6).map((c) => ({ label: c, href: `/categoria/${c}` })) }] : [],
+      copyright: `© ${new Date().getFullYear()} ${name}. Todos os direitos reservados.`,
+      legalText: "",
+      paymentBadges: ["Pix", "Cartão"],
+    },
+  };
+}

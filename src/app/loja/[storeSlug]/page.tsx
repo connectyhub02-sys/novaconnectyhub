@@ -2,6 +2,9 @@ import { StoreUnavailable, storeUnavailableMetadata } from "@/components/checkou
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicStorefront } from "@/components/checkout/public-storefront";
+import { PublicStorefrontPro } from "@/components/storefront-pro/public-storefront-pro";
+import { loadPublishedStorefrontPro } from "@/lib/storefront-pro/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { JsonLd } from "@/components/seo/json-ld";
 import { PublicTrackingContextBridge } from "@/components/tracking/public-tracking-context-bridge";
 import {
@@ -78,6 +81,11 @@ export default async function StorePage({ params, searchParams }: StorePageProps
 
   if ("unavailable" in data) return <StoreUnavailable />;
 
+  // Visual novo (Vitrine Pro) só quando a empresa ativou no editor da loja.
+  const proConfig = await loadPublishedStorefrontPro({ client: createServiceClient(), organizationId: data.organizationId, storeName: data.branding.displayName });
+  const q = typeof (await searchParams)?.q === "string" ? String((await searchParams)?.q).trim() : "";
+  const proHref = q ? `/busca/${encodeURIComponent(q)}` : null;
+
   return (
     <>
       <JsonLd
@@ -109,14 +117,18 @@ export default async function StorePage({ params, searchParams }: StorePageProps
         }}
       />
       <PublicTrackingContextBridge context={data.publicTrackingContext} />
-      <PublicStorefront initialSearch={typeof (await searchParams)?.q === "string" ? String((await searchParams)?.q) : ""}
-        mode="home"
-        storeSlug={data.storeSlug}
-        branding={data.branding}
-        storefront={data.storefront}
-        products={data.products}
-        tracking={data.tracking}
-      />
+      {proConfig ? (
+        <PublicStorefrontPro config={proConfig} products={data.products} storeSlug={data.storeSlug} tracking={data.tracking} initialHref={proHref} />
+      ) : (
+        <PublicStorefront initialSearch={typeof (await searchParams)?.q === "string" ? String((await searchParams)?.q) : ""}
+          mode="home"
+          storeSlug={data.storeSlug}
+          branding={data.branding}
+          storefront={data.storefront}
+          products={data.products}
+          tracking={data.tracking}
+        />
+      )}
     </>
   );
 }
