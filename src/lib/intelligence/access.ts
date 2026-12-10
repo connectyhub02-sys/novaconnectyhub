@@ -13,7 +13,7 @@ export function errorResponse(error: unknown) {
   if (error instanceof IntelligenceError) return Response.json({ error: error.code }, { status: error.status });
   const message = error instanceof Error ? error.message : '';
   const safe = /^INTELLIGENCE_[A-Z_]+$/.test(message) ? message : 'INTELLIGENCE_UNAVAILABLE';
-  return Response.json({ error: safe }, { status: safe==='INTELLIGENCE_SERVICE_NOT_INCLUDED' ? 403 : safe.includes('BALANCE') ? 402 : /PENDING|CONFLICT|PRICE_CHANGED|TERMS_CHANGED|STATE/.test(safe) ? 409 : /NOT_FOUND/.test(safe) ? 404 : ['INTELLIGENCE_UNAVAILABLE','INTELLIGENCE_SERVICE_UNAVAILABLE','INTELLIGENCE_PROVIDER_UNAVAILABLE','INTELLIGENCE_SUPPLIER_QUOTA_EXHAUSTED'].includes(safe) ? 503 : 400 });
+  return Response.json({ error: safe }, { status: safe==='INTELLIGENCE_SERVICE_NOT_INCLUDED' ? 403 : safe==='INTELLIGENCE_SUPPLIER_BALANCE_INSUFFICIENT'||safe==='INTELLIGENCE_PROVIDER_ACCESS_DENIED' ? 503 : safe.includes('BALANCE') ? 402 : /PENDING|CONFLICT|PRICE_CHANGED|TERMS_CHANGED|STATE/.test(safe) ? 409 : /NOT_FOUND/.test(safe) ? 404 : ['INTELLIGENCE_UNAVAILABLE','INTELLIGENCE_SERVICE_UNAVAILABLE','INTELLIGENCE_PROVIDER_UNAVAILABLE','INTELLIGENCE_SUPPLIER_QUOTA_EXHAUSTED'].includes(safe) ? 503 : 400 });
 }
 export async function panelAccess(request?: Request, manage = false) {
   if (request && request.method !== 'GET' && !isSameOriginRequest(request)) throw new IntelligenceError('INTELLIGENCE_ORIGIN_DENIED', 403);

@@ -1,9 +1,10 @@
 import {afterEach,expect,it,vi} from 'vitest';
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/intelligence/providers/credentials',()=>({loadConsultationCredentials:vi.fn(async()=>({APIBRASIL_BEARER_TOKEN:'synthetic-server-key'}))}));
-vi.mock('@/lib/intelligence/providers/apibrasil-mcp',()=>({callReviewedApiBrasilTool:vi.fn()}));
+vi.mock('@/lib/intelligence/providers/apibrasil-http',()=>({callApiBrasilHttp:vi.fn()}));
+vi.mock('@/lib/intelligence/providers/apibrasil-account',()=>({getApiBrasilAccount:vi.fn(async()=>({balance:10}))}));
 import {apiBrasilCall,apiBrasilMoney,parseApiBrasilResult,executeApiBrasil} from '@/lib/intelligence/providers/apibrasil';
-import {callReviewedApiBrasilTool} from '@/lib/intelligence/providers/apibrasil-mcp';
+import {callApiBrasilHttp} from '@/lib/intelligence/providers/apibrasil-http';
 import {getIntelligenceService} from '@/lib/intelligence/catalog';
 import {apiBrasilPrice,parseApiBrasilCatalog} from '@/lib/intelligence/apibrasil-portfolio';
 import snapshot from '@/lib/intelligence/apibrasil-snapshot.json';
@@ -21,12 +22,12 @@ it('keeps customer input out of destinations, tool selection, tokens and billing
 });
 it('blocks paid execution even when called independently of the gateway',async()=>{
  vi.stubEnv('INTELLIGENCE_EXTERNAL_CALLS_ENABLED','true');vi.stubEnv('INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED','false');
- await expect(executeApiBrasil(getIntelligenceService('br.vehicle.fipe')!,{placa:'ABC1234'},vi.fn())).rejects.toThrow('EXTERNAL_DISABLED');expect(callReviewedApiBrasilTool).not.toHaveBeenCalled();
+ await expect(executeApiBrasil(getIntelligenceService('br.vehicle.fipe')!,{placa:'ABC1234'},vi.fn(),'12345678-1234-1234-1234-123456789012')).rejects.toThrow('EXTERNAL_DISABLED');expect(callApiBrasilHttp).not.toHaveBeenCalled();
 });
-it('does not retry an ambiguous MCP request',async()=>{
+it('does not retry an ambiguous HTTP request',async()=>{
  vi.stubEnv('INTELLIGENCE_EXTERNAL_CALLS_ENABLED','true');vi.stubEnv('INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED','true');
- vi.mocked(callReviewedApiBrasilTool).mockRejectedValueOnce(Error('timeout'));
- await expect(executeApiBrasil(getIntelligenceService('br.vehicle.fipe')!,{placa:'ABC1234'},vi.fn())).rejects.toThrow();expect(callReviewedApiBrasilTool).toHaveBeenCalledOnce();
+ vi.mocked(callApiBrasilHttp).mockRejectedValueOnce(Error('timeout'));
+ await expect(executeApiBrasil(getIntelligenceService('br.vehicle.fipe')!,{placa:'ABC1234'},vi.fn(),'12345678-1234-1234-1234-123456789012')).rejects.toThrow();expect(callApiBrasilHttp).toHaveBeenCalledOnce();
 });
 it('strips supplier account metadata, owners and unexpected nested objects',()=>{
  const result=parseApiBrasilResult(output({confianca:'alta',data:[{marca:'TEST',valor:100,proprietario:'PRIVATE',modelo:{private:'PRIVATE'}}],veiculo:{proprietario:'PRIVATE'}},{user:{email:'PRIVATE'},balance:100}),'br.vehicle.fipe',{});

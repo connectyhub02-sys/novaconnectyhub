@@ -1,5 +1,6 @@
 import 'server-only';
 import {consultationCredentialStatus} from './providers/credentials';
+import {getApiBrasilAccount} from './providers/apibrasil-account';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
 import { INTELLIGENCE_SERVICES, type IntelligenceServiceDefinition } from './catalog';
@@ -27,6 +28,10 @@ export async function getConsultationPlans(client: SupabaseClient = createServic
     for(const service of INTELLIGENCE_SERVICES.filter(s=>s.requiresPaidActivation)) {
       const policy=policies?.find(p=>p.provider_id===service.provider);
       if(policy?.enabled&&policy.contract_approved&&Number(policy.cost_per_request_brl)>0&&Number(policy.max_daily_brl)>=Number(policy.cost_per_request_brl)&&Number(policy.max_monthly_brl)>=Number(policy.cost_per_request_brl)&&credentials.some(c=>c.provider===service.provider&&c.configured&&c.readable))ready.add(service.code);
+    }
+    if(INTELLIGENCE_SERVICES.some(s=>ready.has(s.code)&&s.provider.startsWith('apibrasil_'))){
+      const account=await getApiBrasilAccount().catch(()=>null);
+      for(const s of INTELLIGENCE_SERVICES.filter(s=>s.provider.startsWith('apibrasil_')))if(!account||account.balance<Number(policies?.find(p=>p.provider_id===s.provider)?.cost_per_request_brl))ready.delete(s.code);
     }
   }
   return (data??[]).filter(p=>includeInactive||p.status==='active'||p.metadata?.apibrasil_launch===true).map(p=>({id:p.id,code:p.plan_code,tier:p.plan_code.replace('intelligence_',''),name:p.name,description:p.short_description??'',status:p.status,

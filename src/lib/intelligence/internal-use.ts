@@ -5,6 +5,7 @@ import {getConsultationCatalog} from './availability';
 import {executeIntelligenceQuery,requestFingerprint} from './gateway';
 import {executeLocalService} from './local-services';
 import {executeProvider,ProviderUncertainError} from './providers/execute';
+import {ApiBrasilRejectedError} from './providers/apibrasil-http';
 
 // Only the admin endpoint may invoke this path. It has no wallet debit or sale.
 export async function executeInternalConsultation(actor:string,body:Record<string,unknown>){
@@ -39,14 +40,14 @@ export async function executeInternalConsultation(actor:string,body:Record<strin
    const {error:reserve}=await client.rpc('reserve_intelligence_supplier',{p_request:record.id,p_provider:service.provider});if(reserve)throw Error(reserve.message);
    const {data:usage,error:read}=await client.from('intelligence_supplier_usage').select('estimated_cost_brl').eq('request_id',record.id).single();
    if(read||!usage||Number(usage.estimated_cost_brl)>body.maxCostBrl)throw Error('INTELLIGENCE_PRICE_CHANGED');
-   output=await executeProvider(service,input,()=>{dispatched=true;});
+   output=await executeProvider(service,input,()=>{dispatched=true;},String(record.id));
    const {error:consumed}=await client.from('intelligence_supplier_usage').update({status:'consumed',...(output.actualCostBrl!==undefined?{actual_cost_brl:output.actualCostBrl}:output.costWaived?{actual_cost_brl:0}:{}),reconciliation_note:'Uso interno administrativo.'}).eq('request_id',record.id);if(consumed)throw new ProviderUncertainError();
   }
   const response={requestId:record.id,serviceCode:service.code,status:'completed',sandbox:false,internalUse:true,creditsCharged:0,amountBrl:0,result:output.result,warnings:output.warnings};
   const {error:completed}=await client.from('intelligence_requests').update({status:'completed',response_cipher:encryptCredentialValue(JSON.stringify(response))}).eq('id',record.id);if(completed)throw new ProviderUncertainError();
   return response;
  }catch(error){
-  const uncertain=dispatched||error instanceof ProviderUncertainError;
+  const uncertain=!(error instanceof ApiBrasilRejectedError)&&(dispatched||error instanceof ProviderUncertainError);
   const code=error instanceof Error&&/^INTELLIGENCE_[A-Z_]+$/.test(error.message)?error.message:'INTELLIGENCE_EXECUTION_FAILED';
   await client.from('intelligence_requests').update({status:uncertain?'uncertain':'failed',error_code:code}).eq('id',record.id);
   await client.from('intelligence_supplier_usage').update({status:uncertain?'uncertain':'released'}).eq('request_id',record.id);

@@ -8,10 +8,10 @@ import type { IntelligenceServiceDefinition } from '../catalog';
 import { validateCnpj } from '../validators';
 export class ProviderUncertainError extends Error{constructor(){super('INTELLIGENCE_PROVIDER_UNCERTAIN');}}
 // Fixed destinations and datasets. No customer-controlled URL or authentication.
-export async function executeProvider(service:IntelligenceServiceDefinition,input:Record<string,unknown>,onDispatch:()=>void){
+export async function executeProvider(service:IntelligenceServiceDefinition,input:Record<string,unknown>,onDispatch:()=>void,requestId?:string){
  if(!isActiveConsultationProvider(service.provider))throw new Error('INTELLIGENCE_PROVIDER_RETIRED');
  if((isFreeConsultationProvider(service.provider)?process.env.INTELLIGENCE_FREE_PROVIDERS_ENABLED:process.env.INTELLIGENCE_EXTERNAL_CALLS_ENABLED)!=='true')throw new Error('INTELLIGENCE_EXTERNAL_DISABLED');
- if(service.provider.startsWith('apibrasil_'))return executeApiBrasil(service,input,onDispatch);
+ if(service.provider.startsWith('apibrasil_'))return executeApiBrasil(service,input,onDispatch,requestId??'');
  if(service.requiresPaidActivation)return executePaidProvider(service,input,onDispatch);
  const failure=()=>isFreeConsultationProvider(service.provider)?new Error('INTELLIGENCE_PROVIDER_UNAVAILABLE'):new ProviderUncertainError();
  let url:URL;let init:RequestInit={};
