@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 — Cadastro PJ APIBrasil, HTTPS direto e catálogo de consultas
+
+Release conjunta **`28759a21a9e54f00e74c584cbc0e4b47d315681f`** ativa em **a/3130**, confirmada por health público e painel do cliente. Inclui a implementação `14a03b00` desta frente e as mudanças da loja/empresa de outra sessão. Fallback **`057b8509`** mantido em b/3131. Migration **0279** aplicada com backup, ensaio transacional e comparação das 12 políticas; sem alterar habilitação, orçamentos, planos ou carteiras.
+
+- Cadastro PJ da APIBrasil salvo usando o PDF fornecido pelo titular e conferido após recarregar a página; contatos existentes preservados. Saldo observado R$ 0,00. Nenhuma recarga realizada.
+- Quatro rotas (CEP/IBGE, FIPE por placa, CNPJ público e conferência de dados informados pelo titular) responderam HTTP 200 em homologação com custo zero após o cadastro. Execução muda de MCP para HTTPS direto, sem repetição automática de despacho incerto. Saldo do fornecedor e rejeições definitivas sem cobrança têm tratamento próprio.
+- Novos cards, filtros, paginação e modal publicados; cliente vê créditos e descrição, sem custos/fornecedores. Conferido ao vivo no painel do Ivan, sem consumir os 1.000 créditos. Inventário total de 657 itens, 9 executáveis na configuração vigente; dos 648 produtos APIBrasil, quatro têm conectores e os demais 644 continuam sem execução implementada.
+- 65 testes focados, TypeScript, ESLint e build completo passaram; após combinar a base, 14 verificações de acesso/cobrança passaram. Candidata e domínio conferidos: páginas, 20 assets, APIs protegidas e Inngest autenticado/71 funções.
+- **Pendências:** saldo e configuração operacional dos quatro pagos, execução real, implementação dos demais serviços. Novo botão de diagnóstico administrativo não exercitado com sessão admin em produção (navegador estava como cliente; acesso corretamente recusado). Texto legado da manutenção ainda menciona MCP. Não tratar homologação gratuita como validação de cobrança ou operação completa.
+
+[Detalhes e evidências](apibrasil-https-catalogo-2026-12-10.md).
+
 ## 10/12/2026 — Montador de pedido na loja e empresa escolhida no menu
 
 Branch `claude/vitrine-pro-20261210`, release combinada com `14a03b00` (APIBrasil, de outra sessão). Antes: `057b8509` ativa em b/3131.
