@@ -2,7 +2,7 @@ export type NumberInsightSection='overview'|'profile'|'statistics'|'links';
 export const numberRecord=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:{};
 export const numberRows=(v:unknown)=>Array.isArray(v)?v:[];
 export function numberFields(value:unknown,keys:string[]){const r=numberRecord(value);return Object.fromEntries(keys.filter(k=>typeof r[k]==='string'||typeof r[k]==='number'||typeof r[k]==='boolean').map(k=>[k,r[k]]));}
-const points=(value:unknown)=>numberRows(value).slice(0,4000).map(p=>numberFields(p,['start','end','sent','delivered','volume','cost','pricing_category','pricing_type']));
+const points=(value:unknown)=>numberRows(value).slice(0,4000).map(p=>numberFields(p,['start','end','sent','delivered','received','volume','cost','pricing_category','pricing_type']));
 const healthReasons:Record<string,string>={
  '141012':'O número atingiu o limite de conversas iniciadas pela empresa.',
  '141015':'A conta comercial atingiu o limite de conversas na janela móvel de 24 horas. A disponibilidade volta conforme as conversas saem dessa janela.',

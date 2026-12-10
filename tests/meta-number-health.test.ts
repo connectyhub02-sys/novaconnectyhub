@@ -45,8 +45,8 @@ it('projects only display fields and never treats unavailable metrics or limit a
  const overview=numberInsightProjection('overview',{number:{quality_rating:'GREEN',access_token:'private'},limit:{whatsapp_business_manager_messaging_limit:'TIER_250'},health:{health_status:{can_send_message:'AVAILABLE',private:'secret'}}});
  expect(JSON.stringify(overview)).not.toMatch(/private|secret/);
  expect(numberInsightProjection('statistics',{})).toMatchObject({outbound:null,inbound:null,pricing:null,currency:null});
- const statistics=numberInsightProjection('statistics',{outbound:{analytics:{data_points:[{sent:20,delivered:18,access_token:'private'}]}},pricing:{currency:'BRL',pricing_analytics:{data:[{data_points:[{cost:4.5,volume:18,pricing_category:'MARKETING'}]}]}}});
- expect(statistics).toMatchObject({outbound:[{sent:20,delivered:18}],pricing:[{cost:4.5,volume:18}],currency:'BRL'});expect(JSON.stringify(statistics)).not.toContain('private');
+ const statistics=numberInsightProjection('statistics',{inbound:{analytics:{data_points:[{received:469,access_token:'private'}]}},outbound:{analytics:{data_points:[{sent:20,delivered:18,access_token:'private'}]}},pricing:{currency:'BRL',pricing_analytics:{data:[{data_points:[{cost:4.5,volume:18,pricing_category:'MARKETING'}]}]}}});
+ expect(statistics).toMatchObject({inbound:[{received:469}],outbound:[{sent:20,delivered:18}],pricing:[{cost:4.5,volume:18}],currency:'BRL'});expect(JSON.stringify(statistics)).not.toContain('private');
 });
 
 it('explains exhausted capacity separately from high quality and SIP calling configuration',()=>{
