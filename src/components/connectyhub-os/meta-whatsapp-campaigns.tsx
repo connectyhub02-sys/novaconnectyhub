@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import {campaignPollLabel} from "@/lib/meta/campaign-polling";
 import {CampaignDialog, CampaignLiveProgress} from "./meta-campaign-dialog";
 import {CampaignPersonalization} from "./meta-campaign-personalization";
 import {defaultCampaignParameters,campaignPreviewParameters,resolveCampaignParameters,isRecipientName,type CampaignParameter} from "@/lib/meta/campaign-personalization";
@@ -18,6 +19,10 @@ import {
   AlertCircle,
   LoaderCircle,
   Activity,
+  Search,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import {
   templateParameters,
@@ -35,9 +40,15 @@ import {
   officialSecondary as secondary,
   officialStatus,
 } from "./meta-whatsapp-types";
+export type CampaignBrowse = {q:string;status:string;page:number};
 type Props = {
+  browse?:CampaignBrowse;
+  pageInfo?:{total:number;page:number;pageSize:number};
+  onBrowse?:(value:CampaignBrowse)=>void;
+  onRefresh?:()=>Promise<void>;
   listsEndpoint?:string;
   updatedAt?:number;
+  pollDelay?:number|null;
   refreshError?:string;
   billingUrl: (campaignId: string) => string;
   campaigns: Campaign[];
@@ -53,6 +64,13 @@ type Props = {
   onExport: (id: string) => Promise<void>;
 };
 export function OfficialCampaignPanel(p: Props) {
+  const [localBrowse,setLocalBrowse]=useState<CampaignBrowse>({q:"",status:"",page:1});
+  const browse=p.browse??localBrowse;
+  const changeBrowse=(value:Partial<CampaignBrowse>)=>(p.onBrowse??setLocalBrowse)({...browse,page:1,...value});
+  const localMatches=p.campaigns.filter(c=>(!browse.q||`${c.name} ${c.template_name}`.toLocaleLowerCase().includes(browse.q.toLocaleLowerCase()))&&(!browse.status||c.status===browse.status));
+  const total=p.pageInfo?.total??localMatches.length,pageSize=p.pageInfo?.pageSize??12;
+  const pages=Math.max(1,Math.ceil(total/pageSize)),page=Math.min(p.pageInfo?.page??browse.page,pages);
+  const visibleCampaigns=p.onBrowse?p.campaigns:localMatches.slice((page-1)*pageSize,page*pageSize);
   const [name, setName] = useState(""),
     [phones, setPhones] = useState(""),
     [model, setModel] = useState(""),
@@ -399,80 +417,50 @@ export function OfficialCampaignPanel(p: Props) {
       )}
       {tracking && <CampaignDialog title="Acompanhar campanha" onClose={()=>setTracking(null)} footer={<div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">{tracked?.status === "running"||tracked?.auto_resume?"Você pode fechar esta janela. A campanha continua no servidor.":"Você pode fechar esta janela e consultar os resultados novamente."}</p>{tracked?.status === "paused" && tracked.auto_resume && <button className={secondary} disabled={working} onClick={()=>void p.onAction(tracked.id,"pause").catch(error=>setActionError(error instanceof Error?error.message:"Não foi possível pausar."))}><Pause size={14}/>Pausar retomada</button>}<button className={primary} onClick={()=>setTracking(null)}>Voltar às campanhas</button></div>}>
         {actionError && <p role="alert" className="mb-3 text-sm text-red-700">{actionError}</p>}
-        {tracked ? <><h3 className="mb-4 break-words font-bold">{tracked.name}</h3><CampaignLiveProgress now={clock} campaign={tracked} updatedAt={p.updatedAt} error={p.refreshError}/></> : <p role="status">Carregando os dados da campanha…</p>}
+        {tracked ? <><h3 className="mb-4 break-words font-bold">{tracked.name}</h3><CampaignLiveProgress now={clock} campaign={tracked} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError}/></> : <p role="status">Carregando os dados da campanha…</p>}
       </CampaignDialog>}
       {p.refreshError && !p.campaigns.length && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as campanhas. Tentando novamente automaticamente.</p>}
-      <div className="space-y-3">
-        {p.campaigns.map((c) => (
+      <div className="flex flex-wrap items-end gap-3" aria-label="Busca e filtros de campanhas">
+        <label className="min-w-0 flex-1 text-xs font-medium text-slate-600">Pesquisar campanhas
+          <div className="relative mt-1"><Search size={16} className="pointer-events-none absolute left-3 top-3 text-slate-400"/><input type="search" maxLength={120} aria-label="Pesquisar campanhas" className={`${field} pl-9`} placeholder="Nome da campanha ou modelo" value={browse.q} onChange={e=>changeBrowse({q:e.target.value})}/></div>
+        </label>
+        <label className="text-xs font-medium text-slate-600">Situação<select aria-label="Situação da campanha" className={`${field} mt-1`} value={browse.status} onChange={e=>changeBrowse({status:e.target.value})}>
+          <option value="">Todas as situações</option><option value="draft">Aguardando confirmação</option><option value="scheduled">Programadas</option><option value="running">Em envio</option><option value="paused">Pausadas</option><option value="completed">Concluídas</option><option value="cancelled">Canceladas</option>
+        </select></label>
+        {p.onRefresh&&<button className={secondary} onClick={()=>void p.onRefresh?.().catch(()=>{})}><RefreshCw size={15}/>Atualizar</button>}
+      </div>
+      <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-500">
+        <p role="status">{total} campanha{total===1?"":"s"}{total?` · exibindo ${(page-1)*pageSize+1}–${Math.min(page*pageSize,total)}`:""}</p>
+        <p>{p.refreshError?"Atualização indisponível. Exibindo os últimos dados recebidos.":campaignPollLabel(p.pollDelay??null)}</p>
+      </div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-label="Campanhas">
+        {visibleCampaigns.map((c) => (
           <article
             key={c.id}
-            className="rounded-2xl border border-slate-200 bg-white p-5"
+            className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
               <div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <h3 className="font-bold text-slate-900">{c.name}</h3>
+                <div className="flex flex-col items-start gap-2">
+                  <h3 className="break-words text-sm font-bold text-slate-900">{c.name}</h3>
                   <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700">
                     {c.status==="draft"?"Aguardando confirmação":c.status==="paused"&&c.auto_resume?"Retomada automática":c.status==="running"&&future(c)?"Programada":officialStatus[c.status] || c.status}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-2 break-words text-[11px] leading-relaxed text-slate-500">
                   {p.senders.find(
                     (s) => s.phone_number_id === c.phone_number_id,
                   )?.display_phone ?? c.phone_number_id}{" "}
                   · {c.template_name} ·{" "}
-                  {dateLabel(c.scheduled_at)} · {timeZone}
+                  {dateLabel(c.scheduled_at)}
                 </p>
                 {c.status==="running"&&future(c)&&<p className="mt-2 flex items-center gap-1.5 text-xs text-blue-700"><CalendarClock size={14}/>Aguardando a data e hora. Você pode fechar o painel.</p>}
-                {c.status==="draft"&&<p className="mt-2 text-sm text-blue-700">Nenhum envio iniciado. Revise e confirme {future(c)?"o agendamento":"para começar"} no botão azul.</p>}
+                {c.status==="draft"&&<p className="mt-2 text-xs text-blue-700">Nenhum envio iniciado. Revise e confirme {future(c)?"o agendamento":"para começar"} no botão azul.</p>}
               </div>
-              <div className="flex flex-wrap gap-2">
-                {["draft", "paused"].includes(c.status) && !c.auto_resume && (
-                  <button
-                    className={`${primary} min-h-11`}
-                    disabled={working}
-                    onClick={() => {
-                      setActionError("");
-                      setReview(c.id);
-                      setCostAccepted(false);
-                    }}
-                  >
-                    <Send size={17} /> {c.status === "paused" ? "Revisar e retomar" : future(c)?"Revisar agendamento":"Revisar e enviar"}
-                  </button>
-                )}
-                {c.status !== "draft" && <button className={primary} onClick={()=>{setActionError("");setTracking(c.id);}}><Activity size={16}/>Acompanhar envios</button>}
-                {(c.status === "running" || (c.status === "paused" && c.auto_resume)) && (
-                  <button
-                    className={secondary}
-                    disabled={p.busy}
-                    onClick={() =>
-                      void p.onAction(c.id, "pause").catch(() => {})
-                    }
-                  >
-                    <Pause size={14} /> {c.auto_resume?"Pausar retomada":"Pausar"}
-                  </button>
-                )}
-                {["draft", "paused", "running"].includes(c.status) && (
-                  <button
-                    className={secondary}
-                    disabled={p.busy}
-                    onClick={() =>
-                      void p.onAction(c.id, "cancel").catch(() => {})
-                    }
-                  >
-                    Cancelar pendentes
-                  </button>
-                )}
-                <button
-                  className={secondary}
-                  onClick={() => void p.onExport(c.id).catch(() => {})}
-                >
-                  <Download size={14} /> Resultados
-                </button>
-              </div>
+
             </div>
-            {c.status !== "draft" && <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/30 p-3"><CampaignLiveProgress now={clock} campaign={c} updatedAt={p.updatedAt} error={p.refreshError} compact/></div>}
-            <div className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
+            {c.status !== "draft" && <div className="mt-3"><CampaignLiveProgress now={clock} campaign={c} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError} compact/></div>}
+            <div className="my-3 grid grid-cols-3 gap-2 text-sm">
               {[
                 ["Público", c.total],
                 [c.status === "draft" ? "Aguardando confirmação" : "Aguardando envio", c.counts.pending ?? 0],
@@ -491,9 +479,9 @@ export function OfficialCampaignPanel(p: Props) {
                     (c.counts.uncertain ?? 0),
                 ],
               ].map(([label, n]) => (
-                <div key={label} className="rounded-xl bg-slate-50 p-3">
+                <div key={label} className="min-w-0 rounded-lg bg-slate-50 p-2">
                   <p className="text-[11px] text-slate-500">{label}</p>
-                  <p className="mt-1 text-lg font-bold text-slate-900">{n}</p>
+                  <p className="mt-1 text-base font-bold tabular-nums text-slate-900">{n}</p>
                 </div>
               ))}
             </div>
@@ -503,10 +491,60 @@ export function OfficialCampaignPanel(p: Props) {
                 automaticamente.
               </p>
             )}
+              <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                {["draft", "paused"].includes(c.status) && !c.auto_resume && (
+                  <button
+                    className={`${primary} !px-3 !py-2 !text-xs`}
+                    disabled={working}
+                    onClick={() => {
+                      setActionError("");
+                      setReview(c.id);
+                      setCostAccepted(false);
+                    }}
+                  >
+                    <Send size={17} /> {c.status === "paused" ? "Revisar e retomar" : future(c)?"Revisar agendamento":"Revisar e enviar"}
+                  </button>
+                )}
+                {c.status !== "draft" && <button className={`${primary} !px-3 !py-2 !text-xs`} onClick={()=>{setActionError("");setTracking(c.id);}}><Activity size={16}/>Acompanhar envios</button>}
+                {(c.status === "running" || (c.status === "paused" && c.auto_resume)) && (
+                  <button
+                    className={`${secondary} !px-3 !py-2 !text-xs`}
+                    disabled={p.busy}
+                    onClick={() =>
+                      void p.onAction(c.id, "pause").catch(() => {})
+                    }
+                  >
+                    <Pause size={14} /> {c.auto_resume?"Pausar retomada":"Pausar"}
+                  </button>
+                )}
+                {["draft", "paused", "running"].includes(c.status) && (
+                  <button
+                    className={`${secondary} !px-3 !py-2 !text-xs`}
+                    disabled={p.busy}
+                    onClick={() =>
+                      void p.onAction(c.id, "cancel").catch(() => {})
+                    }
+                  >
+                    Cancelar pendentes
+                  </button>
+                )}
+                <button
+                  className={`${secondary} !px-3 !py-2 !text-xs`}
+                  onClick={() => void p.onExport(c.id).catch(() => {})}
+                >
+                  <Download size={14} /> Resultados
+                </button>
+              </div>
           </article>
         ))}
       </div>
-      {!p.campaigns.length && !p.createOpen && (
+      {!!total && <nav aria-label="Paginação de campanhas" className="flex items-center justify-between gap-3">
+        <button className={secondary} disabled={page<=1} onClick={()=>changeBrowse({page:page-1})}><ChevronLeft size={16}/>Anterior</button>
+        <span className="text-xs text-slate-600">Página {page} de {pages}</span>
+        <button className={secondary} disabled={page>=pages} onClick={()=>changeBrowse({page:page+1})}>Próxima<ChevronRight size={16}/></button>
+      </nav>}
+      {!total && (browse.q||browse.status) && <p className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-500">Nenhuma campanha encontrada. Altere a pesquisa ou a situação.</p>}
+      {!p.campaigns.length && !p.createOpen && !browse.q && !browse.status && (
         <div className="rounded-2xl border border-dashed p-12 text-center">
           <CalendarClock className="mx-auto mb-4 text-blue-500" size={36} />
           <h3 className="font-semibold text-slate-900">

@@ -116,8 +116,23 @@ export async function GET(request: NextRequest) {
         await officialCampaignBilling(auth.client, auth.organizationId, campaign.data),
       );
     }
+    if(params.get("view")==="number_insights"){
+      const section=params.get("section")||"overview",days=Number(params.get("days")||7);
+      if(!["overview","profile","statistics","links"].includes(section)||![7,30].includes(days))throw new Error("Filtro de diagnóstico inválido.");
+      if(!sender)throw new Error("Selecione o número.");
+      const connection=await officialConnection(auth.client,auth.organizationId,sender);
+      if(!connection)throw new OfficialAccessError("Número não encontrado nesta empresa.",404);
+      const {officialNumberInsights}=await import("@/lib/meta/number-insights");
+      return json(await officialNumberInsights(auth.client,connection,section as import("@/lib/meta/number-insights-policy").NumberInsightSection,days as 7|30));
+    }
     if (params.get("view") === "campaigns") {
-      const campaigns = await officialCampaigns(auth.client, auth.organizationId);
+      const pageNumber=Number(params.get("page")||1);
+      if(!Number.isSafeInteger(pageNumber)||pageNumber<1||pageNumber>100000)throw new Error("Página inválida.");
+      const paged=params.has("page") ? await auth.client.rpc("meta_whatsapp_campaign_page",{
+        p_org:auth.organizationId,p_query:(params.get("q")||"").slice(0,120),p_status:params.get("status")||"",p_sender:sender||"",p_page:pageNumber,
+      }):null;
+      if(paged?.error)throw new Error("Falha ao consultar campanhas.");
+      const campaigns = paged ? paged.data.campaigns : await officialCampaigns(auth.client, auth.organizationId);
       const senders = [...new Set<string>(campaigns.map((c: {phone_number_id: string}) => c.phone_number_id))];
       for (const senderId of senders) {
         const connection = await officialConnection(auth.client, auth.organizationId, senderId);
@@ -126,7 +141,7 @@ export async function GET(request: NextRequest) {
         const snapshots = await attachTemplateImages(auth.client, connection, group.map((c: {template_snapshot: Parameters<typeof attachTemplateImages>[2][number]}) => c.template_snapshot), auth.admin);
         group.forEach((c: {template_snapshot: Parameters<typeof attachTemplateImages>[2][number]}, i: number) => { c.template_snapshot = snapshots[i]; });
       }
-      return json({campaigns});
+      return json({...paged?.data,campaigns});
     }
     const config = await officialSettings(auth.client);
     const connections = await auth.client

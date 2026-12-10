@@ -1,4 +1,5 @@
 "use client";
+import {MetaNumberInsights} from "./meta-number-insights";
 import {useCampaignFeed} from "./use-campaign-feed";
 import {ContactLists,contactListsEndpoint} from './meta-contact-lists';
 import {initialList,interactiveList} from "@/lib/meta/interaction-policy";
@@ -163,15 +164,18 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
   useEffect(() => {
     latestLoad.current = load;
   }, [load]);
-  const {campaigns,updatedAt:campaignsUpdatedAt,error:campaignRefreshError,refresh:loadCampaigns,confirmAction} = useCampaignFeed(makeUrl({view:"campaigns"}), ["campaigns","reports"].includes(tab));
+  const [campaignBrowse,setCampaignBrowse]=useState({q:"",status:"",page:1});
+  const [campaignSearch,setCampaignSearch]=useState("");
+  useEffect(()=>{const timer=setTimeout(()=>setCampaignSearch(campaignBrowse.q),350);return()=>clearTimeout(timer);},[campaignBrowse.q]);
+  const {campaigns,updatedAt:campaignsUpdatedAt,error:campaignRefreshError,refresh:loadCampaigns,confirmAction,pollDelay,pageInfo} = useCampaignFeed(makeUrl(tab==="campaigns"?{view:"campaigns",page:String(campaignBrowse.page),q:campaignSearch,status:campaignBrowse.status,sender}:{view:"campaigns"}), ["campaigns","reports"].includes(tab));
   useEffect(() => {
     void load().catch((e) => setError(e.message));
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible")
+      if (tab === "conversations" && document.visibilityState === "visible")
         void load().catch((e) => setError(e.message));
     }, 30000);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [load,tab]);
   const perform = useCallback(
     async (body: Record<string, unknown>) => {
       setBusy(true);
@@ -543,6 +547,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
               </span>
             </button>
           ))}
+          {connection?.status === "connected" && <MetaNumberInsights key={connection.phone_number_id} endpoint={makeUrl({})} sender={connection.phone_number_id}/>}
           {connection?.status === "connected" && (
             <div className="max-w-xl space-y-4 rounded-2xl border p-5">
               <h3 className="font-semibold">
@@ -696,10 +701,15 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
       )}
       {tab === "campaigns" && (
         <OfficialCampaignPanel
+          browse={campaignBrowse}
+          pageInfo={pageInfo}
+          onBrowse={setCampaignBrowse}
+          onRefresh={loadCampaigns}
           listsEndpoint={contactListsEndpoint+(admin?'?admin=1':'')}
           billingUrl={(id) => makeUrl({ billing: id })}
           campaigns={campaigns}
           updatedAt={campaignsUpdatedAt}
+          pollDelay={pollDelay}
           refreshError={campaignRefreshError}
           senders={data?.connections ?? []}
           sender={selectedSender}
@@ -709,7 +719,9 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
           setCreateOpen={setCreateCampaign}
           onSender={changeSender}
           onPrepare={async (body) => {
-            return await perform({ action: "campaign_prepare", ...body });
+            const result=await perform({ action: "campaign_prepare", ...body });
+            setCampaignBrowse({q:"",status:"",page:1});setCampaignSearch("");
+            return result;
           }}
           onAction={async (id, operation, costAccepted = false) => {
             await perform({

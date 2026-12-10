@@ -20,7 +20,7 @@ export type OfficialConnection = { billing_mode?: string; coexistence?: boolean;
 export type MetaTemplate = OfficialTemplate;
 export class MetaCloudError extends Error {
   constructor(public code: string, public uncertain = false, public retryAfterSeconds = 300, public diagnostic?:MetaErrorDiagnostic) {
-    const reason=code==='100'?'A Meta rejeitou um parâmetro do envio.':code==='131021'?'O destinatário é o próprio número remetente.':code==='131048'?'A Meta restringiu os envios deste número. Confira a qualidade da conta no WhatsApp Manager.':code==='131049'?'A Meta restringiu a entrega de marketing para este destinatário.':`Meta recusou a operação (${code}).`;
+    const reason=code==='100'?'A Meta rejeitou um parâmetro do envio.':code==='131021'?'O destinatário é o próprio número remetente.':code==='131048'?'A Meta restringiu os envios deste número. Confira os limites e a qualidade da conta em Meus números.':code==='131049'?'A Meta restringiu a entrega de marketing para este destinatário.':`Meta recusou a operação (${code}).`;
     super(code === "80008" ? "A Meta limitou temporariamente as consultas desta conta. Aguarde antes de retomar os envios." : code === "131042" ? "A Meta recusou o envio por falta de método de pagamento. Adicione um cartão de crédito na sua conta da Meta (Chat Meta → Adicionar cartão na Meta)." : `${reason} Código ${code}.${diagnostic?.error_data.details ? ` Detalhe da Meta: ${diagnostic.error_data.details}` : ''}`);
   }
 }

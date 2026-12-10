@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Activity, CheckCircle2, LoaderCircle, X } from "lucide-react";
+import {campaignPollLabel} from "@/lib/meta/campaign-polling";
 import type { Campaign } from "./meta-whatsapp-types";
 
 /** Native modal: focus stays inside, the page is inert, Escape restores focus. */
@@ -39,8 +40,8 @@ export function CampaignDialog({ title, children, footer, busy = false, onClose 
   </dialog>;
 }
 
-export function CampaignLiveProgress({ campaign: c, updatedAt, error, now, compact = false }: {
-  campaign: Campaign; now:number; updatedAt?: number; error?: string; compact?: boolean;
+export function CampaignLiveProgress({ campaign: c, updatedAt, pollDelay = null, error, now, compact = false }: {
+  campaign: Campaign; pollDelay?:number|null; now:number; updatedAt?: number; error?: string; compact?: boolean;
 }) {
   const count = (status: string) => c.counts[status] ?? 0;
   const accepted = count("sent") + count("delivered") + count("read");
@@ -52,6 +53,11 @@ export function CampaignLiveProgress({ campaign: c, updatedAt, error, now, compa
   const seconds=c.retry_after && now ? Math.max(0,Math.ceil((Date.parse(c.retry_after)-now)/1000)) : 0;
   const countdown=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(n=>String(n).padStart(2,"0")).join(":");
   const status = c.status === "completed" ? "Processamento concluído" : c.status === "cancelled" ? "Campanha cancelada" : automatic ? "Aguardando retomada automática" : c.status === "paused" ? "Campanha pausada" : c.status === "draft" ? "Aguardando sua confirmação" : scheduled ? "Campanha programada" : processed || count("processing") ? "Envios em andamento" : "Aguardando o início dos envios";
+  if(compact)return <div className="space-y-2">
+    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500"><span>{processed} de {c.total} processados</span><span>{percent}%</span></div>
+    <div role="progressbar" aria-label="Destinatários processados" aria-valuenow={processed} aria-valuemin={0} aria-valuemax={c.total} className="h-1.5 overflow-hidden rounded-full bg-blue-100"><div className="h-full rounded-full bg-blue-600" style={{width:`${percent}%`}}/></div>
+    {c.status==='paused'&&<p className="line-clamp-2 text-xs text-amber-800">{c.pause_reason||"Campanha pausada. Abra o acompanhamento para conferir."}</p>}
+  </div>;
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
       <p className="flex items-center gap-2 font-semibold text-blue-800">
@@ -84,7 +90,7 @@ export function CampaignLiveProgress({ campaign: c, updatedAt, error, now, compa
       {scheduled && c.status === "running" && <p className="text-sm text-blue-800">Início previsto: {new Date(c.scheduled_at).toLocaleString("pt-BR")}. Nenhum envio começa antes desse horário.</p>}
     </>}
     <p role={error ? "alert" : undefined} className={`text-xs ${error ? "text-amber-800" : "text-slate-500"}`}>
-      {error ? "Não foi possível atualizar agora. Exibindo os últimos dados recebidos; tentando novamente automaticamente." : updatedAt ? `Atualizado às ${new Date(updatedAt).toLocaleTimeString("pt-BR")}. Consulta automática a cada 5 segundos durante os envios.` : "Aguardando atualização dos dados do sistema."}
+      {error ? "Não foi possível atualizar agora. Exibindo os últimos dados recebidos; tentando novamente automaticamente." : updatedAt ? `Atualizado às ${new Date(updatedAt).toLocaleTimeString("pt-BR")}. ${campaignPollLabel(pollDelay)}` : "Aguardando atualização dos dados do sistema."}
     </p>
   </div>;
 }
