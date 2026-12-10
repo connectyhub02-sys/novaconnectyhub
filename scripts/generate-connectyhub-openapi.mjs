@@ -27,8 +27,8 @@ const CONNECTYHUB_WEBHOOK_EVENTS = [
   "chat_labels",
   "newsletter_messages",
   "call",
-  "blocks",
   "sender",
+  "status_posts",
 ];
 
 const INTENTIONALLY_BLOCKED_PROVIDER_PATHS = {
@@ -39,6 +39,8 @@ const INTENTIONALLY_BLOCKED_PROVIDER_PATHS = {
   "/globalwebhook/errors": "Use /webhooks/deliveries for tenant-scoped delivery diagnostics.",
   "/admin/restart": "Provider process control is platform-only.",
   "/admin/token/rotate": "Provider admin-token rotation is platform-only.",
+  "/instance/token/rotate": "ConnectyHub stores the instance token encrypted; rotating it at the provider would disconnect the instance from ConnectyHub. Ask support to rotate.",
+  "/status": "Provider server status is platform-only. Use GET /instances/{instanceId}/status.",
 };
 
 const NATIVE_PROMOTION_ROADMAP = [
@@ -77,6 +79,24 @@ const NATIVE_PROMOTION_ROADMAP = [
     priority: "P3",
     sourcePaths: ["/business/get/profile", "/business/update/profile", "/business/catalog/list", "/business/catalog/info", "/business/catalog/show", "/business/catalog/hide"],
     reason: "Catalog APIs should be aligned with ConnectyHub product/catalog data before broad exposure.",
+  },
+  {
+    group: "catalog-write",
+    priority: "P2",
+    sourcePaths: ["/business/catalog/save", "/business/catalog/collection/list", "/business/catalog/collection/create", "/business/catalog/collection/{id}"],
+    reason: "Product and collection writes should reuse ConnectyHub catalog data, media storage and review.",
+  },
+  {
+    group: "crm-leads",
+    priority: "P2",
+    sourcePaths: ["/lead/resolve", "/lead/tags", "/lead/tags/edit", "/chat/totalcount", "/chat/avatar", "/quick-replies", "/quick-replies/{id}"],
+    reason: "Queue, tags, avatars and quick replies map to ConnectyHub CRM and attendance resources.",
+  },
+  {
+    group: "commerce-events",
+    priority: "P3",
+    sourcePaths: ["/send/event", "/message/payment/status", "/send/request-payment", "/send/pix-button"],
+    reason: "Payments, orders and event invitations must follow ConnectyHub billing and commerce rules.",
   },
 ];
 

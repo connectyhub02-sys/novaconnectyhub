@@ -1436,7 +1436,7 @@ export async function proxyGatewayProviderRequest(
   input: {
     instanceId: string;
     path: string;
-    method: "GET" | "POST" | "PUT" | "DELETE";
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     query?: URLSearchParams;
     body?: unknown;
     publicEndpointPrefix?: string;
@@ -1539,6 +1539,8 @@ export async function dispatchGatewayWebhookDeliveries(input: {
 
   const matchingEndpoints = ((endpoints ?? []) as WebhookEndpointRow[]).filter((endpoint) => {
     const events = endpoint.events ?? [];
+    // As in the provider, high-volume Status posts reach only endpoints that name the event.
+    if (input.eventType === "status_posts") return events.includes("status_posts");
     return events.length === 0 || events.includes("*") || events.includes(input.eventType);
   });
 
@@ -4055,7 +4057,7 @@ async function configureGatewayProviderWebhook(credentials: UazapiCredentials, t
     tolerateError: true,
     body: {
       url: webhookUrl.toString(),
-      events: ["messages", "messages_update", "connection", "history", "presence", "chats", "contacts", "groups", "labels", "chat_labels", "newsletter_messages", "call", "blocks", "sender"],
+      events: ["messages", "messages_update", "connection", "history", "presence", "chats", "contacts", "groups", "labels", "chat_labels", "newsletter_messages", "call", "sender", "status_posts"],
       excludeMessages: ["wasSentByApi"],
       enabled: true,
       addUrlEvents: false,
@@ -4074,7 +4076,7 @@ async function callUazapi(
   credentials: UazapiCredentials,
   path: string,
   options: { outbound?: WhatsappOutboundScope;
-    method: "GET" | "POST" | "PUT" | "DELETE";
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     body?: unknown;
     token?: string;
     admin?: boolean;
@@ -5388,10 +5390,13 @@ function normalizeIdempotencyKey(value: string | null | undefined) {
   return key;
 }
 
-function isProxyPathAllowed(path: string) {
+export function isProxyPathAllowed(path: string) {
   const normalized = path.toLowerCase();
-  const blockedPrefixes = ["/admin", "/globalwebhook", "/instance/all", "/instance/create", "/instance/delete", "/instance/updateadminfields"];
-  return normalized.startsWith("/") && !normalized.includes("..") && !blockedPrefixes.some((prefix) => normalized.startsWith(prefix));
+  // Token rotation would leave ConnectyHub with a dead encrypted token; /status is provider infrastructure.
+  const blockedPrefixes = ["/admin", "/globalwebhook", "/instance/all", "/instance/create", "/instance/delete", "/instance/updateadminfields", "/instance/token/rotate"];
+  const blockedExact = ["/status"];
+  const trimmed = normalized.replace(/\/+$/, "");
+  return normalized.startsWith("/") && !normalized.includes("..") && !blockedExact.includes(trimmed) && !blockedPrefixes.some((prefix) => normalized.startsWith(prefix));
 }
 
 function normalizeProviderProxyRequestBody(path: string, body: unknown) {

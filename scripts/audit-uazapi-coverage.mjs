@@ -14,6 +14,8 @@ const INTENTIONALLY_BLOCKED_PATHS = {
   "/globalwebhook/errors": "Use /webhooks/deliveries for tenant-scoped delivery diagnostics.",
   "/admin/restart": "Provider process control is platform-only.",
   "/admin/token/rotate": "Provider admin-token rotation is platform-only.",
+  "/instance/token/rotate": "ConnectyHub stores the instance token encrypted; rotating it at the provider would disconnect the instance from ConnectyHub. Ask support to rotate.",
+  "/status": "Provider server status is platform-only. Use GET /instances/{instanceId}/status.",
 };
 
 const NATIVE_RESOURCE_GROUPS = {
@@ -148,6 +150,11 @@ function collectOpenApiPaths(filePath) {
   let currentPath = null;
 
   for (const line of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
+    // A new top-level section (webhooks, components) ends the paths block.
+    if (/^[A-Za-z]/.test(line)) {
+      currentPath = null;
+      continue;
+    }
     const pathMatch = line.match(/^  (\/[^:]+):\s*$/);
     if (pathMatch) {
       currentPath = pathMatch[1];

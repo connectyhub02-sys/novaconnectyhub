@@ -93,7 +93,7 @@ const webhookEventGroups = [
     title: "Operacao",
     events: [
       { value: "call", label: "Chamadas" },
-      { value: "blocks", label: "Bloqueios" },
+      { value: "status_posts", label: "Status (stories)" },
       { value: "sender", label: "Campanhas" },
     ],
   },

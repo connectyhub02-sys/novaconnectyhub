@@ -29,6 +29,10 @@ export async function PUT(request: NextRequest, ctx: ProxyRouteContext) {
   return handleProxy(request, ctx, "PUT");
 }
 
+export async function PATCH(request: NextRequest, ctx: ProxyRouteContext) {
+  return handleProxy(request, ctx, "PATCH");
+}
+
 export async function DELETE(request: NextRequest, ctx: ProxyRouteContext) {
   return handleProxy(request, ctx, "DELETE");
 }
@@ -36,7 +40,7 @@ export async function DELETE(request: NextRequest, ctx: ProxyRouteContext) {
 async function handleProxy(
   request: NextRequest,
   ctx: ProxyRouteContext,
-  method: "GET" | "POST" | "PUT" | "DELETE",
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
 ) {
   try {
     const auth = await authenticateGatewayRequest(request, ["provider:proxy"]);

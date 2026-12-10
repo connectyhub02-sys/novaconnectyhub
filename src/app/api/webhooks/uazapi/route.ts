@@ -17,7 +17,7 @@ export async function GET() {
   return Response.json({
     ok: true,
     service: "connectyhub-uazapi-webhook",
-    accepts: ["connection", "history", "messages", "messages_update", "presence", "chats", "contacts", "groups", "labels", "chat_labels", "newsletter_messages", "call", "blocks", "sender"],
+    accepts: ["connection", "history", "messages", "messages_update", "presence", "chats", "contacts", "groups", "labels", "chat_labels", "newsletter_messages", "call", "sender", "status_posts"],
     authentication: "secret_or_instance_token_required",
   });
 }

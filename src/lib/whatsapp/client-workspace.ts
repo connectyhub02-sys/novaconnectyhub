@@ -2361,7 +2361,7 @@ async function configureClientWebhook(credentials: UazapiCredentials, token: str
     token,
     body: {
       url: webhookUrl.toString(),
-      events: ["messages", "messages_update", "connection", "history", "presence", "chats", "contacts", "groups", "labels", "chat_labels", "newsletter_messages", "call"],
+      events: ["messages", "messages_update", "connection", "history", "presence", "chats", "contacts", "groups", "labels", "chat_labels", "newsletter_messages", "call", "status_posts"],
       excludeMessages: ["wasSentByApi"],
       enabled: true,
       addUrlEvents: false,
