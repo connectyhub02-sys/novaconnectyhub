@@ -141,7 +141,10 @@ export async function GET(request: NextRequest) {
         const snapshots = await attachTemplateImages(auth.client, connection, group.map((c: {template_snapshot: Parameters<typeof attachTemplateImages>[2][number]}) => c.template_snapshot), auth.admin);
         group.forEach((c: {template_snapshot: Parameters<typeof attachTemplateImages>[2][number]}, i: number) => { c.template_snapshot = snapshots[i]; });
       }
-      return json({...paged?.data,campaigns});
+      let capacity,capacityError;
+      if(paged)try{capacity=await(await import('@/lib/meta/account-capacity')).officialAccountCapacity(auth.client,auth.organizationId);}
+      catch{capacityError='Não foi possível consultar o limite da conta. Atualize para tentar novamente.';}
+      return json({...paged?.data,campaigns,capacity,capacityError});
     }
     const config = await officialSettings(auth.client);
     const connections = await auth.client

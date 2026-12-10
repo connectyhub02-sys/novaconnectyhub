@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Campaign } from "./meta-whatsapp-types";
+import type {AccountCapacity} from '@/lib/meta/account-capacity-policy';
 import {campaignPollDelay} from '@/lib/meta/campaign-polling';
 
 /** Poll persisted campaign counts; never infer deliveries from elapsed time. */
@@ -9,6 +10,7 @@ export function useCampaignFeed(url: string, enabled: boolean) {
   const [updatedAt, setUpdatedAt] = useState(0);
   const [pageInfo,setPageInfo]=useState({total:0,page:1,pageSize:12});
   const [error, setError] = useState("");
+  const [capacity,setCapacity]=useState<AccountCapacity[]>([]),[capacityError,setCapacityError]=useState('');
   const sequence = useRef(0);
   const controller=useRef<AbortController|null>(null);
   const latest=useRef<Campaign[]>([]);
@@ -34,9 +36,10 @@ export function useCampaignFeed(url: string, enabled: boolean) {
         latest.current=value.campaigns;
         setPageInfo({total:value.total??value.campaigns.length,page:value.page??1,pageSize:value.pageSize??12});
         setCampaigns(value.campaigns); setUpdatedAt(Date.now()); setError("");
+        setCapacity(value.capacity??[]);setCapacityError(value.capacityError??'');
       }
     } catch (failure) {
-      if (own === sequence.current && !active.signal.aborted) setError(failure instanceof Error ? failure.message : "Falha ao atualizar campanhas.");
+      if (own === sequence.current && !active.signal.aborted) {setError(failure instanceof Error ? failure.message : "Falha ao atualizar campanhas.");setCapacityError('Dados de capacidade podem estar desatualizados. Atualize para confirmar.');}
       throw failure;
     }
   }, [url]);
@@ -65,5 +68,5 @@ export function useCampaignFeed(url: string, enabled: boolean) {
     return () => { stopped = true; wake.current=()=>{}; invalidate(); clearTimeout(timer); document.removeEventListener("visibilitychange", visible); };
   }, [refresh, enabled, invalidate]);
   const manualRefresh=useCallback(async()=>{await refresh();wake.current();},[refresh]);
-  return { campaigns, updatedAt, error, refresh:manualRefresh, confirmAction, pollDelay, pageInfo };
+  return { campaigns, updatedAt, error, refresh:manualRefresh, confirmAction, pollDelay, pageInfo,capacity,capacityError };
 }

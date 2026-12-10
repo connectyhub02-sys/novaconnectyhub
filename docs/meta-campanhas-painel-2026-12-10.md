@@ -34,3 +34,13 @@ Perfil retornou campos esperados, estatísticas de saída/entrada e pricing_anal
 Conferência real da tela às 12h03: saída 253/252 no período exibido; resultados aproximados da Meta não são os contadores por campanha. A projeção de entrada foi corrigida para preservar `received` (o retorno não usa `sent` para recebidas), com teste da resposta real e verificação visual local.
 
 A consulta de pricing sem métrica explícita retornou volume e moeda BRL, mas não custo. Solicitar explicitamente `metric_types(COST,VOLUME)` retornou erro 10/subcódigo 2388184: “Custo não disponível”, orientando consultar o parceiro de cobrança desta conta. Não calcular custo inventado nem tratar a ausência como zero. O painel mantém “Não informado” quando esse campo não vier. A indicação da Meta não altera por si só a configuração de cobrança da plataforma. Referência do parâmetro: https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/pricing_analytics/.
+
+## Capacidade compartilhada da conta — complemento
+
+Quadro no topo de Campanhas com teto oficial, utilizado, aguardando confirmação, disponibilidade e motivos/códigos. Agrupa os números pelo BUSINESS da Meta; múltiplas WABAs do mesmo portfólio não recebem franquias separadas. Contas diferentes não são somadas. Identidade ausente não vira conta confirmada nem saldo positivo.
+
+API de limite informa o teto, não o saldo restante. Disponibilidade zero quando a Meta declara capacidade atingida (141012/141015) ou bloqueio da empresa; demais saldos são estimativas explicitadas. A contagem local deduplica destinatários entre números, usa recibos de entrega/leitura, janela móvel de 24h, exclui falhas, mensagens dentro de atendimento conhecido e recibos de gratuidade; separa envios incertos/sem confirmação. Recibos atrasados, aliases e envios fora da plataforma podem divergir do total Meta. A estimativa nunca autoriza envio ou substitui a decisão do provedor.
+
+Consumo é agregado pela RPC privada 0276 no mesmo carregamento adaptativo das campanhas. Diagnóstico Graph reutiliza cache de 10 min; nenhum timer novo ou envio foi criado. UI apresenta horário das duas fontes. Migrations/publicação deste complemento pendentes de verificação.
+
+Leitura real às 12h55/12h56: qualidade GREEN, TIER_250, BLOCKED, 141012/141015 e verificação comercial pendente 141010. Fonte: https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits.

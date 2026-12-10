@@ -1,5 +1,6 @@
 "use client";
 import {MetaNumberInsights} from "./meta-number-insights";
+import {MetaAccountCapacity} from './meta-account-capacity';
 import {useCampaignFeed} from "./use-campaign-feed";
 import {ContactLists,contactListsEndpoint} from './meta-contact-lists';
 import {initialList,interactiveList} from "@/lib/meta/interaction-policy";
@@ -167,7 +168,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
   const [campaignBrowse,setCampaignBrowse]=useState({q:"",status:"",page:1});
   const [campaignSearch,setCampaignSearch]=useState("");
   useEffect(()=>{const timer=setTimeout(()=>setCampaignSearch(campaignBrowse.q),350);return()=>clearTimeout(timer);},[campaignBrowse.q]);
-  const {campaigns,updatedAt:campaignsUpdatedAt,error:campaignRefreshError,refresh:loadCampaigns,confirmAction,pollDelay,pageInfo} = useCampaignFeed(makeUrl(tab==="campaigns"?{view:"campaigns",page:String(campaignBrowse.page),q:campaignSearch,status:campaignBrowse.status,sender}:{view:"campaigns"}), ["campaigns","reports"].includes(tab));
+  const {campaigns,updatedAt:campaignsUpdatedAt,error:campaignRefreshError,refresh:loadCampaigns,confirmAction,pollDelay,pageInfo,capacity,capacityError} = useCampaignFeed(makeUrl(tab==="campaigns"?{view:"campaigns",page:String(campaignBrowse.page),q:campaignSearch,status:campaignBrowse.status,sender}:{view:"campaigns"}), ["campaigns","reports"].includes(tab));
   useEffect(() => {
     void load().catch((e) => setError(e.message));
     const timer = setInterval(() => {
@@ -701,6 +702,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
       )}
       {tab === "campaigns" && (
         <OfficialCampaignPanel
+          capacityNotice={<MetaAccountCapacity accounts={capacity} error={capacityError} onDetails={phone=>{setSender(phone);setTab("numbers");}}/>}
           browse={campaignBrowse}
           pageInfo={pageInfo}
           onBrowse={setCampaignBrowse}

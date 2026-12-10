@@ -19,7 +19,8 @@ export function numberInsightProjection(section:NumberInsightSection,raw:Record<
    return {code,entity:String(entity.entity_type??''),message:healthReasons[code]||String(e.error_description??'Confira o diagnóstico no WhatsApp Manager.').slice(0,500),calling:code==='138024'||code==='138025'};
   }));
   const notices=entities.flatMap(entity=>numberRows(entity.additional_info).filter((v):v is string=>typeof v==='string').slice(0,10)).map(v=>v.includes('Your display name has not been approved yet')?'A Meta informa que o nome de exibição ainda aguarda aprovação.':v.slice(0,500));
-  return {number:{...numberFields(raw.number,['display_phone_number','verified_name','quality_rating','code_verification_status']),...numberFields(raw.limit,['whatsapp_business_manager_messaging_limit'])},health:numberFields(health,['can_send_message']),issues,notices};
+  const business=entities.find(e=>e.entity_type==='BUSINESS');
+  return {business:business?{...numberFields(business,['can_send_message']),...(/^\d+$/.test(String(business.id))?{id:String(business.id)}:{})}:null,number:{...numberFields(raw.number,['display_phone_number','verified_name','quality_rating','code_verification_status']),...numberFields(raw.limit,['whatsapp_business_manager_messaging_limit'])},health:numberFields(health,['can_send_message']),issues,notices};
  }
  if(section==='profile'){
   const p=numberRecord(numberRows(numberRecord(raw.profile).data)[0]);

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState,type ReactNode } from "react";
 import {campaignPollLabel} from "@/lib/meta/campaign-polling";
 import {CampaignDialog, CampaignLiveProgress} from "./meta-campaign-dialog";
 import {CampaignPersonalization} from "./meta-campaign-personalization";
@@ -42,6 +42,7 @@ import {
 } from "./meta-whatsapp-types";
 export type CampaignBrowse = {q:string;status:string;page:number};
 type Props = {
+  capacityNotice?:ReactNode;
   browse?:CampaignBrowse;
   pageInfo?:{total:number;page:number;pageSize:number};
   onBrowse?:(value:CampaignBrowse)=>void;
@@ -168,6 +169,7 @@ export function OfficialCampaignPanel(p: Props) {
           <Plus size={17} /> Nova campanha
         </button>
       </div>
+      {p.capacityNotice}
       {p.createOpen && (
         <form
           className="grid gap-6 rounded-2xl border border-blue-100 bg-blue-50/30 p-5 lg:grid-cols-2"
