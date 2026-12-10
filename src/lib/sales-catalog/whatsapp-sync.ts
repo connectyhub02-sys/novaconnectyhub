@@ -774,19 +774,38 @@ export async function exportWhatsappCatalogProducts(input: {
   if (saved.length) {
     try {
       const collections = await listWhatsappCatalogCollections(credentials, token);
+      // The live catalog says where each product is: a stored collection id goes stale, since WhatsApp
+      // gives the collection a new id on every edit.
+      const liveCollectionOf = new Map<string, string>();
+      for (const collection of collections) for (const id of collection.productIds) if (!liveCollectionOf.has(id)) liveCollectionOf.set(id, collection.id);
       const plan = planCatalogCollections({
-        products: saved.map(entry => ({ productId: entry.productId, category: entry.category, previousCollectionId: readString(entry.metadata.whatsapp_collection_id) })),
+        products: saved.map(entry => ({ productId: entry.productId, category: entry.category, previousCollectionId: liveCollectionOf.get(entry.productId) ?? null })),
         collections,
       });
-      for (const [collectionId, productIds] of plan.remove) {
-        await callUazapi(credentials, `/business/catalog/collection/${encodeURIComponent(collectionId)}`, { method: "PATCH", token, body: { remove_product_ids: productIds } }).catch(() => null);
-        for (const id of productIds) collectionOf.set(id, null);
-      }
+      const renamed = new Map<string, string>();
+      const currentId = (id: string) => renamed.get(id) ?? id;
+      const patchCollection = async (collectionId: string, body: Record<string, unknown>) => {
+        const response = await callUazapi(credentials, `/business/catalog/collection/${encodeURIComponent(currentId(collectionId))}`, { method: "PATCH", token, body });
+        const nextId = readString(readRecord(readRecord(response.data)?.response)?.id);
+        if (nextId) renamed.set(collectionId, nextId);
+      };
+      // Adds first: a collection that gains and loses products is never left empty in between.
       for (const [collectionId, productIds] of plan.add) {
-        await callUazapi(credentials, `/business/catalog/collection/${encodeURIComponent(collectionId)}`, { method: "PATCH", token, body: { add_product_ids: productIds } });
+        await patchCollection(collectionId, { add_product_ids: productIds });
         for (const id of productIds) collectionOf.set(id, collectionId);
       }
-      for (const collection of collections) for (const id of collection.productIds) if (!collectionOf.has(id) && saved.some(entry => entry.productId === id)) collectionOf.set(id, collection.id);
+      for (const [collectionId, productIds] of plan.remove) {
+        const collection = collections.find(entry => entry.id === collectionId);
+        const remaining = [...(collection?.productIds ?? []), ...(plan.add.get(collectionId) ?? [])].filter(id => !productIds.includes(id));
+        // WhatsApp refuses to empty a collection: the last product leaves by deleting it.
+        const request = remaining.length
+          ? patchCollection(collectionId, { remove_product_ids: productIds })
+          : callUazapi(credentials, `/business/catalog/collection/${encodeURIComponent(currentId(collectionId))}`, { method: "DELETE", token });
+        await request.catch(() => null);
+        for (const id of productIds) collectionOf.set(id, null);
+      }
+      for (const [id, collectionId] of liveCollectionOf) if (!collectionOf.has(id) && saved.some(entry => entry.productId === id)) collectionOf.set(id, collectionId);
+      for (const [id, collectionId] of collectionOf) if (collectionId) collectionOf.set(id, currentId(collectionId));
       for (const created of plan.create) {
         const response = await callUazapi(credentials, "/business/catalog/collection/create", { method: "POST", token, body: { name: created.name, product_ids: created.productIds } });
         const id = readString(readRecord(readRecord(response.data)?.response)?.id);
