@@ -498,6 +498,7 @@ export function OfficialCampaignPanel(p: Props) {
                     disabled={working}
                     onClick={() => {
                       setActionError("");
+                      void p.onRefresh?.().catch(()=>{});
                       setReview(c.id);
                       setCostAccepted(false);
                     }}
@@ -505,7 +506,7 @@ export function OfficialCampaignPanel(p: Props) {
                     <Send size={17} /> {c.status === "paused" ? "Revisar e retomar" : future(c)?"Revisar agendamento":"Revisar e enviar"}
                   </button>
                 )}
-                {c.status !== "draft" && <button className={`${primary} !px-3 !py-2 !text-xs`} onClick={()=>{setActionError("");setTracking(c.id);}}><Activity size={16}/>Acompanhar envios</button>}
+                {c.status !== "draft" && <button className={`${primary} !px-3 !py-2 !text-xs`} onClick={()=>{setActionError("");void p.onRefresh?.().catch(()=>{});setTracking(c.id);}}><Activity size={16}/>Acompanhar envios</button>}
                 {(c.status === "running" || (c.status === "paused" && c.auto_resume)) && (
                   <button
                     className={`${secondary} !px-3 !py-2 !text-xs`}
