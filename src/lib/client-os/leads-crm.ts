@@ -19,6 +19,8 @@ import { resolveAttendanceLeadName } from "@/lib/whatsapp/lead-names";
 import { platformWhatsappOrganizationSlug, type ConversationPanelScope } from "@/lib/whatsapp/conversation-panel-scope";
 import { listClientCompanies, type ClientCompany } from "./companies";
 import { historyBeforeFilter, type AttendanceHistoryCursor } from "./attendance-history-cursor";
+import { templateMessageView, type TemplateButtonLabels, type TemplateView } from "@/lib/whatsapp/template-message-view";
+import { templateDisplay } from "@/lib/meta/whatsapp-message-display";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -183,6 +185,8 @@ export type ClientLeadMessage = {
   reaction: { emoji: string; targetProviderMessageId: string | null } | null;
   contact: { name: string; phone: string | null } | null;
   location: { latitude: number; longitude: number; name: string | null } | null;
+  /** Template or carousel as WhatsApp shows it. Media parts load from mediaPartUrl(part). */
+  template: TemplateView | null;
   deleted: boolean;
   edited: boolean;
   occurredAt: string | null;
@@ -450,6 +454,7 @@ export async function getAttendanceHistory(input: {
   const fallback = new Map([[lead.id, visibleConversations[0].id]]);
   const rows = [...whatsapp, ...commerce.map((row) => mapCommerceAgentMessageToConversationMessage(row, fallback)).filter((row): row is MessageRow => Boolean(row))]
     .sort((a, b) => compareDateAsc(a.occurred_at, b.occurred_at) || a.id.localeCompare(b.id));
+  await attachTemplateButtonLabels(client, rows);
   return { messages: rows.map((row) => mapMessage(row, rows)), activities: [], trackingEvents: [], cursor: cursor.whatsapp || cursor.commerce ? cursor : null };
 }
 
@@ -872,6 +877,7 @@ async function getLeadCrmWorkspaceForCompanies(input: {
   }
 
   const conversationsByLead = groupBy(conversationRows, (conversation) => conversation.lead_id ?? "none");
+  await attachTemplateButtonLabels(input.client, messageRows);
   const messagesByConversation = groupBy([...messageRows, ...commerceMessageRows], (message) => message.conversation_id ?? "none");
   const leads = hydratedLeadRows.map((lead) => {
     const company = companyById.get(lead.organization_id);
@@ -1532,6 +1538,9 @@ function mapMessage(row: MessageRow, conversationMessages: MessageRow[] = []): C
   const reaction = readMessageReaction(row, payload);
   const contact = readMessageContact(row, payload);
   const location = readMessageLocation(row, payload);
+  const template = /template|interactive/i.test(row.message_type ?? "")
+    ? templateMessageView(readRecord(readProviderMessage(payload).content), readRecord(payload.template_button_labels) as TemplateButtonLabels | null)
+    : null;
 
   return {
     id: row.id,
@@ -1560,6 +1569,7 @@ function mapMessage(row: MessageRow, conversationMessages: MessageRow[] = []): C
     reaction,
     contact,
     location,
+    template,
     deleted: readRecord(payload.provider_change)?.deleted === true,
     edited: Boolean(readRecord(payload.provider_change)) && readRecord(payload.provider_change)?.deleted !== true,
     occurredAt: row.occurred_at ?? row.created_at,
@@ -2520,4 +2530,35 @@ function readRecord(value: unknown): JsonRecord | null {
 
 function readString(value: unknown) {
   return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+/**
+ * WhatsApp hides the button labels of a template in the echo the WhatsApp number receives. When the same
+ * template went out through the official API to this lead moments before, its record has them.
+ */
+async function attachTemplateButtonLabels(client: SupabaseClient, rows: MessageRow[]) {
+  const candidates = rows.filter((row) => row.direction === "outbound" && row.message_type === "TemplateMessage" && row.provider_chat_id?.endsWith("@s.whatsapp.net") && row.occurred_at && row.organization_id);
+  if (!candidates.length) return;
+  try {
+    const byOrg = groupBy(candidates, (row) => row.organization_id as string);
+    for (const [organizationId, orgRows] of byOrg) {
+      const phones = uniqueStrings(orgRows.map((row) => row.provider_chat_id!.split("@")[0].replace(/\D/g, "")));
+      const times = orgRows.map((row) => Date.parse(row.occurred_at!)).filter(Number.isFinite);
+      if (!phones.length || !times.length) continue;
+      const { data } = await client.from("meta_whatsapp_messages").select("phone, occurred_at, content")
+        .eq("organization_id", organizationId).eq("direction", "outbound").eq("message_type", "template").in("phone", phones)
+        .gte("occurred_at", new Date(Math.min(...times) - 180_000).toISOString()).lte("occurred_at", new Date(Math.max(...times) + 60_000).toISOString()).limit(200);
+      const official = (data ?? []) as Array<{ phone: string; occurred_at: string; content: unknown }>;
+      for (const row of orgRows) {
+        const phone = row.provider_chat_id!.split("@")[0].replace(/\D/g, "");
+        const at = Date.parse(row.occurred_at!);
+        const match = official.filter((item) => item.phone === phone && Math.abs(Date.parse(item.occurred_at) - at) <= 180_000)
+          .sort((a, b) => Math.abs(Date.parse(a.occurred_at) - at) - Math.abs(Date.parse(b.occurred_at) - at))[0];
+        const display = match ? templateDisplay(match.content) : null;
+        if (display) row.payload = { ...(readRecord(row.payload) ?? {}), template_button_labels: { buttons: display.buttons.map((b) => b.text), cards: display.cards.map((card) => card.buttons.map((b) => b.text)) } };
+      }
+    }
+  } catch {
+    // Labels are a nicety: the message still shows without them.
+  }
 }

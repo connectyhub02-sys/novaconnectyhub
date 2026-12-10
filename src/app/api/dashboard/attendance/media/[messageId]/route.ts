@@ -12,6 +12,8 @@ import {
   type ConversationMessageMediaInput,
 } from "@/lib/whatsapp/message-media";
 import { loadUazapiCredentials, type UazapiCredentials } from "@/lib/whatsapp/uazapi-credentials";
+import { downloadWhatsappMedia } from "@/lib/whatsapp/media-decrypt";
+import { templatePartMedia } from "@/lib/whatsapp/template-message-view";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -57,6 +59,19 @@ export async function GET(
 
     if (!workspace.profile.isPlatformAdmin && workspace.organization?.id !== message.organization_id) {
       return NextResponse.json({ error: "Sem permissao para acessar esta midia." }, { status: 403 });
+    }
+
+    // A template or carousel part ("header", "card:3"): decrypted from WhatsApp's CDN with the message's own key.
+    const part = request.nextUrl.searchParams.get("part");
+    if (part) {
+      const content = (message.payload as { message?: { content?: unknown } } | null)?.message?.content;
+      const found = /^(header|card:\d{1,2})$/.test(part) ? templatePartMedia(content, part) : null;
+      if (!found) return NextResponse.json({ error: "Mídia do modelo não encontrada." }, { status: 404 });
+      const body = await downloadWhatsappMedia(found.media, found.kind);
+      const mime = typeof found.media.mimetype === "string" && /^(image\/(jpeg|png|webp)|video\/(mp4|3gpp))$/.test(found.media.mimetype) ? found.media.mimetype : found.kind === "image" ? "image/jpeg" : "application/octet-stream";
+      const headers = mediaHeaders(mime, null);
+      headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
+      return new Response(new Uint8Array(body), { headers });
     }
 
     const media = resolveConversationMessageMedia(message);

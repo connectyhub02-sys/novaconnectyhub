@@ -27,6 +27,7 @@ import {
   Bot,
   Copy,
   CreditCard,
+  CornerUpLeft,
   ExternalLink,
   Filter,
   FileText,
@@ -4771,6 +4772,9 @@ function ChatMessageBody({ emojiOnly, isSticker, message }: { emojiOnly: boolean
   const caption = message.text ? redactInternalProviderNames(message.text) : "";
   const captionNode = caption ? <p className={cn("whitespace-pre-wrap", message.mediaUrl && "mt-1.5")}><WhatsAppFormatted text={caption} /></p> : null;
 
+  if (message.template) {
+    return <ChatTemplateBody messageId={message.id} template={message.template} fallback={caption} />;
+  }
   if (message.reaction) {
     return <p className="text-[12px] opacity-75">Reagiu com <span className="text-[16px]">{message.reaction.emoji}</span> a uma mensagem</p>;
   }
@@ -4817,6 +4821,69 @@ function ChatMessageBody({ emojiOnly, isSticker, message }: { emojiOnly: boolean
   }
   if (!caption) return <p className="italic opacity-60">Mensagem sem conteúdo para exibir</p>;
   return <p className={cn("whitespace-pre-wrap", emojiOnly && "text-[32px] leading-10")}><WhatsAppFormatted text={caption} /></p>;
+}
+
+type ChatTemplate = NonNullable<ClientLeadMessage["template"]>;
+type ChatTemplateMedia = NonNullable<ChatTemplate["cards"][number]["media"]>;
+
+function ChatTemplateMediaView({ messageId, media, square }: { messageId: string; media: ChatTemplateMedia; square?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const src = `/api/dashboard/attendance/media/${encodeURIComponent(messageId)}?part=${encodeURIComponent(media.part)}`;
+  const box = cn("block w-full overflow-hidden rounded-lg bg-black/[0.06]", square ? "aspect-square" : "max-h-80");
+  if (media.kind === "video") {
+    return failed ? <p className="text-[12px] italic opacity-60">Vídeo indisponível no momento</p>
+      : <video className={cn(box, "bg-black")} controls preload="none" poster={media.thumbnail ?? undefined} src={src} onError={() => setFailed(true)} />;
+  }
+  if (media.kind === "document") {
+    return <a className="flex items-center gap-2 rounded-lg bg-black/[0.04] px-2.5 py-2 hover:bg-black/[0.07]" href={src} rel="noreferrer" target="_blank"><FileText className="h-5 w-5 shrink-0 text-[#128C7E]" /><span className="font-medium">Documento</span></a>;
+  }
+  const image = failed ? media.thumbnail : src;
+  if (!image) return <p className="text-[12px] italic opacity-60">Foto indisponível no momento</p>;
+  return (
+    <a href={failed ? undefined : src} rel="noreferrer" target="_blank" className={box}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- private per-message media served by our proxy */}
+      <img alt="" src={image} loading="lazy" onError={() => setFailed(true)} className={cn("h-full w-full", square ? "object-cover" : "object-contain")}
+        style={media.thumbnail && !failed ? { backgroundImage: `url(${media.thumbnail})`, backgroundSize: "cover" } : undefined} />
+    </a>
+  );
+}
+
+function ChatTemplateButtons({ buttons }: { buttons: ChatTemplate["buttons"] }) {
+  if (!buttons.length) return null;
+  return (
+    <div className="mt-1.5 grid divide-y divide-black/10 border-t border-black/10">
+      {buttons.map((button, index) => (
+        <span key={`${button.text}-${index}`} className="flex items-center justify-center gap-1.5 py-1.5 text-[13px] font-medium text-[#027EB5]">
+          {button.kind === "url" ? <ExternalLink className="h-3.5 w-3.5" /> : button.kind === "call" ? <Phone className="h-3.5 w-3.5" /> : <CornerUpLeft className="h-3.5 w-3.5" />}
+          {button.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Template and carousel exactly as WhatsApp shows them: header, text, footer, buttons and swipeable cards. */
+function ChatTemplateBody({ messageId, template, fallback }: { messageId: string; template: ChatTemplate; fallback: string }) {
+  const header = template.header;
+  return (
+    <div className="grid gap-1.5">
+      {header && header.kind === "text" ? <p className="font-semibold">{header.text}</p> : header ? <ChatTemplateMediaView messageId={messageId} media={header} /> : null}
+      {template.body || (!template.cards.length && fallback) ? <p className="whitespace-pre-wrap"><WhatsAppFormatted text={template.body || fallback} /></p> : null}
+      {template.footer ? <p className="text-[12px] opacity-60">{template.footer}</p> : null}
+      <ChatTemplateButtons buttons={template.buttons} />
+      {template.cards.length ? (
+        <div className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1">
+          {template.cards.map((card, index) => (
+            <div key={index} className="w-[220px] shrink-0 snap-start rounded-lg border border-black/10 bg-white p-1.5">
+              {card.media ? <ChatTemplateMediaView messageId={messageId} media={card.media} square /> : null}
+              {card.body ? <p className="mt-1.5 whitespace-pre-wrap px-1 text-[13px]"><WhatsAppFormatted text={card.body} /></p> : null}
+              <ChatTemplateButtons buttons={card.buttons} />
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function ChatMediaImage({ message, sticker }: { message: ClientLeadMessage; sticker: boolean }) {
