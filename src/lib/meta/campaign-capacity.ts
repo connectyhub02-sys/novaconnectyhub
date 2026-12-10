@@ -11,7 +11,7 @@ export function capacityPause(account:AccountCapacity|undefined,attempts=0,now=D
  if(account.limitReached||account.availableEstimate===0){
   const forecast=Date.parse(account.nextObservedReleaseAt||'');
   const retryAt=new Date(Math.max(now+300000,Number.isFinite(forecast)?Math.min(forecast,now+3600000):0)).toISOString();
-  return automaticCampaignPause(Object.assign(new Error('Limite da conta atingido. A campanha aguarda capacidade e continuará automaticamente pelos contatos pendentes após nova conferência da Meta.'),{code:'meta_capacity_wait',retryAt,diagnostic:{account:account.id,issues:account.issues}}),attempts,now);
+  return {...automaticCampaignPause(Object.assign(new Error('Limite da conta atingido. A campanha aguarda capacidade e continuará automaticamente pelos contatos pendentes após nova conferência da Meta.'),{code:'meta_capacity_wait',retryAt,diagnostic:{account:account.id,issues:account.issues}}),attempts,now),retry_after:retryAt};
  }
  return null;
 }

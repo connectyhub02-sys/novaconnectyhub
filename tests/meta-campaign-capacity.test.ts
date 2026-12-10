@@ -10,6 +10,7 @@ it('waits on exhausted or unknown capacity, but keeps other account restrictions
  expect(mod.capacityPause(account(),0,now)).toBeNull();
  const wait=mod.capacityPause({...account(),availableEstimate:0,blocked:true,limitReached:true,nextObservedReleaseAt:'2026-12-10T17:20:00Z'},0,now)!;
  expect(wait).toMatchObject({auto_resume:true,pause_code:'meta_capacity_wait',retry_after:'2026-12-10T17:20:00.000Z'});
+ expect(mod.capacityPause({...account(),availableEstimate:0,nextObservedReleaseAt:'2026-12-10T17:20:00Z'},8,now)?.retry_after).toBe('2026-12-10T17:20:00.000Z');
  expect(mod.capacityPause(undefined,0,now)).toMatchObject({auto_resume:true,pause_code:'meta_capacity_check'});
  expect(mod.capacityPause({...account(),blocked:true},0,now)).toMatchObject({auto_resume:false,pause_code:'meta_account_restricted'});
  expect(mod.capacityPause({...account(),availableEstimate:0,nextObservedReleaseAt:'2026-12-09T17:20:00Z'},0,now)?.retry_after).toBe('2026-12-10T17:05:00.000Z');
