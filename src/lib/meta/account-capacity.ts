@@ -38,7 +38,7 @@ export async function officialAccountCapacity(client:SupabaseClient,org:string){
   const phones=all.filter(c=>wabas.has(c.waba_id)).map(c=>c.phone_number_id);
   const usage=await client.rpc('meta_account_capacity_usage',{p_org:org,p_phones:phones});
   if(usage.error)a.errors.push('Consumo indisponível. O saldo restante não pode ser estimado.');
-  else {a.observedRecipients=Number(usage.data.observedRecipients);a.pendingRecipients=Number(usage.data.pendingRecipients);a.usageAt=usage.data.observedAt;}
+  else {a.observedRecipients=Number(usage.data.observedRecipients);a.pendingRecipients=Number(usage.data.pendingRecipients);a.usageAt=usage.data.observedAt;a.nextObservedReleaseAt=a.identified&&typeof usage.data.nextObservedReleaseAt==='string'?usage.data.nextObservedReleaseAt:null;}
   a.availableEstimate=remainingCapacity(a.limit,a.observedRecipients,a.pendingRecipients,a.blocked);
   if(!a.identified&&!a.blocked)a.availableEstimate=null;
  }
