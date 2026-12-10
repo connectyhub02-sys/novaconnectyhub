@@ -2,13 +2,30 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PublicStorefrontTrackingParams } from "@/components/checkout/public-storefront";
+import { foodLineQuote, foodUnitSummary, readFoodUnitSelections, type FoodUnitSelection } from "@/lib/sales-catalog/food-composition";
 import type { StorefrontProProduct } from "@/lib/storefront-pro/types";
 
 // Estado da loja na demonstração: carrinho, favoritos, vistos recentemente e
 // aviso de "adicionado". Na versão real o carrinho usa o checkout existente.
 
-export type StoreCartLine = { product: StorefrontProProduct; quantity: number };
+/** foodUnits: uma montagem por unidade (pizza, lanche, combo), no mesmo formato do checkout. */
+export type StoreCartLine = { product: StorefrontProProduct; quantity: number; foodUnits?: FoodUnitSelection[] };
 type CartLine = StoreCartLine;
+
+const isFood = (product: StorefrontProProduct) => Boolean(product.foodComposition?.enabled);
+
+/** Valor da linha: preço × quantidade, ou o valor calculado das montagens. */
+export function cartLineCents(line: StoreCartLine) {
+  if (!isFood(line.product)) return line.product.priceCents * line.quantity;
+  return foodLineQuote({ foodComposition: line.product.foodComposition ?? undefined, priceCents: null }, line.quantity, line.foodUnits).totalCents ?? 0;
+}
+
+/** Resumo de cada unidade montada ("1. Grande: 1/2 Calabresa + 1/2 Mussarela; 1x Borda — R$ 59,90"). */
+export function cartLineSummary(line: StoreCartLine): string[] {
+  if (!isFood(line.product)) return [];
+  const quote = foodLineQuote({ foodComposition: line.product.foodComposition ?? undefined, priceCents: null }, line.quantity, line.foodUnits);
+  return quote.snapshot?.units.map((unit, index) => foodUnitSummary(unit, index).replace(/^\d+\.\s*/, "")) ?? [];
+}
 
 /** Loja real: carrinho salvo no navegador e pedido criado no checkout da ConnectyHub. */
 export type StoreLiveOptions = {
@@ -31,6 +48,12 @@ type StoreState = {
   cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
   addToCart: (product: StorefrontProProduct, options?: { silent?: boolean; quantity?: number }) => void;
+  /** Montagem de comida: produto aberto no montador (null = fechado). */
+  composerProductId: string | null;
+  openComposer: (productId: string) => void;
+  closeComposer: () => void;
+  /** Adiciona uma unidade montada ao carrinho. */
+  addFoodUnit: (product: StorefrontProProduct, unit: FoodUnitSelection) => void;
   clearCart: () => void;
   view: StoreView;
   setView: (view: StoreView) => void;
@@ -76,8 +99,17 @@ export function StoreProvider({ products, children, onEdit = null, live = null }
         const lines = (Array.isArray(parsed) ? parsed : [])
           .map((line) => {
             const product = line.productId ? productMap.get(line.productId) : undefined;
-            if (!product || product.purchaseUrl || line.foodUnits) return null;
-            return { product, quantity: Math.min(MAX_LINE_QUANTITY, Math.max(1, Math.floor(Number(line.quantity) || 1))) };
+            if (!product || product.purchaseUrl) return null;
+            const quantity = Math.min(MAX_LINE_QUANTITY, Math.max(1, Math.floor(Number(line.quantity) || 1)));
+            if (isFood(product)) {
+              // Mantém as montagens feitas em qualquer página da loja; descarta só o que ficou incompleto.
+              const foodUnits = readFoodUnitSelections(line.foodUnits).slice(0, quantity);
+              if (!foodUnits.length) return null;
+              const next = { product, quantity: foodUnits.length, foodUnits };
+              return foodLineQuote({ foodComposition: product.foodComposition ?? undefined, priceCents: null }, next.quantity, foodUnits).error ? null : next;
+            }
+            if (line.foodUnits) return null;
+            return { product, quantity };
           })
           .filter((line): line is CartLine => Boolean(line));
         setCart(lines);
@@ -92,7 +124,7 @@ export function StoreProvider({ products, children, onEdit = null, live = null }
 
   useEffect(() => {
     if (!storageKey || !cartReady) return;
-    window.localStorage.setItem(storageKey, JSON.stringify(cart.map((line) => ({ productId: line.product.id, quantity: line.quantity }))));
+    window.localStorage.setItem(storageKey, JSON.stringify(cart.map((line) => ({ productId: line.product.id, quantity: line.quantity, ...(line.foodUnits ? { foodUnits: line.foodUnits } : {}) }))));
   }, [cart, cartReady, storageKey]);
   const [toast, setToast] = useState<StoreState["toast"]>(null);
   const toastTimer = useRef<number | null>(null);
@@ -129,8 +161,40 @@ export function StoreProvider({ products, children, onEdit = null, live = null }
     window.scrollTo({ top: 0 });
   }, []);
 
+  const [composerProductId, setComposerProductId] = useState<string | null>(null);
+  const openComposer = useCallback((id: string) => {
+    setCartOpen(false);
+    setComposerProductId(id);
+  }, []);
+  const closeComposer = useCallback(() => setComposerProductId(null), []);
+
+  const showToast = useCallback((product: StorefrontProProduct) => {
+    setToast({ id: Date.now(), product });
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 4500);
+  }, []);
+
+  const addFoodUnit = useCallback((product: StorefrontProProduct, unit: FoodUnitSelection) => {
+    setCart((lines) => {
+      const existing = lines.find((l) => l.product.id === product.id);
+      if (existing) {
+        if (existing.quantity >= MAX_LINE_QUANTITY) return lines;
+        const foodUnits = [...(existing.foodUnits ?? []), unit];
+        return lines.map((l) => (l.product.id === product.id ? { ...l, quantity: foodUnits.length, foodUnits } : l));
+      }
+      return [...lines, { product, quantity: 1, foodUnits: [unit] }];
+    });
+    setComposerProductId(null);
+    showToast(product);
+  }, [showToast]);
+
   const addToCart = useCallback((product: StorefrontProProduct, options?: { silent?: boolean; quantity?: number }) => {
-    // Produtos com montagem, agenda ou sem checkout abrem a página completa do produto.
+    // Pizzas, lanches e combos: abre o montador dentro da loja.
+    if (isFood(product)) {
+      openComposer(product.id);
+      return;
+    }
+    // Agenda ou sem checkout: abre a página completa do produto.
     if (product.purchaseUrl) {
       window.location.assign(product.purchaseUrl);
       return;
@@ -142,17 +206,23 @@ export function StoreProvider({ products, children, onEdit = null, live = null }
       return [...lines, { product, quantity: qty }];
     });
     if (options?.silent) return;
-    setToast({ id: Date.now(), product });
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 4500);
-  }, [live]);
+    showToast(product);
+  }, [live, openComposer, showToast]);
 
   const setQuantity = useCallback((productId: string, quantity: number) => {
     const capped = live ? Math.min(MAX_LINE_QUANTITY, quantity) : quantity;
+    const line = cart.find((l) => l.product.id === productId);
+    // Mais uma unidade de comida precisa ser montada; menos uma remove a última montagem.
+    if (line && isFood(line.product) && capped > line.quantity) {
+      openComposer(productId);
+      return;
+    }
     setCart((lines) =>
-      capped <= 0 ? lines.filter((l) => l.product.id !== productId) : lines.map((l) => (l.product.id === productId ? { ...l, quantity: capped } : l)),
+      capped <= 0
+        ? lines.filter((l) => l.product.id !== productId)
+        : lines.map((l) => (l.product.id === productId ? { ...l, quantity: capped, ...(l.foodUnits ? { foodUnits: l.foodUnits.slice(0, capped) } : {}) } : l)),
     );
-  }, [live]);
+  }, [live, cart, openComposer]);
 
   const toggleWishlist = useCallback((productId: string) => {
     setWishlist((current) => {
@@ -204,10 +274,14 @@ export function StoreProvider({ products, children, onEdit = null, live = null }
       products: productMap,
       cart,
       cartCount: cart.reduce((sum, l) => sum + l.quantity, 0),
-      cartTotalCents: cart.reduce((sum, l) => sum + l.quantity * l.product.priceCents, 0),
+      cartTotalCents: cart.reduce((sum, l) => sum + cartLineCents(l), 0),
       cartOpen,
       setCartOpen,
       addToCart,
+      composerProductId,
+      openComposer,
+      closeComposer,
+      addFoodUnit,
       clearCart: () => setCart([]),
       view,
       setView,
@@ -230,7 +304,7 @@ export function StoreProvider({ products, children, onEdit = null, live = null }
       cartReady,
       replaceCart: setCart,
     }),
-    [productMap, cart, cartOpen, addToCart, view, setView, productId, openProduct, catalogPreset, openCatalog, pageSlug, openPage, navigate, onEdit, setQuantity, wishlist, toggleWishlist, recentlyViewed, markViewed, toast, live, cartReady],
+    [productMap, cart, cartOpen, addToCart, composerProductId, openComposer, closeComposer, addFoodUnit, view, setView, productId, openProduct, catalogPreset, openCatalog, pageSlug, openPage, navigate, onEdit, setQuantity, wishlist, toggleWishlist, recentlyViewed, markViewed, toast, live, cartReady],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

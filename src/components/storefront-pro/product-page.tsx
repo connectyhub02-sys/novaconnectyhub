@@ -190,7 +190,8 @@ export function ProductPage({ product, config }: { product: StorefrontProProduct
   };
 
   const buyNow = () => {
-    if (product.purchaseUrl) return addToCart(product);
+    // Montagem de comida e páginas externas: addToCart abre o montador ou a página certa.
+    if (product.purchaseUrl || product.foodComposition?.enabled) return addToCart(product);
     addToCart(cartProduct, { silent: true, quantity });
     setView("checkout");
   };
@@ -352,7 +353,13 @@ export function ProductPage({ product, config }: { product: StorefrontProProduct
             Restam apenas <strong>{stock} unidades</strong> em estoque
           </p>}
 
-          {product.purchaseUrl ? (
+          {product.foodComposition?.enabled ? (
+            <div ref={buyRef} className="mt-6">
+              <button type="button" onClick={() => addToCart(product)} className="block w-full rounded-[var(--sp-radius)] bg-[var(--sp-primary)] py-4 text-center text-base font-semibold text-[var(--sp-primary-text)] shadow-[0_10px_24px_-12px_var(--sp-primary)] transition hover:brightness-110">
+                Montar pedido
+              </button>
+            </div>
+          ) : product.purchaseUrl ? (
             <div ref={buyRef} className="mt-6">
               <a href={product.purchaseUrl} className="block w-full rounded-[var(--sp-radius)] bg-[var(--sp-primary)] py-4 text-center text-base font-semibold text-[var(--sp-primary-text)] shadow-[0_10px_24px_-12px_var(--sp-primary)] transition hover:brightness-110">
                 {product.purchaseLabel ?? "Ver detalhes"}
@@ -560,7 +567,7 @@ export function ProductPage({ product, config }: { product: StorefrontProProduct
             <p className="hidden truncate text-sm font-medium text-gray-800 sm:block">{variantName}</p>
             <p className="text-sm"><strong className="text-[var(--sp-heading)]">{product.priceLabel ?? formatBRL(unitCents)}</strong> {!isLive && <span className="text-xs text-gray-500">ou 10x de {formatBRL(Math.round(unitCents / 10))}</span>}</p>
           </div>
-          {!product.purchaseUrl && <button type="button" onClick={() => addToCart(cartProduct, { quantity })} className="hidden rounded-[var(--sp-radius)] border-2 border-[var(--sp-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--sp-primary)] sm:block">Adicionar</button>}
+          {!product.purchaseUrl && !product.foodComposition?.enabled && <button type="button" onClick={() => addToCart(cartProduct, { quantity })} className="hidden rounded-[var(--sp-radius)] border-2 border-[var(--sp-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--sp-primary)] sm:block">Adicionar</button>}
           <button type="button" onClick={buyNow} className="rounded-[var(--sp-radius)] bg-[var(--sp-primary)] px-5 py-3 text-sm font-semibold text-[var(--sp-primary-text)]">{product.purchaseLabel ?? "Comprar agora"}</button>
         </div>
       </div>}

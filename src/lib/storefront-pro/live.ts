@@ -1,4 +1,5 @@
 import type { PublicStorefrontProduct } from "@/components/checkout/public-storefront";
+import { foodCompositionStartingCents } from "@/lib/sales-catalog/food-composition";
 import { storefrontProDemoConfig } from "./demo-config";
 import type { StorefrontProConfig, StorefrontProProduct, StorefrontProSection } from "./types";
 
@@ -15,7 +16,10 @@ export function toRelativeStoreHref(url: string) {
 }
 
 export function toStorefrontProProduct(product: PublicStorefrontProduct): StorefrontProProduct {
-  const priceCents = typeof product.priceCents === "number" ? product.priceCents : 0;
+  // Comida montável com checkout: o cliente monta dentro da loja, sem ir para a página antiga do produto.
+  const food = product.canCheckout && product.foodComposition?.enabled ? product.foodComposition : null;
+  const startingCents = food ? foodCompositionStartingCents(food) : null;
+  const priceCents = typeof product.priceCents === "number" ? product.priceCents : startingCents ?? 0;
   const simple = product.canCheckout && typeof product.priceCents === "number" && !product.foodComposition?.enabled && !product.actionLabel;
   const images = (product.imageUrls?.length ? product.imageUrls : product.coverUrl ? [product.coverUrl] : []).filter(Boolean);
   return {
@@ -31,11 +35,12 @@ export function toStorefrontProProduct(product: PublicStorefrontProduct): Storef
     live: true,
     imageUrls: images,
     description: product.description,
-    priceLabel: typeof product.priceCents === "number" && !product.foodComposition?.enabled ? null : product.priceLabel,
+    priceLabel: food ? (startingCents ? `A partir de ${(startingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : product.priceLabel) : typeof product.priceCents === "number" && !product.foodComposition?.enabled ? null : product.priceLabel,
     stockLabel: product.stockLabel || null,
     fulfillmentLabel: product.fulfillmentLabel || null,
-    purchaseUrl: simple ? null : toRelativeStoreHref(product.productUrl),
-    purchaseLabel: simple ? null : product.actionLabel ?? (product.foodComposition?.enabled ? "Montar pedido" : product.canCheckout ? "Ver opções" : "Ver detalhes"),
+    purchaseUrl: simple || food ? null : toRelativeStoreHref(product.productUrl),
+    purchaseLabel: food ? "Montar pedido" : simple ? null : product.actionLabel ?? (product.foodComposition?.enabled ? "Montar pedido" : product.canCheckout ? "Ver opções" : "Ver detalhes"),
+    foodComposition: food,
   };
 }
 
