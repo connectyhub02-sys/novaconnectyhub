@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 (madrugada) — Saída por botão de modelo, Status dos leads e carrossel no Atendimento
+
+Release `1efc4103` (sobre `22830b3e`), branch `claude/meta-chat-fidelity-20261209`, ativa no slot b em 10/12/2026 (`/api/health` confirmado); slot a mantém `22830b3e` para rollback. Candidata testada antes de ativar: páginas 200/307, mídia de modelo e Status 401 sem sessão, sem erros no log. **Pendente:** conferir na tela o carrossel do Atendimento com sessão do titular.
+
+- **Correção de consentimento:** a resposta rápida "Sair da lista" de modelo oficial em número com coexistência chegava pela UAZAPI como `TemplateButtonReplyMessage` (`selectedID` "cartao_N:Sair da lista") e não registrava a saída no lead do Atendimento (o contato Meta já ficava `opted_out`). 11 leads do Ivan Montibeller (09–10/12) foram marcados com `opt_out_lead_contact` (cópia anterior em `/opt/connectyhub/app/backups/optout-template-button-20261210/leads-before.csv`); nenhum recebeu mensagem automática depois do pedido, só conversa humana. O código agora trata essa resposta como saída e mostra o botão e o cartão escolhidos ("Quero conhecer · cartão 3 (…)") para equipe e agente.
+- **Status dos leads:** chaves "Ver os Status", "Reagir com emoji" e "Comentar" por número na rotina de postagem e no Follow-up inteligente (mesmos campos de `whatsapp_traffic_routines`). A ação passou a depender só dessas chaves (desligar tudo: `LEAD_STATUS_INTERACTION=false`); nenhuma rotina tem as chaves ligadas. Webhooks UAZAPI de ConnectyHub Interno, Ivan Montibeller e Pizzaria Macedo&Dias receberam `status_posts` (antes: 12 eventos, mesmos URL e filtros). Instâncias da Vision (clientes da API) não foram alteradas. **Pendente:** confirmar a chegada do primeiro `status_posts` e o registro em `whatsapp_lead_statuses` (0 linhas até 03h UTC de 10/12) antes de ligar para clientes.
+- **Atendimento:** modelos e carrosséis aparecem como no WhatsApp (cabeçalho, texto, rodapé, botões, cartões deslizáveis com miniatura); imagem em tamanho cheio decifrada da CDN do WhatsApp (`?part=card:N`, MAC conferido, só `*.whatsapp.net`); nomes dos botões vêm do envio oficial correspondente quando o WhatsApp os omite.
+- **Causa encontrada:** o filtro de cartão (`sanitizePaymentAuditPayload`) apagava sequências numéricas dos links de mídia do WhatsApp ao gravar a mensagem; mensagens antigas de modelo ficam só com a miniatura. Links `*.whatsapp.net/v/…` e caminhos `/v/t…` agora são preservados.
+- Decisão registrada: no painel e nos agentes, disparo em massa só pela API oficial (nada de campanhas pela UAZAPI); na API pública, `/sender/*` continua liberado, sob responsabilidade do cliente. O painel já cumpre: `/api/whatsapp/uazapi` exige chave interna em produção e o painel só lista pastas de campanhas.
+
+Verificado: TypeScript, ESLint, testes de opt-out, Status, rotinas, Atendimento e decifragem (2 falhas antigas em `attendance-history` e `attendance-reply-signal` também falham sem as mudanças).
+
 ## 09/12/2026 (noite) — API pública na UAZAPI 3.1.2 e rotação de token bloqueada
 
 Release **`22830b3ea90c6f95bebc65b255f36d53d1c008c7`** ativa em **a/3130**, confirmada no domínio; fallback **`dfa6d0e6bcf4914f569612386da2e2cb019820ab`** em b/3131. Mesma branch `claude/meta-chat-fidelity-20261209`. Sem migration ou configuração.
