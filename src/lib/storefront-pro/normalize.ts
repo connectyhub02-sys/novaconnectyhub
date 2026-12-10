@@ -132,6 +132,7 @@ export function normalizeStorefrontProConfig(input: unknown, defaults: Storefron
   config.theme.containerWidth = clamp(config.theme.containerWidth, 960, 1920);
   config.freeShippingCents = clamp(config.freeShippingCents, 0, 10_000_000);
   config.whatsapp.bubbleEverySeconds = clamp(config.whatsapp.bubbleEverySeconds, 5, 120);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(config.whatsapp.agentId ?? "")) config.whatsapp.agentId = "";
   config.pages.catalog.pageSize = clamp(config.pages.catalog.pageSize, 4, 48);
   config.pages.checkout.pixDiscountPercent = clamp(config.pages.checkout.pixDiscountPercent, 0, 30);
   if (!["left", "right", "none"].includes(config.pages.catalog.sidebar)) config.pages.catalog.sidebar = "left";

@@ -18,7 +18,7 @@ function attendant(templateId = "corretor_imoveis", preferences = {}) {
   return { id: agentId, organization_id: org, agent_code: "renata", status: "needs_review", name: "Renata Macedo", persona_name: "Renata Macedo", created_at: "2026-09-02", metadata: { [templates.promptBuilderMetadataKey]: { templateId }, whatsapp_behavior_config: { agentEnabled: true, ...preferences } } };
 }
 const globalAgent = { ...attendant(), id: globalId, agent_code: "agente-whatsapp-global", name: "Agente Global WhatsApp", persona_name: "Rafael Nunes", created_at: "2026-09-01", metadata: { controls_all_whatsapp_agents: true } };
-function harness(rows = [globalAgent, attendant()], config = legacy, defaultAgentId: string | null = null) {
+function harness(rows = [globalAgent, attendant()], config = legacy, defaultAgentId: string | null = null, storefrontAgentId: string | null = null) {
   const db = commerceDatabase({ organizations: [{ id: org, name: "Imobiliária Exemplo", metadata: {} }], agent_registry: rows, leads: [{ id: leadId, organization_id: org, display_name: null, metadata: {} }], commerce_sessions: [{ id: sessionId, organization_id: org, lead_id: leadId, lead_name: "Renata Macedo", metadata: { agent_id: globalId, lead_name: "Renata Macedo" } }] });
   const api = serverModuleHarness<typeof Server & { loadRecentMessages: (...args: unknown[]) => Promise<{ id: string }[]>; loadCommerceAgent: (...args: unknown[]) => Promise<ReturnType<typeof attendant> | null>; buildQuickActions: (...args: unknown[]) => { label: string; message: string }[]; emptyPromptContext: () => Record<string, unknown>; buildProductWhisperMessage: (...args: unknown[]) => string; buildContextualAssistantOpener: (...args: unknown[]) => string }>("src/lib/commerce-agent/server.ts", {
     "./agent-settings": agentSettings,
@@ -31,6 +31,7 @@ function harness(rows = [globalAgent, attendant()], config = legacy, defaultAgen
     "@/lib/tracking/organization-attribution": { verifyOrganizationTrackingToken: () => true },
     "@/lib/tracking/lead-context": { resolveLeadTrackingContext: async () => ({ leadId, conversationId: null, leadPhone: null }) },
     "@/lib/whatsapp/instance-profile-image": { readWhatsappInstanceProfileImageUrl: () => null },
+    "@/lib/storefront-pro/server": { loadStorefrontAgentId: async () => storefrontAgentId },
   }, ["loadRecentMessages", "loadCommerceAgent", "buildQuickActions", "emptyPromptContext", "buildProductWhisperMessage", "buildContextualAssistantOpener"]);
   return { api, db };
 }
@@ -72,6 +73,18 @@ describe("agent-owned storefront", () => {
     const result = await api.resolveCommerceAgentContext({ organization_id: org, surface, commerce_session_id: sessionId });
     expect(result).toMatchObject({ ok: true, agentId, agentName: "Renata Macedo", leadName: null, settings: { commerceAgent: { verticalPlaybook: "real_estate" } } });
     expect(db.tables.commerce_sessions[0]).toMatchObject({ lead_name: null, metadata: { agent_id: agentId, lead_name: null } });
+  });
+  it("uses the agent chosen in the store editor before the company default", async () => {
+    const storeAgentId = "20000000-0000-4000-8000-000000000003";
+    const storeAgent = { ...attendant("pizzaria_delivery"), id: storeAgentId, name: "Luna", persona_name: "Luna", created_at: "2026-09-04" };
+    const { api } = harness([globalAgent, attendant(), storeAgent], legacy, agentId, storeAgentId);
+    expect(await api.resolveCommerceAgentContext({ organization_id: org, surface: "store", commerce_session_id: sessionId })).toMatchObject({ ok: true, agentId: storeAgentId, agentName: "Luna" });
+  });
+  it("keeps the WhatsApp agent when the lead continues in the store (omnipresence)", async () => {
+    const storeAgentId = "20000000-0000-4000-8000-000000000003";
+    const storeAgent = { ...attendant("pizzaria_delivery"), id: storeAgentId, name: "Luna", persona_name: "Luna", created_at: "2026-09-04" };
+    const { api } = harness([globalAgent, attendant(), storeAgent], legacy, null, storeAgentId);
+    expect(await api.resolveCommerceAgentContext({ organization_id: org, surface: "store", agent_id: agentId })).toMatchObject({ ok: true, agentId, agentName: "Renata Macedo" });
   });
   it("explicit off blocks a selected agent instead of silently switching", async () => {
     const { api } = harness([globalAgent, attendant("dentista", { storefrontEnabled: false })]);

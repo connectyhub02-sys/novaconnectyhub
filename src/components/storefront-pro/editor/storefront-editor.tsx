@@ -27,6 +27,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { StorefrontProConfig, StorefrontProProduct } from "@/lib/storefront-pro/types";
 import type { EditorToPreviewMessage, PreviewToEditorMessage } from "./preview-client";
+import { ImageUploadContext } from "./controls";
 import {
   CatalogPanel,
   CheckoutPanel,
@@ -42,6 +43,7 @@ import {
   SectionsPanel,
   sectionTitle,
   type PanelCtx,
+  type StoreAgentOption,
 } from "./panels";
 
 export type SaveResult = { ok: true; savedAt?: string } | { ok: false; error: string };
@@ -56,6 +58,10 @@ type Props = {
   backLabel?: string;
   /** Aviso no topo da barra (ex.: o que acontece ao salvar). */
   notice?: ReactNode;
+  /** Painel do cliente: envia imagens do computador e devolve o endereço público. */
+  uploadImage?: (file: File) => Promise<string>;
+  /** Agentes da empresa que podem atender a loja pelo WhatsApp. */
+  agents?: StoreAgentOption[];
   /** Painel do cliente: ativar este visual na loja pública (salva junto). */
   publish?: {
     published: boolean;
@@ -81,7 +87,7 @@ const rootPanels: Array<{ id: string; label: string; description: string; icon: 
 
 const HISTORY_LIMIT = 60;
 
-export function StorefrontEditor({ initialConfig, defaultConfig, products, previewSrc, onSave, backHref, backLabel = "Voltar ao painel", notice, publish }: Props) {
+export function StorefrontEditor({ initialConfig, defaultConfig, products, previewSrc, onSave, backHref, backLabel = "Voltar ao painel", notice, publish, uploadImage, agents }: Props) {
   const productPreview = products[0] ? `/produto/${products[0].id}` : "/produto/p1";
   const [published, setPublished] = useState(publish?.published ?? true);
   const [config, setConfig] = useState(initialConfig);
@@ -237,13 +243,14 @@ export function StorefrontEditor({ initialConfig, defaultConfig, products, previ
     }),
     [products, config.customPages],
   );
-  const ctx: PanelCtx = { config, set, products, links, open: openPanel };
+  const ctx: PanelCtx = { config, set, products, links, open: openPanel, agents: agents ?? null };
 
   const { title, parent } = panelMeta(panel, config);
 
   const width = device === "desktop" ? "100%" : device === "tablet" ? "820px" : "390px";
 
   return (
+    <ImageUploadContext.Provider value={uploadImage ?? null}>
     <div className="fixed inset-0 z-[80] flex bg-slate-100 text-slate-800" style={{ fontFamily: "var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif" }}>
       {/* Barra lateral */}
       <aside className="flex w-full max-w-[380px] shrink-0 flex-col border-r border-slate-200 bg-white max-md:max-w-none md:w-[360px] xl:w-[380px]">
@@ -365,6 +372,7 @@ export function StorefrontEditor({ initialConfig, defaultConfig, products, previ
         </div>
       </section>
     </div>
+    </ImageUploadContext.Provider>
   );
 }
 

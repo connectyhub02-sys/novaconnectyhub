@@ -2,6 +2,7 @@ import { geminiLowThinkingConfig } from "@/lib/gemini/models";
 import { isPublicCommerceAvailable, storeUnavailableMessage } from "@/lib/sales-catalog/public-commerce-access";
 import { readAgendaActivation, agendaUnavailableCustomerReply } from "@/lib/automations/agenda-activation";
 import { loadCommerceOffers } from "@/lib/sales-catalog/commerce-offers";
+import { loadStorefrontAgentId } from "@/lib/storefront-pro/server";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -433,6 +434,12 @@ export async function resolveCommerceAgentContext(body: CommerceAgentBody): Prom
   if (!agent && productId) {
     const productAgentId = await loadProductStoreAgentId(client, organization.id, productId);
     if (productAgentId) agent = await loadCommerceAgent(client, organization.id, productAgentId);
+  }
+
+  if (!agent) {
+    // Agente escolhido no editor da loja ("WhatsApp e botões").
+    const storefrontAgentId = await loadStorefrontAgentId(client, organization.id);
+    if (storefrontAgentId) agent = await loadCommerceAgent(client, organization.id, storefrontAgentId);
   }
 
   if (!agent && settings.automationSettings.defaultAgentId) {

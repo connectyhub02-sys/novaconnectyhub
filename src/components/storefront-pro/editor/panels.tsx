@@ -34,12 +34,17 @@ import {
   type LinkOptions,
 } from "./controls";
 
+/** storefrontEnabled: "Atender na loja e nos produtos" ligado no agente (atendimento onipresente). */
+export type StoreAgentOption = { id: string; name: string; avatarUrl: string | null; phone: string | null; connected: boolean; storefrontEnabled: boolean };
+
 type Ctx = {
   config: StorefrontProConfig;
   set: (next: StorefrontProConfig) => void;
   products: StorefrontProProduct[];
   links: LinkOptions;
   open: (panel: string) => void;
+  /** null na demonstração: o número é digitado. */
+  agents: StoreAgentOption[] | null;
 };
 
 const colorPresets = [
@@ -802,23 +807,85 @@ export function FooterPanel({ config, set, links }: Ctx) {
 
 /* ---------------- Botões flutuantes ---------------- */
 
-export function FloatingPanel({ config, set }: Ctx) {
+export function FloatingPanel({ config, set, agents }: Ctx) {
   const w = config.whatsapp;
   const upd = (patch: Partial<typeof w>) => set({ ...config, whatsapp: { ...w, ...patch } });
   const header = (patch: Partial<StorefrontProConfig["header"]>) => set({ ...config, header: { ...config.header, ...patch } });
   return (
     <>
-      <Group title="Botão do WhatsApp">
-        <Toggle label="Mostrar botão flutuante" checked={w.enabled} onChange={(v) => upd({ enabled: v })} />
-        {w.enabled && (
-          <>
-            <TextField label="Número do WhatsApp" value={w.phone} onChange={(v) => upd({ phone: v })} placeholder="(11) 90000-0000" maxLength={20} hint="Com DDD. O botão abre a conversa com esse número." />
-            <TextField label="Nome de quem atende" value={w.agentName} onChange={(v) => upd({ agentName: v })} maxLength={30} />
-            <TextField label="Frase do balão" value={w.greeting} onChange={(v) => upd({ greeting: v })} maxLength={50} />
-            <RangeField label="Balão aparece a cada" value={w.bubbleEverySeconds} min={6} max={60} onChange={(v) => upd({ bubbleEverySeconds: v })} format={(v) => `${v}s`} />
-          </>
-        )}
-      </Group>
+      {agents ? (
+        <Group title="Atendimento pelo WhatsApp" description="A loja tem um só botão de atendimento: o do agente escolhido. Ele conversa com o cliente na loja e leva para o WhatsApp dele.">
+          {agents.length === 0 ? (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] leading-5 text-amber-900">
+              Nenhum agente com WhatsApp cadastrado nesta empresa. Cadastre um em <a href="/dashboard/whatsapp" className="font-semibold underline">Agentes</a> e volte aqui para escolher.
+            </p>
+          ) : (
+            <div role="radiogroup" aria-label="Agente da loja" className="space-y-2">
+              {agents.map((agent) => {
+                const digits = (agent.phone ?? "").replace(/\D/g, "");
+                const active = w.enabled && (w.agentId ? w.agentId === agent.id : Boolean(digits) && digits === w.phone.replace(/\D/g, ""));
+                return (
+                  <button
+                    key={agent.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => upd({ enabled: true, agentId: agent.id, agentName: agent.name.slice(0, 30), phone: (agent.phone ?? "").replace(/\D/g, "").slice(0, 20) })}
+                    className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500/15" : "border-slate-200 bg-white hover:border-slate-300"}`}
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {agent.avatarUrl ? <img src={agent.avatarUrl} alt="" className="size-full object-cover" /> : agent.name.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold text-slate-800">{agent.name}</span>
+                      <span className="block truncate text-[11px] text-slate-500">{agent.phone ? formatPhone(agent.phone) : "Sem número"} · {agent.connected ? "WhatsApp conectado" : "WhatsApp desconectado"}</span>
+                      <span className={`mt-1 inline-flex rounded-full px-1.5 py-px text-[10px] font-semibold ${agent.storefrontEnabled ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{agent.storefrontEnabled ? "Atende na loja · continua a conversa do WhatsApp" : "Atendimento na loja desligado"}</span>
+                    </span>
+                    <span className={`size-4 shrink-0 rounded-full border-2 ${active ? "border-blue-600 bg-blue-600 shadow-[inset_0_0_0_2px_white]" : "border-slate-300"}`} />
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!w.enabled}
+                onClick={() => upd({ enabled: false, agentId: "" })}
+                className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-[13px] transition ${!w.enabled ? "border-blue-500 bg-blue-50 font-semibold text-slate-800" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+              >
+                Sem botão de WhatsApp
+                <span className={`size-4 shrink-0 rounded-full border-2 ${!w.enabled ? "border-blue-600 bg-blue-600 shadow-[inset_0_0_0_2px_white]" : "border-slate-300"}`} />
+              </button>
+            </div>
+          )}
+          {(() => {
+            const chosen = agents.find((agent) => agent.id === w.agentId);
+            return w.enabled && chosen && !chosen.storefrontEnabled ? (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] leading-5 text-amber-900">
+                {chosen.name} está com o atendimento na loja desligado; a loja mostra só o botão simples de WhatsApp. Para ele conversar na loja e continuar o atendimento do WhatsApp, ligue <strong>Atender na loja e nos produtos</strong> em <a href="/dashboard/whatsapp" className="font-semibold underline">Agentes</a>.
+              </p>
+            ) : null;
+          })()}
+          {w.enabled && agents.length > 0 && (
+            <>
+              <TextField label="Frase do balão" value={w.greeting} onChange={(v) => upd({ greeting: v })} maxLength={50} hint="Aparece quando o assistente do agente não está disponível e a loja mostra o botão simples." />
+              <RangeField label="Balão aparece a cada" value={w.bubbleEverySeconds} min={6} max={60} onChange={(v) => upd({ bubbleEverySeconds: v })} format={(v) => `${v}s`} />
+            </>
+          )}
+        </Group>
+      ) : (
+        <Group title="Botão do WhatsApp">
+          <Toggle label="Mostrar botão flutuante" checked={w.enabled} onChange={(v) => upd({ enabled: v })} />
+          {w.enabled && (
+            <>
+              <TextField label="Número do WhatsApp" value={w.phone} onChange={(v) => upd({ phone: v })} placeholder="(11) 90000-0000" maxLength={20} hint="Com DDD. O botão abre a conversa com esse número." />
+              <TextField label="Nome de quem atende" value={w.agentName} onChange={(v) => upd({ agentName: v })} maxLength={30} />
+              <TextField label="Frase do balão" value={w.greeting} onChange={(v) => upd({ greeting: v })} maxLength={50} />
+              <RangeField label="Balão aparece a cada" value={w.bubbleEverySeconds} min={6} max={60} onChange={(v) => upd({ bubbleEverySeconds: v })} format={(v) => `${v}s`} />
+            </>
+          )}
+        </Group>
+      )}
       <Group title="Outros">
         <Toggle label="Botão de voltar ao topo" checked={config.header.backToTop} onChange={(v) => header({ backToTop: v })} />
         <Toggle label="Barra de atalhos no celular" checked={config.header.mobileBottomBar} onChange={(v) => header({ mobileBottomBar: v })} hint="Início, Loja, Favoritos, Carrinho e Conta, fixos no rodapé do celular." />
@@ -828,3 +895,10 @@ export function FloatingPanel({ config, set }: Ctx) {
 }
 
 export type PanelCtx = Ctx;
+
+function formatPhone(digits: string) {
+  const d = digits.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return digits;
+}

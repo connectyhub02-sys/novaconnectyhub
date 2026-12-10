@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Copy, Eye, EyeOff, ImageIcon, Plus, Trash2, X } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronUp, Copy, Eye, EyeOff, ImageIcon, Loader2, Plus, Trash2, Upload, X } from "lucide-react";
+import { createContext, useContext, useId, useState, type ReactNode } from "react";
 import { isSafeImageUrl } from "@/lib/storefront-pro/normalize";
 import type { StorefrontProCustomPage, StorefrontProProduct } from "@/lib/storefront-pro/types";
 
@@ -115,7 +115,13 @@ export function Segmented<T extends string>({ label, value, onChange, options }:
   );
 }
 
+/** Envio de imagens do computador. Só existe no editor do painel (a demonstração usa apenas links). */
+export const ImageUploadContext = createContext<((file: File) => Promise<string>) | null>(null);
+
 export function ImageField({ label, value, onChange, hint, allowEmpty = true }: { label: string; value: string | null | undefined; onChange: (v: string | null) => void; hint?: string; allowEmpty?: boolean }) {
+  const upload = useContext(ImageUploadContext);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [draft, setDraft] = useState(value ?? "");
   const [lastValue, setLastValue] = useState(value ?? "");
   if (lastValue !== (value ?? "")) {
@@ -124,7 +130,7 @@ export function ImageField({ label, value, onChange, hint, allowEmpty = true }: 
   }
   const invalid = draft.trim() !== "" && !isSafeImageUrl(draft.trim());
   return (
-    <Field label={label} hint={invalid ? "Use um endereço que comece com https://" : hint ?? "Cole o endereço (https://) de uma imagem."}>
+    <Field label={label} hint={uploadError ?? (invalid ? "Use um endereço que comece com https://" : hint ?? (upload ? "Envie do computador ou cole o endereço (https://) de uma imagem." : "Cole o endereço (https://) de uma imagem."))}>
       <div className="flex gap-2">
         <span className="grid size-[38px] shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-300">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -142,6 +148,32 @@ export function ImageField({ label, value, onChange, hint, allowEmpty = true }: 
           }}
           className={`${inputCls} ${invalid ? "border-rose-300 focus:border-rose-400 focus:ring-rose-400/15" : ""}`}
         />
+        {upload && (
+          <label title="Enviar imagem do computador" className={`inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700 ${uploading ? "pointer-events-none opacity-60" : ""}`}>
+            {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+            {uploading ? "Enviando" : "Enviar"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="sr-only"
+              disabled={uploading}
+              onChange={async (e) => {
+                const file = e.currentTarget.files?.[0];
+                e.currentTarget.value = "";
+                if (!file) return;
+                setUploading(true);
+                setUploadError(null);
+                try {
+                  onChange(await upload(file));
+                } catch (error) {
+                  setUploadError(error instanceof Error ? error.message : "Não foi possível enviar a imagem.");
+                } finally {
+                  setUploading(false);
+                }
+              }}
+            />
+          </label>
+        )}
       </div>
     </Field>
   );

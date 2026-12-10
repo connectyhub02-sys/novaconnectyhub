@@ -4,6 +4,7 @@ import { StorefrontPreviewClient } from "@/components/storefront-pro/editor/prev
 import { requireClientCompanyAccess } from "@/lib/client-os/companies";
 import { storefrontProDemoConfig, storefrontProDemoProducts } from "@/lib/storefront-pro/demo-config";
 import { loadStorefrontProEditorData } from "@/lib/storefront-pro/live-server";
+import { loadStorefrontProSettings } from "@/lib/storefront-pro/server";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -27,11 +28,14 @@ export default async function StorefrontEditorPreviewPage({ searchParams }: Prop
 
   if (fromCompany) {
     if (!workspace?.organization) notFound();
-    const company = await requireClientCompanyAccess({ userId: workspace.user.id, companyId: workspace.organization.id, client: createServiceClient() });
+    const client = createServiceClient();
+    const company = await requireClientCompanyAccess({ userId: workspace.user.id, companyId: workspace.organization.id, client });
     const live = await loadStorefrontProEditorData({ organizationId: company.id, storeName: company.name });
+    // Começa pelo layout salvo (miniatura da página Loja); o editor substitui pela versão em edição.
+    const saved = await loadStorefrontProSettings({ client, organizationId: company.id, storeName: company.name, initialConfig: live.initialConfig }).catch(() => null);
     return (
       <StorefrontPreviewClient
-        initialConfig={live.initialConfig}
+        initialConfig={saved?.config ?? live.initialConfig}
         products={live.products}
         live={live.storeSlug ? { organizationId: company.id, storeSlug: live.storeSlug } : null}
       />

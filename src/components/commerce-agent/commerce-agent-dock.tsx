@@ -84,6 +84,14 @@ export function CommerceAgentDock() {
   const [pendingAction, setPendingAction] = useState<{ action: WebAction; body: Record<string, unknown>; key: string } | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const actionBusy = useRef(false);
+
+  // Avisa a loja que o assistente está na tela, para ela esconder o próprio botão de WhatsApp.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (session) root.dataset.commerceAgent = "on";
+    else delete root.dataset.commerceAgent;
+    return () => { delete root.dataset.commerceAgent; };
+  }, [session]);
   const contextKey = `${pathname}?${search}:${trackingContextSignature}:${session?.agentId}:${session?.commerceSessionId}`;
   const currentContextKey = useRef(contextKey);
   useEffect(() => { currentContextKey.current = contextKey; }, [contextKey]);

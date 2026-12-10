@@ -176,3 +176,28 @@ export async function saveStorefrontProSettings(input: {
 
   return { config, revision: data.updated_at, published: payload.metadata.published };
 }
+
+/** Agente escolhido no editor da loja para atender pelo WhatsApp (null se nenhum ou se falhar a leitura). */
+export async function loadStorefrontAgentId(client: SupabaseClient, organizationId: string): Promise<string | null> {
+  try {
+    return await readStorefrontAgentId(client, organizationId);
+  } catch {
+    return null;
+  }
+}
+
+async function readStorefrontAgentId(client: SupabaseClient, organizationId: string): Promise<string | null> {
+  const { data, error } = await client
+    .from("intelligence_memory")
+    .select("metadata")
+    .eq("scope", "organization")
+    .eq("organization_id", organizationId)
+    .eq("memory_type", MEMORY_TYPE)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<{ metadata: Record<string, unknown> | null }>();
+  if (error || !data) return null;
+  const config = data.metadata?.config as { whatsapp?: { enabled?: unknown; agentId?: unknown } } | undefined;
+  const agentId = config?.whatsapp?.enabled === false ? null : config?.whatsapp?.agentId;
+  return typeof agentId === "string" && /^[0-9a-f-]{36}$/i.test(agentId) ? agentId : null;
+}

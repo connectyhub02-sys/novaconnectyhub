@@ -162,7 +162,7 @@ export const storefrontProDemoConfig: StorefrontProConfig = {
       ],
     },
   ],
-  whatsapp: { enabled: true, agentName: "Luna", greeting: "Precisa de ajuda?", bubbleEverySeconds: 14, phone: "" },
+  whatsapp: { enabled: true, agentName: "Luna", greeting: "Precisa de ajuda?", bubbleEverySeconds: 14, phone: "", agentId: "" },
   pages: {
     catalog: {
       enabled: true,

@@ -224,7 +224,8 @@ export type StorefrontProConfig = {
   theme: StorefrontProTheme;
   sections: StorefrontProSection[];
   freeShippingCents: number;
-  whatsapp: { enabled: boolean; agentName: string; greeting: string; bubbleEverySeconds: number; phone: string };
+  /** agentId: agente da empresa que atende a loja (vazio = nenhum escolhido). */
+  whatsapp: { enabled: boolean; agentName: string; greeting: string; bubbleEverySeconds: number; phone: string; agentId: string };
   pages: StorefrontProPages;
   customPages: StorefrontProCustomPage[];
   footer: {

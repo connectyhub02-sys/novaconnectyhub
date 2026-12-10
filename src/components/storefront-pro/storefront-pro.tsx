@@ -676,13 +676,14 @@ function waHref(phone: string) {
 
 function WhatsAppFloat({ config }: { config: StorefrontProConfig["whatsapp"] }) {
   return (
-    <div className={`fixed bottom-20 left-4 z-50 flex items-end gap-2 transition-[bottom] duration-300 lg:bottom-6 [html[data-sp-sticky]_&]:bottom-36 lg:[html[data-sp-sticky]_&]:bottom-24 ${styles.waEnter}`} style={{ ["--sp-wa-cycle" as string]: `${config.bubbleEverySeconds}s` }}>
+    // Um só botão de atendimento: quando o assistente do agente está na tela, ele substitui este.
+    <div className={`fixed bottom-20 left-4 z-50 flex items-end gap-2 transition-[bottom] duration-300 lg:bottom-6 [html[data-sp-sticky]_&]:bottom-36 lg:[html[data-sp-sticky]_&]:bottom-24 [html[data-commerce-agent]_&]:hidden ${styles.waEnter}`} style={{ ["--sp-wa-cycle" as string]: `${config.bubbleEverySeconds}s` }}>
       <a href={waHref(config.phone)} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (!config.phone.replace(/\D/g, "")) e.preventDefault(); }} className={`relative isolate grid size-14 place-items-center rounded-full bg-[#25d366] text-white shadow-lg ${styles.waPulse}`} aria-label={`Falar com ${config.agentName} no WhatsApp`}>
         <svg viewBox="0 0 24 24" className="size-7 fill-current" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z" /></svg>
       </a>
       <div className={`mb-2 rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 shadow-xl ring-1 ring-black/5 ${styles.waBubble}`}>
         <p className="text-[13px] font-semibold text-gray-900">{config.greeting}</p>
-        <p className="text-xs text-gray-500">Fale com a {config.agentName} agora</p>
+        <p className="text-xs text-gray-500">Fale com {config.agentName} agora</p>
       </div>
     </div>
   );

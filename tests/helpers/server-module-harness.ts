@@ -48,6 +48,8 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       // Pure helpers: a partial mock of this module keeps the real thinking config.
       if (name === "@/lib/gemini/models") return { ...geminiModels, ...(imports[name] as object | undefined) };
       if (name === "@/lib/billing/cost-optimizations" && !(name in imports)) return costOptimizations;
+      // Agente escolhido no editor da loja: nenhum, salvo quando o teste simular um.
+      if (name === "@/lib/storefront-pro/server" && !(name in imports)) return { loadStorefrontAgentId: async () => null };
       if (name in imports) return imports[name];
       if (name === "./campaign-pause-policy") return campaignPausePolicy;
       if (name === "./provider-error") return providerError;
