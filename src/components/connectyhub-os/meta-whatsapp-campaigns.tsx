@@ -186,7 +186,7 @@ export function OfficialCampaignPanel(p: Props) {
             enviar agora ou programar. Você pode agendar várias campanhas.
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 lg:w-auto">
           {p.capacityNotice}
           <button className={primary} onClick={() => p.setCreateOpen(true)}>
             <Plus size={17} /> Nova campanha
