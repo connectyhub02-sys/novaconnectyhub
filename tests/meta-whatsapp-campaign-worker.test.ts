@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 import * as billingPolicy from "../src/lib/meta/message-billing-policy";
+import {RecipientSelfSendError} from '../src/lib/meta/provider-error';
 function fixture(failure?: Error, existingStatus?: string) {
   const campaign = {
     id: "campaign",
@@ -124,10 +125,21 @@ function fixture(failure?: Error, existingStatus?: string) {
   };
 }
 describe("official campaign worker", () => {
+  it('skips the sender without stopping the next recipient or reserving another message',async()=>{
+    const f=fixture();f.send.mockRejectedValueOnce(new RecipientSelfSendError());
+    await f.run();expect(f.recipients.map(r=>r.status)).toEqual(['skipped','sent']);
+    expect(f.recipients[0].message_id).toBeNull();expect(f.recipients[0].request_key).toBe('stable-1');
+    expect(f.campaign.status).not.toBe('paused');expect(f.send).toHaveBeenCalledTimes(2);
+  });
+  it('does not erase an existing reservation if a self-recipient error is reported',async()=>{
+    const f=fixture(new RecipientSelfSendError(),'accepted');await f.run();
+    expect(f.recipients[0]).toMatchObject({status:'sent',message_id:'existing'});expect(f.send).toHaveBeenCalledTimes(1);
+  });
   it("keeps an unsent rate-limited recipient pending and records the pause cause",async()=>{
-    const f=fixture(Object.assign(new Error("Limite temporário da Meta"),{code:"80008",retryAt:"2026-12-10T00:00:00Z",uncertain:false}));
+    const retryAt=new Date(Date.now()+3600000).toISOString();
+    const f=fixture(Object.assign(new Error("Limite temporário da Meta"),{code:"80008",retryAt,uncertain:false}));
     await f.run();expect(f.send).toHaveBeenCalledTimes(1);expect(f.recipients.map(r=>r.status)).toEqual(["pending","pending"]);
-    expect(f.campaign).toMatchObject({status:"paused",auto_resume:true,auto_retry_attempts:1,pause_code:"80008",pause_reason:"Limite temporário da Meta",retry_after:"2026-12-10T00:00:00.000Z"});
+    expect(f.campaign).toMatchObject({status:"paused",auto_resume:true,auto_retry_attempts:1,pause_code:"80008",pause_reason:"Limite temporário da Meta",retry_after:retryAt});
     expect(f.recipients[0].request_key).toBe("stable-1");
   });
   it("never retries an existing accepted, delivered, read, failed or uncertain reservation on a lookup error",async()=>{

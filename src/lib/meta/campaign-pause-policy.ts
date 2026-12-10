@@ -2,7 +2,8 @@ export function campaignPause(error:unknown) {
   const detail=error instanceof Error?error.message.slice(0,500):"Falha no envio oficial.";
   const code=error&&typeof error==="object"&&"code" in error?String(error.code):"send_error";
   const retry=error&&typeof error==="object"&&"retryAt" in error&&typeof error.retryAt==="string"&&Number.isFinite(Date.parse(error.retryAt))?error.retryAt:null;
-  return {pause_code:code,pause_reason:detail,paused_at:new Date().toISOString(),retry_after:retry,auto_resume:false};
+  const diagnostic=error&&typeof error==='object'&&'diagnostic' in error?error.diagnostic:null;
+  return {pause_code:code,pause_reason:detail,pause_details:diagnostic??null,paused_at:new Date().toISOString(),retry_after:retry,auto_resume:false};
 }
 /** A new check can wait longer than Meta's estimate, but never less. */
 export function automaticCampaignPause(error:unknown,attempts=0,now=Date.now()) {

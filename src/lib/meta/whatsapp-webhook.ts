@@ -1,4 +1,5 @@
 import "server-only";
+import {metaErrorDiagnostic} from './provider-error';
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceClient } from "@/lib/supabase/service";
 import { officialOptOut, officialPhone } from "./whatsapp-policy";
@@ -76,7 +77,7 @@ export async function ingestOfficialWhatsApp(payload: unknown, client: SupabaseC
         if (typeof status.id !== "string" || !["sent","delivered","read","failed"].includes(String(status.status))) continue;
         const timestamp = Number(status.timestamp)*1000;
         if (!Number.isFinite(timestamp)) continue;
-        const receipt = await client.from("meta_whatsapp_receipts").upsert({phone_number_id:phoneId,provider_message_id:status.id,status:status.status,occurred_at:new Date(timestamp).toISOString(),error_code:record(array(status.errors)[0]).code ? String(record(array(status.errors)[0]).code) : null,pricing:statusPricing(status.pricing)},{onConflict:"phone_number_id,provider_message_id,status",ignoreDuplicates:true});
+        const receipt = await client.from("meta_whatsapp_receipts").upsert({phone_number_id:phoneId,provider_message_id:status.id,status:status.status,occurred_at:new Date(timestamp).toISOString(),error_code:record(array(status.errors)[0]).code ? String(record(array(status.errors)[0]).code) : null,error_details:array(status.errors).length?array(status.errors).slice(0,10).map(e=>metaErrorDiagnostic(e)):null,pricing:statusPricing(status.pricing)},{onConflict:"phone_number_id,provider_message_id,status",ignoreDuplicates:true});
         if (receipt.error) throw new Error("Falha ao registrar recibo WhatsApp.");
         const reconciled = await client.rpc("reconcile_meta_whatsapp_receipt",{p_phone:phoneId,p_message:status.id});
         if (reconciled.error) throw new Error("Falha ao atualizar entrega WhatsApp.");

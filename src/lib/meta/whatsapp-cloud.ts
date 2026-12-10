@@ -1,4 +1,5 @@
 import "server-only";
+import {assertNotSender,metaErrorDiagnostic,type MetaErrorDiagnostic} from './provider-error';
 import {cachedOfficialTemplates,invalidateOfficialTemplates} from "./template-cache";
 import { authenticationCode, authenticationComponents, authenticationTemplate } from "./authentication-policy";
 import { templateDefinition } from "./template-media-policy";
@@ -18,7 +19,10 @@ import { linkOfficialMessageCharge, recordOfficialMessagePricing, releaseOfficia
 export type OfficialConnection = { billing_mode?: string; coexistence?: boolean; organization_id: string; waba_id: string; phone_number_id: string; display_phone: string; verified_name: string; encrypted_token: string; permissions: string[]; status: string; connected_at: string; webhook_at: string | null; webhook_subscribed: boolean };
 export type MetaTemplate = OfficialTemplate;
 export class MetaCloudError extends Error {
-  constructor(public code: string, public uncertain = false, public retryAfterSeconds = 300) { super(code === "80008" ? "A Meta limitou temporariamente as consultas desta conta. Aguarde antes de retomar os envios." : code === "131042" ? "A Meta recusou o envio por falta de método de pagamento. Adicione um cartão de crédito na sua conta da Meta (Chat Meta → Adicionar cartão na Meta)." : `Meta recusou a operação (${code}). Confira a conexão, as permissões e o status do número.`); }
+  constructor(public code: string, public uncertain = false, public retryAfterSeconds = 300, public diagnostic?:MetaErrorDiagnostic) {
+    const reason=code==='100'?'A Meta rejeitou um parâmetro do envio.':code==='131021'?'O destinatário é o próprio número remetente.':code==='131048'?'A Meta restringiu os envios deste número. Confira a qualidade da conta no WhatsApp Manager.':code==='131049'?'A Meta restringiu a entrega de marketing para este destinatário.':`Meta recusou a operação (${code}).`;
+    super(code === "80008" ? "A Meta limitou temporariamente as consultas desta conta. Aguarde antes de retomar os envios." : code === "131042" ? "A Meta recusou o envio por falta de método de pagamento. Adicione um cartão de crédito na sua conta da Meta (Chat Meta → Adicionar cartão na Meta)." : `${reason} Código ${code}.${diagnostic?.error_data.details ? ` Detalhe da Meta: ${diagnostic.error_data.details}` : ''}`);
+  }
 }
 export async function officialSettings(client: SupabaseClient) {
   const config = await loadMetaGuidedOAuthConfig({ client });
@@ -29,7 +33,7 @@ export async function officialSettings(client: SupabaseClient) {
   return { ...config, signupConfigId: values.get("META_WHATSAPP_LOGIN_CONFIG_ID") ?? "", pilotToken: values.get("META_WHATSAPP_ACCESS_TOKEN") ?? "", pilotWaba: values.get("META_WHATSAPP_WABA_ID") ?? "", pilotPhone: values.get("META_WHATSAPP_PHONE_NUMBER_ID") ?? "" };
 }
 
-export async function cloudRequest<T>(config: {graphVersion:string;appSecret:string}, token: string, path: string, body?: unknown, query: Record<string,string> = {}): Promise<T> {
+export async function cloudRequest<T>(config: {graphVersion:string;appSecret:string}, token: string, path: string, body?: unknown, query: Record<string,string> = {}, privateValues:string[] = []): Promise<T> {
   if (!/^(?:\d{5,30}|debug_token|oauth)(?:\/[a-z_]+)?$/.test(path)) throw new Error("Caminho Meta inválido.");
   const url = new URL(`https://graph.facebook.com/${config.graphVersion}/${path}`);
   for (const [key,value] of Object.entries(query)) url.searchParams.set(key,value);
@@ -38,7 +42,7 @@ export async function cloudRequest<T>(config: {graphVersion:string;appSecret:str
   try { response = await fetch(url, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${token}`, "Content-Type":"application/json" }, ...(body ? {body:JSON.stringify(body)} : {}), cache:"no-store", signal:AbortSignal.timeout(20000) }); }
   catch { throw new MetaCloudError("conexão_indeterminada", true); }
   const data = await response.json().catch(() => null);
-  if (!response.ok || data?.error || !data) throw new MetaCloudError(String(data?.error?.code ?? response.status), response.status >= 500 || response.status === 408 || !data, metaRetryDelay(response.headers));
+  if (!response.ok || data?.error || !data) throw new MetaCloudError(String(data?.error?.code ?? response.status), response.status >= 500 || response.status === 408 || !data, metaRetryDelay(response.headers),metaErrorDiagnostic(data?.error,{httpStatus:response.status,endpoint:path,method:body?'POST':'GET',secrets:[token,config.appSecret,query.input_token||'',query.access_token||'',url.searchParams.get('appsecret_proof')||'',...privateValues]}));
   return data as T;
 }
 
@@ -176,12 +180,14 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
     if (existing.data.request_hash !== hash) throw new Error("Identificador já usado para outra mensagem.");
     return existing.data;
   }
+  assertNotSender(connection.display_phone,[phone]);
   if(body.campaignId!==undefined){
     if(typeof body.campaignId!=="string"||!/^[0-9a-f-]{36}$/i.test(body.campaignId))throw new Error("Campanha inválida.");
     const campaign=await client.from("meta_whatsapp_campaigns").select("id").eq("organization_id",org).eq("phone_number_id",connection.phone_number_id).eq("id",body.campaignId).maybeSingle();
     if(campaign.error||!campaign.data)throw new Error("Campanha não encontrada nesta conta e número.");
   }
   const identity=recipientIdentity(phone,await recipientAliases(client,org,connection.phone_number_id,[phone]));
+  assertNotSender(connection.display_phone,identity.phones);
   const contact = await client.from("meta_whatsapp_contacts").select("*").eq("organization_id",org).in("phone",identity.phones);
   if (contact.error) throw new Error("Não foi possível conferir o contato.");
   if (contact.data?.some(c=>c.opted_out)) throw new Error("Contato pediu para não receber mensagens.");
@@ -291,7 +297,7 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
     await options?.beforeSend?.();
     if(options?.authentication) authenticationCode(options.authentication.code,options.authentication.expiresAt);
     providerStarted = true;
-    const result = await cloudRequest<{messages:Array<{id:string}>;contacts?:unknown}>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.phone_number_id}/messages`,payload);
+    const result = await cloudRequest<{messages:Array<{id:string}>;contacts?:unknown}>(await officialSettings(client),decryptCredentialValue(connection.encrypted_token),`${connection.phone_number_id}/messages`,payload,{},options?.authentication?[options.authentication.code]:[]);
     const messageId = result.messages?.[0]?.id;
     if (!messageId) throw new MetaCloudError("sem_recibo",true);
     const saved = await client.from("meta_whatsapp_messages").update({provider_message_id:messageId,status:"accepted",updated_at:new Date().toISOString()}).eq("id",id).eq("status","sending");
@@ -306,7 +312,8 @@ export async function sendOfficialMessage(client: SupabaseClient, connection: Of
     return {id,status:"accepted"};
   } catch (error) {
     const status = !providerStarted || (error instanceof MetaCloudError && !error.uncertain) ? "failed" : "uncertain";
-    await client.from("meta_whatsapp_messages").update({status,error_code:error instanceof MetaCloudError ? error.code : "falha_interna",updated_at:new Date().toISOString()}).eq("id",id).eq("status","sending");
+    const failure=await client.from("meta_whatsapp_messages").update({status,error_code:error instanceof MetaCloudError ? error.code : "falha_interna",error_details:error instanceof MetaCloudError ? error.diagnostic??null:null,updated_at:new Date().toISOString()}).eq("id",id).eq("status","sending");
+    if(failure.error)throw new MetaCloudError('falha_ao_registrar_recusa',true);
     // A definitive refusal was never delivered; an uncertain one keeps its reservation until
     // Meta reports the outcome (or the reservation expires without delivery).
     if (billed && status === "failed") await releaseOfficialMessageCharge(client,org,key,"Meta recusou o envio.");

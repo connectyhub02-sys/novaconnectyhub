@@ -1,4 +1,5 @@
 import "server-only";
+import {RecipientSelfSendError} from './provider-error';
 import {campaignPause,automaticCampaignPause,retryableTemplateLookup} from "./campaign-pause-policy";
 import {loadContactList} from './contact-lists';
 import {normalizeCampaignParameters,resolveCampaignParameters} from "./campaign-personalization";
@@ -163,7 +164,7 @@ export async function changeOfficialCampaign(
   }
   const update = client
     .from("meta_whatsapp_campaigns")
-    .update({ status: transition.to, updated_at: new Date().toISOString(), auto_resume:false, ...(action === "pause" ? {pause_code:"manual",pause_reason:"Campanha pausada pelo usuário. Retomada automática desativada.",paused_at:new Date().toISOString(),retry_after:null} : action === "start" ? {pause_code:null,pause_reason:null,paused_at:null,retry_after:null,auto_retry_attempts:0} : {}) })
+    .update({ status: transition.to, updated_at: new Date().toISOString(), auto_resume:false, pause_details:null, ...(action === "pause" ? {pause_code:"manual",pause_reason:"Campanha pausada pelo usuário. Retomada automática desativada.",paused_at:new Date().toISOString(),retry_after:null} : action === "start" ? {pause_code:null,pause_reason:null,paused_at:null,retry_after:null,auto_retry_attempts:0} : {}) })
     .eq("organization_id", org)
     .eq("id", id);
   // A manual stop still wins if the scheduler just changed paused -> running.
@@ -276,6 +277,12 @@ export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
         throw new Error(
           "Não foi possível conferir o resultado do envio. A reserva será recuperada.",
         );
+      if(error instanceof RecipientSelfSendError && !existing.data){
+        const skipped=await client.from('meta_whatsapp_campaign_recipients').update({status:'skipped',detail:error.message,updated_at:new Date().toISOString()}).eq('id',r.id).eq('organization_id',r.organization_id).eq('status','processing');
+        if(skipped.error)throw new Error('Não foi possível registrar o contato que é o remetente.');
+        processed++;
+        continue;
+      }
       if(retryableTemplateLookup(error,!!existing.data)) {
         const waiting=await client.from("meta_whatsapp_campaign_recipients").update({status:"pending",detail:(error as Error).message.slice(0,500),updated_at:new Date().toISOString()}).eq("id",r.id).eq("organization_id",r.organization_id).eq("status","processing");
         const paused=await client.from("meta_whatsapp_campaigns").update({status:"paused",...automaticCampaignPause(error,c.auto_retry_attempts),updated_at:new Date().toISOString()}).eq("id",c.id).eq("organization_id",c.organization_id).eq("status","running");

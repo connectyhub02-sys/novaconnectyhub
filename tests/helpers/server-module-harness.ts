@@ -1,4 +1,5 @@
 import * as campaignPausePolicy from "../../src/lib/meta/campaign-pause-policy";
+import * as providerError from "../../src/lib/meta/provider-error";
 import * as campaignPersonalization from "../../src/lib/meta/campaign-personalization";
 import * as templateReviewPolicy from "../../src/lib/meta/template-review-policy";
 import * as campaignContacts from "../../src/lib/meta/campaign-contacts";
@@ -49,6 +50,7 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       if (name === "@/lib/billing/cost-optimizations" && !(name in imports)) return costOptimizations;
       if (name in imports) return imports[name];
       if (name === "./campaign-pause-policy") return campaignPausePolicy;
+      if (name === "./provider-error") return providerError;
       // Existing transport tests isolate cache I/O; dedicated cache tests exercise real SQL and leases.
       if (name === "./template-cache") return {cachedOfficialTemplates:async (_client:unknown,_connection:unknown,load:()=>Promise<unknown>)=>load(),invalidateOfficialTemplates:async()=>{}};
       if(name === "./campaign-personalization") return campaignPersonalization;

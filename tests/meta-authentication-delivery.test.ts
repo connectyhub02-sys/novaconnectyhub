@@ -28,6 +28,17 @@ it("sends OTP only to Meta, masks durable content and deduplicates replay",async
  expect(JSON.stringify(f.tables)).not.toContain(code);expect(f.tables.meta_whatsapp_messages[0].text_content).toBe("[Código de autenticação ocultado]");
  await f.mod.sendOfficialMessage(f.db,f.connection,"actor",f.body,options);expect(f.fetch).toHaveBeenCalledTimes(2);
 });
+it('persists provider diagnostics without OTP or credentials and preserves the failed reservation on replay',async()=>{
+ const f=fixture(),original=f.fetch.getMockImplementation()!;
+ f.fetch.mockImplementation(async(url:URL)=>url.pathname.endsWith('/messages')?Response.json({error:{code:100,message:'Invalid request',error_data:{details:'Invalid code 839201 token test-token'},fbtrace_id:'trace-auth'}},{status:400}):original(url));
+ const options={authentication:{code:'839201',expiresAt:new Date(Date.now()+60000).toISOString()}};
+ await expect(f.mod.sendOfficialMessage(f.db,f.connection,'actor',f.body,options)).rejects.toMatchObject({code:'100',uncertain:false});
+ expect(f.tables.meta_whatsapp_messages[0]).toMatchObject({status:'failed',error_code:'100',error_details:{http_status:400,fbtrace_id:'trace-auth'}});
+ expect(JSON.stringify(f.tables)).not.toContain('839201');expect(JSON.stringify(f.tables)).not.toContain('test-token');
+ const calls=f.fetch.mock.calls.length;
+ expect(await f.mod.sendOfficialMessage(f.db,f.connection,'actor',f.body,options)).toMatchObject({status:'failed'});
+ expect(f.fetch).toHaveBeenCalledTimes(calls);
+});
 it("blocks expired OTP before Meta send and rejects normal campaign-style authentication",async()=>{
  const f=fixture();await expect(f.mod.sendOfficialMessage(f.db,f.connection,"actor",f.body,{authentication:{code:"839201",expiresAt:new Date(Date.now()-1000).toISOString()}})).rejects.toThrow(/expiração/);
  expect(f.fetch).toHaveBeenCalledTimes(1);expect(f.tables.meta_whatsapp_messages).toHaveLength(0);
