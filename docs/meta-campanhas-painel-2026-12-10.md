@@ -15,8 +15,14 @@ Não é uma reprodução integral do WhatsApp Manager. Histórico anterior de qu
 
 ## Validação local
 
-33 testes de banco, pausa, cache, projeção, paginação, polling e regressões passaram. 18 verificações de navegação/relógio simulado com 150 campanhas e 46 verificações existentes de revisão/acompanhamento passaram; painel de informações conferido em desktop e celular. TypeScript e lint selecionado passaram. Não houve envio real de teste.
+34 testes de banco, pausa, cache, projeção, paginação, polling e regressões passaram. 18 verificações de navegação/relógio simulado com 150 campanhas e 46 verificações existentes de revisão/acompanhamento passaram; painel de informações conferido em desktop e celular. TypeScript e lint selecionado passaram. Não houve envio real de teste.
 
 ## Publicação
 
 Pendente de build, aplicação das migrations 0273–0275 e conferência na VPS. Atualizar esta seção após observar o resultado.
+
+## Conferência real antes da ativação
+
+Leituras autorizadas da Graph API em 10/12 às 11h33–11h36 (Brasília), sem mensagens: qualidade GREEN, limite TIER_250 e can_send_message BLOCKED. Health informou 141012/141015 (limite de conversas atingido), 141010 (verificação comercial pendente), além de avisos separados sobre SIP e nome de exibição. A qualidade elevada não explicava nem descartava o bloqueio por capacidade.
+
+Perfil retornou campos esperados, estatísticas de saída/entrada e pricing_analytics retornaram pontos reais em BRL; links retornaram lista vazia. Corrigida a sintaxe de dimensions da consulta de custos após resposta 100. Nenhuma consulta fictícia foi registrada como envio ou cobrança.

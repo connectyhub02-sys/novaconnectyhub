@@ -19,9 +19,9 @@ it('pauses on asynchronous restriction even before recipient message binding, wi
  await db.query("update meta_whatsapp_messages set status='failed',error_code='131049'");
  expect((await db.query("select * from meta_whatsapp_campaigns where status='paused'")).rows).toHaveLength(0);
  await db.query("update meta_whatsapp_messages set error_code='131048'");
- const paused=(await db.query('select id,status,auto_resume,pause_code from meta_whatsapp_campaigns order by id')).rows;
+ const paused=(await db.query<{status:string}>('select id,status,auto_resume,pause_code from meta_whatsapp_campaigns order by id')).rows;
  expect(paused[0]).toMatchObject({id:id(1),status:'paused',auto_resume:false,pause_code:'131048'});
- expect(paused.slice(1).every((r:Record<string,unknown>)=>r.status==='running')).toBe(true);
+ expect(paused.slice(1).every(r=>r.status==='running')).toBe(true);
  expect((await db.query('select * from meta_whatsapp_campaign_recipients')).rows).toEqual(recipients);
  await db.query("update meta_whatsapp_campaigns set status='running' where id=$1",[id(1)]);
  await db.query("update meta_whatsapp_messages set status='failed',error_code='131048'");
@@ -47,4 +47,10 @@ it('projects only display fields and never treats unavailable metrics or limit a
  expect(numberInsightProjection('statistics',{})).toMatchObject({outbound:null,inbound:null,pricing:null,currency:null});
  const statistics=numberInsightProjection('statistics',{outbound:{analytics:{data_points:[{sent:20,delivered:18,access_token:'private'}]}},pricing:{currency:'BRL',pricing_analytics:{data:[{data_points:[{cost:4.5,volume:18,pricing_category:'MARKETING'}]}]}}});
  expect(statistics).toMatchObject({outbound:[{sent:20,delivered:18}],pricing:[{cost:4.5,volume:18}],currency:'BRL'});expect(JSON.stringify(statistics)).not.toContain('private');
+});
+
+it('explains exhausted capacity separately from high quality and SIP calling configuration',()=>{
+ const result=numberInsightProjection('overview',{number:{quality_rating:'GREEN'},health:{health_status:{can_send_message:'BLOCKED',entities:[{entity_type:'BUSINESS',id:'private-id',errors:[{error_code:141015},{error_code:138025}]}]}}});
+ expect(result).toMatchObject({number:{quality_rating:'GREEN'},health:{can_send_message:'BLOCKED'},issues:[{code:'141015',calling:false},{code:'138025',calling:true}]});
+ expect(JSON.stringify(result)).not.toContain('private-id');
 });

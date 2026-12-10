@@ -7,7 +7,7 @@ import {numberInsightProjection,type NumberInsightSection} from "./number-insigh
 
 /** Read on demand, shared cache and lease across processes. No sends, no settings changes. */
 export async function officialNumberInsights(client:SupabaseClient,c:OfficialConnection,section:NumberInsightSection,days:7|30){
- const key=`${section}:${days}:${createHash('sha256').update(c.encrypted_token).digest('hex')}`;
+ const key=`v2:${section}:${days}:${createHash('sha256').update(c.encrypted_token).digest('hex')}`;
  const claim=await client.rpc('claim_meta_number_insights',{p_org:c.organization_id,p_phone:c.phone_number_id,p_key:key});
  if(claim.error||!claim.data)throw new Error('Não foi possível consultar o diagnóstico salvo.');
  if(claim.data.state==='fresh')return claim.data.payload;
@@ -36,7 +36,7 @@ export async function officialNumberInsights(client:SupabaseClient,c:OfficialCon
    await Promise.all([
     get('outbound',c.waba_id,{fields:`analytics${range}.granularity(DAY)${phones}.product_types([0,2])`}),
     get('inbound',c.waba_id,{fields:`analytics${range}.granularity(DAY)${phones}.product_types([100])`}),
-    get('pricing',c.waba_id,{fields:`currency,pricing_analytics${range}.granularity(DAILY)${phones}.dimensions([PRICING_CATEGORY,PRICING_TYPE])`}),
+    get('pricing',c.waba_id,{fields:`currency,pricing_analytics${range}.granularity(DAILY)${phones}.dimensions(PRICING_CATEGORY,PRICING_TYPE)`}),
    ]);
   }
  }catch{errors.connection='Não foi possível consultar a conexão. Tente novamente mais tarde.';}
