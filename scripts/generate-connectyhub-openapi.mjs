@@ -627,6 +627,99 @@ const nativePaths = {
       responses:{"302":{description:"Destino válido, sem clique registrado",headers:{Location:{schema:{type:"string",format:"uri"}}}},"401":{description:"Chave inválida"},"403":{description:"Sem acesso"},"404":{description:"Link inexistente ou de outra organização"},"503":{description:"Consulta indisponível"}}
     }
   },
+  "/catalog/products": {
+    get: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Listar produtos do catalogo",
+      description: "Lista os produtos do catalogo WhatsApp Business do proprio numero da instancia, com precos em reais (nao em milesimos). Numero sem catalogo responde 409 catalog_not_enabled: crie o catalogo no app WhatsApp Business (Ferramentas comerciais > Catalogo).",
+      operationId: "connectyhubListCatalogProducts",
+      parameters: [queryParam("instanceId", "ID publico da instancia ConnectyHub", true)],
+      responses: { "200": { description: "Produtos do catalogo" }, "409": { description: "Numero sem catalogo ou instancia desconectada" } },
+    },
+    post: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Criar produto no catalogo",
+      description: "Cria um produto no catalogo WhatsApp Business. Exige nome e foto (JPG ou PNG por link https publico). Precos em reais; salePrice precisa ser menor que price. Requer instances:write.",
+      operationId: "connectyhubCreateCatalogProduct",
+      requestBody: jsonBody(catalogProductSchema(["instanceId", "name", "imageUrl"]), true),
+      responses: { "201": { description: "Produto criado, com o id do WhatsApp" }, "409": { description: "Numero sem catalogo" }, "422": { description: "Campos invalidos" } },
+    },
+  },
+  "/catalog/products/{productId}": {
+    get: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Ver produto do catalogo",
+      operationId: "connectyhubGetCatalogProduct",
+      description: "Detalha um produto do catalogo do proprio numero.",
+      parameters: [catalogIdParam("productId", "ID do produto no WhatsApp"), queryParam("instanceId", "ID publico da instancia ConnectyHub", true)],
+      responses: { "200": { description: "Produto" }, "404": { description: "Produto nao encontrado" } },
+    },
+    patch: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Editar produto do catalogo",
+      operationId: "connectyhubUpdateCatalogProduct",
+      description: "Edicao parcial: campos omitidos mantem o valor atual e as fotos atuais sao mantidas quando nenhuma imagem nova e enviada. Envie salePrice: null para remover a promocao.",
+      parameters: [catalogIdParam("productId", "ID do produto no WhatsApp")],
+      requestBody: jsonBody(catalogProductSchema(["instanceId"]), true),
+      responses: { "200": { description: "Produto atualizado" }, "404": { description: "Produto nao encontrado" }, "422": { description: "Campos invalidos" } },
+    },
+    delete: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Excluir produto do catalogo",
+      operationId: "connectyhubDeleteCatalogProduct",
+      description: "Remove o produto do catalogo WhatsApp do numero.",
+      parameters: [catalogIdParam("productId", "ID do produto no WhatsApp"), queryParam("instanceId", "ID publico da instancia ConnectyHub", true)],
+      responses: { "200": { description: "Produto removido" } },
+    },
+  },
+  "/catalog/products/{productId}/visibility": {
+    post: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Mostrar ou ocultar produto",
+      operationId: "connectyhubSetCatalogProductVisibility",
+      description: "visible: true mostra o produto no catalogo; false oculta sem apagar.",
+      parameters: [catalogIdParam("productId", "ID do produto no WhatsApp")],
+      requestBody: jsonBody({ type: "object", required: ["instanceId", "visible"], properties: { instanceId: { type: "string", example: EXAMPLE_INSTANCE_ID }, visible: { type: "boolean", example: false } } }, true),
+      responses: { "200": { description: "Visibilidade alterada" } },
+    },
+  },
+  "/catalog/collections": {
+    get: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Listar colecoes do catalogo",
+      operationId: "connectyhubListCatalogCollections",
+      description: "Lista as colecoes do catalogo com os produtos de cada uma.",
+      parameters: [queryParam("instanceId", "ID publico da instancia ConnectyHub", true)],
+      responses: { "200": { description: "Colecoes" } },
+    },
+    post: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Criar colecao",
+      operationId: "connectyhubCreateCatalogCollection",
+      description: "Cria uma colecao. O WhatsApp nao aceita colecao vazia: informe ao menos um produto.",
+      requestBody: jsonBody({ type: "object", required: ["instanceId", "name", "productIds"], properties: { instanceId: { type: "string", example: EXAMPLE_INSTANCE_ID }, name: { type: "string", example: "Verao" }, productIds: { type: "array", items: { type: "string" }, example: ["30180649498292515"] } } }, true),
+      responses: { "201": { description: "Colecao criada" }, "422": { description: "Sem nome ou sem produtos" } },
+    },
+  },
+  "/catalog/collections/{collectionId}": {
+    patch: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Incluir ou retirar produtos da colecao",
+      operationId: "connectyhubUpdateCatalogCollection",
+      description: "O WhatsApp gera um novo id para a colecao a cada edicao: use collection.id da resposta nas proximas chamadas (previousId e o id enviado). Retirar o ultimo produto responde 409 collection_would_be_empty; nesse caso apague a colecao.",
+      parameters: [catalogIdParam("collectionId", "ID atual da colecao")],
+      requestBody: jsonBody({ type: "object", required: ["instanceId"], properties: { instanceId: { type: "string", example: EXAMPLE_INSTANCE_ID }, addProductIds: { type: "array", items: { type: "string" } }, removeProductIds: { type: "array", items: { type: "string" } } } }, true),
+      responses: { "200": { description: "Colecao atualizada, com o novo id" }, "404": { description: "Colecao nao encontrada (id antigo)" }, "409": { description: "A colecao ficaria vazia" } },
+    },
+    delete: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Apagar colecao",
+      operationId: "connectyhubDeleteCatalogCollection",
+      description: "Apaga a colecao; os produtos continuam no catalogo.",
+      parameters: [catalogIdParam("collectionId", "ID atual da colecao"), queryParam("instanceId", "ID publico da instancia ConnectyHub", true)],
+      responses: { "200": { description: "Colecao apagada" } },
+    },
+  },
   "/usage": {
     get: {
       tags: ["Nativo ConnectyHub"],
@@ -1214,6 +1307,30 @@ function queryOperation(operationId, summary, description, tag) {
       queryParam("offset", "Deslocamento da paginacao", false, "integer"),
     ],
     responses: { "200": { description: "Consulta executada com sucesso" } },
+  };
+}
+
+function catalogIdParam(name, description) {
+  return { name, in: "path", required: true, schema: { type: "string" }, description };
+}
+
+function catalogProductSchema(required) {
+  return {
+    type: "object",
+    required,
+    properties: {
+      instanceId: { type: "string", description: "ID publico da instancia ConnectyHub", example: EXAMPLE_INSTANCE_ID },
+      name: { type: "string", maxLength: 256, example: "Camiseta algodao" },
+      description: { type: "string", maxLength: 4096, example: "Tamanhos P ao GG" },
+      price: { type: "number", description: "Preco em reais (aceita tambem \"199,90\")", example: 79.9 },
+      salePrice: { type: "number", nullable: true, description: "Preco promocional, menor que price", example: 59.9 },
+      currency: { type: "string", example: "BRL" },
+      url: { type: "string", format: "uri", description: "Link https do produto" },
+      retailerId: { type: "string", description: "Seu codigo do produto (SKU)", example: "sku-123" },
+      hidden: { type: "boolean", description: "Cria ou deixa o produto oculto", example: false },
+      imageUrl: { type: "string", format: "uri", description: "Foto JPG ou PNG em link https publico" },
+      imageUrls: { type: "array", items: { type: "string", format: "uri" }, maxItems: 10 },
+    },
   };
 }
 

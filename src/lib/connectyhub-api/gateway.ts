@@ -3313,13 +3313,13 @@ export async function retryClientWebhookDelivery(input: {
   });
 }
 
-async function callInstanceUazapi(
+export async function callInstanceUazapi(
   auth: GatewayAuthContext,
   input: {
     instanceId: string;
     endpoint: string;
     providerPath: string;
-    method: "GET" | "POST" | "PUT" | "DELETE";
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     body?: unknown;
     query?: URLSearchParams;
   },
