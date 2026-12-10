@@ -36,7 +36,7 @@ function fixture(failure?: Error, existingStatus?: string) {
   const recovery=vi.fn(async()=>true);
   const client = {
     rpc: vi.fn(async (name:string) => ({
-      data: name==="resume_due_meta_campaigns"?0:recipients.map((r) => ({ ...r })),
+      data: name==="meta_campaign_has_turn"?true:name==="resume_due_meta_campaigns"?0:recipients.map((r) => ({ ...r })),
       error: null,
     })),
     from: (table: string) => {
@@ -104,6 +104,7 @@ function fixture(failure?: Error, existingStatus?: string) {
   >(
     "src/lib/meta/whatsapp-campaigns.ts",
     {
+      "./campaign-queue":{syncCampaignQueueAccounts:async()=>{}},
       "./campaign-capacity":{armConfirmedCapacityPauses:async()=>{},campaignCapacityGate:()=>gate,recoveryStillEligible:recovery},
       "@/lib/billing/trial": { assertBillableAccess: billing },
       "./whatsapp-cloud": {
@@ -163,7 +164,7 @@ describe("official campaign worker", () => {
   });
   it("checks due resumptions before claiming and resets consecutive attempts after success",async()=>{
     const f=fixture();f.campaign.auto_retry_attempts=3;await f.run();
-    expect(f.client.rpc.mock.calls.map(c=>c[0])).toEqual(['resume_due_meta_campaigns','claim_meta_whatsapp_campaign_batch']);
+    expect(f.client.rpc.mock.calls.map(c=>c[0])).toEqual(['resume_due_meta_campaigns','claim_meta_whatsapp_campaign_batch','meta_campaign_has_turn','meta_campaign_has_turn']);
     expect(f.campaign.auto_retry_attempts).toBe(0);
   });
   it("manual pause disarms automatic recovery without changing recipients",async()=>{
@@ -240,4 +241,10 @@ describe("official campaign worker", () => {
     expect(f.recipients.map((r) => r.status)).toEqual(["pending", "pending"]);
     expect(f.campaign.status).toBe("paused");
   });
+});
+
+it('does not send when the account queue ownership changed after claiming the batch',async()=>{
+ const f=fixture();const original=f.client.rpc.getMockImplementation()!;
+ f.client.rpc.mockImplementation(async(name:string)=>name==='meta_campaign_has_turn'?{data:false,error:null}:original(name));
+ await f.run();expect(f.send).not.toHaveBeenCalled();expect(f.recipients.every(r=>r.status==='pending')).toBe(true);
 });

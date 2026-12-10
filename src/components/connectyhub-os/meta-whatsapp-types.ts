@@ -45,6 +45,8 @@ export type ChatMessage = {
   };
 };
 export type Campaign = {
+  queue_entered_at?:string|null;
+  queue_started_at?:string|null;
   updated_at?:string;
   auto_resume?:boolean;
   auto_retry_attempts?:number;

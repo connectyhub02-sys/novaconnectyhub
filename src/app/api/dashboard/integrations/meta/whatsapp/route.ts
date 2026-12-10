@@ -1,3 +1,4 @@
+import {campaignQueueContext} from '@/lib/meta/campaign-queue';
 import { NextResponse, type NextRequest } from "next/server";
 import { officialAccess, OfficialAccessError } from "@/lib/meta/whatsapp-auth";
 import {
@@ -76,6 +77,10 @@ export async function GET(request: NextRequest) {
         params.get("download")!,
         params.get("inline") === "1",
       );
+    }
+    if(params.get("view")==="campaign_queue"){
+      if(!sender)throw new Error("Selecione um número remetente.");
+      return json(await campaignQueueContext(auth.client,auth.organizationId,sender,params.get("campaign")||undefined));
     }
     if(params.get("recovery")){
       const preview=await auth.client.rpc("meta_campaign_recovery_preview",{p_org:auth.organizationId,p_campaign:params.get("recovery")});
@@ -289,6 +294,7 @@ export async function POST(request: NextRequest) {
           String(body.id),
           String(body.operation),
           body.costAccepted === true,
+          body.queueAccepted === true,
         ),
       );
     if (body.action === "import_pilot") {

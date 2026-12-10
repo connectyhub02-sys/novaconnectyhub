@@ -1,4 +1,5 @@
 import "server-only";
+import {campaignQueueContext,syncCampaignQueueAccounts} from "./campaign-queue";
 import {armConfirmedCapacityPauses,campaignCapacityGate,recoveryStillEligible} from "./campaign-capacity";
 import {RecipientSelfSendError} from './provider-error';
 import {campaignPause,automaticCampaignPause,retryableTemplateLookup} from "./campaign-pause-policy";
@@ -111,6 +112,7 @@ export async function changeOfficialCampaign(
   id: string,
   action: string,
   costAccepted: boolean,
+  queueAccepted = false,
 ) {
   const row = await client
     .from("meta_whatsapp_campaigns")
@@ -163,6 +165,12 @@ export async function changeOfficialCampaign(
         throw new Error(`Saldo do WhatsApp oficial insuficiente: esta campanha pode custar até ${formatBrl(billing.estimateBrl)} e há ${formatBrl(billing.availableBrl)} disponíveis. Recarregue em Saldo e créditos.`);
     }
   }
+  if(action === "start"){
+    const queue=await campaignQueueContext(client,org,c.phone_number_id,c.id);
+    const result=await client.rpc('enqueue_meta_campaign',{p_org:org,p_id:id,p_expected:c.status,p_account:queue.accountKey,p_can_send:!queue.capacityBlocked,p_allow_queue:queueAccepted});
+    if(result.error)throw new Error(result.error.message?.includes('QUEUE_REQUIRED')?'Esta conta já tem uma campanha em andamento ou está sem capacidade. Confirme a entrada na fila ou programe um horário.':'A fila mudou. Atualize e revise a campanha novamente.');
+    return result.data;
+  }
   const update = client
     .from("meta_whatsapp_campaigns")
     .update({ status: transition.to, updated_at: new Date().toISOString(), auto_resume:false, pause_details:null, ...(action === "pause" ? {pause_code:"manual",pause_reason:"Campanha pausada pelo usuário. Retomada automática desativada.",paused_at:new Date().toISOString(),retry_after:null} : action === "start" ? {pause_code:null,pause_reason:null,paused_at:null,retry_after:null,auto_retry_attempts:0} : {}) })
@@ -191,6 +199,7 @@ export async function changeOfficialCampaign(
 
 // Each recipient has a stable send key; a timeout is terminal/uncertain, never a blind resend.
 export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
+  await syncCampaignQueueAccounts(client);
   await armConfirmedCapacityPauses(client);
   const capacityGate=campaignCapacityGate(client);
   const resumed=await client.rpc("resume_due_meta_campaigns");
@@ -222,6 +231,13 @@ export async function dispatchOfficialCampaignBatch(client: SupabaseClient) {
         .eq("status", "processing");
       if (released.error)
         throw new Error("Falha ao liberar destinatário pausado.");
+      continue;
+    }
+    const turn=await client.rpc('meta_campaign_has_turn',{p_org:r.organization_id,p_id:r.campaign_id});
+    if(turn.error)throw new Error('Não foi possível confirmar a vez desta campanha. Nenhum novo envio foi iniciado.');
+    if(turn.data!==true){
+      const release=await client.from('meta_whatsapp_campaign_recipients').update({status:'pending',updated_at:new Date().toISOString()}).eq('organization_id',r.organization_id).eq('id',r.id).eq('status','processing');
+      if(release.error)throw new Error('Falha ao devolver o contato à fila da conta.');
       continue;
     }
     let status = "sent",

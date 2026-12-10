@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState,type ReactNode } from "react";
+import {CampaignCreationGate,CampaignQueueReview} from "./meta-campaign-queue";
 import {campaignPollLabel} from "@/lib/meta/campaign-polling";
 import {CampaignDialog, CampaignLiveProgress} from "./meta-campaign-dialog";
 import {CampaignPersonalization} from "./meta-campaign-personalization";
@@ -42,6 +43,7 @@ import {
 } from "./meta-whatsapp-types";
 export type CampaignBrowse = {q:string;status:string;page:number};
 type Props = {
+  queueUrl?:(sender:string,campaign?:string)=>string;
   capacityNotice?:ReactNode;
   recoveryUrl?:(id:string)=>string;
   onRecover?:(id:string,key:string)=>Promise<{id:string}>;
@@ -63,14 +65,14 @@ type Props = {
   setCreateOpen: (v: boolean) => void;
   onSender: (v: string) => void;
   onPrepare: (body: Record<string, unknown>) => Promise<{id: string} | void>;
-  onAction: (id: string, action: string, accepted?: boolean) => Promise<void>;
+  onAction: (id: string, action: string, accepted?: boolean, queueAccepted?:boolean) => Promise<void>;
   onExport: (id: string) => Promise<void>;
 };
 export function OfficialCampaignPanel(p: Props) {
   const [localBrowse,setLocalBrowse]=useState<CampaignBrowse>({q:"",status:"",page:1});
   const browse=p.browse??localBrowse;
   const changeBrowse=(value:Partial<CampaignBrowse>)=>(p.onBrowse??setLocalBrowse)({...browse,page:1,...value});
-  const localMatches=p.campaigns.filter(c=>(!browse.q||`${c.name} ${c.template_name}`.toLocaleLowerCase().includes(browse.q.toLocaleLowerCase()))&&(!browse.status||c.status===browse.status));
+  const localMatches=p.campaigns.filter(c=>(!browse.q||`${c.name} ${c.template_name}`.toLocaleLowerCase().includes(browse.q.toLocaleLowerCase()))&&(!browse.status||(browse.status==="queued"?c.status==="running"&&!!c.queue_entered_at&&!c.queue_started_at&&Date.parse(c.scheduled_at)<=Date.now():c.status===browse.status)));
   const total=p.pageInfo?.total??localMatches.length,pageSize=p.pageInfo?.pageSize??12;
   const pages=Math.max(1,Math.ceil(total/pageSize)),page=Math.min(p.pageInfo?.page??browse.page,pages);
   const visibleCampaigns=p.onBrowse?p.campaigns:localMatches.slice((page-1)*pageSize,page*pageSize);
@@ -80,11 +82,13 @@ export function OfficialCampaignPanel(p: Props) {
     [parameters, setParameters] = useState<CampaignParameter[]>([]),
     [consent, setConsent] = useState(false),
     [consentNote, setConsentNote] = useState(""),
-    [sendWhen, setSendWhen] = useState<"now" | "later">("now"),
+    [sendWhen, setSendWhen] = useState<"now" | "later" | "draft">("now"),
     [scheduleDay, setScheduleDay] = useState(""),
     [scheduleTime, setScheduleTime] = useState("09:00"),
     [review, setReview] = useState<string | null>(null),
     [costAccepted, setCostAccepted] = useState(false);
+  const [creationChoice,setCreationChoice]=useState<"check"|"ready"|"draft"|"later">("check");
+  useEffect(()=>{if(!p.createOpen){const t=setTimeout(()=>setCreationChoice("check"),0);return()=>clearTimeout(t);}},[p.createOpen]);
   const [previewIndex,setPreviewIndex]=useState(0);
   const [personalizationError,setPersonalizationError]=useState("");
   const [audienceMode,setAudienceMode]=useState<'list'|'manual'>('list');
@@ -152,7 +156,7 @@ export function OfficialCampaignPanel(p: Props) {
   const startCampaign = async () => {
     if (!reviewing || !costAccepted || reviewCooling || working || operationLock.current) return;
     operationLock.current = true; setOperation("start"); setActionError("");
-    try { await p.onAction(reviewing.id,"start",true); setTracking(reviewing.id); setReview(null); }
+    try { await p.onAction(reviewing.id,"start",true,!!p.queueUrl); setTracking(reviewing.id); setReview(null); }
     catch(error) { setActionError(error instanceof Error ? error.message : "Não foi possível confirmar. Tente novamente."); }
     finally { operationLock.current = false; setOperation(null); }
   };
@@ -193,7 +197,8 @@ export function OfficialCampaignPanel(p: Props) {
           </button>
         </div>
       </div>
-      {p.createOpen && (
+      {p.createOpen&&p.queueUrl&&p.sender&&creationChoice==="check"&&<CampaignCreationGate key={p.sender} url={p.queueUrl(p.sender)} onClose={()=>p.setCreateOpen(false)} onChoose={mode=>{setCreationChoice(mode);setSendWhen(mode==='ready'?'now':mode);}}/>}
+      {p.createOpen && (!p.queueUrl||!p.sender||creationChoice!=="check") && (
         <form
           className="grid gap-6 rounded-2xl border border-blue-100 bg-blue-50/30 p-5 lg:grid-cols-2"
           onSubmit={(e) => {
@@ -228,7 +233,7 @@ export function OfficialCampaignPanel(p: Props) {
               .then((result) => {
                 p.setCreateOpen(false);
                 key.current = null;
-                if(result?.id){setReview(result.id);setCostAccepted(false);}
+                if(result?.id&&sendWhen!=="draft"){setReview(result.id);setCostAccepted(false);}
                 setName("");setPhones("");setModel("");setParameters([]);
                 setAudience(null);setPreviewIndex(0);
                 setConsent(false);setConsentNote("");setSendWhen("now");setScheduleDay("");setScheduleTime("09:00");
@@ -261,6 +266,7 @@ export function OfficialCampaignPanel(p: Props) {
                 onChange={(e) => {
                   changed();
                   p.onSender(e.target.value);
+                  setCreationChoice("check");
                   setModel("");
                   setParameters([]);
                 }}
@@ -302,16 +308,16 @@ export function OfficialCampaignPanel(p: Props) {
             <fieldset className="min-w-0 space-y-3 rounded-xl border border-blue-100 bg-white p-4">
               <legend className="px-1 text-sm font-semibold text-slate-900">Quando enviar?</legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {([{value:"now",label:"Após confirmar",Icon:Send},{value:"later",label:"Programar data e hora",Icon:CalendarClock}] as const).map(({value,label,Icon})=>(
+                {([{value:"now",label:"Após confirmar",Icon:Send},{value:"later",label:"Programar data e hora",Icon:CalendarClock},{value:"draft",label:"Somente rascunho",Icon:CalendarClock}] as const).map(({value,label,Icon})=>(
                   <label key={value} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs ${sendWhen===value?"border-blue-500 bg-blue-50 text-blue-700":"border-slate-200 text-slate-600"}`}>
-                    <input type="radio" name="campaign-send-when" value={value} checked={sendWhen===value} onChange={()=>{changed();setSendWhen(value);setScheduleError("");}} className="accent-blue-600"/>
+                    <input disabled={value==="now"&&!!p.queueUrl&&creationChoice!=="ready"} type="radio" name="campaign-send-when" value={value} checked={sendWhen===value} onChange={()=>{changed();setSendWhen(value);setScheduleError("");}} className="accent-blue-600"/>
                     <Icon size={16} className="shrink-0" aria-hidden="true"/>{label}
                   </label>
                 ))}
               </div>
               {sendWhen==="later" && <>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-slate-500">Escolha o início da campanha</span>
+                  <span className="text-xs text-slate-500">Início previsto, sujeito à fila e à capacidade</span>
                   <button type="button" className="min-h-10 rounded-lg px-2 text-xs font-semibold text-blue-600 hover:bg-blue-50" onClick={()=>{const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);changed();setScheduleDay(localCampaignDate(tomorrow));setScheduleError("");}}>Amanhã</button>
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -383,7 +389,7 @@ export function OfficialCampaignPanel(p: Props) {
                 className={primary}
                 disabled={p.busy || !selected || !p.sender || !count}
               >
-                Revisar campanha
+                {sendWhen==="draft"?"Salvar rascunho":"Revisar campanha"}
               </button>
               <button
                 type="button"
@@ -415,12 +421,12 @@ export function OfficialCampaignPanel(p: Props) {
           {actionError && <p role="alert" className="mb-3 text-sm text-red-700">{actionError}</p>}
           <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
             <input type="checkbox" className="mt-1 size-4 shrink-0 accent-blue-600" checked={costAccepted} disabled={working} onChange={e=>setCostAccepted(e.target.checked)}/>
-            <span>Revisei o número, os destinatários, o modelo e o horário. Autorizo {future(reviewing)?"os envios a partir da data programada":reviewing.status === "paused"?"retomar os envios agora":"iniciar os envios agora"} e a cobrança das mensagens entregues. Se o limite da conta for atingido, autorizo aguardar e continuar automaticamente pelos pendentes após a conferência da Meta.</span>
+            <span>Revisei o número, os destinatários, o modelo e o horário. Autorizo {p.queueUrl?"a entrada na fila da conta, respeitando o horário programado, a campanha anterior e a capacidade disponível":future(reviewing)?"os envios a partir da data programada":reviewing.status === "paused"?"retomar os envios agora":"iniciar os envios agora"} e a cobrança das mensagens entregues. Se o limite da conta for atingido, autorizo aguardar e continuar automaticamente pelos pendentes após a conferência da Meta.</span>
           </label>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button className={`${primary} min-h-12 flex-1 sm:flex-none sm:min-w-64`} disabled={working || !costAccepted || reviewCooling} onClick={()=>void startCampaign()}>
               {operation === "start" ? <LoaderCircle size={18} className="motion-safe:animate-spin"/> : future(reviewing)?<CalendarClock size={18}/>:<Send size={18}/>}
-              {operation === "start" ? "Confirmando…" : future(reviewing)?"Confirmar agendamento":reviewing.status === "paused"?"Confirmar e retomar":"Confirmar e iniciar agora"}
+              {operation === "start" ? "Confirmando…" : future(reviewing)?"Confirmar agendamento":p.queueUrl?"Confirmar entrada na fila":reviewing.status === "paused"?"Confirmar e retomar":"Confirmar e iniciar agora"}
             </button>
             <button className={secondary} disabled={working} onClick={()=>setReview(null)}>Voltar</button>
           </div>
@@ -438,6 +444,7 @@ export function OfficialCampaignPanel(p: Props) {
               <p className="mt-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-800">{future(reviewing)?"A campanha só será programada após sua confirmação. Nenhuma mensagem será enviada antes do horário escolhido.":reviewing.status === "paused"?"Campanha pausada. Confira os dados e confirme para retomar os próximos envios.":"Nenhum envio iniciado. Confira a mensagem e confirme abaixo para começar."}</p>
               {reviewing.status === "paused" && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><strong>Motivo da pausa: </strong>{reviewing.pause_reason || "Não registrado nesta campanha antiga."}<br/>{reviewCooling && reviewing.retry_after ? `Nova tentativa a partir de ${dateLabel(reviewing.retry_after)}. ` : ""}{reviewing.counts.pending ?? 0} contatos aguardando retomada. Envios já registrados não serão repetidos.</p>}
               <CampaignBillingNotice url={p.billingUrl(reviewing.id)}/>
+              {p.queueUrl&&<CampaignQueueReview key={reviewing.id} url={p.queueUrl(reviewing.phone_number_id,reviewing.id)}/>}
             </div>
             <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3">
               <p className="mb-3 text-xs font-semibold text-slate-600">Mensagem que será enviada</p>
@@ -457,7 +464,7 @@ export function OfficialCampaignPanel(p: Props) {
           <div className="relative mt-1"><Search size={16} className="pointer-events-none absolute left-3 top-3 text-slate-400"/><input type="search" maxLength={120} aria-label="Pesquisar campanhas" className={`${field} pl-9`} placeholder="Nome da campanha ou modelo" value={browse.q} onChange={e=>changeBrowse({q:e.target.value})}/></div>
         </label>
         <label className="text-xs font-medium text-slate-600">Situação<select aria-label="Situação da campanha" className={`${field} mt-1`} value={browse.status} onChange={e=>changeBrowse({status:e.target.value})}>
-          <option value="">Todas as situações</option><option value="draft">Aguardando confirmação</option><option value="scheduled">Programadas</option><option value="running">Em envio</option><option value="paused">Pausadas</option><option value="completed">Concluídas</option><option value="cancelled">Canceladas</option>
+          <option value="">Todas as situações</option><option value="draft">Aguardando confirmação</option><option value="scheduled">Programadas</option><option value="running">Em envio</option><option value="queued">Na fila</option><option value="paused">Pausadas</option><option value="completed">Concluídas</option><option value="cancelled">Canceladas</option>
         </select></label>
         {p.onRefresh&&<button className={secondary} onClick={()=>void p.onRefresh?.().catch(()=>{})}><RefreshCw size={15}/>Atualizar</button>}
       </div>
@@ -476,7 +483,7 @@ export function OfficialCampaignPanel(p: Props) {
                 <div className="flex flex-col items-start gap-2">
                   <h3 className="break-words text-sm font-bold text-slate-900">{c.name}</h3>
                   <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700">
-                    {c.status==="draft"?"Aguardando confirmação":c.status==="paused"&&c.auto_resume?"Retomada automática":c.status==="running"&&future(c)?"Programada":officialStatus[c.status] || c.status}
+                    {c.status==="draft"?"Aguardando confirmação":c.status==="paused"&&c.auto_resume?"Retomada automática":c.status==="running"&&future(c)?"Programada":c.status==="running"&&c.queue_entered_at&&!c.queue_started_at?"Na fila":officialStatus[c.status] || c.status}
                   </span>
                 </div>
                 <p className="mt-2 break-words text-[11px] leading-relaxed text-slate-500">
@@ -486,7 +493,7 @@ export function OfficialCampaignPanel(p: Props) {
                   · {c.template_name} ·{" "}
                   {dateLabel(c.scheduled_at)}
                 </p>
-                {c.status==="running"&&future(c)&&<p className="mt-2 flex items-center gap-1.5 text-xs text-blue-700"><CalendarClock size={14}/>Aguardando a data e hora. Você pode fechar o painel.</p>}
+                {c.status==="running"&&future(c)&&<p className="mt-2 flex items-center gap-1.5 text-xs text-blue-700"><CalendarClock size={14}/>Aguardando horário, fila e capacidade. Você pode fechar o painel.</p>}
                 {c.status==="draft"&&<p className="mt-2 text-xs text-blue-700">Nenhum envio iniciado. Revise e confirme {future(c)?"o agendamento":"para começar"} no botão azul.</p>}
               </div>
 

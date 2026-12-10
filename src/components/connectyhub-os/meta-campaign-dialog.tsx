@@ -48,11 +48,12 @@ export function CampaignLiveProgress({ campaign: c, updatedAt, pollDelay = null,
   const processed = accepted + count("failed") + count("skipped") + count("uncertain") + count("cancelled");
   const percent = c.total ? Math.min(100, Math.round(processed / c.total * 100)) : 0;
   const scheduled = new Date(c.scheduled_at).getTime() > now;
-  const active = c.status === "running" && !scheduled;
+  const queued=c.status==="running"&&!!c.queue_entered_at&&!c.queue_started_at;
+  const active = c.status === "running" && !scheduled&&!queued;
   const automatic=c.status === "paused" && c.auto_resume;
   const seconds=c.retry_after && now ? Math.max(0,Math.ceil((Date.parse(c.retry_after)-now)/1000)) : 0;
   const countdown=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(n=>String(n).padStart(2,"0")).join(":");
-  const status = c.status === "completed" ? "Processamento concluído" : c.status === "cancelled" ? "Campanha cancelada" : automatic ? "Aguardando retomada automática" : c.status === "paused" ? "Campanha pausada" : c.status === "draft" ? "Aguardando sua confirmação" : scheduled ? "Campanha programada" : processed || count("processing") ? "Envios em andamento" : "Aguardando o início dos envios";
+  const status = c.status === "completed" ? "Processamento concluído" : c.status === "cancelled" ? "Campanha cancelada" : automatic ? "Aguardando retomada automática" : c.status === "paused" ? "Campanha pausada" : c.status === "draft" ? "Aguardando sua confirmação" : scheduled ? "Campanha programada" : queued ? "Na fila da conta" : processed || count("processing") ? "Envios em andamento" : "Aguardando o início dos envios";
   if(compact)return <div className="space-y-2">
     <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500"><span>{processed} de {c.total} processados</span><span>{percent}%</span></div>
     <div role="progressbar" aria-label="Destinatários processados" aria-valuenow={processed} aria-valuemin={0} aria-valuemax={c.total} className="h-1.5 overflow-hidden rounded-full bg-blue-100"><div className="h-full rounded-full bg-blue-600" style={{width:`${percent}%`}}/></div>
@@ -86,7 +87,8 @@ export function CampaignLiveProgress({ campaign: c, updatedAt, pollDelay = null,
       </div>
       <p className="text-xs leading-relaxed text-slate-500">Aceita pela Meta ainda não significa entregue. Entregas e leituras são atualizadas quando a Meta informa. Os números podem avançar em grupos entre as atualizações.</p>
       {count("uncertain") > 0 && <p className="text-xs text-amber-800">Há envios sem confirmação conclusiva. Eles não serão repetidos automaticamente.</p>}
-      {active && !processed && <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800">O início foi autorizado. A fila está aguardando processamento; os contadores avançam conforme o sistema recebe as confirmações.</p>}
+      {queued&&<p className="text-xs text-blue-700">Na fila da conta. Aguarda a campanha anterior, o horário e a capacidade disponível.</p>}
+    {active && !processed && <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800">O início foi autorizado. A fila está aguardando processamento; os contadores avançam conforme o sistema recebe as confirmações.</p>}
       {scheduled && c.status === "running" && <p className="text-sm text-blue-800">Início previsto: {new Date(c.scheduled_at).toLocaleString("pt-BR")}. Nenhum envio começa antes desse horário.</p>}
     </>}
     <p role={error ? "alert" : undefined} className={`text-xs ${error ? "text-amber-800" : "text-slate-500"}`}>

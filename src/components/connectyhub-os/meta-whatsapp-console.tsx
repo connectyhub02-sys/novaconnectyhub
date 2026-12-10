@@ -202,7 +202,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
             else throw refreshError;
           }
         }
-        setNotice(result.warning || (body.action === "campaign_prepare" ? "Campanha preparada. Revise e confirme para iniciar os envios." : result.status === "running" ? (new Date(result.scheduledAt).getTime() > Date.now() ? "Campanha programada. Acompanhe aqui até o horário escolhido." : "Início autorizado. Acompanhe abaixo as confirmações do sistema.") : officialStatus[result.status]) || "Alteração salva.");
+        setNotice(result.warning || (body.action === "campaign_prepare" ? "Campanha preparada. Revise e confirme para iniciar os envios." : result.status === "running" ? (result.queued?"Campanha confirmada na fila. O início depende do horário, da campanha anterior e da capacidade.":new Date(result.scheduledAt).getTime() > Date.now() ? "Campanha programada. Acompanhe aqui até o horário escolhido." : "Início autorizado. Acompanhe abaixo as confirmações do sistema.") : officialStatus[result.status]) || "Alteração salva.");
         return result;
       } catch (e) {
         setError(e instanceof Error ? e.message : "Não foi possível concluir.");
@@ -702,6 +702,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
       )}
       {tab === "campaigns" && (
         <OfficialCampaignPanel
+          queueUrl={(sender,campaign)=>makeUrl({view:"campaign_queue",sender,...(campaign?{campaign}:{})})}
           capacityNotice={<MetaAccountCapacity accounts={capacity} error={capacityError} onDetails={phone=>{setSender(phone);setTab("numbers");}}/>}
           browse={campaignBrowse}
           pageInfo={pageInfo}
@@ -725,12 +726,13 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
             setCampaignBrowse({q:"",status:"",page:1});setCampaignSearch("");
             return result;
           }}
-          onAction={async (id, operation, costAccepted = false) => {
+          onAction={async (id, operation, costAccepted = false,queueAccepted=false) => {
             await perform({
               action: "campaign_action",
               id,
               operation,
               costAccepted,
+              queueAccepted,
             });
           }}
           recoveryUrl={id=>makeUrl({recovery:id})}
