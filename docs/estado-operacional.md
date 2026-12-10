@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 — Catálogo do painel enviado ao WhatsApp Business
+
+Release `e986d972` + este registro (sobre `f93761f5`), branch `claude/meta-chat-fidelity-20261209`. Exportar do painel cria/atualiza o produto no catálogo do WhatsApp (nome, descrição, preço em milésimos, promoção, link, `retailer_id` = id do item, oculto se inativo; foto do WhatsApp mantida quando a foto não mudou); categoria vira coleção; botão "Remover do WhatsApp" apaga só lá; falhas por produto aparecem no aviso e ficam em `whatsapp_catalog_last_error`. Importar mapeia coleção → categoria existente.
+
+- Ensaio na UAZAPI no número interno (5511910188233) depois que o titular criou o catálogo no app (antes, os três números respondiam erro 2498052 = sem catálogo): criar, ler, editar, coleção criar/adicionar/remover/apagar e apagar produto funcionaram; produtos e coleções de teste apagados (fica só o "carro" do titular).
+- Regras do WhatsApp descobertas no ensaio: **cada edição de coleção devolve um id novo** (o antigo responde 2498055) e **coleção não pode ficar vazia** (2498053). O código lê a posição dos produtos no catálogo ao vivo, faz inclusões antes de remoções, segue o id novo e apaga a coleção que ficaria vazia.
+- Ivan e Pizzaria seguem sem catálogo (2498052); a exportação neles falha com aviso até criarem o catálogo no app.
+- **Status dos leads:** `status_posts` passou a chegar (3 Status de leads do Ivan às 12h41–12h46 UTC em `whatsapp_lead_statuses`); nenhuma ação, porque as chaves seguem desligadas. Só Status de quem é lead são registrados.
+- **Pendente:** rotas próprias de catálogo na API da ConnectyHub (hoje o proxy já expõe `/business/catalog/*`); exportação real pelo painel com sessão do titular.
+
 ## 10/12/2026 (madrugada) — Saída por botão de modelo, Status dos leads e carrossel no Atendimento
 
 Release `1efc4103` (sobre `22830b3e`), branch `claude/meta-chat-fidelity-20261209`, ativa no slot b em 10/12/2026 (`/api/health` confirmado); slot a mantém `22830b3e` para rollback. Candidata testada antes de ativar: páginas 200/307, mídia de modelo e Status 401 sem sessão, sem erros no log. **Pendente:** conferir na tela o carrossel do Atendimento com sessão do titular.
