@@ -64,6 +64,12 @@ describe("Vitrine Pro ligada à loja real", () => {
     for (const section of config.sections) {
       if (section.type === "product-carousel") section.productIds.forEach((id) => expect(ids.has(id)).toBe(true));
     }
+    const hero = config.sections.find((s) => s.type === "hero");
+    expect(hero?.type === "hero" && hero.slides[0].image).toBe("");
+    const colored = liveDefaultStorefrontProConfig({ storeName: "Loja Teste", products, primaryColor: "#0F766E" });
+    expect(colored.theme.primary).toBe("#0f766e");
+    expect(colored.theme.primaryText).toBe("#ffffff");
+    expect(liveDefaultStorefrontProConfig({ storeName: "Loja Teste", products, primaryColor: "javascript:x" }).theme.primary).toMatch(/^#[0-9a-f]{6}$/);
     const normalized = normalizeStorefrontProConfig(JSON.parse(JSON.stringify(config)));
     expect(normalized.sections.map((s) => s.type)).toEqual(config.sections.map((s) => s.type));
     expect(normalized.menu.map((m) => m.href)).toEqual(config.menu.map((m) => m.href));

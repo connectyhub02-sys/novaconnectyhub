@@ -40,7 +40,15 @@ export function toStorefrontProProduct(product: PublicStorefrontProduct): Storef
 }
 
 /** Modelo inicial para uma loja real, montado com as categorias e produtos dela. */
-export function liveDefaultStorefrontProConfig(input: { storeName: string; products: StorefrontProProduct[]; whatsappPhone?: string | null; logoUrl?: string | null }): StorefrontProConfig {
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function readableText(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#111827" : "#ffffff";
+}
+
+export function liveDefaultStorefrontProConfig(input: { storeName: string; products: StorefrontProProduct[]; whatsappPhone?: string | null; logoUrl?: string | null; primaryColor?: string | null }): StorefrontProConfig {
   const base = structuredClone(storefrontProDemoConfig);
   const name = input.storeName.trim().slice(0, 80) || "Minha loja";
   const categories = [...new Set(input.products.map((p) => p.category).filter((c) => c && !/^produtos?$/i.test(c)))].slice(0, 9);
@@ -48,8 +56,11 @@ export function liveDefaultStorefrontProConfig(input: { storeName: string; produ
   const onSale = input.products.filter((p) => p.compareAtCents);
   const ids = (list: StorefrontProProduct[], n: number) => list.slice(0, n).map((p) => p.id);
   const all = input.products;
-  const firstImages = all.flatMap((p) => p.imageUrls ?? []).slice(0, 6);
-  const heroImage = base.sections.find((s) => s.type === "hero")?.type === "hero" ? (base.sections[0] as Extract<StorefrontProSection, { type: "hero" }>).slides[0].image : "";
+  // Sem fotos da demonstração: o banner principal usa a cor da loja até a empresa escolher uma imagem.
+  const primary = input.primaryColor && HEX.test(input.primaryColor.trim()) ? input.primaryColor.trim().toLowerCase() : base.theme.primary;
+  const primaryText = readableText(primary);
+  const categoryImage = (category: string) => all.find((p) => p.category === category && p.imageUrls?.length)?.imageUrls?.[0] ?? null;
+  const bannerCategories = categories.filter((c) => categoryImage(c)).slice(0, 2);
 
   const columns = [];
   for (let i = 0; i < categories.length; i += 3) {
@@ -65,15 +76,15 @@ export function liveDefaultStorefrontProConfig(input: { storeName: string; produ
       transition: "fade",
       height: { desktop: 480, mobile: 400 },
       slides: [
-        { id: "s1", image: heroImage, eyebrow: "Bem-vindo", title: name, subtitle: "Conheça nossos produtos e compre com atendimento pelo WhatsApp.", buttonLabel: "Ver produtos", buttonHref: "/loja", align: "left", overlay: 0.5 },
+        { id: "s1", image: "", eyebrow: "Bem-vindo", title: name, subtitle: "Conheça nossos produtos e compre com atendimento pelo WhatsApp.", buttonLabel: "Ver produtos", buttonHref: "/loja", align: "left", overlay: 0.15 },
       ],
     },
-    { id: "ticker", type: "ticker", enabled: true, speedSeconds: 40, background: base.theme.primary, color: "#ffffff", items: ["Atendimento pelo WhatsApp", "Pagamento seguro", "Compre sem sair de casa"] },
+    { id: "ticker", type: "ticker", enabled: true, speedSeconds: 40, background: primary, color: primaryText, items: ["Atendimento pelo WhatsApp", "Pagamento seguro", "Compre sem sair de casa"] },
     {
       id: "categorias",
       type: "category-banners",
-      enabled: categories.length >= 2 && firstImages.length >= 2,
-      banners: categories.slice(0, 2).map((c, i) => ({ id: `b${i}`, image: firstImages[i] ?? heroImage, title: c.toUpperCase(), subtitle: "", buttonLabel: "Ver produtos", href: `/categoria/${c}` })),
+      enabled: bannerCategories.length >= 2,
+      banners: bannerCategories.map((c, i) => ({ id: `b${i}`, image: categoryImage(c) ?? "", title: c.toUpperCase(), subtitle: "", buttonLabel: "Ver produtos", href: `/categoria/${c}` })),
     },
     {
       id: "destaques",
@@ -105,7 +116,8 @@ export function liveDefaultStorefrontProConfig(input: { storeName: string; produ
   return {
     ...base,
     storeName: name,
-    logoText: name.toUpperCase().slice(0, 18),
+    logoText: name.toUpperCase().slice(0, 40),
+    theme: { ...base.theme, primary, primaryText },
     logoSubtitle: "",
     logoMark: name.charAt(0).toUpperCase(),
     logoImage: input.logoUrl && /^https:\/\//i.test(input.logoUrl) ? input.logoUrl : null,

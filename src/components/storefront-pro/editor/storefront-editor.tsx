@@ -83,7 +83,7 @@ const HISTORY_LIMIT = 60;
 
 export function StorefrontEditor({ initialConfig, defaultConfig, products, previewSrc, onSave, backHref, backLabel = "Voltar ao painel", notice, publish }: Props) {
   const productPreview = products[0] ? `/produto/${products[0].id}` : "/produto/p1";
-  const [published, setPublished] = useState(publish?.published ?? false);
+  const [published, setPublished] = useState(publish?.published ?? true);
   const [config, setConfig] = useState(initialConfig);
   const [savedConfig, setSavedConfig] = useState(initialConfig);
   const [past, setPast] = useState<StorefrontProConfig[]>([]);
@@ -292,8 +292,8 @@ export function StorefrontEditor({ initialConfig, defaultConfig, products, previ
             <>
               {publish && (
                 <div className={`m-3 rounded-lg px-3 py-3 text-[12px] leading-5 ring-1 ${published ? "bg-emerald-50 text-emerald-900 ring-emerald-100" : "bg-amber-50 text-amber-900 ring-amber-100"}`}>
-                  <p className="font-semibold">{published ? "Loja pública usando este visual" : "Loja pública ainda com o visual anterior"}</p>
-                  <p className="mt-0.5 opacity-80">{published ? "Ao salvar, as mudanças aparecem na loja na hora." : "Edite à vontade e salve. Os clientes só veem a nova loja depois que você ativar."}</p>
+                  <p className="font-semibold">{published ? "Loja pública usando este visual" : "Loja pública com o visual anterior"}</p>
+                  <p className="mt-0.5 opacity-80">{published ? "Ao salvar, as mudanças aparecem na loja na hora." : "Você escolheu manter o visual anterior. Edite à vontade; os clientes voltam a ver esta loja quando você ativar."}</p>
                   <div className="mt-2.5 flex flex-wrap items-center gap-2">
                     {published ? (
                       <button type="button" disabled={saving} onClick={() => togglePublished(false)} className="rounded-md bg-white px-2.5 py-1.5 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-50">Voltar ao visual anterior</button>

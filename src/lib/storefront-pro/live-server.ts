@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { PublicStorefrontProduct } from "@/components/checkout/public-storefront";
 import { loadPublicStorefrontPageData } from "@/lib/sales-catalog/public-storefront-loader";
 import { liveDefaultStorefrontProConfig, toStorefrontProProduct } from "./live";
 
@@ -11,6 +12,17 @@ export function whatsappDigits(href: string | null | undefined) {
   return match?.[1] ?? "";
 }
 
+/** Modelo inicial da Vitrine Pro a partir dos dados públicos da loja (sem nova consulta). */
+export function liveConfigFromPageData(data: { products: PublicStorefrontProduct[]; branding: { displayName: string; logoUrl: string | null; whatsappHref?: string | null }; storefront?: { primaryColor: string | null } | null }) {
+  return liveDefaultStorefrontProConfig({
+    storeName: data.branding.displayName,
+    products: data.products.map(toStorefrontProProduct),
+    whatsappPhone: whatsappDigits(data.branding.whatsappHref),
+    logoUrl: data.branding.logoUrl,
+    primaryColor: data.storefront?.primaryColor ?? null,
+  });
+}
+
 export async function loadStorefrontProEditorData(input: { organizationId: string; storeName: string }) {
   const data = await loadPublicStorefrontPageData({ storeSlug: input.organizationId }).catch(() => null);
   if (!data || "unavailable" in data) {
@@ -20,11 +32,6 @@ export async function loadStorefrontProEditorData(input: { organizationId: strin
   return {
     storeSlug: data.storeSlug,
     products,
-    initialConfig: liveDefaultStorefrontProConfig({
-      storeName: data.branding.displayName || input.storeName,
-      products,
-      whatsappPhone: whatsappDigits(data.branding.whatsappHref),
-      logoUrl: data.branding.logoUrl,
-    }),
+    initialConfig: liveConfigFromPageData(data),
   };
 }

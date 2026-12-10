@@ -59,19 +59,22 @@ export async function loadStorefrontProSettings(input: { client: SupabaseClient;
     config: saved ? normalizeStorefrontProConfig(saved, fallback) : (input.initialConfig ?? fallback),
     revision: data?.updated_at ?? null,
     saved: Boolean(saved),
-    /** A loja pública usa este layout só depois que a empresa ativa. */
-    published: data?.metadata?.published === true && Boolean(saved),
+    /** Vitrine Pro é o padrão da plataforma: só fica desligada se a empresa voltar ao visual anterior. */
+    published: saved ? data?.metadata?.published !== false : true,
   };
 }
 
-/** Layout ativado para a loja pública, ou null para manter a loja atual. Nunca derruba a página. */
-export async function loadPublishedStorefrontPro(input: { client: SupabaseClient; organizationId: string; storeName: string }) {
+/**
+ * Layout da loja pública. A Vitrine Pro é o padrão da plataforma: sem configuração salva usa o
+ * modelo inicial montado com os dados da loja; null só quando a empresa voltou ao visual anterior.
+ */
+export async function loadPublishedStorefrontPro(input: { client: SupabaseClient; organizationId: string; storeName: string; initialConfig: StorefrontProConfig }) {
   try {
     const settings = await loadStorefrontProSettings(input);
     return settings.published ? settings.config : null;
   } catch (error) {
-    console.error("[storefront-pro] falha ao carregar layout publicado", error instanceof Error ? error.message : error);
-    return null;
+    console.error("[storefront-pro] falha ao carregar layout salvo; usando o modelo inicial", error instanceof Error ? error.message : error);
+    return input.initialConfig;
   }
 }
 
@@ -112,7 +115,7 @@ export async function saveStorefrontProSettings(input: {
     metadata: {
       config,
       schema_version: 1,
-      published: input.published ?? existing?.metadata?.published === true,
+      published: input.published ?? (existing ? existing.metadata?.published !== false : true),
       updated_by: input.userId,
       updated_from: "storefront_pro_editor",
     },

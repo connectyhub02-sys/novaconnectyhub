@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PublicStorefront } from "@/components/checkout/public-storefront";
 import { PublicStorefrontPro } from "@/components/storefront-pro/public-storefront-pro";
 import { loadPublishedStorefrontPro } from "@/lib/storefront-pro/server";
+import { liveConfigFromPageData } from "@/lib/storefront-pro/live-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { PublicTrackingContextBridge } from "@/components/tracking/public-tracking-context-bridge";
 import {
@@ -58,8 +59,8 @@ export default async function StoreCartPage({ params, searchParams }: StoreCartP
 
   if ("unavailable" in data) return <StoreUnavailable />;
 
-  // Visual novo (Vitrine Pro) só quando a empresa ativou no editor da loja.
-  const proConfig = await loadPublishedStorefrontPro({ client: createServiceClient(), organizationId: data.organizationId, storeName: data.branding.displayName });
+  // Vitrine Pro é o padrão; o visual anterior só aparece se a empresa escolheu voltar a ele no editor.
+  const proConfig = await loadPublishedStorefrontPro({ client: createServiceClient(), organizationId: data.organizationId, storeName: data.branding.displayName, initialConfig: liveConfigFromPageData(data) });
   const proHref = "/checkout";
 
   return (

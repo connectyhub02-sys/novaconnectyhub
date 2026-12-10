@@ -63,10 +63,15 @@ export function HeroSection({ section }: { section: SectionOf<"hero"> }) {
               aria-hidden={!active}
               className={`absolute inset-0 transition-opacity duration-1000 ${active ? "z-10 opacity-100" : "z-0 opacity-0"}`}
             >
-              <picture>
-                {slide.mobileImage && <source media="(max-width: 767px)" srcSet={slide.mobileImage} />}
-                <img src={slide.image} alt="" className={`absolute inset-0 size-full object-cover ${active ? styles.kenBurns : ""}`} />
-              </picture>
+              {slide.image ? (
+                <picture>
+                  {slide.mobileImage && <source media="(max-width: 767px)" srcSet={slide.mobileImage} />}
+                  <img src={slide.image} alt="" className={`absolute inset-0 size-full object-cover ${active ? styles.kenBurns : ""}`} />
+                </picture>
+              ) : (
+                // Sem imagem: fundo na cor da loja.
+                <div className="absolute inset-0" style={{ background: "radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--sp-primary) 70%, white) 0%, var(--sp-primary) 45%, color-mix(in srgb, var(--sp-primary) 55%, black) 100%)" }} />
+              )}
               <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, rgba(0,0,0,${slide.overlay + 0.2}) 0%, rgba(0,0,0,${slide.overlay}) 45%, rgba(0,0,0,${Math.max(0, slide.overlay - 0.3)}) 100%)` }} />
               {active && (
                 <div className={`relative z-10 mx-auto flex h-full max-w-[1120px] flex-col justify-center px-6 sm:px-12 ${align} ${styles.heroText}`}>
