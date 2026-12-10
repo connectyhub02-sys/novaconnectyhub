@@ -23,7 +23,8 @@ function LimitPopover({label,summary,warning,children}:{label:string;summary:str
   <Popover.Portal><Popover.Content aria-label={label} side="bottom" align="end" sideOffset={8} collisionPadding={12}
    onOpenAutoFocus={e=>e.preventDefault()} onCloseAutoFocus={e=>e.preventDefault()}
    onPointerEnter={cancelClose} onPointerLeave={e=>{if(e.pointerType==='mouse')leave();}}
-   className="z-50 max-h-[min(480px,70vh)] w-[360px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl">
+   style={{maxHeight:"min(480px, var(--radix-popover-content-available-height))"}}
+   className="z-50 w-[360px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl">
    <div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Limite da conta comercial</h3><Popover.Close aria-label="Fechar detalhes do limite" className="rounded-md p-1 text-slate-500 hover:bg-slate-100"><X size={15}/></Popover.Close></div>
    {children}
   </Popover.Content></Popover.Portal>
