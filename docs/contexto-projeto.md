@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Capacidade das campanhas oficiais — 10/12/2026
+
+Exibir limite e restrições na própria aba Campanhas. O teto pertence ao portfólio/conta comercial BUSINESS da Meta, compartilhado por seus números e WABAs; não somar franquias por telefone nem juntar contas diferentes. Distinguir qualidade do número de permissão/capacidade de envio. Meta fornece teto e diagnóstico; saldo fora de bloqueio confirmado é estimativa explícita com destinatários únicos, entregas e pendências em janela móvel de 24h. Não inventar saldo global exato, reset à meia-noite ou horário garantido de liberação. Atualização usa a cadência das campanhas e cache de diagnóstico. [Implementação e evidências](meta-campanhas-painel-2026-12-10.md).
+
 ## Campanhas oficiais — retomada automática, 09/12/2026
 
 Após a confirmação inicial, limites temporários de consulta Meta devem mostrar motivo e contagem regressiva, com retomada pelo servidor e esperas progressivas até a liberação. O usuário pode interromper a retomada ou cancelar. Pausa manual, problemas de saldo/permissão/modelo e envios incertos não autorizam repetição automática. Preservar chaves por destinatário, opt-outs e registros anteriores. [Regras e estado verificado](meta-campaign-auto-resume-2026-12-09.md).

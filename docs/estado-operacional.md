@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 — Limite compartilhado da conta no topo de Campanhas
+
+Release `f014e53a545c3a4bca46c5c51946817d49706972` ativa no slot a/3130 às 13h24; b/3131 preserva `a0bf794c6a130c3f0034757450411fc02f528493` para rollback. Agrupamento pelo BUSINESS da Meta, incluindo múltiplas WABAs do mesmo portfólio, sem multiplicar limite por número. Quadro mostra teto oficial, utilização, pendentes, disponibilidade, qualidade e motivos/códigos de restrição.
+
+- UI autenticada do Ivan conferida às 13h25: teto 250, utilizado ≥250/limite atingido, 1 pendente, disponível 0; qualidade elevada e códigos 141012/141015 (capacidade atingida), 141010 (verificação comercial pendente). Duas campanhas preservadas e consulta adaptativa de 5 min.
+- Meta fornece teto/diagnóstico, não contador exato de saldo global. Fora de bloqueio confirmado, saldo explicitamente estimado com destinatários únicos, entregas e pendências em janela móvel de 24h. Envios externos e recibos atrasados podem divergir. Sem reset à meia-noite, horário garantido de liberação ou autorização de envio por estimativa.
+- Migration 0276 aplicada e registrada após ensaio transacional; RPC restrita a service_role, filtrada por organização/números. Backup `/opt/connectyhub/app/backups/meta-number-health-20261210/schema-before-capacity.sql`. Serviço real observou 252 destinatários e 1 pendente; esse total local não é apresentado como contador oficial exato da Meta.
+- Doze testes relevantes, TypeScript, lint selecionado e build passaram. Conferência visual desktop/celular, inclusive 250−10=240 e bloqueio. Candidata/domínio: saúde e versão, páginas, 20 assets, endpoints privados 401 e Inngest autenticado/71 funções.
+- Diagnóstico usa cache de 10 min; consumo acompanha a cadência adaptativa existente. Nenhum timer novo, mensagem enviada, reenvio, compra ou cobrança de teste.
+
+Detalhes: [Campanhas e diagnóstico](meta-campanhas-painel-2026-12-10.md).
+
 ## 10/12/2026 — Campanhas compactas, atualização adaptativa e diagnóstico Meta
 
 Release final `a0bf794c6a130c3f0034757450411fc02f528493` ativa em b/3131 às 12h25; a/3130 mantém `52c8232906dcd9327d8c6a3a7795a8f3e1ad22f5` para rollback. Inclui a base publicada `87e7885704f4ee716a5bc52cf966e5025aa70983`. Branch `codex/meta-number-health-20261210`; main e outras worktrees preservadas. Candidata e domínio passaram nas verificações após a correção de `received`; UI real confirmou 1.544 mensagens recebidas no período de 7 dias, duas campanhas e atualização de 5 min.
