@@ -44,9 +44,15 @@ export default async function DashboardProdutosPage() {
     >
       <ClientProductsMarketplace
         catalog={catalog}
-        companies={companies}
+        companies={onlySelectedCompany(companies, organizationCompanyId)}
         initialCompanyId={organizationCompanyId ?? companies[0]?.id ?? null}
       />
     </ConnectyShell>
   );
+}
+
+/** O seletor do menu escolhe a empresa; a página mostra só ela. */
+function onlySelectedCompany<T extends { id: string }>(companies: T[], selectedId: string | null | undefined) {
+  const selected = companies.filter((company) => company.id === selectedId);
+  return selected.length ? selected : companies;
 }

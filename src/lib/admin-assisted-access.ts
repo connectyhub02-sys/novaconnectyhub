@@ -34,7 +34,7 @@ export async function getAdminAssistedAccess(workspace: CurrentWorkspace): Promi
   const tokenHash = hashAssistedToken(token);
   const { data, error } = await createServiceClient().rpc("check_admin_assisted_session", {
     p_token_hash: tokenHash, p_target_session_id: session.sessionId,
-    p_target_user_id: session.userId, p_organization_id: workspace.organization?.id ?? null,
+    p_target_user_id: session.userId, p_organization_id: (workspace.accountOrganization ?? workspace.organization)?.id ?? null,
   });
   if (error) throw new Error("ASSISTED_ACCESS_UNAVAILABLE");
   if (!data?.adminUserId || !data?.expiresAt) return null;

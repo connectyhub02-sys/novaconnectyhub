@@ -12,7 +12,7 @@ export function LiveAgentCartBridge({ rawProducts }: { rawProducts: PublicStoref
   const rawCart = useMemo<PublicStorefrontCartLine[]>(
     () => cart.flatMap((line) => {
       const product = rawById.get(line.product.id);
-      return product ? [{ product, quantity: line.quantity }] : [];
+      return product ? [{ product, quantity: line.quantity, ...(line.foodUnits ? { foodUnits: line.foodUnits } : {}) }] : [];
     }),
     [cart, rawById],
   );
@@ -20,7 +20,7 @@ export function LiveAgentCartBridge({ rawProducts }: { rawProducts: PublicStoref
     const lines = typeof next === "function" ? next(rawCart) : next;
     replaceCart(lines.flatMap((line) => {
       const product = products.get(line.product.id);
-      return product ? [{ product, quantity: line.quantity }] : [];
+      return product ? [{ product, quantity: line.quantity, ...(line.foodUnits ? { foodUnits: line.foodUnits } : {}) }] : [];
     }));
   }, [rawCart, replaceCart, products]);
   const setOpen = useCallback((next: SetStateAction<boolean>) => setCartOpen(typeof next === "function" ? next(false) : next), [setCartOpen]);

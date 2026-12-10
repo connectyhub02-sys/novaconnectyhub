@@ -3,6 +3,7 @@ import { assertContractAccess } from "@/lib/billing/contract-access";
 import {loadAcceptedCustomTerms} from "@/lib/billing/custom-contracts";
 
 import type { User } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { readAuthUserAvatarUrl } from "@/lib/account/profile-avatar-sync";
 import { isSupabaseAuthConfigured } from "./env";
 import { createClient } from "./server";
@@ -39,8 +40,14 @@ export type CurrentOrganization = {
 export type CurrentWorkspace = {
   user: User;
   profile: CurrentProfile;
+  /** Empresa em que o painel está trabalhando (a escolhida no seletor do menu). */
   organization: CurrentOrganization | null;
+  /** Empresa principal da conta: plano, faturas, créditos, compras e acesso assistido. */
+  accountOrganization: CurrentOrganization | null;
 };
+
+/** Cookie com a empresa escolhida no seletor do menu. Só vale se o usuário for membro dela. */
+export const SELECTED_COMPANY_COOKIE = "connecty_company";
 
 type ProfileRow = {
   id: string;
@@ -81,7 +88,11 @@ type OwnedOrganizationRow = {
   created_at: string | null;
 };
 
-export async function getCurrentWorkspace(options: { allowRestricted?: boolean } = {}): Promise<CurrentWorkspace | null> {
+/**
+ * account: true devolve sempre a empresa principal da conta (cobrança, créditos, plano, compras).
+ * Sem ela, organization é a empresa escolhida no seletor do menu.
+ */
+export async function getCurrentWorkspace(options: { allowRestricted?: boolean; account?: boolean } = {}): Promise<CurrentWorkspace | null> {
   if (!isSupabaseAuthConfigured()) {
     return null;
   }
@@ -97,9 +108,13 @@ export async function getCurrentWorkspace(options: { allowRestricted?: boolean }
   }
 
   const profile = await getOrCreateProfile(user);
-  const organization = await getPrimaryOrganization(user.id);
+  const accountOrganization = await getPrimaryOrganization(user.id);
   const review = readMetaReviewAccess(user);
-  if (review && (!review.active || organization?.id !== review.organizationId || profile.isPlatformAdmin)) return null;
+  if (review && (!review.active || accountOrganization?.id !== review.organizationId || profile.isPlatformAdmin)) return null;
+  // Administradores e a conta de avaliação da Meta ficam sempre na empresa principal.
+  const organization = options.account || review || profile.isPlatformAdmin || !accountOrganization
+    ? accountOrganization
+    : await getSelectedOrganization(user.id, accountOrganization);
   if (organization && !profile.isPlatformAdmin && !options.allowRestricted) await assertContractAccess(organization.id);
   if(organization&&!options.allowRestricted&&organization.planCode!=="internal"){
     const terms=await loadAcceptedCustomTerms(createServiceClient(),organization.id);
@@ -110,7 +125,24 @@ export async function getCurrentWorkspace(options: { allowRestricted?: boolean }
     user,
     profile,
     organization,
+    accountOrganization: accountOrganization && organization && accountOrganization.id === organization.id ? organization : accountOrganization,
   };
+}
+
+/** Empresa escolhida no menu, conferindo que o usuário é membro e que ela está ativa. */
+async function getSelectedOrganization(userId: string, fallback: CurrentOrganization): Promise<CurrentOrganization> {
+  const selectedId = (await cookies()).get(SELECTED_COMPANY_COOKIE)?.value;
+  if (!selectedId || selectedId === fallback.id || !/^[0-9a-f-]{36}$/i.test(selectedId)) return fallback;
+  const supabase = await createWorkspaceDataClient();
+  const { data } = await supabase
+    .from("organization_members")
+    .select("role, organizations(id, name, slug, plan_code, status)")
+    .eq("user_id", userId)
+    .eq("organization_id", selectedId)
+    .maybeSingle<OrganizationMembershipRow>();
+  const organization = data ? readMembershipOrganization(data.organizations) : null;
+  if (!data || !organization || organization.plan_code === "internal" || ["archived", "blocked", "cancelled", "canceled"].includes(organization.status)) return fallback;
+  return { id: organization.id, name: organization.name, slug: organization.slug, planCode: organization.plan_code, status: organization.status, role: data.role };
 }
 
 export async function ensureStarterOrganization() {
@@ -118,7 +150,7 @@ export async function ensureStarterOrganization() {
     return null;
   }
 
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace) {
     return null;

@@ -34,11 +34,24 @@ describe("Vitrine Pro ligada à loja real", () => {
     expect(p.art).toBeUndefined();
   });
 
-  it("manda para a página completa produtos com montagem, agenda ou sem checkout", () => {
-    const food = toStorefrontProProduct(product({ priceCents: null, priceLabel: "Monte para ver o preço", foodComposition: { enabled: true } as PublicStorefrontProduct["foodComposition"] }));
-    expect(food.purchaseUrl).toBe("/loja/minha-loja/produto/1111?lead_id=abc");
+  it("monta pizzas, lanches e combos dentro da loja, sem a página antiga do produto", () => {
+    const foodComposition = { enabled: true, pricing: "highest", localOnly: true,
+      sizes: [{ id: "media", name: "Média", active: true, portions: 2, maxFlavors: 2, price: "" }, { id: "grande", name: "Grande", active: true, portions: 4, maxFlavors: 3, price: "" }],
+      flavors: [{ id: "calabresa", name: "Calabresa", active: true, prices: { media: "45", grande: "60" }, incompatibleWith: [] }],
+      groups: [] } as unknown as PublicStorefrontProduct["foodComposition"];
+    const food = toStorefrontProProduct(product({ priceCents: null, priceLabel: "Monte para ver o preço", foodComposition }));
+    expect(food.purchaseUrl).toBeNull();
     expect(food.purchaseLabel).toBe("Montar pedido");
-    expect(food.priceLabel).toBe("Monte para ver o preço");
+    expect(food.foodComposition?.sizes).toHaveLength(2);
+    expect(food.priceCents).toBe(4500);
+    expect(food.priceLabel).toBe("A partir de R$\u00a045,00");
+    // Sem checkout disponível, continua indo para a página do produto.
+    const noCheckout = toStorefrontProProduct(product({ canCheckout: false, priceCents: null, priceLabel: "Monte para ver o preço", foodComposition }));
+    expect(noCheckout.purchaseUrl).toBe("/loja/minha-loja/produto/1111?lead_id=abc");
+    expect(noCheckout.foodComposition).toBeNull();
+  });
+
+  it("manda para a página completa produtos com agenda ou sem checkout", () => {
 
     const consult = toStorefrontProProduct(product({ canCheckout: false, priceCents: null, priceLabel: "Sob consulta" }));
     expect(consult.purchaseUrl).toBeTruthy();

@@ -6,7 +6,7 @@ import { publishCommerceAgentEvent } from "@/lib/commerce-agent/client-events";
 import { publicTrackingContextUpdatedEventName, readPublicTrackingContext } from "@/lib/tracking/public-context";
 import type { StorefrontProConfig } from "@/lib/storefront-pro/types";
 import { ProductImage } from "./product-art";
-import { formatBRL, useStore } from "./store-state";
+import { cartLineCents, cartLineSummary, formatBRL, useStore } from "./store-state";
 
 // Checkout da loja real: confirma itens e contato e cria o pedido no checkout
 // seguro da ConnectyHub, onde o cliente escolhe entrega e forma de pagamento.
@@ -100,7 +100,7 @@ export function LiveCheckoutView({ config }: { config: StorefrontProConfig }) {
           conversationId: ctx?.conversation_id ?? live.tracking.conversationId,
           agentId: ctx?.agent_id ?? live.tracking.agentId,
           trackingLinkId: ctx?.tracking_link_id ?? live.tracking.trackingLinkId,
-          items: cart.map((line) => ({ productId: line.product.id, quantity: line.quantity })),
+          items: cart.map((line) => ({ productId: line.product.id, quantity: line.quantity, ...(line.foodUnits ? { foodUnits: line.foodUnits } : {}) })),
         }),
       });
       const payload = (await response.json().catch(() => ({}))) as { checkoutUrl?: string; trackingUrl?: string; error?: string };
@@ -174,8 +174,9 @@ export function LiveCheckoutView({ config }: { config: StorefrontProConfig }) {
                       <span className="w-6 text-center text-xs tabular-nums">{line.quantity}</span>
                       <button type="button" aria-label="Aumentar" onClick={() => setQuantity(line.product.id, line.quantity + 1)} className="grid size-7 place-items-center text-gray-500"><Plus className="size-3.5" /></button>
                     </div>
-                    <span className="text-sm font-semibold text-[var(--sp-heading)]">{formatBRL(line.product.priceCents * line.quantity)}</span>
+                    <span className="text-sm font-semibold text-[var(--sp-heading)]">{formatBRL(cartLineCents(line))}</span>
                   </div>
+                  {cartLineSummary(line).map((row, index) => <p key={index} className="mt-1 text-[11px] leading-4 text-gray-500">{row}</p>)}
                 </div>
               </li>
             ))}

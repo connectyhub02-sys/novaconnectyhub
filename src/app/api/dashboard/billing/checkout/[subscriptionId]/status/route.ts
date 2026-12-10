@@ -28,7 +28,7 @@ export async function GET(
   context: { params: Promise<{ subscriptionId: string }> },
 ) {
   const { subscriptionId } = await context.params;
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace?.organization) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });

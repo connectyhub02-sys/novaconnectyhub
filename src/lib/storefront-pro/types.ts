@@ -1,3 +1,4 @@
+import type { FoodCompositionPolicy } from "@/lib/sales-catalog/food-composition";
 // Configuração do modelo de loja "Vitrine Pro".
 // A loja é uma lista ordenada de seções; cada seção pode ser ligada/desligada
 // e tem suas próprias opções. Menus, tema e textos ficam no mesmo objeto, para
@@ -42,6 +43,8 @@ export type StorefrontProProduct = {
   /** Quando existe, comprar leva para a página completa do produto (montagem, agenda, sem checkout). */
   purchaseUrl?: string | null;
   purchaseLabel?: string | null;
+  /** Pizzarias, lanches e combos: o cliente monta cada unidade (tamanho, sabores, adicionais) dentro da loja. */
+  foodComposition?: FoodCompositionPolicy | null;
 };
 
 export type StorefrontProProductArt = {

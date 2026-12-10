@@ -40,7 +40,8 @@ import {
   TestimonialsSection,
   TickerSection,
 } from "./sections";
-import { StoreProvider, formatBRL, parseStoreLink, useStore, type StoreLiveOptions } from "./store-state";
+import { StoreProvider, cartLineCents, cartLineSummary, formatBRL, parseStoreLink, useStore, type StoreLiveOptions } from "./store-state";
+import { FoodComposer } from "./food-composer";
 import { LiveAgentCartBridge } from "./live-bridge";
 import type { PublicStorefrontProduct } from "@/components/checkout/public-storefront";
 import styles from "./storefront-pro.module.css";
@@ -179,6 +180,7 @@ function StorefrontShell({ live, vars, navRequest, editorHref }: { live: Storefr
         </div>
         <MiniCartDrawer config={live} />
         <AddedToast />
+        <FoodComposer />
         {live.whatsapp.enabled && <WhatsAppFloat config={live.whatsapp} />}
         {live.header.backToTop && <BackToTop />}
         {live.header.mobileBottomBar && <MobileBottomBar config={live} />}
@@ -619,7 +621,7 @@ function MiniCartDrawer({ config }: { config: StorefrontProConfig }) {
           </div>
         ) : (
           <ul className="flex-1 divide-y divide-gray-100 overflow-y-auto px-5">
-            {cart.map(({ product, quantity }) => (
+            {cart.map((line) => { const { product, quantity } = line; const summary = cartLineSummary(line); return (
               <li key={product.id} className="flex gap-3 py-4">
                 <span className="size-20 shrink-0 rounded-md bg-gray-50"><ProductImage product={product} className="size-full p-1.5" /></span>
                 <div className="min-w-0 flex-1">
@@ -633,11 +635,12 @@ function MiniCartDrawer({ config }: { config: StorefrontProConfig }) {
                       <span className="w-6 text-center text-sm tabular-nums">{quantity}</span>
                       <button type="button" aria-label="Aumentar" onClick={() => setQuantity(product.id, quantity + 1)} className="grid size-7 place-items-center text-gray-500 hover:text-gray-900"><Plus className="size-3.5" /></button>
                     </div>
-                    <span className="text-sm font-semibold text-[var(--sp-primary)]">{formatBRL(product.priceCents * quantity)}</span>
+                    <span className="text-sm font-semibold text-[var(--sp-primary)]">{formatBRL(cartLineCents(line))}</span>
                   </div>
+                  {summary.length ? <ul className="mt-2 space-y-1 text-[11px] leading-4 text-gray-500">{summary.map((row, index) => <li key={index}>{row}</li>)}</ul> : null}
                 </div>
               </li>
-            ))}
+            ); })}
           </ul>
         )}
 

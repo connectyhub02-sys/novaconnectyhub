@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 — Montador de pedido na loja e empresa escolhida no menu
+
+Branch `claude/vitrine-pro-20261210`, release combinada com `14a03b00` (APIBrasil, de outra sessão). Antes: `057b8509` ativa em b/3131.
+
+- Loja: produtos com "Montagem de alimentos" e checkout abrem o montador dentro da Vitrine Pro (tamanho, sabores com divisão, grupos de borda/massa/adicionais, observação), sem a página antiga do produto. Carrinho guarda `foodUnits` no mesmo formato do checkout público; o servidor recalcula o preço. Cartões mostram "A partir de". Testado com o cardápio real da Pizzaria Macedo&Dias em dev local (Gigante meio Mussarela/Calabresa + borda catupiry = R$ 92,90); nenhum pedido real criado. Produtos de agendamento ou sem checkout ainda vão para a página antiga do produto.
+- Página Loja: colunas por largura do painel (container query), sem rolagem lateral em telas médias.
+- Empresa escolhida no menu: seletor no topo da barra lateral (e no menu do celular) grava o cookie `connecty_company` (`/api/dashboard/company-selection`, só aceita empresa da qual o usuário é membro, ativa e não interna). `getCurrentWorkspace()` devolve a empresa escolhida em `organization` e a principal em `accountOrganization`; `{ account: true }` mantém a principal em plano, faturas, cobrança, créditos, consultas, infraestrutura, API de IA, conta e saldo de mensagens. Acesso assistido e conta de avaliação Meta continuam na empresa principal; administradores ignoram o cookie. Grupo "Conta" subiu para logo abaixo de Início. Agenda, Automações, Catálogo, Produtos para revender e Conexões mostram só a empresa escolhida (sem seletor próprio). "Nova empresa" abre o formulário em Minha Empresa (`?nova=1`).
+- **Pendências:** troca entre duas empresas não testada em produção (nenhuma conta acessível com 2 empresas no momento da verificação); redes sociais conectadas em Conexões e Publicações seguem a empresa escolhida pelo `socialAccess`, a conferir com 2 empresas reais; loja por profissão e passo a passo "Ativar loja" com entrega ainda não feitos.
+
 ## 10/12/2026 — Vitrine Pro como loja padrão e página Loja no painel
 
 A pedido do titular, a Vitrine Pro é o visual padrão de todas as lojas públicas. Release `cefe0c936d7cb154f3dd5f2ede9432cbb61f2c57` ativada em b/3131 (a/3130 mantém `9d99fa9b` para rollback). Branch `claude/vitrine-pro-20261210`.

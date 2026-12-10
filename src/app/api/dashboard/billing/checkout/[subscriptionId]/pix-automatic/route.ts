@@ -16,7 +16,7 @@ export const maxDuration = 120;
 type Context = { params: Promise<{ subscriptionId: string }> };
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 async function scope(context: Context) {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
   if (!workspace?.organization) throw new PixAutomaticError("forbidden", 401);
   if (!["owner", "admin"].includes(workspace.organization.role)) throw new PixAutomaticError("forbidden", 403);
   const { subscriptionId } = await context.params;

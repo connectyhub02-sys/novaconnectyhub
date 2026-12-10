@@ -51,7 +51,7 @@ export default async function DashboardIntegracoesPage({ searchParams }: { searc
       workspaceName={organization?.name ?? workspace.profile.companyName ?? "Workspace"}
     >
       <ClientIntegrationsConsole
-        state={hubState}
+        state={{ ...hubState, companies: hubState.companies.filter((company) => company.id === hubState.selectedCompanyId).length ? hubState.companies.filter((company) => company.id === hubState.selectedCompanyId) : hubState.companies }}
         showDiagnostics={workspace.profile.isPlatformAdmin}
         googleAvailable={googleAvailable}
         social={social && organization ? <SocialAccountsConsole embedded cardsOnly overview={social} companyId={organization.id} shell="client" outcome={outcome} /> : null}

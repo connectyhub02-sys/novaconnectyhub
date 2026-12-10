@@ -79,14 +79,14 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
   const fullUrl = storePath ? `connectyhub.com.br${storePath}` : null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
+    <div className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 sm:p-6">
       <PageHeader eyebrow="Vendas" title="Loja" description="Sua loja online com os produtos do catálogo, carrinho e checkout." />
 
       {loadFailed ? (
         <section className="rounded-2xl border border-red-200 bg-white p-8 text-center text-sm text-red-700" role="alert">Não foi possível carregar a situação da loja. Recarregue a página.</section>
       ) : !enabled ? (
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr]">
+          <div className="grid items-center gap-8 p-6 sm:p-10 @4xl:grid-cols-[1.1fr_1fr]">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"><span className="size-2 rounded-full bg-slate-400" />Loja desligada</span>
               <h2 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Ative a loja da {company.name}</h2>
@@ -107,7 +107,7 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
               </button>
               {noticeBox && <div className="mt-4">{noticeBox}</div>}
             </div>
-            <StorePreview className="hidden lg:block" url={fullUrl} dimmed />
+            <StorePreview className="hidden @4xl:block" url={fullUrl} dimmed />
           </div>
         </section>
       ) : (
@@ -143,15 +143,15 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
               )}
             </header>
 
-            <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[1.35fr_1fr]">
-              <Link href={EDITOR_HREF} className="group relative block rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30" aria-label="Editar loja">
+            <div className="grid gap-6 p-5 sm:p-6 @4xl:grid-cols-[1.35fr_1fr]">
+              <Link href={EDITOR_HREF} className="group relative block min-w-0 rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30" aria-label="Editar loja">
                 <StorePreview url={fullUrl} />
                 <span className="pointer-events-none absolute inset-0 grid place-items-center rounded-2xl bg-slate-900/0 opacity-0 transition group-hover:bg-slate-900/35 group-hover:opacity-100">
                   <span className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-xl"><PencilLine className="size-4" />Editar loja</span>
                 </span>
               </Link>
 
-              <div className="flex flex-col gap-3">
+              <div className="flex min-w-0 flex-col gap-3">
                 <Link href={EDITOR_HREF} className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white shadow-lg shadow-blue-700/20 transition hover:-translate-y-0.5 hover:shadow-xl">
                   <span className="absolute -right-8 -top-10 size-32 rounded-full bg-white/10" />
                   <span className="relative flex items-start gap-4">

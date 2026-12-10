@@ -57,11 +57,17 @@ export default async function DashboardAgendaPage({ searchParams }: { searchPara
     >
       <ClientAgendaCenter
         agents={agentWorkspace?.agents ?? []}
-        companies={companies}
-        initialCompanyId={selectedCompanyId ?? organizationCompanyId ?? companies[0]?.id ?? null}
+        companies={onlySelectedCompany(companies, organizationCompanyId ?? selectedCompanyId)}
+        initialCompanyId={organizationCompanyId ?? selectedCompanyId ?? companies[0]?.id ?? null}
         initialSettings={settings}
         whatsappInstances={whatsappInstances}
       />
     </ConnectyShell>
   );
+}
+
+/** O seletor do menu escolhe a empresa; a página mostra só ela. */
+function onlySelectedCompany<T extends { id: string }>(companies: T[], selectedId: string | null | undefined) {
+  const selected = companies.filter((company) => company.id === selectedId);
+  return selected.length ? selected : companies;
 }

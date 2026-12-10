@@ -2,6 +2,7 @@
 import { panelTheme, panelAreas, panelAreaForHref } from "@/lib/ui/panel-theme";
 import { groupPanelNavigation, matchesMenuSearch, panelContextLinks, panelDockHrefs, sidebarActiveHref, sidebarNavigation } from "@/lib/ui/panel-navigation";
 import { AttendanceChannelIconMark } from "./attendance-channel-icon";
+import { CompanySwitcher } from "./company-switcher";
 import { metaWorkspaceItems } from "@/lib/meta/workspace-navigation";
 import { socialNavigation } from "@/lib/social/policy";
 import { DialogFrame } from "@/components/ui/dialog-frame";
@@ -771,6 +772,9 @@ function ConnectyShellRoot({
             {mode === "admin" ? <span className="ch-brand-tag">Admin</span> : null}
           </Link>
         </div>
+
+        {/* Empresa em que o painel trabalha: vem antes de tudo, porque tudo aponta para ela. */}
+        {mode === "client" && !workspaceRequired && !restricted ? <div className="shrink-0 px-3 pb-2"><CompanySwitcher fallbackName={workspaceName} /></div> : null}
 
         {/* Nav: every destination visible; group names are quiet labels. */}
         <nav aria-label="Navegação principal" className="ch-sidebar-nav flex-1 overflow-y-auto px-3 pb-4 pt-1">
@@ -2487,6 +2491,7 @@ function MobileAppMenu({ active, mode, sections, onComingSoonClick, onClose, sto
       <label className="ch-sheet-search"><Search className="size-[18px]" aria-hidden="true" /><span className="sr-only">Buscar uma área</span>
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar uma área ou função" />
       </label>
+      {mode === "client" && !restricted && !query ? <div className="px-4 pb-2"><CompanySwitcher /></div> : null}
       {!query && favoriteItems.length > 0 && <nav aria-label="Favoritos" className="ch-sheet-section"><p className="ch-sidebar-heading">Favoritos</p><div className="ch-sheet-list">{favoriteItems.map(item => <MobileMenuLink key={item.href} item={item} isActive={isActive(item.href, active)} onComingSoonClick={onComingSoonClick} onClick={onClose} />)}</div></nav>}
       <nav aria-label="Todas as funções">
         {filtered.map(section => <section key={section.label} className="ch-sheet-section">{section.label !== "Início" ? <p className="ch-sidebar-heading">{section.label}</p> : null}

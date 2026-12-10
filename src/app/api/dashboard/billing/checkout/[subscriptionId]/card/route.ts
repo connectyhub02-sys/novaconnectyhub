@@ -56,7 +56,7 @@ export async function POST(
   context: { params: Promise<{ subscriptionId: string }> },
 ) {
   const { subscriptionId } = await context.params;
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace?.organization) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -722,7 +722,7 @@ function toNumber(value: number | string | null | undefined) {
 }
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ subscriptionId: string }> }) {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
   if (!workspace?.organization) return NextResponse.json({ error: "Sessão obrigatória." }, { status: 401 });
   if (!["owner", "admin"].includes(workspace.organization.role)) return NextResponse.json({ error: "Somente responsáveis pela conta podem acessar os dados de faturamento." }, { status: 403 });
   const client = createServiceClient();

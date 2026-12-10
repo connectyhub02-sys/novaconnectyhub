@@ -60,7 +60,7 @@ export default async function DashboardLinksPage() {
       workspaceName={organization?.name ?? workspace.profile.companyName ?? "Workspace"}
     >
       <SalesCatalogConsole
-        initialCompanies={companies}
+        initialCompanies={onlySelectedCompany(companies, organization?.id)}
         initialCompanyLocations={companyLocations}
         initialCompanyId={organization?.id ?? companies[0]?.id ?? null}
         initialItems={items}
@@ -73,4 +73,10 @@ export default async function DashboardLinksPage() {
       />
     </ConnectyShell>
   );
+}
+
+/** O seletor do menu escolhe a empresa; a página mostra só ela. */
+function onlySelectedCompany<T extends { id: string }>(companies: T[], selectedId: string | null | undefined) {
+  const selected = companies.filter((company) => company.id === selectedId);
+  return selected.length ? selected : companies;
 }

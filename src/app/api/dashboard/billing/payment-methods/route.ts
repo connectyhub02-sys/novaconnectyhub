@@ -9,7 +9,7 @@ export const dynamic="force-dynamic";
 export const maxDuration=90;
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}});
 async function workspace(){
-  const w=await getCurrentWorkspace({allowRestricted:true});
+  const w=await getCurrentWorkspace({allowRestricted:true,account:true});
   if(!w?.organization) throw new CardManagementError("Entre na sua conta para gerenciar os cartões.",401);
   if(!["owner","admin"].includes(w.organization.role)) throw new CardManagementError("Somente o titular ou administrador da organização pode gerenciar os cartões.",403);
   return w;
