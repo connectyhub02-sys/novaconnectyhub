@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 — Indicador compacto do limite e contagem regressiva
+
+Release `dee8335bb6e85ef585836228b037b733f3f76cf3` ativa em a/3130 às 14h25; b/3131 mantém `ea61f76f120e3b959d35f99fb25e3b0970e98726`. Inclui a publicação paralela da loja sem alteração. Banner substituído por relógio disponível/teto ao lado de Nova campanha; detalhes por hover, foco ou toque, com Escape/Fechar, responsivo. Motivos técnicos em seção expansível.
+
+- Explica janela móvel de 24h e ausência de reset à meia-noite. Próxima redução estimada do uso vem de `nextObservedReleaseAt` da RPC existente, sem migration. Contador roda no navegador somente com detalhe aberto, sem chamadas adicionais. Ao vencer, aguarda atualização normal; não altera disponibilidade nem garante liberação.
+- Verificado: TypeScript, lint selecionado, três testes de capacidade/banco/agrupamento, cenários de mouse/teclado/toque, horário vencido/ausente e celular; build completo. Candidata/domínio: versão, páginas, 20 assets, endpoints privados 401 e Inngest autenticado/71 funções.
+- UI real via acesso administrativo do Ivan às 14h27: 0/250 discreto, duas campanhas, explicação e relógio para 18:45:37 de 10/12 (horário local; redução estimada, não reset total). Sem mensagem enviada, reenvio ou cobrança de teste.
+
+Detalhes: [Campanhas e diagnóstico](meta-campanhas-painel-2026-12-10.md).
+
 ## 10/12/2026 — Limite compartilhado da conta no topo de Campanhas
 
 Release `f014e53a545c3a4bca46c5c51946817d49706972` ativa no slot a/3130 às 13h24; b/3131 preserva `a0bf794c6a130c3f0034757450411fc02f528493` para rollback. Agrupamento pelo BUSINESS da Meta, incluindo múltiplas WABAs do mesmo portfólio, sem multiplicar limite por número. Quadro mostra teto oficial, utilização, pendentes, disponibilidade, qualidade e motivos/códigos de restrição.
