@@ -111,7 +111,12 @@ export function quoteLocalDelivery(input: {
     const matches = zones.filter(zone => {
       if (source === "coordinates") return deliveryZoneContainsPoint(zone, input.coordinates!);
       if (source === "cep") return zone.shape === "cep" && /^\d{8}$/.test(zone.cepStart ?? "") && /^\d{8}$/.test(zone.cepEnd ?? "") && cep >= zone.cepStart! && cep <= zone.cepEnd!;
-      if (zone.shape !== "neighborhoods" || !zone.neighborhoods.length) return false;
+      if (zone.shape !== "neighborhoods") return false;
+      // Cidade inteira: zona de bairros sem bairros, só com as cidades atendidas.
+      if (!zone.neighborhoods.length) {
+        if (!zone.cities?.length) return false;
+        return place ? zone.cities.some(name => samePlaceName(name, place.city ?? "")) : zone.cities.some(name => addressMatchesPlace(rawAddress, name));
+      }
       if (place) {
         const placeNeighborhood = place.neighborhood ?? "";
         const placeCity = place.city ?? "";

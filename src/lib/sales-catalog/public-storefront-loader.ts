@@ -10,7 +10,7 @@ import type {
   PublicStorefrontTrackingParams,
 } from "@/components/checkout/public-storefront";
 import { cookies } from "next/headers";
-import { getOrganizationSalesCatalogSettings, mapSalesCatalogItem } from "@/lib/client-os/sales-catalog";
+import { getOrganizationSalesCatalogSettings, getOrganizationSalesCatalogShippingSettings, mapSalesCatalogItem } from "@/lib/client-os/sales-catalog";
 import { normalizeCurrencyAmount } from "@/lib/sales-catalog/mercado-pago";
 import { buildLeadAwareSalesCatalogStoreProductUrl } from "@/lib/sales-catalog/public-urls";
 import {
@@ -98,6 +98,7 @@ export type PublicStorefrontPageData = {
   branding: PublicStorefrontBranding;
   storefront: PublicStorefrontSettings;
   products: PublicStorefrontProduct[];
+  delivery: { local: boolean; national: boolean; pickup: boolean };
   tracking: PublicStorefrontTrackingParams;
   publicTrackingContext: ConnectyPublicTrackingContext;
 };
@@ -141,9 +142,10 @@ export async function loadPublicStorefrontPageData(input: {
     agentId: resolvedAgentId,
     trackingLinkId,
   };
-  const [catalogSettings, whatsapp] = await Promise.all([
+  const [catalogSettings, whatsapp, shipping] = await Promise.all([
     getOrganizationSalesCatalogSettings(client, organization.id),
     loadPublicStorefrontWhatsapp(client, organization.id, resolvedAgentId),
+    getOrganizationSalesCatalogShippingSettings(client, organization.id).catch(() => null),
   ]);
   const products = await loadStoreProducts(client, {
     storeSlug: publicSlug,
@@ -163,6 +165,12 @@ export async function loadPublicStorefrontPageData(input: {
     branding: resolvePublicStorefrontBranding(organization, whatsapp, storefront),
     storefront,
     products,
+    // Como a loja entrega (passo a passo da página Loja / Catálogo → Entrega e Frete).
+    delivery: {
+      local: Boolean(shipping?.localDeliveryEnabled),
+      national: Boolean(shipping?.shippingEnabled),
+      pickup: Boolean(shipping?.localPickup),
+    },
     tracking,
     publicTrackingContext: buildStorePublicTrackingContext({
       ...tracking,

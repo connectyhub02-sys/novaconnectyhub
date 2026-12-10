@@ -53,7 +53,20 @@ function readableText(hex: string) {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#111827" : "#ffffff";
 }
 
-export function liveDefaultStorefrontProConfig(input: { storeName: string; products: StorefrontProProduct[]; whatsappPhone?: string | null; logoUrl?: string | null; primaryColor?: string | null }): StorefrontProConfig {
+export type StoreDeliveryFlags = { local: boolean; national: boolean; pickup: boolean };
+
+/** Faixa de avisos conforme a entrega escolhida pela empresa. */
+export function deliveryTickerItems(delivery: StoreDeliveryFlags | null | undefined) {
+  const items = ["Atendimento pelo WhatsApp", "Pagamento seguro"];
+  if (!delivery) return [...items, "Compre sem sair de casa"];
+  if (delivery.national) items.push("Enviamos para outras cidades e estados");
+  if (delivery.local) items.push("Entrega na sua região");
+  if (delivery.pickup) items.push("Retire no local");
+  if (!delivery.national && !delivery.local && !delivery.pickup) items.push("Compre pela loja e combine pelo WhatsApp");
+  return items;
+}
+
+export function liveDefaultStorefrontProConfig(input: { storeName: string; products: StorefrontProProduct[]; whatsappPhone?: string | null; logoUrl?: string | null; primaryColor?: string | null; delivery?: StoreDeliveryFlags | null }): StorefrontProConfig {
   const base = structuredClone(storefrontProDemoConfig);
   const name = input.storeName.trim().slice(0, 80) || "Minha loja";
   const categories = [...new Set(input.products.map((p) => p.category).filter((c) => c && !/^produtos?$/i.test(c)))].slice(0, 9);
@@ -84,7 +97,7 @@ export function liveDefaultStorefrontProConfig(input: { storeName: string; produ
         { id: "s1", image: "", eyebrow: "Bem-vindo", title: name, subtitle: "Conheça nossos produtos e compre com atendimento pelo WhatsApp.", buttonLabel: "Ver produtos", buttonHref: "/loja", align: "left", overlay: 0.15 },
       ],
     },
-    { id: "ticker", type: "ticker", enabled: true, speedSeconds: 40, background: primary, color: primaryText, items: ["Atendimento pelo WhatsApp", "Pagamento seguro", "Compre sem sair de casa"] },
+    { id: "ticker", type: "ticker", enabled: true, speedSeconds: 40, background: primary, color: primaryText, items: deliveryTickerItems(input.delivery) },
     {
       id: "categorias",
       type: "category-banners",
