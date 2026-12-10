@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 — Modal, contador visível e espera automática por capacidade
+
+Release `683cbf3b121476d9460b1ec6df80015aff547dd8` ativa em b/3131 às 15h17; a/3130 preserva `dee8335bb6e85ef585836228b037b733f3f76cf3`. Contador local visível junto ao relógio; interrogação abre diálogo central por mouse/clique/toque. Layout conferido em desktop e celular.
+
+- Campanhas confirmadas aguardam capacidade compartilhada da conta e voltam aos pendentes após nova conferência. Próxima redução observada orienta a checagem (5–60 min), sem reset garantido. Consulta usa cache de diagnóstico de 10 min existente. 131048 sozinho não comprova limite; outros bloqueios e pausas manuais continuam manuais. Recibos de falha permanecem no histórico.
+- Recuperar falhas prepara somente rascunho com falhas temporárias elegíveis, requer nova revisão/confirmação e confere os recibos novamente antes do envio. Não inclui entregues, incertos, erros permanentes, recuperações anteriores nem 131049 com menos de 24h desde a falha.
+- Migration 0277 ensaiada/aplicada/registrada; estados e chaves de 3 campanhas/501 destinatários preservados. RPCs privadas. Backup `/opt/connectyhub/app/backups/meta-number-health-20261210/schema-before-recovery.sql`.
+- Verificado: 39 testes relevantes, TypeScript, lint selecionado, build/162 páginas; cenários novos de modal/relógio/recuperação, 46 verificações de revisão e 18 de navegação existentes. Candidata/domínio: health/SHA, 20 assets, páginas, APIs 401 e Inngest autenticado/71 funções.
+- UI real do Ivan às 15h18: contador 0/250, previsão 18:45:37, modal central no desktop/390 px; prévia Lista 02 com 206 elegíveis/26 excluídos. Nenhum rascunho real criado, envio, reenvio ou cobrança de teste. Retomada após liberação da Meta ainda não observada com campanha real nesta etapa.
+
+[Detalhes e limites](meta-capacidade-recuperacao-2026-12-10.md).
+
 ## 10/12/2026 — Indicador compacto do limite e contagem regressiva
 
 Release `dee8335bb6e85ef585836228b037b733f3f76cf3` ativa em a/3130 às 14h25; b/3131 mantém `ea61f76f120e3b959d35f99fb25e3b0970e98726`. Inclui a publicação paralela da loja sem alteração. Banner substituído por relógio disponível/teto ao lado de Nova campanha; detalhes por hover, foco ou toque, com Escape/Fechar, responsivo. Motivos técnicos em seção expansível.

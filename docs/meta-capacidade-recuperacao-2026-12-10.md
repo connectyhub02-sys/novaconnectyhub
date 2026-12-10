@@ -20,4 +20,8 @@ Prévia SQL real às 14h55 BRT: Lista 02 tem 206 elegíveis e 26 excluídos; Lis
 
 ## Publicação
 
-Compilação candidata em andamento; ainda não considerar a interface desta etapa publicada. Retomada real após liberação de capacidade depende de campanha confirmada pelo titular e não foi provocada para testar.
+Release `683cbf3b121476d9460b1ec6df80015aff547dd8` publicada no slot b/3131 às 15h17 BRT. Fallback a/3130 mantém `dee8335bb6e85ef585836228b037b733f3f76cf3`. Build completo, TypeScript, 162 páginas, health/SHA público, 20 assets, páginas e rotas privadas, Inngest autenticado/71 funções conferidos.
+
+UI real do Ivan via acesso administrativo às 15h18: contador visível junto ao relógio (0/250; próxima redução estimada 18:45:37), diálogo central com interrogação e fechamento; conferido em desktop e 390 px. Recuperar falhas da Lista 02 mostrou 206 elegíveis/26 excluídos. Somente a prévia foi aberta, sem criar rascunho nem confirmar envio; tamanho do navegador restaurado.
+
+Retomada real após liberação de capacidade depende de campanha confirmada pelo titular e não foi provocada para testar. A conta ainda estava sem capacidade na conferência. Pausa/retomada e recuperação foram verificadas em testes; isso não comprova entrega de nova campanha.
