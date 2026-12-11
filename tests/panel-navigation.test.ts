@@ -15,7 +15,7 @@ describe("panel navigation", () => {
   it("puts conversations under attendance, with provider-independent groups and legacy search names", () => {
     const group = groupPanelNavigation([{label:"Meta",items:[{href:"/dashboard/chat-meta",label:"Chat Meta oficial"},{href:"/dashboard/meta/atendimento",label:"Direct"}]}], "client");
     expect(group).toHaveLength(1); expect(group[0].label).toBe("Atendimento");
-    expect(matchesMenuSearch("Vendas", {href:"/dashboard/produtos",label:"Produtos para revender"},"produtos")).toBe(true);
+    expect(matchesMenuSearch("Vendas", {href:"/dashboard/produtos",label:"Afiliados"},"afiliados")).toBe(true);
     expect(panelContextLinks("/dashboard/chat-meta", "client")?.items).toHaveLength(3);
   });
   it("shows one Atendimento entry in the sidebar, with the channels as tabs, for client and admin", () => {

@@ -10,7 +10,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Produtos para revender | ConnectyHub",
+  title: "Afiliados ConnectyHub | ConnectyHub",
   description: "Produtos ConnectyHub que podem ser importados para venda por comissao no WhatsApp.",
 };
 

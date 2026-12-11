@@ -66,7 +66,7 @@ const dateInput = (v: string) => {
     .replace(" ", "T");
 };
 const field =
-  "w-full min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-950 focus:border-emerald-600 focus:outline-none";
+  "w-full min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-950 focus:border-blue-700 focus:outline-none";
 const label = "grid gap-1.5 text-xs font-semibold text-slate-600";
 const operationLabels = {
   initial: "Contratação / compra",
@@ -186,7 +186,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
     <section className="mx-auto max-w-6xl space-y-6 pb-12">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
+          <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">
             Vendas
           </p>
           <h1 className="mt-2 text-3xl font-bold text-slate-950">
@@ -198,7 +198,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
           </p>
         </div>
         <button
-          className="flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white"
+          className="flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-bold text-white"
           onClick={() => {
             setEditing(null);
             setConfig(blank());
@@ -237,7 +237,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
                 setError("");
                 setNotice("");
               }}
-              className={`w-full rounded-xl border p-4 text-left ${editing?.id === row.id ? "border-emerald-400 bg-emerald-50" : "border-slate-200 bg-white"}`}
+              className={`w-full rounded-xl border p-4 text-left ${editing?.id === row.id ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white"}`}
             >
               <span className="block text-sm font-bold text-slate-950">
                 {row.configuration.name}
@@ -260,7 +260,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
         </aside>
         <div className="min-w-0 space-y-6 rounded-2xl bg-white p-4 text-slate-950 shadow-lg sm:p-6">
           <div className="flex items-center gap-2">
-            <Tag size={20} className="text-emerald-700" />
+            <Tag size={20} className="text-blue-700" />
             <h2 className="text-lg font-bold">
               {editing ? "Editar oferta" : "Nova oferta"}
             </h2>
@@ -552,7 +552,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               </div>
             ))}
             <button
-              className="text-sm font-semibold text-emerald-700"
+              className="text-sm font-semibold text-blue-700"
               disabled={config.options.length >= 5}
               onClick={() => {
                 const interval = campaignIntervals.find(
@@ -657,7 +657,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               </div>
             ))}
             <button
-              className="text-sm font-semibold text-emerald-700"
+              className="text-sm font-semibold text-blue-700"
               disabled={config.stages.length >= 12}
               onClick={() =>
                 update({
@@ -671,8 +671,8 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               + Adicionar etapa
             </button>
           </fieldset>
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-            <h3 className="font-bold text-emerald-950">Prévia de cobrança</h3>
+          <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+            <h3 className="font-bold text-slate-900">Prévia de cobrança</h3>
             <div className="mt-3 space-y-3">
               {config.options.map((o) => {
                 try {
@@ -680,13 +680,13 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
                   return (
                     <div
                       key={o.id}
-                      className="flex flex-wrap items-center gap-2 text-sm text-emerald-950"
+                      className="flex flex-wrap items-center gap-2 text-sm text-slate-900"
                     >
                       <b>{intervalLabels[o.interval]}</b>
                       <span>{money(q.price_brl)} agora</span>
                       <ArrowRight size={14} />
                       <span>{money(q.next_price_brl)} na próxima</span>
-                      <small className="w-full text-emerald-800">
+                      <small className="w-full text-slate-600">
                         Após {totalCycles} cobrança(s) promocional(is):{" "}
                         {money(q.renewal_price_brl)} por período.
                       </small>
@@ -734,7 +734,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
             <button
               disabled={busy}
               onClick={save}
-              className="flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-5 font-bold text-white disabled:opacity-50"
+              className="flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-5 font-bold text-white disabled:opacity-50"
             >
               <Save size={16} />
               {busy ? "Salvando…" : "Salvar oferta"}

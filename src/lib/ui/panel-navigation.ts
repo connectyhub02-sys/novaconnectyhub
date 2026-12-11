@@ -286,8 +286,8 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   },
   "/dashboard/produtos": {
     "group": "Vendas",
-    "label": "Produtos para revender",
-    "aliases": "Produtos Crescimento"
+    "label": "Afiliados",
+    "aliases": "Afiliados ConnectyHub produtos para revender revenda comissão afiliação"
   },
   "/dashboard/integracoes": {
     "group": "Conta",

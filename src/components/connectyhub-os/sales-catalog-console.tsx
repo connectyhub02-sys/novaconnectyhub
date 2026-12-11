@@ -52,6 +52,9 @@ import {
   Upload,
   Video,
   X,
+  CalendarClock,
+  Download,
+  Repeat,
 } from "lucide-react";
 import { HelpHint } from "./guided-help";
 import { NeonBadge, PageHeader, Panel } from "./panel-primitives";
@@ -207,7 +210,7 @@ const catalogSubValues: Record<string, readonly string[]> = {
   products: ["itens", "novo", "whatsapp", "importar", "carrinho"],
   orders: ["pedidos", "novo"],
 };
-type SalesCatalogProductFormTab = "essential" | "pricing" | "page" | "media" | "stock" | "delivery";
+type SalesCatalogProductFormTab = "tipo" | "info" | "preco" | "estoque" | "venda" | "revisar";
 type CommercialFlowFilter = "all" | SalesCatalogCommercialFlowType;
 type CheckoutStageFilter = "all" | SalesCatalogCheckoutStage;
 type ProductPageQuickDetailDraft = {
@@ -588,14 +591,25 @@ const statusOptions: Array<{ value: SalesCatalogItemStatus; label: string }> = [
   { value: "draft", label: "Rascunho" },
 ];
 
-const salesCatalogProductFormTabs: Array<{ id: SalesCatalogProductFormTab; label: string; icon: LucideIcon }> = [
-  { id: "essential", label: "Essencial", icon: PackagePlus },
-  { id: "pricing", label: "Preço", icon: BadgePercent },
-  { id: "page", label: "Página", icon: FileText },
-  { id: "media", label: "Mídia", icon: Upload },
-  { id: "stock", label: "Estoque", icon: Tags },
-  { id: "delivery", label: "Entrega", icon: Truck },
+const productFormSteps: Array<{ id: SalesCatalogProductFormTab; label: string; icon: LucideIcon }> = [
+  { id: "tipo", label: "Tipo de produto", icon: Tags },
+  { id: "info", label: "Informações e fotos", icon: FileText },
+  { id: "preco", label: "Preço e variações", icon: BadgePercent },
+  { id: "estoque", label: "Estoque e entrega", icon: Truck },
+  { id: "venda", label: "Como vender", icon: PackagePlus },
+  { id: "revisar", label: "Revisar e publicar", icon: CheckCircle2 },
 ];
+
+const productTypeOptions: Array<{ mode: SalesCatalogFulfillmentMode; label: string; description: string; icon: LucideIcon }> = [
+  { mode: "physical", label: "Produto físico", description: "Pizza, roupa, peça. Tem entrega ou retirada.", icon: PackagePlus },
+  { mode: "digital", label: "Produto digital", description: "Arquivo, curso ou link enviado no WhatsApp.", icon: Download },
+  { mode: "service", label: "Serviço com horário", description: "Corte, consulta, aula. O cliente agenda.", icon: CalendarClock },
+  { mode: "subscription", label: "Assinatura", description: "Cobrança semanal, mensal ou anual.", icon: Repeat },
+];
+
+function salesDestinationLabel(destination: SalesCatalogSalesDestination) {
+  return destination === "external_site" ? "Site externo" : destination === "appointment" ? "Agendamento" : destination === "manual_handoff" ? "Falar com o atendimento" : "Venda na loja";
+}
 
 const companyLocationModeOptions: Array<{
   value: OrganizationLocationServiceMode;
@@ -777,7 +791,8 @@ export function SalesCatalogConsole({
   const [shippingSub, setShippingSub] = useState<CatalogShippingSub>("entrega");
   const [productsSub, setProductsSub] = useState<CatalogProductsSub>("itens");
   const [ordersSub, setOrdersSub] = useState<CatalogOrdersSub>("pedidos");
-  const [productFormTab, setProductFormTab] = useState<SalesCatalogProductFormTab>("essential");
+  const [productFormTab, setProductFormTab] = useState<SalesCatalogProductFormTab>("tipo");
+  const [hasVariants, setHasVariants] = useState(false);
   const [orderFlowFilter, setOrderFlowFilter] = useState<CommercialFlowFilter>("all");
   const [paymentFlowFilter, setPaymentFlowFilter] = useState<CommercialFlowFilter>("all");
   const [checkoutStageFilter, setCheckoutStageFilter] = useState<CheckoutStageFilter>("all");
@@ -1241,7 +1256,8 @@ export function SalesCatalogConsole({
     setSelectedAttributes({});
     setSkuDrafts([]);
     setEditingItemId(null);
-    setProductFormTab("essential");
+    setHasVariants(false);
+    setProductFormTab("tipo");
     setQuoteItemId("");
     setQuoteCep("");
     setQuoteResult(null);
@@ -3143,7 +3159,8 @@ export function SalesCatalogConsole({
     setEditingMedia(item.media);
     setFiles([]);
     setConfirmDeleteId(null);
-    setProductFormTab("essential");
+    setHasVariants((item.skus?.length ?? 0) > 0);
+    setProductFormTab("info");
     setNotice({ tone: "warning", message: `Editando item: ${item.title}` });
   }
 
@@ -3215,7 +3232,8 @@ export function SalesCatalogConsole({
     setShippingProfile("default");
     setShippingNotes("");
     setFiles([]);
-    setProductFormTab("essential");
+    setHasVariants(false);
+    setProductFormTab("tipo");
   }
 
   function addPageQuickDetail() {
@@ -4744,34 +4762,36 @@ export function SalesCatalogConsole({
                 : "order-1 overflow-visible",
             )}
             id="sales-catalog-tour-products"
-            title={editingItemId ? "Editar produto" : "Cadastrar produto manualmente"}
+            title={editingItemId ? "Editar produto" : "Novo produto"}
             eyebrow={selectedCompany?.name ?? "empresa"}
             tone="cyan"
             compact
           >
             <div className="space-y-3">
-            <SalesProductFormTabs activeTab={productFormTab} onChange={setProductFormTab} tabs={salesCatalogProductFormTabs} />
+            <SalesProductFormTabs activeTab={productFormTab} onChange={setProductFormTab} tabs={productFormSteps} />
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
+            <div className="min-w-0 space-y-4">
 
-            <div className="grid gap-3 rounded-xl border p-3 sm:grid-cols-[minmax(0,1fr)_120px_130px_110px_130px_120px]" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-              <div className="min-w-0">
-                <p className="text-sm text-slate-500">produto</p>
-                <p className="mt-1 truncate text-base font-semibold text-slate-100">{title.trim() || "Novo produto"}</p>
-              </div>
-              <MiniStat label="preço" value={price.trim() || "Sem preço"} />
-              <MiniStat label="cobrança" value={formatBillingCycleWithInterval(billingCycle, billingInterval)} />
-              <MiniStat label="status" value={status} />
-              <button type="button" onClick={() => setProductFormTab("media")} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10" style={{ borderColor: "var(--ch-border)" }}>
-                <Upload className="h-3.5 w-3.5" />
-                {files.length + editingMedia.length} midias
-              </button>
-              <button type="button" disabled={!canCreate} onClick={createItem} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50">
-                {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                Salvar
-              </button>
-            </div>
-
-            {productFormTab === "essential" ? (
+            {productFormTab === "tipo" ? (
+              <ProductTypeStep
+                value={fulfillmentMode}
+                onChange={(mode) => {
+                  setFulfillmentMode(mode);
+                  if (mode === "subscription") {
+                    setBillingCycle("recurring");
+                  } else if (billingCycle === "recurring") {
+                    setBillingCycle("one_time");
+                    setBillingInterval("month");
+                  }
+                }}
+              />
+            ) : null}
+            {productFormTab === "preco" ? (
+              <VariantChoice value={hasVariants} onChange={setHasVariants} />
+            ) : null}
+            {productFormTab === "info" || productFormTab === "preco" || productFormTab === "venda" ? (
               <>
+            {productFormTab === "info" ? (
             <label className={companies.length > 1 ? "block" : "hidden"}>
               <FieldLabel>Empresa</FieldLabel>
               <select
@@ -4785,7 +4805,9 @@ export function SalesCatalogConsole({
                 ))}
               </select>
             </label>
+            ) : null}
 
+            {productFormTab === "info" ? (
             <label className="block">
               <FieldLabel>Nome</FieldLabel>
               <input
@@ -4796,8 +4818,10 @@ export function SalesCatalogConsole({
                 style={{ borderColor: "var(--ch-border)" }}
               />
             </label>
+            ) : null}
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 ">
+            {productFormTab === "info" ? (
               <label className="block">
                 <FieldLabel>Categoria</FieldLabel>
                 {categoryOptions.length > 0 ? (
@@ -4822,6 +4846,8 @@ export function SalesCatalogConsole({
                   />
                 )}
               </label>
+            ) : null}
+            {productFormTab === "preco" && !hasVariants ? (
               <label className="block">
                 <FieldLabel>Valor</FieldLabel>
                 <input
@@ -4832,8 +4858,10 @@ export function SalesCatalogConsole({
                   style={{ borderColor: "var(--ch-border)" }}
                 />
               </label>
+            ) : null}
             </div>
 
+            {productFormTab === "venda" ? (
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <FieldLabel>Ação do item</FieldLabel>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -4903,7 +4931,9 @@ export function SalesCatalogConsole({
                 </div>
               ) : null}
             </div>
+            ) : null}
 
+            {productFormTab === "info" ? (
             <div className="block">
               <FieldLabel>Selo de destaque</FieldLabel>
               <HighlightLabelInput
@@ -4915,7 +4945,9 @@ export function SalesCatalogConsole({
                 suggestions={highlightLabelSuggestions}
               />
             </div>
+            ) : null}
 
+            {productFormTab === "venda" ? (
             <div className="grid gap-3 rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <label className="flex items-start gap-3">
                 <input
@@ -4958,7 +4990,9 @@ export function SalesCatalogConsole({
                 </label>
               ) : null}
             </div>
+            ) : null}
 
+            {productFormTab === "info" ? (
             <label className="block">
               <FieldLabel>Descrição comercial</FieldLabel>
               <textarea
@@ -4969,11 +5003,12 @@ export function SalesCatalogConsole({
                 style={{ borderColor: "var(--ch-border)" }}
               />
             </label>
+            ) : null}
               </>
             ) : null}
 
-            {productFormTab === "pricing" ? <FoodCompositionEditor value={foodComposition} onChange={setFoodComposition} /> : null}
-            {productFormTab === "pricing" ? (
+            {productFormTab === "preco" ? <FoodCompositionEditor value={foodComposition} onChange={setFoodComposition} /> : null}
+            {productFormTab === "preco" ? (
             <div className="grid gap-3">
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="mb-3 flex items-center gap-2">
@@ -5097,8 +5132,9 @@ export function SalesCatalogConsole({
             </div>
             ) : null}
 
-            {productFormTab === "page" ? (
-            <div className="grid gap-3">
+            {productFormTab === "venda" ? (
+            <details className="rounded-xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-sm font-semibold text-slate-700">Página do produto (opcional): descrição completa, modo de uso, perguntas frequentes</summary>
+            <div className="mt-3 grid gap-3">
               <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                 <div className="mb-3 flex items-center gap-2">
                   <FileText className="h-4 w-4 text-emerald-700" />
@@ -5217,12 +5253,12 @@ export function SalesCatalogConsole({
                   </p>
                 )}
               </div>
-            </div>
+            </div></details>
             ) : null}
 
-            {productFormTab === "stock" ? (
+            {productFormTab === "preco" || productFormTab === "estoque" ? (
               <>
-            {productAttributes.length > 0 ? (
+            {productFormTab === "preco" && hasVariants && productAttributes.length > 0 ? (
               <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                 <div className="mb-3 flex items-center gap-2">
                   <SlidersHorizontal className="h-4 w-4 text-emerald-700" />
@@ -5258,6 +5294,7 @@ export function SalesCatalogConsole({
               </div>
             ) : null}
 
+            {productFormTab === "estoque" ? (
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="mb-3 flex items-center gap-2">
                 <PackagePlus className="h-4 w-4 text-emerald-700" />
@@ -5318,7 +5355,9 @@ export function SalesCatalogConsole({
                 />
               </div>
             </div>
+            ) : null}
 
+            {productFormTab === "preco" && hasVariants ? (
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -5432,10 +5471,11 @@ export function SalesCatalogConsole({
                 </p>
               )}
             </div>
+            ) : null}
               </>
             ) : null}
 
-            {productFormTab === "delivery" ? (
+            {productFormTab === "estoque" ? (
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="mb-3 flex items-center gap-2">
                 <Truck className="h-4 w-4 text-emerald-700" />
@@ -5565,7 +5605,7 @@ export function SalesCatalogConsole({
             </div>
             ) : null}
 
-            {productFormTab === "media" ? (
+            {productFormTab === "info" ? (
               <>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_150px]">
               <label className="block">
@@ -5666,27 +5706,54 @@ export function SalesCatalogConsole({
               </>
             ) : null}
 
-            <div className={cn("grid gap-2", editingItemId ? "sm:grid-cols-[minmax(0,1fr)_160px]" : "")}>
+            {productFormTab === "revisar" ? (
+              <ProductReviewSummary
+                rows={[
+                  ["Tipo", productTypeOptions.find((option) => option.mode === fulfillmentMode)?.label ?? "Produto físico", "tipo"],
+                  ["Nome e categoria", [title.trim() || "Sem nome", category].filter(Boolean).join(" · "), "info"],
+                  ["Preço", skuDrafts.length > 0 ? `${skuDrafts.length} variações` : price.trim() || "Sem preço", "preco"],
+                  ["Fotos", `${files.length + editingMedia.length} arquivo(s)`, "info"],
+                  ["Venda", salesDestinationLabel(salesDestination), "venda"],
+                ]}
+                missing={[!title.trim() ? "nome" : "", !description.trim() ? "descrição" : "", salesDestination === "external_site" && !productUrl.trim() ? "link do produto" : ""].filter(Boolean)}
+                onGo={setProductFormTab}
+              />
+            ) : null}
+            </div>
+            <ProductStorePreview title={title} category={category} highlight={highlightLabel} description={description} price={skuDrafts.length > 0 && skuDrafts[0]?.price ? `a partir de ${skuDrafts[0].price}` : price} imageUrl={editingMedia.find((media) => media.kind === "image")?.storageUrl ?? null} />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
               <button
                 type="button"
-                disabled={!canCreate}
-                onClick={createItem}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => setProductFormTab(productFormSteps[Math.max(0, productFormSteps.findIndex((step) => step.id === productFormTab) - 1)].id)}
+                className={cn("inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50", productFormTab === productFormSteps[0].id && "invisible")}
               >
-                {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : editingItemId ? <Save className="h-4 w-4" /> : <PackagePlus className="h-4 w-4" />}
-                {editingItemId ? "Salvar alterações" : "Cadastrar no catálogo"}
+                Voltar
               </button>
-              {editingItemId ? (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-400/10 hover:text-slate-100"
-                  style={{ borderColor: "var(--ch-border)" }}
-                >
-                  <X className="h-4 w-4" />
-                  Cancelar
-                </button>
-              ) : null}
+              <div className="flex flex-wrap gap-2">
+                {editingItemId ? (
+                  <button type="button" onClick={resetForm} className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">
+                    Cancelar
+                  </button>
+                ) : null}
+                {editingItemId && productFormTab !== "revisar" ? (
+                  <button type="button" disabled={!canCreate} onClick={createItem} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50">
+                    {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                    Salvar alterações
+                  </button>
+                ) : null}
+                {productFormTab === "revisar" ? (
+                  <button type="button" disabled={!canCreate} onClick={createItem} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50">
+                    {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : editingItemId ? <Save className="h-4 w-4" /> : <PackagePlus className="h-4 w-4" />}
+                    {editingItemId ? "Salvar alterações" : "Publicar produto"}
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setProductFormTab(productFormSteps[Math.min(productFormSteps.length - 1, productFormSteps.findIndex((step) => step.id === productFormTab) + 1)].id)} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white transition hover:bg-blue-600">
+                    Continuar
+                  </button>
+                )}
+              </div>
             </div>
             </div>
           </Panel>
@@ -9055,28 +9122,119 @@ function SalesProductFormTabs({
   onChange: (tab: SalesCatalogProductFormTab) => void;
   tabs: Array<{ id: SalesCatalogProductFormTab; label: string; icon: LucideIcon }>;
 }) {
+  const current = tabs.findIndex((tab) => tab.id === activeTab);
   return (
-    <div className="grid grid-cols-2 gap-1.5 rounded-xl border p-1.5 sm:grid-cols-3 xl:grid-cols-6" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-      {tabs.map((tab) => {
-        const Icon = tab.icon;
-        const active = activeTab === tab.id;
-
+    <ol className="flex gap-1 overflow-x-auto border-b border-slate-200 pb-3" aria-label="Passos do cadastro">
+      {tabs.map((tab, index) => {
+        const active = index === current;
+        const done = index < current;
         return (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => onChange(tab.id)}
-            className={cn(
-              "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-semibold transition",
-              active ? "border-blue-200 bg-white text-blue-700 shadow-sm" : "border-transparent text-slate-500 hover:bg-white hover:text-slate-900",
-            )}
-          >
-            <Icon className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{tab.label}</span>
-          </button>
+          <li key={tab.id} className="shrink-0">
+            <button
+              type="button"
+              aria-current={active ? "step" : undefined}
+              onClick={() => onChange(tab.id)}
+              className={cn("inline-flex min-h-9 items-center gap-2 rounded-xl px-2.5 text-sm transition", active ? "bg-blue-50 font-semibold text-blue-800" : "text-slate-600 hover:bg-slate-50")}
+            >
+              <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold", done ? "bg-emerald-500 text-white" : active ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-500")}>
+                {done ? <Check className="h-3.5 w-3.5" /> : index + 1}
+              </span>
+              {tab.label}
+            </button>
+          </li>
         );
       })}
+    </ol>
+  );
+}
+
+function ProductTypeStep({ value, onChange }: { value: SalesCatalogFulfillmentMode; onChange: (mode: SalesCatalogFulfillmentMode) => void }) {
+  return (
+    <div>
+      <h3 className="text-lg font-semibold text-slate-900">O que você vai vender?</h3>
+      <p className="mt-1 text-sm text-slate-500">Isso define os campos dos próximos passos.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {productTypeOptions.map((option) => {
+          const Icon = option.icon;
+          const active = option.mode === value;
+          return (
+            <button key={option.mode} type="button" aria-pressed={active} onClick={() => onChange(option.mode)}
+              className={cn("rounded-2xl border p-4 text-left transition", active ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500" : "border-slate-200 bg-white hover:border-blue-200")}>
+              <span className={cn("grid size-10 place-items-center rounded-xl", active ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-600")}><Icon className="h-5 w-5" /></span>
+              <span className="mt-3 block font-semibold text-slate-900">{option.label}</span>
+              <span className="mt-0.5 block text-sm text-slate-500">{option.description}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
+  );
+}
+
+function VariantChoice({ value, onChange }: { value: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <div>
+      <h3 className="text-lg font-semibold text-slate-900">Preço e variações</h3>
+      <p className="mt-1 text-sm text-slate-500">Tem tamanhos, sabores ou cores com preço diferente?</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {([[false, "Não, preço único", "Um preço para o produto."], [true, "Sim, tem variações", "Ex.: Pequena, Média e Grande."]] as const).map(([option, label, hint]) => (
+          <button key={label} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
+            className={cn("rounded-2xl border p-4 text-left transition", value === option ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500" : "border-slate-200 bg-white hover:border-blue-200")}>
+            <span className="block font-semibold text-slate-900">{label}</span>
+            <span className="mt-0.5 block text-sm text-slate-500">{hint}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProductReviewSummary({ rows, missing, onGo }: { rows: Array<[string, string, SalesCatalogProductFormTab]>; missing: string[]; onGo: (tab: SalesCatalogProductFormTab) => void }) {
+  return (
+    <div>
+      <h3 className="text-lg font-semibold text-slate-900">Tudo certo?</h3>
+      <p className="mt-1 text-sm text-slate-500">Confira antes de publicar. Clique em um item para voltar e mudar.</p>
+      <ul className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white text-sm">
+        {rows.map(([label, value, tab]) => (
+          <li key={label}>
+            <button type="button" onClick={() => onGo(tab)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50">
+              <span className="text-slate-500">{label}</span>
+              <span className="truncate font-medium text-slate-900">{value}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {missing.length > 0 ? (
+        <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Falta preencher: {missing.join(", ")}.</p>
+      ) : (
+        <p className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Pronto para o agente oferecer no WhatsApp e aparecer na loja.</p>
+      )}
+    </div>
+  );
+}
+
+function ProductStorePreview({ title, category, highlight, description, price, imageUrl }: { title: string; category: string; highlight: string; description: string; price: string; imageUrl: string | null }) {
+  return (
+    <aside className="hidden h-fit space-y-2 lg:sticky lg:top-4 lg:block">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Como fica na loja</p>
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="relative grid aspect-[4/3] place-items-center bg-slate-100">
+          {imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={imageUrl} alt="" className="h-full w-full object-cover" />
+          ) : <PackagePlus className="h-8 w-8 text-slate-300" />}
+          {highlight.trim() ? <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-800 shadow-sm">{highlight}</span> : null}
+        </div>
+        <div className="p-4">
+          {category ? <p className="text-xs text-slate-500">{category}</p> : null}
+          <p className="font-semibold text-slate-900">{title.trim() || "Nome do produto"}</p>
+          <p className="mt-1 line-clamp-2 text-sm text-slate-500">{description.trim() || "A descrição curta aparece aqui."}</p>
+          <p className="mt-3 font-semibold text-slate-900">{price.trim() || "Sem preço"}</p>
+          <span className="mt-3 flex h-9 items-center justify-center rounded-xl bg-blue-700 text-sm font-semibold text-white">Adicionar</span>
+        </div>
+      </div>
+      <p className="text-xs text-slate-500">Muda enquanto você preenche.</p>
+    </aside>
   );
 }
 

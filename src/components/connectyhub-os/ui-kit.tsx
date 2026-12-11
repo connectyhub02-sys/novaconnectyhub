@@ -51,23 +51,23 @@ export function StatCard({ label, value, icon, tone = "blue", hint, trend }: {
   trend?: { value: string; up: boolean };
 }) {
   return (
-    <div className={cn(uiCard, "min-w-0 p-4")}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="truncate text-sm font-medium text-slate-500">{label}</p>
-        {icon ? <IconTile icon={icon} tone={tone} size="sm" /> : null}
+    <div className={cn(uiCard, "flex min-w-0 items-center gap-3 px-4 py-3")}>
+      {icon ? <IconTile icon={icon} tone={tone} size="sm" /> : null}
+      <div className="min-w-0">
+        <p className="truncate text-xs font-medium text-slate-500">{label}</p>
+        <p className="truncate text-lg font-semibold leading-tight tabular-nums text-slate-900">{value}</p>
+        {trend || hint ? (
+          <p className="flex items-center gap-1 truncate text-xs text-slate-500">
+            {trend ? (
+              <span className={cn("inline-flex items-center gap-0.5 font-semibold", trend.up ? "text-emerald-700" : "text-red-600")}>
+                {trend.up ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}
+                {trend.value}
+              </span>
+            ) : null}
+            {hint}
+          </p>
+        ) : null}
       </div>
-      <p className="mt-2 truncate text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
-      {trend || hint ? (
-        <p className="mt-1 flex items-center gap-1 truncate text-xs text-slate-500">
-          {trend ? (
-            <span className={cn("inline-flex items-center gap-0.5 font-semibold", trend.up ? "text-emerald-700" : "text-red-600")}>
-              {trend.up ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}
-              {trend.value}
-            </span>
-          ) : null}
-          {hint}
-        </p>
-      ) : null}
     </div>
   );
 }
