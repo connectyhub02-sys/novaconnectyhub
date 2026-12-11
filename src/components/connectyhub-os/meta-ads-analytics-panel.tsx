@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { RefreshCw, ArrowUpRight, BarChart3, ShieldCheck } from "lucide-react";
+import { RefreshCw, BarChart3, ShieldCheck, CircleDollarSign, Megaphone, MousePointerClick, Sparkles, Target, Users } from "lucide-react";
+import { EmptyState, StatCard, uiPrimaryButton } from "./ui-kit";
 import type { MetaAdsAnalytics } from "@/lib/meta/ads-analytics";
 import { PageHeader, Panel } from "./panel-primitives";
 import { MetaPixelPanel } from "./meta-pixel-panel";
@@ -16,6 +17,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const [account, setAccount] = useState(""), [days, setDays] = useState("30"), [since, setSince] = useState(""), [until, setUntil] = useState("");
   const [query, setQuery] = useState("days=30"), [revision, setRevision] = useState(0), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const [ai, setAi] = useState(""), [aiBusy, setAiBusy] = useState(false);
+  const [advanced, setAdvanced] = useState<"medicao" | "leads" | null>(null);
   const endpoint = `/api/dashboard/meta-analytics?${query}${companyId ? `&companyId=${encodeURIComponent(companyId)}` : ""}`;
   const integrationHref = admin ? "/admin/meta" : "/dashboard/integracoes#meta-ads-guiado";
   useEffect(() => {
@@ -49,12 +51,15 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const money = (n: number | null | undefined) => n == null ? "—" : report?.account.currency
     ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: report.account.currency }).format(n) : `${number(n, 2)} (moeda não informada)`;
   const t = report?.totals;
+  const notConnected = !loading && !report && Boolean(error);
   const maxSpend = Math.max(1, ...(report?.daily.map(d => d.spend) || []));
   return <div className="space-y-5">
-    <PageHeader eyebrow="Meta / Resultados" title="Meta Ads" description="Campanhas, conversões e leads da empresa, com origem e período de cada informação."
-      actions={<a href={integrationHref} className={`${field} flex items-center gap-2 text-blue-700`}>Conectar Facebook <ArrowUpRight size={15}/></a>} />
-    <MetaCreativeStudio companyId={companyId} accountCurrency={report?.account.currency}/>
-    <form className="flex flex-wrap items-end gap-3 rounded-2xl border border-blue-100 bg-white p-4" onSubmit={e => { e.preventDefault(); refresh(); }}>
+    <PageHeader eyebrow="Anúncios e resultados" title="Meta Ads" description="Anúncios no Instagram e Facebook, e os clientes que eles trazem."
+      actions={notConnected ? undefined : <a href="#criativos-ia" className={uiPrimaryButton}><Sparkles size={16}/>Criar anúncio com IA</a>} />
+    {notConnected ? <EmptyState icon={Megaphone} tone="blue" title="Conecte o Facebook para ver seus anúncios" description="Gasto, alcance e clientes de cada campanha, e criação de anúncios com IA." action={{ label: "Conectar Facebook", href: integrationHref }}>
+      <p className="mt-3 text-xs text-slate-500">{error}</p>
+    </EmptyState> : null}
+    {!notConnected && <form className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" onSubmit={e => { e.preventDefault(); refresh(); }}>
       <label className="min-w-52 flex-1 text-xs text-slate-500">Conta de anúncios<select aria-label="Conta de anúncios" className={`${field} mt-1 w-full`} value={account} disabled={loading || aiBusy} onChange={e => setAccount(e.target.value)}>
         {!report?.accounts.length && <option value={account}>{account || "Conta da conexão Meta"}</option>}
         {report?.accounts.map(a => <option key={a.id} value={a.id}>{a.label} · {a.id.replace("act_", "")}</option>)}
@@ -64,23 +69,25 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       </select></label>
       {days === "custom" && <><label className="text-xs text-slate-500">De<input required type="date" className={`${field} mt-1 block`} value={since} onChange={e => setSince(e.target.value)}/></label><label className="text-xs text-slate-500">Até<input required type="date" className={`${field} mt-1 block`} value={until} onChange={e => setUntil(e.target.value)}/></label></>}
       <button className="flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={loading || aiBusy}><RefreshCw size={15} className={loading ? "animate-spin" : ""}/>{loading ? "Consultando…" : "Atualizar relatório"}</button>
-    </form>
+    </form>}
     {loading && <p role="status" className="rounded-xl bg-blue-50 p-4 text-sm text-blue-800">Consultando a conta e os registros desta empresa…</p>}
-    {error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error} <a className="underline" href={integrationHref}>Ver conexão Meta</a></p>}
+    {error && !notConnected && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error} <a className="underline" href={integrationHref}>Ver conexão Meta</a></p>}
     {report && <>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><p>{report.account.name} · {date(report.period.since)} a {date(report.period.until)} · {report.period.timezone}</p><p>Consulta: {new Date(report.fetchedAt).toLocaleString("pt-BR")}</p></div>
       {report.errors.map(e => <p key={e} role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{e}</p>)}
       {report.status === "empty" && <div className="flex gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900"><BarChart3 size={22}/><div><strong>Conexão confirmada. Sem métricas de campanhas neste período.</strong><p className="mt-1">Você pode consultar outro período. Não é necessário criar anúncios para validar a integração.</p></div></div>}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Metric title="Investimento" value={money(t?.spend)} detail="Meta Insights"/>
-        <Metric title="Impressões" value={number(t?.impressions)} detail="Exibições dos anúncios"/>
-        <Metric title="Cliques" value={number(t?.clicks)} detail={`CTR: ${number(t?.ctr, 2)}% · todos os cliques`}/>
-        <Metric title="Custo por clique" value={money(t?.cpc)} detail={`CPM: ${money(t?.cpm)}`}/>
-        <Metric title="Leads atribuídos" value={number(t?.leads, 2)} detail={`CPL: ${money(t?.cpl)} · Meta`}/>
-        <Metric title="Compras atribuídas" value={number(t?.purchases, 2)} detail="Atribuição da Meta"/>
-        <Metric title="Valor de compras" value={money(t?.purchaseValue)} detail={`ROAS: ${number(t?.roas, 2)}${t?.roas == null ? "" : "×"}`}/>
-        <Metric title="Leads recebidos no CRM" value={number(report.crm?.imported)} detail="Formulários da Página conectada"/>
+        <StatCard icon={CircleDollarSign} tone="teal" label="Investido" value={money(t?.spend)} hint={t?.cpm != null ? `CPM ${money(t.cpm)}` : undefined}/>
+        <StatCard icon={MousePointerClick} tone="blue" label="Cliques" value={number(t?.clicks)} hint={t?.ctr != null ? `CTR ${number(t.ctr, 2)}%` : undefined}/>
+        <StatCard icon={Users} tone="indigo" label="Clientes (leads)" value={number(t?.leads, 2)} hint={report.crm?.imported ? `${number(report.crm.imported)} recebidos no CRM` : "atribuídos pela Meta"}/>
+        <StatCard icon={Target} tone="amber" label="Custo por cliente" value={money(t?.cpl)} hint="investido ÷ leads"/>
       </div>
+      {(t?.purchases || t?.purchaseValue || t?.impressions) ? <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {t?.impressions ? <Metric title="Impressões" value={number(t.impressions)} detail="exibições dos anúncios"/> : null}
+        {t?.cpc != null ? <Metric title="Custo por clique" value={money(t.cpc)} detail="todos os cliques"/> : null}
+        {t?.purchases ? <Metric title="Compras atribuídas" value={number(t.purchases, 2)} detail="atribuição da Meta"/> : null}
+        {t?.purchaseValue ? <Metric title="Valor de compras" value={money(t.purchaseValue)} detail={`ROAS ${number(t?.roas, 2)}${t?.roas == null ? "" : "×"}`}/> : null}
+      </div> : null}
       <p className="text-xs leading-5 text-slate-500">Meta Insights usa a atribuição da conta/conjuntos de anúncios e a data da conversão. Leads do CRM contam importações dos formulários da Página {report.pageId || "não selecionada"} no período, incluindo testes. Não representam conversões atribuídas à conta de anúncios e não entram no CPL ou ROAS.</p>
       <Panel title="Investimento por dia" eyebrow="Meta Insights">
         {!report.dailyAvailable ? <p className="text-sm text-amber-800">Evolução indisponível nesta consulta.</p> : !report.daily.length ? <p className="text-sm text-slate-500">Sem dados diários no período selecionado.</p> : <div className="flex h-40 items-end gap-1 overflow-x-auto" aria-label="Investimento diário">
@@ -112,8 +119,15 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
         {ai && <p role="status" className="mt-4 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm">{ai}</p>}
       </Panel>
     </>}
-    <details className="rounded-2xl border border-blue-100 bg-white p-4"><summary className="cursor-pointer text-sm font-semibold">Medição de resultados · configurações avançadas</summary><div className="mt-4"><MetaPixelPanel companyId={companyId}/></div></details>
-    <details className="rounded-2xl border border-blue-100 bg-white p-4"><summary className="cursor-pointer text-sm font-semibold">Ads MCP e formulários Lead Ads · conexão e testes</summary><div className="mt-4"><MetaAdsLeadsPanel companyId={companyId}/></div></details>
+    <div id="criativos-ia"><MetaCreativeStudio companyId={companyId} accountCurrency={report?.account.currency}/></div>
+    <section className="space-y-4">
+      <nav aria-label="Configurações avançadas" className="flex gap-5 overflow-x-auto border-b border-slate-200 text-sm">
+        <span className="pb-3 font-medium text-slate-400">Avançado</span>
+        {([["medicao", "Medição de resultados"], ["leads", "Formulários Lead Ads"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={advanced === id} onClick={() => setAdvanced(advanced === id ? null : id)} className={`-mb-px whitespace-nowrap border-b-2 pb-3 font-medium transition ${advanced === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-600 hover:text-slate-900"}`}>{label}</button>)}
+      </nav>
+      {advanced === "medicao" ? <MetaPixelPanel companyId={companyId}/> : null}
+      {advanced === "leads" ? <MetaAdsLeadsPanel companyId={companyId}/> : null}
+    </section>
   </div>;
 }
 function Metric({ title, value, detail }: { title: string; value: string; detail: string }) {
