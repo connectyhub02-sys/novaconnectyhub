@@ -38,7 +38,7 @@ export function GoogleTagPanel({ companyId, importedMeasurementId, importedAds }
     } finally { setSaving(false); }
   }
 
-  const field = "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
+  const field = "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
   const style = { background: "var(--ch-surface-2)", borderColor: "var(--ch-border)", color: "var(--ch-text)" };
   return (
     <section id="google-tag" className="scroll-mt-24 rounded-2xl p-4" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
@@ -65,7 +65,7 @@ export function GoogleTagPanel({ companyId, importedMeasurementId, importedAds }
         <label className="flex items-center gap-2 text-[13px]" style={{ color: "var(--ch-text)" }}>
           <input type="checkbox" checked={form.enabled} onChange={e => setForm({ ...form, enabled: e.target.checked })} /> Ativar na minha loja
         </label>
-        <button type="button" disabled={saving || loading || !loaded} onClick={save} className="inline-flex min-h-9 items-center gap-2 rounded-xl bg-emerald-700 px-3 text-[13px] font-semibold text-white disabled:opacity-60">
+        <button type="button" disabled={saving || loading || !loaded} onClick={save} className="inline-flex min-h-9 items-center gap-2 rounded-xl bg-blue-700 px-3 text-[13px] font-semibold text-white disabled:opacity-60">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Salvar
         </button>
         {notice ? <span role="status" className={`text-[12px] ${notice.ok ? "text-emerald-700" : "text-rose-700"}`}>{notice.text}</span> : null}

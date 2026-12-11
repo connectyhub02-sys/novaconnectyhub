@@ -2179,7 +2179,7 @@ function AsaasGuidedCard({
             <input
               value={apiKeyDraft}
               onChange={(event) => onApiKeyChange(event.target.value)}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               placeholder={connected ? "Cole nova API Key para reconectar" : "$aact_..."}
               spellCheck={false}
               style={{ borderColor: "var(--ch-border)" }}
@@ -2191,7 +2191,7 @@ function AsaasGuidedCard({
             <select
               value={mode}
               onChange={(event) => onModeChange(event.target.value === "sandbox" ? "sandbox" : "production")}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               <option value="production">Producao</option>
@@ -2205,7 +2205,7 @@ function AsaasGuidedCard({
             href={asaasApiKeyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600"
           >
             <ExternalLink className="h-4 w-4" />
             Conectar API Key
@@ -2333,7 +2333,7 @@ function AsaasGuidedCard({
                   href={asaasTokenizationRequestUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 py-2 text-center text-sm font-semibold text-white transition hover:bg-emerald-600"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 py-2 text-center text-sm font-semibold text-white transition hover:bg-blue-600"
                 >
                   <ExternalLink aria-hidden="true" className="h-4 w-4 shrink-0" />
                   Solicitar liberação no Asaas
@@ -2357,7 +2357,7 @@ function AsaasGuidedCard({
               onChange={(event) => onPreferenceChange({
                 maxInstallments: clampNumber(Number(event.target.value), 1, 21),
               })}
-              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {asaasInstallmentOptions.map((option) => (
@@ -2376,7 +2376,7 @@ function AsaasGuidedCard({
                   asaasSettings.maxInstallments,
                 ),
               })}
-              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {buildAsaasInterestFreeOptions(asaasSettings.maxInstallments).map((option) => (
@@ -2389,7 +2389,7 @@ function AsaasGuidedCard({
             <input
               value={asaasSettings.softDescriptor ?? ""}
               onChange={(event) => onPreferenceChange({ softDescriptor: event.target.value.slice(0, 17) })}
-              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               placeholder="Até 17 caracteres"
               style={{ borderColor: "var(--ch-border)" }}
             />
@@ -2401,7 +2401,7 @@ function AsaasGuidedCard({
               onChange={(event) => onPreferenceChange({
                 pixExpirationDays: clampNumber(parseOptionalNumber(event.target.value), 1, 30),
               })}
-              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               inputMode="numeric"
               style={{ borderColor: "var(--ch-border)" }}
             />
@@ -2413,7 +2413,7 @@ function AsaasGuidedCard({
               onChange={(event) => onPreferenceChange({
                 boletoDueDays: clampNumber(parseOptionalNumber(event.target.value), 1, 60),
               })}
-              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               inputMode="numeric"
               style={{ borderColor: "var(--ch-border)" }}
             />
@@ -2425,7 +2425,7 @@ function AsaasGuidedCard({
               onChange={(event) => onPreferenceChange({
                 boletoAutoCancelDays: clampNumber(parseOptionalNumber(event.target.value), 0, 120),
               })}
-              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               inputMode="numeric"
               style={{ borderColor: "var(--ch-border)" }}
             />
@@ -2437,7 +2437,7 @@ function AsaasGuidedCard({
               onChange={(event) => onPreferenceChange({
                 checkoutExpirationMinutes: clampNumber(parseOptionalNumber(event.target.value), 10, 1440),
               })}
-              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               inputMode="numeric"
               style={{ borderColor: "var(--ch-border)" }}
             />
@@ -2456,7 +2456,7 @@ function AsaasGuidedCard({
           type="button"
           disabled={!selectedCompanyId || savingPreferences}
           onClick={onSavePreferences}
-          className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {savingPreferences ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           Salvar preferências Asaas
@@ -2678,7 +2678,7 @@ function GuidedOAuthCard({
             aria-disabled={!selectedCompanyId || connecting}
             onClick={onConnect}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 sm:col-span-2",
+              "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 sm:col-span-2",
               !selectedCompanyId || connecting ? "cursor-not-allowed opacity-50" : "",
             )}
           >

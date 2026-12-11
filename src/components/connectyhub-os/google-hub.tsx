@@ -11,8 +11,8 @@ type HubData = { siteUrl: string; platform: boolean; properties: { id: string; n
 type Speed = { categories: { id: string; title: string; score: number | null }[]; audits: { id: string; title: string; value: string }[]; fieldData: string | null; generatedAt: string };
 type Catalog = { products: { id: string; title: string; prepared: boolean; issues: string[] }[]; detail: string; limited: boolean };
 const box = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
-const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50";
-const field = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
+const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-50";
+const field = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
 async function read<T>(url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, { cache: "no-store", ...(body !== undefined ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}) });
   const d = await r.json(); if (!r.ok) throw new Error(d.error || "Não foi possível concluir a operação."); return d;

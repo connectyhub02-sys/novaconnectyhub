@@ -257,7 +257,7 @@ export function StoreDeliveryWizard({ info, companyId, activating, onClose, onSa
         <footer className="flex items-center justify-between gap-3 border-t border-slate-100 px-6 py-4">
           <button type="button" disabled={step === 0 || saving} onClick={() => { setError(null); setStep((value) => Math.max(0, value - 1)); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:invisible"><ArrowLeft className="size-4" />Voltar</button>
           {current === "revisao" ? (
-            <button type="button" disabled={saving} onClick={save} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white shadow-lg shadow-emerald-700/20 hover:bg-emerald-600 disabled:opacity-60">{saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}{activating ? "Salvar e ativar loja" : "Salvar entrega"}</button>
+            <button type="button" disabled={saving} onClick={save} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white shadow-lg shadow-blue-700/20 hover:bg-blue-600 disabled:opacity-60">{saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}{activating ? "Salvar e ativar loja" : "Salvar entrega"}</button>
           ) : (
             <button type="button" onClick={next} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-500">Continuar<ArrowRight className="size-4" /></button>
           )}

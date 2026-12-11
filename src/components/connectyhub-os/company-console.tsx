@@ -334,7 +334,7 @@ export function CompanyConsole() {
           <span className="grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><Building2 className="size-7" /></span>
           <p className="max-w-md text-center text-[15px] leading-7 text-slate-600">Sua conta já está criada. Escolha o nome da sua primeira empresa para organizar sua operação.</p>
           <button
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition hover:bg-emerald-600"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white transition hover:bg-blue-600"
             type="button"
             onClick={() => setShowForm(true)}
           >
@@ -349,7 +349,7 @@ export function CompanyConsole() {
           title={companies.length === 1 ? "Sua empresa" : "Suas empresas"}
           action={
             <button
-              className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white transition hover:bg-emerald-600 sm:w-auto"
+              className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white transition hover:bg-blue-600 sm:w-auto"
               type="button"
               onClick={() => setShowForm(true)}
             >
@@ -405,7 +405,7 @@ export function CompanyConsole() {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Ex: ConnectyHub Comercial"
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
             </label>
             <div className="flex flex-col gap-2 sm:flex-row lg:items-end">
@@ -417,7 +417,7 @@ export function CompanyConsole() {
                 Cancelar
               </button>
               <button
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={creating}
                 type="button"
                 onClick={createCompany}
@@ -513,7 +513,7 @@ function CompanyBlock({
                 <input
                   value={editName}
                   onChange={(event) => onEditNameChange(event.target.value)}
-                  className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 />
               </label>
               <div className="flex gap-2 sm:items-end">
@@ -526,7 +526,7 @@ function CompanyBlock({
                   Cancelar
                 </button>
                 <button
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                   disabled={updating}
                   type="button"
                   onClick={onSaveEdit}
@@ -673,7 +673,7 @@ function CompanyBlock({
                 value={sectorName}
                 onChange={(event) => onSectorNameChange(event.target.value)}
                 placeholder="Ex: Vendas"
-                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
             </label>
             <label className="block">
@@ -682,7 +682,7 @@ function CompanyBlock({
                 value={sectorAgentName}
                 onChange={(event) => onSectorAgentNameChange(event.target.value)}
                 placeholder="Ex: Gustavo"
-                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
             </label>
             <label className="block">
@@ -691,7 +691,7 @@ function CompanyBlock({
                 value={sectorRoleTitle}
                 onChange={(event) => onSectorRoleTitleChange(event.target.value)}
                 placeholder="Agente de WhatsApp"
-                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
             </label>
           </div>
@@ -705,7 +705,7 @@ function CompanyBlock({
               Cancelar
             </button>
             <button
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={creatingSector}
               type="button"
               onClick={onSaveSector}

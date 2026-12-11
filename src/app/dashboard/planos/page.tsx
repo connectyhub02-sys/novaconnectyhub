@@ -66,7 +66,7 @@ export default async function DashboardPlanosPage() {
         <PageHeader eyebrow="Conta" title="Planos" description={accepted ? "Condições, franquia e escopo do seu plano personalizado." : "Compare créditos, armazenamento, agentes e números de WhatsApp. Troque de plano quando sua operação crescer."} />
 
         <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100"><BadgeCheck className="size-6" /></span>
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100"><BadgeCheck className="size-6" /></span>
           <div className="min-w-0 flex-1">
             <p className="text-sm text-slate-500">Seu plano atual</p>
             <div className="mt-0.5 flex flex-wrap items-center gap-2">
@@ -86,7 +86,7 @@ export default async function DashboardPlanosPage() {
             <p className="mt-0.5 text-sm text-slate-700">{pendingPlan.planName} · {pendingPlan.amountBrl.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
             <p className="mt-1 text-sm text-slate-500">{pendingPlan.inGoodStanding ? "Seu plano está ativo. Você pode pagar a próxima mensalidade agora ou até o vencimento." : accepted ? "Seu contrato já está liberado. Esta cobrança permanece pendente para o próximo vencimento." : "A liberação acontece após a confirmação do pagamento."}</p>
           </div>
-          <Link href={pendingPlan.checkoutUrl} className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition ${pendingPlan.inGoodStanding ? "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50" : "bg-emerald-700 text-white shadow-lg shadow-emerald-700/20 hover:bg-emerald-600"}`}>{pendingPlan.inGoodStanding ? "Pagar mensalidade" : "Pagar fatura do plano"}<ArrowRight className="size-4" /></Link>
+          <Link href={pendingPlan.checkoutUrl} className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition ${pendingPlan.inGoodStanding ? "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50" : "bg-blue-700 text-white shadow-lg shadow-blue-700/20 hover:bg-blue-600"}`}>{pendingPlan.inGoodStanding ? "Pagar mensalidade" : "Pagar fatura do plano"}<ArrowRight className="size-4" /></Link>
         </section> : null}
 
         {accepted && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm sm:p-6">

@@ -350,7 +350,7 @@ export function ClientApiConsole({
               key={tab.id}
               className={cn(
                 "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm transition",
-                active ? "border-emerald-300 bg-emerald-50 text-emerald-800 shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                active ? "border-blue-300 bg-blue-50 text-blue-800 shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
               )}
               onClick={() => setActiveTab(tab.id)}
               type="button"
@@ -929,7 +929,7 @@ function WebhookEventPicker() {
   );
 }
 
-const tileTone: Partial<Record<Tone, string>> = { green: "bg-emerald-50 text-emerald-700", cyan: "bg-sky-50 text-sky-700", violet: "bg-violet-50 text-violet-700", amber: "bg-amber-50 text-amber-700", rose: "bg-red-50 text-red-700" };
+const tileTone: Partial<Record<Tone, string>> = { green: "bg-blue-50 text-blue-700", cyan: "bg-sky-50 text-sky-700", violet: "bg-violet-50 text-violet-700", amber: "bg-amber-50 text-amber-700", rose: "bg-red-50 text-red-700" };
 
 function MetricTile({
   icon: Icon,

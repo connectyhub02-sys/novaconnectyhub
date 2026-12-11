@@ -2461,7 +2461,7 @@ function CompanyRequiredState({ variant }: { variant: WhatsappConsoleVariant }) 
           <Link
             className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition hover:brightness-110"
             href={variant.missingEntityHref}
-            style={{ background: "#047857" }}
+            style={{ background: "#1d4ed8" }}
           >
             <Plus className="h-4 w-4" />
             {variant.missingEntityAction}
@@ -2511,7 +2511,7 @@ function WhatsappSaveAction({
         title={note ?? "Salvar tudo"}
         data-connecty-contrast="dark"
         className="connecty-dark-action relative grid size-10 shrink-0 place-items-center rounded-xl text-white transition disabled:cursor-not-allowed disabled:opacity-60 sm:hidden"
-        style={{ background: "#047857" }}
+        style={{ background: "#1d4ed8" }}
       >
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
         {note ? <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full ring-2 ring-white" style={{ background: "var(--ch-warning)" }} /> : null}
@@ -2597,21 +2597,21 @@ function WhatsappConsoleTabs({
 function getWhatsappTabActiveStyle(tab: WhatsappConsoleTab) {
   if (tab === "connection") {
     return {
-      background: "#047857",
-      boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
+      background: "#1d4ed8",
+      boxShadow: "0 10px 24px rgba(29,78,216,0.18)",
     };
   }
 
   if (tab === "prompt" || tab === "behavior" || tab === "files") {
     return {
-      background: "#047857",
-      boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
+      background: "#1d4ed8",
+      boxShadow: "0 10px 24px rgba(29,78,216,0.18)",
     };
   }
 
   return {
-    background: "#047857",
-    boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
+    background: "#1d4ed8",
+    boxShadow: "0 10px 24px rgba(29,78,216,0.18)",
   };
 }
 
@@ -2853,7 +2853,7 @@ function ClientAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">{variant.agentGateSelectLabel}</span>
               <select
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 value={newCompanyId}
                 onChange={(event) => onSelectCompany(event.target.value)}
               >
@@ -2871,7 +2871,7 @@ function ClientAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Nome do agente</span>
               <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Ex: Gustavo Vendas"
                 value={agentName}
                 onChange={(event) => onAgentNameChange(event.target.value)}
@@ -2880,7 +2880,7 @@ function ClientAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Setor</span>
               <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Escolha um setor ou digite um novo"
                 list="internal-agent-sectors"
                 value={sectorName}
@@ -2894,7 +2894,7 @@ function ClientAgentsManager({
           </div>
           <label className="block">
             <span className="mb-1.5 block text-sm text-slate-500">Função</span>
-            <input className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" value={agentRoleTitle} onChange={(event) => onAgentRoleTitleChange(event.target.value)} />
+            <input className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" value={agentRoleTitle} onChange={(event) => onAgentRoleTitleChange(event.target.value)} />
           </label>
           <div className="mt-3">
             <AgentResponsiblesEditor
@@ -2934,7 +2934,7 @@ function ClientAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Empresa destino</span>
               <select
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 value={cloneCompanyId}
                 onChange={(event) => setCloneCompanyId(event.target.value)}
               >
@@ -2948,7 +2948,7 @@ function ClientAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Nome do clone</span>
               <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 value={cloneName}
                 onChange={(event) => setCloneName(event.target.value)}
               />
@@ -2956,7 +2956,7 @@ function ClientAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Setor destino</span>
               <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 value={cloneSectorName}
                 onChange={(event) => setCloneSectorName(event.target.value)}
               />
@@ -3088,7 +3088,7 @@ function ClientAgentInlineEditor({
         <label className="block">
           <span className="mb-1.5 block text-sm text-slate-500">Empresa</span>
           <select
-            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             disabled={disabled}
             value={companyId}
             onChange={(event) => onCompanyChange(event.target.value)}
@@ -3103,7 +3103,7 @@ function ClientAgentInlineEditor({
         <label className="block">
           <span className="mb-1.5 block text-sm text-slate-500">Nome do agente</span>
           <input
-            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             disabled={disabled}
             value={name}
             onChange={(event) => onNameChange(event.target.value)}
@@ -3112,7 +3112,7 @@ function ClientAgentInlineEditor({
         <label className="block">
           <span className="mb-1.5 block text-sm text-slate-500">Setor</span>
           <input
-            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             disabled={disabled}
             value={sectorName}
             onChange={(event) => onSectorNameChange(event.target.value)}
@@ -3121,7 +3121,7 @@ function ClientAgentInlineEditor({
         <label className="block">
           <span className="mb-1.5 block text-sm text-slate-500">Funcao</span>
           <input
-            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             disabled={disabled}
             value={roleTitle}
             onChange={(event) => onRoleTitleChange(event.target.value)}
@@ -3271,7 +3271,7 @@ function InternalAgentsManager({
           <label className="block">
             <span className="mb-1.5 block text-sm text-slate-500">Agente / setor ativo</span>
             <select
-              className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               disabled={busy || companies.length === 0}
               value={selectedCompanyId}
               onChange={(event) => onSelectCompany(event.target.value)}
@@ -3347,7 +3347,7 @@ function InternalAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Nome interno</span>
               <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Ex: Agente validacao"
                 value={editName}
                 onChange={(event) => onEditNameChange(event.target.value)}
@@ -3356,7 +3356,7 @@ function InternalAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Nome/persona</span>
               <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Ex: Ana ConnectyHub"
                 value={editPersonaName}
                 onChange={(event) => onEditPersonaNameChange(event.target.value)}
@@ -3365,7 +3365,7 @@ function InternalAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Funcao</span>
               <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Ex: Agente de onboarding"
                 value={editRoleTitle}
                 onChange={(event) => onEditRoleTitleChange(event.target.value)}
@@ -3374,7 +3374,7 @@ function InternalAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Descrição</span>
               <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Ex: Envia códigos e lembretes"
                 value={editDescription}
                 onChange={(event) => onEditDescriptionChange(event.target.value)}
@@ -3433,7 +3433,7 @@ function InternalAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Setor interno</span>
               <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Ex: Suporte comercial"
                 value={sectorName}
                 onChange={(event) => onSectorNameChange(event.target.value)}
@@ -3442,7 +3442,7 @@ function InternalAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Nome do agente</span>
               <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Ex: Lucas Atendimento"
                 value={agentName}
                 onChange={(event) => onAgentNameChange(event.target.value)}
@@ -3451,7 +3451,7 @@ function InternalAgentsManager({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Descrição</span>
               <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Ex: Atende novos leads"
                 value={sectorDescription}
                 onChange={(event) => onSectorDescriptionChange(event.target.value)}
@@ -3747,7 +3747,7 @@ function PromptBox({
         value={value}
         maxLength={maxLength}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-[240px] w-full resize-y rounded-xl border px-3 py-3 text-sm leading-5 outline-none sm:min-h-[320px] sm:px-4 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+        className="min-h-[240px] w-full resize-y rounded-xl border px-3 py-3 text-sm leading-5 outline-none sm:min-h-[320px] sm:px-4 border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
         placeholder="Defina o comportamento do agente."
       />
       <span className="mt-2 block text-sm text-slate-500">{helper}</span>
@@ -4154,7 +4154,7 @@ function NoAgentState() {
         <Link
           className="mt-5 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition hover:brightness-110 sm:w-auto"
           href="/dashboard/whatsapp"
-          style={{ background: "#047857" }}
+          style={{ background: "#1d4ed8" }}
         >
           <Wand2 className="h-4 w-4" />
           Criar agente
@@ -4355,7 +4355,7 @@ function ModeSelector<T extends string>({
                 ? "connecty-dark-action border-white/25 text-white shadow-[0_12px_28px_rgba(var(--ch-ai-rgb),0.18)] ring-1 ring-white/20"
                 : "border-blue-100 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700",
             )}
-            style={active ? { background: "#047857" } : undefined}
+            style={active ? { background: "#1d4ed8" } : undefined}
           >
             <span className={cn("flex items-center gap-1.5 text-sm font-semibold", active ? "text-white" : "text-slate-800")}>
               {option.label}
@@ -4582,7 +4582,7 @@ function VoiceSelector({
                   value={cloneName}
                   onChange={(event) => setCloneName(event.target.value)}
                   placeholder="Minha voz comercial"
-                  className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 />
               </label>
 
@@ -4651,7 +4651,7 @@ function VoiceSelector({
                 className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 disabled={!canClone}
                 onClick={submitVoiceClone}
-                style={{ background: "#047857" }}
+                style={{ background: "#1d4ed8" }}
               >
                 {cloneSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 Criar voz
@@ -4681,7 +4681,7 @@ function VoiceSelector({
               value={voiceSearch}
               onChange={(event) => setVoiceSearch(event.target.value)}
               placeholder="Nome, categoria ou tipo de voz"
-              className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             />
           </label>
 
@@ -4894,7 +4894,7 @@ function NumberField({
           value={value}
           onChange={onChange}
           aria-label={label}
-          className="h-7 rounded-xl border bg-transparent px-2 text-center text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+          className="h-7 rounded-xl border bg-transparent px-2 text-center text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           style={{ borderColor: `rgba(${tone.rgb},0.24)` }}
           type="number"
           min={min}
@@ -4933,7 +4933,7 @@ function TextField({
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+        className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
       />
     </label>
   );
@@ -4963,7 +4963,7 @@ function TextAreaField({
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full resize-y rounded-xl border px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+        className="w-full resize-y rounded-xl border px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
         placeholder={placeholder}
         style={{ minHeight }}
       />
@@ -5007,7 +5007,7 @@ function LeadQualificationEditor({
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Produto ou oferta</span>
               <input
-                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 value={normalized.productName}
                 onChange={(event) => onChange({ productName: event.target.value })}
                 placeholder="Ex: Mentoria, imovel, software, procedimento, curso"
@@ -5022,7 +5022,7 @@ function LeadQualificationEditor({
           <label className="block">
             <span className="mb-1.5 block text-sm text-slate-500">Objetivo comercial</span>
             <textarea
-              className="min-h-20 w-full resize-y rounded-xl border px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="min-h-20 w-full resize-y rounded-xl border px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               value={normalized.commercialObjective}
               onChange={(event) => onChange({ commercialObjective: event.target.value })}
               placeholder="Explique o que faz um lead estar pronto para comprar."
@@ -5053,7 +5053,7 @@ function LeadQualificationEditor({
                 <label className="block">
                   <span className="mb-1 block text-sm text-blue-700">Pergunta {index + 1} · Rotulo</span>
                   <input
-                    className="h-9 w-full rounded-xl border px-2.5 text-sm font-semibold outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-9 w-full rounded-xl border px-2.5 text-sm font-semibold outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     value={question.label}
                     onChange={(event) => onQuestionChange(question.id, { label: event.target.value })}
                   />
@@ -5061,7 +5061,7 @@ function LeadQualificationEditor({
                 <label className="block">
                   <span className="mb-1 block text-sm text-slate-500">Pergunta ao lead</span>
                   <input
-                    className="h-9 w-full rounded-xl border px-2.5 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-9 w-full rounded-xl border px-2.5 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     value={question.question}
                     onChange={(event) => onQuestionChange(question.id, { question: event.target.value })}
                   />
@@ -5178,7 +5178,7 @@ function LeadQualificationListEditor({
     <BehaviorSection title={label} description={description}>
       <textarea
         aria-label={label}
-        className="min-h-28 w-full resize-y rounded-xl border px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+        className="min-h-28 w-full resize-y rounded-xl border px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
         value={values.join("\n")}
         onChange={(event) => onChange(event.target.value.split("\n"))}
       />
@@ -6044,17 +6044,17 @@ function ActionButton({
 }) {
   const actionTheme = tone === "whatsapp"
     ? {
-        background: "#047857",
-        boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
+        background: "#1d4ed8",
+        boxShadow: "0 10px 24px rgba(29,78,216,0.18)",
       }
     : tone === "ai"
       ? {
-          background: "#047857",
-          boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
+          background: "#1d4ed8",
+          boxShadow: "0 10px 24px rgba(29,78,216,0.18)",
         }
       : {
-          background: "#047857",
-          boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
+          background: "#1d4ed8",
+          boxShadow: "0 10px 24px rgba(29,78,216,0.18)",
         };
 
   return (

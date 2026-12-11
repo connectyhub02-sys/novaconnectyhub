@@ -55,7 +55,7 @@ export function GoogleAccountPicker({ companyId, accessible, selected, onSelecte
           <option value="" disabled>Escolha a conta</option>
           {loading ? accessible.map(id => <option key={id} value={id} disabled>{formatGoogleAdsCustomerId(id)} · consultando</option>) : accounts.map(a => <option key={a.id} value={a.id} disabled={!a.available || a.manager || a.status !== "ENABLED"}>{a.name} · {formatGoogleAdsCustomerId(a.id)} · {a.manager ? "administradora" : a.available ? "anunciante" : "indisponível"}{a.id === current ? " (atual)" : ""}</option>)}
         </select>
-        <button type="button" disabled={!selectable || choice === current || busy || loading} onClick={save} className="inline-flex h-9 items-center gap-2 rounded-xl bg-emerald-700 px-3 text-[13px] font-semibold text-white disabled:opacity-50">
+        <button type="button" disabled={!selectable || choice === current || busy || loading} onClick={save} className="inline-flex h-9 items-center gap-2 rounded-xl bg-blue-700 px-3 text-[13px] font-semibold text-white disabled:opacity-50">
           {busy || loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Usar esta conta
         </button>
         {notice ? <span role="status" className={`text-[12px] ${notice.ok ? "text-emerald-700" : "text-rose-700"}`}>{notice.text}</span> : null}

@@ -404,7 +404,7 @@ function Metric({
     <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 text-sm font-medium text-slate-600">{label}</p>
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700"><Icon className="size-4" /></span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><Icon className="size-4" /></span>
       </div>
       <p className="mt-2 break-words text-xl font-semibold leading-tight text-slate-900 sm:text-2xl"><span className="sm:hidden">{mobileValue ?? value}</span><span className="hidden sm:inline">{value}</span></p>
       <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>

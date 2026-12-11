@@ -3227,7 +3227,7 @@ export function SalesCatalogConsole({
         />
         <Panel title="Empresa obrigatória" eyebrow="catálogo">
           <Link
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600"
             href="/dashboard/empresa"
           >
             <Plus className="h-4 w-4" />
@@ -3297,7 +3297,7 @@ export function SalesCatalogConsole({
                 <select
                   value={selectedCompanyId}
                   onChange={(event) => changeCompany(event.target.value)}
-                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   {companies.map((company) => (
@@ -3311,7 +3311,7 @@ export function SalesCatalogConsole({
                 <select
                   value={settingsDraft.businessType}
                   onChange={(event) => applyBusinessTemplate(event.target.value as SalesCatalogBusinessType)}
-                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   {salesCatalogBusinessTemplates.map((template) => (
@@ -3372,7 +3372,7 @@ export function SalesCatalogConsole({
                           <input
                             value={categoryName}
                             onChange={(event) => updateCategoryRow(index, event.target.value)}
-                            className="h-10 min-w-0 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                            className="h-10 min-w-0 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                             placeholder="Nome da categoria"
                             style={{ borderColor: "var(--ch-border)" }}
                           />
@@ -3430,7 +3430,7 @@ export function SalesCatalogConsole({
                           <button
                             type="button"
                             onClick={() => openCategoryIconPicker(categoryName)}
-                            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border bg-white/5 px-2.5 text-left text-sm outline-none transition hover:border-emerald-300/60 hover:bg-emerald-300/10 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border bg-white/5 px-2.5 text-left text-sm outline-none transition hover:border-emerald-300/60 hover:bg-emerald-300/10 border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                             style={{ borderColor: "var(--ch-border)" }}
                           >
                             <span className="flex min-w-0 items-center gap-2">
@@ -3504,7 +3504,7 @@ export function SalesCatalogConsole({
                       <input
                         value={attribute.name}
                         onChange={(event) => updateAttribute(attribute.id, { name: event.target.value.slice(0, 50) })}
-                        className="h-10 min-w-0 flex-1 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="h-10 min-w-0 flex-1 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder="Nome da variação"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -3521,7 +3521,7 @@ export function SalesCatalogConsole({
                     <textarea
                       value={attribute.values.join("\n")}
                       onChange={(event) => updateAttribute(attribute.id, { values: parseLines(event.target.value).slice(0, 40) })}
-                      className="mt-2 min-h-24 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="mt-2 min-h-24 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       placeholder="Uma opção por linha"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -3548,7 +3548,7 @@ export function SalesCatalogConsole({
                     <input
                       value={settingsDraft.orderPolicy.minimumOrderValue ?? ""}
                       onChange={(event) => updateOrderPolicy({ minimumOrderValue: event.target.value.slice(0, 40) })}
-                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       placeholder="Opcional"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -3558,7 +3558,7 @@ export function SalesCatalogConsole({
                     <select
                       value={settingsDraft.orderPolicy.reservationPolicy}
                       onChange={(event) => updateOrderPolicy({ reservationPolicy: event.target.value as SalesCatalogReservationPolicy })}
-                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       style={{ borderColor: "var(--ch-border)" }}
                     >
                       <option value="after_payment">Após pagamento</option>
@@ -3571,7 +3571,7 @@ export function SalesCatalogConsole({
                     <input
                       value={settingsDraft.orderPolicy.abandonedCartMinutes ?? ""}
                       onChange={(event) => updateOrderPolicy({ abandonedCartMinutes: parseOptionalNumber(event.target.value) })}
-                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       inputMode="numeric"
                       placeholder="Minutos"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -3582,7 +3582,7 @@ export function SalesCatalogConsole({
                     <input
                       value={settingsDraft.orderPolicy.followUpDays ?? ""}
                       onChange={(event) => updateOrderPolicy({ followUpDays: parseOptionalNumber(event.target.value) })}
-                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       inputMode="numeric"
                       placeholder="Dias"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -3628,7 +3628,7 @@ export function SalesCatalogConsole({
                     <input
                       value={settingsDraft.leadDataPolicy.retentionDays ?? ""}
                       onChange={(event) => updateLeadDataPolicy({ retentionDays: parseOptionalNumber(event.target.value) })}
-                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       inputMode="numeric"
                       placeholder="Dias"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -3663,7 +3663,7 @@ export function SalesCatalogConsole({
                   <input
                     value={settingsDraft.leadDataPolicy.consentMessage ?? ""}
                     onChange={(event) => updateLeadDataPolicy({ consentMessage: event.target.value.slice(0, 240) })}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Mensagem curta para uso dos dados do pedido"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -3676,7 +3676,7 @@ export function SalesCatalogConsole({
                 type="button"
                 disabled={!selectedCompanyId || savingSettings}
                 onClick={saveSettings}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {savingSettings ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 Salvar e continuar
@@ -3693,7 +3693,7 @@ export function SalesCatalogConsole({
                 <select
                   value={selectedCompanyId}
                   onChange={(event) => changeCompany(event.target.value)}
-                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   {companies.map((company) => (
@@ -3755,7 +3755,7 @@ export function SalesCatalogConsole({
                     <input
                       value={shippingDraft.originCep}
                       onChange={(event) => setShippingDraft((current) => ({ ...current, originCep: cepInput(event.target.value) }))}
-                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       inputMode="numeric"
                       placeholder="opcional"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -3778,7 +3778,7 @@ export function SalesCatalogConsole({
                     <input
                       value={shippingDraft.defaultHandlingDays}
                       onChange={(event) => setShippingDraft((current) => ({ ...current, defaultHandlingDays: digitsOnly(event.target.value, 2) }))}
-                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       inputMode="numeric"
                       placeholder="Dias internos"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -3820,7 +3820,7 @@ export function SalesCatalogConsole({
                 type="button"
                 disabled={!selectedCompanyId || savingShipping}
                 onClick={saveShippingSettings}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {savingShipping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 Salvar entrega, frete e localização
@@ -3872,7 +3872,7 @@ export function SalesCatalogConsole({
                     <div className="max-h-[620px] overflow-y-auto">
                       {shippingDraft.rules.map((rule) => {
                         const deliveryInputClassName = cn(
-                          "h-10 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none transition disabled:cursor-not-allowed disabled:opacity-45 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20",
+                          "h-10 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none transition disabled:cursor-not-allowed disabled:opacity-45 border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20",
                           !rule.active && "text-slate-500",
                         );
 
@@ -3892,7 +3892,7 @@ export function SalesCatalogConsole({
                                 onClick={() => updateShippingRule(rule.uf, { active: true })}
                                 className={cn(
                                   "min-h-8 rounded-lg px-2 text-sm font-semibold transition",
-                                  rule.active ? "bg-emerald-700 text-white" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
+                                  rule.active ? "bg-blue-700 text-white" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
                                 )}
                               >
                                 Entrego
@@ -3999,7 +3999,7 @@ export function SalesCatalogConsole({
                   <select
                     value={selectedShippingUf}
                     onChange={(event) => setSelectedShippingUf(event.target.value)}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     {shippingDraft.rules.map((rule) => (
@@ -4026,7 +4026,7 @@ export function SalesCatalogConsole({
                       <input
                         value={service.name}
                         onChange={(event) => updateShippingService(selectedShippingRule.uf, service.id, { name: event.target.value.slice(0, 80) })}
-                        className="mt-3 h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="mt-3 h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder="Nome do serviço"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -4052,14 +4052,14 @@ export function SalesCatalogConsole({
                               <input
                                 value={tier.name}
                                 onChange={(event) => updateWeightTier(selectedShippingRule.uf, service.id, tier.id, { name: event.target.value.slice(0, 80) })}
-                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                                 placeholder="Faixa"
                                 style={{ borderColor: "var(--ch-border)" }}
                               />
                               <input
                                 value={tier.maxWeightGrams ?? ""}
                                 onChange={(event) => updateWeightTier(selectedShippingRule.uf, service.id, tier.id, { maxWeightGrams: parseOptionalNumber(event.target.value) })}
-                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                                 inputMode="numeric"
                                 placeholder="g"
                                 style={{ borderColor: "var(--ch-border)" }}
@@ -4067,14 +4067,14 @@ export function SalesCatalogConsole({
                               <input
                                 value={tier.price ?? ""}
                                 onChange={(event) => updateWeightTier(selectedShippingRule.uf, service.id, tier.id, { price: event.target.value.slice(0, 40) })}
-                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                                 placeholder="R$"
                                 style={{ borderColor: "var(--ch-border)" }}
                               />
                               <input
                                 value={tier.minDays ?? ""}
                                 onChange={(event) => updateWeightTier(selectedShippingRule.uf, service.id, tier.id, { minDays: parseOptionalNumber(event.target.value) })}
-                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                                 inputMode="numeric"
                                 placeholder="min"
                                 style={{ borderColor: "var(--ch-border)" }}
@@ -4082,7 +4082,7 @@ export function SalesCatalogConsole({
                               <input
                                 value={tier.maxDays ?? ""}
                                 onChange={(event) => updateWeightTier(selectedShippingRule.uf, service.id, tier.id, { maxDays: parseOptionalNumber(event.target.value) })}
-                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                                 inputMode="numeric"
                                 placeholder="max"
                                 style={{ borderColor: "var(--ch-border)" }}
@@ -4122,7 +4122,7 @@ export function SalesCatalogConsole({
                   <select
                     value={quoteItemId}
                     onChange={(event) => setQuoteItemId(event.target.value)}
-                    className="h-11 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="">Selecionar produto</option>
@@ -4133,7 +4133,7 @@ export function SalesCatalogConsole({
                   <input
                     value={quoteCep}
                     onChange={(event) => setQuoteCep(cepInput(event.target.value))}
-                    className="h-11 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     inputMode="numeric"
                     placeholder="CEP destino"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -4248,7 +4248,7 @@ export function SalesCatalogConsole({
                 <select
                   value={selectedCompanyId}
                   onChange={(event) => changeCompany(event.target.value)}
-                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   {companies.map((company) => (
@@ -4262,7 +4262,7 @@ export function SalesCatalogConsole({
                 <select
                   value={orderItemId}
                   onChange={(event) => selectOrderItem(event.target.value)}
-                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   <option value="">Selecionar item do catálogo</option>
@@ -4284,7 +4284,7 @@ export function SalesCatalogConsole({
                       setOrderSkuId(event.target.value);
                       setOrderTotal(sku?.salePrice ?? sku?.price ?? selectedOrderItem.offer.salePrice ?? selectedOrderItem.price ?? "");
                     }}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="">Sem SKU especifico</option>
@@ -4303,7 +4303,7 @@ export function SalesCatalogConsole({
                   <input
                     value={orderQuantity}
                     onChange={(event) => setOrderQuantity(digitsOnly(event.target.value, 5) || "1")}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     inputMode="numeric"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4313,7 +4313,7 @@ export function SalesCatalogConsole({
                   <input
                     value={orderTotal}
                     onChange={(event) => setOrderTotal(event.target.value.slice(0, 80))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="R$ 197,00"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4325,28 +4325,28 @@ export function SalesCatalogConsole({
                   <input
                     value={orderCustomerName}
                     onChange={(event) => setOrderCustomerName(event.target.value.slice(0, 140))}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Nome do lead"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={orderCustomerPhone}
                     onChange={(event) => setOrderCustomerPhone(event.target.value.slice(0, 40))}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Telefone WhatsApp"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={orderCustomerDocument}
                     onChange={(event) => setOrderCustomerDocument(event.target.value.slice(0, 40))}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="CPF/CNPJ opcional"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={orderCustomerEmail}
                     onChange={(event) => setOrderCustomerEmail(event.target.value.slice(0, 160))}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="E-mail opcional"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4358,7 +4358,7 @@ export function SalesCatalogConsole({
                   <input
                     value={orderDestinationCep}
                     onChange={(event) => setOrderDestinationCep(cepInput(event.target.value))}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     inputMode="numeric"
                     placeholder="CEP"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -4366,21 +4366,21 @@ export function SalesCatalogConsole({
                   <input
                     value={orderShippingTotal}
                     onChange={(event) => setOrderShippingTotal(event.target.value.slice(0, 80))}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Frete"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={orderPaymentMethod}
                     onChange={(event) => setOrderPaymentMethod(event.target.value.slice(0, 80))}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Pagamento: Pix, link, boleto"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={orderShippingMethod}
                     onChange={(event) => setOrderShippingMethod(event.target.value.slice(0, 80))}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Entrega: PAC, Sedex, retirada"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4388,7 +4388,7 @@ export function SalesCatalogConsole({
                 <input
                   value={orderDestinationAddress}
                   onChange={(event) => setOrderDestinationAddress(event.target.value.slice(0, 300))}
-                  className="mt-3 h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="mt-3 h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   placeholder="Endereço de entrega"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -4400,7 +4400,7 @@ export function SalesCatalogConsole({
                   <select
                     value={orderStatus}
                     onChange={(event) => setOrderStatus(event.target.value as SalesCatalogOrderStatus)}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     {orderStatusOptions.map((option) => (
@@ -4413,7 +4413,7 @@ export function SalesCatalogConsole({
                   <select
                     value={orderPaymentStatus}
                     onChange={(event) => setOrderPaymentStatus(event.target.value as SalesCatalogPaymentStatus)}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     {paymentStatusOptions.map((option) => (
@@ -4426,7 +4426,7 @@ export function SalesCatalogConsole({
                   <select
                     value={orderFulfillmentStatus}
                     onChange={(event) => setOrderFulfillmentStatus(event.target.value as SalesCatalogFulfillmentStatus)}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     {fulfillmentStatusOptions.map((option) => (
@@ -4439,7 +4439,7 @@ export function SalesCatalogConsole({
               <textarea
                 value={orderInternalNotes}
                 onChange={(event) => setOrderInternalNotes(event.target.value.slice(0, 1200))}
-                className="min-h-24 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="min-h-24 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Observações internas do pedido, combinado no WhatsApp, comprovante, restricoes ou próximo passo."
                 style={{ borderColor: "var(--ch-border)" }}
               />
@@ -4448,7 +4448,7 @@ export function SalesCatalogConsole({
                 type="button"
                 disabled={!canCreateOrder}
                 onClick={createOrder}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {creatingOrder ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardList className="h-4 w-4" />}
                 Registrar pedido
@@ -4650,7 +4650,7 @@ export function SalesCatalogConsole({
                 <Upload className="h-3.5 w-3.5" />
                 {files.length + editingMedia.length} midias
               </button>
-              <button type="button" disabled={!canCreate} onClick={createItem} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="button" disabled={!canCreate} onClick={createItem} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50">
                 {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                 Salvar
               </button>
@@ -4663,7 +4663,7 @@ export function SalesCatalogConsole({
               <select
                 value={selectedCompanyId}
                 onChange={(event) => changeCompany(event.target.value)}
-                className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 style={{ borderColor: "var(--ch-border)" }}
               >
                 {companies.map((company) => (
@@ -4677,7 +4677,7 @@ export function SalesCatalogConsole({
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value.slice(0, 120))}
-                className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Ex.: Plano mensal, camiseta preta, consulta inicial"
                 style={{ borderColor: "var(--ch-border)" }}
               />
@@ -4690,7 +4690,7 @@ export function SalesCatalogConsole({
                   <select
                     value={category}
                     onChange={(event) => setCategory(event.target.value)}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="">Selecionar categoria</option>
@@ -4702,7 +4702,7 @@ export function SalesCatalogConsole({
                   <input
                     value={category}
                     onChange={(event) => setCategory(event.target.value.slice(0, 80))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Produto, serviço, plano"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4713,7 +4713,7 @@ export function SalesCatalogConsole({
                 <input
                   value={price}
                   onChange={(event) => setPrice(event.target.value.slice(0, 60))}
-                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   placeholder="R$ 197,00"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -4750,7 +4750,7 @@ export function SalesCatalogConsole({
                     max={365}
                     value={returnAfterDays}
                     onChange={(event) => setReturnAfterDays(event.target.value.slice(0, 3))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Padrão da atividade"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4771,7 +4771,7 @@ export function SalesCatalogConsole({
                     <input
                       value={productUrl}
                       onChange={(event) => setProductUrl(event.target.value.slice(0, 1000))}
-                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       placeholder="https://site.com/produto"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -4781,7 +4781,7 @@ export function SalesCatalogConsole({
                     <input
                       value={externalButtonLabel}
                       onChange={(event) => setExternalButtonLabel(event.target.value.slice(0, 48))}
-                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       placeholder={title.trim() || "Comprar agora"}
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -4795,7 +4795,7 @@ export function SalesCatalogConsole({
               <HighlightLabelInput
                 value={highlightLabel}
                 onChange={setHighlightLabel}
-                inputClassName="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                inputClassName="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 inputStyle={{ borderColor: "var(--ch-border)" }}
                 placeholder="Ex.: Mais vendido, Mais procurado, Oferta especial"
                 suggestions={highlightLabelSuggestions}
@@ -4828,7 +4828,7 @@ export function SalesCatalogConsole({
                 <label className="block">
                   <FieldLabel>Ordem no carrossel</FieldLabel>
                   <input
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     inputMode="numeric"
                     max="999"
                     min="1"
@@ -4850,7 +4850,7 @@ export function SalesCatalogConsole({
               <textarea
                 value={description}
                 onChange={(event) => setDescription(event.target.value.slice(0, 1800))}
-                className="min-h-28 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="min-h-28 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="O que e, para quem serve, principais benefícios, entrega, garantias e condições."
                 style={{ borderColor: "var(--ch-border)" }}
               />
@@ -4879,7 +4879,7 @@ export function SalesCatalogConsole({
                         setFulfillmentMode("subscription");
                       }
                     }}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="one_time">Pagamento único</option>
@@ -4892,7 +4892,7 @@ export function SalesCatalogConsole({
                     value={billingInterval}
                     disabled={billingCycle !== "recurring"}
                     onChange={(event) => setBillingInterval(event.target.value as SalesCatalogBillingInterval)}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="week">Semanal</option>
@@ -4918,7 +4918,7 @@ export function SalesCatalogConsole({
                   <input
                     value={salePrice}
                     onChange={(event) => setSalePrice(event.target.value.slice(0, 60))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="R$ 147,00"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4928,7 +4928,7 @@ export function SalesCatalogConsole({
                   <input
                     value={couponCode}
                     onChange={(event) => setCouponCode(event.target.value.toUpperCase().replace(/[^A-Z0-9_-]+/g, "").slice(0, 32))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="WHATS10"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4940,7 +4940,7 @@ export function SalesCatalogConsole({
                   <input
                     value={saleStartsAt}
                     onChange={(event) => setSaleStartsAt(event.target.value)}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     type="date"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4950,7 +4950,7 @@ export function SalesCatalogConsole({
                   <input
                     value={saleEndsAt}
                     onChange={(event) => setSaleEndsAt(event.target.value)}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     type="date"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4960,21 +4960,21 @@ export function SalesCatalogConsole({
                 <input
                   value={couponDescription}
                   onChange={(event) => setCouponDescription(event.target.value.slice(0, 160))}
-                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   placeholder="Ex.: 10% de desconto para pedidos fechados no WhatsApp"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
                 <input
                   value={callToAction}
                   onChange={(event) => setCallToAction(event.target.value.slice(0, 180))}
-                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   placeholder="Ex.: Posso reservar essa oferta para você agora?"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
                 <input
                   value={offerNotes}
                   onChange={(event) => setOfferNotes(event.target.value.slice(0, 240))}
-                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   placeholder="Condicoes: não cumulativo, válido enquanto houver estoque, pagamento via Pix"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -4999,7 +4999,7 @@ export function SalesCatalogConsole({
                     <textarea
                       value={pageFullDescription}
                       onChange={(event) => setPageFullDescription(event.target.value.slice(0, 1800))}
-                      className="min-h-28 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="min-h-28 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       placeholder="Texto mais completo que aparece na aba Descrição completa. Se deixar vazio, usa a descrição comercial."
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -5010,7 +5010,7 @@ export function SalesCatalogConsole({
                       <textarea
                         value={pageUsage}
                         onChange={(event) => setPageUsage(event.target.value.slice(0, 1800))}
-                        className="min-h-32 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="min-h-32 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder="Ex.: como utilizar, preparo, cuidados, indicação de acompanhamento ou passo a passo."
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -5020,7 +5020,7 @@ export function SalesCatalogConsole({
                       <textarea
                         value={pageShippingInfo}
                         onChange={(event) => setPageShippingInfo(event.target.value.slice(0, 1800))}
-                        className="min-h-32 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="min-h-32 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder="Ex.: prazo, embalagem, rastreio, retirada, envio discreto ou combinação pelo WhatsApp."
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -5030,7 +5030,7 @@ export function SalesCatalogConsole({
                       <textarea
                         value={pageFaq}
                         onChange={(event) => setPageFaq(event.target.value.slice(0, 1800))}
-                        className="min-h-32 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="min-h-32 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder="Ex.: perguntas e respostas comuns sobre o produto, compra, envio ou atendimento."
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -5041,7 +5041,7 @@ export function SalesCatalogConsole({
                     <textarea
                       value={pageImportantNotice}
                       onChange={(event) => setPageImportantNotice(event.target.value.slice(0, 520))}
-                      className="min-h-20 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="min-h-20 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       placeholder="Ex.: Confira os dados antes de finalizar. O atendimento continua pelo WhatsApp oficial da loja."
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -5074,14 +5074,14 @@ export function SalesCatalogConsole({
                         <input
                           value={detail.label}
                           onChange={(event) => updatePageQuickDetail(detail.id, { label: event.target.value.slice(0, 42) })}
-                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           placeholder="Rótulo"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <input
                           value={detail.value}
                           onChange={(event) => updatePageQuickDetail(detail.id, { value: event.target.value.slice(0, 90) })}
-                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           placeholder="Valor exibido"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
@@ -5155,7 +5155,7 @@ export function SalesCatalogConsole({
                   <select
                     value={inventoryStatus}
                     onChange={(event) => setInventoryStatus(event.target.value as SalesCatalogStockStatus)}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="in_stock">Disponivel</option>
@@ -5168,7 +5168,7 @@ export function SalesCatalogConsole({
                   <input
                     value={stockQuantity}
                     onChange={(event) => setStockQuantity(digitsOnly(event.target.value, 7))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     inputMode="numeric"
                     placeholder={inventoryEnabled ? "Unidades" : "Opcional"}
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5179,7 +5179,7 @@ export function SalesCatalogConsole({
                   <input
                     value={lowStockThreshold}
                     onChange={(event) => setLowStockThreshold(digitsOnly(event.target.value, 7))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     inputMode="numeric"
                     placeholder="Unidades"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5198,7 +5198,7 @@ export function SalesCatalogConsole({
                 <input
                   value={inventoryNotes}
                   onChange={(event) => setInventoryNotes(event.target.value.slice(0, 240))}
-                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   placeholder="Ex.: reposição toda sexta, poucas unidades, lote sob pedido"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -5230,21 +5230,21 @@ export function SalesCatalogConsole({
                         <input
                           value={sku.skuCode}
                           onChange={(event) => updateSkuDraft(index, { skuCode: skuCodeInput(event.target.value) })}
-                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           placeholder="SKU"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <input
                           value={sku.title}
                           onChange={(event) => updateSkuDraft(index, { title: event.target.value.slice(0, 120) })}
-                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           placeholder="Nome interno"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <input
                           value={sku.attributesText}
                           onChange={(event) => updateSkuDraft(index, { attributesText: event.target.value.slice(0, 220) })}
-                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           placeholder="Atributo: opção; atributo: opção"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
@@ -5262,21 +5262,21 @@ export function SalesCatalogConsole({
                         <input
                           value={sku.price}
                           onChange={(event) => updateSkuDraft(index, { price: event.target.value.slice(0, 60) })}
-                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           placeholder="Preço"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <input
                           value={sku.salePrice}
                           onChange={(event) => updateSkuDraft(index, { salePrice: event.target.value.slice(0, 60) })}
-                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           placeholder="Oferta"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <select
                           value={sku.stockStatus}
                           onChange={(event) => updateSkuDraft(index, { stockStatus: event.target.value as SalesCatalogSku["stockStatus"] })}
-                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           style={{ borderColor: "var(--ch-border)" }}
                         >
                           <option value="in_stock">Disponivel</option>
@@ -5286,7 +5286,7 @@ export function SalesCatalogConsole({
                         <input
                           value={sku.stockQuantity}
                           onChange={(event) => updateSkuDraft(index, { stockQuantity: digitsOnly(event.target.value, 7) })}
-                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           inputMode="numeric"
                           placeholder="Qtd."
                           style={{ borderColor: "var(--ch-border)" }}
@@ -5294,7 +5294,7 @@ export function SalesCatalogConsole({
                         <input
                           value={sku.weightGrams}
                           onChange={(event) => updateSkuDraft(index, { weightGrams: digitsOnly(event.target.value, 6) })}
-                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           inputMode="numeric"
                           placeholder="Peso g"
                           style={{ borderColor: "var(--ch-border)" }}
@@ -5302,7 +5302,7 @@ export function SalesCatalogConsole({
                         <select
                           value={sku.status}
                           onChange={(event) => updateSkuDraft(index, { status: event.target.value as SalesCatalogSkuStatus })}
-                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           style={{ borderColor: "var(--ch-border)" }}
                         >
                           <option value="active">Ativo</option>
@@ -5333,7 +5333,7 @@ export function SalesCatalogConsole({
                   <select
                     value={fulfillmentMode}
                     onChange={(event) => setFulfillmentMode(event.target.value as SalesCatalogFulfillmentMode)}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="physical">Produto físico</option>
@@ -5347,7 +5347,7 @@ export function SalesCatalogConsole({
                   <input
                     value={serviceDuration}
                     onChange={(event) => setServiceDuration(event.target.value.slice(0, 80))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Ex.: 1 hora, 30 dias, acesso imediato"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -5365,7 +5365,7 @@ export function SalesCatalogConsole({
                 <input
                   value={accessInstructions}
                   onChange={(event) => setAccessInstructions(event.target.value.slice(0, 240))}
-                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   placeholder="Acesso/execucao: link, arquivo, chamada, onboarding, renovacao"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -5373,7 +5373,7 @@ export function SalesCatalogConsole({
               <input
                 value={deliveryInstructions}
                 onChange={(event) => setDeliveryInstructions(event.target.value.slice(0, 240))}
-                className="mt-3 h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="mt-3 h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Instrucao de entrega: prazo, local, retirada, envio digital, dados necessarios"
                 style={{ borderColor: "var(--ch-border)" }}
               />
@@ -5383,7 +5383,7 @@ export function SalesCatalogConsole({
                   <input
                     value={weightGrams}
                     onChange={(event) => setWeightGrams(digitsOnly(event.target.value, 6))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     inputMode="numeric"
                     placeholder="Gramas"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5394,7 +5394,7 @@ export function SalesCatalogConsole({
                   <select
                     value={shippingProfile}
                     onChange={(event) => setShippingProfile(event.target.value as SalesCatalogShippingProfile)}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="default">Tabela por estado</option>
@@ -5409,7 +5409,7 @@ export function SalesCatalogConsole({
                   <input
                     value={lengthCm}
                     onChange={(event) => setLengthCm(decimalInput(event.target.value, 6))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     inputMode="decimal"
                     placeholder="cm"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5420,7 +5420,7 @@ export function SalesCatalogConsole({
                   <input
                     value={widthCm}
                     onChange={(event) => setWidthCm(decimalInput(event.target.value, 6))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     inputMode="decimal"
                     placeholder="cm"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5431,7 +5431,7 @@ export function SalesCatalogConsole({
                   <input
                     value={heightCm}
                     onChange={(event) => setHeightCm(decimalInput(event.target.value, 6))}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     inputMode="decimal"
                     placeholder="cm"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5443,7 +5443,7 @@ export function SalesCatalogConsole({
                 <input
                   value={shippingNotes}
                   onChange={(event) => setShippingNotes(event.target.value.slice(0, 240))}
-                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   placeholder="Ex.: produto fragil, entrega refrigerada, envio em até 2 dias"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -5476,7 +5476,7 @@ export function SalesCatalogConsole({
                 <select
                   value={status}
                   onChange={(event) => setStatus(event.target.value as SalesCatalogItemStatus)}
-                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   {statusOptions.map((option) => (
@@ -5557,7 +5557,7 @@ export function SalesCatalogConsole({
                 type="button"
                 disabled={!canCreate}
                 onClick={createItem}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : editingItemId ? <Save className="h-4 w-4" /> : <PackagePlus className="h-4 w-4" />}
                 {editingItemId ? "Salvar alterações" : "Cadastrar no catálogo"}
@@ -5778,7 +5778,7 @@ function CategoryIconPickerModal({
                   >
                     <span className={cn(
                       "grid h-11 w-11 place-items-center rounded-xl transition",
-                      active ? "bg-emerald-700 text-white" : "bg-white/5 text-emerald-800 group-hover:bg-emerald-300/20",
+                      active ? "bg-blue-700 text-white" : "bg-white/5 text-emerald-800 group-hover:bg-emerald-300/20",
                     )}>
                       <SalesCatalogCategoryIconGlyph className="h-6 w-6" id={option.id} />
                     </span>
@@ -5882,7 +5882,7 @@ function SalesCatalogCartIncreasePanel({
             onChange={(event) => onPatchSettings({
               maxOffersPerOrder: clampNumber(parseOptionalNumber(event.target.value) ?? 1, 1, 3),
             })}
-            className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             inputMode="numeric"
             max={3}
             min={1}
@@ -5982,28 +5982,28 @@ function SalesCatalogCartIncreasePanel({
                   <input
                     value={config.badge ?? ""}
                     onChange={(event) => onUpdateItem(config.productId, { badge: event.target.value.slice(0, 32) })}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Selo: leve junto, combina com seu pedido"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={config.title ?? ""}
                     onChange={(event) => onUpdateItem(config.productId, { title: event.target.value.slice(0, 80) })}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Titulo da oferta"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <textarea
                     value={config.triggerText ?? ""}
                     onChange={(event) => onUpdateItem(config.productId, { triggerText: event.target.value.slice(0, 220) })}
-                    className="min-h-16 resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="min-h-16 resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Quando oferecer: ex. pizza sem bebida, produto de emagrecimento sem suplemento, compra acima de R$ 100"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <textarea
                     value={config.description ?? ""}
                     onChange={(event) => onUpdateItem(config.productId, { description: event.target.value.slice(0, 180) })}
-                    className="min-h-16 resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="min-h-16 resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Argumento curto para o agente"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -6146,7 +6146,7 @@ function WhatsAppCatalogBridgePanel({
             <select
               value={selectedCompanyId}
               onChange={(event) => onChangeCompany(event.target.value)}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {companies.map((company) => (
@@ -6160,7 +6160,7 @@ function WhatsAppCatalogBridgePanel({
               value={selectedImportInstanceId}
               onChange={(event) => onChangeImportInstance(event.target.value)}
               disabled={connectedInstances.length === 0}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {connectedInstances.length > 0 ? (
@@ -6249,7 +6249,7 @@ function WhatsAppCatalogBridgePanel({
                 value={selectedExportInstanceId}
                 onChange={(event) => onChangeExportInstance(event.target.value)}
                 disabled={connectedInstances.length === 0}
-                className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 style={{ borderColor: "var(--ch-border)" }}
               >
                 {connectedInstances.length > 0 ? (
@@ -6407,7 +6407,7 @@ function SalesCatalogImportPanel({
             <select
               value={selectedCompanyId}
               onChange={(event) => onChangeCompany(event.target.value)}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {companies.map((company) => (
@@ -6422,7 +6422,7 @@ function SalesCatalogImportPanel({
             <select
               value={selectedAgentScopeId}
               onChange={(event) => onChangeAgentScope(event.target.value)}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               <option value="">Todos os agentes da empresa</option>
@@ -6442,7 +6442,7 @@ function SalesCatalogImportPanel({
             <select
               value={sourcePlatform}
               onChange={(event) => onChangeSourcePlatform(event.target.value as SalesCatalogImportPlatform)}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {catalogImportPlatformOptions.map((option) => (
@@ -6467,7 +6467,7 @@ function SalesCatalogImportPanel({
             <input
               value={title}
               onChange={(event) => onChangeTitle(event.target.value.slice(0, 140))}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               placeholder="Cardápio, catálogo ou lista de produtos"
               style={{ borderColor: "var(--ch-border)" }}
             />
@@ -6506,7 +6506,7 @@ function SalesCatalogImportPanel({
           <textarea
             value={sourceText}
             onChange={(event) => onChangeSourceText(event.target.value.slice(0, 60000))}
-            className="min-h-28 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            className="min-h-28 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             placeholder="Use apenas para orientar a leitura do arquivo, como regras de frete, categorias ou observacoes comerciais."
             style={{ borderColor: "var(--ch-border)" }}
           />
@@ -6542,7 +6542,7 @@ function SalesCatalogImportPanel({
           type="button"
           disabled={!canCreate}
           onClick={onCreate}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackagePlus className="h-4 w-4" />}
           Importar com IA
@@ -7073,7 +7073,7 @@ function CatalogImportJobCard({
             type="button"
             disabled={!canPublish}
             onClick={onPublish}
-            className="inline-flex min-h-9 items-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
             Publicar
@@ -7189,7 +7189,7 @@ function CatalogImportItemEditor({
               duplicateTargetItemId: event.target.value,
               duplicateAction: item.duplicateAction === "create_new" ? "update_existing" : item.duplicateAction,
             })}
-            className="mt-2 h-9 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            className="mt-2 h-9 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {item.duplicateCandidates.map((candidate) => (
@@ -7228,14 +7228,14 @@ function CatalogImportItemEditor({
         <input
           value={item.title}
           onChange={(event) => onChange({ title: event.target.value.slice(0, 160) })}
-          className="h-10 min-w-0 rounded-xl border bg-transparent px-3 text-sm font-semibold text-slate-100 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+          className="h-10 min-w-0 rounded-xl border bg-transparent px-3 text-sm font-semibold text-slate-100 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           placeholder="Nome do item"
           style={{ borderColor: "var(--ch-border)" }}
         />
         <input
           value={item.price ?? ""}
           onChange={(event) => onChange({ price: event.target.value.slice(0, 60) })}
-          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           placeholder="Preço"
           style={{ borderColor: "var(--ch-border)" }}
         />
@@ -7248,7 +7248,7 @@ function CatalogImportItemEditor({
             const salesDestination = event.target.value as SalesCatalogImportDestination;
             onChange({ salesDestination });
           }}
-          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           style={{ borderColor: "var(--ch-border)" }}
         >
           <option value="connectyhub_checkout">Venda na loja</option>
@@ -7259,7 +7259,7 @@ function CatalogImportItemEditor({
         <select
           value={item.status}
           onChange={(event) => onChange({ status: event.target.value as ClientSalesCatalogImportItem["status"] })}
-          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           style={{ borderColor: "var(--ch-border)" }}
         >
           <option value="draft">Rascunho</option>
@@ -7271,7 +7271,7 @@ function CatalogImportItemEditor({
           <select
             value={categoryValue}
             onChange={(event) => changeCategory(event.target.value)}
-            className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             style={{ borderColor: "var(--ch-border)" }}
           >
             <option value="">{categoryRequired ? "Categoria obrigatória" : "Sem categoria"}</option>
@@ -7284,7 +7284,7 @@ function CatalogImportItemEditor({
             value={item.category ?? ""}
             disabled={categoryRequired}
             onChange={(event) => onChange({ category: event.target.value.slice(0, 80) })}
-            className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-60 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-60 border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             placeholder={categoryRequired ? "Cadastre categorias primeiro" : "Categoria"}
             style={{ borderColor: "var(--ch-border)" }}
           />
@@ -7300,7 +7300,7 @@ function CatalogImportItemEditor({
             type="url"
             value={item.productUrl ?? ""}
             onChange={(event) => onChange({ productUrl: event.target.value.slice(0, 1000) })}
-            className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             placeholder="URL do produto"
             style={{ borderColor: "var(--ch-border)" }}
           />
@@ -7353,7 +7353,7 @@ function CatalogImportItemEditor({
       <textarea
         value={item.description ?? ""}
         onChange={(event) => onChange({ description: event.target.value.slice(0, 1400) })}
-        className="mt-2 min-h-16 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+        className="mt-2 min-h-16 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
         placeholder="Descrição"
         style={{ borderColor: "var(--ch-border)" }}
       />
@@ -7667,7 +7667,7 @@ function OrderCard({
             value={order.status}
             disabled={updating}
             onChange={(event) => onUpdate({ status: event.target.value as SalesCatalogOrderStatus })}
-            className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {orderStatusOptions.map((option) => (
@@ -7687,7 +7687,7 @@ function OrderCard({
                 setConfirmingPayment(paymentStatus === "confirmed");
                 if (paymentStatus !== "confirmed") onUpdate({ paymentStatus });
               }}
-              className="h-10 w-full rounded-xl border bg-transparent pl-9 pr-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-10 w-full rounded-xl border bg-transparent pl-9 pr-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {paymentStatusOptions.map((option) => (
@@ -7704,7 +7704,7 @@ function OrderCard({
               value={order.fulfillmentStatus}
               disabled={updating}
               onChange={(event) => onUpdate({ fulfillmentStatus: event.target.value as SalesCatalogFulfillmentStatus })}
-              className="h-10 w-full rounded-xl border bg-transparent pl-9 pr-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="h-10 w-full rounded-xl border bg-transparent pl-9 pr-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {fulfillmentStatusOptions.map((option) => (
@@ -8257,7 +8257,7 @@ function CompanyLocationPolicyEditor({
                   <input
                     value={location.label}
                     onChange={(event) => onChange(index, { label: event.target.value.slice(0, 80) })}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Ex: Loja Centro, Galpao, Operacao online"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -8314,7 +8314,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.cep}
                         onChange={(event) => onChange(index, { cep: cepInput(event.target.value) })}
-                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         inputMode="numeric"
                         placeholder="00000-000"
                         style={{ borderColor: "var(--ch-border)" }}
@@ -8325,7 +8325,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.city}
                         onChange={(event) => onChange(index, { city: event.target.value.slice(0, 80) })}
-                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder="Sao Paulo"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8335,7 +8335,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.region}
                         onChange={(event) => onChange(index, { region: event.target.value.slice(0, 40) })}
-                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder="SP"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8348,7 +8348,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.mapsUrl}
                         onChange={(event) => onChange(index, { mapsUrl: event.target.value.slice(0, 260) })}
-                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder="https://maps.google.com/..."
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8358,7 +8358,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.latitude}
                         onChange={(event) => onChange(index, { latitude: event.target.value.slice(0, 32) })}
-                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder="-23.5505"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8368,7 +8368,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.longitude}
                         onChange={(event) => onChange(index, { longitude: event.target.value.slice(0, 32) })}
-                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder="-46.6333"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8382,7 +8382,7 @@ function CompanyLocationPolicyEditor({
                 <textarea
                   value={location.notes}
                   onChange={(event) => onChange(index, { notes: event.target.value.slice(0, 300) })}
-                  className="min-h-[82px] w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="min-h-[82px] w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   placeholder="Ex: não atende presencialmente; retirada apenas combinada; galpão sem visita; empresa 100% online."
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -8618,7 +8618,7 @@ export function LocalDeliveryZonesEditor({
                   <input
                     value={selectedZone.name}
                     onChange={(event) => onUpdateZone(selectedZone.id, { name: event.target.value.slice(0, 80) })}
-                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Ex: Até 5 km, Zona leste, Centro"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -8661,7 +8661,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={coordinateInput(selectedZone.baseLatitude)}
                       onChange={(event) => onUpdateZone(selectedZone.id, { baseLatitude: parseOptionalDecimal(event.target.value, -90, 90) })}
-                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       inputMode="decimal"
                       placeholder="-23.5505"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -8672,7 +8672,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={coordinateInput(selectedZone.baseLongitude)}
                       onChange={(event) => onUpdateZone(selectedZone.id, { baseLongitude: parseOptionalDecimal(event.target.value, -180, 180) })}
-                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       inputMode="decimal"
                       placeholder="-46.6333"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -8684,7 +8684,7 @@ export function LocalDeliveryZonesEditor({
                       value={selectedZone.radiusKm ?? ""}
                       disabled={radiusDisabled}
                       onChange={(event) => onUpdateZone(selectedZone.id, { radiusKm: parseOptionalDecimal(event.target.value, 0.1, 200) })}
-                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-45 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-45 border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       inputMode="decimal"
                       placeholder="5"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -8698,7 +8698,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={selectedZone.price ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { price: event.target.value.slice(0, 40) })}
-                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       placeholder="15,00"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -8708,7 +8708,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={selectedZone.minDays ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { minDays: parseOptionalNumber(event.target.value) })}
-                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       inputMode="numeric"
                       placeholder="0"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -8719,7 +8719,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={selectedZone.maxDays ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { maxDays: parseOptionalNumber(event.target.value) })}
-                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       inputMode="numeric"
                       placeholder="1"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -8730,7 +8730,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={selectedZone.orderMinimum ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { orderMinimum: event.target.value.slice(0, 40) })}
-                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       placeholder="30,00"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -8740,7 +8740,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={selectedZone.freeDeliveryThreshold ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { freeDeliveryThreshold: event.target.value.slice(0, 40) })}
-                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       placeholder="100,00"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -8754,7 +8754,7 @@ export function LocalDeliveryZonesEditor({
                       <textarea
                         value={selectedZone.neighborhoods.join("\n")}
                         onChange={(event) => onUpdateZone(selectedZone.id, { neighborhoods: splitLocalDeliveryList(event.target.value) })}
-                        className="min-h-28 w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="min-h-28 w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder={"Centro\nMooca\nTatuape"}
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8764,7 +8764,7 @@ export function LocalDeliveryZonesEditor({
                       <textarea
                         value={selectedZone.cities.join("\n")}
                         onChange={(event) => onUpdateZone(selectedZone.id, { cities: splitLocalDeliveryList(event.target.value) })}
-                        className="min-h-28 w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        className="min-h-28 w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                         placeholder={"Sao Paulo\nSanto Andre"}
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8777,7 +8777,7 @@ export function LocalDeliveryZonesEditor({
                   <textarea
                     value={selectedZone.notes ?? ""}
                     onChange={(event) => onUpdateZone(selectedZone.id, { notes: event.target.value.slice(0, 220) })}
-                    className="min-h-20 w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    className="min-h-20 w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Ex: informar portaria e ponto de referência"
                     style={{ borderColor: "var(--ch-border)" }}
                   />

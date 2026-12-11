@@ -46,7 +46,7 @@ export function ClientAnalyticsConsole({ companyId, companyName }: { companyId: 
   const notConnected = !busy && !data && /Conecte o Google/i.test(error);
   if (notConnected) return <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
     <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">O Google ainda não está conectado em {companyName}</span><span className="mt-1 block text-sm text-slate-600">Conecte a conta Google que tem acesso ao Analytics da empresa para ver visitantes, páginas e origens das visitas.</span></span>
-    <Link className="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-600" href="/dashboard/integracoes#google-ads-guiado">Conectar Google</Link>
+    <Link className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-600" href="/dashboard/integracoes#google-ads-guiado">Conectar Google</Link>
   </section>;
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -60,7 +60,7 @@ export function ClientAnalyticsConsole({ companyId, companyName }: { companyId: 
             {data.properties.map(property => <option key={property.id} value={property.id}>{property.name} · {property.id}</option>)}
           </select>
         </label>
-        <button className="min-h-11 rounded-xl bg-emerald-700 px-4 text-sm text-white disabled:opacity-50" disabled={busy || !selected || selected === data.propertyId}>Usar esta propriedade</button>
+        <button className="min-h-11 rounded-xl bg-blue-700 px-4 text-sm text-white disabled:opacity-50" disabled={busy || !selected || selected === data.propertyId}>Usar esta propriedade</button>
         {!data.properties.length && <p className="w-full text-sm text-slate-600">Esta conta Google não retornou propriedades GA4. Confira se ela tem acesso ao Analytics da empresa.</p>}
       </form>}
     </div>

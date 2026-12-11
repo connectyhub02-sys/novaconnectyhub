@@ -41,7 +41,7 @@ export function TaskSections({ label, sections }: {
       {sections.map(section => { const objective = objectives[section.id] ?? { area: "automation" as const, icon: Zap }; const Icon = objective.icon; return <button key={section.id} type="button" aria-current={active === section.id ? "true" : undefined}
         aria-controls={`task-${section.id}`} onClick={() => selectTaskSection(section.id)}
         style={panelAreaStyle(objective.area)}
-        className={cn("ch-task-choice min-h-14 rounded-2xl border p-3 text-left transition sm:min-h-20 sm:p-4", active === section.id ? "border-emerald-300 bg-emerald-50/70 shadow-sm ring-1 ring-emerald-200" : "border-slate-200 bg-white shadow-sm hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md")}>
+        className={cn("ch-task-choice min-h-14 rounded-2xl border p-3 text-left transition sm:min-h-20 sm:p-4", active === section.id ? "border-blue-300 bg-blue-50/70 shadow-sm ring-1 ring-blue-200" : "border-slate-200 bg-white shadow-sm hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md")}>
         <span className="flex items-center gap-2"><span className="ch-area-icon"><Icon size={16} aria-hidden="true" /></span><span className="text-sm font-semibold text-slate-800">{section.title}</span></span>
         <span className="mt-1 hidden text-xs leading-5 text-slate-500 sm:block">{section.description}</span>
       </button>; })}

@@ -9,7 +9,7 @@ export function GooglePreparation({ companyId, mode, onImport }: { companyId: st
   const base = mode === "admin" ? "/admin" : "/dashboard";
   const [data, setData] = useState<GrowthReadiness | null>(null), [busy, setBusy] = useState(false), [loading, setLoading] = useState(true);
   const [error, setError] = useState(""), [notice, setNotice] = useState(""), [consent, setConsent] = useState(false);
-  const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50";
+  const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-50";
   useEffect(() => {
     const controller = new AbortController();
     fetch(endpoint, { cache: "no-store", signal: controller.signal }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error); return d; })

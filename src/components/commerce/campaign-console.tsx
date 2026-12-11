@@ -142,8 +142,8 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
       ]);
       setNotice(
         config.status === "active"
-          ? "Campanha publicada. Nenhuma mensagem foi disparada."
-          : "Campanha salva.",
+          ? "Oferta publicada. Nenhuma mensagem foi disparada."
+          : "Oferta salva.",
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível salvar.");
@@ -254,7 +254,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
           ))}
           {!rows.length && !busy ? (
             <p className="p-3 text-sm text-slate-600">
-              Crie sua primeira campanha.
+              Crie sua primeira oferta.
             </p>
           ) : null}
         </aside>
@@ -267,7 +267,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className={label}>
-              Nome da campanha
+              Nome da oferta
               <input
                 className={field}
                 maxLength={100}
@@ -327,7 +327,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               ))}
             </div>
             <p className="text-xs leading-5 text-slate-500">
-              O encerramento da campanha não interrompe os descontos já
+              O encerramento da oferta não interrompe os descontos já
               contratados.
             </p>
           </fieldset>
@@ -378,7 +378,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               </select>
             </label>
             <label className={label}>
-              Usos por cliente nesta campanha
+              Usos por cliente nesta oferta
               <input
                 className={field}
                 type="number"
@@ -712,7 +712,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               placeholder="Conheça nossa oferta e confira as condições antes de contratar."
             />
             <span className="font-normal leading-5">
-              Salvar ou publicar a campanha não envia mensagens. A divulgação
+              Salvar ou publicar a oferta não envia mensagens. A divulgação
               pode ser preparada com este texto.
             </span>
           </label>
@@ -737,7 +737,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               className="flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-5 font-bold text-white disabled:opacity-50"
             >
               <Save size={16} />
-              {busy ? "Salvando…" : "Salvar campanha"}
+              {busy ? "Salvando…" : "Salvar oferta"}
             </button>
           </div>
         </div>

@@ -63,7 +63,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
         <option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="custom">Personalizado</option>
       </select></label>
       {days === "custom" && <><label className="text-xs text-slate-500">De<input required type="date" className={`${field} mt-1 block`} value={since} onChange={e => setSince(e.target.value)}/></label><label className="text-xs text-slate-500">Até<input required type="date" className={`${field} mt-1 block`} value={until} onChange={e => setUntil(e.target.value)}/></label></>}
-      <button className="flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={loading || aiBusy}><RefreshCw size={15} className={loading ? "animate-spin" : ""}/>{loading ? "Consultando…" : "Atualizar relatório"}</button>
+      <button className="flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={loading || aiBusy}><RefreshCw size={15} className={loading ? "animate-spin" : ""}/>{loading ? "Consultando…" : "Atualizar relatório"}</button>
     </form>
     {loading && <p role="status" className="rounded-xl bg-blue-50 p-4 text-sm text-blue-800">Consultando a conta e os registros desta empresa…</p>}
     {error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error} <a className="underline" href={integrationHref}>Ver conexão Meta</a></p>}

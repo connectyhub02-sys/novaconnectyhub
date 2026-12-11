@@ -916,7 +916,7 @@ export function ClientWhatsappAutomationStudio({
         <div hidden={workspaceView !== "campaigns"}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-600">Prepare uma rotina para os destinos escolhidos e acompanhe os resultados.</p>
-            <button type="button" onClick={() => setCampaignEditorOpen((value) => !value)} className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">{campaignEditorOpen ? "Recolher editor" : "Criar campanha"}</button>
+            <button type="button" onClick={() => setCampaignEditorOpen((value) => !value)} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white">{campaignEditorOpen ? "Recolher editor" : "Criar campanha"}</button>
           </div>
         </div>
         <div hidden={!(workspaceView === "campaigns" && campaignEditorOpen) && workspaceView !== "schedule"}>
@@ -934,7 +934,7 @@ export function ClientWhatsappAutomationStudio({
                   <div className="grid gap-3">
                     <label>
                       <FieldLabel>{campaignDestinationMode === "channels" ? "Canal" : "Grupo"}</FieldLabel>
-                      <select value={effectiveCampaignTargetFocusId} onChange={(event) => selectCampaignTarget(event.target.value)} className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
+                      <select value={effectiveCampaignTargetFocusId} onChange={(event) => selectCampaignTarget(event.target.value)} className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
                         <option value="">Nenhum</option>
                         {campaignDestinationTargets.map((target) => <option key={target.id} value={target.id}>{target.name}</option>)}
                       </select>
@@ -1013,7 +1013,7 @@ export function ClientWhatsappAutomationStudio({
               <div className="grid gap-3">
                 <label>
                   <FieldLabel>Grupo</FieldLabel>
-                  <select value={effectiveGroupWindowTargetId} onChange={(event) => setGroupWindowTargetId(event.target.value)} className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
+                  <select value={effectiveGroupWindowTargetId} onChange={(event) => setGroupWindowTargetId(event.target.value)} className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
                     <option value="">Escolher grupo</option>
                     {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
                   </select>
@@ -1879,7 +1879,7 @@ function Input({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className={cn("h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20", Icon ? "pl-9" : "")}
+          className={cn("h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20", Icon ? "pl-9" : "")}
           style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}
         />
       </span>
@@ -1908,7 +1908,7 @@ function Textarea({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         rows={rows}
-        className="w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+        className="w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
         style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}
       />
     </label>
@@ -1923,7 +1923,7 @@ function DateInput({ label, onChange, value }: { label: string; onChange: (value
         type="datetime-local"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+        className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
         style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}
       />
     </label>
@@ -1955,7 +1955,7 @@ function NumberInput({
           max={max}
           value={value}
           onChange={(event) => onChange(clamp(Number(event.target.value), min, max))}
-          className={cn("h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20", suffix ? "pr-12" : "")}
+          className={cn("h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20", suffix ? "pr-12" : "")}
           style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}
         />
         {suffix ? <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">{suffix}</span> : null}
@@ -1980,7 +1980,7 @@ function SelectField({
   return (
     <label className="block">
       <FieldLabel>{label}</FieldLabel>
-      <select disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
+      <select disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
         {options.map(([optionValue, labelText]) => <option key={optionValue} value={optionValue}>{labelText}</option>)}
       </select>
     </label>

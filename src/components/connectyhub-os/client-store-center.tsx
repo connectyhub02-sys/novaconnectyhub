@@ -104,10 +104,10 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
                   [Smartphone, "Pronta para celular, tablet e computador"],
                 ].map(([Icon, text]) => {
                   const I = Icon as typeof Store;
-                  return <li key={text as string} className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-lg bg-emerald-50 text-emerald-700"><I className="size-4" /></span>{text as string}</li>;
+                  return <li key={text as string} className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-lg bg-blue-50 text-blue-700"><I className="size-4" /></span>{text as string}</li>;
                 })}
               </ul>
-              <button type="button" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-emerald-700 px-6 text-[15px] font-semibold text-white shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-600 disabled:opacity-50" disabled={saving} onClick={() => setWizard("activate")}>
+              <button type="button" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue-700 px-6 text-[15px] font-semibold text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-600 disabled:opacity-50" disabled={saving} onClick={() => setWizard("activate")}>
                 {saving ? <Loader2 className="size-4 animate-spin" /> : <Power className="size-4" />}{saving ? "Ativando…" : "Ativar loja"}
               </button>
               {noticeBox && <div className="mt-4">{noticeBox}</div>}
