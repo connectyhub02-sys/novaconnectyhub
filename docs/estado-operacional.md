@@ -1,5 +1,6 @@
 # Estado operacional da ConnectyHub
 
+- 10/12/2026 — Erros graves do painel do cliente e menu reagrupado (`14ac45df`, slot a): Planos mostra "Próxima mensalidade disponível" para plano ativo (Regularize só se atrasado); menu não muda durante o carregamento; aviso de notificações do Atendimento virou faixa sem cobrir a conversa; Instagram/Google com um único cartão de conexão; Grupos aberto por padrão; "Integrações" → "Conexões"; grupos do menu "Anúncios e resultados" e "Para desenvolvedores". Anterior `67147795` mantido no slot b para reversão.
 ## 10/12/2026 — Passo a passo "Ativar loja" com onde a empresa vende
 
 - Publicado em produção: `b12f12955d657dd11de28bd09118b822be718ba3` (slot b ativo; slot a mantém `a032fe0a` do Codex para rollback). A versão inclui `a032fe0a`/`e31ee824` (APIBrasil) por merge, sem conflitos.
