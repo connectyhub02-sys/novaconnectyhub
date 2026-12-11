@@ -1,5 +1,6 @@
 # Estado operacional da ConnectyHub
 
+- 10/12/2026 — Redesenho no estilo da Loja publicado em lotes: `8b2e350a`/`d0370e37` (Planos, Empresa, Automações, Grupos, API WhatsApp) e `11f7f016` (Produtos para revender, Conexões, Catálogo; corrige "está empresa" → "esta empresa"). `11f7f016` ativo no slot b, `d0370e37` no slot a para reversão. Conferido em produção com a sessão existente.
 - 10/12/2026 — Erros graves do painel do cliente e menu reagrupado (`14ac45df`, slot a): Planos mostra "Próxima mensalidade disponível" para plano ativo (Regularize só se atrasado); menu não muda durante o carregamento; aviso de notificações do Atendimento virou faixa sem cobrir a conversa; Instagram/Google com um único cartão de conexão; Grupos aberto por padrão; "Integrações" → "Conexões"; grupos do menu "Anúncios e resultados" e "Para desenvolvedores". Anterior `67147795` mantido no slot b para reversão.
 ## 10/12/2026 — Passo a passo "Ativar loja" com onde a empresa vende
 
