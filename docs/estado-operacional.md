@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 — Passo a passo "Ativar loja" com onde a empresa vende
+
+- Publicado em produção: `b12f12955d657dd11de28bd09118b822be718ba3` (slot b ativo; slot a mantém `a032fe0a` do Codex para rollback). A versão inclui `a032fe0a`/`e31ee824` (APIBrasil) por merge, sem conflitos.
+- Página Loja: "Ativar loja" abre um passo a passo por empresa: só na região (cidade inteira, bairros ou raio a partir do endereço com coordenadas), Brasil (todos ou estados escolhidos, um valor e prazo), os dois, ou não entrego, mais retirada no local. Com a loja ligada, o cartão "Entrega" resume e permite alterar.
+- Grava pela ação `save_store_delivery` em `/api/dashboard/sales-catalog`, que monta o corpo e reaproveita `saveShippingSettings` (mesma validação de Catálogo → Entrega e Frete). Mantém zonas e estados já cadastrados; o assistente cuida só da zona `loja-assistente`. Opções "manter" preservam configurações avançadas.
+- Entrega local "cidade inteira": zona de bairros sem bairros e com cidades passa a valer para a cidade toda (cotação e validação).
+- Faixa de avisos da loja padrão (sem layout salvo) reflete entrega local, Brasil e retirada.
+- Verificado em produção na conta da Pizzaria, sem salvar: cartão mostra "Local: 7 área(s) · retirada no local"; passos 1–4, "manter as áreas do Catálogo" pré-selecionado, 27 estados, validação do valor do frete; fechado sem gravar.
+- Pendências: gravar o passo a passo de ponta a ponta numa empresa real (precisa de autorização); teste local exige login feito pelo próprio usuário. Teste `intelligence-paid-providers` falha também na versão `a032fe0a` (não causado por esta entrega); 2 testes de `whatsapp-shipping-checkout` já falhavam antes.
+
 ## 10/12/2026 — Contratos APIBrasil executáveis no painel, API e agentes
 
 Release **`e31ee824a3f85e96b57c4f13985da5b5c01c0c7c`** publicada em **b/3131**. Health público, páginas, 20 assets e Inngest autenticado (71 funções) conferidos. Fallback **`28759a21`** preservado em a/3130. A imagem da candidata não publicada `59365b75` continua armazenada, mas não faz parte desta release; qualquer publicação dessa frente deve incorporar esta integração para evitar regressão.
