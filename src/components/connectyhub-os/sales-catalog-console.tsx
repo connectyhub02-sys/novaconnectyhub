@@ -3222,7 +3222,7 @@ export function SalesCatalogConsole({
       <>
         <PageHeader
           eyebrow="Vendas"
-          title="Catálogo de vendas"
+          title="Catálogo e pedidos"
           description="Cadastre uma empresa antes de montar o catálogo."
         />
         <Panel title="Empresa obrigatória" eyebrow="catálogo">
@@ -3242,7 +3242,7 @@ export function SalesCatalogConsole({
     <>
       <PageHeader
         eyebrow="Vendas"
-        title="Catálogo de vendas"
+        title="Catálogo e pedidos"
         description="Itens que o agente pode apresentar e enviar no WhatsApp."
         actions={
           <div className="flex flex-wrap items-center gap-2">
