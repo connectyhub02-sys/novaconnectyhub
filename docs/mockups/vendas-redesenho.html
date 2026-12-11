@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia — Vendas: cadastro de produto, WhatsApp, carrinho, pedidos, entrega e afiliados</title>
+<style>
+  body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .sw{position:relative;display:inline-flex;height:22px;width:40px;border-radius:999px;background:#cbd5e1;flex-shrink:0;cursor:pointer}
+  .sw.on{background:#2563eb}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;height:18px;width:18px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.15s}
+  .sw.on::after{left:20px}
+  .tab{border-bottom:2px solid transparent;padding:4px 2px 12px;margin-bottom:-1px;font-size:14px;font-weight:500;color:#64748b;white-space:nowrap;cursor:pointer}
+  .tab.on{border-color:#2563eb;color:#1d4ed8}
+  .pill{height:34px;padding:0 14px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;font-size:13px;font-weight:500;color:#475569;white-space:nowrap;cursor:pointer}
+  .pill.on{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}
+  .screen,.step,.dsub{display:none}.screen.on,.step.on,.dsub.on{display:block}
+  .opt{border:1px solid #e2e8f0;background:#fff;border-radius:16px;padding:14px;text-align:left;cursor:pointer;transition:.15s}
+  .opt.on{border-color:#3b82f6;background:#eff6ff;box-shadow:0 0 0 1px #3b82f6}
+  .inp{height:40px;width:100%;border:1px solid #e2e8f0;border-radius:12px;padding:0 12px;font-size:14px;background:#fff}
+  .lbl{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:6px}
+  .card{border:1px solid #e2e8f0;background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+</style>
+<style id="tw">/*! tailwindcss v4.3.0 | MIT License | https://tailwindcss.com */
+@layer properties;
+@layer theme, base, components, utilities;
+@layer theme {
+  :root, :host {
+    --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+      "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+      "Courier New", monospace;
+    --color-red-50: oklch(97.1% 0.013 17.38);
+    --color-red-100: oklch(93.6% 0.032 17.717);
+    --color-red-500: oklch(63.7% 0.237 25.331);
+    --color-red-600: oklch(57.7% 0.245 27.325);
+    --color-red-700: oklch(50.5% 0.213 27.518);
+    --color-orange-100: oklch(95.4% 0.038 75.164);
+    --color-orange-300: oklch(83.7% 0.128 66.29);
+    --color-amber-50: oklch(98.7% 0.022 95.277);
+    --color-amber-100: oklch(96.2% 0.059 95.617);
+    --color-amber-200: oklch(92.4% 0.12 95.746);
+    --color-amber-500: oklch(76.9% 0.188 70.08);
+    --color-amber-600: oklch(66.6% 0.179 58.318);
+    --color-amber-700: oklch(55.5% 0.163 48.998);
+    --color-emerald-50: oklch(97.9% 0.021 166.113);
+    --color-emerald-500: oklch(69.6% 0.17 162.48);
+    --color-emerald-600: oklch(59.6% 0.145 163.225);
+    --color-emerald-700: oklch(50.8% 0.118 165.612);
+    --color-emerald-800: oklch(43.2% 0.095 166.913);
+    --color-teal-50: oklch(98.4% 0.014 180.72);
+    --color-teal-600: oklch(60% 0.118 184.704);
+    --color-blue-50: oklch(97% 0.014 254.604);
+    --color-blue-200: oklch(88.2% 0.059 254.128);
+    --color-blue-500: oklch(62.3% 0.214 259.815);
+    --color-blue-600: oklch(54.6% 0.245 262.881);
+    --color-blue-700: oklch(48.8% 0.243 264.376);
+    --color-blue-800: oklch(42.4% 0.199 265.638);
+    --color-blue-900: oklch(37.9% 0.146 265.522);
+    --color-indigo-50: oklch(96.2% 0.018 272.314);
+    --color-violet-50: oklch(96.9% 0.016 293.756);
+    --color-slate-50: oklch(98.4% 0.003 247.858);
+    --color-slate-100: oklch(96.8% 0.007 247.896);
+    --color-slate-200: oklch(92.9% 0.013 255.508);
+    --color-slate-300: oklch(86.9% 0.022 252.894);
+    --color-slate-400: oklch(70.4% 0.04 256.788);
+    --color-slate-500: oklch(55.4% 0.046 257.417);
+    --color-slate-600: oklch(44.6% 0.043 257.281);
+    --color-slate-700: oklch(37.2% 0.044 257.287);
+    --color-slate-900: oklch(20.8% 0.042 265.755);
+    --color-white: #fff;
+    --spacing: 0.25rem;
+    --container-6xl: 72rem;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+    --text-sm: 0.875rem;
+    --text-sm--line-height: calc(1.25 / 0.875);
+    --text-lg: 1.125rem;
+    --text-lg--line-height: calc(1.75 / 1.125);
+    --text-xl: 1.25rem;
+    --text-xl--line-height: calc(1.75 / 1.25);
+    --text-2xl: 1.5rem;
+    --text-2xl--line-height: calc(2 / 1.5);
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --tracking-wide: 0.025em;
+    --leading-tight: 1.25;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 1rem;
+    --default-font-family: var(--font-sans);
+    --default-mono-font-family: var(--font-mono);
+  }
+}
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  html, :host {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");
+    font-feature-settings: var(--default-font-feature-settings, normal);
+    font-variation-settings: var(--default-font-variation-settings, normal);
+    -webkit-tap-highlight-color: transparent;
+  }
+  hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+  abbr:where([title]) {
+    -webkit-text-decoration: underline dotted;
+    text-decoration: underline dotted;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  a {
+    color: inherit;
+    -webkit-text-decoration: inherit;
+    text-decoration: inherit;
+  }
+  b, strong {
+    font-weight: bolder;
+  }
+  code, kbd, samp, pre {
+    font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
+    font-feature-settings: var(--default-mono-font-feature-settings, normal);
+    font-variation-settings: var(--default-mono-font-variation-settings, normal);
+    font-size: 1em;
+  }
+  small {
+    font-size: 80%;
+  }
+  sub, sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+  sub {
+    bottom: -0.25em;
+  }
+  sup {
+    top: -0.5em;
+  }
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+  :-moz-focusring {
+    outline: auto;
+  }
+  progress {
+    vertical-align: baseline;
+  }
+  summary {
+    display: list-item;
+  }
+  ol, ul, menu {
+    list-style: none;
+  }
+  img, svg, video, canvas, audio, iframe, embed, object {
+    display: block;
+    vertical-align: middle;
+  }
+  img, video {
+    max-width: 100%;
+    height: auto;
+  }
+  button, input, select, optgroup, textarea, ::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+  :where(select:is([multiple], [size])) optgroup {
+    font-weight: bolder;
+  }
+  :where(select:is([multiple], [size])) optgroup option {
+    padding-inline-start: 20px;
+  }
+  ::file-selector-button {
+    margin-inline-end: 4px;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+  @supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {
+    ::placeholder {
+      color: currentcolor;
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, currentcolor 50%, transparent);
+      }
+    }
+  }
+  textarea {
+    resize: vertical;
+  }
+  ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+  ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
+  ::-webkit-datetime-edit {
+    display: inline-flex;
+  }
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+  }
+  ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field {
+    padding-block: 0;
+  }
+  ::-webkit-calendar-picker-indicator {
+    line-height: 1;
+  }
+  :-moz-ui-invalid {
+    box-shadow: none;
+  }
+  button, input:where([type="button"], [type="reset"], [type="submit"]), ::file-selector-button {
+    appearance: button;
+  }
+  ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
+    height: auto;
+  }
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
+  }
+}
+@layer utilities {
+  .visible {
+    visibility: visible;
+  }
+  .absolute {
+    position: absolute;
+  }
+  .relative {
+    position: relative;
+  }
+  .inset-5 {
+    inset: calc(var(--spacing) * 5);
+  }
+  .top-1\.5 {
+    top: calc(var(--spacing) * 1.5);
+  }
+  .top-2 {
+    top: calc(var(--spacing) * 2);
+  }
+  .left-1\.5 {
+    left: calc(var(--spacing) * 1.5);
+  }
+  .left-2 {
+    left: calc(var(--spacing) * 2);
+  }
+  .mx-auto {
+    margin-inline: auto;
+  }
+  .-mt-3 {
+    margin-top: calc(var(--spacing) * -3);
+  }
+  .mt-1 {
+    margin-top: calc(var(--spacing) * 1);
+  }
+  .mt-2 {
+    margin-top: calc(var(--spacing) * 2);
+  }
+  .mt-3 {
+    margin-top: calc(var(--spacing) * 3);
+  }
+  .mt-4 {
+    margin-top: calc(var(--spacing) * 4);
+  }
+  .mt-5 {
+    margin-top: calc(var(--spacing) * 5);
+  }
+  .mt-8 {
+    margin-top: calc(var(--spacing) * 8);
+  }
+  .mr-2 {
+    margin-right: calc(var(--spacing) * 2);
+  }
+  .mb-2 {
+    margin-bottom: calc(var(--spacing) * 2);
+  }
+  .ml-1 {
+    margin-left: calc(var(--spacing) * 1);
+  }
+  .ml-2 {
+    margin-left: calc(var(--spacing) * 2);
+  }
+  .line-clamp-2 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .flex {
+    display: flex;
+  }
+  .grid {
+    display: grid;
+  }
+  .hidden {
+    display: none;
+  }
+  .inline-block {
+    display: inline-block;
+  }
+  .inline-flex {
+    display: inline-flex;
+  }
+  .aspect-\[4\/3\] {
+    aspect-ratio: 4/3;
+  }
+  .aspect-square {
+    aspect-ratio: 1 / 1;
+  }
+  .size-2\.5 {
+    width: calc(var(--spacing) * 2.5);
+    height: calc(var(--spacing) * 2.5);
+  }
+  .size-6 {
+    width: calc(var(--spacing) * 6);
+    height: calc(var(--spacing) * 6);
+  }
+  .size-8 {
+    width: calc(var(--spacing) * 8);
+    height: calc(var(--spacing) * 8);
+  }
+  .size-9 {
+    width: calc(var(--spacing) * 9);
+    height: calc(var(--spacing) * 9);
+  }
+  .size-10 {
+    width: calc(var(--spacing) * 10);
+    height: calc(var(--spacing) * 10);
+  }
+  .size-11 {
+    width: calc(var(--spacing) * 11);
+    height: calc(var(--spacing) * 11);
+  }
+  .size-12 {
+    width: calc(var(--spacing) * 12);
+    height: calc(var(--spacing) * 12);
+  }
+  .size-14 {
+    width: calc(var(--spacing) * 14);
+    height: calc(var(--spacing) * 14);
+  }
+  .size-32 {
+    width: calc(var(--spacing) * 32);
+    height: calc(var(--spacing) * 32);
+  }
+  .h-8 {
+    height: calc(var(--spacing) * 8);
+  }
+  .h-9 {
+    height: calc(var(--spacing) * 9);
+  }
+  .h-10 {
+    height: calc(var(--spacing) * 10);
+  }
+  .h-16 {
+    height: calc(var(--spacing) * 16);
+  }
+  .h-20 {
+    height: calc(var(--spacing) * 20);
+  }
+  .h-40 {
+    height: calc(var(--spacing) * 40);
+  }
+  .h-48 {
+    height: calc(var(--spacing) * 48);
+  }
+  .h-fit {
+    height: fit-content;
+  }
+  .w-20 {
+    width: calc(var(--spacing) * 20);
+  }
+  .w-24 {
+    width: calc(var(--spacing) * 24);
+  }
+  .w-28 {
+    width: calc(var(--spacing) * 28);
+  }
+  .w-56 {
+    width: calc(var(--spacing) * 56);
+  }
+  .w-full {
+    width: 100%;
+  }
+  .max-w-6xl {
+    max-width: var(--container-6xl);
+  }
+  .min-w-0 {
+    min-width: calc(var(--spacing) * 0);
+  }
+  .min-w-24 {
+    min-width: calc(var(--spacing) * 24);
+  }
+  .flex-1 {
+    flex: 1;
+  }
+  .shrink-0 {
+    flex-shrink: 0;
+  }
+  .cursor-pointer {
+    cursor: pointer;
+  }
+  .grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .flex-wrap {
+    flex-wrap: wrap;
+  }
+  .place-items-center {
+    place-items: center;
+  }
+  .items-center {
+    align-items: center;
+  }
+  .items-end {
+    align-items: flex-end;
+  }
+  .justify-between {
+    justify-content: space-between;
+  }
+  .justify-end {
+    justify-content: flex-end;
+  }
+  .gap-1\.5 {
+    gap: calc(var(--spacing) * 1.5);
+  }
+  .gap-2 {
+    gap: calc(var(--spacing) * 2);
+  }
+  .gap-2\.5 {
+    gap: calc(var(--spacing) * 2.5);
+  }
+  .gap-3 {
+    gap: calc(var(--spacing) * 3);
+  }
+  .gap-4 {
+    gap: calc(var(--spacing) * 4);
+  }
+  .gap-5 {
+    gap: calc(var(--spacing) * 5);
+  }
+  .space-y-1 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 1) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 1) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .space-y-1\.5 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 1.5) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 1.5) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .space-y-2 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 2) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 2) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .space-y-3 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .space-y-4 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 4) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 4) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .space-y-5 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 5) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 5) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .divide-y {
+    :where(& > :not(:last-child)) {
+      --tw-divide-y-reverse: 0;
+      border-bottom-style: var(--tw-border-style);
+      border-top-style: var(--tw-border-style);
+      border-top-width: calc(1px * var(--tw-divide-y-reverse));
+      border-bottom-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));
+    }
+  }
+  .divide-slate-100 {
+    :where(& > :not(:last-child)) {
+      border-color: var(--color-slate-100);
+    }
+  }
+  .self-center {
+    align-self: center;
+  }
+  .truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .overflow-hidden {
+    overflow: hidden;
+  }
+  .rounded {
+    border-radius: 0.25rem;
+  }
+  .rounded-2xl {
+    border-radius: var(--radius-2xl);
+  }
+  .rounded-full {
+    border-radius: calc(infinity * 1px);
+  }
+  .rounded-lg {
+    border-radius: var(--radius-lg);
+  }
+  .rounded-xl {
+    border-radius: var(--radius-xl);
+  }
+  .rounded-t {
+    border-top-left-radius: 0.25rem;
+    border-top-right-radius: 0.25rem;
+  }
+  .border {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+  }
+  .border-2 {
+    border-style: var(--tw-border-style);
+    border-width: 2px;
+  }
+  .border-t {
+    border-top-style: var(--tw-border-style);
+    border-top-width: 1px;
+  }
+  .border-b {
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 1px;
+  }
+  .border-l-4 {
+    border-left-style: var(--tw-border-style);
+    border-left-width: 4px;
+  }
+  .border-dashed {
+    --tw-border-style: dashed;
+    border-style: dashed;
+  }
+  .border-blue-200 {
+    border-color: var(--color-blue-200);
+  }
+  .border-blue-600 {
+    border-color: var(--color-blue-600);
+  }
+  .border-slate-100 {
+    border-color: var(--color-slate-100);
+  }
+  .border-slate-200 {
+    border-color: var(--color-slate-200);
+  }
+  .border-slate-300 {
+    border-color: var(--color-slate-300);
+  }
+  .bg-amber-50 {
+    background-color: var(--color-amber-50);
+  }
+  .bg-amber-100 {
+    background-color: var(--color-amber-100);
+  }
+  .bg-amber-500 {
+    background-color: var(--color-amber-500);
+  }
+  .bg-blue-50 {
+    background-color: var(--color-blue-50);
+  }
+  .bg-blue-50\/60 {
+    background-color: color-mix(in srgb, oklch(97% 0.014 254.604) 60%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-blue-50) 60%, transparent);
+    }
+  }
+  .bg-blue-200 {
+    background-color: var(--color-blue-200);
+  }
+  .bg-blue-500 {
+    background-color: var(--color-blue-500);
+  }
+  .bg-blue-600 {
+    background-color: var(--color-blue-600);
+  }
+  .bg-blue-700 {
+    background-color: var(--color-blue-700);
+  }
+  .bg-emerald-50 {
+    background-color: var(--color-emerald-50);
+  }
+  .bg-emerald-500 {
+    background-color: var(--color-emerald-500);
+  }
+  .bg-indigo-50 {
+    background-color: var(--color-indigo-50);
+  }
+  .bg-orange-100 {
+    background-color: var(--color-orange-100);
+  }
+  .bg-red-50 {
+    background-color: var(--color-red-50);
+  }
+  .bg-red-100 {
+    background-color: var(--color-red-100);
+  }
+  .bg-red-500 {
+    background-color: var(--color-red-500);
+  }
+  .bg-slate-100 {
+    background-color: var(--color-slate-100);
+  }
+  .bg-teal-50 {
+    background-color: var(--color-teal-50);
+  }
+  .bg-transparent {
+    background-color: transparent;
+  }
+  .bg-violet-50 {
+    background-color: var(--color-violet-50);
+  }
+  .bg-white {
+    background-color: var(--color-white);
+  }
+  .bg-white\/90 {
+    background-color: color-mix(in srgb, #fff 90%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-white) 90%, transparent);
+    }
+  }
+  .bg-gradient-to-br {
+    --tw-gradient-position: to bottom right in oklab;
+    background-image: linear-gradient(var(--tw-gradient-stops));
+  }
+  .bg-\[linear-gradient\(135deg\,\#e0f2fe\,\#f1f5f9\)\] {
+    background-image: linear-gradient(135deg,#e0f2fe,#f1f5f9);
+  }
+  .from-amber-200 {
+    --tw-gradient-from: var(--color-amber-200);
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+  .to-orange-300 {
+    --tw-gradient-to: var(--color-orange-300);
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+  .p-1 {
+    padding: calc(var(--spacing) * 1);
+  }
+  .p-2 {
+    padding: calc(var(--spacing) * 2);
+  }
+  .p-3 {
+    padding: calc(var(--spacing) * 3);
+  }
+  .p-4 {
+    padding: calc(var(--spacing) * 4);
+  }
+  .p-5 {
+    padding: calc(var(--spacing) * 5);
+  }
+  .p-6 {
+    padding: calc(var(--spacing) * 6);
+  }
+  .px-1 {
+    padding-inline: calc(var(--spacing) * 1);
+  }
+  .px-1\.5 {
+    padding-inline: calc(var(--spacing) * 1.5);
+  }
+  .px-2 {
+    padding-inline: calc(var(--spacing) * 2);
+  }
+  .px-2\.5 {
+    padding-inline: calc(var(--spacing) * 2.5);
+  }
+  .px-3 {
+    padding-inline: calc(var(--spacing) * 3);
+  }
+  .px-4 {
+    padding-inline: calc(var(--spacing) * 4);
+  }
+  .px-5 {
+    padding-inline: calc(var(--spacing) * 5);
+  }
+  .px-6 {
+    padding-inline: calc(var(--spacing) * 6);
+  }
+  .py-0\.5 {
+    padding-block: calc(var(--spacing) * 0.5);
+  }
+  .py-1 {
+    padding-block: calc(var(--spacing) * 1);
+  }
+  .py-1\.5 {
+    padding-block: calc(var(--spacing) * 1.5);
+  }
+  .py-2 {
+    padding-block: calc(var(--spacing) * 2);
+  }
+  .py-3 {
+    padding-block: calc(var(--spacing) * 3);
+  }
+  .py-3\.5 {
+    padding-block: calc(var(--spacing) * 3.5);
+  }
+  .py-4 {
+    padding-block: calc(var(--spacing) * 4);
+  }
+  .py-10 {
+    padding-block: calc(var(--spacing) * 10);
+  }
+  .pt-5 {
+    padding-top: calc(var(--spacing) * 5);
+  }
+  .pb-2 {
+    padding-bottom: calc(var(--spacing) * 2);
+  }
+  .text-center {
+    text-align: center;
+  }
+  .text-left {
+    text-align: left;
+  }
+  .text-right {
+    text-align: right;
+  }
+  .text-2xl {
+    font-size: var(--text-2xl);
+    line-height: var(--tw-leading, var(--text-2xl--line-height));
+  }
+  .text-lg {
+    font-size: var(--text-lg);
+    line-height: var(--tw-leading, var(--text-lg--line-height));
+  }
+  .text-sm {
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+  }
+  .text-xl {
+    font-size: var(--text-xl);
+    line-height: var(--tw-leading, var(--text-xl--line-height));
+  }
+  .text-xs {
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+  }
+  .text-\[10px\] {
+    font-size: 10px;
+  }
+  .leading-tight {
+    --tw-leading: var(--leading-tight);
+    line-height: var(--leading-tight);
+  }
+  .font-medium {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+  }
+  .font-normal {
+    --tw-font-weight: var(--font-weight-normal);
+    font-weight: var(--font-weight-normal);
+  }
+  .font-semibold {
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+  }
+  .tracking-wide {
+    --tw-tracking: var(--tracking-wide);
+    letter-spacing: var(--tracking-wide);
+  }
+  .text-amber-600 {
+    color: var(--color-amber-600);
+  }
+  .text-amber-700 {
+    color: var(--color-amber-700);
+  }
+  .text-blue-600 {
+    color: var(--color-blue-600);
+  }
+  .text-blue-700 {
+    color: var(--color-blue-700);
+  }
+  .text-blue-800 {
+    color: var(--color-blue-800);
+  }
+  .text-blue-900 {
+    color: var(--color-blue-900);
+  }
+  .text-emerald-600 {
+    color: var(--color-emerald-600);
+  }
+  .text-emerald-700 {
+    color: var(--color-emerald-700);
+  }
+  .text-emerald-800 {
+    color: var(--color-emerald-800);
+  }
+  .text-red-600 {
+    color: var(--color-red-600);
+  }
+  .text-red-700 {
+    color: var(--color-red-700);
+  }
+  .text-slate-400 {
+    color: var(--color-slate-400);
+  }
+  .text-slate-500 {
+    color: var(--color-slate-500);
+  }
+  .text-slate-600 {
+    color: var(--color-slate-600);
+  }
+  .text-slate-700 {
+    color: var(--color-slate-700);
+  }
+  .text-slate-900 {
+    color: var(--color-slate-900);
+  }
+  .text-teal-600 {
+    color: var(--color-teal-600);
+  }
+  .text-white {
+    color: var(--color-white);
+  }
+  .uppercase {
+    text-transform: uppercase;
+  }
+  .opacity-60 {
+    opacity: 60%;
+  }
+  .shadow-sm {
+    --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .hover\:bg-slate-50 {
+    &:hover {
+      @media (hover: hover) {
+        background-color: var(--color-slate-50);
+      }
+    }
+  }
+  .sm\:grid-cols-2 {
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .sm\:grid-cols-3 {
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .sm\:grid-cols-4 {
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .sm\:grid-cols-\[1fr_auto\] {
+    @media (width >= 40rem) {
+      grid-template-columns: 1fr auto;
+    }
+  }
+  .sm\:p-6 {
+    @media (width >= 40rem) {
+      padding: calc(var(--spacing) * 6);
+    }
+  }
+  .md\:grid-cols-2 {
+    @media (width >= 48rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .md\:grid-cols-3 {
+    @media (width >= 48rem) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .lg\:sticky {
+    @media (width >= 64rem) {
+      position: sticky;
+    }
+  }
+  .lg\:top-4 {
+    @media (width >= 64rem) {
+      top: calc(var(--spacing) * 4);
+    }
+  }
+  .lg\:grid-cols-4 {
+    @media (width >= 64rem) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .lg\:grid-cols-6 {
+    @media (width >= 64rem) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+  .lg\:grid-cols-\[220px_minmax\(0\,1fr\)_300px\] {
+    @media (width >= 64rem) {
+      grid-template-columns: 220px minmax(0,1fr) 300px;
+    }
+  }
+  .lg\:grid-cols-\[320px_minmax\(0\,1fr\)\] {
+    @media (width >= 64rem) {
+      grid-template-columns: 320px minmax(0,1fr);
+    }
+  }
+  .lg\:grid-cols-\[minmax\(0\,1\.6fr\)_minmax\(0\,1fr\)\] {
+    @media (width >= 64rem) {
+      grid-template-columns: minmax(0,1.6fr) minmax(0,1fr);
+    }
+  }
+}
+@property --tw-space-y-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-divide-y-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-gradient-position {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-gradient-from {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #0000;
+}
+@property --tw-gradient-via {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #0000;
+}
+@property --tw-gradient-to {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #0000;
+}
+@property --tw-gradient-stops {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-gradient-via-stops {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-gradient-from-position {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --tw-gradient-via-position {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+@property --tw-gradient-to-position {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-leading {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-tracking {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-inset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-ring-inset {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-offset-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --tw-ring-offset-color {
+  syntax: "*";
+  inherits: false;
+  initial-value: #fff;
+}
+@property --tw-ring-offset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+    *, ::before, ::after, ::backdrop {
+      --tw-space-y-reverse: 0;
+      --tw-divide-y-reverse: 0;
+      --tw-border-style: solid;
+      --tw-gradient-position: initial;
+      --tw-gradient-from: #0000;
+      --tw-gradient-via: #0000;
+      --tw-gradient-to: #0000;
+      --tw-gradient-stops: initial;
+      --tw-gradient-via-stops: initial;
+      --tw-gradient-from-position: 0%;
+      --tw-gradient-via-position: 50%;
+      --tw-gradient-to-position: 100%;
+      --tw-leading: initial;
+      --tw-font-weight: initial;
+      --tw-tracking: initial;
+      --tw-shadow: 0 0 #0000;
+      --tw-shadow-color: initial;
+      --tw-shadow-alpha: 100%;
+      --tw-inset-shadow: 0 0 #0000;
+      --tw-inset-shadow-color: initial;
+      --tw-inset-shadow-alpha: 100%;
+      --tw-ring-color: initial;
+      --tw-ring-shadow: 0 0 #0000;
+      --tw-inset-ring-color: initial;
+      --tw-inset-ring-shadow: 0 0 #0000;
+      --tw-ring-inset: initial;
+      --tw-ring-offset-width: 0px;
+      --tw-ring-offset-color: #fff;
+      --tw-ring-offset-shadow: 0 0 #0000;
+    }
+  }
+}</style>
+</head>
+<body class="bg-slate-100 text-slate-900">
+<main class="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
+  <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-900"><b>Prévia para aprovação.</b> Escolha a tela abaixo. Os números são de exemplo; nada aqui salva.</div>
+  <div class="flex flex-wrap gap-2" id="screens">
+    <button class="pill on" data-screen="cad">Cadastrar produto</button>
+    <button class="pill" data-screen="wpp">Catálogo do WhatsApp</button>
+    <button class="pill" data-screen="cart">Aumento de carrinho</button>
+    <button class="pill" data-screen="ped">Checkouts, pedidos e pagamentos</button>
+    <button class="pill" data-screen="ent">Entrega e frete</button>
+    <button class="pill" data-screen="afi">Afiliados ConnectyHub</button>
+  </div>
+
+  <!-- números compactos, comuns às telas de Catálogo -->
+  <div id="statsCat" class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+    <div class="card flex items-center gap-3 px-4 py-3"><span class="grid size-9 place-items-center rounded-lg bg-amber-50 text-amber-600">📦</span><div><p class="text-xs text-slate-500">Produtos ativos</p><p class="text-lg font-semibold leading-tight">31 <span class="text-xs font-normal text-slate-400">de 31</span></p></div></div>
+    <div class="card flex items-center gap-3 px-4 py-3"><span class="grid size-9 place-items-center rounded-lg bg-blue-50 text-blue-600">🧾</span><div><p class="text-xs text-slate-500">Pedidos</p><p class="text-lg font-semibold leading-tight">2 <span class="text-xs font-normal text-slate-400">aguardando</span></p></div></div>
+    <div class="card flex items-center gap-3 px-4 py-3"><span class="grid size-9 place-items-center rounded-lg bg-teal-50 text-teal-600">💳</span><div><p class="text-xs text-slate-500">Faturamento</p><p class="text-lg font-semibold leading-tight">R$ 0,00</p></div></div>
+    <div class="card flex items-center gap-3 px-4 py-3"><span class="grid size-9 place-items-center rounded-lg bg-emerald-50 text-emerald-600">🕒</span><div><p class="text-xs text-slate-500">Loja agora</p><p class="text-lg font-semibold leading-tight text-emerald-700">Aberta</p></div></div>
+  </div>
+  <p class="-mt-3 text-xs text-slate-500">↑ Números do topo menores (cerca de metade da altura) em todas as telas, para a página subir no celular.</p>
+
+  <!-- ====== CADASTRAR PRODUTO ====== -->
+  <section class="screen on" id="cad">
+    <div class="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)_300px]">
+      <nav class="card h-fit p-3" id="stepper">
+        <p class="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Novo produto</p>
+        <ol class="space-y-1 text-sm">
+          <li><button data-step="0" class="st flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left"><span class="n grid size-6 place-items-center rounded-full text-xs font-semibold">1</span>Tipo de produto</button></li>
+          <li><button data-step="1" class="st flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left"><span class="n grid size-6 place-items-center rounded-full text-xs font-semibold">2</span>Informações e fotos</button></li>
+          <li><button data-step="2" class="st flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left"><span class="n grid size-6 place-items-center rounded-full text-xs font-semibold">3</span>Preço e variações</button></li>
+          <li><button data-step="3" class="st flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left"><span class="n grid size-6 place-items-center rounded-full text-xs font-semibold">4</span>Estoque e entrega</button></li>
+          <li><button data-step="4" class="st flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left"><span class="n grid size-6 place-items-center rounded-full text-xs font-semibold">5</span>Como vender</button></li>
+          <li><button data-step="5" class="st flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left"><span class="n grid size-6 place-items-center rounded-full text-xs font-semibold">6</span>Revisar e publicar</button></li>
+        </ol>
+      </nav>
+
+      <div class="card p-6">
+        <div class="step on" data-i="0">
+          <h2 class="text-lg font-semibold">O que você vai vender?</h2><p class="mt-1 text-sm text-slate-500">Isso define quais campos aparecem nos próximos passos.</p>
+          <div class="mt-5 grid gap-3 sm:grid-cols-2" data-group="tipo">
+            <button class="opt on"><span class="text-2xl">📦</span><p class="mt-2 font-semibold">Produto físico</p><p class="text-sm text-slate-500">Pizza, roupa, peça. Tem entrega ou retirada.</p></button>
+            <button class="opt"><span class="text-2xl">💾</span><p class="mt-2 font-semibold">Produto digital</p><p class="text-sm text-slate-500">Arquivo, curso ou link enviado no WhatsApp.</p></button>
+            <button class="opt"><span class="text-2xl">🗓️</span><p class="mt-2 font-semibold">Serviço com horário</p><p class="text-sm text-slate-500">Corte, consulta, aula. O cliente agenda.</p></button>
+            <button class="opt"><span class="text-2xl">🔁</span><p class="mt-2 font-semibold">Assinatura</p><p class="text-sm text-slate-500">Cobrança semanal, mensal ou anual.</p></button>
+          </div>
+        </div>
+
+        <div class="step" data-i="1">
+          <h2 class="text-lg font-semibold">Informações e fotos</h2><p class="mt-1 text-sm text-slate-500">O que o cliente vê primeiro na loja e no WhatsApp.</p>
+          <div class="mt-5 space-y-4">
+            <div><label class="lbl">Nome do produto *</label><input class="inp" value="Pizza Calabresa"></div>
+            <div class="grid gap-4 sm:grid-cols-2"><div><label class="lbl">Categoria *</label><select class="inp"><option>Pizzas</option></select></div><div><label class="lbl">Selo de destaque</label><select class="inp"><option>Mais vendido</option></select></div></div>
+            <div><label class="lbl">Descrição curta</label><textarea class="inp h-20 py-2">Molho artesanal, calabresa fatiada, cebola roxa e azeitonas.</textarea><p class="mt-1 text-xs text-slate-500">O agente usa este texto para apresentar o produto.</p></div>
+            <div><label class="lbl">Fotos e vídeos</label><div class="grid grid-cols-4 gap-2"><div class="relative aspect-square rounded-xl bg-gradient-to-br from-amber-200 to-orange-300"><span class="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 text-[10px] font-semibold">Capa</span></div><div class="aspect-square rounded-xl bg-orange-100"></div><button class="grid aspect-square place-items-center rounded-xl border-2 border-dashed border-slate-300 text-sm text-slate-500">+ Adicionar</button></div><p class="mt-1 text-xs text-slate-500">Arraste para mudar a ordem. A primeira é a capa.</p></div>
+          </div>
+        </div>
+
+        <div class="step" data-i="2">
+          <h2 class="text-lg font-semibold">Preço e variações</h2><p class="mt-1 text-sm text-slate-500">Tem tamanhos, sabores ou cores com preço diferente?</p>
+          <div class="mt-5 grid gap-3 sm:grid-cols-2" data-group="var">
+            <button class="opt on" data-var="nao"><p class="font-semibold">Não, preço único</p><p class="text-sm text-slate-500">Um preço para o produto.</p></button>
+            <button class="opt" data-var="sim"><p class="font-semibold">Sim, tem variações</p><p class="text-sm text-slate-500">Ex.: Pequena, Média e Grande.</p></button>
+          </div>
+          <div id="varNao" class="mt-5 grid gap-4 sm:grid-cols-3"><div><label class="lbl">Preço *</label><input class="inp" value="R$ 49,90"></div><div><label class="lbl">Preço promocional</label><input class="inp" placeholder="R$ 0,00"></div><div><label class="lbl">Cobrança</label><select class="inp"><option>Pagamento único</option><option>Recorrente</option></select></div></div>
+          <div id="varSim" class="mt-5 hidden space-y-4">
+            <div class="rounded-xl border border-slate-200 p-4"><p class="text-sm font-semibold">1. Crie as opções</p>
+              <div class="mt-3 flex flex-wrap items-center gap-2"><span class="w-20 text-sm text-slate-500">Tamanho</span><span class="rounded-full bg-blue-50 px-3 py-1 text-sm text-blue-800">Pequena ✕</span><span class="rounded-full bg-blue-50 px-3 py-1 text-sm text-blue-800">Média ✕</span><span class="rounded-full bg-blue-50 px-3 py-1 text-sm text-blue-800">Grande ✕</span><input class="h-8 w-28 rounded-full border border-dashed border-slate-300 px-3 text-sm" placeholder="+ opção"></div>
+              <button class="mt-3 text-sm font-semibold text-blue-700">+ Outra característica (sabor, cor…)</button></div>
+            <div class="rounded-xl border border-slate-200"><p class="border-b border-slate-100 px-4 py-3 text-sm font-semibold">2. Preço e estoque de cada variação</p>
+              <table class="w-full text-sm"><thead class="text-left text-xs text-slate-500"><tr><th class="px-4 py-2">Variação</th><th class="px-2 py-2">Preço</th><th class="px-2 py-2">Estoque</th><th class="px-2 py-2">Código (SKU)</th></tr></thead><tbody class="divide-y divide-slate-100">
+                <tr><td class="px-4 py-2 font-medium">Pequena</td><td class="px-2 py-1.5"><input class="inp h-9" value="R$ 39,90"></td><td class="px-2 py-1.5"><input class="inp h-9" value="∞"></td><td class="px-2 py-1.5"><input class="inp h-9" value="CAL-P"></td></tr>
+                <tr><td class="px-4 py-2 font-medium">Média</td><td class="px-2 py-1.5"><input class="inp h-9" value="R$ 49,90"></td><td class="px-2 py-1.5"><input class="inp h-9" value="∞"></td><td class="px-2 py-1.5"><input class="inp h-9" value="CAL-M"></td></tr>
+                <tr><td class="px-4 py-2 font-medium">Grande</td><td class="px-2 py-1.5"><input class="inp h-9" value="R$ 59,90"></td><td class="px-2 py-1.5"><input class="inp h-9" value="∞"></td><td class="px-2 py-1.5"><input class="inp h-9" value="CAL-G"></td></tr>
+              </tbody></table></div>
+            <p class="text-xs text-slate-500">Pizzas também podem ter meio a meio e bordas, num bloco próprio neste passo.</p>
+          </div>
+        </div>
+
+        <div class="step" data-i="3">
+          <h2 class="text-lg font-semibold">Estoque e entrega</h2><p class="mt-1 text-sm text-slate-500">Quantos tem e como chega ao cliente.</p>
+          <div class="mt-5 space-y-4">
+            <div class="flex items-center justify-between rounded-xl border border-slate-200 p-4"><div><p class="font-semibold">Controlar estoque</p><p class="text-sm text-slate-500">Desligado: sempre disponível (bom para comida feita na hora).</p></div><span class="sw"></span></div>
+            <div class="grid gap-4 sm:grid-cols-2"><div><label class="lbl">Disponibilidade</label><select class="inp"><option>Disponível</option><option>Esgotado</option><option>Sob encomenda</option></select></div><div><label class="lbl">Frete</label><select class="inp"><option>Usar a entrega da loja</option><option>Frete grátis</option><option>Combinar no atendimento</option></select></div></div>
+            <details class="rounded-xl border border-slate-200 p-4"><summary class="cursor-pointer text-sm font-semibold">Peso e medidas (só para envio pelos Correios)</summary><div class="mt-3 grid grid-cols-4 gap-2"><input class="inp" placeholder="Peso (g)"><input class="inp" placeholder="Compr."><input class="inp" placeholder="Larg."><input class="inp" placeholder="Alt."></div></details>
+          </div>
+        </div>
+
+        <div class="step" data-i="4">
+          <h2 class="text-lg font-semibold">Como vender</h2><p class="mt-1 text-sm text-slate-500">O que acontece quando o cliente escolhe este produto.</p>
+          <div class="mt-5 grid gap-3 sm:grid-cols-2" data-group="acao">
+            <button class="opt on"><p class="font-semibold">🛒 Venda na loja</p><p class="text-sm text-slate-500">Vai para o carrinho e paga no checkout.</p></button>
+            <button class="opt"><p class="font-semibold">💬 Falar com o atendimento</p><p class="text-sm text-slate-500">O agente conversa e fecha no WhatsApp.</p></button>
+            <button class="opt opacity-60"><p class="font-semibold">🗓️ Agendar</p><p class="text-sm text-slate-500">Ative a agenda da empresa para usar.</p></button>
+            <button class="opt"><p class="font-semibold">↗ Site externo</p><p class="text-sm text-slate-500">Leva para um link seu.</p></button>
+          </div>
+          <div class="mt-5 space-y-3">
+            <div class="flex items-center justify-between rounded-xl border border-slate-200 p-4"><div><p class="font-semibold">Mostrar no carrossel da loja</p><p class="text-sm text-slate-500">Destaque no topo da loja. Use foto quadrada.</p></div><span class="sw"></span></div>
+            <div class="flex items-center justify-between rounded-xl border border-slate-200 p-4"><div><p class="font-semibold">Chamar o cliente de novo</p><p class="text-sm text-slate-500">O agente volta a oferecer depois de alguns dias.</p></div><div class="flex items-center gap-2"><input class="inp h-9 w-20" value="7"><span class="text-sm text-slate-500">dias</span></div></div>
+            <details class="rounded-xl border border-slate-200 p-4"><summary class="cursor-pointer text-sm font-semibold">Página do produto (opcional): descrição completa, modo de uso, perguntas frequentes</summary><textarea class="inp mt-3 h-20 py-2" placeholder="Descrição completa"></textarea></details>
+          </div>
+        </div>
+
+        <div class="step" data-i="5">
+          <h2 class="text-lg font-semibold">Tudo certo?</h2><p class="mt-1 text-sm text-slate-500">Confira antes de publicar. Clique em um item para voltar e mudar.</p>
+          <ul class="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm">
+            <li class="flex justify-between px-4 py-3"><span class="text-slate-500">Tipo</span><span class="font-medium">Produto físico</span></li>
+            <li class="flex justify-between px-4 py-3"><span class="text-slate-500">Nome e categoria</span><span class="font-medium">Pizza Calabresa · Pizzas</span></li>
+            <li class="flex justify-between px-4 py-3"><span class="text-slate-500">Preço</span><span class="font-medium">3 tamanhos · R$ 39,90 a R$ 59,90</span></li>
+            <li class="flex justify-between px-4 py-3"><span class="text-slate-500">Entrega</span><span class="font-medium">Entrega da loja · sempre disponível</span></li>
+            <li class="flex justify-between px-4 py-3"><span class="text-slate-500">Venda</span><span class="font-medium">Venda na loja</span></li>
+          </ul>
+          <div class="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">✓ Pronto para o agente oferecer no WhatsApp e aparecer na loja.</div>
+        </div>
+
+        <div class="mt-8 flex items-center justify-between border-t border-slate-100 pt-5">
+          <button id="back" class="h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700">Voltar</button>
+          <div class="flex gap-2"><button class="h-10 rounded-xl px-4 text-sm font-semibold text-slate-600">Salvar rascunho</button><button id="next" class="h-10 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white">Continuar</button></div>
+        </div>
+      </div>
+
+      <aside class="h-fit space-y-2 lg:sticky lg:top-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Como fica na loja</p>
+        <div class="card overflow-hidden"><div class="relative aspect-[4/3] bg-gradient-to-br from-amber-200 to-orange-300"><span class="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold">Mais vendido</span></div><div class="p-4"><p class="text-xs text-slate-500">Pizzas</p><p class="font-semibold">Pizza Calabresa</p><p class="mt-1 line-clamp-2 text-sm text-slate-500">Molho artesanal, calabresa fatiada, cebola roxa e azeitonas.</p><p class="mt-3 font-semibold">a partir de R$ 39,90</p><button class="mt-3 h-9 w-full rounded-xl bg-blue-700 text-sm font-semibold text-white">Adicionar</button></div></div>
+        <p class="text-xs text-slate-500">A prévia muda enquanto você preenche.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ====== CATÁLOGO DO WHATSAPP ====== -->
+  <section class="screen space-y-5" id="wpp">
+    <div class="card flex flex-wrap items-center gap-3 p-4"><span class="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-600">🟢</span><div class="flex-1"><p class="text-xs text-slate-500">Número do WhatsApp</p><select class="bg-transparent font-semibold"><option>Pizzaria Macedo Dias · Max</option></select></div><span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">● Conectado</span><span class="text-sm text-slate-500">0 produtos no catálogo do WhatsApp</span></div>
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class="card p-6"><div class="flex items-center gap-3"><span class="grid size-11 place-items-center rounded-xl bg-blue-50 text-xl">⬇️</span><div><p class="font-semibold">Trazer do WhatsApp</p><p class="text-sm text-slate-500">Copia para o painel os produtos que já estão no catálogo do seu WhatsApp.</p></div></div><button class="mt-5 h-10 w-full rounded-xl bg-blue-700 text-sm font-semibold text-white">Trazer produtos</button><p class="mt-2 text-xs text-slate-500">Nada entra na loja antes de você revisar.</p></div>
+      <div class="card p-6"><div class="flex items-center gap-3"><span class="grid size-11 place-items-center rounded-xl bg-indigo-50 text-xl">⬆️</span><div><p class="font-semibold">Enviar para o WhatsApp</p><p class="text-sm text-slate-500">Publica os produtos do painel no catálogo do WhatsApp, com foto e preço.</p></div></div><button class="mt-5 h-10 w-full rounded-xl border border-slate-200 text-sm font-semibold text-slate-700">Escolher produtos</button><p class="mt-2 text-xs text-slate-500">31 produtos do painel podem ser enviados.</p></div>
+    </div>
+    <div class="card"><div class="flex items-center justify-between border-b border-slate-100 px-5 py-4"><p class="font-semibold">Revisão</p><button class="text-sm font-semibold text-blue-700">↻ Atualizar</button></div>
+      <div class="px-6 py-10 text-center"><span class="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-xl">🗂️</span><p class="mt-3 font-semibold">Nada para revisar</p><p class="mt-1 text-sm text-slate-500">Depois de trazer, os produtos aparecem aqui para escolher a categoria, ver duplicados e publicar.</p></div></div>
+  </section>
+
+  <!-- ====== AUMENTO DE CARRINHO ====== -->
+  <section class="screen space-y-5" id="cart">
+    <div class="card flex flex-wrap items-center gap-4 p-5"><span class="grid size-11 place-items-center rounded-xl bg-amber-50 text-xl">➕</span><div class="flex-1"><p class="font-semibold">Aumento de carrinho</p><p class="text-sm text-slate-500">Oferece um produto a mais antes do pagamento. Ex.: refrigerante com a pizza.</p></div><span class="text-sm font-medium text-slate-600">Ligado</span><span class="sw on"></span></div>
+    <div><p class="mb-2 text-sm font-semibold">Onde oferecer</p>
+      <div class="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6" data-group="multi">
+        <button class="opt on text-center"><span class="text-xl">💬</span><p class="mt-1 text-sm font-semibold">WhatsApp</p><p class="text-xs text-slate-500">na conversa</p></button>
+        <button class="opt on text-center"><span class="text-xl">🏪</span><p class="mt-1 text-sm font-semibold">Loja</p><p class="text-xs text-slate-500">vitrine</p></button>
+        <button class="opt on text-center"><span class="text-xl">📄</span><p class="mt-1 text-sm font-semibold">Página do produto</p><p class="text-xs text-slate-500">ao abrir</p></button>
+        <button class="opt on text-center"><span class="text-xl">🛒</span><p class="mt-1 text-sm font-semibold">Carrinho</p><p class="text-xs text-slate-500">antes de pagar</p></button>
+        <button class="opt text-center"><span class="text-xl">💳</span><p class="mt-1 text-sm font-semibold">Checkout</p><p class="text-xs text-slate-500">na página de pagamento</p></button>
+        <button class="opt on text-center"><span class="text-xl">🎉</span><p class="mt-1 text-sm font-semibold">Após a compra</p><p class="text-xs text-slate-500">no obrigado</p></button>
+      </div></div>
+    <div class="card"><div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><p class="font-semibold">Produtos oferecidos</p><p class="text-sm text-slate-500">Até <select class="rounded border border-slate-200 px-1"><option>1</option><option>2</option><option>3</option></select> oferta por pedido.</p></div><button class="h-9 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">+ Adicionar produto</button></div>
+      <ul class="divide-y divide-slate-100">
+        <li class="flex items-center gap-4 px-5 py-4"><div class="size-12 rounded-xl bg-red-100"></div><div class="flex-1"><p class="font-semibold">Refrigerante 2L <span class="ml-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">Leve junto</span></p><p class="text-sm text-slate-500">Quando tiver: <b>qualquer Pizza</b> · pedido acima de R$ 40</p></div><span class="font-semibold">R$ 12,00</span><span class="sw on"></span><button class="text-sm font-semibold text-blue-700">Editar</button></li>
+        <li class="flex items-center gap-4 px-5 py-4"><div class="size-12 rounded-xl bg-amber-100"></div><div class="flex-1"><p class="font-semibold">Brownie com Sorvete</p><p class="text-sm text-slate-500">Quando tiver: <b>Combo Família</b></p></div><span class="font-semibold">R$ 18,90</span><span class="sw"></span><button class="text-sm font-semibold text-blue-700">Editar</button></li>
+      </ul></div>
+    <div class="card flex items-center gap-4 p-5"><span class="grid size-10 place-items-center rounded-xl bg-violet-50">✨</span><div class="flex-1"><p class="font-semibold">Sugestão da IA</p><p class="text-sm text-slate-500">Quando nenhuma regra acima servir, o agente escolhe do catálogo o que combina.</p></div><span class="sw on"></span></div>
+  </section>
+
+  <!-- ====== PEDIDOS / CHECKOUTS / PAGAMENTOS ====== -->
+  <section class="screen space-y-5" id="ped">
+    <div class="flex gap-1.5"><span class="pill on">Checkouts</span><span class="pill">Pedidos WhatsApp</span><span class="pill">Pagamentos</span><span class="text-xs self-center text-slate-500">(as três abas seguem este modelo)</span></div>
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div class="card p-5"><div class="flex items-center justify-between"><p class="font-semibold">Pedidos por dia</p><select class="rounded-lg border border-slate-200 px-2 py-1 text-sm"><option>Últimos 14 dias</option></select></div>
+        <div class="mt-4 flex h-40 items-end gap-2">
+          <div class="flex-1 rounded-t bg-blue-200" style="height:20%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:35%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:15%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:55%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:40%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:70%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:60%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:30%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:45%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:80%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:65%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:50%"></div><div class="flex-1 rounded-t bg-blue-200" style="height:75%"></div><div class="flex-1 rounded-t bg-blue-600" style="height:90%"></div>
+        </div><div class="mt-2 flex justify-between text-xs text-slate-400"><span>28/11</span><span>hoje</span></div></div>
+      <div class="card p-5"><p class="font-semibold">Situação</p>
+        <div class="mt-4 flex items-center gap-5"><div class="relative size-32 shrink-0 rounded-full" style="background:conic-gradient(#10b981 0 45%,#3b82f6 45% 70%,#f59e0b 70% 88%,#ef4444 88% 100%)"><div class="absolute inset-5 grid place-items-center rounded-full bg-white text-center"><div><p class="text-xl font-semibold">24</p><p class="text-[10px] text-slate-500">pedidos</p></div></div></div>
+          <ul class="space-y-1.5 text-sm"><li><span class="mr-2 inline-block size-2.5 rounded-full bg-emerald-500"></span>Pagos <b>11</b></li><li><span class="mr-2 inline-block size-2.5 rounded-full bg-blue-500"></span>Aguardando <b>6</b></li><li><span class="mr-2 inline-block size-2.5 rounded-full bg-amber-500"></span>Abandonados <b>4</b></li><li><span class="mr-2 inline-block size-2.5 rounded-full bg-red-500"></span>Cancelados <b>3</b></li></ul></div></div>
+    </div>
+    <div class="flex flex-wrap gap-1.5"><span class="pill on">Todos 24</span><span class="pill">Pagos 11</span><span class="pill">Aguardando 6</span><span class="pill">Abandonados 4</span><span class="pill">Cancelados 3</span><span class="pill">Reembolsos 0</span></div>
+    <div class="card divide-y divide-slate-100">
+      <div class="flex flex-wrap items-center gap-4 px-5 py-3.5"><span class="grid size-9 place-items-center rounded-full bg-slate-100 text-sm font-semibold">MM</span><div class="min-w-0 flex-1"><p class="font-semibold">Magno Macedo <span class="ml-1 text-xs font-normal text-slate-400">#6366bd52 · 11/12, 10:53</span></p><p class="truncate text-sm text-slate-500">1x Combo Família</p></div><span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">Abandonado</span><span class="w-24 text-right font-semibold">R$ 141,90</span><button class="h-8 rounded-lg border border-slate-200 px-3 text-sm font-semibold">Recuperar</button></div>
+      <div class="flex flex-wrap items-center gap-4 px-5 py-3.5"><span class="grid size-9 place-items-center rounded-full bg-slate-100 text-sm font-semibold">MM</span><div class="min-w-0 flex-1"><p class="font-semibold">Magno Macedo <span class="ml-1 text-xs font-normal text-slate-400">#ad6e536c · 11/12, 10:46</span></p><p class="truncate text-sm text-slate-500">1x Pizza Salgada, 2x Refrigerante</p></div><span class="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">Cancelado</span><span class="w-24 text-right font-semibold">R$ 135,40</span><button class="h-8 rounded-lg border border-slate-200 px-3 text-sm font-semibold">Ver</button></div>
+    </div>
+    <p class="text-xs text-slate-500">Cada pedido vira uma linha. Ao clicar, abre o detalhe com itens, cliente e ações (copiar checkout, abrir, ver lead).</p>
+  </section>
+
+  <!-- ====== ENTREGA ====== -->
+  <section class="screen space-y-5" id="ent">
+    <div class="flex gap-1.5" id="dsubs"><button class="pill on" data-dsub="modo">Como você entrega</button><button class="pill" data-dsub="zonas">Zonas de entrega</button><button class="pill" data-dsub="loc">Endereço da empresa</button></div>
+    <div class="dsub on space-y-4" id="modo">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-group="modo">
+        <button class="opt"><span class="text-2xl">🇧🇷</span><p class="mt-2 font-semibold">Para todo o Brasil</p><p class="text-sm text-slate-500">Frete por estado ou CEP.</p></button>
+        <button class="opt on"><span class="text-2xl">📍</span><p class="mt-2 font-semibold">Na minha região</p><p class="text-sm text-slate-500">Taxa por bairro ou distância.</p></button>
+        <button class="opt"><span class="text-2xl">🗺️</span><p class="mt-2 font-semibold">Os dois</p><p class="text-sm text-slate-500">Região com taxa e resto do Brasil com frete.</p></button>
+        <button class="opt"><span class="text-2xl">🏬</span><p class="mt-2 font-semibold">Não entrego</p><p class="text-sm text-slate-500">Só retirada, serviço ou digital.</p></button>
+      </div>
+      <div class="card flex items-center gap-4 p-5"><span class="grid size-10 place-items-center rounded-xl bg-blue-50">🏪</span><div class="flex-1"><p class="font-semibold">Retirada na loja</p><p class="text-sm text-slate-500">O cliente pode buscar no endereço da empresa.</p></div><span class="sw on"></span></div>
+      <p class="text-xs text-slate-500">É a mesma entrega da página Loja: o que salvar aqui aparece lá.</p>
+    </div>
+    <div class="dsub" id="zonas">
+      <div class="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div class="card"><div class="flex items-center justify-between border-b border-slate-100 px-4 py-3"><p class="font-semibold">7 zonas</p><button class="h-8 rounded-lg bg-blue-700 px-3 text-sm font-semibold text-white">+ Nova zona</button></div>
+          <ul class="divide-y divide-slate-100 text-sm">
+            <li class="border-l-4 border-blue-600 bg-blue-50/60 px-4 py-3"><div class="flex justify-between"><p class="font-semibold">Centro e orla</p><span class="font-semibold">R$ 5,00</span></div><p class="text-xs text-slate-500">Bairros · Centro, Pioneiros, Barra Sul…</p></li>
+            <li class="px-4 py-3"><div class="flex justify-between"><p class="font-semibold">Barra e Nova Esperança</p><span class="font-semibold">R$ 7,00</span></div><p class="text-xs text-slate-500">Bairros · Barra, Nova Esperança…</p></li>
+            <li class="px-4 py-3"><div class="flex justify-between"><p class="font-semibold">Até 4 km</p><span class="font-semibold">R$ 5,00</span></div><p class="text-xs text-slate-500">Raio a partir da loja</p></li>
+            <li class="px-4 py-3"><div class="flex justify-between"><p class="font-semibold">De 4 a 8 km</p><span class="font-semibold">R$ 8,00</span></div><p class="text-xs text-slate-500">Raio a partir da loja</p></li>
+            <li class="px-4 py-3"><div class="flex justify-between"><p class="font-semibold">De 8 a 15 km</p><span class="font-semibold">R$ 12,00</span></div><p class="text-xs text-slate-500">Raio a partir da loja</p></li>
+          </ul></div>
+        <div class="card p-5"><div class="flex items-center justify-between"><div><p class="text-xs text-slate-500">Editando</p><p class="text-lg font-semibold">Centro e orla</p></div><div class="flex items-center gap-2 text-sm"><span>Ativa</span><span class="sw on"></span><button class="ml-2 text-sm font-semibold text-red-600">Remover</button></div></div>
+          <div class="mt-4 inline-flex rounded-xl bg-slate-100 p-1 text-sm"><span class="rounded-lg px-3 py-1.5 text-slate-500">Raio</span><span class="rounded-lg bg-white px-3 py-1.5 font-semibold text-blue-700 shadow-sm">Bairros</span><span class="rounded-lg px-3 py-1.5 text-slate-500">CEP</span><span class="rounded-lg px-3 py-1.5 text-slate-500">Mapa</span></div>
+          <div class="mt-4 grid gap-3 sm:grid-cols-4"><div><label class="lbl">Taxa</label><input class="inp" value="R$ 5,00"></div><div><label class="lbl">Pedido mínimo</label><input class="inp" value="R$ 40,00"></div><div><label class="lbl">Grátis acima de</label><input class="inp" value="R$ 120,00"></div><div><label class="lbl">Prazo</label><input class="inp" value="30–50 min"></div></div>
+          <div class="mt-4"><label class="lbl">Bairros</label><div class="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 p-2"><span class="rounded-full bg-blue-50 px-2.5 py-1 text-sm text-blue-800">Centro ✕</span><span class="rounded-full bg-blue-50 px-2.5 py-1 text-sm text-blue-800">Pioneiros ✕</span><span class="rounded-full bg-blue-50 px-2.5 py-1 text-sm text-blue-800">Barra Sul ✕</span><span class="rounded-full bg-blue-50 px-2.5 py-1 text-sm text-blue-800">Nações ✕</span><input class="min-w-24 flex-1 px-2 text-sm" placeholder="+ bairro"></div></div>
+          <details class="mt-4 text-sm"><summary class="cursor-pointer font-semibold text-slate-600">Avançado: prioridade e observações para o agente</summary><div class="mt-2 grid gap-2"><input class="inp" value="0"><textarea class="inp h-16 py-2">Entrega em 30 a 50 minutos.</textarea></div></details>
+          <div class="mt-5 flex justify-end"><button class="h-10 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white">Salvar zona</button></div></div>
+      </div>
+    </div>
+    <div class="dsub" id="loc"><div class="card p-5"><p class="font-semibold">Endereço da empresa</p><p class="text-sm text-slate-500">Ponto de partida do raio e endereço de retirada.</p><div class="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]"><input class="inp" value="Avenida Brasil, 1500 – Centro, Balneário Camboriú/SC"><button class="h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold">Buscar</button></div><div class="mt-4 h-48 rounded-xl bg-[linear-gradient(135deg,#e0f2fe,#f1f5f9)]"></div></div></div>
+  </section>
+
+  <!-- ====== AFILIADOS ====== -->
+  <section class="screen space-y-5" id="afi">
+    <header class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-sm font-medium text-slate-500">Vendas</p><h1 class="mt-1 text-2xl font-semibold">Afiliados ConnectyHub</h1><p class="mt-1 text-sm text-slate-500">Revenda produtos da ConnectyHub no seu WhatsApp e ganhe comissão.</p></div><select class="inp w-56"><option>Pizzaria Macedo&Dias</option></select></header>
+    <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div class="card px-4 py-3"><p class="text-xs text-slate-500">Disponíveis</p><p class="text-lg font-semibold">0</p></div><div class="card px-4 py-3"><p class="text-xs text-slate-500">Na minha loja</p><p class="text-lg font-semibold">0</p></div><div class="card px-4 py-3"><p class="text-xs text-slate-500">Comissão média</p><p class="text-lg font-semibold">0%</p></div><div class="card px-4 py-3"><p class="text-xs text-slate-500">A receber</p><p class="text-lg font-semibold text-emerald-700">R$ 0,00</p></div>
+    </div>
+    <div class="card p-6"><p class="font-semibold">Como funciona</p><div class="mt-4 grid gap-4 md:grid-cols-3">
+      <div class="flex gap-3"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-blue-700 text-sm font-semibold text-white">1</span><div><p class="font-semibold">Escolha um produto</p><p class="text-sm text-slate-500">Da vitrine abaixo, com a comissão de cada um.</p></div></div>
+      <div class="flex gap-3"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-semibold text-slate-500">2</span><div><p class="font-semibold">Ele entra na sua loja</p><p class="text-sm text-slate-500">O agente já sabe oferecer no WhatsApp.</p></div></div>
+      <div class="flex gap-3"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-semibold text-slate-500">3</span><div><p class="font-semibold">Receba a comissão</p><p class="text-sm text-slate-500">A ConnectyHub recebe e repassa sua parte.</p></div></div></div></div>
+    <div class="flex gap-5 border-b border-slate-200"><span class="tab on">Vitrine</span><span class="tab">Na minha loja</span><span class="tab">Comissões</span></div>
+    <div class="card px-6 py-10 text-center"><span class="mx-auto grid size-14 place-items-center rounded-2xl bg-blue-50 text-2xl">🛍️</span><p class="mt-3 text-lg font-semibold">A vitrine está sendo preparada</p><p class="mt-1 text-sm text-slate-500">Quando houver produtos ConnectyHub para revender, eles aparecem aqui com o valor da comissão.</p></div>
+    <p class="text-xs text-slate-500">No menu, "Produtos para revender" passa a se chamar <b>Afiliados</b>.</p>
+  </section>
+</main>
+<script>
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+$$('[data-screen]').forEach(b=>b.onclick=()=>{$$('[data-screen]').forEach(x=>x.classList.remove('on'));b.classList.add('on');$$('.screen').forEach(s=>s.classList.toggle('on',s.id===b.dataset.screen));document.getElementById('statsCat').style.display=b.dataset.screen==='afi'?'none':'';});
+$$('[data-dsub]').forEach(b=>b.onclick=()=>{$$('[data-dsub]').forEach(x=>x.classList.remove('on'));b.classList.add('on');$$('.dsub').forEach(s=>s.classList.toggle('on',s.id===b.dataset.dsub));});
+$$('.sw').forEach(s=>s.onclick=()=>s.classList.toggle('on'));
+$$('[data-group]').forEach(g=>$$('.opt',g).forEach(o=>o.onclick=()=>{if(g.dataset.group==='multi'){o.classList.toggle('on');return;}$$('.opt',g).forEach(x=>x.classList.remove('on'));o.classList.add('on');if(o.dataset.var){document.getElementById('varSim').classList.toggle('hidden',o.dataset.var!=='sim');document.getElementById('varNao').classList.toggle('hidden',o.dataset.var==='sim');}}));
+let cur=0;function go(i){cur=Math.max(0,Math.min(5,i));$$('.step').forEach(s=>s.classList.toggle('on',+s.dataset.i===cur));$$('.st').forEach(b=>{const k=+b.dataset.step,n=b.querySelector('.n');b.className='st flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left '+(k===cur?'bg-blue-50 font-semibold text-blue-800':'text-slate-600 hover:bg-slate-50');n.className='n grid size-6 place-items-center rounded-full text-xs font-semibold '+(k<cur?'bg-emerald-500 text-white':k===cur?'bg-blue-700 text-white':'bg-slate-100 text-slate-500');n.textContent=k<cur?'✓':k+1;});document.getElementById('next').textContent=cur===5?'Publicar produto':'Continuar';document.getElementById('back').style.visibility=cur===0?'hidden':'visible';}
+$$('.st').forEach(b=>b.onclick=()=>go(+b.dataset.step));document.getElementById('next').onclick=()=>go(cur+1);document.getElementById('back').onclick=()=>go(cur-1);go(0);
+</script>
+</body>
+</html>
