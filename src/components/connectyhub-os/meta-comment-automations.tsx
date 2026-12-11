@@ -1,4 +1,5 @@
 "use client";
+import { StatusChip } from "./ui-kit";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Panel } from "./panel-primitives";
@@ -200,14 +201,14 @@ export function MetaCommentAutomations({
             <div className="flex flex-wrap gap-2">
               <button
                 disabled={busy || config.rules.length >= 20}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50"
+                className="inline-flex min-h-10 items-center rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-50"
                 onClick={() => add("private_message")}
               >
                 + Comentário → Direct
               </button>
               <button
                 disabled={busy || config.rules.length >= 20}
-                className="rounded-lg border px-4 py-2 text-sm"
+                className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                 onClick={() => add("public_ai")}
               >
                 + Responder comentários com IA
@@ -219,14 +220,14 @@ export function MetaCommentAutomations({
                   <button
                     key={item.id}
                     onClick={() => setSelected(item.id)}
-                    className={`block w-full rounded-lg border p-3 text-left text-sm ${selected === item.id ? "border-blue-400 bg-blue-50" : "bg-white"}`}
+                    className={`block w-full rounded-xl border p-3 text-left text-sm transition ${selected === item.id ? "border-blue-200 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}
                   >
                     <strong className="block">
                       {item.name || "Nova automação"}
                     </strong>
-                    <span className="mt-1 block text-xs text-slate-500">
-                      {item.platform} ·{" "}
-                      {item.enabled ? "Ativa" : "Rascunho / pausada"}
+                    <span className="mt-1.5 flex items-center gap-2 text-xs text-slate-500">
+                      {item.platform === "instagram" ? "Instagram" : item.platform === "facebook" ? "Facebook" : item.platform}
+                      <StatusChip tone={item.enabled ? "ok" : "idle"}>{item.enabled ? "Ativa" : "Pausada"}</StatusChip>
                     </span>
                   </button>
                 ))}
