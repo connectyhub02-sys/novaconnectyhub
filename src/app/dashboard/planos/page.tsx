@@ -66,16 +66,16 @@ export default async function DashboardPlanosPage() {
           <ContractDevelopmentSummary scope={accepted.development_scope} />
         </section>}
         {custom && custom.id !== accepted?.custom_contract_id && <CustomContractOffer name={custom.name} price={Number(custom.monthly_price_brl)} credits={Number(custom.included_credits)} planCode={custom.base_plan_code} version={custom.version} developmentScope={custom.development_scope}/>}
-        {pendingPlan ? <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-slate-900">
-          <div><h2 className="font-bold">{pendingPlan.renewal ? "Regularize seu plano" : "Conclua o pagamento do plano"}</h2>
+        {pendingPlan ? <div className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 text-slate-900 ${pendingPlan.inGoodStanding ? "border-slate-200 bg-white" : "border-amber-200 bg-amber-50"}`}>
+          <div><h2 className="font-bold">{pendingPlan.inGoodStanding ? "Próxima mensalidade disponível" : pendingPlan.renewal ? "Regularize seu plano" : "Conclua o pagamento do plano"}</h2>
             <p className="mt-1 text-sm">{pendingPlan.planName} · {pendingPlan.amountBrl.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
-            <p className="mt-1 text-sm text-slate-600">{accepted ? "Seu contrato já está liberado. Esta cobrança permanece pendente para o próximo vencimento." : "A liberação acontece após a confirmação do pagamento."}</p></div>
-          <Link href={pendingPlan.checkoutUrl} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white">Pagar fatura do plano</Link>
+            <p className="mt-1 text-sm text-slate-600">{pendingPlan.inGoodStanding ? "Seu plano está ativo. Você pode pagar a próxima mensalidade agora ou até o vencimento." : accepted ? "Seu contrato já está liberado. Esta cobrança permanece pendente para o próximo vencimento." : "A liberação acontece após a confirmação do pagamento."}</p></div>
+          <Link href={pendingPlan.checkoutUrl} className={`inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 text-sm font-bold ${pendingPlan.inGoodStanding ? "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50" : "bg-emerald-700 text-white"}`}>{pendingPlan.inGoodStanding ? "Pagar mensalidade" : "Pagar fatura do plano"}</Link>
         </div> : null}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-300">
-              Billing / planos
+              Conta · Planos
             </div>
             <h1 className="mt-3 text-[28px] font-black leading-tight text-white sm:text-[36px]">
               {accepted ? "Seu plano personalizado" : "Escolha o plano ideal para sua operacao."}

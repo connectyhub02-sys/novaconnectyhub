@@ -3,7 +3,7 @@ import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { CustomerInfrastructure } from "@/components/connectyhub-os/hosting-console";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Minha infraestrutura | ConnectyHub" };
+export const metadata = { title: "Meus projetos | ConnectyHub" };
 export default async function Page() {
   const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
   if (!workspace) redirect("/login?next=%2Fdashboard%2Finfraestrutura");

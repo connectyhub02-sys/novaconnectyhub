@@ -4903,7 +4903,7 @@ export function SalesCatalogConsole({
                 </label>
               </div>
               <p className="mt-3 text-[11px] leading-4 text-slate-500">
-                A recorrencia também precisa estar habilitada em Integrações / Asaas para o agente vender como assinatura.
+                A recorrencia também precisa estar habilitada em Conexões / Asaas para o agente vender como assinatura.
               </p>
             </div>
 

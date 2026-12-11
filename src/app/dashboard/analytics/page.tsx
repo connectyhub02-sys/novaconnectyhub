@@ -13,7 +13,7 @@ export default async function ClientAnalyticsPage() {
   if (!workspace) redirect("/login?next=%2Fdashboard%2Fanalytics");
   if (!workspace.organization) redirect("/dashboard/empresa");
   return <ConnectyShell mode="client" activeHref="/dashboard/analytics" isPlatformAdmin={workspace.profile.isPlatformAdmin} userLabel={workspace.profile.email ?? undefined} workspaceName={workspace.organization.name}>
-    <PageHeader eyebrow="Divulgação" title="Google Analytics" description="Visitantes, páginas e origens das visitas à sua empresa." />
+    <PageHeader eyebrow="Anúncios e resultados" title="Google Analytics" description="Visitantes, páginas e origens das visitas à sua empresa." />
     <ClientAnalyticsConsole key={workspace.organization.id} companyId={workspace.organization.id} companyName={workspace.organization.name} />
   </ConnectyShell>;
 }

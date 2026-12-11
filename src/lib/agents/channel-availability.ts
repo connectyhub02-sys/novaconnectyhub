@@ -40,7 +40,7 @@ export function evaluateAgentChannelAvailability(input: {
       const reason = !input.allowed
         ? "Seu plano não libera atendimento Meta."
         : !input.connected || !input.hasToken
-          ? "Conclua a conexão da Meta em Integrações."
+          ? "Conclua a conexão da Meta em Conexões."
           : !page || (channel.startsWith("instagram") && !instagram)
             ? "Selecione a Página e a conta profissional em Integrações."
             : required.some((permission) => !permissions.has(permission))

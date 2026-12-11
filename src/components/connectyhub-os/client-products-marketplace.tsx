@@ -132,9 +132,9 @@ export function ClientProductsMarketplace({
   return (
     <div>
       <PageHeader
-        eyebrow="Client OS / Produtos ConnectyHub"
-        title="Produtos"
-        description="Importe produtos da ConnectyHub para vender por comissao no WhatsApp. Produtos proprios continuam no Catalogo de Vendas."
+        eyebrow="Vendas"
+        title="Produtos para revender"
+        description="Importe produtos da ConnectyHub para vender por comissão no WhatsApp. Seus próprios produtos ficam no Catálogo de vendas."
         actions={
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <NeonBadge tone="cyan">{metrics.available} produtos</NeonBadge>

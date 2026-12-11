@@ -30,7 +30,7 @@ function setup(fail = false, paid = false) {
 
 describe("plan payment entry for suspended customers", () => {
   it("offers the existing overdue invoice, excluding paid invoices, products and other organizations", async () => {
-    expect(await setup()()).toEqual({ subscriptionId: "renewal", planCode: "scale", planName: "Scale", amountBrl: 497, renewal: true, checkoutUrl: "/dashboard/planos/checkout/renewal" });
+    expect(await setup()()).toEqual({ subscriptionId: "renewal", planCode: "scale", planName: "Scale", amountBrl: 497, renewal: true, inGoodStanding: false, checkoutUrl: "/dashboard/planos/checkout/renewal" });
   });
   it("does not present an already settled invoice for another payment", async () => {
     expect(await setup(false, true)()).toBeNull();

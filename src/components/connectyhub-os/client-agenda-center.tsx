@@ -21,7 +21,7 @@ export function ClientAgendaCenter({ companies, agents, initialSettings, whatsap
   const agent = agents.find((item) => item.id === instance?.agentId);
 
   return <div className="space-y-4 p-4 sm:p-6">
-    <PageHeader eyebrow="Workspace / agenda" title="Agenda inteligente"
+    <PageHeader eyebrow="Atendimento" title="Agenda"
       description={companies.length ? "Seus compromissos, horários e atendimentos em um só calendário." : "Cadastre sua empresa antes de configurar a agenda."}
       actions={company ? companies.length > 1 ? <select aria-label="Empresa da agenda" value={companyId} onChange={(event) => setCompanyId(event.target.value)} className="h-10 max-w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
         {companies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}

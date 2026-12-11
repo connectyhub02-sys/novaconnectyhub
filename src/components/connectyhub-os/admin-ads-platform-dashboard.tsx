@@ -3,11 +3,9 @@ import { hasConversionTrackingId } from "@/lib/traffic/tracking-readiness";
 import { GoogleAdsDiagnostics } from "./google-ads-diagnostics";
 import { GoogleTagPanel } from "./google-tag-panel";
 import {
-  Activity,
   AlertTriangle,
   Bell,
   BrainCircuit,
-  CalendarDays,
   CheckCircle2,
   CircleDollarSign,
   Clock3,
@@ -60,7 +58,7 @@ const platformConfig = {
     activeHref: "/admin/trafego/meta-ads",
     eyebrow: "Trafego IA / Meta",
     title: "Meta Ads",
-    description: "Mostradores de campanhas, pixel, leads e leitura organica do ecossistema Meta.",
+    description: "Campanhas, pixel, leads e alcance orgânico da Meta.",
     platformName: "Meta" as const,
     tone: "violet" as const,
     color: "#e879f9",
@@ -75,7 +73,7 @@ const platformConfig = {
     activeHref: "/admin/trafego/google-ads",
     eyebrow: "Trafego IA / Google",
     title: "Google Ads",
-    description: "Mostradores de campanhas, tags, conversoes e leitura organica do Google.",
+    description: "Campanhas, tags, conversões e alcance orgânico no Google.",
     platformName: "Google" as const,
     tone: "cyan" as const,
     color: "#60a5fa",
@@ -162,12 +160,10 @@ export function AdminAdsPlatformDashboard({
         title={config.title}
         description={config.description}
         actions={
-          <div className="flex min-w-max items-center gap-2">
-            <ToolbarButton icon={CalendarDays} label="Hoje" />
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <AdsDashboardSyncButton organizationId={organizationId} provider={platform} />
             {platform === "meta" ? <MetaReviewTestButton /> : <GoogleReviewTestButton />}
             <ToolbarButton href="#gestor-ia" icon={BrainCircuit} label="Analisar com IA" tone="violet" />
-            <ToolbarButton href="#gestor-ia" icon={Activity} label="Gestor IA" tone="amber" />
             {platform === "google" ? <ToolbarButton href="https://ads.google.com/" icon={Plus} label="Criar no Google Ads" tone="amber" /> : <ToolbarButton icon={Plus} label="Nova campanha" tone="amber" disabled />}
           </div>
         }

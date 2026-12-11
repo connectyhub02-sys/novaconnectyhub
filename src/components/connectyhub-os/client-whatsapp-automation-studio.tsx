@@ -760,6 +760,7 @@ export function ClientWhatsappAutomationStudio({
     <Panel
       title="WhatsApp: grupos, canais e status"
       collapsible
+      defaultOpen
       tone="green"
       action={<NeonBadge tone={connected ? "green" : "amber"}>{connected ? "WhatsApp online" : "pendente"}</NeonBadge>}
     >

@@ -43,9 +43,14 @@ export function ClientAnalyticsConsole({ companyId, companyName }: { companyId: 
       await load();
     } catch (err) { setError(err instanceof Error ? err.message : "Falha ao salvar."); setBusy(false); }
   }
+  const notConnected = !busy && !data && /Conecte o Google/i.test(error);
+  if (notConnected) return <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">O Google ainda não está conectado em {companyName}</span><span className="mt-1 block text-sm text-slate-600">Conecte a conta Google que tem acesso ao Analytics da empresa para ver visitantes, páginas e origens das visitas.</span></span>
+    <Link className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-600" href="/dashboard/integracoes#google-ads-guiado">Conectar Google</Link>
+  </section>;
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      <div className="w-full"><p className="font-semibold">Google de {companyName}</p><p className="mt-1 text-sm text-slate-600">As propriedades abaixo pertencem à conta Google autorizada nesta empresa. Se aparecer outra marca, conecte a conta que tem acesso ao Analytics de {companyName}.</p></div>
+      <div className="w-full"><p className="font-semibold">Google de {companyName}</p><p className="mt-1 text-sm text-slate-600">{data?.properties.length ? `As propriedades abaixo pertencem à conta Google autorizada nesta empresa. Se aparecer outra marca, conecte a conta que tem acesso ao Analytics de ${companyName}.` : "Conta Google desta empresa."}</p></div>
       <Link className="ch-link min-h-11 inline-flex items-center" href="/dashboard/integracoes#google-ads-guiado">Gerenciar ou trocar conta Google</Link>
       <button className="ch-link disabled:opacity-50" disabled={busy} onClick={() => { setBusy(true); setError(""); void load(); }}>{busy ? "Consultando…" : "Atualizar"}</button>
       {data?.canManage && <form className="flex w-full flex-wrap items-end gap-3" onSubmit={event => { event.preventDefault(); void save(); }}>

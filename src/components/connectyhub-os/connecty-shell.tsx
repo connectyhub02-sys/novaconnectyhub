@@ -237,8 +237,8 @@ const restrictedClientSections: NavSection[] = [{ label: "Sua conta", items: [
   { label: "Consultas e Pesquisa", href: "/dashboard/consultas", icon: PlugZap, tone: "blue" },
   { label: "Meus vídeos", href: "/dashboard/meus-videos", icon: Globe2, tone: "blue" },
   { label: "Minha Conta", href: "/dashboard/minha-conta", icon: CreditCard, tone: "blue" },
-  { label: "Minha infraestrutura", href: "/dashboard/infraestrutura", icon: Server, tone: "teal" },
-  { label: "Meus produtos", href: "/dashboard/meus-produtos", icon: ShoppingBag, tone: "sky" },
+  { label: "Meus projetos", href: "/dashboard/infraestrutura", icon: Server, tone: "teal" },
+  { label: "Minhas compras", href: "/dashboard/meus-produtos", icon: ShoppingBag, tone: "sky" },
   { label: "Pagamento do plano", href: "/dashboard/planos", icon: Coins, tone: "amber" },
 ]}];
 
@@ -364,7 +364,8 @@ function ConnectyShellRoot({
   const [billingAccess, setBillingAccess] = useState<BillingAccessClientStatus | null>(null);
   const [workspaceRequired, setWorkspaceRequired] = useState(false);
   const [serviceUpgrade, setServiceUpgrade] = useState(false);
-  const restricted = !isPlatformAdmin && (!billingAccess || ["paid_expired", "trial_expired", "inactive"].includes(billingAccess.state));
+  // Só restringe depois de saber a situação do plano; enquanto carrega, mostra o menu normal (evita o menu "pular").
+  const restricted = !isPlatformAdmin && Boolean(billingAccess) && ["paid_expired", "trial_expired", "inactive"].includes(billingAccess!.state);
   const accountSections = workspaceRequired
     ? [{ label: "Sua conta", items: [{ label: "Criar empresa", href: "/dashboard/empresa", icon: Building2 }, ...restrictedClientSections[0].items] }]
     : restrictedClientSections;

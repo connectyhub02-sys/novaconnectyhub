@@ -17,6 +17,8 @@ export async function loadPendingPlan(client: SupabaseClient, organizationId: st
       planName: intent.plan.name,
       amountBrl: Number(intent.invoice.total_brl),
       renewal: intent.checkoutKind === "renewal",
+      /** Plano em dia: a fatura é da próxima renovação, ainda não está atrasada. */
+      inGoodStanding: intent.subscription.status === "active",
       checkoutUrl: buildDashboardBillingCheckoutPath(subscription.id),
     };
   }

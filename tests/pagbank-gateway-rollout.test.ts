@@ -253,7 +253,7 @@ describe("PagBank gateway rollout", () => {
     expect(salesCatalogConsoleSource).not.toContain("PagBank Checkout");
     expect(salesCatalogConsoleSource).not.toContain("togglePagBankPaymentMethod");
     expect(salesCatalogConsoleSource).toContain("recurringEnabled: settingsDraft.asaas.recurringEnabled");
-    expect(salesCatalogConsoleSource).toContain("Integrações / Asaas");
+    expect(salesCatalogConsoleSource).toContain("Conexões / Asaas");
   });
 
   it("separates recurring plans from one-time or recurring ConnectyHub products", () => {

@@ -13,7 +13,7 @@ export function selectedMetaAsset(metadata: MetaRecord, key: string) {
 export async function loadAdsLeadsContext(client: SupabaseClient, organizationId: string) {
   const connection = await client.from("organization_integrations").select("id,status,scopes,metadata")
     .eq("organization_id", organizationId).eq("provider_id", "meta-ads").eq("status", "connected").single();
-  if (connection.error || !connection.data) throw new Error("Conecte a conta Meta desta empresa em Integrações.");
+  if (connection.error || !connection.data) throw new Error("Conecte a conta Meta desta empresa em Conexões.");
   const credentials = await client.from("integration_credentials").select("env_name,encrypted_value")
     .eq("scope", "organization").eq("organization_id", organizationId).eq("integration_id", "meta")
     .in("env_name", ["META_ACCESS_TOKEN", "FACEBOOK_PAGE_ACCESS_TOKEN"]);

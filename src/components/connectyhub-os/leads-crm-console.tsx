@@ -1906,7 +1906,7 @@ function AttendanceCenterView({
                   className="ch-chat-history relative min-h-0 flex-1 overflow-hidden"
                   data-wallpaper={whatsappConversationBackgroundUrl ? "neutral" : undefined}
                 >
-                  <div className={cn("h-full overflow-y-auto px-3 py-4 sm:px-6", chatLockedByPush && "pointer-events-none opacity-35 blur-[1px]")}>
+                  <div className={cn("h-full overflow-y-auto px-3 py-4 sm:px-6", chatLockedByPush && "pt-24")}>
                     <ChatMessages key={`${activeConversationId}:${conversationPane}`} leadId={activeLead?.id} conversationId={activeConversationId} leadName={activeLead?.name} messages={activeMessages} />
                   </div>
                   {chatLockedByPush ? (
@@ -2138,29 +2138,32 @@ function AttendancePushRequiredOverlay({
   const unknown = permission === "unknown";
 
   return (
-    <div className="absolute inset-0 z-10 grid place-items-center bg-[#f0f2f5]/80 px-4 py-6 backdrop-blur-[2px]">
-      <div className="w-full max-w-[440px] rounded-2xl border border-[#25D366]/35 bg-white p-4 text-center shadow-[0_18px_42px_rgba(15,23,42,0.16)]">
-        <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#25D366] text-white">
-          <Bell className="h-5 w-5" />
-        </div>
-        <p className="mt-3 text-[15px] font-bold text-slate-950">
-          {blocked ? "Notificações bloqueadas" : "Ative som e push para usar o atendimento"}
-        </p>
-        <p className="mt-2 text-[12px] leading-5 text-slate-600">
-          {blocked
-            ? "Para abrir e responder conversas, libere Notificações no cadeado ao lado do endereço do site e tente novamente."
-            : unknown
-              ? "Estamos verificando se este navegador permite alertas. Ative para continuar acompanhando os leads em tempo real."
-              : "Assim que um lead responder, o operador escuta o aviso e recebe a notificação do navegador."}
-        </p>
+    // Faixa no topo da conversa: dá para ler tudo; responder continua pedindo os alertas ligados.
+    <div className="absolute inset-x-3 top-3 z-10 sm:inset-x-6" role="status">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left shadow-sm">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
+          <Bell className="h-4 w-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-semibold text-slate-900">
+            {blocked ? "Notificações bloqueadas neste navegador" : "Ative os alertas para responder"}
+          </span>
+          <span className="mt-0.5 block text-[13px] leading-5 text-slate-600">
+            {blocked
+              ? "Você pode ler a conversa. Para responder, libere Notificações no cadeado ao lado do endereço do site."
+              : unknown
+                ? "Verificando se este navegador permite alertas. Você já pode ler a conversa."
+                : "Você pode ler a conversa. Para responder, ative som e notificação e não perca nenhuma mensagem."}
+          </span>
+        </span>
         <button
-          className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 text-[12px] font-bold text-white shadow-[0_10px_20px_rgba(37,211,102,0.20)] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-[13px] font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-70"
           disabled={busy}
           onClick={onEnable}
           type="button"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
-          {busy ? "Aguardando" : blocked ? "Verificar novamente" : "Ativar notificacoes"}
+          {busy ? "Aguardando" : blocked ? "Verificar novamente" : "Ativar alertas"}
         </button>
       </div>
     </div>

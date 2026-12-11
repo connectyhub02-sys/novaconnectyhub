@@ -5,11 +5,11 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   "/dashboard/meus-videos": {group:"Redes sociais",label:"Meus vídeos",aliases:"produção edição clone pedidos entregas"},
   "/admin/producao-videos": {group:"Redes sociais",label:"Vídeos dos clientes",aliases:"produção materiais briefing entregas"},
   "/admin/google": { group: "Divulgação", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
-  "/dashboard/google": { group: "Divulgação", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
+  "/dashboard/google": { group: "Anúncios e resultados", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
   "/admin/conexoes": { group: "Operação", label: "Conexões", aliases: "Contas conectadas integrações próprias Meta Instagram Facebook TikTok YouTube Google Bing" },
-  "/dashboard/trafego/google-ads": { group: "Divulgação", label: "Google Ads", aliases: "Google campanhas anúncios tráfego pago Search Console" },
-  "/dashboard/analytics": { group: "Divulgação", label: "Google Analytics", aliases: "GA4 Analytics visitas visitantes sessões origens" },
-  "/dashboard/seo": { group: "Divulgação", label: "Busca orgânica", aliases: "Google Search Console Bing SEO indexação sitemap" },
+  "/dashboard/trafego/google-ads": { group: "Anúncios e resultados", label: "Google Ads", aliases: "Google campanhas anúncios tráfego pago Search Console" },
+  "/dashboard/analytics": { group: "Anúncios e resultados", label: "Google Analytics", aliases: "GA4 Analytics visitas visitantes sessões origens" },
+  "/dashboard/seo": { group: "Anúncios e resultados", label: "Busca orgânica", aliases: "Google Search Console Bing SEO indexação sitemap" },
   "/admin/analytics": { group: "Divulgação", label: "Analytics do site", aliases: "Google Analytics GA4 visitas visitantes" },
   "/admin/seo": { group: "Divulgação", label: "Busca orgânica", aliases: "SEO Google Search Console indexação sitemap Bing" },
   "/admin": {
@@ -243,7 +243,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Central Meta Meta"
   },
   "/dashboard/trafego/meta-ads": {
-    "group": "Divulgação",
+    "group": "Anúncios e resultados",
     "label": "Meta Ads",
     "aliases": "Meta Ads Meta"
   },
@@ -253,7 +253,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Chat Meta oficial Meta"
   },
   "/dashboard/meta/analise": {
-    "group": "Divulgação",
+    "group": "Anúncios e resultados",
     "label": "Análise orgânica",
     "aliases": "Análise orgânica Meta"
   },
@@ -293,22 +293,22 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Integrações Crescimento"
   },
   "/dashboard/infraestrutura": {
-    "group": "Ferramentas",
+    "group": "Para desenvolvedores",
     "label": "Meus projetos",
     "aliases": "Minha infraestrutura Crescimento"
   },
   "/dashboard/api-whatsapp": {
-    "group": "Ferramentas",
+    "group": "Para desenvolvedores",
     "label": "API WhatsApp",
     "aliases": "API WhatsApp Crescimento"
   },
   "/dashboard/api-ia": {
-    "group": "Ferramentas",
+    "group": "Para desenvolvedores",
     "label": "API de AI",
     "aliases": "API de AI Crescimento"
   },
   "/dashboard/voz": {
-    "group": "Ferramentas",
+    "group": "Para desenvolvedores",
     "label": "Voz e áudio",
     "aliases": "Estúdio de Voz e Áudio AI Crescimento"
   },
@@ -350,10 +350,10 @@ export function groupPanelNavigation<T extends { href: string; label: string }>(
     // Both existing URLs remain valid; one visible editor when both aliases are present.
     if(item.href==="/admin/configuracoes" && all.some(x=>x.href==="/admin/maintenance")) continue;
     const definition=panelNavigation[item.href];
-    const group=definition?.group ?? (mode==="admin"?"Sistema":"Ferramentas");
+    const group=definition?.group ?? (mode==="admin"?"Sistema":"Para desenvolvedores");
     groups.set(group,[...(groups.get(group)??[]),{...item,label:definition?.label??item.label}]);
   }
-  const order=mode==="admin"?["Início","Clientes","Operação","Redes sociais","Comercial","Divulgação","Financeiro","Sistema","Conta"]:["Início","Conta","Atendimento","Redes sociais","Vendas","Divulgação","Automações","Ferramentas"];
+  const order=mode==="admin"?["Início","Clientes","Operação","Redes sociais","Comercial","Divulgação","Financeiro","Sistema","Conta"]:["Início","Conta","Atendimento","Vendas","Redes sociais","Anúncios e resultados","Automações","Para desenvolvedores"];
   return order.filter(label=>groups.has(label)).map(label=>({label,items:groups.get(label)!}));
 }
 

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { CampaignConsole } from "@/components/commerce/campaign-console";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
-export const metadata = { title: "Campanhas e benefícios | ConnectyHub" };
+export const metadata = { title: "Ofertas e benefícios | ConnectyHub" };
 export default async function Page() {
   await connection();
   const workspace = await getCurrentWorkspace();

@@ -15,7 +15,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Agenda inteligente | ConnectyHub",
+  title: "Agenda | ConnectyHub",
   description: "Calendário, serviços e reservas da sua empresa.",
 };
 

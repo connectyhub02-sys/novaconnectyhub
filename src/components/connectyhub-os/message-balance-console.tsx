@@ -98,7 +98,7 @@ export function MessageBalanceConsole() {
 
         <div>
           <h3 className="font-semibold">Seus números oficiais</h3>
-          {!data.senders.length ? <p className="mt-2 text-sm text-slate-600">Nenhum número da API oficial conectado. Conecte em Integrações.</p> : <ul className="mt-2 space-y-2 text-sm">
+          {!data.senders.length ? <p className="mt-2 text-sm text-slate-600">Nenhum número da API oficial conectado. Conecte em Conexões.</p> : <ul className="mt-2 space-y-2 text-sm">
             {billedSenders.map((s) => <li key={s.phone_number_id} className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">Faturado pela ConnectyHub</span>{s.verified_name ?? s.display_phone} · {s.display_phone}</li>)}
             {metaSenders.map((s) => <li key={s.phone_number_id}><span className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Cobrado pela Meta</span>{s.verified_name ?? s.display_phone} · {s.display_phone}</span><MetaPaymentNotice compact url={`/api/dashboard/integrations/meta/whatsapp?payment=${encodeURIComponent(s.phone_number_id)}`} /></li>)}
           </ul>}
