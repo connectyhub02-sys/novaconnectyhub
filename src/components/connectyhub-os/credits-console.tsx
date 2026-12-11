@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, type FormEvent } from "react";
-import { CreditExplainer, formatPreciseCredits } from "./credit-explainer";
+import { CreditExplainer, formatBalanceCredits, formatPreciseCredits } from "./credit-explainer";
 
 type Pack = { id: string; name: string; amount: number; credits: number };
 type Card = { id: string; created_at: string; brand: string | null; last_digits: string | null };
@@ -70,7 +70,7 @@ export function CreditsConsole({ embedded = false }: { embedded?: boolean }) {
     <div>{embedded ? <h2 className="text-xl font-bold">Créditos de IA e recargas</h2> : <h1 className="text-3xl font-bold">Créditos de IA e recargas</h1>}<p className="mt-2 text-sm leading-6 text-slate-600">Recargas adicionam créditos para IA e voz. São independentes da mensalidade, não alteram seu plano e não pagam mensagens do WhatsApp oficial, que têm saldo próprio em reais.</p></div>
     {notice ? <p role="status" className="rounded-xl bg-blue-50 p-4 text-sm text-blue-950">{notice}</p> : null}
     {!data ? <p role="status">Carregando saldo e autorizações…</p> : <>
-      {!embedded ? <><section className={panel}><p className="text-sm text-slate-600">Disponível agora</p><p className="mt-2 text-4xl font-bold text-blue-800">{formatPreciseCredits(Math.max(0, Number(data.wallet?.balance_credits ?? 0) - Number(data.wallet?.reserved_credits ?? 0)))}</p><p className="mt-2 text-xs text-slate-500">{formatPreciseCredits(Number(data.wallet?.reserved_credits ?? 0))} reservados em chamadas</p><a href="/dashboard/minha-conta#metodos-pagamento" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-blue-700 underline">Gerenciar cartões em Minha Conta</a></section><CreditExplainer /></> : null}
+      {!embedded ? <><section className={panel}><p className="text-sm text-slate-600">Disponível agora</p><p className="mt-2 text-4xl font-bold text-blue-800">{formatBalanceCredits(Math.max(0, Number(data.wallet?.balance_credits ?? 0) - Number(data.wallet?.reserved_credits ?? 0)))}</p><p className="mt-2 text-xs text-slate-500">{formatPreciseCredits(Number(data.wallet?.reserved_credits ?? 0))} reservados em chamadas</p><a href="/dashboard/minha-conta#metodos-pagamento" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-blue-700 underline">Gerenciar cartões em Minha Conta</a></section><CreditExplainer /></> : null}
       <section className={panel} aria-labelledby="automatic-topup-title">
         <div className="flex flex-wrap items-center justify-between gap-3"><h3 id="automatic-topup-title" className="text-lg font-bold">Recarga automática de créditos</h3><span className={`rounded-full px-3 py-1 text-sm font-semibold ${data.policy?.enabled ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-slate-700"}`}>{data.policy?.enabled ? "Ativada" : "Desativada"}</span></div>
         <TopupSummary data={data} />

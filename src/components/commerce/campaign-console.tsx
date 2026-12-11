@@ -187,10 +187,10 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
-            Vendas e relacionamento
+            Vendas
           </p>
           <h1 className="mt-2 text-3xl font-bold text-slate-950">
-            Campanhas e benefícios
+            Ofertas e benefícios
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600">
             Ofertas para novos clientes, reativação e upgrades. Defina o prazo
@@ -207,7 +207,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
           }}
         >
           <Plus size={16} />
-          Nova campanha
+          Nova oferta
         </button>
       </header>
       {error ? (
@@ -262,7 +262,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
           <div className="flex items-center gap-2">
             <Tag size={20} className="text-emerald-700" />
             <h2 className="text-lg font-bold">
-              {editing ? "Editar campanha" : "Nova campanha"}
+              {editing ? "Editar oferta" : "Nova oferta"}
             </h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">

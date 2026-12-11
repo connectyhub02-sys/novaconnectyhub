@@ -159,7 +159,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   },
   "/admin/api-ia": {
     "group": "Sistema",
-    "label": "API de AI",
+    "label": "API de IA",
     "aliases": "API de AI APIs e serviços"
   },
   "/admin/voz": {
@@ -304,7 +304,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   },
   "/dashboard/api-ia": {
     "group": "Para desenvolvedores",
-    "label": "API de AI",
+    "label": "API de IA",
     "aliases": "API de AI Crescimento"
   },
   "/dashboard/voz": {

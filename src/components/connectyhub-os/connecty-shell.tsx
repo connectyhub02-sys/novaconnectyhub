@@ -217,7 +217,7 @@ const adminSections: NavSection[] = [
     items: [
       { label: "API WhatsApp",      href: "/admin/api-whatsapp",      icon: PlugZap, tone: "emerald" },
       { label: "API oficial Meta", href: "/admin/api-oficial", icon: ShieldCheck, tone: "blue" },
-      { label: "API de AI",         href: "/admin/api-ia",            icon: PlugZap, tone: "emerald" },
+      { label: "API de IA",         href: "/admin/api-ia",            icon: PlugZap, tone: "emerald" },
       { label: "Estúdio de Voz e Áudio",               href: "/admin/voz",               icon: Megaphone, tone: "violet" },
     ],
   },
@@ -279,7 +279,7 @@ const clientSections: NavSection[] = [
       { label: "Minha infraestrutura", href: "/dashboard/infraestrutura", icon: Server, tone: "teal" },
       { label: "API WhatsApp",     href: "/dashboard/api-whatsapp",     icon: PlugZap, tone: "emerald" },
       { label: "API oficial Meta", href: "/dashboard/api-oficial", icon: ShieldCheck, tone: "blue" },
-      { label: "API de AI",        href: "/dashboard/api-ia",           icon: PlugZap, tone: "emerald" },
+      { label: "API de IA",        href: "/dashboard/api-ia",           icon: PlugZap, tone: "emerald" },
       { label: "Estúdio de Voz e Áudio AI",              href: "/dashboard/voz",              icon: Megaphone, tone: "violet" },
       { label: "Consultas e Pesquisa",                   href: "/dashboard/consultas",        icon: PlugZap, tone: "emerald" },
       { label: "Saldo e créditos", href: "/dashboard/creditos", icon: Coins, tone: "amber" },

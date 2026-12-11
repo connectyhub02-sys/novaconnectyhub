@@ -4,6 +4,10 @@ export function formatPreciseCredits(value: number) {
   if (value>0 && value<0.000001) return "menos de 0,000001";
   return value.toLocaleString("pt-BR", { maximumFractionDigits: 6 });
 }
+/** Saldos grandes: duas casas, igual ao topo do painel. Custos pequenos continuam com formatPreciseCredits. */
+export function formatBalanceCredits(value: number) {
+  return value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
 export function CreditExplainer({ compact = false }: { compact?: boolean }) {
   return <details className="rounded-2xl border border-blue-200 bg-blue-50 text-slate-900">
     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 p-4 text-sm font-semibold"><Coins size={18} className="shrink-0 text-blue-700"/>Como meus créditos são usados?<span className="ml-auto text-blue-700">+</span></summary>

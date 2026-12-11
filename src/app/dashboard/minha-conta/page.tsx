@@ -8,7 +8,7 @@ import { getCurrentWorkspace } from "@/lib/supabase/profile";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Minha conta | ConnectyHub",
+  title: "Dados e cobrança | ConnectyHub",
   description: "Perfil, plano, creditos e historico financeiro da conta ConnectyHub.",
 };
 

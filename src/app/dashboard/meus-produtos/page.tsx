@@ -8,7 +8,7 @@ import { listPurchasedProducts } from "@/lib/billing/product-library";
 import { getContractAccess } from "@/lib/billing/contract-access";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Meus produtos | ConnectyHub" };
+export const metadata = { title: "Minhas compras | ConnectyHub" };
 
 export default async function PurchasedProductsPage() {
   const workspace = await getCurrentWorkspace({ allowRestricted: true });
@@ -19,7 +19,7 @@ export default async function PurchasedProductsPage() {
   const products = all;
   return <ConnectyShell mode="client" activeHref="/dashboard/meus-produtos" isPlatformAdmin={workspace.profile.isPlatformAdmin} userLabel={workspace.profile.fullName ?? workspace.profile.email ?? undefined}>
     <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
-      <div><p className="text-sm text-emerald-700">Sua biblioteca ConnectyHub</p><h1 className="mt-1 text-2xl font-bold">Meus produtos</h1>
+      <div><p className="text-sm text-emerald-700">Sua biblioteca ConnectyHub</p><h1 className="mt-1 text-2xl font-bold">Minhas compras</h1>
         <p className="mt-2 text-sm text-slate-500">Seus produtos avulsos já pagos continuam disponíveis mesmo sem assinatura ativa.</p></div>
       <Link href="/dashboard/meus-videos" className="flex items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-5 text-blue-900"><div><h2 className="font-semibold">Produção de vídeos</h2><p className="mt-1 text-sm">Contrate edições e clones, envie seus materiais e receba os vídeos prontos.</p></div><ArrowRight size={18}/></Link>
       <Link href="/dashboard/meus-videos/publicacao" className="flex items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-5 text-blue-900"><div><h2 className="font-semibold">Publicação nas redes sociais</h2><p className="mt-1 text-sm">Publique e agende pelas suas contas conectadas. Contratação separada por empresa.</p></div><ArrowRight size={18}/></Link>

@@ -465,7 +465,7 @@ function AccountHeader({
     <header className="flex flex-col gap-4 py-1 lg:flex-row lg:items-start lg:justify-between">
       <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold leading-tight text-slate-950 sm:text-2xl">Minha conta</h1>
+          <h1 className="text-[22px] font-semibold leading-tight text-slate-950 sm:text-2xl">Dados e cobrança</h1>
           <p className="mt-1 text-sm leading-5 text-slate-600">
             Gerencie seus dados, segurança, plano e faturamento.
           </p>
@@ -483,7 +483,7 @@ function AccountHeader({
         icon={RefreshCw}
         loading={refreshing}
         type="button"
-        variant="primary"
+        variant="secondary"
         onClick={onRefresh}
       >
         Atualizar

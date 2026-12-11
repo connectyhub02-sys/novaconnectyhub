@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle, Sparkles } from "lucide-react";
-import { formatPreciseCredits } from "./credit-explainer";
+import { formatBalanceCredits } from "./credit-explainer";
 import { MetaPaymentNotice } from "./meta-payment-notice";
 import { META_MESSAGE_CATEGORY_HINTS, META_MESSAGE_CATEGORY_LABELS, formatBrl } from "@/lib/meta/message-billing-policy";
 
@@ -72,7 +72,7 @@ export function MessageBalanceConsole() {
     <div className="grid gap-4 md:grid-cols-2">
       <a href="#creditos-recargas" className={`${panel} block border-l-4 border-l-blue-600 hover:border-slate-300`}>
         <p className="flex items-center gap-2 text-sm font-semibold text-blue-800"><Sparkles size={18} aria-hidden /> Créditos de IA</p>
-        <p className="mt-3 text-3xl font-bold">{data ? formatPreciseCredits(aiAvailable) : "…"} <span className="text-base font-normal text-slate-600">créditos</span></p>
+        <p className="mt-3 text-3xl font-bold">{data ? formatBalanceCredits(aiAvailable) : "…"} <span className="text-base font-normal text-slate-600">créditos</span></p>
         <p className="mt-2 text-sm leading-6 text-slate-600">Usados pelos agentes, respostas automáticas, voz e API de IA.</p>
       </a>
       <a href="#saldo-whatsapp" className={`${panel} block border-l-4 border-l-emerald-600 hover:border-slate-300`}>
