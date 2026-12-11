@@ -725,7 +725,12 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
             const response=await fetch(makeUrl({edit:id}));const result=await response.json();
             if(!response.ok)throw new Error(result.error||"Não foi possível abrir a campanha.");return result;
           }}
-          onUpdate={async body=>perform({action:"campaign_update",...body})}
+          onUpdate={async body=>{
+            const result=await perform({action:"campaign_update",...body});
+            // Renaming can move this campaign out of the current search/status page.
+            setCampaignBrowse({q:"",status:"",page:1});setCampaignSearch("");
+            return result;
+          }}
           onPrepare={async (body) => {
             const result=await perform({ action: "campaign_prepare", ...body });
             setCampaignBrowse({q:"",status:"",page:1});setCampaignSearch("");
