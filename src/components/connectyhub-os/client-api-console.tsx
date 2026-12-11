@@ -24,11 +24,12 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ClientGatewayState } from "@/lib/connectyhub-api/gateway";
-import type { StatusTone, Tone } from "@/lib/connectyhub-os-data";
+import type { StatusTone } from "@/lib/connectyhub-os-data";
 import { cn } from "@/lib/utils";
 import { normalizeWhatsappInstanceDisplayName } from "@/lib/whatsapp/instance-display-name";
 import { ConnectyShell } from "./connecty-shell";
 import { DataTable, NeonBadge, PageHeader, Panel, StatusBadge } from "./panel-primitives";
+import { FirstSteps, StatCard, uiPrimaryButton, uiSecondaryButton } from "./ui-kit";
 
 type ClientGatewayInstance = ClientGatewayState["instances"][number];
 type ClientGatewayEndpoint = ClientGatewayState["endpoints"][number];
@@ -304,12 +305,11 @@ export function ClientApiConsole({
       <PageHeader
         eyebrow="Para desenvolvedores"
         title="API WhatsApp"
-        description="Chaves, webhooks, instâncias e consumo da API deste workspace."
+        description="Envie mensagens do seu sistema pelo WhatsApp."
         actions={
           <div className="flex flex-wrap gap-2">
-            <NeonBadge tone={state.summary.activeKeys > 0 ? "green" : "amber"}>{state.summary.activeKeys} chaves ativas</NeonBadge>
-            <NeonBadge tone="cyan">{state.summary.connectedApiInstances} instâncias API</NeonBadge>
-            <NeonBadge tone={healthTone(activeHealth?.status)}>{healthLabel(activeHealth?.status)}</NeonBadge>
+            <a href={state.docs.docsUrl} target="_blank" rel="noopener noreferrer" className={uiSecondaryButton}><ExternalLink className="h-4 w-4" />Documentação</a>
+            <button type="button" className={uiPrimaryButton} onClick={() => setActiveTab("keys")}><KeyRound className="h-4 w-4" />Criar chave</button>
           </div>
         }
       />
@@ -330,18 +330,29 @@ export function ClientApiConsole({
         </p>
       )}
 
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
-        <MetricTile icon={PlugZap} label="Cliente API" value={String(state.summary.clients)} detail={`${state.summary.activeClients} ativo(s)`} tone="cyan" />
-        <MetricTile icon={KeyRound} label="Chaves" value={String(state.summary.keys)} detail={`${state.summary.activeKeys} ativas`} tone="green" />
-        <MetricTile icon={MessageCircle} label="Instâncias API" value={String(state.summary.workspaceInstances)} detail={`${state.summary.connectedWorkspaceInstances} conectadas`} tone="green" />
-        <MetricTile icon={Webhook} label="Webhooks" value={String(state.summary.endpoints)} detail={`${state.summary.activeEndpoints} ativos`} tone="violet" />
-        <MetricTile icon={Activity} label="Mês atual" value={String(state.summary.requestsCurrentPeriod)} detail={`${state.summary.messagesUsed} mensagens`} tone="amber" />
-        <MetricTile icon={ShieldCheck} label="Saúde API" value={healthLabel(activeHealth?.status)} detail={healthSummaryDetail(activeHealth)} tone={healthTone(activeHealth?.status)} />
-      </div>
+      {state.summary.activeKeys === 0 ? (
+        <div className="mb-5">
+          <FirstSteps
+            steps={[
+              { title: "Crie uma chave", description: "É a senha que o seu sistema usa para chamar a API.", done: false, action: { label: "Criar chave", onClick: () => setActiveTab("keys") } },
+              { title: "Conecte um número", description: "Crie uma instância e leia o QR Code no WhatsApp.", done: state.summary.connectedWorkspaceInstances > 0, action: { label: "Ver como", onClick: () => setActiveTab("overview") } },
+              { title: "Receba as respostas (opcional)", description: "Cadastre um webhook para receber as mensagens que chegam.", done: state.summary.activeEndpoints > 0, action: { label: "Configurar", onClick: () => setActiveTab("webhooks") } },
+            ]}
+          />
+        </div>
+      ) : (
+        <>
+          <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard icon={Send} tone="blue" label="Mensagens no mês" value={state.summary.messagesUsed} hint={`${state.summary.requestsCurrentPeriod} chamadas`} />
+            <StatCard icon={Activity} tone={state.traffic.failedRequests24h > 0 ? "amber" : "teal"} label="Entregues (24h)" value={`${state.traffic.successRate24h}%`} hint={`${state.traffic.failedRequests24h} com falha`} />
+            <StatCard icon={MessageCircle} tone="indigo" label="Números conectados" value={state.summary.connectedWorkspaceInstances} hint={`de ${state.summary.workspaceInstances} instâncias`} />
+            <StatCard icon={RadioTower} tone="slate" label="Tempo de resposta" value={formatLatency(state.traffic.averageLatencyMs)} hint="média 24h" />
+          </div>
+          {state.traffic.topEndpoints.length > 0 ? <ClientTrafficPanel state={state} /> : null}
+        </>
+      )}
 
-      <ClientTrafficPanel state={state} />
-
-      <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
+      <div className="mb-5 flex gap-5 overflow-x-auto border-b border-slate-200">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -349,8 +360,8 @@ export function ClientApiConsole({
             <button
               key={tab.id}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm transition",
-                active ? "border-blue-300 bg-blue-50 text-blue-800 shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                "-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-1 pb-3 text-sm font-medium transition",
+                active ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800",
               )}
               onClick={() => setActiveTab(tab.id)}
               type="button"
@@ -609,46 +620,8 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
   const traffic = state.traffic;
 
   return (
-    <Panel className="mb-5" title="Telemetria da API">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-5">
-        <MetricTile
-          icon={Activity}
-          label="Sucesso 24h"
-          value={`${traffic.successRate24h}%`}
-          detail={`${traffic.successfulRequests24h} certas / ${traffic.failedRequests24h} com falha`}
-          tone={traffic.failedRequests24h > 0 ? "amber" : "green"}
-        />
-        <MetricTile
-          icon={Send}
-          label="Mensagens 24h"
-          value={String(traffic.messages24h)}
-          detail={`${traffic.textMessages24h} texto / ${traffic.mediaMessages24h} mídia`}
-          tone="cyan"
-        />
-        <MetricTile
-          icon={MessageCircle}
-          label="Instâncias"
-          value={String(traffic.instanceRequests24h)}
-          detail="chamadas em 24h"
-          tone="violet"
-        />
-        <MetricTile
-          icon={Webhook}
-          label="Webhooks"
-          value={String(traffic.webhookRequests24h)}
-          detail={`${state.summary.activeEndpoints} ativos`}
-          tone="green"
-        />
-        <MetricTile
-          icon={RadioTower}
-          label="Latência média"
-          value={formatLatency(traffic.averageLatencyMs)}
-          detail={`${traffic.providerProxyRequests24h} via provedor`}
-          tone="amber"
-        />
-      </div>
-
-      <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+    <Panel className="mb-5" title="Rotas mais usadas (24h)">
+      <div>
         <div className="mb-3 flex items-center justify-between gap-3">
           <p className="text-sm text-slate-500">Rotas mais usadas</p>
           <NeonBadge tone="cyan">{traffic.topEndpoints.length} rotas</NeonBadge>
@@ -929,32 +902,7 @@ function WebhookEventPicker() {
   );
 }
 
-const tileTone: Partial<Record<Tone, string>> = { green: "bg-blue-50 text-blue-700", cyan: "bg-sky-50 text-sky-700", violet: "bg-violet-50 text-violet-700", amber: "bg-amber-50 text-amber-700", rose: "bg-red-50 text-red-700" };
 
-function MetricTile({
-  icon: Icon,
-  label,
-  value,
-  detail,
-  tone,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  detail: string;
-  tone: Tone;
-}) {
-  return (
-    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex min-w-0 items-center justify-between gap-2">
-        <p className="min-w-0 text-sm font-medium text-slate-600">{label}</p>
-        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tileTone[tone] ?? "bg-slate-100 text-slate-600"}`}><Icon className="size-4" /></span>
-      </div>
-      <p className="mt-2 break-words text-xl font-semibold leading-tight text-slate-900 sm:text-2xl">{value}</p>
-      <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
-    </div>
-  );
-}
 
 function IdentityCell({ title, subtitle, icon: Icon }: { title: string; subtitle: string; icon: LucideIcon }) {
   return (
@@ -1211,12 +1159,6 @@ function deliveryTone(delivery: ClientGatewayDelivery): StatusTone {
   return "critical";
 }
 
-function healthTone(status: string | null | undefined): Tone {
-  if (status === "ok") return "green";
-  if (status === "warning") return "amber";
-  if (status === "critical") return "rose";
-  return "zinc";
-}
 
 function healthLabel(status: string | null | undefined) {
   if (status === "ok") return "Tudo certo";

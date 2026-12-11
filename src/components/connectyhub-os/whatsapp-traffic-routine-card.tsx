@@ -270,7 +270,7 @@ function NumberSettings(props: { section?: "rotinas" | "leads" | "sala"; saved: 
           <div className="grid content-start gap-2">
             <Check checked={draft.roomReplies} onChange={() => set("roomReplies", !draft.roomReplies)} label="O agente responde as perguntas"
               hint="Enquanto o grupo está aberto, responde em texto ou áudio (como no atendimento) citando quem perguntou" />
-            <p className="text-xs text-slate-500">Com o grupo fechado, ninguém escreve e o agente não responde. Para abrir e fechar, este número precisa ser admin do grupo. Só um agente responde em cada grupo por vez: grupos atendidos por outro agente em horário que cruza com o escolhido aparecem bloqueados (é preciso pelo menos 1 hora de intervalo entre as salas).</p>
+            <p className="text-xs text-slate-500">O número precisa ser admin do grupo. Só um agente responde em cada grupo por vez, com pelo menos 1 hora entre as salas.</p>
           </div>
         </div>
         {props.saved.lastError ? <p className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">{props.saved.lastError}</p> : null}
