@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
-import { Activity, CheckCircle2, LoaderCircle, X } from "lucide-react";
+import { Activity, Clock3, CheckCircle2, LoaderCircle, X } from "lucide-react";
+import {campaignCountdown} from "@/lib/meta/campaign-countdown";
 import {campaignPollLabel} from "@/lib/meta/campaign-polling";
 import type { Campaign } from "./meta-whatsapp-types";
 
@@ -40,6 +41,16 @@ export function CampaignDialog({ title, children, footer, busy = false, onClose,
   </dialog>;
 }
 
+function CampaignClock({campaign,now,compact=false}:{campaign:Campaign;now:number;compact?:boolean}){
+  const clock=campaignCountdown(campaign,now);
+  if(!clock)return null;
+  return <div className={`rounded-xl border border-blue-100 bg-blue-50/70 text-blue-900 ${compact?'p-2.5':'p-4'}`}>
+    <div className="flex flex-wrap items-center justify-between gap-2"><span className="flex items-center gap-2 text-xs font-medium"><Clock3 size={16} className="shrink-0"/>{clock.label}</span>
+    {clock.time&&<span role="timer" aria-label={clock.label} className={`${compact?'text-lg':'text-3xl'} font-bold tabular-nums`}>{clock.time}</span>}</div>
+    {!compact&&<p className="mt-2 text-xs leading-relaxed">{clock.retry?'O servidor verifica a retomada automaticamente. Se a Meta ainda limitar, uma nova espera será exibida.':'O envio começa a partir desse horário, conforme a fila e a capacidade liberada pela Meta. A liberação estimada não representa a volta do limite inteiro.'} Você pode fechar o painel.</p>}
+  </div>;
+}
+
 export function CampaignLiveProgress({ campaign: c, updatedAt, pollDelay = null, error, now, compact = false }: {
   campaign: Campaign; pollDelay?:number|null; now:number; updatedAt?: number; error?: string; compact?: boolean;
 }) {
@@ -51,15 +62,15 @@ export function CampaignLiveProgress({ campaign: c, updatedAt, pollDelay = null,
   const queued=c.status==="running"&&!!c.queue_entered_at&&!c.queue_started_at;
   const active = c.status === "running" && !scheduled&&!queued;
   const automatic=c.status === "paused" && c.auto_resume;
-  const seconds=c.retry_after && now ? Math.max(0,Math.ceil((Date.parse(c.retry_after)-now)/1000)) : 0;
-  const countdown=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(n=>String(n).padStart(2,"0")).join(":");
   const status = c.status === "completed" ? "Processamento concluído" : c.status === "cancelled" ? "Campanha cancelada" : automatic ? "Aguardando retomada automática" : c.status === "paused" ? "Campanha pausada" : c.status === "draft" ? "Aguardando sua confirmação" : scheduled ? "Campanha programada" : queued ? "Na fila da conta" : processed || count("processing") ? "Envios em andamento" : "Aguardando o início dos envios";
   if(compact)return <div className="space-y-2">
+    <CampaignClock campaign={c} now={now} compact/>
     <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500"><span>{processed} de {c.total} processados</span><span>{percent}%</span></div>
     <div role="progressbar" aria-label="Destinatários processados" aria-valuenow={processed} aria-valuemin={0} aria-valuemax={c.total} className="h-1.5 overflow-hidden rounded-full bg-blue-100"><div className="h-full rounded-full bg-blue-600" style={{width:`${percent}%`}}/></div>
     {c.status==='paused'&&<p className="line-clamp-2 text-xs text-amber-800">{c.pause_reason||"Campanha pausada. Abra o acompanhamento para conferir."}</p>}
   </div>;
   return <div className="space-y-3">
+    <CampaignClock campaign={c} now={now}/>
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
       <p className="flex items-center gap-2 font-semibold text-blue-800">
         {active && !error ? <LoaderCircle size={17} className="motion-safe:animate-spin"/> : c.status === "completed" ? <CheckCircle2 size={17}/> : <Activity size={17}/>}{status}
@@ -73,11 +84,7 @@ export function CampaignLiveProgress({ campaign: c, updatedAt, pollDelay = null,
     {c.status === "paused" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
       <p className="font-semibold">Motivo da pausa{c.pause_code === "80008" ? " · Limite temporário da Meta" : ""}</p>
       <p className="mt-1">{c.pause_reason || "O motivo desta pausa antiga não foi registrado. Confira os resultados antes de retomar."}</p>
-      {automatic ? <div className="mt-3 rounded-lg bg-white/80 p-3 text-blue-900">
-        <p className="text-xs font-semibold">{seconds>0?"Próxima tentativa automática em":"Aguardando a próxima execução da fila"}</p>
-        {seconds>0 && <p role="timer" aria-label="Tempo até a próxima tentativa automática" className="mt-1 text-2xl font-bold tabular-nums">{countdown}</p>}
-        <p className="mt-2 text-xs leading-relaxed">Você pode fechar o painel. O servidor tentará novamente, sem nova confirmação. Ao zerar, a fila verifica a retomada em até cerca de um minuto; se a Meta ainda limitar, uma nova espera será exibida.</p>
-      </div> : c.retry_after && now < Date.parse(c.retry_after) && <p className="mt-2">Tente novamente a partir de {new Date(c.retry_after).toLocaleString("pt-BR")}. A liberação depende da Meta.</p>}
+      {!automatic && c.retry_after && now < Date.parse(c.retry_after) && <p className="mt-2">Tente novamente a partir de {new Date(c.retry_after).toLocaleString("pt-BR")}. A liberação depende da Meta.</p>}
       <p className="mt-2 text-xs">Ao retomar, somente os contatos pendentes serão processados. Envios já registrados não serão repetidos.</p>
     </div>}
     {!compact && <>
