@@ -260,7 +260,10 @@ async function countLinkedCompanyAgents(client: SupabaseClient, companyId: strin
     .select("id", { count: "exact", head: true })
     .eq("scope", "organization")
     .eq("organization_id", companyId)
-    .neq("status", "archived");
+    .neq("status", "archived")
+    // O agente global é criado sozinho ao abrir Agentes e não aparece para o cliente,
+    // então não pode impedir a exclusão da empresa.
+    .neq("agent_code", "agente-whatsapp-global");
 
   if (error) {
     throw new Error(`Nao foi possivel validar agentes vinculados: ${error.message}`);

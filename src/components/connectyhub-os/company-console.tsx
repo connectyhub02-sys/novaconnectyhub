@@ -137,8 +137,10 @@ export function CompanyConsole() {
       window.dispatchEvent(new Event("connectyhub:billing-refresh"));
       // Veio do "Novo agente": volta para continuar a criação do agente.
       if (new URLSearchParams(window.location.search).get("voltar") === "agentes") {
+        // O painel inteiro segue a empresa escolhida no menu: passa a usar a empresa nova.
+        await fetch("/api/dashboard/company-selection", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId: company.id }) }).catch(() => null);
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the company lists include the new company.
-        window.location.href = `/dashboard/agentes?novo=1&empresa=${encodeURIComponent(company.id)}`;
+        window.location.href = `/dashboard/whatsapp?novo=1&empresa=${encodeURIComponent(company.id)}`;
       }
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao cadastrar empresa." });
