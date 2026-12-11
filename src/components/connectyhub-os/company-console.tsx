@@ -331,7 +331,7 @@ export function CompanyConsole() {
 
       {!loading && !showForm && companies.length === 0 ? (
         <div className="flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <span className="grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><Building2 className="size-7" /></span>
+          <span className="grid size-14 place-items-center rounded-2xl bg-blue-50 text-blue-700"><Building2 className="size-7" /></span>
           <p className="max-w-md text-center text-[15px] leading-7 text-slate-600">Sua conta já está criada. Escolha o nome da sua primeira empresa para organizar sua operação.</p>
           <button
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white transition hover:bg-blue-600"
@@ -396,7 +396,7 @@ export function CompanyConsole() {
       {showForm ? (
         <Panel
           title="Nova empresa"
-          action={creating ? <Loader2 className="h-4 w-4 animate-spin text-emerald-700" /> : null}
+          action={creating ? <Loader2 className="h-4 w-4 animate-spin text-blue-700" /> : null}
         >
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
             <label className="block">
@@ -490,7 +490,7 @@ function CompanyBlock({
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-white text-emerald-700">
+        <div className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-white text-blue-700">
           {company.brandLogoUrl ? (
             <Image
               alt={company.brandLogoAlt ?? company.name}
@@ -559,7 +559,7 @@ function CompanyBlock({
               Editar
             </button>
             <button
-              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
+              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 text-sm font-semibold text-blue-800 transition hover:bg-blue-100"
               type="button"
               onClick={onOpenSector}
             >
@@ -606,7 +606,7 @@ function CompanyBlock({
 
       <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--ch-border)" }}>
         <div className="mb-3 flex items-center gap-2">
-          <GitBranch className="h-4 w-4 text-emerald-600" />
+          <GitBranch className="h-4 w-4 text-blue-600" />
           <p className="text-sm text-slate-500">Setores e atendentes</p>
         </div>
 
@@ -651,7 +651,7 @@ function CompanyBlock({
         <div className="mt-4 rounded-xl border p-4" style={{ background: "rgba(var(--ch-accent-rgb),0.06)", borderColor: "rgba(var(--ch-accent-rgb),0.24)" }}>
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm text-emerald-700">Novo setor</p>
+              <p className="text-sm text-blue-700">Novo setor</p>
               <p className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>
                 {company.name}
               </p>
