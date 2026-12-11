@@ -2,6 +2,8 @@
 
 ## Edição e relógio de campanhas oficiais — 11/12/2026
 
+Na pausa automática, cartão e modal separam **Próxima verificação** (`retry_after`, contagem local) de **Liberação estimada de capacidade** (`nextObservedReleaseAt` da conta do remetente). Nunca usar o prazo de retry como previsão de liberação. Mostrar data/hora em Brasília, incerteza e liberação parcial; previsão vencida aguarda atualização. Reutilizar o feed sem consultas extras.
+
 Rascunhos e campanhas com horário futuro ainda não iniciadas podem ser editados no mesmo registro. Público original fica congelado por padrão; mudanças de lista são explícitas. Abrir edição não suspende o agendamento; salvar volta a rascunho, libera a fila e exige nova confirmação. Não editar recuperação, envios iniciados ou dados de contatos já processados. Confirmação deve conferir a versão revisada. Cartão e acompanhamento mostram contagem regressiva local até o horário ou a próxima tentativa automática; zerar não garante envio nem restauração total do limite Meta. [Implementação e verificação](meta-campanhas-edicao-relogio-2026-12-11.md).
 
 ## Fila de campanhas por conta comercial — 10/12/2026
