@@ -86,7 +86,7 @@ export function ClientProductsMarketplace({
 
   async function importProduct(product: PlatformProduct) {
     if (!selectedCompanyId) {
-      setNotice({ tone: "error", message: "Escolha a empresa onde este produto sera vendido." });
+      setNotice({ tone: "error", message: "Escolha a empresa onde este produto será vendido." });
       return;
     }
 
@@ -111,7 +111,7 @@ export function ClientProductsMarketplace({
       } | null;
 
       if (!response.ok || !data?.importRecord) {
-        throw new Error(data?.error ?? "Nao foi possivel importar o produto.");
+        throw new Error(data?.error ?? "Não foi possível importar o produto.");
       }
 
       setImports((current) => [
@@ -120,7 +120,7 @@ export function ClientProductsMarketplace({
       ]);
       setNotice({
         tone: "success",
-        message: `Produto importado para ${selectedCompany?.name ?? "a empresa"}. Tag liberada no Catalogo de Vendas: ${data.agentTag ?? product.agentTag}`,
+        message: `Produto importado para ${selectedCompany?.name ?? "a empresa"}. Tag liberada no Catálogo de vendas: ${data.agentTag ?? product.agentTag}`,
       });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao importar produto." });
@@ -130,9 +130,8 @@ export function ClientProductsMarketplace({
   }
 
   return (
-    <div>
+    <div className="@container mx-auto w-full min-w-0 max-w-6xl p-4 sm:p-6">
       <PageHeader
-        eyebrow="Vendas"
         title="Produtos para revender"
         description="Importe produtos da ConnectyHub para vender por comissão no WhatsApp. Seus próprios produtos ficam no Catálogo de vendas."
         actions={
@@ -144,50 +143,45 @@ export function ClientProductsMarketplace({
       />
 
       {!catalog.schemaReady ? (
-        <Panel title="Produtos indisponiveis" eyebrow="vitrine">
-          <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-[13px] leading-6 text-amber-100">
-            A vitrine de produtos esta temporariamente indisponivel. Tente novamente em instantes.
+        <Panel title="Produtos indisponíveis">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+            A vitrine de produtos está temporariamente indisponível. Tente novamente em instantes.
           </div>
         </Panel>
       ) : (
         <div className="space-y-5">
           {notice ? (
             <div
-              className="rounded-2xl px-4 py-3 text-[13px] font-medium"
-              style={{
-                background: notice.tone === "success" ? "rgba(16,185,129,0.10)" : "rgba(244,63,94,0.08)",
-                border: notice.tone === "success" ? "1px solid rgba(16,185,129,0.24)" : "1px solid rgba(244,63,94,0.22)",
-                color: notice.tone === "success" ? "#86efac" : "#fda4af",
-              }}
+              role={notice.tone === "success" ? "status" : "alert"}
+              className={notice.tone === "success" ? "rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" : "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"}
             >
               {notice.message}
             </div>
           ) : null}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-4">
-            <Metric icon={ShoppingBag} label="Disponiveis" value={String(metrics.available)} detail="produtos ConnectyHub" />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Metric icon={ShoppingBag} label="Disponíveis" value={String(metrics.available)} detail="produtos ConnectyHub" />
             <Metric icon={CheckCircle2} label="Importados" value={String(metrics.imported)} detail={selectedCompany?.name ?? "empresa selecionada"} />
-            <Metric icon={BadgePercent} label="Comissao media" value={`${metrics.averageCommission}%`} detail={`${metrics.commissionable} comissao ativa`} />
+            <Metric icon={BadgePercent} label="Comissão média" value={`${metrics.averageCommission}%`} detail={`${metrics.commissionable} com comissão ativa`} />
             <Metric icon={BadgePercent} label="A receber" mobileValue={formatCompactMoney(metrics.payableCommission)} value={formatMoney(metrics.payableCommission)} detail="pendente/liberado" />
           </div>
 
           <Panel
             title="Empresa de venda"
-            eyebrow="separacao por agente/operacao"
             action={
-              <Link href="/dashboard/links" className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-cyan-100 sm:w-auto" style={{ borderColor: "var(--ch-border)" }}>
+              <Link href="/dashboard/links" className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 sm:w-auto" style={{ borderColor: "var(--ch-border)" }}>
                 <ExternalLink className="h-3.5 w-3.5" />
-                Catalogo de Vendas
+                Catálogo de vendas
               </Link>
             }
           >
             <div className="grid gap-3 lg:grid-cols-[minmax(260px,420px)_minmax(0,1fr)]">
               <label className="block">
-                <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">Empresa</span>
+                <span className="mb-1.5 block text-sm text-slate-500">Empresa</span>
                 <select
                   value={selectedCompanyId}
                   onChange={(event) => setSelectedCompanyId(event.target.value)}
-                  className="h-11 w-full rounded-xl px-3 text-[13px] outline-none"
+                  className="h-11 w-full rounded-xl px-3 text-sm outline-none"
                   style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)", color: "var(--ch-text)" }}
                 >
                   {companies.map((company) => (
@@ -195,19 +189,19 @@ export function ClientProductsMarketplace({
                   ))}
                 </select>
               </label>
-              <div className="rounded-xl border px-4 py-3 text-[12px] leading-5 text-slate-400" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-                Ao importar, o produto entra no Catalogo de Vendas desta empresa com a tag pronta para o agente. A venda do produto ConnectyHub continua recebendo na conta da ConnectyHub, e a sua comissao fica registrada para repasse.
+              <div className="rounded-xl border px-4 py-3 text-sm leading-5 text-slate-500" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+                Ao importar, o produto entra no Catálogo de vendas desta empresa com a tag pronta para o agente. A venda do produto ConnectyHub continua recebendo na conta da ConnectyHub, e a sua comissão fica registrada para repasse.
               </div>
             </div>
             {companies.length === 0 ? (
-              <div className="mt-3 rounded-xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-[12px] text-amber-100">
+              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-100">
                 Crie uma empresa antes de importar produtos ConnectyHub.
               </div>
             ) : null}
           </Panel>
 
           <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
-            <Panel title="Vitrine ConnectyHub" eyebrow="produtos para revenda">
+            <Panel title="Vitrine ConnectyHub">
               <div className="grid gap-3">
                 {catalog.products.length > 0 ? catalog.products.map((product) => (
                   <MarketplaceProductCard
@@ -220,15 +214,15 @@ export function ClientProductsMarketplace({
                     onImport={() => importProduct(product)}
                   />
                 )) : (
-                  <div className="rounded-xl border border-dashed px-4 py-10 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                    Nenhum produto ConnectyHub disponivel para importacao.
+                  <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+                    Nenhum produto ConnectyHub disponível para importação.
                   </div>
                 )}
               </div>
             </Panel>
 
             <div className="space-y-5">
-              <Panel title="Importados nesta empresa" eyebrow={selectedCompany?.name ?? "empresa"}>
+              <Panel title="Importados nesta empresa">
                 <div className="grid gap-3">
                   {importsForCompany.length > 0 ? importsForCompany.map((importRecord) => {
                     const product = catalog.products.find((item) => item.id === importRecord.platformProductId);
@@ -236,8 +230,8 @@ export function ClientProductsMarketplace({
                       <div key={importRecord.id} className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="truncate text-[13px] font-semibold text-slate-100">{product?.name ?? importRecord.localTitle ?? "Produto ConnectyHub"}</p>
-                            <p className="mt-1 text-[11px] text-slate-500">{importRecord.localCatalogItemId ? `Catalogo ${importRecord.localCatalogItemId.slice(0, 8)}` : "Aguardando catalogo"}</p>
+                            <p className="truncate text-sm font-semibold text-slate-100">{product?.name ?? importRecord.localTitle ?? "Produto ConnectyHub"}</p>
+                            <p className="mt-1 text-sm text-slate-500">{importRecord.localCatalogItemId ? `Catálogo ${importRecord.localCatalogItemId.slice(0, 8)}` : "Aguardando catálogo"}</p>
                           </div>
                           <StatusBadge status="online" label="importado" />
                         </div>
@@ -250,14 +244,14 @@ export function ClientProductsMarketplace({
                       </div>
                     );
                   }) : (
-                    <div className="rounded-xl border border-dashed px-4 py-10 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+                    <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                       Nenhum produto importado para esta empresa.
                     </div>
                   )}
                 </div>
               </Panel>
 
-              <Panel title="Comissoes" eyebrow="repasse ConnectyHub">
+              <Panel title="Comissões">
                 <div className="mb-3 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
                   <CommissionSummaryTile label="Pendente" value={formatMoney(metrics.pendingCommission)} detail={`${metrics.pendingCount} aguardando prazo`} />
                   <CommissionSummaryTile label="Liberada" value={formatMoney(metrics.availableCommission)} detail={`${metrics.availableCount} pronta para repasse`} />
@@ -272,8 +266,8 @@ export function ClientProductsMarketplace({
                       product={catalog.products.find((item) => item.id === commission.platformProductId) ?? null}
                     />
                   )) : (
-                    <div className="rounded-xl border border-dashed px-4 py-10 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                      Nenhuma comissao registrada para esta empresa.
+                    <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+                      Nenhuma comissão registrada para esta empresa.
                     </div>
                   )}
                 </div>
@@ -305,14 +299,14 @@ function MarketplaceProductCard({
 
   return (
     <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-3 rounded-xl border p-2.5 md:grid-cols-[104px_minmax(0,1fr)] md:p-3" style={{ background: "var(--ch-surface-2)", borderColor: product.marketplaceStatus === "featured" ? "rgba(251,191,36,0.42)" : "var(--ch-border)" }}>
-      <div className="relative grid h-[76px] w-[76px] place-items-center overflow-hidden rounded-lg border md:aspect-square md:h-auto md:w-auto" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+      <div className="relative grid h-[76px] w-[76px] place-items-center overflow-hidden rounded-xl border md:aspect-square md:h-auto md:w-auto" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
         {cover ? <Image alt={product.name} className="object-cover" fill sizes="(max-width: 767px) 76px, 104px" src={cover.storageUrl} unoptimized /> : <PackagePlus className="h-8 w-8 text-slate-600 md:h-9 md:w-9" />}
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-[14px] font-semibold text-slate-100">{product.name}</p>
-            <p className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-500">
+            <p className="truncate text-base font-semibold text-slate-100">{product.name}</p>
+            <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
               {product.category ? <span>{product.category}</span> : null}
               {product.offer.salePrice ? <span>Oferta {product.offer.salePrice}</span> : product.price ? <span>{product.price}</span> : null}
               <span>{formatSalesCatalogFulfillmentMode(product.fulfillment.mode)}</span>
@@ -325,11 +319,11 @@ function MarketplaceProductCard({
           </div>
         </div>
 
-        <p className="mt-2 line-clamp-2 text-[12px] leading-5 text-slate-400">{product.shortDescription || product.commercialDescription}</p>
+        <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-500">{product.shortDescription || product.commercialDescription}</p>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           <MiniTag icon={ShoppingBag}>{formatSalesChannel(product.salesChannelType)}</MiniTag>
-          <MiniTag icon={BadgePercent}>{product.commissionPercentage}% comissao</MiniTag>
+          <MiniTag icon={BadgePercent}>{product.commissionPercentage}% comissão</MiniTag>
           <MiniTag icon={CheckCircle2}>repasse D+{product.commissionReleaseDays}</MiniTag>
           <MiniTag className="hidden sm:inline-flex" icon={Tags}>{product.skus.length || 1} SKU</MiniTag>
           {product.shipping.weightGrams ? <MiniTag className="hidden sm:inline-flex" icon={Truck}>{formatSalesCatalogWeight(product.shipping.weightGrams)}</MiniTag> : null}
@@ -341,13 +335,13 @@ function MarketplaceProductCard({
             type="button"
             disabled={loading || disabled}
             onClick={onImport}
-            className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PackagePlus className="h-3.5 w-3.5" />}
-            {imported ? "Atualizar importacao" : "Importar"}
+            {imported ? "Atualizar importação" : "Importar"}
           </button>
-          <button type="button" onClick={onCopy} className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-slate-300 transition hover:bg-cyan-400/10 hover:text-cyan-100 sm:w-auto" style={{ borderColor: "var(--ch-border)" }}>
+          <button type="button" onClick={onCopy} className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100 sm:w-auto" style={{ borderColor: "var(--ch-border)" }}>
             <Copy className="h-3.5 w-3.5" />
             Tag
           </button>
@@ -366,8 +360,8 @@ function CommissionRow({ commission, product }: { commission: PlatformProductCom
     <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[13px] font-semibold text-slate-100">{title}</p>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="truncate text-sm font-semibold text-slate-100">{title}</p>
+          <p className="mt-1 text-sm text-slate-500">
             Venda {formatMoney(commission.saleAmount)} - libera {formatDate(commission.releaseAt)}
           </p>
         </div>
@@ -386,9 +380,9 @@ function CommissionRow({ commission, product }: { commission: PlatformProductCom
 function CommissionSummaryTile({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
     <div className="rounded-xl border px-2.5 py-3 sm:px-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
-      <p className="truncate font-mono text-[11px] uppercase tracking-[0.13em] text-slate-500 sm:text-[11px] sm:tracking-[0.16em]">{label}</p>
-      <p className="mt-2 truncate font-mono text-[14px] font-bold text-cyan-100 sm:text-[17px]">{value}</p>
-      <p className="mt-1 truncate text-[11px] text-slate-500 sm:text-[11px]">{detail}</p>
+      <p className="truncate text-sm tracking-[0.13em] text-slate-500 sm:text-[11px] sm:tracking-[0.16em]">{label}</p>
+      <p className="mt-2 truncate text-base font-semibold text-slate-700 sm:text-[17px]">{value}</p>
+      <p className="mt-1 truncate text-sm text-slate-500 sm:text-[11px]">{detail}</p>
     </div>
   );
 }
@@ -407,22 +401,20 @@ function Metric({
   detail: string;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl p-2.5 sm:p-5" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
-      <div className="flex items-start justify-between gap-2">
-        <p className="truncate font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500 sm:text-[11px] sm:tracking-widest">{label}</p>
-        <div className="hidden h-9 w-9 items-center justify-center rounded-xl sm:flex" style={{ background: "rgba(6,182,212,0.14)", color: "#22d3ee" }}>
-          <Icon className="h-4 w-4" />
-        </div>
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 text-sm font-medium text-slate-600">{label}</p>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700"><Icon className="size-4" /></span>
       </div>
-      <p className="mt-2 truncate font-mono text-[17px] font-bold leading-none sm:mt-4 sm:text-[26px]" style={{ color: "var(--ch-text)" }}>{mobileValue ?? value}</p>
-      <p className="mt-1 truncate text-[11px] text-slate-500 sm:mt-3 sm:text-[12px]">{detail}</p>
+      <p className="mt-2 break-words text-xl font-semibold leading-tight text-slate-900 sm:text-2xl"><span className="sm:hidden">{mobileValue ?? value}</span><span className="hidden sm:inline">{value}</span></p>
+      <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
     </div>
   );
 }
 
 function MiniTag({ icon: Icon, children, className }: { icon: LucideIcon; children: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400", className)} style={{ borderColor: "var(--ch-border)" }}>
+    <span className={cn("inline-flex max-w-full items-center gap-1 rounded-lg border px-2 py-1 text-sm text-slate-500", className)} style={{ borderColor: "var(--ch-border)" }}>
       <Icon className="h-3 w-3 shrink-0" />
       <span className="truncate">{children}</span>
     </span>

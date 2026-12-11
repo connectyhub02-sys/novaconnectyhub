@@ -59,7 +59,7 @@ describe("WhatsApp catalog import review flow", () => {
     expect(salesCatalogConsoleSource).toContain("Cadastre e salve as categorias do catálogo antes de sincronizar.");
     expect(salesCatalogConsoleSource).toContain("countWhatsappImportItemsMissingCategory");
     expect(salesCatalogConsoleSource).toContain("categoryRequired={requiresCategoryReview}");
-    expect(salesCatalogConsoleSource).toContain("sincronizacao whatsapp");
+    expect(salesCatalogConsoleSource).toContain("Sincronização WhatsApp");
     expect(salesCatalogConsoleSource).toContain("Enfileirando a busca no provedor WhatsApp.");
     expect(salesCatalogConsoleSource).toContain("Aguardando produtos do WhatsApp");
     expect(salesCatalogConsoleSource).toContain("Nenhuma página retornada pela WiseApp");

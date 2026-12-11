@@ -85,10 +85,10 @@ describe("Asaas gateway rollout", () => {
     expect(clientConsoleSource).toContain("function AsaasGuidedCard");
     expect(clientConsoleSource).toContain("API Key Asaas");
     expect(clientConsoleSource).toContain("Conectar API Key");
-    expect(clientConsoleSource).toContain("Salvar conexao");
-    expect(clientConsoleSource).toContain("Nao tenho conta");
+    expect(clientConsoleSource).toContain("Salvar conexão");
+    expect(clientConsoleSource).toContain("Não tenho conta");
     expect(clientConsoleSource).toContain("buildAsaasAffiliateUrl");
-    expect(clientConsoleSource).toContain("Salvar preferencias Asaas");
+    expect(clientConsoleSource).toContain("Salvar preferências Asaas");
     expect(clientConsoleSource).toContain("save_asaas_settings");
     expect(clientConsoleSource).toContain("Pix expira em dias");
     expect(clientConsoleSource).toContain("Maximo de parcelas");

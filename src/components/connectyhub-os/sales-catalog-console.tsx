@@ -256,7 +256,7 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
     acceptedSourceKinds: ["text", "csv", "excel", "pdf", "image"],
     accept: ".txt,.md,.csv,.tsv,.json,.pdf,.xls,.xlsx,.png,.jpg,.jpeg,.webp,image/*,application/pdf,text/plain,text/csv,application/json",
     fileTypeLabel: "Detectar pelo arquivo",
-    fileExample: "Exemplo: CSV, Excel, PDF, foto do cardapio ou TXT com lista de produtos.",
+    fileExample: "Exemplo: CSV, Excel, PDF, foto do cardápio ou TXT com lista de produtos.",
   },
   {
     value: "anota_ai",
@@ -265,9 +265,9 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
     sourceKind: "mixed",
     acceptedSourceKinds: ["csv", "excel", "pdf", "image"],
     accept: ".csv,.tsv,.xls,.xlsx,.pdf,.png,.jpg,.jpeg,.webp,image/*,application/pdf,text/csv,text/tab-separated-values",
-    fileTypeLabel: "Exportacao, planilha, PDF ou foto",
-    fileExample: "Exemplo: exportacao do cardapio do Anota Ai, planilha de produtos, PDF do menu ou foto legivel do cardapio.",
-    defaultTitle: "Cardapio Anota Ai",
+    fileTypeLabel: "Exportação, planilha, PDF ou foto",
+    fileExample: "Exemplo: exportação do cardápio do Anota Ai, planilha de produtos, PDF do menu ou foto legivel do cardápio.",
+    defaultTitle: "Cardápio Anota Ai",
   },
   {
     value: "woocommerce",
@@ -277,8 +277,8 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
     acceptedSourceKinds: ["csv"],
     accept: ".csv,text/csv",
     fileTypeLabel: "CSV do WooCommerce",
-    fileExample: "Exemplo: Produtos > Exportar > Gerar CSV, com colunas Nome, Preco, Categorias, Estoque, SKU e Imagens.",
-    defaultTitle: "Catalogo WooCommerce",
+    fileExample: "Exemplo: Produtos > Exportar > Gerar CSV, com colunas Nome, Preço, Categorias, Estoque, SKU e Imagens.",
+    defaultTitle: "Catálogo WooCommerce",
   },
   {
     value: "shopify",
@@ -288,8 +288,8 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
     acceptedSourceKinds: ["csv"],
     accept: ".csv,text/csv",
     fileTypeLabel: "CSV do Shopify",
-    fileExample: "Exemplo: exportacao Products CSV do Shopify com Handle, Title, Variant Price, Image Src e variantes.",
-    defaultTitle: "Catalogo Shopify",
+    fileExample: "Exemplo: exportação Products CSV do Shopify com Handle, Title, Variant Price, Image Src e variantes.",
+    defaultTitle: "Catálogo Shopify",
   },
   {
     value: "wix",
@@ -299,8 +299,8 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
     acceptedSourceKinds: ["csv"],
     accept: ".csv,text/csv",
     fileTypeLabel: "CSV do Wix Stores",
-    fileExample: "Exemplo: arquivo CSV exportado do Wix Stores com nome, descricao, preco, SKU e imagens publicas.",
-    defaultTitle: "Catalogo Wix",
+    fileExample: "Exemplo: arquivo CSV exportado do Wix Stores com nome, descrição, preço, SKU e imagens publicas.",
+    defaultTitle: "Catálogo Wix",
   },
   {
     value: "nuvemshop",
@@ -310,8 +310,8 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
     acceptedSourceKinds: ["csv"],
     accept: ".csv,text/csv",
     fileTypeLabel: "CSV da Nuvemshop",
-    fileExample: "Exemplo: exportacao de produtos da Nuvemshop em CSV com nome, preco, estoque, variantes e imagens.",
-    defaultTitle: "Catalogo Nuvemshop",
+    fileExample: "Exemplo: exportação de produtos da Nuvemshop em CSV com nome, preço, estoque, variantes e imagens.",
+    defaultTitle: "Catálogo Nuvemshop",
   },
   {
     value: "loja_integrada",
@@ -321,8 +321,8 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
     acceptedSourceKinds: ["csv"],
     accept: ".csv,text/csv",
     fileTypeLabel: "CSV da Loja Integrada",
-    fileExample: "Exemplo: exportacao de produtos da Loja Integrada em CSV com nome, categoria, preco, estoque e URL.",
-    defaultTitle: "Catalogo Loja Integrada",
+    fileExample: "Exemplo: exportação de produtos da Loja Integrada em CSV com nome, categoria, preço, estoque e URL.",
+    defaultTitle: "Catálogo Loja Integrada",
   },
   {
     value: "tray",
@@ -332,30 +332,30 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
     acceptedSourceKinds: ["csv"],
     accept: ".csv,text/csv",
     fileTypeLabel: "CSV da Tray",
-    fileExample: "Exemplo: exportacao de produtos Tray em CSV com descricao, preco, estoque, variantes e imagens.",
-    defaultTitle: "Catalogo Tray",
+    fileExample: "Exemplo: exportação de produtos Tray em CSV com descrição, preço, estoque, variantes e imagens.",
+    defaultTitle: "Catálogo Tray",
   },
   {
     value: "ifood",
-    label: "iFood / cardapio delivery",
+    label: "iFood / cardápio delivery",
     description: "Use para cardápio de restaurante, pizzaria, hamburgueria e adicionais. Imagens podem precisar de upload manual.",
     sourceKind: "mixed",
     acceptedSourceKinds: ["csv", "excel", "pdf", "image"],
     accept: ".csv,.tsv,.xls,.xlsx,.pdf,.png,.jpg,.jpeg,.webp,image/*,application/pdf,text/csv,text/tab-separated-values",
-    fileTypeLabel: "Cardapio, planilha, PDF ou foto",
-    fileExample: "Exemplo: planilha de cardapio, PDF do menu ou foto legivel com categorias, tamanhos e adicionais.",
-    defaultTitle: "Cardapio delivery",
+    fileTypeLabel: "Cardápio, planilha, PDF ou foto",
+    fileExample: "Exemplo: planilha de cardápio, PDF do menu ou foto legivel com categorias, tamanhos e adicionais.",
+    defaultTitle: "Cardápio delivery",
   },
   {
     value: "generic_menu",
-    label: "PDF ou foto de cardapio",
+    label: "PDF ou foto de cardápio",
     description: "A IA le produtos, categorias, tamanhos e adicionais. Fotos reais dos produtos normalmente ficam para upload depois.",
     sourceKind: "mixed",
     acceptedSourceKinds: ["pdf", "image"],
     accept: ".pdf,.png,.jpg,.jpeg,.webp,image/*,application/pdf",
     fileTypeLabel: "PDF ou imagem",
-    fileExample: "Exemplo: PDF do cardapio ou foto clara do menu impresso, de preferencia uma pagina por imagem.",
-    defaultTitle: "Cardapio por IA",
+    fileExample: "Exemplo: PDF do cardápio ou foto clara do menu impresso, de preferência uma página por imagem.",
+    defaultTitle: "Cardápio por IA",
   },
   {
     value: "generic_sheet",
@@ -365,7 +365,7 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
     acceptedSourceKinds: ["csv", "excel"],
     accept: ".csv,.tsv,.xls,.xlsx,text/csv,text/tab-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     fileTypeLabel: "CSV ou Excel",
-    fileExample: "Exemplo: planilha com colunas Produto, Descricao, Preco, Categoria, Estoque, SKU e URL da imagem.",
+    fileExample: "Exemplo: planilha com colunas Produto, Descrição, Preço, Categoria, Estoque, SKU e URL da imagem.",
     defaultTitle: "Planilha de produtos",
   },
 ];
@@ -589,7 +589,7 @@ const companyLocationModeOptions: Array<{
 }> = [
   {
     value: "public_storefront",
-    label: "Atende publico",
+    label: "Atende público",
     description: "Loja, clinica ou sede que pode receber clientes.",
   },
   {
@@ -664,71 +664,71 @@ const checkoutStageFilterOptions: Array<{ value: CheckoutStageFilter; label: str
 ];
 
 const salesCatalogHelpText: Record<string, string> = {
-  Empresa: "Escolha em qual empresa esta configuracao, produto ou pedido sera aplicado.",
+  Empresa: "Escolha em qual empresa esta configuração, produto ou pedido sera aplicado.",
   "Tipo de venda": "Defina o modelo principal do catálogo. Ele serve como base, mas categorias e variações continuam livres para você criar.",
-  Categorias: "Cadastre as familias de produtos que o agente usara para organizar e filtrar o catalogo.",
-  "Variações": "Crie atributos como tamanho, cor, material, publico ou qualquer escolha que o cliente precisa confirmar.",
+  Categorias: "Cadastre as familias de produtos que o agente usara para organizar e filtrar o catálogo.",
+  "Variações": "Crie atributos como tamanho, cor, material, público ou qualquer escolha que o cliente precisa confirmar.",
   "Pagamentos no WhatsApp": "Ative somente os metodos que a empresa aceita e escreva como o agente deve orientar o pagamento.",
   "Horário de funcionamento": "Dias e horários em que a loja aceita pedidos. O agente conversa a qualquer hora, mas só fecha pedidos com a loja aberta.",
-  "Regras do pedido": "Defina valor minimo, reserva, dados obrigatorios do cliente e quando uma pessoa precisa confirmar o pedido.",
-  "Pedido mínimo": "Informe um valor minimo quando a empresa so aceitar pedidos acima de uma faixa.",
+  "Regras do pedido": "Defina valor mínimo, reserva, dados obrigatorios do cliente e quando uma pessoa precisa confirmar o pedido.",
+  "Pedido mínimo": "Informe um valor mínimo quando a empresa so aceitar pedidos acima de uma faixa.",
   Reserva: "Escolha em que momento o estoque fica reservado para evitar venda duplicada.",
-  "Carrinho parado": "Tempo em minutos para o agente retomar um pedido iniciado e ainda nao concluido.",
+  "Carrinho parado": "Tempo em minutos para o agente retomar um pedido iniciado e ainda não concluído.",
   "Pos-venda": "Quantidade de dias para o agente acompanhar o cliente depois da compra.",
-  Retencao: "Prazo em dias para manter os dados do lead registrados no catalogo.",
+  Retencao: "Prazo em dias para manter os dados do lead registrados no catálogo.",
   Consentimento: "Mensagem curta que autoriza o uso dos dados do lead para montar e acompanhar o pedido.",
   "Mensagens automaticas": "Edite os textos que o agente pode usar em cada etapa da venda pelo WhatsApp.",
   "Resumo do pedido": "Modelo enviado quando o agente resume itens, entrega e total do pedido.",
   "Pedido de pagamento": "Mensagem usada para orientar pagamento, comprovante ou link de checkout.",
-  "Pagamento confirmado": "Texto enviado quando o pagamento ja foi conferido.",
-  "Item indisponivel": "Resposta para quando um produto, SKU ou variacao nao puder ser vendido.",
+  "Pagamento confirmado": "Texto enviado quando o pagamento já foi conferido.",
+  "Item indisponível": "Resposta para quando um produto, SKU ou variação não puder ser vendido.",
   "Transferencia humana": "Mensagem usada quando o atendimento precisa sair do agente e ir para uma pessoa.",
   "CEP de origem": "Opcional neste frete manual. Use quando quiser registrar a base de envio da loja.",
   "Separação": "Prazo interno, em dias, antes do produto ficar pronto para envio ou retirada.",
   "Serviços e faixas": "Configure transportadoras, tipos de entrega, prazos e faixas por peso.",
   "Calculo por CEP": "Teste um CEP real para conferir se as regras de frete retornam valor e prazo corretos.",
   "Produto do pedido": "Selecione o item que sera registrado como pedido vindo do WhatsApp.",
-  "SKU / variação": "Escolha a combinacao vendavel quando o produto tiver estoque ou preco por variacao.",
-  "Importar do WhatsApp": "Use apenas quando a empresa ja tem produtos no catalogo nativo do WhatsApp e quer trazer esses itens para a ConnectyHub.",
+  "SKU / variação": "Escolha a combinação vendável quando o produto tiver estoque ou preço por variação.",
+  "Importar do WhatsApp": "Use apenas quando a empresa já tem produtos no catálogo nativo do WhatsApp e quer trazer esses itens para a ConnectyHub.",
   "Vincular a agente": "Use apenas quando quiser restringir ou associar produtos a uma instancia/agente especifico.",
   "Lead no WhatsApp": "Dados do lead usados para localizar a conversa e continuar o atendimento.",
   Pedido: "Dados principais do pedido registrado a partir do WhatsApp.",
   Total: "Valor total do pedido, incluindo produto, frete ou ajustes manuais.",
   Pagamento: "Metodo ou status de pagamento associado ao pedido.",
   "Entrega e pagamento": "Regras de entrega, frete e recebimento usadas para concluir a venda.",
-  Nome: "Nome publico do produto como o cliente vera no catalogo e no WhatsApp.",
-  Categoria: "Escolha uma categoria criada na configuracao ou digite uma nova quando ainda nao existir.",
-  Valor: "Preco principal usado pelo agente para apresentar e fechar a venda.",
-  "Valor promocional": "Preco de oferta exibido quando houver promocao ativa.",
-  "Descrição comercial": "Explique o que e, beneficios, condicoes, entrega, garantia e objeccoes comuns.",
-  "Oferta e fechamento": "Configure preco promocional, cupom, validade e chamada de venda.",
-  "Modelo de cobrança": "Escolha pagamento unico para produtos avulsos ou recorrente para planos, clubes, assinaturas e servicos continuos.",
+  Nome: "Nome público do produto como o cliente vera no catálogo e no WhatsApp.",
+  Categoria: "Escolha uma categoria criada na configuração ou digite uma nova quando ainda não existir.",
+  Valor: "Preço principal usado pelo agente para apresentar e fechar a venda.",
+  "Valor promocional": "Preço de oferta exibido quando houver promoção ativa.",
+  "Descrição comercial": "Explique o que e, benefícios, condições, entrega, garantia e objeccoes comuns.",
+  "Oferta e fechamento": "Configure preço promocional, cupom, validade e chamada de venda.",
+  "Modelo de cobrança": "Escolha pagamento único para produtos avulsos ou recorrente para planos, clubes, assinaturas e serviços continuos.",
   Periodicidade: "Defina de quanto em quanto tempo o produto recorrente deve ser cobrado.",
-  Promocional: "Preco de oferta que pode substituir o valor principal durante uma campanha.",
-  Cupom: "Codigo curto que o agente pode informar ao cliente.",
+  Promocional: "Preço de oferta que pode substituir o valor principal durante uma campanha.",
+  Cupom: "Código curto que o agente pode informar ao cliente.",
   Inicio: "Data em que a oferta passa a valer.",
   Fim: "Data final da oferta ou cupom.",
-  "Variações deste item": "Selecione as variacoes realmente disponiveis neste produto.",
+  "Variações deste item": "Selecione as variações realmente disponíveis neste produto.",
   "Estoque deste item": "Controle disponibilidade, quantidade, alerta e regra de encomenda.",
   Disponibilidade: "Status de estoque apresentado ao agente durante a venda.",
-  Quantidade: "Quantidade disponivel para venda quando o estoque for controlado.",
-  "Alerta baixo": "Quantidade minima para sinalizar reposicao.",
-  "SKUs e variações vendaveis": "Cadastre combinacoes vendaveis com preco, estoque e peso proprios.",
-  "Entrega deste item": "Defina se o item e fisico, digital, servico ou assinatura e como sera entregue.",
+  Quantidade: "Quantidade disponível para venda quando o estoque for controlado.",
+  "Alerta baixo": "Quantidade mínima para sinalizar reposição.",
+  "SKUs e variações vendaveis": "Cadastre combinações vendaveis com preço, estoque e peso próprios.",
+  "Entrega deste item": "Defina se o item e físico, digital, serviço ou assinatura e como sera entregue.",
   Tipo: "Escolha a natureza do item para orientar entrega, frete e mensagens do agente.",
-  "Duracao ou prazo": "Informe prazo de servico, tempo de acesso ou duracao do atendimento.",
-  "Peso g": "Peso em gramas usado para calculo de frete quando for produto fisico.",
-  Peso: "Peso usado para frete quando o produto for fisico.",
-  "Qtd.": "Quantidade de estoque do SKU ou variacao.",
-  Frete: "Escolha se usa tabela padrao, frete gratis ou combinacao manual.",
-  "Comprimento cm": "Dimensao usada para cotacao de envio quando aplicavel.",
-  "Largura cm": "Dimensao usada para cotacao de envio quando aplicavel.",
-  "Altura cm": "Dimensao usada para cotacao de envio quando aplicavel.",
+  "Duracao ou prazo": "Informe prazo de serviço, tempo de acesso ou duracao do atendimento.",
+  "Peso g": "Peso em gramas usado para calculo de frete quando for produto físico.",
+  Peso: "Peso usado para frete quando o produto for físico.",
+  "Qtd.": "Quantidade de estoque do SKU ou variação.",
+  Frete: "Escolha se usa tabela padrão, frete grátis ou combinação manual.",
+  "Comprimento cm": "Dimensao usada para cotação de envio quando aplicavel.",
+  "Largura cm": "Dimensao usada para cotação de envio quando aplicavel.",
+  "Altura cm": "Dimensao usada para cotação de envio quando aplicavel.",
   Comprimento: "Comprimento do pacote usado para calcular frete.",
   Largura: "Largura do pacote usada para calcular frete.",
   Altura: "Altura do pacote usada para calcular frete.",
-  "Fotos, GIFs, vídeos ou arquivos": "Envie midias e materiais que o agente pode apresentar ao lead.",
-  Execucao: "Instrucoes para entrega digital, acesso, agendamento ou execucao do servico.",
+  "Fotos, GIFs, vídeos ou arquivos": "Envie mídias e materiais que o agente pode apresentar ao lead.",
+  Execucao: "Instrucoes para entrega digital, acesso, agendamento ou execucao do serviço.",
   "Observacao de frete": "Detalhes que o agente deve considerar antes de prometer envio ou prazo.",
   Status: "Controle se o produto fica ativo, rascunho ou arquivado.",
 };
@@ -1077,7 +1077,7 @@ export function SalesCatalogConsole({
               mapId: null,
               configured: false,
               serverConfigured: false,
-              error: "Nao foi possivel carregar a configuracao do Google Maps.",
+              error: "Não foi possível carregar a configuração do Google Maps.",
             });
       } catch {
         if (!active) return;
@@ -1087,7 +1087,7 @@ export function SalesCatalogConsole({
           mapId: null,
           configured: false,
           serverConfigured: false,
-          error: "Google Maps ainda nao configurado.",
+          error: "Google Maps ainda não configurado.",
         });
       } finally {
         if (active) {
@@ -1118,7 +1118,7 @@ export function SalesCatalogConsole({
         if (cancelled) return;
 
         if (!response.ok || !data?.importJobs) {
-          throw new Error(data?.error ?? "Nao foi possivel carregar importacoes.");
+          throw new Error(data?.error ?? "Não foi possível carregar importacoes.");
         }
 
         setCatalogImportJobs(data.importJobs);
@@ -1246,7 +1246,7 @@ export function SalesCatalogConsole({
         ...current,
         attributes: [
           ...current.attributes,
-          { id: `atributo_${index}`, name: `Variacao ${index}`, values: ["Opcao 1"], required: false },
+          { id: `atributo_${index}`, name: `Variação ${index}`, values: ["Opção 1"], required: false },
         ],
       };
     });
@@ -1603,7 +1603,7 @@ export function SalesCatalogConsole({
       } | null;
 
       if (!response.ok || !data?.session) {
-        throw new Error(data?.error ?? "Nao foi possivel gerar Pix para este pedido.");
+        throw new Error(data?.error ?? "Não foi possível gerar Pix para este pedido.");
       }
 
       setPaymentSessions((current) => [data.session!, ...current.filter((session) => session.id !== data.session!.id)]);
@@ -1739,7 +1739,7 @@ export function SalesCatalogConsole({
       } | null;
 
       if (!response.ok || !data?.settings) {
-        throw new Error(data?.error ?? "Nao foi possivel salvar a configuracao.");
+        throw new Error(data?.error ?? "Não foi possível salvar a configuração.");
       }
 
       setSettings((current) => [data.settings!, ...current.filter((entry) => entry.companyId !== data.settings!.companyId)]);
@@ -1987,7 +1987,7 @@ export function SalesCatalogConsole({
       const data = await response.json().catch(() => null) as ShippingQuoteResult | { error?: string } | null;
 
       if (!response.ok || !data) {
-        throw new Error(data?.error ?? "Nao foi possivel calcular o frete.");
+        throw new Error(data?.error ?? "Não foi possível calcular o frete.");
       }
 
       setQuoteResult(data as ShippingQuoteResult);
@@ -2082,7 +2082,7 @@ export function SalesCatalogConsole({
       } | null;
 
       if (!response.ok || !data?.shippingSettings) {
-        throw new Error(data?.error ?? "Nao foi possivel salvar o frete.");
+        throw new Error(data?.error ?? "Não foi possível salvar o frete.");
       }
 
       setShippingSettings((current) => [
@@ -2195,7 +2195,7 @@ export function SalesCatalogConsole({
       } | null;
 
       if (!response.ok || !data?.item) {
-        throw new Error(data?.error ?? (isEditing ? "Nao foi possivel atualizar o item." : "Nao foi possivel cadastrar o item."));
+        throw new Error(data?.error ?? (isEditing ? "Não foi possível atualizar o item." : "Não foi possível cadastrar o item."));
       }
 
       setItems((current) => {
@@ -2203,7 +2203,7 @@ export function SalesCatalogConsole({
       });
       publishSalesCatalogUpdated({ companyId: data.item.companyId, itemIds: [data.item.id] });
       resetForm();
-      setNotice({ tone: "success", message: isEditing ? "Item atualizado no catalogo." : "Item cadastrado no catalogo." });
+      setNotice({ tone: "success", message: isEditing ? "Item atualizado no catálogo." : "Item cadastrado no catálogo." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : isEditing ? "Erro ao atualizar item." : "Erro ao cadastrar item." });
     } finally {
@@ -2283,7 +2283,7 @@ export function SalesCatalogConsole({
       } | null;
 
       if (!response.ok || !data?.order) {
-        throw new Error(data?.error ?? "Nao foi possivel criar o pedido.");
+        throw new Error(data?.error ?? "Não foi possível criar o pedido.");
       }
 
       setOrders((current) => [data.order!, ...current.filter((order) => order.id !== data.order!.id)]);
@@ -2327,7 +2327,7 @@ export function SalesCatalogConsole({
       } | null;
 
       if (!response.ok || !data?.order) {
-        throw new Error(data?.error ?? "Nao foi possivel atualizar o pedido.");
+        throw new Error(data?.error ?? "Não foi possível atualizar o pedido.");
       }
 
       setOrders((current) => current.map((entry) => (entry.id === data.order!.id ? data.order! : entry)));
@@ -2351,7 +2351,7 @@ export function SalesCatalogConsole({
       const data = await response.json().catch(() => null) as { importJobs?: ClientSalesCatalogImportJob[]; error?: string } | null;
 
       if (!response.ok || !data?.importJobs) {
-        throw new Error(data?.error ?? "Nao foi possivel carregar importacoes.");
+        throw new Error(data?.error ?? "Não foi possível carregar importacoes.");
       }
 
       setCatalogImportJobs(data.importJobs);
@@ -2407,7 +2407,7 @@ export function SalesCatalogConsole({
       setCatalogImportFiles([]);
       setNotice({
         tone: "warning",
-        message: `${option.label} usa ${option.fileTypeLabel}. Removi o anexo atual para evitar importacao errada.`,
+        message: `${option.label} usa ${option.fileTypeLabel}. Removi o anexo atual para evitar importação errada.`,
       });
     }
 
@@ -2451,7 +2451,7 @@ export function SalesCatalogConsole({
       return;
     }
     const importSourceKind = resolveCatalogImportSourceKind(selectedPlatform, catalogImportFiles);
-    const monitorTitle = catalogImportTitle.trim() || selectedPlatform.defaultTitle || "Importacao de produtos";
+    const monitorTitle = catalogImportTitle.trim() || selectedPlatform.defaultTitle || "Importação de produtos";
 
     setCreatingCatalogImport(true);
     setNotice(null);
@@ -2477,7 +2477,7 @@ export function SalesCatalogConsole({
         status: "uploading",
         message: previewItems.length > 0
           ? "Encontramos uma pre-visualizacao do arquivo. Agora a IA vai validar os produtos."
-          : "Arquivo enviado para leitura. A IA vai identificar produtos, precos e imagens.",
+          : "Arquivo enviado para leitura. A IA vai identificar produtos, preços e imagens.",
         previewItems,
         visiblePreviewCount: Math.min(previewItems.length, 1),
       } : current);
@@ -2510,7 +2510,7 @@ export function SalesCatalogConsole({
       const data = await response.json().catch(() => null) as { importJob?: ClientSalesCatalogImportJob; error?: string } | null;
 
       if (!response.ok || !data?.importJob) {
-        throw new Error(data?.error ?? "Nao foi possivel importar produtos.");
+        throw new Error(data?.error ?? "Não foi possível importar produtos.");
       }
 
       setCatalogImportJobs((current) => [data.importJob!, ...current.filter((job) => job.id !== data.importJob!.id)]);
@@ -2527,10 +2527,10 @@ export function SalesCatalogConsole({
       setNotice({
         tone: data.importJob.status === "failed" ? "error" : "success",
         message: data.importJob.status === "failed"
-          ? data.importJob.errorMessage ?? "Importacao criada, mas a extracao falhou."
+          ? data.importJob.errorMessage ?? "Importação criada, mas a extracao falhou."
           : data.importJob.items.length > 0
-            ? `Importacao pronta para revisar: ${data.importJob.items.length} item(ns) encontrados.`
-            : "Importacao enfileirada. O cron vai extrair os produtos em instantes.",
+            ? `Importação pronta para revisar: ${data.importJob.items.length} item(ns) encontrados.`
+            : "Importação enfileirada. O cron vai extrair os produtos em instantes.",
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Erro ao importar produtos.";
@@ -2610,7 +2610,7 @@ export function SalesCatalogConsole({
       const data = await response.json().catch(() => null) as { importJob?: ClientSalesCatalogImportJob; error?: string } | null;
 
       if (!response.ok || !data?.importJob) {
-        throw new Error(data?.error ?? "Nao foi possivel salvar a revisao.");
+        throw new Error(data?.error ?? "Não foi possível salvar a revisão.");
       }
 
       setCatalogImportJobs((current) => current.map((entry) => (entry.id === data.importJob!.id ? data.importJob! : entry)));
@@ -2651,7 +2651,7 @@ export function SalesCatalogConsole({
           importJob?: ClientSalesCatalogImportJob; items?: ClientSalesCatalogItem[]; error?: string;
         } | null;
         if (!response.ok || !result?.importJob) {
-          throw new Error(result?.error ?? "Nao foi possivel publicar a importacao.");
+          throw new Error(result?.error ?? "Não foi possível publicar a importação.");
         }
         data = { importJob: result.importJob, items: result.items };
         const updatedJob = result.importJob;
@@ -2661,7 +2661,7 @@ export function SalesCatalogConsole({
           updateCatalogImportJobNotice(job.id, { tone: "warning", message: `Processando produtos e fotos: ${index + 1} de ${batches.length}.` });
         }
       }
-      if (!data) throw new Error("Nenhum item disponivel para publicar.");
+      if (!data) throw new Error("Nenhum item disponível para publicar.");
 
       setCatalogImportJobs((current) => current.map((entry) => (entry.id === data.importJob!.id ? data.importJob! : entry)));
       if (data.items?.length) {
@@ -2677,11 +2677,11 @@ export function SalesCatalogConsole({
       clearCatalogImportPatches(patches);
       updateCatalogImportJobNotice(job.id, {
         tone: data.importJob.errorMessage ? "warning" : "success",
-        message: data.importJob.errorMessage ?? "Importacao publicada no catalogo.",
+        message: data.importJob.errorMessage ?? "Importação publicada no catálogo.",
       });
       setNotice({
         tone: data.importJob.errorMessage ? "warning" : "success",
-        message: data.importJob.errorMessage ?? `Importacao publicada: ${data.importJob.items.filter((item) => item.status === "published").length} item(ns).`,
+        message: data.importJob.errorMessage ?? `Importação publicada: ${data.importJob.items.filter((item) => item.status === "published").length} item(ns).`,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Erro ao publicar importação.";
@@ -2695,7 +2695,7 @@ export function SalesCatalogConsole({
   async function cancelCatalogImport(job: ClientSalesCatalogImportJob) {
     if (!selectedCompanyId || cancelingCatalogImportId || !canCancelCatalogImportJob(job)) return;
 
-    const confirmed = window.confirm("Cancelar esta importacao? Os itens revisados serao ignorados e nada sera publicado.");
+    const confirmed = window.confirm("Cancelar esta importação? Os itens revisados serao ignorados e nada sera publicado.");
     if (!confirmed) return;
 
     setCancelingCatalogImportId(job.id);
@@ -2708,7 +2708,7 @@ export function SalesCatalogConsole({
       const data = await response.json().catch(() => null) as { importJob?: ClientSalesCatalogImportJob; error?: string } | null;
 
       if (!response.ok || !data?.importJob) {
-        throw new Error(data?.error ?? "Nao foi possivel cancelar a importacao.");
+        throw new Error(data?.error ?? "Não foi possível cancelar a importação.");
       }
 
       setCatalogImportJobs((current) => current.map((entry) => (entry.id === data.importJob!.id ? data.importJob! : entry)));
@@ -2734,7 +2734,7 @@ export function SalesCatalogConsole({
   async function deleteCatalogImport(job: ClientSalesCatalogImportJob) {
     if (!selectedCompanyId || deletingCatalogImportId || isCatalogImportJobActive(job)) return;
 
-    const confirmed = window.confirm("Excluir esta importacao da lista? Produtos ja publicados nao serao apagados.");
+    const confirmed = window.confirm("Excluir esta importação da lista? Produtos já publicados não serao apagados.");
     if (!confirmed) return;
 
     setDeletingCatalogImportId(job.id);
@@ -2751,7 +2751,7 @@ export function SalesCatalogConsole({
       } | null;
 
       if (!response.ok || !data?.deletedJobId) {
-        throw new Error(data?.error ?? "Nao foi possivel excluir a importacao.");
+        throw new Error(data?.error ?? "Não foi possível excluir a importação.");
       }
 
       setCatalogImportJobs((current) => current.filter((entry) => entry.id !== data.deletedJobId));
@@ -2760,8 +2760,8 @@ export function SalesCatalogConsole({
       setCatalogImportMonitor((current) => current?.jobId === data.deletedJobId ? null : current);
 
       const message = data.storageReleaseError
-        ? "Importacao excluida, mas o contador de armazenamento precisa ser conferido."
-        : "Importacao excluida da lista.";
+        ? "Importação excluída, mas o contador de armazenamento precisa ser conferido."
+        : "Importação excluída da lista.";
       setNotice({ tone: data.storageReleaseError ? "warning" : "success", message });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Erro ao excluir importação.";
@@ -2813,7 +2813,7 @@ export function SalesCatalogConsole({
     setCatalogImportMonitor({
       open: true,
       jobId: null,
-      title: `Catalogo WhatsApp - ${selectedCatalogImportInstance.label}`,
+      title: `Catálogo WhatsApp - ${selectedCatalogImportInstance.label}`,
       sourcePlatform: "whatsapp_catalog",
       sourceKind: "mixed",
       status: "preparing",
@@ -2850,7 +2850,7 @@ export function SalesCatalogConsole({
       } | null;
 
       if (!response.ok || !data?.importJob) {
-        throw new Error(data?.error ?? "Nao foi possivel importar o catalogo WhatsApp.");
+        throw new Error(data?.error ?? "Não foi possível importar o catálogo WhatsApp.");
       }
 
       setCatalogImportJobs((current) => [data.importJob!, ...current.filter((job) => job.id !== data.importJob!.id)]);
@@ -2859,8 +2859,8 @@ export function SalesCatalogConsole({
       setNotice({
         tone: "success",
         message: data.queued
-          ? "Busca do catalogo WhatsApp enfileirada. A previa vai aparecer aqui assim que a Inngest terminar a sincronizacao."
-          : `Previa do WhatsApp criada: ${data.imported ?? data.importJob.items.length} produto(s) para revisar${data.skipped ? `, ${data.skipped} ignorado(s)` : ""}${data.hasMore ? ". Ainda ha mais paginas no provedor." : "."}`,
+          ? "Busca do catálogo WhatsApp enfileirada. A previa vai aparecer aqui assim que a Inngest terminar a sincronização."
+          : `Previa do WhatsApp criada: ${data.imported ?? data.importJob.items.length} produto(s) para revisar${data.skipped ? `, ${data.skipped} ignorado(s)` : ""}${data.hasMore ? ". Ainda ha mais páginas no provedor." : "."}`,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Erro ao importar catálogo WhatsApp.";
@@ -2903,7 +2903,7 @@ export function SalesCatalogConsole({
       } | null;
 
       if (!response.ok || !data?.items) {
-        throw new Error(data?.error ?? "Nao foi possivel exportar o catalogo para o WhatsApp.");
+        throw new Error(data?.error ?? "Não foi possível exportar o catálogo para o WhatsApp.");
       }
 
       setItems((current) => {
@@ -2952,12 +2952,12 @@ export function SalesCatalogConsole({
       const data = await response.json().catch(() => null) as { item?: ClientSalesCatalogItem; error?: string } | null;
 
       if (!response.ok || !data?.item) {
-        throw new Error(data?.error ?? "Nao foi possivel sincronizar o produto no WhatsApp.");
+        throw new Error(data?.error ?? "Não foi possível sincronizar o produto no WhatsApp.");
       }
 
       setItems((current) => current.map((entry) => (entry.id === data.item!.id ? data.item! : entry)));
       publishSalesCatalogUpdated({ companyId: data.item.companyId, itemIds: [data.item.id] });
-      setNotice({ tone: "success", message: visible ? "Produto exibido no catalogo WhatsApp." : "Produto ocultado no catalogo WhatsApp." });
+      setNotice({ tone: "success", message: visible ? "Produto exibido no catálogo WhatsApp." : "Produto ocultado no catálogo WhatsApp." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao sincronizar produto." });
     } finally {
@@ -3010,7 +3010,7 @@ export function SalesCatalogConsole({
       const data = await response.json().catch(() => null) as { deletedItemId?: string; error?: string } | null;
 
       if (!response.ok || data?.deletedItemId !== item.id) {
-        throw new Error(data?.error ?? "Nao foi possivel excluir o item.");
+        throw new Error(data?.error ?? "Não foi possível excluir o item.");
       }
 
       setItems((current) => current.filter((entry) => entry.id !== item.id));
@@ -3221,13 +3221,13 @@ export function SalesCatalogConsole({
     return (
       <>
         <PageHeader
-          eyebrow="Workspace / Vendas"
+          eyebrow="Vendas"
           title="Catálogo de vendas"
           description="Cadastre uma empresa antes de montar o catálogo."
         />
         <Panel title="Empresa obrigatória" eyebrow="catálogo">
           <Link
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-cyan-200"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600"
             href="/dashboard/empresa"
           >
             <Plus className="h-4 w-4" />
@@ -3241,7 +3241,7 @@ export function SalesCatalogConsole({
   return (
     <>
       <PageHeader
-        eyebrow="Workspace / Vendas"
+        eyebrow="Vendas"
         title="Catálogo de vendas"
         description="Itens que o agente pode apresentar e enviar no WhatsApp."
         actions={
@@ -3254,10 +3254,10 @@ export function SalesCatalogConsole({
       {notice ? (
         <div
           className={cn(
-            "mb-4 rounded-xl border px-4 py-3 text-[12px]",
-            notice.tone === "success" ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-100" : "",
-            notice.tone === "warning" ? "border-amber-400/25 bg-amber-400/10 text-amber-100" : "",
-            notice.tone === "error" ? "border-rose-400/25 bg-rose-400/10 text-rose-100" : "",
+            "mb-4 rounded-xl border px-4 py-3 text-sm",
+            notice.tone === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "",
+            notice.tone === "warning" ? "border-amber-200 bg-amber-50 text-amber-100" : "",
+            notice.tone === "error" ? "border-red-200 bg-red-50 text-rose-100" : "",
           )}
         >
           {notice.message}
@@ -3297,7 +3297,7 @@ export function SalesCatalogConsole({
                 <select
                   value={selectedCompanyId}
                   onChange={(event) => changeCompany(event.target.value)}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   {companies.map((company) => (
@@ -3311,7 +3311,7 @@ export function SalesCatalogConsole({
                 <select
                   value={settingsDraft.businessType}
                   onChange={(event) => applyBusinessTemplate(event.target.value as SalesCatalogBusinessType)}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   {salesCatalogBusinessTemplates.map((template) => (
@@ -3326,7 +3326,7 @@ export function SalesCatalogConsole({
                   <button
                     type="button"
                     onClick={() => addCategoryRow()}
-                    className="inline-flex min-h-8 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10"
+                    className="inline-flex min-h-8 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -3347,8 +3347,8 @@ export function SalesCatalogConsole({
                       <div
                         key={index}
                         className={cn(
-                          "rounded-lg border p-2",
-                          categorySelectedOnHome ? "cursor-grab border-emerald-300/45 active:cursor-grabbing" : "",
+                          "rounded-xl border p-2",
+                          categorySelectedOnHome ? "cursor-grab border-emerald-200 active:cursor-grabbing" : "",
                         )}
                         draggable={categorySelectedOnHome}
                         onDragOver={(event) => handleHomeCategoryDragOver(event, categorySelectedOnHome)}
@@ -3359,27 +3359,27 @@ export function SalesCatalogConsole({
                         <div className="grid grid-cols-[28px_36px_minmax(0,1fr)_40px] gap-2">
                           <span
                             className={cn(
-                              "grid h-10 w-7 place-items-center rounded-lg border text-slate-500",
-                              categorySelectedOnHome ? "border-emerald-300/25 text-emerald-100" : "border-transparent",
+                              "grid h-10 w-7 place-items-center rounded-xl border text-slate-500",
+                              categorySelectedOnHome ? "border-emerald-200 text-emerald-800" : "border-transparent",
                             )}
                             title={categorySelectedOnHome ? "Arraste para ordenar na home" : "Marque Home para ordenar"}
                           >
                             <GripVertical className="h-4 w-4" />
                           </span>
-                          <span className="grid h-10 w-9 place-items-center rounded-lg border bg-white/5 text-emerald-200" style={{ borderColor: "var(--ch-border)" }}>
+                          <span className="grid h-10 w-9 place-items-center rounded-xl border bg-white/5 text-emerald-800" style={{ borderColor: "var(--ch-border)" }}>
                             <SalesCatalogCategoryIconGlyph className="h-4 w-4" id={categoryIconId} />
                           </span>
                           <input
                             value={categoryName}
                             onChange={(event) => updateCategoryRow(index, event.target.value)}
-                            className="h-10 min-w-0 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                            className="h-10 min-w-0 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                             placeholder="Nome da categoria"
                             style={{ borderColor: "var(--ch-border)" }}
                           />
                           <button
                             type="button"
                             onClick={() => removeCategoryRow(index)}
-                            className="grid h-10 w-10 place-items-center rounded-lg border text-slate-400 transition hover:bg-rose-400/10 hover:text-rose-100"
+                            className="grid h-10 w-10 place-items-center rounded-xl border text-slate-500 transition hover:bg-rose-400/10 hover:text-rose-100"
                             style={{ borderColor: "var(--ch-border)" }}
                             title="Remover categoria"
                           >
@@ -3389,18 +3389,18 @@ export function SalesCatalogConsole({
 
                         <div className="mt-2">
                           <div className="mb-1 flex items-center justify-between gap-2">
-                            <span className="block font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">Figurinha da categoria</span>
+                            <span className="block text-sm tracking-[0.16em] text-slate-500">Figurinha da categoria</span>
                             <div className="flex items-center gap-1.5">
                               {categorySelectedOnHome && typeof homeCategoryOrder === "number" ? (
                                 <>
-                                  <span className="rounded-full border border-emerald-300/25 px-2 py-1 text-[11px] font-semibold text-emerald-100">
+                                  <span className="rounded-full border border-emerald-200 px-2 py-1 text-sm font-semibold text-emerald-800">
                                     Ordem {homeCategoryOrder + 1}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => moveHomeCategory(categoryName, -1)}
                                     disabled={homeCategoryOrder <= 0}
-                                    className="grid h-7 w-7 place-items-center rounded-full border border-emerald-300/25 text-emerald-100 transition hover:bg-emerald-300/10 disabled:cursor-not-allowed disabled:opacity-35"
+                                    className="grid h-7 w-7 place-items-center rounded-full border border-emerald-200 text-emerald-800 transition hover:bg-emerald-300/10 disabled:cursor-not-allowed disabled:opacity-35"
                                     title="Subir na home"
                                   >
                                     <ArrowUp className="h-3.5 w-3.5" />
@@ -3409,14 +3409,14 @@ export function SalesCatalogConsole({
                                     type="button"
                                     onClick={() => moveHomeCategory(categoryName, 1)}
                                     disabled={homeCategoryOrder >= storefrontHomeCategoryOrder.length - 1}
-                                    className="grid h-7 w-7 place-items-center rounded-full border border-emerald-300/25 text-emerald-100 transition hover:bg-emerald-300/10 disabled:cursor-not-allowed disabled:opacity-35"
+                                    className="grid h-7 w-7 place-items-center rounded-full border border-emerald-200 text-emerald-800 transition hover:bg-emerald-300/10 disabled:cursor-not-allowed disabled:opacity-35"
                                     title="Descer na home"
                                   >
                                     <ArrowDown className="h-3.5 w-3.5" />
                                   </button>
                                 </>
                               ) : null}
-                              <label className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/25 px-2 py-1 text-[11px] font-semibold text-emerald-100">
+                              <label className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 px-2 py-1 text-sm font-semibold text-emerald-800">
                                 <input
                                   checked={categorySelectedOnHome}
                                   className="h-3.5 w-3.5"
@@ -3430,34 +3430,34 @@ export function SalesCatalogConsole({
                           <button
                             type="button"
                             onClick={() => openCategoryIconPicker(categoryName)}
-                            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border bg-white/5 px-2.5 text-left text-[11px] outline-none transition hover:border-emerald-300/60 hover:bg-emerald-300/10"
+                            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border bg-white/5 px-2.5 text-left text-sm outline-none transition hover:border-emerald-300/60 hover:bg-emerald-300/10 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                             style={{ borderColor: "var(--ch-border)" }}
                           >
                             <span className="flex min-w-0 items-center gap-2">
-                              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-300/15 text-emerald-200">
+                              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald-300/15 text-emerald-800">
                                 <SalesCatalogCategoryIconGlyph className="h-4 w-4" id={categoryIconId} />
                               </span>
                               <span className="min-w-0">
                                 <span className="block truncate font-semibold text-slate-200">{getCategoryIconOptionLabel(categoryIconId)}</span>
-                                <span className="block truncate text-[11px] text-slate-500">Clique para escolher na grade</span>
+                                <span className="block truncate text-sm text-slate-500">Clique para escolher na grade</span>
                               </span>
                             </span>
-                            <PencilLine className="h-3.5 w-3.5 shrink-0 text-emerald-200" />
+                            <PencilLine className="h-3.5 w-3.5 shrink-0 text-emerald-800" />
                           </button>
                         </div>
                       </div>
                     );
                   })}
                 </div>
-                <p className="mt-3 text-[11px] leading-4 text-slate-500">
+                <p className="mt-3 text-sm leading-4 text-slate-500">
                   Marque Home para exibir a categoria como seção de produtos na loja. Arraste ou use as setas para definir qual aparece primeiro.
                 </p>
 
               </AccordionSection>
 
               <div className="grid gap-2">
-                <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
-                  <span className="flex items-center gap-1.5 text-slate-300">
+                <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+                  <span className="flex items-center gap-1.5 text-slate-600">
                     Estoque por variação
                     <HelpHint title="Estoque por variação">Ative quando cada tamanho, cor ou SKU precisa ter quantidade própria.</HelpHint>
                   </span>
@@ -3467,8 +3467,8 @@ export function SalesCatalogConsole({
                     onChange={(event) => setSettingsDraft((current) => ({ ...current, trackInventory: event.target.checked }))}
                   />
                 </label>
-                <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
-                  <span className="flex items-center gap-1.5 text-slate-300">
+                <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+                  <span className="flex items-center gap-1.5 text-slate-600">
                     Fotos por variação
                     <HelpHint title="Fotos por variação">Ative quando cada cor, modelo ou variação deve ter mídias diferentes.</HelpHint>
                   </span>
@@ -3488,7 +3488,7 @@ export function SalesCatalogConsole({
                   <button
                     type="button"
                     onClick={addAttribute}
-                    className="inline-flex min-h-8 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10"
+                    className="inline-flex min-h-8 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -3504,14 +3504,14 @@ export function SalesCatalogConsole({
                       <input
                         value={attribute.name}
                         onChange={(event) => updateAttribute(attribute.id, { name: event.target.value.slice(0, 50) })}
-                        className="h-10 min-w-0 flex-1 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                        className="h-10 min-w-0 flex-1 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder="Nome da variação"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
                       <button
                         type="button"
                         onClick={() => removeAttribute(attribute.id)}
-                        className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border text-slate-400 transition hover:bg-rose-400/10 hover:text-rose-100"
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border text-slate-500 transition hover:bg-rose-400/10 hover:text-rose-100"
                         style={{ borderColor: "var(--ch-border)" }}
                         title="Remover variação"
                       >
@@ -3521,11 +3521,11 @@ export function SalesCatalogConsole({
                     <textarea
                       value={attribute.values.join("\n")}
                       onChange={(event) => updateAttribute(attribute.id, { values: parseLines(event.target.value).slice(0, 40) })}
-                      className="mt-2 min-h-24 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+                      className="mt-2 min-h-24 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       placeholder="Uma opção por linha"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
-                    <label className="mt-2 flex items-center gap-2 text-[11px] text-slate-400">
+                    <label className="mt-2 flex items-center gap-2 text-sm text-slate-500">
                       <input
                         checked={attribute.required}
                         type="checkbox"
@@ -3548,7 +3548,7 @@ export function SalesCatalogConsole({
                     <input
                       value={settingsDraft.orderPolicy.minimumOrderValue ?? ""}
                       onChange={(event) => updateOrderPolicy({ minimumOrderValue: event.target.value.slice(0, 40) })}
-                      className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       placeholder="Opcional"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -3558,7 +3558,7 @@ export function SalesCatalogConsole({
                     <select
                       value={settingsDraft.orderPolicy.reservationPolicy}
                       onChange={(event) => updateOrderPolicy({ reservationPolicy: event.target.value as SalesCatalogReservationPolicy })}
-                      className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       style={{ borderColor: "var(--ch-border)" }}
                     >
                       <option value="after_payment">Após pagamento</option>
@@ -3571,7 +3571,7 @@ export function SalesCatalogConsole({
                     <input
                       value={settingsDraft.orderPolicy.abandonedCartMinutes ?? ""}
                       onChange={(event) => updateOrderPolicy({ abandonedCartMinutes: parseOptionalNumber(event.target.value) })}
-                      className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       inputMode="numeric"
                       placeholder="Minutos"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -3582,7 +3582,7 @@ export function SalesCatalogConsole({
                     <input
                       value={settingsDraft.orderPolicy.followUpDays ?? ""}
                       onChange={(event) => updateOrderPolicy({ followUpDays: parseOptionalNumber(event.target.value) })}
-                      className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       inputMode="numeric"
                       placeholder="Dias"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -3590,8 +3590,8 @@ export function SalesCatalogConsole({
                   </label>
                 </div>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
-                    <span className="flex items-center gap-1.5 text-slate-300">
+                  <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+                    <span className="flex items-center gap-1.5 text-slate-600">
                       Fechar sem pagamento
                       <HelpHint title="Fechar sem pagamento">Permite registrar o pedido antes do pagamento, quando a operacao confirmar depois.</HelpHint>
                     </span>
@@ -3601,8 +3601,8 @@ export function SalesCatalogConsole({
                       onChange={(event) => updateOrderPolicy({ allowOrderWithoutPayment: event.target.checked })}
                     />
                   </label>
-                  <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
-                    <span className="flex items-center gap-1.5 text-slate-300">
+                  <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+                    <span className="flex items-center gap-1.5 text-slate-600">
                       Confirmacao humana
                       <HelpHint title="Confirmacao humana">Exige revisão de uma pessoa antes do pedido avancar.</HelpHint>
                     </span>
@@ -3612,8 +3612,8 @@ export function SalesCatalogConsole({
                       onChange={(event) => updateOrderPolicy({ requireHumanConfirmation: event.target.checked })}
                     />
                   </label>
-                  <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
-                    <span className="flex items-center gap-1.5 text-slate-300">
+                  <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+                    <span className="flex items-center gap-1.5 text-slate-600">
                       Pedir CEP antes do frete
                       <HelpHint title="Pedir CEP antes do frete">Orienta o agente a coletar o CEP antes de prometer prazo ou valor de entrega.</HelpHint>
                     </span>
@@ -3628,7 +3628,7 @@ export function SalesCatalogConsole({
                     <input
                       value={settingsDraft.leadDataPolicy.retentionDays ?? ""}
                       onChange={(event) => updateLeadDataPolicy({ retentionDays: parseOptionalNumber(event.target.value) })}
-                      className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       inputMode="numeric"
                       placeholder="Dias"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -3644,8 +3644,8 @@ export function SalesCatalogConsole({
                         type="button"
                         onClick={() => toggleLeadDataField(field.value)}
                         className={cn(
-                          "inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] transition",
-                          checked ? "border-cyan-300/60 bg-cyan-300/15 text-cyan-100" : "text-slate-400 hover:bg-cyan-400/10 hover:text-cyan-100",
+                          "inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-2.5 text-sm transition",
+                          checked ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
                         )}
                         style={{ borderColor: checked ? undefined : "var(--ch-border)" }}
                       >
@@ -3657,13 +3657,13 @@ export function SalesCatalogConsole({
                 </div>
                 <label className="mt-3 block">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-cyan-300" />
+                    <ShieldCheck className="h-4 w-4 text-emerald-700" />
                     <FieldLabel>Consentimento</FieldLabel>
                   </div>
                   <input
                     value={settingsDraft.leadDataPolicy.consentMessage ?? ""}
                     onChange={(event) => updateLeadDataPolicy({ consentMessage: event.target.value.slice(0, 240) })}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Mensagem curta para uso dos dados do pedido"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -3676,7 +3676,7 @@ export function SalesCatalogConsole({
                 type="button"
                 disabled={!selectedCompanyId || savingSettings}
                 onClick={saveSettings}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {savingSettings ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 Salvar e continuar
@@ -3693,7 +3693,7 @@ export function SalesCatalogConsole({
                 <select
                   value={selectedCompanyId}
                   onChange={(event) => changeCompany(event.target.value)}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   {companies.map((company) => (
@@ -3702,11 +3702,11 @@ export function SalesCatalogConsole({
                 </select>
               </label>
 
-              <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[12px] leading-5 text-blue-900">
+              <p className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm leading-5 text-blue-900">
                 É a mesma entrega da página <a href="/dashboard/loja" className="font-semibold underline-offset-2 hover:underline">Loja</a>: o que você salvar aqui aparece lá, e o que salvar lá aparece aqui. Vale só para {selectedCompany?.name ?? "esta empresa"}.
               </p>
 
-              <div className="rounded-lg border p-3 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
+              <div className="rounded-xl border p-3 text-sm" style={{ borderColor: "var(--ch-border)" }}>
                 <p className="flex items-center gap-1.5 font-semibold text-slate-200">
                   Onde você entrega?
                   <HelpHint title="Onde você entrega">Brasil usa frete por estado e CEP. Região usa taxa de entrega por bairro, raio ou mapa. O agente fala &quot;frete&quot; ou &quot;taxa de entrega&quot; conforme a escolha.</HelpHint>
@@ -3736,7 +3736,7 @@ export function SalesCatalogConsole({
                           }}
                         />
                         <span>
-                          <span className="block font-semibold text-slate-200">{label}{recommended ? <span className="ml-1.5 rounded bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">Sugestão</span> : null}</span>
+                          <span className="block font-semibold text-slate-200">{label}{recommended ? <span className="ml-1.5 rounded bg-emerald-400/15 px-1.5 py-0.5 text-xs font-semibold text-emerald-600">Sugestão</span> : null}</span>
                           <span className="block text-slate-500">{hint}</span>
                         </span>
                       </label>
@@ -3755,7 +3755,7 @@ export function SalesCatalogConsole({
                     <input
                       value={shippingDraft.originCep}
                       onChange={(event) => setShippingDraft((current) => ({ ...current, originCep: cepInput(event.target.value) }))}
-                      className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       inputMode="numeric"
                       placeholder="opcional"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -3764,12 +3764,12 @@ export function SalesCatalogConsole({
 
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
                     <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-                      <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Estados ativos</p>
-                      <p className="mt-2 font-mono text-[24px] font-bold text-cyan-200">{shippingDraft.rules.filter((rule) => rule.active).length}</p>
+                      <p className="text-sm text-slate-500">Estados ativos</p>
+                      <p className="mt-2 text-[24px] font-semibold text-slate-700">{shippingDraft.rules.filter((rule) => rule.active).length}</p>
                     </div>
                     <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-                      <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Status</p>
-                      <p className="mt-2 text-[13px] font-semibold text-slate-200">{selectedShippingSettings?.configured ? "Configurado" : "Pendente"}</p>
+                      <p className="text-sm text-slate-500">Status</p>
+                      <p className="mt-2 text-sm font-semibold text-slate-200">{selectedShippingSettings?.configured ? "Configurado" : "Pendente"}</p>
                     </div>
                   </div>
 
@@ -3778,34 +3778,34 @@ export function SalesCatalogConsole({
                     <input
                       value={shippingDraft.defaultHandlingDays}
                       onChange={(event) => setShippingDraft((current) => ({ ...current, defaultHandlingDays: digitsOnly(event.target.value, 2) }))}
-                      className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       inputMode="numeric"
                       placeholder="Dias internos"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
                   </label>
 
-                  <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/10 p-3 text-[12px] leading-5 text-cyan-950 dark:text-cyan-100">
+                  <div className="rounded-xl border border-slate-200 bg-cyan-300/10 p-3 text-sm leading-5 text-cyan-950 dark:text-cyan-100">
                     CEP inicial e final são opcionais. Vazios, a entrega vale para todo o estado.
                   </div>
                 </>
               ) : !shippingDraft.localDeliveryEnabled ? (
                 <div className="rounded-xl border border-dashed p-4" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-                  <p className="text-[13px] font-semibold text-slate-200">Sem entrega</p>
-                  <p className="mt-1 text-[12px] leading-5 text-slate-500">O agente não pede CEP nem cobra frete ou taxa de entrega.{shippingDraft.localPickup ? " O cliente retira no local." : ""}</p>
+                  <p className="text-sm font-semibold text-slate-200">Sem entrega</p>
+                  <p className="mt-1 text-sm leading-5 text-slate-500">O agente não pede CEP nem cobra frete ou taxa de entrega.{shippingDraft.localPickup ? " O cliente retira no local." : ""}</p>
                 </div>
               ) : null}
 
               {shippingDraft.localDeliveryEnabled ? (
                 <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-                  <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Zonas locais</p>
-                  <p className="mt-2 font-mono text-[24px] font-bold text-emerald-200">{shippingDraft.localDeliveryZones.filter((zone) => zone.active).length}</p>
-                  <p className="mt-1 text-[12px] leading-5 text-slate-500">O agente confere bairro, endereço ou localização antes de confirmar a entrega local.</p>
+                  <p className="text-sm text-slate-500">Zonas locais</p>
+                  <p className="mt-2 text-[24px] font-semibold text-emerald-800">{shippingDraft.localDeliveryZones.filter((zone) => zone.active).length}</p>
+                  <p className="mt-1 text-sm leading-5 text-slate-500">O agente confere bairro, endereço ou localização antes de confirmar a entrega local.</p>
                 </div>
               ) : null}
 
-              <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
-                <span className="flex items-center gap-1.5 text-slate-300">
+              <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+                <span className="flex items-center gap-1.5 text-slate-600">
                   Retirada local
                   <HelpHint title="Retirada local">Ative quando o cliente puder retirar o pedido no endereço combinado.</HelpHint>
                 </span>
@@ -3820,7 +3820,7 @@ export function SalesCatalogConsole({
                 type="button"
                 disabled={!selectedCompanyId || savingShipping}
                 onClick={saveShippingSettings}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {savingShipping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 Salvar entrega, frete e localização
@@ -3858,7 +3858,7 @@ export function SalesCatalogConsole({
                 <div className="overflow-hidden rounded-xl border" style={{ borderColor: "var(--ch-border)" }}>
                 <div className="overflow-visible md:overflow-x-auto">
                   <div className="min-w-0 md:min-w-[1200px]">
-                    <div className="hidden grid-cols-[72px_minmax(178px,1.1fr)_112px_112px_110px_100px_100px_130px_88px] gap-2 border-b px-3 py-2 font-mono text-[11px] uppercase tracking-widest text-slate-500 md:grid" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+                    <div className="hidden grid-cols-[72px_minmax(178px,1.1fr)_112px_112px_110px_100px_100px_130px_88px] gap-2 border-b px-3 py-2 text-sm text-slate-500 md:grid" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                       <span>Estado</span>
                       <span>Entrega</span>
                       <span>CEP ini. opc.</span>
@@ -3872,7 +3872,7 @@ export function SalesCatalogConsole({
                     <div className="max-h-[620px] overflow-y-auto">
                       {shippingDraft.rules.map((rule) => {
                         const deliveryInputClassName = cn(
-                          "h-10 min-w-0 rounded-lg border bg-transparent px-2 text-[12px] outline-none transition disabled:cursor-not-allowed disabled:opacity-45",
+                          "h-10 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none transition disabled:cursor-not-allowed disabled:opacity-45 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20",
                           !rule.active && "text-slate-500",
                         );
 
@@ -3883,16 +3883,16 @@ export function SalesCatalogConsole({
                             style={{ borderColor: "var(--ch-border)" }}
                           >
                             <div>
-                              <p className="font-mono text-[12px] font-bold text-cyan-200">{rule.uf}</p>
-                              <p className="truncate text-[11px] text-slate-500">{rule.state}</p>
+                              <p className="text-sm font-semibold text-slate-700">{rule.uf}</p>
+                              <p className="truncate text-sm text-slate-500">{rule.state}</p>
                             </div>
-                            <div className="grid grid-cols-2 gap-1 rounded-lg border p-1" style={{ borderColor: "var(--ch-border)" }}>
+                            <div className="grid grid-cols-2 gap-1 rounded-xl border p-1" style={{ borderColor: "var(--ch-border)" }}>
                               <button
                                 type="button"
                                 onClick={() => updateShippingRule(rule.uf, { active: true })}
                                 className={cn(
-                                  "min-h-8 rounded-md px-2 text-[11px] font-semibold transition",
-                                  rule.active ? "bg-cyan-300 text-slate-950" : "text-slate-400 hover:bg-cyan-400/10 hover:text-cyan-100",
+                                  "min-h-8 rounded-lg px-2 text-sm font-semibold transition",
+                                  rule.active ? "bg-emerald-700 text-white" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
                                 )}
                               >
                                 Entrego
@@ -3901,8 +3901,8 @@ export function SalesCatalogConsole({
                                 type="button"
                                 onClick={() => updateShippingRule(rule.uf, { active: false })}
                                 className={cn(
-                                  "min-h-8 rounded-md px-2 text-[11px] font-semibold transition",
-                                  !rule.active ? "bg-rose-400/15 text-rose-100" : "text-slate-400 hover:bg-rose-400/10 hover:text-rose-100",
+                                  "min-h-8 rounded-lg px-2 text-sm font-semibold transition",
+                                  !rule.active ? "bg-red-50 text-rose-100" : "text-slate-500 hover:bg-rose-400/10 hover:text-rose-100",
                                 )}
                               >
                                 Não entrego
@@ -3965,8 +3965,8 @@ export function SalesCatalogConsole({
                               disabled={!rule.active}
                               onClick={() => setSelectedShippingUf(rule.uf)}
                               className={cn(
-                                "h-10 min-w-0 rounded-lg border px-2 font-mono text-[11px] font-semibold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-45",
-                                selectedShippingUf === rule.uf ? "border-cyan-300/60 bg-cyan-300/15 text-cyan-100" : "text-slate-400 hover:bg-cyan-400/10 hover:text-cyan-100",
+                                "h-10 min-w-0 rounded-xl border px-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45",
+                                selectedShippingUf === rule.uf ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
                               )}
                               style={{ borderColor: selectedShippingUf === rule.uf ? undefined : "var(--ch-border)" }}
                             >
@@ -3983,8 +3983,8 @@ export function SalesCatalogConsole({
                 <div className="flex min-h-[280px] items-center justify-center rounded-xl border border-dashed p-8 text-center" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                 <div className="max-w-sm">
                   <Truck className="mx-auto h-8 w-8 text-slate-500" />
-                  <p className="mt-3 text-[13px] font-semibold text-slate-200">Entrega e frete desligados</p>
-                  <p className="mt-1 text-[12px] leading-5 text-slate-500">Ative frete por entrega, entrega local ou retirada para orientar os agentes.</p>
+                  <p className="mt-3 text-sm font-semibold text-slate-200">Entrega e frete desligados</p>
+                  <p className="mt-1 text-sm leading-5 text-slate-500">Ative frete por entrega, entrega local ou retirada para orientar os agentes.</p>
                 </div>
               </div>
               )}
@@ -3994,12 +3994,12 @@ export function SalesCatalogConsole({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <FieldLabel>Serviços e faixas</FieldLabel>
-                    <p className="text-[12px] font-semibold text-slate-200">{selectedShippingRule.uf} - {selectedShippingRule.state}</p>
+                    <p className="text-sm font-semibold text-slate-200">{selectedShippingRule.uf} - {selectedShippingRule.state}</p>
                   </div>
                   <select
                     value={selectedShippingUf}
                     onChange={(event) => setSelectedShippingUf(event.target.value)}
-                    className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     {shippingDraft.rules.map((rule) => (
@@ -4012,7 +4012,7 @@ export function SalesCatalogConsole({
                   {selectedShippingRule.services.map((service) => (
                     <div key={service.id} className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
                       <div className="flex items-center justify-between gap-3">
-                        <label className="flex items-center gap-2 text-[12px] font-semibold text-slate-200">
+                        <label className="flex items-center gap-2 text-sm font-semibold text-slate-200">
                           <input
                             checked={service.active}
                             type="checkbox"
@@ -4026,14 +4026,14 @@ export function SalesCatalogConsole({
                       <input
                         value={service.name}
                         onChange={(event) => updateShippingService(selectedShippingRule.uf, service.id, { name: event.target.value.slice(0, 80) })}
-                        className="mt-3 h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                        className="mt-3 h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder="Nome do serviço"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
 
                       <div className="mt-3 overflow-visible md:overflow-x-auto">
                         <div className="grid min-w-0 gap-2 md:min-w-[520px]">
-                          <div className="hidden grid-cols-[22px_minmax(120px,1.4fr)_92px_106px_58px_58px_34px] gap-2 px-1 font-mono text-[11px] uppercase tracking-widest text-slate-500 md:grid">
+                          <div className="hidden grid-cols-[22px_minmax(120px,1.4fr)_92px_106px_58px_58px_34px] gap-2 px-1 text-sm text-slate-500 md:grid">
                             <span></span>
                             <span>Faixa</span>
                             <span>Peso</span>
@@ -4043,7 +4043,7 @@ export function SalesCatalogConsole({
                             <span></span>
                           </div>
                           {service.tiers.map((tier) => (
-                            <div key={tier.id} className="grid gap-2 rounded-lg border border-white/10 p-2 md:grid-cols-[22px_minmax(120px,1.4fr)_92px_106px_58px_58px_34px] md:items-center md:border-0 md:p-0">
+                            <div key={tier.id} className="grid gap-2 rounded-xl border border-white/10 p-2 md:grid-cols-[22px_minmax(120px,1.4fr)_92px_106px_58px_58px_34px] md:items-center md:border-0 md:p-0">
                               <input
                                 checked={tier.active}
                                 type="checkbox"
@@ -4052,14 +4052,14 @@ export function SalesCatalogConsole({
                               <input
                                 value={tier.name}
                                 onChange={(event) => updateWeightTier(selectedShippingRule.uf, service.id, tier.id, { name: event.target.value.slice(0, 80) })}
-                                className="h-9 min-w-0 rounded-lg border bg-transparent px-2 text-[11px] outline-none"
+                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                                 placeholder="Faixa"
                                 style={{ borderColor: "var(--ch-border)" }}
                               />
                               <input
                                 value={tier.maxWeightGrams ?? ""}
                                 onChange={(event) => updateWeightTier(selectedShippingRule.uf, service.id, tier.id, { maxWeightGrams: parseOptionalNumber(event.target.value) })}
-                                className="h-9 min-w-0 rounded-lg border bg-transparent px-2 text-[11px] outline-none"
+                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                                 inputMode="numeric"
                                 placeholder="g"
                                 style={{ borderColor: "var(--ch-border)" }}
@@ -4067,14 +4067,14 @@ export function SalesCatalogConsole({
                               <input
                                 value={tier.price ?? ""}
                                 onChange={(event) => updateWeightTier(selectedShippingRule.uf, service.id, tier.id, { price: event.target.value.slice(0, 40) })}
-                                className="h-9 min-w-0 rounded-lg border bg-transparent px-2 text-[11px] outline-none"
+                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                                 placeholder="R$"
                                 style={{ borderColor: "var(--ch-border)" }}
                               />
                               <input
                                 value={tier.minDays ?? ""}
                                 onChange={(event) => updateWeightTier(selectedShippingRule.uf, service.id, tier.id, { minDays: parseOptionalNumber(event.target.value) })}
-                                className="h-9 min-w-0 rounded-lg border bg-transparent px-2 text-[11px] outline-none"
+                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                                 inputMode="numeric"
                                 placeholder="min"
                                 style={{ borderColor: "var(--ch-border)" }}
@@ -4082,7 +4082,7 @@ export function SalesCatalogConsole({
                               <input
                                 value={tier.maxDays ?? ""}
                                 onChange={(event) => updateWeightTier(selectedShippingRule.uf, service.id, tier.id, { maxDays: parseOptionalNumber(event.target.value) })}
-                                className="h-9 min-w-0 rounded-lg border bg-transparent px-2 text-[11px] outline-none"
+                                className="h-9 min-w-0 rounded-xl border bg-transparent px-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                                 inputMode="numeric"
                                 placeholder="max"
                                 style={{ borderColor: "var(--ch-border)" }}
@@ -4090,7 +4090,7 @@ export function SalesCatalogConsole({
                               <button
                                 type="button"
                                 onClick={() => removeWeightTier(selectedShippingRule.uf, service.id, tier.id)}
-                                className="grid h-9 w-9 place-items-center rounded-lg border text-slate-500 transition hover:bg-rose-400/10 hover:text-rose-100"
+                                className="grid h-9 w-9 place-items-center rounded-xl border text-slate-500 transition hover:bg-rose-400/10 hover:text-rose-100"
                                 style={{ borderColor: "var(--ch-border)" }}
                                 title="Remover faixa"
                               >
@@ -4104,7 +4104,7 @@ export function SalesCatalogConsole({
                       <button
                         type="button"
                         onClick={() => addWeightTier(selectedShippingRule.uf, service.id)}
-                        className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10"
+                        className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
                         style={{ borderColor: "var(--ch-border)" }}
                       >
                         <Plus className="h-3.5 w-3.5" />
@@ -4122,7 +4122,7 @@ export function SalesCatalogConsole({
                   <select
                     value={quoteItemId}
                     onChange={(event) => setQuoteItemId(event.target.value)}
-                    className="h-11 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="">Selecionar produto</option>
@@ -4133,7 +4133,7 @@ export function SalesCatalogConsole({
                   <input
                     value={quoteCep}
                     onChange={(event) => setQuoteCep(cepInput(event.target.value))}
-                    className="h-11 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     inputMode="numeric"
                     placeholder="CEP destino"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -4142,7 +4142,7 @@ export function SalesCatalogConsole({
                     type="button"
                     disabled={!canCalculateQuote}
                     onClick={calculateQuote}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 text-[12px] font-bold text-cyan-100 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     {calculatingQuote ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}
@@ -4151,13 +4151,13 @@ export function SalesCatalogConsole({
                 </div>
 
                 {quoteResult ? (
-                  <div className="mt-3 rounded-lg border p-3" style={{ borderColor: "var(--ch-border)" }}>
+                  <div className="mt-3 rounded-xl border p-3" style={{ borderColor: "var(--ch-border)" }}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[12px] font-semibold text-slate-200">
-                        {quoteResult.destination ? `${quoteResult.destination.uf} - ${quoteResult.destination.state}` : "Destino nao identificado"}
+                      <p className="text-sm font-semibold text-slate-200">
+                        {quoteResult.destination ? `${quoteResult.destination.uf} - ${quoteResult.destination.state}` : "Destino não identificado"}
                       </p>
                       {quoteResult.item ? (
-                        <p className="font-mono text-[11px] uppercase tracking-wide text-slate-500">
+                        <p className="text-sm text-slate-500">
                           {formatSalesCatalogWeight(quoteResult.item.weightGrams)}
                           {quoteResult.item.weightSource === "default" ? " estimado" : ""}
                         </p>
@@ -4165,20 +4165,20 @@ export function SalesCatalogConsole({
                     </div>
 
                     {quoteResult.error ? (
-                      <p className="mt-2 text-[12px] text-amber-200">{quoteResult.error}</p>
+                      <p className="mt-2 text-sm text-amber-800">{quoteResult.error}</p>
                     ) : null}
 
                     {quoteResult.quotes.length > 0 ? (
                       <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                         {quoteResult.quotes.map((quote) => (
-                          <div key={`${quote.serviceId}-${quote.price}-${quote.minDays}-${quote.maxDays}`} className="rounded-lg border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+                          <div key={`${quote.serviceId}-${quote.price}-${quote.minDays}-${quote.maxDays}`} className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
                             <div className="flex items-center justify-between gap-2">
-                              <p className="text-[12px] font-semibold text-slate-100">{quote.serviceName}</p>
+                              <p className="text-sm font-semibold text-slate-100">{quote.serviceName}</p>
                               <NeonBadge tone={quote.provider === "correios" ? "cyan" : "green"}>{quote.provider === "correios" ? "Correios" : quote.provider === "carrier" ? "Transp." : "Manual"}</NeonBadge>
                             </div>
-                            <p className="mt-2 font-mono text-[18px] font-bold text-cyan-200">{quote.price}</p>
-                            <p className="mt-1 text-[11px] text-slate-500">{formatQuoteDeadline(quote.minDays, quote.maxDays)}</p>
-                            {quote.notes ? <p className="mt-2 line-clamp-2 text-[11px] leading-4 text-slate-400">{quote.notes}</p> : null}
+                            <p className="mt-2 text-[18px] font-semibold text-slate-700">{quote.price}</p>
+                            <p className="mt-1 text-sm text-slate-500">{formatQuoteDeadline(quote.minDays, quote.maxDays)}</p>
+                            {quote.notes ? <p className="mt-2 line-clamp-2 text-sm leading-4 text-slate-500">{quote.notes}</p> : null}
                           </div>
                         ))}
                       </div>
@@ -4199,7 +4199,7 @@ export function SalesCatalogConsole({
               onChange={setCheckoutStageFilter}
             />
 
-            <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-[12px] leading-5 text-amber-100">
+            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-5 text-amber-100">
               Checkouts abandonados sao calculados a partir de pedidos pendentes sem pagamento confirmado por mais de {abandonedCheckoutMinutes} minuto(s). Eles continuam no historico do lead e nao entram como produto cadastrado.
             </div>
 
@@ -4210,7 +4210,7 @@ export function SalesCatalogConsole({
                 ))}
               </div>
             ) : (
-              <div className="mt-4 rounded-xl border border-dashed px-4 py-10 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+              <div className="mt-4 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 Nenhum checkout encontrado neste filtro.
               </div>
             )}
@@ -4233,7 +4233,7 @@ export function SalesCatalogConsole({
                 ))}
               </div>
             ) : (
-              <div className="mt-4 rounded-xl border border-dashed px-4 py-10 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+              <div className="mt-4 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 Nenhum checkout encontrado neste filtro.
               </div>
             )}
@@ -4248,7 +4248,7 @@ export function SalesCatalogConsole({
                 <select
                   value={selectedCompanyId}
                   onChange={(event) => changeCompany(event.target.value)}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   {companies.map((company) => (
@@ -4262,7 +4262,7 @@ export function SalesCatalogConsole({
                 <select
                   value={orderItemId}
                   onChange={(event) => selectOrderItem(event.target.value)}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   <option value="">Selecionar item do catálogo</option>
@@ -4284,7 +4284,7 @@ export function SalesCatalogConsole({
                       setOrderSkuId(event.target.value);
                       setOrderTotal(sku?.salePrice ?? sku?.price ?? selectedOrderItem.offer.salePrice ?? selectedOrderItem.price ?? "");
                     }}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="">Sem SKU especifico</option>
@@ -4303,7 +4303,7 @@ export function SalesCatalogConsole({
                   <input
                     value={orderQuantity}
                     onChange={(event) => setOrderQuantity(digitsOnly(event.target.value, 5) || "1")}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     inputMode="numeric"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4313,7 +4313,7 @@ export function SalesCatalogConsole({
                   <input
                     value={orderTotal}
                     onChange={(event) => setOrderTotal(event.target.value.slice(0, 80))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="R$ 197,00"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4325,28 +4325,28 @@ export function SalesCatalogConsole({
                   <input
                     value={orderCustomerName}
                     onChange={(event) => setOrderCustomerName(event.target.value.slice(0, 140))}
-                    className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Nome do lead"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={orderCustomerPhone}
                     onChange={(event) => setOrderCustomerPhone(event.target.value.slice(0, 40))}
-                    className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Telefone WhatsApp"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={orderCustomerDocument}
                     onChange={(event) => setOrderCustomerDocument(event.target.value.slice(0, 40))}
-                    className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="CPF/CNPJ opcional"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={orderCustomerEmail}
                     onChange={(event) => setOrderCustomerEmail(event.target.value.slice(0, 160))}
-                    className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="E-mail opcional"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4358,7 +4358,7 @@ export function SalesCatalogConsole({
                   <input
                     value={orderDestinationCep}
                     onChange={(event) => setOrderDestinationCep(cepInput(event.target.value))}
-                    className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     inputMode="numeric"
                     placeholder="CEP"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -4366,21 +4366,21 @@ export function SalesCatalogConsole({
                   <input
                     value={orderShippingTotal}
                     onChange={(event) => setOrderShippingTotal(event.target.value.slice(0, 80))}
-                    className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Frete"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={orderPaymentMethod}
                     onChange={(event) => setOrderPaymentMethod(event.target.value.slice(0, 80))}
-                    className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Pagamento: Pix, link, boleto"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={orderShippingMethod}
                     onChange={(event) => setOrderShippingMethod(event.target.value.slice(0, 80))}
-                    className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Entrega: PAC, Sedex, retirada"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4388,7 +4388,7 @@ export function SalesCatalogConsole({
                 <input
                   value={orderDestinationAddress}
                   onChange={(event) => setOrderDestinationAddress(event.target.value.slice(0, 300))}
-                  className="mt-3 h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="mt-3 h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="Endereço de entrega"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -4400,7 +4400,7 @@ export function SalesCatalogConsole({
                   <select
                     value={orderStatus}
                     onChange={(event) => setOrderStatus(event.target.value as SalesCatalogOrderStatus)}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     {orderStatusOptions.map((option) => (
@@ -4413,7 +4413,7 @@ export function SalesCatalogConsole({
                   <select
                     value={orderPaymentStatus}
                     onChange={(event) => setOrderPaymentStatus(event.target.value as SalesCatalogPaymentStatus)}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     {paymentStatusOptions.map((option) => (
@@ -4426,7 +4426,7 @@ export function SalesCatalogConsole({
                   <select
                     value={orderFulfillmentStatus}
                     onChange={(event) => setOrderFulfillmentStatus(event.target.value as SalesCatalogFulfillmentStatus)}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     {fulfillmentStatusOptions.map((option) => (
@@ -4439,7 +4439,7 @@ export function SalesCatalogConsole({
               <textarea
                 value={orderInternalNotes}
                 onChange={(event) => setOrderInternalNotes(event.target.value.slice(0, 1200))}
-                className="min-h-24 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+                className="min-h-24 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Observações internas do pedido, combinado no WhatsApp, comprovante, restricoes ou próximo passo."
                 style={{ borderColor: "var(--ch-border)" }}
               />
@@ -4448,7 +4448,7 @@ export function SalesCatalogConsole({
                 type="button"
                 disabled={!canCreateOrder}
                 onClick={createOrder}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {creatingOrder ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardList className="h-4 w-4" />}
                 Registrar pedido
@@ -4479,7 +4479,7 @@ export function SalesCatalogConsole({
                 ))}
               </div>
             ) : (
-              <div className="mt-4 rounded-xl border border-dashed px-4 py-10 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+              <div className="mt-4 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 Nenhum pedido encontrado neste filtro.
               </div>
             )}
@@ -4496,19 +4496,19 @@ export function SalesCatalogConsole({
           {activeTab === "products" ? (
           <>
           {!hasConfiguredSettings ? (
-            <div className="order-0 rounded-xl border border-amber-300/35 bg-amber-300/10 px-4 py-3 text-[12px] text-amber-50 xl:col-span-2">
+            <div className="order-0 rounded-xl border border-amber-200 bg-amber-300/10 px-4 py-3 text-sm text-amber-50 xl:col-span-2">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
-                  <Settings2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" />
+                  <Settings2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
                   <div className="min-w-0">
                     <p className="font-semibold text-amber-100">Configuração do catálogo pendente</p>
-                    <p className="mt-1 text-slate-300">Você já pode cadastrar produtos. Complete a configuração depois para regras de pagamento, pedidos e WhatsApp.</p>
+                    <p className="mt-1 text-slate-600">Você já pode cadastrar produtos. Complete a configuração depois para regras de pagamento, pedidos e WhatsApp.</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab("setup")}
-                  className="inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-amber-100 transition hover:bg-amber-300/10"
+                  className="inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-amber-100 transition hover:bg-amber-300/10"
                   style={{ borderColor: "rgba(252, 211, 77, 0.35)" }}
                 >
                   <Settings2 className="h-3.5 w-3.5" />
@@ -4615,7 +4615,7 @@ export function SalesCatalogConsole({
               <button
                 type="button"
                 onClick={resetForm}
-                className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950"
+                className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950"
                 style={{ borderColor: "var(--ch-border)" }}
               >
                 <X className="h-3.5 w-3.5" />
@@ -4640,17 +4640,17 @@ export function SalesCatalogConsole({
 
             <div className="grid gap-3 rounded-xl border p-3 sm:grid-cols-[minmax(0,1fr)_120px_130px_110px_130px_120px]" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="min-w-0">
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">produto</p>
-                <p className="mt-1 truncate text-[14px] font-semibold text-slate-100">{title.trim() || "Novo produto"}</p>
+                <p className="text-sm text-slate-500">produto</p>
+                <p className="mt-1 truncate text-base font-semibold text-slate-100">{title.trim() || "Novo produto"}</p>
               </div>
-              <MiniStat label="preço" value={price.trim() || "Sem preco"} />
+              <MiniStat label="preço" value={price.trim() || "Sem preço"} />
               <MiniStat label="cobrança" value={formatBillingCycleWithInterval(billingCycle, billingInterval)} />
               <MiniStat label="status" value={status} />
-              <button type="button" onClick={() => setProductFormTab("media")} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10" style={{ borderColor: "var(--ch-border)" }}>
+              <button type="button" onClick={() => setProductFormTab("media")} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10" style={{ borderColor: "var(--ch-border)" }}>
                 <Upload className="h-3.5 w-3.5" />
                 {files.length + editingMedia.length} midias
               </button>
-              <button type="button" disabled={!canCreate} onClick={createItem} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-cyan-300 px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="button" disabled={!canCreate} onClick={createItem} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50">
                 {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                 Salvar
               </button>
@@ -4663,7 +4663,7 @@ export function SalesCatalogConsole({
               <select
                 value={selectedCompanyId}
                 onChange={(event) => changeCompany(event.target.value)}
-                className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 style={{ borderColor: "var(--ch-border)" }}
               >
                 {companies.map((company) => (
@@ -4677,7 +4677,7 @@ export function SalesCatalogConsole({
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value.slice(0, 120))}
-                className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Ex.: Plano mensal, camiseta preta, consulta inicial"
                 style={{ borderColor: "var(--ch-border)" }}
               />
@@ -4690,7 +4690,7 @@ export function SalesCatalogConsole({
                   <select
                     value={category}
                     onChange={(event) => setCategory(event.target.value)}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="">Selecionar categoria</option>
@@ -4702,7 +4702,7 @@ export function SalesCatalogConsole({
                   <input
                     value={category}
                     onChange={(event) => setCategory(event.target.value.slice(0, 80))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Produto, serviço, plano"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4713,7 +4713,7 @@ export function SalesCatalogConsole({
                 <input
                   value={price}
                   onChange={(event) => setPrice(event.target.value.slice(0, 60))}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="R$ 197,00"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -4750,13 +4750,13 @@ export function SalesCatalogConsole({
                     max={365}
                     value={returnAfterDays}
                     onChange={(event) => setReturnAfterDays(event.target.value.slice(0, 3))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Padrão da atividade"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                 </label>
-                <div className="text-[11px] leading-5 text-slate-500">
-                  <label className="flex items-center gap-2 text-[12px] text-slate-700">
+                <div className="text-sm leading-5 text-slate-500">
+                  <label className="flex items-center gap-2 text-sm text-slate-700">
                     <input type="checkbox" checked={returnRepeat} disabled={!returnAfterDays || returnAfterDays === "0"} onChange={(event) => setReturnRepeat(event.target.checked)} />
                     Repetir se o cliente não voltar (até 2 vezes)
                   </label>
@@ -4771,7 +4771,7 @@ export function SalesCatalogConsole({
                     <input
                       value={productUrl}
                       onChange={(event) => setProductUrl(event.target.value.slice(0, 1000))}
-                      className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       placeholder="https://site.com/produto"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -4781,7 +4781,7 @@ export function SalesCatalogConsole({
                     <input
                       value={externalButtonLabel}
                       onChange={(event) => setExternalButtonLabel(event.target.value.slice(0, 48))}
-                      className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       placeholder={title.trim() || "Comprar agora"}
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -4795,7 +4795,7 @@ export function SalesCatalogConsole({
               <HighlightLabelInput
                 value={highlightLabel}
                 onChange={setHighlightLabel}
-                inputClassName="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                inputClassName="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 inputStyle={{ borderColor: "var(--ch-border)" }}
                 placeholder="Ex.: Mais vendido, Mais procurado, Oferta especial"
                 suggestions={highlightLabelSuggestions}
@@ -4818,8 +4818,8 @@ export function SalesCatalogConsole({
                   type="checkbox"
                 />
                 <span className="min-w-0">
-                  <span className="block text-[12px] font-semibold text-slate-100">Produto no carrossel da loja</span>
-                  <span className="mt-1 block text-[11px] leading-4 text-slate-500">
+                  <span className="block text-sm font-semibold text-slate-100">Produto no carrossel da loja</span>
+                  <span className="mt-1 block text-sm leading-4 text-slate-500">
                     Marque quantos produtos quiser para o carrossel do topo da loja publica. Para ficar bonito no celular e no computador, prefira imagem quadrada em PNG sem fundo.
                   </span>
                 </span>
@@ -4828,7 +4828,7 @@ export function SalesCatalogConsole({
                 <label className="block">
                   <FieldLabel>Ordem no carrossel</FieldLabel>
                   <input
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     inputMode="numeric"
                     max="999"
                     min="1"
@@ -4838,7 +4838,7 @@ export function SalesCatalogConsole({
                     type="number"
                     value={storeFeaturedRank}
                   />
-                  <span className="mt-1 block text-[11px] leading-4 text-slate-500">
+                  <span className="mt-1 block text-sm leading-4 text-slate-500">
                     Produtos com número menor aparecem primeiro. Se deixar igual, a loja usa a ordem mais recente.
                   </span>
                 </label>
@@ -4850,7 +4850,7 @@ export function SalesCatalogConsole({
               <textarea
                 value={description}
                 onChange={(event) => setDescription(event.target.value.slice(0, 1800))}
-                className="min-h-28 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+                className="min-h-28 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="O que e, para quem serve, principais benefícios, entrega, garantias e condições."
                 style={{ borderColor: "var(--ch-border)" }}
               />
@@ -4863,7 +4863,7 @@ export function SalesCatalogConsole({
             <div className="grid gap-3">
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="mb-3 flex items-center gap-2">
-                <BadgePercent className="h-4 w-4 text-cyan-300" />
+                <BadgePercent className="h-4 w-4 text-emerald-700" />
                 <FieldLabel>Modelo de cobrança</FieldLabel>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -4879,7 +4879,7 @@ export function SalesCatalogConsole({
                         setFulfillmentMode("subscription");
                       }
                     }}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="one_time">Pagamento único</option>
@@ -4892,7 +4892,7 @@ export function SalesCatalogConsole({
                     value={billingInterval}
                     disabled={billingCycle !== "recurring"}
                     onChange={(event) => setBillingInterval(event.target.value as SalesCatalogBillingInterval)}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none disabled:opacity-50"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="week">Semanal</option>
@@ -4902,14 +4902,14 @@ export function SalesCatalogConsole({
                   </select>
                 </label>
               </div>
-              <p className="mt-3 text-[11px] leading-4 text-slate-500">
+              <p className="mt-3 text-sm leading-4 text-slate-500">
                 A recorrencia também precisa estar habilitada em Conexões / Asaas para o agente vender como assinatura.
               </p>
             </div>
 
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="mb-3 flex items-center gap-2">
-                <BadgePercent className="h-4 w-4 text-cyan-300" />
+                <BadgePercent className="h-4 w-4 text-emerald-700" />
                 <FieldLabel>Oferta e fechamento</FieldLabel>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -4918,7 +4918,7 @@ export function SalesCatalogConsole({
                   <input
                     value={salePrice}
                     onChange={(event) => setSalePrice(event.target.value.slice(0, 60))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="R$ 147,00"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4928,7 +4928,7 @@ export function SalesCatalogConsole({
                   <input
                     value={couponCode}
                     onChange={(event) => setCouponCode(event.target.value.toUpperCase().replace(/[^A-Z0-9_-]+/g, "").slice(0, 32))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="WHATS10"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4940,7 +4940,7 @@ export function SalesCatalogConsole({
                   <input
                     value={saleStartsAt}
                     onChange={(event) => setSaleStartsAt(event.target.value)}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     type="date"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4950,7 +4950,7 @@ export function SalesCatalogConsole({
                   <input
                     value={saleEndsAt}
                     onChange={(event) => setSaleEndsAt(event.target.value)}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     type="date"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -4960,21 +4960,21 @@ export function SalesCatalogConsole({
                 <input
                   value={couponDescription}
                   onChange={(event) => setCouponDescription(event.target.value.slice(0, 160))}
-                  className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="Ex.: 10% de desconto para pedidos fechados no WhatsApp"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
                 <input
                   value={callToAction}
                   onChange={(event) => setCallToAction(event.target.value.slice(0, 180))}
-                  className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="Ex.: Posso reservar essa oferta para você agora?"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
                 <input
                   value={offerNotes}
                   onChange={(event) => setOfferNotes(event.target.value.slice(0, 240))}
-                  className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="Condicoes: não cumulativo, válido enquanto houver estoque, pagamento via Pix"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -4987,10 +4987,10 @@ export function SalesCatalogConsole({
             <div className="grid gap-3">
               <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                 <div className="mb-3 flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-cyan-300" />
+                  <FileText className="h-4 w-4 text-emerald-700" />
                   <FieldLabel>Conteúdo da página do produto</FieldLabel>
                 </div>
-                <p className="mb-3 text-[11px] leading-4 text-slate-500">
+                <p className="mb-3 text-sm leading-4 text-slate-500">
                   Campos opcionais para enriquecer a página pública. Se ficar vazio, a loja usa os textos padrão do produto.
                 </p>
                 <div className="grid gap-3">
@@ -4999,7 +4999,7 @@ export function SalesCatalogConsole({
                     <textarea
                       value={pageFullDescription}
                       onChange={(event) => setPageFullDescription(event.target.value.slice(0, 1800))}
-                      className="min-h-28 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+                      className="min-h-28 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       placeholder="Texto mais completo que aparece na aba Descrição completa. Se deixar vazio, usa a descrição comercial."
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -5010,7 +5010,7 @@ export function SalesCatalogConsole({
                       <textarea
                         value={pageUsage}
                         onChange={(event) => setPageUsage(event.target.value.slice(0, 1800))}
-                        className="min-h-32 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+                        className="min-h-32 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder="Ex.: como utilizar, preparo, cuidados, indicação de acompanhamento ou passo a passo."
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -5020,7 +5020,7 @@ export function SalesCatalogConsole({
                       <textarea
                         value={pageShippingInfo}
                         onChange={(event) => setPageShippingInfo(event.target.value.slice(0, 1800))}
-                        className="min-h-32 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+                        className="min-h-32 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder="Ex.: prazo, embalagem, rastreio, retirada, envio discreto ou combinação pelo WhatsApp."
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -5030,7 +5030,7 @@ export function SalesCatalogConsole({
                       <textarea
                         value={pageFaq}
                         onChange={(event) => setPageFaq(event.target.value.slice(0, 1800))}
-                        className="min-h-32 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+                        className="min-h-32 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder="Ex.: perguntas e respostas comuns sobre o produto, compra, envio ou atendimento."
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -5041,7 +5041,7 @@ export function SalesCatalogConsole({
                     <textarea
                       value={pageImportantNotice}
                       onChange={(event) => setPageImportantNotice(event.target.value.slice(0, 520))}
-                      className="min-h-20 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+                      className="min-h-20 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       placeholder="Ex.: Confira os dados antes de finalizar. O atendimento continua pelo WhatsApp oficial da loja."
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -5052,14 +5052,14 @@ export function SalesCatalogConsole({
               <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <ClipboardList className="h-4 w-4 text-cyan-300" />
+                    <ClipboardList className="h-4 w-4 text-emerald-700" />
                     <FieldLabel>Detalhes rápidos adicionais</FieldLabel>
                   </div>
                   <button
                     type="button"
                     onClick={addPageQuickDetail}
                     disabled={pageQuickDetails.length >= 8}
-                    className="inline-flex min-h-8 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-8 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -5074,21 +5074,21 @@ export function SalesCatalogConsole({
                         <input
                           value={detail.label}
                           onChange={(event) => updatePageQuickDetail(detail.id, { label: event.target.value.slice(0, 42) })}
-                          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                           placeholder="Rótulo"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <input
                           value={detail.value}
                           onChange={(event) => updatePageQuickDetail(detail.id, { value: event.target.value.slice(0, 90) })}
-                          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                           placeholder="Valor exibido"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <button
                           type="button"
                           onClick={() => removePageQuickDetail(detail.id)}
-                          className="grid h-10 place-items-center rounded-lg border text-slate-400 transition hover:bg-rose-400/10 hover:text-rose-100"
+                          className="grid h-10 place-items-center rounded-xl border text-slate-500 transition hover:bg-rose-400/10 hover:text-rose-100"
                           style={{ borderColor: "var(--ch-border)" }}
                           title="Remover detalhe"
                         >
@@ -5098,7 +5098,7 @@ export function SalesCatalogConsole({
                     ))}
                   </div>
                 ) : (
-                  <p className="rounded-lg border border-dashed px-3 py-4 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+                  <p className="rounded-xl border border-dashed px-3 py-4 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                     Sem detalhes adicionais. Categoria, entrega e disponibilidade já aparecem automaticamente na página.
                   </p>
                 )}
@@ -5111,13 +5111,13 @@ export function SalesCatalogConsole({
             {productAttributes.length > 0 ? (
               <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                 <div className="mb-3 flex items-center gap-2">
-                  <SlidersHorizontal className="h-4 w-4 text-cyan-300" />
+                  <SlidersHorizontal className="h-4 w-4 text-emerald-700" />
                   <FieldLabel>Variações deste item</FieldLabel>
                 </div>
                 <div className="space-y-3">
                   {productAttributes.map((attribute) => (
                     <div key={attribute.id}>
-                      <p className="mb-2 text-[11px] font-semibold text-slate-300">{attribute.name}</p>
+                      <p className="mb-2 text-sm font-semibold text-slate-600">{attribute.name}</p>
                       <div className="flex flex-wrap gap-1.5">
                         {attribute.values.map((value) => {
                           const checked = (selectedAttributes[attribute.id] ?? []).includes(value);
@@ -5127,8 +5127,8 @@ export function SalesCatalogConsole({
                               type="button"
                               onClick={() => toggleSelectedAttribute(attribute, value)}
                               className={cn(
-                                "inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] transition",
-                                checked ? "border-cyan-300/60 bg-cyan-300/15 text-cyan-100" : "text-slate-400 hover:bg-cyan-400/10 hover:text-cyan-100",
+                                "inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-2.5 text-sm transition",
+                                checked ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
                               )}
                               style={{ borderColor: checked ? undefined : "var(--ch-border)" }}
                             >
@@ -5146,7 +5146,7 @@ export function SalesCatalogConsole({
 
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="mb-3 flex items-center gap-2">
-                <PackagePlus className="h-4 w-4 text-cyan-300" />
+                <PackagePlus className="h-4 w-4 text-emerald-700" />
                 <FieldLabel>Estoque deste item</FieldLabel>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -5155,7 +5155,7 @@ export function SalesCatalogConsole({
                   <select
                     value={inventoryStatus}
                     onChange={(event) => setInventoryStatus(event.target.value as SalesCatalogStockStatus)}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="in_stock">Disponivel</option>
@@ -5168,7 +5168,7 @@ export function SalesCatalogConsole({
                   <input
                     value={stockQuantity}
                     onChange={(event) => setStockQuantity(digitsOnly(event.target.value, 7))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     inputMode="numeric"
                     placeholder={inventoryEnabled ? "Unidades" : "Opcional"}
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5179,7 +5179,7 @@ export function SalesCatalogConsole({
                   <input
                     value={lowStockThreshold}
                     onChange={(event) => setLowStockThreshold(digitsOnly(event.target.value, 7))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     inputMode="numeric"
                     placeholder="Unidades"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5187,8 +5187,8 @@ export function SalesCatalogConsole({
                 </label>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-[190px_minmax(0,1fr)]">
-                <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
-                  <span className="text-slate-300">Aceita encomenda</span>
+                <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+                  <span className="text-slate-600">Aceita encomenda</span>
                   <input
                     checked={allowBackorder}
                     type="checkbox"
@@ -5198,7 +5198,7 @@ export function SalesCatalogConsole({
                 <input
                   value={inventoryNotes}
                   onChange={(event) => setInventoryNotes(event.target.value.slice(0, 240))}
-                  className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="Ex.: reposição toda sexta, poucas unidades, lote sob pedido"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -5208,13 +5208,13 @@ export function SalesCatalogConsole({
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Tags className="h-4 w-4 text-cyan-300" />
+                  <Tags className="h-4 w-4 text-emerald-700" />
                   <FieldLabel>SKUs e variações vendaveis</FieldLabel>
                 </div>
                 <button
                   type="button"
                   onClick={addSkuDraft}
-                  className="inline-flex min-h-8 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10"
+                  className="inline-flex min-h-8 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -5225,33 +5225,33 @@ export function SalesCatalogConsole({
               {skuDrafts.length > 0 ? (
                 <div className="grid gap-3">
                   {skuDrafts.map((sku, index) => (
-                    <div key={`${sku.id ?? "new"}-${index}`} className="rounded-lg border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+                    <div key={`${sku.id ?? "new"}-${index}`} className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
                       <div className="grid gap-2 lg:grid-cols-[140px_minmax(160px,1fr)_minmax(180px,1.2fr)_90px]">
                         <input
                           value={sku.skuCode}
                           onChange={(event) => updateSkuDraft(index, { skuCode: skuCodeInput(event.target.value) })}
-                          className="h-10 rounded-lg border bg-transparent px-3 font-mono text-[11px] outline-none"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                           placeholder="SKU"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <input
                           value={sku.title}
                           onChange={(event) => updateSkuDraft(index, { title: event.target.value.slice(0, 120) })}
-                          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                           placeholder="Nome interno"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <input
                           value={sku.attributesText}
                           onChange={(event) => updateSkuDraft(index, { attributesText: event.target.value.slice(0, 220) })}
-                          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                           placeholder="Atributo: opção; atributo: opção"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <button
                           type="button"
                           onClick={() => removeSkuDraft(index)}
-                          className="grid h-10 place-items-center rounded-lg border text-slate-400 transition hover:bg-rose-400/10 hover:text-rose-100"
+                          className="grid h-10 place-items-center rounded-xl border text-slate-500 transition hover:bg-rose-400/10 hover:text-rose-100"
                           style={{ borderColor: "var(--ch-border)" }}
                           title="Remover SKU"
                         >
@@ -5262,21 +5262,21 @@ export function SalesCatalogConsole({
                         <input
                           value={sku.price}
                           onChange={(event) => updateSkuDraft(index, { price: event.target.value.slice(0, 60) })}
-                          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                           placeholder="Preço"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <input
                           value={sku.salePrice}
                           onChange={(event) => updateSkuDraft(index, { salePrice: event.target.value.slice(0, 60) })}
-                          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                           placeholder="Oferta"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <select
                           value={sku.stockStatus}
                           onChange={(event) => updateSkuDraft(index, { stockStatus: event.target.value as SalesCatalogSku["stockStatus"] })}
-                          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                           style={{ borderColor: "var(--ch-border)" }}
                         >
                           <option value="in_stock">Disponivel</option>
@@ -5286,7 +5286,7 @@ export function SalesCatalogConsole({
                         <input
                           value={sku.stockQuantity}
                           onChange={(event) => updateSkuDraft(index, { stockQuantity: digitsOnly(event.target.value, 7) })}
-                          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                           inputMode="numeric"
                           placeholder="Qtd."
                           style={{ borderColor: "var(--ch-border)" }}
@@ -5294,7 +5294,7 @@ export function SalesCatalogConsole({
                         <input
                           value={sku.weightGrams}
                           onChange={(event) => updateSkuDraft(index, { weightGrams: digitsOnly(event.target.value, 6) })}
-                          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                           inputMode="numeric"
                           placeholder="Peso g"
                           style={{ borderColor: "var(--ch-border)" }}
@@ -5302,7 +5302,7 @@ export function SalesCatalogConsole({
                         <select
                           value={sku.status}
                           onChange={(event) => updateSkuDraft(index, { status: event.target.value as SalesCatalogSkuStatus })}
-                          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                           style={{ borderColor: "var(--ch-border)" }}
                         >
                           <option value="active">Ativo</option>
@@ -5313,7 +5313,7 @@ export function SalesCatalogConsole({
                   ))}
                 </div>
               ) : (
-                <p className="rounded-lg border border-dashed px-3 py-4 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+                <p className="rounded-xl border border-dashed px-3 py-4 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                   Sem SKUs manuais. O sistema cria um SKU principal automaticamente ao salvar.
                 </p>
               )}
@@ -5324,7 +5324,7 @@ export function SalesCatalogConsole({
             {productFormTab === "delivery" ? (
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="mb-3 flex items-center gap-2">
-                <Truck className="h-4 w-4 text-cyan-300" />
+                <Truck className="h-4 w-4 text-emerald-700" />
                 <FieldLabel>Entrega deste item</FieldLabel>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -5333,7 +5333,7 @@ export function SalesCatalogConsole({
                   <select
                     value={fulfillmentMode}
                     onChange={(event) => setFulfillmentMode(event.target.value as SalesCatalogFulfillmentMode)}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="physical">Produto físico</option>
@@ -5347,15 +5347,15 @@ export function SalesCatalogConsole({
                   <input
                     value={serviceDuration}
                     onChange={(event) => setServiceDuration(event.target.value.slice(0, 80))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Ex.: 1 hora, 30 dias, acesso imediato"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                 </label>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-[190px_minmax(0,1fr)]">
-                <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
-                  <span className="text-slate-300">Precisa agendar</span>
+                <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+                  <span className="text-slate-600">Precisa agendar</span>
                   <input
                     checked={schedulingRequired}
                     type="checkbox"
@@ -5365,7 +5365,7 @@ export function SalesCatalogConsole({
                 <input
                   value={accessInstructions}
                   onChange={(event) => setAccessInstructions(event.target.value.slice(0, 240))}
-                  className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="Acesso/execucao: link, arquivo, chamada, onboarding, renovacao"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -5373,7 +5373,7 @@ export function SalesCatalogConsole({
               <input
                 value={deliveryInstructions}
                 onChange={(event) => setDeliveryInstructions(event.target.value.slice(0, 240))}
-                className="mt-3 h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                className="mt-3 h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Instrucao de entrega: prazo, local, retirada, envio digital, dados necessarios"
                 style={{ borderColor: "var(--ch-border)" }}
               />
@@ -5383,7 +5383,7 @@ export function SalesCatalogConsole({
                   <input
                     value={weightGrams}
                     onChange={(event) => setWeightGrams(digitsOnly(event.target.value, 6))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     inputMode="numeric"
                     placeholder="Gramas"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5394,7 +5394,7 @@ export function SalesCatalogConsole({
                   <select
                     value={shippingProfile}
                     onChange={(event) => setShippingProfile(event.target.value as SalesCatalogShippingProfile)}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="default">Tabela por estado</option>
@@ -5409,7 +5409,7 @@ export function SalesCatalogConsole({
                   <input
                     value={lengthCm}
                     onChange={(event) => setLengthCm(decimalInput(event.target.value, 6))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     inputMode="decimal"
                     placeholder="cm"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5420,7 +5420,7 @@ export function SalesCatalogConsole({
                   <input
                     value={widthCm}
                     onChange={(event) => setWidthCm(decimalInput(event.target.value, 6))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     inputMode="decimal"
                     placeholder="cm"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5431,7 +5431,7 @@ export function SalesCatalogConsole({
                   <input
                     value={heightCm}
                     onChange={(event) => setHeightCm(decimalInput(event.target.value, 6))}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     inputMode="decimal"
                     placeholder="cm"
                     style={{ borderColor: "var(--ch-border)" }}
@@ -5443,7 +5443,7 @@ export function SalesCatalogConsole({
                 <input
                   value={shippingNotes}
                   onChange={(event) => setShippingNotes(event.target.value.slice(0, 240))}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="Ex.: produto fragil, entrega refrigerada, envio em até 2 dias"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -5457,7 +5457,7 @@ export function SalesCatalogConsole({
               <label className="block">
                 <FieldLabel>Fotos, GIFs, vídeos ou arquivos</FieldLabel>
                 <label
-                  className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 text-center text-[12px] text-slate-400 transition hover:border-cyan-300/60 hover:text-cyan-200"
+                  className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-3 text-center text-sm text-slate-500 transition hover:border-cyan-300/60 hover:text-cyan-200"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   <Upload className="h-4 w-4" />
@@ -5476,7 +5476,7 @@ export function SalesCatalogConsole({
                 <select
                   value={status}
                   onChange={(event) => setStatus(event.target.value as SalesCatalogItemStatus)}
-                  className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                  className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   {statusOptions.map((option) => (
@@ -5493,8 +5493,8 @@ export function SalesCatalogConsole({
                   const isCover = media.kind === "image" && media.id === coverMediaId;
 
                   return (
-                    <div key={media.id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[11px]" style={{ borderColor: "var(--ch-border)" }}>
-                      <span className="flex min-w-0 items-center gap-2 text-slate-300">
+                    <div key={media.id} className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+                      <span className="flex min-w-0 items-center gap-2 text-slate-600">
                         <MediaIcon media={media} />
                         <span className="truncate">{media.fileName}</span>
                         {isCover ? <NeonBadge tone="green">Capa</NeonBadge> : null}
@@ -5504,7 +5504,7 @@ export function SalesCatalogConsole({
                           <button
                             type="button"
                             onClick={() => moveEditingMediaToCover(media.id)}
-                            className="inline-flex h-7 items-center justify-center rounded-md border px-2 font-mono text-[11px] font-semibold uppercase tracking-wide text-emerald-200 transition hover:bg-emerald-400/10"
+                            className="inline-flex h-7 items-center justify-center rounded-xl border px-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-400/10"
                             style={{ borderColor: "var(--ch-border)" }}
                             title="Usar como capa"
                           >
@@ -5514,7 +5514,7 @@ export function SalesCatalogConsole({
                         <button
                           type="button"
                           onClick={() => setEditingMedia((current) => current.filter((entry) => entry.id !== media.id))}
-                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border text-slate-400 transition hover:bg-rose-400/10 hover:text-rose-100"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border text-slate-500 transition hover:bg-rose-400/10 hover:text-rose-100"
                           style={{ borderColor: "var(--ch-border)" }}
                           title="Remover arquivo"
                         >
@@ -5530,16 +5530,16 @@ export function SalesCatalogConsole({
             {files.length > 0 ? (
               <div className="grid gap-2">
                 {files.map((file, index) => (
-                  <div key={`${file.name}-${file.size}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[11px]" style={{ borderColor: "var(--ch-border)" }}>
-                    <span className="flex min-w-0 items-center gap-2 text-slate-300">
+                  <div key={`${file.name}-${file.size}-${index}`} className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+                    <span className="flex min-w-0 items-center gap-2 text-slate-600">
                       <FileIcon contentType={file.type} fileName={file.name} />
                       <span className="truncate">{file.name}</span>
                     </span>
-                    <span className="ml-auto shrink-0 font-mono text-slate-500">{formatBytes(file.size)}</span>
+                    <span className="ml-auto shrink-0 text-slate-500">{formatBytes(file.size)}</span>
                     <button
                       type="button"
                       onClick={() => setFiles((current) => current.filter((_, fileIndex) => fileIndex !== index))}
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border text-slate-400 transition hover:bg-rose-400/10 hover:text-rose-100"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border text-slate-500 transition hover:bg-rose-400/10 hover:text-rose-100"
                       style={{ borderColor: "var(--ch-border)" }}
                       title="Remover arquivo"
                     >
@@ -5557,16 +5557,16 @@ export function SalesCatalogConsole({
                 type="button"
                 disabled={!canCreate}
                 onClick={createItem}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : editingItemId ? <Save className="h-4 w-4" /> : <PackagePlus className="h-4 w-4" />}
-                {editingItemId ? "Salvar alteracoes" : "Cadastrar no catalogo"}
+                {editingItemId ? "Salvar alteracoes" : "Cadastrar no catálogo"}
               </button>
               {editingItemId ? (
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-4 text-[12px] font-bold text-slate-300 transition hover:bg-slate-400/10 hover:text-slate-100"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-400/10 hover:text-slate-100"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   <X className="h-4 w-4" />
@@ -5634,9 +5634,9 @@ export function SalesCatalogConsole({
             const different = visibleItems.filter(item => item.salesDestination !== suggestedDestination && item.salesDestination !== "external_site").length;
             if (!catalogActivity.label || !different || suggestedDestination === "external_site") return null;
             return (
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-300/40 bg-cyan-300/10 px-3 py-2 text-[12px] text-slate-200">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-cyan-300/10 px-3 py-2 text-sm text-slate-200">
                 <span>Sua atividade é {catalogActivity.label.toLocaleLowerCase("pt-BR")}: novos produtos usam &quot;{({ connectyhub_checkout: "Vender no checkout", appointment: "Agendamento", manual_handoff: "Solicitar atendimento" } as Record<string, string>)[suggestedDestination] ?? formatSalesCatalogSalesDestination(suggestedDestination)}&quot;. {different} {different === 1 ? "produto usa" : "produtos usam"} outra ação.</span>
-                <button type="button" disabled={applyingDestination} onClick={() => void applyDestinationToAll()} className="rounded-lg border border-cyan-300 px-3 py-1.5 font-semibold text-cyan-200 disabled:opacity-50">
+                <button type="button" disabled={applyingDestination} onClick={() => void applyDestinationToAll()} className="rounded-xl border border-cyan-300 px-3 py-1.5 font-semibold text-slate-700 disabled:opacity-50">
                   {applyingDestination ? "Aplicando..." : "Aplicar a todos"}
                 </button>
               </div>
@@ -5662,8 +5662,8 @@ export function SalesCatalogConsole({
               ))}
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed px-4 py-10 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-              Nenhum item cadastrado para está empresa.
+            <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+              Nenhum item cadastrado para esta empresa.
             </div>
           )}
         </Panel>
@@ -5712,17 +5712,17 @@ function CategoryIconPickerModal({
   return (
     <DialogFrame onClose={onClose} className="fixed inset-0 z-50 grid place-items-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Escolher figurinha da categoria ${categoryName}`}>
       <button className="absolute inset-0 cursor-default" type="button" aria-label="Fechar seletor de figurinha" onClick={onClose} />
-      <div className="relative flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-emerald-300/20 bg-slate-950 shadow-2xl shadow-black/40">
+      <div className="relative flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-emerald-200 bg-slate-950 shadow-2xl shadow-black/40">
         <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-emerald-300">Figurinha da categoria</p>
-            <h2 className="mt-1 truncate text-lg font-black text-white">{categoryName}</h2>
-            <p className="mt-1 text-[12px] leading-5 text-slate-400">Escolha um icone visual para aparecer na loja publica.</p>
+            <p className="text-sm text-emerald-600">Figurinha da categoria</p>
+            <h2 className="mt-1 truncate text-lg font-semibold text-white">{categoryName}</h2>
+            <p className="mt-1 text-sm leading-5 text-slate-500">Escolha um icone visual para aparecer na loja publica.</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-300 transition hover:bg-white/10 hover:text-white"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-600 transition hover:bg-white/10 hover:text-white"
             aria-label="Fechar"
           >
             <X className="h-4 w-4" />
@@ -5733,7 +5733,7 @@ function CategoryIconPickerModal({
           <label className="block">
             <span className="sr-only">Buscar figurinha</span>
             <span className="relative block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-200" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-800" />
               <input
                 autoFocus
                 type="search"
@@ -5746,7 +5746,7 @@ function CategoryIconPickerModal({
                 <button
                   type="button"
                   onClick={() => setSearchTerm("")}
-                  className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white"
+                  className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-xl text-slate-500 transition hover:bg-white/10 hover:text-white"
                   aria-label="Limpar busca"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -5754,7 +5754,7 @@ function CategoryIconPickerModal({
               ) : null}
             </span>
           </label>
-          <p className="mt-2 text-[11px] text-slate-500">{filteredIconOptions.length} figurinhas encontradas</p>
+          <p className="mt-2 text-sm text-slate-500">{filteredIconOptions.length} figurinhas encontradas</p>
         </div>
 
         <div className="overflow-y-auto p-4 sm:p-5">
@@ -5771,18 +5771,18 @@ function CategoryIconPickerModal({
                     className={cn(
                       "group grid min-h-24 place-items-center gap-2 rounded-xl border p-2 text-center transition",
                       active
-                        ? "border-emerald-300 bg-emerald-300/15 text-emerald-100 shadow-lg shadow-emerald-950/30"
-                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-emerald-300/45 hover:bg-emerald-300/10 hover:text-emerald-100",
+                        ? "border-emerald-300 bg-emerald-300/15 text-emerald-800 shadow-lg shadow-emerald-950/30"
+                        : "border-white/10 bg-white/[0.03] text-slate-600 hover:border-emerald-300/45 hover:bg-emerald-300/10 hover:text-emerald-100",
                     )}
                     aria-pressed={active}
                   >
                     <span className={cn(
                       "grid h-11 w-11 place-items-center rounded-xl transition",
-                      active ? "bg-emerald-300 text-slate-950" : "bg-white/5 text-emerald-200 group-hover:bg-emerald-300/20",
+                      active ? "bg-emerald-700 text-white" : "bg-white/5 text-emerald-800 group-hover:bg-emerald-300/20",
                     )}>
                       <SalesCatalogCategoryIconGlyph className="h-6 w-6" id={option.id} />
                     </span>
-                    <span className="line-clamp-2 text-[11px] font-bold leading-3">{option.label}</span>
+                    <span className="line-clamp-2 text-sm font-semibold leading-3">{option.label}</span>
                   </button>
                 );
               })}
@@ -5790,8 +5790,8 @@ function CategoryIconPickerModal({
           ) : (
             <div className="grid min-h-40 place-items-center rounded-xl border border-dashed border-white/10 bg-white/[0.03] px-4 text-center">
               <div>
-                <p className="text-sm font-bold text-white">Nenhuma figurinha encontrada</p>
-                <p className="mt-1 text-[12px] text-slate-500">Tente buscar por outro nome ou limpe o campo.</p>
+                <p className="text-sm font-semibold text-white">Nenhuma figurinha encontrada</p>
+                <p className="mt-1 text-sm text-slate-500">Tente buscar por outro nome ou limpe o campo.</p>
               </div>
             </div>
           )}
@@ -5882,7 +5882,7 @@ function SalesCatalogCartIncreasePanel({
             onChange={(event) => onPatchSettings({
               maxOffersPerOrder: clampNumber(parseOptionalNumber(event.target.value) ?? 1, 1, 3),
             })}
-            className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+            className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             inputMode="numeric"
             max={3}
             min={1}
@@ -5910,21 +5910,21 @@ function SalesCatalogCartIncreasePanel({
                     type="button"
                     onClick={() => onToggleProduct(product)}
                     className={cn(
-                      "min-h-16 rounded-lg border p-2.5 text-left transition",
-                      selected ? "border-amber-400/45 bg-amber-300/15" : "hover:bg-amber-300/8",
+                      "min-h-16 rounded-xl border p-2.5 text-left transition",
+                      selected ? "border-amber-200 bg-amber-300/15" : "hover:bg-amber-300/8",
                     )}
                     style={{ borderColor: selected ? undefined : "var(--ch-border)", background: selected ? undefined : "var(--ch-panel)" }}
                   >
                     <span className="flex items-start justify-between gap-2">
                       <span className="min-w-0">
-                        <span className="block truncate text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{product.title}</span>
-                        <span className="mt-1 block truncate text-[11px] text-slate-500">
-                          {product.price ? `R$ ${product.price}` : "sem preco"}{product.category ? ` / ${product.category}` : ""}
+                        <span className="block truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{product.title}</span>
+                        <span className="mt-1 block truncate text-sm text-slate-500">
+                          {product.price ? `R$ ${product.price}` : "sem preço"}{product.category ? ` / ${product.category}` : ""}
                         </span>
                       </span>
                       <span className={cn(
-                        "grid h-7 w-7 shrink-0 place-items-center rounded-lg border",
-                        selected ? "border-amber-400/40 bg-amber-300 text-slate-950" : "text-slate-500",
+                        "grid h-7 w-7 shrink-0 place-items-center rounded-xl border",
+                        selected ? "border-amber-200 bg-amber-300 text-slate-950" : "text-slate-500",
                       )}>
                         {selected ? <CheckCircle2 className="h-3.5 w-3.5" /> : <PackagePlus className="h-3.5 w-3.5" />}
                       </span>
@@ -5934,7 +5934,7 @@ function SalesCatalogCartIncreasePanel({
               })}
             </div>
           ) : (
-            <div className="mt-2 rounded-lg border border-dashed px-3 py-6 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+            <div className="mt-2 rounded-xl border border-dashed px-3 py-6 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
               Cadastre produtos ativos com preço e checkout ConnectyHub.
             </div>
           )}
@@ -5946,11 +5946,11 @@ function SalesCatalogCartIncreasePanel({
               <div key={config.productId} className="rounded-xl border p-3" style={{ borderColor: "rgba(245, 158, 11, 0.32)", background: "rgba(245, 158, 11, 0.07)" }}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold" style={{ color: "var(--ch-text)" }}>{product?.title ?? config.title ?? "Produto selecionado"}</p>
-                    <p className="mt-0.5 truncate text-[11px] text-slate-500">{product?.price ? `R$ ${product.price}` : "preco pendente"}</p>
+                    <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{product?.title ?? config.title ?? "Produto selecionado"}</p>
+                    <p className="mt-0.5 truncate text-sm text-slate-500">{product?.price ? `R$ ${product.price}` : "preço pendente"}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <label className="inline-flex items-center gap-2 rounded-lg border px-2 py-1 text-[11px]" style={{ borderColor: "var(--ch-border)" }}>
+                    <label className="inline-flex items-center gap-2 rounded-xl border px-2 py-1 text-sm" style={{ borderColor: "var(--ch-border)" }}>
                       <input
                         checked={config.active}
                         type="checkbox"
@@ -5961,7 +5961,7 @@ function SalesCatalogCartIncreasePanel({
                     <button
                       type="button"
                       onClick={() => onRemoveItem(config.productId)}
-                      className="grid h-8 w-8 place-items-center rounded-lg border text-rose-500 transition hover:bg-rose-500/10"
+                      className="grid h-8 w-8 place-items-center rounded-xl border text-rose-500 transition hover:bg-rose-500/10"
                       style={{ borderColor: "var(--ch-border)" }}
                       title="Remover"
                     >
@@ -5970,40 +5970,40 @@ function SalesCatalogCartIncreasePanel({
                   </div>
                 </div>
                 <div className="grid gap-2">
-                  <label className="block text-[11px] text-slate-500">Oferecer quando houver este produto
-                    <select value={config.triggerProductId ?? ""} onChange={event => onUpdateItem(config.productId, { triggerProductId: event.target.value || null })} className="mt-1 h-10 w-full rounded-lg border bg-transparent px-3 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
+                  <label className="block text-sm text-slate-500">Oferecer quando houver este produto
+                    <select value={config.triggerProductId ?? ""} onChange={event => onUpdateItem(config.productId, { triggerProductId: event.target.value || null })} className="mt-1 h-10 w-full rounded-xl border bg-transparent px-3 text-sm" style={{ borderColor: "var(--ch-border)" }}>
                       <option value="">Qualquer produto</option>{allProducts.filter(item => item.id !== config.productId).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
                     </select>
                   </label>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <label className="block text-[11px] text-slate-500">Categoria do produto principal<input value={config.triggerCategory ?? ""} onChange={event => onUpdateItem(config.productId, { triggerCategory: event.target.value.slice(0, 100) || null })} placeholder="Qualquer categoria" className="mt-1 h-10 w-full rounded-lg border bg-transparent px-3 text-[12px]" style={{ borderColor: "var(--ch-border)" }} /></label>
-                    <label className="block text-[11px] text-slate-500">Subtotal mínimo (R$)<input type="number" min={0} step="0.01" value={config.minimumSubtotal ?? ""} onChange={event => onUpdateItem(config.productId, { minimumSubtotal: parseOptionalNumber(event.target.value) })} placeholder="Sem mínimo" className="mt-1 h-10 w-full rounded-lg border bg-transparent px-3 text-[12px]" style={{ borderColor: "var(--ch-border)" }} /></label>
+                    <label className="block text-sm text-slate-500">Categoria do produto principal<input value={config.triggerCategory ?? ""} onChange={event => onUpdateItem(config.productId, { triggerCategory: event.target.value.slice(0, 100) || null })} placeholder="Qualquer categoria" className="mt-1 h-10 w-full rounded-xl border bg-transparent px-3 text-sm" style={{ borderColor: "var(--ch-border)" }} /></label>
+                    <label className="block text-sm text-slate-500">Subtotal mínimo (R$)<input type="number" min={0} step="0.01" value={config.minimumSubtotal ?? ""} onChange={event => onUpdateItem(config.productId, { minimumSubtotal: parseOptionalNumber(event.target.value) })} placeholder="Sem mínimo" className="mt-1 h-10 w-full rounded-xl border bg-transparent px-3 text-sm" style={{ borderColor: "var(--ch-border)" }} /></label>
                   </div>
                   <input
                     value={config.badge ?? ""}
                     onChange={(event) => onUpdateItem(config.productId, { badge: event.target.value.slice(0, 32) })}
-                    className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Selo: leve junto, combina com seu pedido"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <input
                     value={config.title ?? ""}
                     onChange={(event) => onUpdateItem(config.productId, { title: event.target.value.slice(0, 80) })}
-                    className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Titulo da oferta"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <textarea
                     value={config.triggerText ?? ""}
                     onChange={(event) => onUpdateItem(config.productId, { triggerText: event.target.value.slice(0, 220) })}
-                    className="min-h-16 resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+                    className="min-h-16 resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Quando oferecer: ex. pizza sem bebida, produto de emagrecimento sem suplemento, compra acima de R$ 100"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                   <textarea
                     value={config.description ?? ""}
                     onChange={(event) => onUpdateItem(config.productId, { description: event.target.value.slice(0, 180) })}
-                    className="min-h-16 resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+                    className="min-h-16 resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Argumento curto para o agente"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -6033,20 +6033,20 @@ function CartIncreaseSwitch({
       type="button"
       onClick={() => onChange(!checked)}
       className={cn(
-        "flex min-h-16 items-start gap-2 rounded-lg border p-2.5 text-left transition",
-        checked ? "border-amber-400/45 bg-amber-300/15" : "hover:bg-slate-900/[0.025]",
+        "flex min-h-16 items-start gap-2 rounded-xl border p-2.5 text-left transition",
+        checked ? "border-amber-200 bg-amber-300/15" : "hover:bg-slate-900/[0.025]",
       )}
       style={{ borderColor: checked ? undefined : "var(--ch-border)" }}
     >
       <span className={cn(
-        "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border",
-        checked ? "border-amber-400/40 bg-amber-300 text-slate-950" : "text-slate-500",
+        "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg border",
+        checked ? "border-amber-200 bg-amber-300 text-slate-950" : "text-slate-500",
       )}>
         {checked ? <CheckCircle2 className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
       </span>
       <span className="min-w-0">
-        <span className="block text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{label}</span>
-        <span className="mt-1 block text-[11px] leading-4 text-slate-500">{description}</span>
+        <span className="block text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{label}</span>
+        <span className="mt-1 block text-sm leading-4 text-slate-500">{description}</span>
       </span>
     </button>
   );
@@ -6132,8 +6132,8 @@ function WhatsAppCatalogBridgePanel({
   return (
     <Panel className={className} title="Sincronizar com WhatsApp" eyebrow={`${companyName} / opcional`} tone="violet" compact collapsible>
       <div className="space-y-3">
-        <div className="rounded-xl border border-violet-300/25 bg-violet-400/10 px-3 py-2 text-[11px] leading-5 text-slate-600">
-          <p className="font-semibold text-slate-900">Está área e somente para catálogo nativo do WhatsApp.</p>
+        <div className="rounded-xl border border-violet-300/25 bg-violet-400/10 px-3 py-2 text-sm leading-5 text-slate-600">
+          <p className="font-semibold text-slate-900">Esta área é somente para catálogo nativo do WhatsApp.</p>
           <p className="mt-1">
             Produtos cadastrados no catálogo da empresa já seguem a regra de agentes escolhida em cada item.
             Use aqui apenas para trazer produtos que já existem no WhatsApp do agente.
@@ -6146,7 +6146,7 @@ function WhatsAppCatalogBridgePanel({
             <select
               value={selectedCompanyId}
               onChange={(event) => onChangeCompany(event.target.value)}
-              className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {companies.map((company) => (
@@ -6160,7 +6160,7 @@ function WhatsAppCatalogBridgePanel({
               value={selectedImportInstanceId}
               onChange={(event) => onChangeImportInstance(event.target.value)}
               disabled={connectedInstances.length === 0}
-              className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {connectedInstances.length > 0 ? (
@@ -6177,7 +6177,7 @@ function WhatsAppCatalogBridgePanel({
           type="button"
           disabled={!canImport}
           onClick={onImport}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-4 text-[12px] font-bold text-cyan-100 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
           style={{ borderColor: "var(--ch-border)" }}
         >
           {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
@@ -6185,11 +6185,11 @@ function WhatsAppCatalogBridgePanel({
         </button>
 
         {categoryOptions.length === 0 ? (
-          <div className="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-[11px] leading-5 text-amber-900">
+          <div className="rounded-xl border border-amber-200 bg-amber-300/10 px-3 py-2 text-sm leading-5 text-amber-900">
             Cadastre e salve as categorias do catálogo antes de sincronizar. Depois da busca no WhatsApp, cada produto precisa receber uma categoria antes de publicar.
           </div>
         ) : (
-          <div className="rounded-lg border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-[11px] leading-5 text-emerald-900">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-300/10 px-3 py-2 text-sm leading-5 text-emerald-900">
             Categorias disponiveis: {categoryOptions.join(", ")}. A sincronizacao cria uma previa; nenhum produto entra na loja antes da revisao.
           </div>
         )}
@@ -6197,14 +6197,14 @@ function WhatsAppCatalogBridgePanel({
         <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">revisão whatsapp</p>
-              <p className="mt-1 text-[11px] text-slate-500">{importJobs.length} sincronizacao(oes) recentes</p>
+              <p className="text-sm text-slate-500">revisão whatsapp</p>
+              <p className="mt-1 text-sm text-slate-500">{importJobs.length} sincronizacao(oes) recentes</p>
             </div>
             <button
               type="button"
               disabled={loadingImports}
               onClick={onRefreshImportJobs}
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-slate-300 transition hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-50"
+              className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-50"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {loadingImports ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
@@ -6235,7 +6235,7 @@ function WhatsAppCatalogBridgePanel({
               ))}
             </div>
           ) : (
-            <div className="mt-3 rounded-lg border border-dashed px-4 py-6 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+            <div className="mt-3 rounded-xl border border-dashed px-4 py-6 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
               Depois de sincronizar, os produtos do WhatsApp aparecem aqui para escolher categoria, revisar duplicidades e publicar.
             </div>
           )}
@@ -6249,7 +6249,7 @@ function WhatsAppCatalogBridgePanel({
                 value={selectedExportInstanceId}
                 onChange={(event) => onChangeExportInstance(event.target.value)}
                 disabled={connectedInstances.length === 0}
-                className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 style={{ borderColor: "var(--ch-border)" }}
               >
                 {connectedInstances.length > 0 ? (
@@ -6266,7 +6266,7 @@ function WhatsAppCatalogBridgePanel({
               type="button"
               disabled={!canExport}
               onClick={onExport}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-4 text-[12px] font-bold text-violet-100 transition hover:bg-violet-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-violet-100 transition hover:bg-violet-400/10 disabled:cursor-not-allowed disabled:opacity-50"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudDownload className="h-4 w-4" />}
@@ -6274,7 +6274,7 @@ function WhatsAppCatalogBridgePanel({
             </button>
           </div>
 
-          <div className="max-h-64 overflow-y-auto rounded-lg border" style={{ borderColor: "var(--ch-border)" }}>
+          <div className="max-h-64 overflow-y-auto rounded-xl border" style={{ borderColor: "var(--ch-border)" }}>
             {exportableItems.length > 0 ? (
               <div className="divide-y" style={{ borderColor: "var(--ch-border)" }}>
                 {exportableItems.map((item) => {
@@ -6288,7 +6288,7 @@ function WhatsAppCatalogBridgePanel({
                   );
 
                   return (
-                    <label key={item.id} className="grid cursor-pointer grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-[12px] transition hover:bg-cyan-400/5">
+                    <label key={item.id} className="grid cursor-pointer grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-sm transition hover:bg-cyan-400/5">
                       <input
                         checked={checked}
                         type="checkbox"
@@ -6296,7 +6296,7 @@ function WhatsAppCatalogBridgePanel({
                       />
                       <span className="min-w-0">
                         <span className="block truncate font-semibold text-slate-200">{item.title}</span>
-                        <span className="block truncate text-[11px] text-slate-500">{item.price ? `${item.price} ${item.currency}` : item.category ?? item.tag}</span>
+                        <span className="block truncate text-sm text-slate-500">{item.price ? `${item.price} ${item.currency}` : item.category ?? item.tag}</span>
                       </span>
                       {assignedToSelected ? <NeonBadge tone="green">vinculado</NeonBadge> : null}
                     </label>
@@ -6304,7 +6304,7 @@ function WhatsAppCatalogBridgePanel({
                 })}
               </div>
             ) : (
-              <div className="px-3 py-8 text-center text-[12px] text-slate-500">
+              <div className="px-3 py-8 text-center text-sm text-slate-500">
                 Nenhum produto do WhatsApp sincronizado. Clique em &quot;Trazer produtos do WhatsApp&quot; apenas se esse numero ja tiver catalogo nativo no WhatsApp.
               </div>
             )}
@@ -6407,14 +6407,14 @@ function SalesCatalogImportPanel({
             <select
               value={selectedCompanyId}
               onChange={(event) => onChangeCompany(event.target.value)}
-              className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {companies.map((company) => (
                 <option key={company.id} value={company.id}>{company.name}</option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] leading-4 text-slate-500">Os produtos entram no catálogo desta empresa.</p>
+            <p className="mt-1 text-sm leading-4 text-slate-500">Os produtos entram no catálogo desta empresa.</p>
           </label>
 
           <label className="block">
@@ -6422,7 +6422,7 @@ function SalesCatalogImportPanel({
             <select
               value={selectedAgentScopeId}
               onChange={(event) => onChangeAgentScope(event.target.value)}
-              className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               <option value="">Todos os agentes da empresa</option>
@@ -6430,7 +6430,7 @@ function SalesCatalogImportPanel({
                 <option key={instance.id} value={instance.id}>{instance.label}</option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] leading-4 text-slate-500">
+            <p className="mt-1 text-sm leading-4 text-slate-500">
               Deixe em todos para qualquer agente da empresa vender; escolha um agente para restringir.
             </p>
           </label>
@@ -6442,39 +6442,39 @@ function SalesCatalogImportPanel({
             <select
               value={sourcePlatform}
               onChange={(event) => onChangeSourcePlatform(event.target.value as SalesCatalogImportPlatform)}
-              className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {catalogImportPlatformOptions.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] leading-4 text-slate-500">{selectedPlatform.description}</p>
+            <p className="mt-1 text-sm leading-4 text-slate-500">{selectedPlatform.description}</p>
           </label>
           <label className="block">
             <FieldLabel>Arquivo esperado</FieldLabel>
             <div
-              className="flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 text-[12px]"
+              className="flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 text-sm"
               style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}
             >
               <span className="font-semibold text-slate-200">{selectedPlatform.fileTypeLabel}</span>
               <NeonBadge tone="cyan">{formatImportSourceKind(sourceKind)}</NeonBadge>
             </div>
-            <p className="mt-1 text-[11px] leading-4 text-slate-500">{selectedPlatform.fileExample}</p>
+            <p className="mt-1 text-sm leading-4 text-slate-500">{selectedPlatform.fileExample}</p>
           </label>
           <label className="block">
             <FieldLabel>Titulo</FieldLabel>
             <input
               value={title}
               onChange={(event) => onChangeTitle(event.target.value.slice(0, 140))}
-              className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               placeholder="Cardápio, catálogo ou lista de produtos"
               style={{ borderColor: "var(--ch-border)" }}
             />
           </label>
         </div>
 
-        <div className="rounded-xl border px-3 py-2 text-[11px] leading-5" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+        <div className="rounded-xl border px-3 py-2 text-sm leading-5" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
           <p className="font-semibold text-slate-200">{platformNotice.title}</p>
           <p className="mt-1 text-slate-500">{platformNotice.description}</p>
         </div>
@@ -6495,8 +6495,8 @@ function SalesCatalogImportPanel({
               onClick={() => onChangeTargetMode("external_site")}
             />
           </div>
-          <div className="rounded-lg border px-3 py-2 text-[11px] leading-5" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-            <p className="font-semibold text-slate-300">{destinationNotice.title}</p>
+          <div className="rounded-xl border px-3 py-2 text-sm leading-5" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+            <p className="font-semibold text-slate-600">{destinationNotice.title}</p>
             <p className="mt-1 text-slate-500">{destinationNotice.description}</p>
           </div>
         </div>
@@ -6506,15 +6506,15 @@ function SalesCatalogImportPanel({
           <textarea
             value={sourceText}
             onChange={(event) => onChangeSourceText(event.target.value.slice(0, 60000))}
-            className="min-h-28 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+            className="min-h-28 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             placeholder="Use apenas para orientar a leitura do arquivo, como regras de frete, categorias ou observacoes comerciais."
             style={{ borderColor: "var(--ch-border)" }}
           />
         </label>
 
-        <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 text-[12px] font-bold text-cyan-100 transition hover:bg-cyan-400/10" style={{ borderColor: "var(--ch-border)" }}>
+        <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10" style={{ borderColor: "var(--ch-border)" }}>
           <Upload className="h-4 w-4" />
-          {files.length > 0 ? `${files.length} arquivo(s)` : "Anexar arquivo, cardapio ou foto"}
+          {files.length > 0 ? `${files.length} arquivo(s)` : "Anexar arquivo, cardápio ou foto"}
           <input
             type="file"
             multiple
@@ -6527,12 +6527,12 @@ function SalesCatalogImportPanel({
         {files.length > 0 ? (
           <div className="grid gap-1.5">
             {files.map((file, index) => (
-              <div key={`${file.name}-${index}`} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[11px]" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
-                <span className="flex min-w-0 items-center gap-2 text-slate-300">
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
+              <div key={`${file.name}-${index}`} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+                <span className="flex min-w-0 items-center gap-2 text-slate-600">
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
                   <span className="truncate">{file.name}</span>
                 </span>
-                <span className="shrink-0 font-mono text-slate-500">{formatFileSize(file.size)}</span>
+                <span className="shrink-0 text-slate-500">{formatFileSize(file.size)}</span>
               </div>
             ))}
           </div>
@@ -6542,7 +6542,7 @@ function SalesCatalogImportPanel({
           type="button"
           disabled={!canCreate}
           onClick={onCreate}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-300 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-emerald-200 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackagePlus className="h-4 w-4" />}
           Importar com IA
@@ -6550,14 +6550,14 @@ function SalesCatalogImportPanel({
 
         <div className="flex items-center justify-between gap-3 pt-2">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">importacoes</p>
-            <p className="mt-1 text-[11px] text-slate-500">{jobs.length} job(s) recentes</p>
+            <p className="text-sm text-slate-500">importacoes</p>
+            <p className="mt-1 text-sm text-slate-500">{jobs.length} job(s) recentes</p>
           </div>
           <button
             type="button"
             disabled={loading}
             onClick={onRefresh}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-slate-300 transition hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-50"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
@@ -6588,8 +6588,8 @@ function SalesCatalogImportPanel({
             ))}
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed px-4 py-8 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-            Nenhuma importação criada para está empresa.
+          <div className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+            Nenhuma importação criada para esta empresa.
           </div>
         )}
       </div>
@@ -6613,8 +6613,8 @@ function ImportChoiceButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-9 min-w-0 items-center justify-center gap-2 rounded-lg border px-2 font-mono text-[11px] font-bold uppercase tracking-wide transition",
-        active ? "border-emerald-300/50 bg-emerald-300/15 text-emerald-100" : "text-slate-500 hover:bg-emerald-400/10 hover:text-emerald-100",
+        "inline-flex min-h-9 min-w-0 items-center justify-center gap-2 rounded-xl border px-2 text-sm font-semibold transition",
+        active ? "border-emerald-200 bg-emerald-300/15 text-emerald-800" : "text-slate-500 hover:bg-emerald-400/10 hover:text-emerald-100",
       )}
       style={{ borderColor: active ? undefined : "var(--ch-border)" }}
     >
@@ -6640,8 +6640,8 @@ function DuplicateActionButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-9 min-w-0 items-center justify-center gap-2 rounded-lg border px-2 font-mono text-[11px] font-bold uppercase tracking-wide transition",
-        active ? "border-amber-300/70 bg-amber-300/20 text-amber-900" : "text-slate-600 hover:bg-amber-400/10 hover:text-amber-900",
+        "inline-flex min-h-9 min-w-0 items-center justify-center gap-2 rounded-xl border px-2 text-sm font-semibold transition",
+        active ? "border-amber-200 bg-amber-300/20 text-amber-900" : "text-slate-600 hover:bg-amber-400/10 hover:text-amber-900",
       )}
       style={{ borderColor: active ? undefined : "var(--ch-border)" }}
     >
@@ -6692,7 +6692,7 @@ function CatalogImportProgressModal({
       companyId: "",
       level: errorMessage ? "error" : "info",
       eventType: "sales_catalog_import.local_monitor",
-      title: active ? "Sincronizacao iniciada" : statusLabel,
+      title: active ? "Sincronização iniciada" : statusLabel,
       summary: errorMessage ?? monitor.message,
       createdAt: null,
     } satisfies ClientSalesCatalogImportEvent];
@@ -6702,11 +6702,11 @@ function CatalogImportProgressModal({
       <div className="w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
         <div className="sticky top-0 z-10 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-blue-500">
-              {whatsappImport ? "sincronizacao whatsapp" : "importacao com ia"}
+            <p className="text-sm font-semibold text-blue-500">
+              {whatsappImport ? "Sincronização WhatsApp" : "Importação com IA"}
             </p>
-            <h3 className="mt-1 truncate text-xl font-bold text-slate-950">{monitor.title}</h3>
-            <p className="mt-1 text-sm text-slate-500">{canReview ? "Proximo passo: revise as categorias, os precos e as fotos antes de publicar." : message}</p>
+            <h3 className="mt-1 truncate text-xl font-semibold text-slate-950">{monitor.title}</h3>
+            <p className="mt-1 text-sm text-slate-500">{canReview ? "Próximo passo: revise as categorias, os preços e as fotos antes de publicar." : message}</p>
           </div>
           <div className="flex items-center gap-2">
             {canReview && job ? (
@@ -6714,7 +6714,7 @@ function CatalogImportProgressModal({
                 type="button"
                 disabled={loading || canceling}
                 onClick={() => onReview(job)}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
               >
                 <PencilLine className="h-4 w-4" />
                 Revisar produtos
@@ -6729,7 +6729,7 @@ function CatalogImportProgressModal({
                 type="button"
                 disabled={canceling || loading}
                 onClick={() => onCancel(job)}
-                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-rose-200 px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-rose-200 px-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
               >
                 {canceling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
                 Cancelar
@@ -6750,7 +6750,7 @@ function CatalogImportProgressModal({
           <div className="space-y-3">
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">progresso</span>
+                <span className="text-sm font-semibold text-slate-500">progresso</span>
                 {active || loading ? <Loader2 className="h-4 w-4 animate-spin text-blue-500" /> : <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
               </div>
               <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-200">
@@ -6764,10 +6764,10 @@ function CatalogImportProgressModal({
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <p className="mt-3 font-mono text-2xl font-bold text-slate-950">{progress}%</p>
+              <p className="mt-3 text-2xl font-semibold text-slate-950">{progress}%</p>
               <p className="text-xs text-slate-500">
                 {canceled
-                  ? "Importacao encerrada pelo usuario."
+                  ? "Importação encerrada pelo usuário."
                   : errorMessage
                   ? "Consulta encerrada com erro."
                   : officialItems.length > 0
@@ -6790,7 +6790,7 @@ function CatalogImportProgressModal({
             ) : null}
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">atividade</p>
+              <p className="text-sm font-semibold text-slate-500">atividade</p>
               <div className="mt-3 grid gap-2">
                 {activityItems.map((event) => (
                   <div key={event.id} className="grid grid-cols-[10px_minmax(0,1fr)] gap-2">
@@ -6802,8 +6802,8 @@ function CatalogImportProgressModal({
                     />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-slate-900">{event.title}</p>
-                      {event.summary ? <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-slate-500">{event.summary}</p> : null}
-                      {event.createdAt ? <p className="mt-1 font-mono text-[11px] uppercase tracking-wide text-slate-400">{formatDateTime(event.createdAt)}</p> : null}
+                      {event.summary ? <p className="mt-0.5 line-clamp-2 text-sm leading-4 text-slate-500">{event.summary}</p> : null}
+                      {event.createdAt ? <p className="mt-1 text-sm text-slate-500">{formatDateTime(event.createdAt)}</p> : null}
                     </div>
                   </div>
                 ))}
@@ -6814,7 +6814,7 @@ function CatalogImportProgressModal({
               type="button"
               disabled={loading}
               onClick={onRefresh}
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               Atualizar leitura
@@ -6824,7 +6824,7 @@ function CatalogImportProgressModal({
           <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
               <div>
-                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">produtos encontrados</p>
+                <p className="text-sm font-semibold text-slate-500">produtos encontrados</p>
                 <p className="text-xs text-slate-500">{formatImportPlatform(monitor.sourcePlatform)} / {formatImportSourceKind(monitor.sourceKind)}</p>
               </div>
               {active ? <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_18px_rgba(24,119,242,0.8)]" /> : null}
@@ -6853,7 +6853,7 @@ function CatalogImportProgressModal({
                         <p className="truncate text-xs text-slate-500">{item.detail}</p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
-                        {item.price ? <span className="font-mono text-xs font-bold text-slate-900">{item.price}</span> : null}
+                        {item.price ? <span className="text-xs font-semibold text-slate-900">{item.price}</span> : null}
                         <ImportPreviewStatusDot status={item.status} />
                       </div>
                     </div>
@@ -6965,11 +6965,11 @@ function CatalogImportJobCard({
   const requiresCategoryReview = isWhatsappCatalogImportJob(job);
 
   return (
-    <div data-import-review-job={job.id} tabIndex={-1} aria-label={`Revisao de ${job.title ?? "produtos importados"}`} className="scroll-mt-6 rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+    <div data-import-review-job={job.id} tabIndex={-1} aria-label={`Revisão de ${job.title ?? "produtos importados"}`} className="scroll-mt-6 rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[13px] font-semibold text-slate-100">{job.title ?? formatImportPlatform(job.sourcePlatform)}</p>
-          <p className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-500">
+          <p className="truncate text-sm font-semibold text-slate-100">{job.title ?? formatImportPlatform(job.sourcePlatform)}</p>
+          <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
             {job.createdAt ? <span>{formatDateTime(job.createdAt)}</span> : null}
             <span>{formatImportPlatform(job.sourcePlatform)}</span>
             <span>{formatImportSourceKind(job.sourceKind)}</span>
@@ -7003,19 +7003,19 @@ function CatalogImportJobCard({
       </div>
 
       {job.errorMessage ? (
-        <div className="mt-3 rounded-lg border border-rose-400/25 bg-rose-400/10 px-3 py-2 text-[11px] text-rose-100">
+        <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-rose-100">
           {job.errorMessage}
         </div>
       ) : null}
 
       {job.items.filter(item => item.status === "published" && item.imageImportError).map(item => (
-        <p key={item.id} className="mt-2 rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-[11px] text-amber-900">
+        <p key={item.id} className="mt-2 rounded-xl border border-amber-200 bg-amber-300/10 px-3 py-2 text-sm text-amber-900">
           {item.title}: {item.imageImportError}
         </p>
       ))}
 
       {requiresCategoryReview && missingCategoryCount > 0 ? (
-        <div className="mt-3 rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-[11px] text-amber-900">
+        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-300/10 px-3 py-2 text-sm text-amber-900">
           Escolha uma categoria cadastrada para {missingCategoryCount} produto(s) antes de publicar.
         </div>
       ) : null}
@@ -7024,7 +7024,7 @@ function CatalogImportJobCard({
         <button
           type="button"
           onClick={onOpenMonitor}
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-slate-300 transition hover:bg-cyan-400/10 hover:text-cyan-100"
+          className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100"
           style={{ borderColor: "var(--ch-border)" }}
         >
           <Eye className="h-3.5 w-3.5" />
@@ -7035,7 +7035,7 @@ function CatalogImportJobCard({
             type="button"
             disabled={saving || publishing}
             onClick={onSaveReview}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-slate-300 transition hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-50"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {saving ? (
@@ -7053,7 +7053,7 @@ function CatalogImportJobCard({
             type="button"
             disabled={canceling || saving || publishing}
             onClick={onCancel}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-rose-300/50 px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-rose-300/50 px-3 text-sm font-semibold text-red-700 transition hover:bg-rose-400/10 disabled:opacity-50"
           >
             {canceling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
             Cancelar
@@ -7063,7 +7063,7 @@ function CatalogImportJobCard({
           type="button"
           disabled={!canDelete || deleting}
           onClick={onDelete}
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-rose-300/50 px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-rose-200 transition hover:bg-rose-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-rose-300/50 px-3 text-sm font-semibold text-red-700 transition hover:bg-rose-400/10 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
           Excluir
@@ -7073,7 +7073,7 @@ function CatalogImportJobCard({
             type="button"
             disabled={!canPublish}
             onClick={onPublish}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-cyan-300 px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
             Publicar
@@ -7084,10 +7084,10 @@ function CatalogImportJobCard({
       {notice ? (
         <div
           className={cn(
-            "mt-3 rounded-lg border px-3 py-2 text-[11px]",
-            notice.tone === "success" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200" : "",
-            notice.tone === "warning" ? "border-amber-400/30 bg-amber-400/10 text-amber-200" : "",
-            notice.tone === "error" ? "border-rose-400/30 bg-rose-400/10 text-rose-200" : "",
+            "mt-3 rounded-xl border px-3 py-2 text-sm",
+            notice.tone === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "",
+            notice.tone === "warning" ? "border-amber-200 bg-amber-50 text-amber-800" : "",
+            notice.tone === "error" ? "border-rose-400/30 bg-red-50 text-red-700" : "",
           )}
         >
           {notice.message}
@@ -7095,12 +7095,12 @@ function CatalogImportJobCard({
       ) : null}
 
       {canceled ? (
-        <div className="mt-3 rounded-lg border border-slate-300/20 bg-slate-900/20 px-3 py-2 text-[11px] text-slate-400">
+        <div className="mt-3 rounded-xl border border-slate-300/20 bg-slate-900/20 px-3 py-2 text-sm text-slate-500">
           Importacao cancelada. {job.items.length} item(ns) encontrados foram ocultos da revisao e nao serao publicados.
         </div>
       ) : pendingItems.length > 0 ? (
         <div className="mt-3 grid gap-2">
-          <div className="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-[11px] text-amber-900">
+          <div className="rounded-xl border border-amber-200 bg-amber-300/10 px-3 py-2 text-sm text-amber-900">
             Mostrando somente itens pendentes de revisão. Os produtos já publicados aparecem apenas em Itens cadastrados.
           </div>
           {pendingItems.map((item) => (
@@ -7114,7 +7114,7 @@ function CatalogImportJobCard({
           ))}
         </div>
       ) : job.items.length > 0 ? (
-        <div className="mt-3 rounded-lg border border-emerald-300/40 bg-emerald-300/10 px-3 py-2 text-[11px] text-emerald-800">
+        <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-300/10 px-3 py-2 text-sm text-emerald-800">
           Produtos publicados. Eles agora aparecem somente em Itens cadastrados.
         </div>
       ) : null}
@@ -7159,24 +7159,24 @@ function CatalogImportItemEditor({
   }
 
   return (
-    <div className="rounded-lg border p-2.5" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+    <div className="rounded-xl border p-2.5" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           <NeonBadge tone={importItemStatusTone(item.status)}>{formatImportItemStatus(item.status)}</NeonBadge>
           <NeonBadge tone={importDestinationTone(item.salesDestination)}>{formatImportDestination(item.salesDestination)}</NeonBadge>
-          <span className="inline-flex items-center rounded-md border px-2 py-1 font-mono text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+          <span className="inline-flex items-center rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
             {Math.round(item.confidence * 100)}%
           </span>
         </div>
-        {item.price ? <span className="font-mono text-[12px] font-semibold text-emerald-200">R$ {item.price}</span> : null}
+        {item.price ? <span className="text-sm font-semibold text-emerald-800">R$ {item.price}</span> : null}
       </div>
 
       {item.duplicateCandidates.length > 0 ? (
-        <div className="mb-2 rounded-lg border border-amber-400/30 bg-amber-400/10 p-2.5">
+        <div className="mb-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-wide text-amber-800">possível duplicidade</p>
-              <p className="mt-1 text-[11px] text-slate-700">
+              <p className="text-sm font-semibold text-amber-800">possível duplicidade</p>
+              <p className="mt-1 text-sm text-slate-700">
                 Encontramos produto parecido no catálogo. Por segurança, a ação inicial é ignorar até você decidir.
               </p>
             </div>
@@ -7189,7 +7189,7 @@ function CatalogImportItemEditor({
               duplicateTargetItemId: event.target.value,
               duplicateAction: item.duplicateAction === "create_new" ? "update_existing" : item.duplicateAction,
             })}
-            className="mt-2 h-9 w-full rounded-lg border bg-transparent px-3 text-[11px] outline-none"
+            className="mt-2 h-9 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {item.duplicateCandidates.map((candidate) => (
@@ -7228,14 +7228,14 @@ function CatalogImportItemEditor({
         <input
           value={item.title}
           onChange={(event) => onChange({ title: event.target.value.slice(0, 160) })}
-          className="h-10 min-w-0 rounded-lg border bg-transparent px-3 text-[12px] font-semibold text-slate-100 outline-none"
+          className="h-10 min-w-0 rounded-xl border bg-transparent px-3 text-sm font-semibold text-slate-100 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
           placeholder="Nome do item"
           style={{ borderColor: "var(--ch-border)" }}
         />
         <input
           value={item.price ?? ""}
           onChange={(event) => onChange({ price: event.target.value.slice(0, 60) })}
-          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
           placeholder="Preço"
           style={{ borderColor: "var(--ch-border)" }}
         />
@@ -7248,7 +7248,7 @@ function CatalogImportItemEditor({
             const salesDestination = event.target.value as SalesCatalogImportDestination;
             onChange({ salesDestination });
           }}
-          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
           style={{ borderColor: "var(--ch-border)" }}
         >
           <option value="connectyhub_checkout">Venda na loja</option>
@@ -7259,7 +7259,7 @@ function CatalogImportItemEditor({
         <select
           value={item.status}
           onChange={(event) => onChange({ status: event.target.value as ClientSalesCatalogImportItem["status"] })}
-          className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+          className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
           style={{ borderColor: "var(--ch-border)" }}
         >
           <option value="draft">Rascunho</option>
@@ -7271,10 +7271,10 @@ function CatalogImportItemEditor({
           <select
             value={categoryValue}
             onChange={(event) => changeCategory(event.target.value)}
-            className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+            className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             style={{ borderColor: "var(--ch-border)" }}
           >
-            <option value="">{categoryRequired ? "Categoria obrigatoria" : "Sem categoria"}</option>
+            <option value="">{categoryRequired ? "Categoria obrigatória" : "Sem categoria"}</option>
             {categoryOptions.map((category) => (
               <option key={category} value={category}>{category}</option>
             ))}
@@ -7284,7 +7284,7 @@ function CatalogImportItemEditor({
             value={item.category ?? ""}
             disabled={categoryRequired}
             onChange={(event) => onChange({ category: event.target.value.slice(0, 80) })}
-            className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-60 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             placeholder={categoryRequired ? "Cadastre categorias primeiro" : "Categoria"}
             style={{ borderColor: "var(--ch-border)" }}
           />
@@ -7300,7 +7300,7 @@ function CatalogImportItemEditor({
             type="url"
             value={item.productUrl ?? ""}
             onChange={(event) => onChange({ productUrl: event.target.value.slice(0, 1000) })}
-            className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+            className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             placeholder="URL do produto"
             style={{ borderColor: "var(--ch-border)" }}
           />
@@ -7308,9 +7308,9 @@ function CatalogImportItemEditor({
       ) : null}
 
       {item.imageUrl ? (
-        <div className="mt-2 rounded-lg border p-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+        <div className="mt-2 rounded-xl border p-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex min-w-0 items-center gap-2 text-[11px] font-semibold text-cyan-100">
+            <span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-700">
               <ImageIcon className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{imageUrls.length === 1 ? "1 foto detectada" : `${imageUrls.length} fotos na galeria`}</span>
             </span>
@@ -7324,12 +7324,12 @@ function CatalogImportItemEditor({
             onChooseCover={(url) => onChange({ imageUrl: url, imageUrls: [url, ...imageUrls.filter((image) => image !== url)] })}
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px]" style={{ color: "var(--ch-text-muted)" }}>
+            <span className="text-sm" style={{ color: "var(--ch-text-muted)" }}>
               Escolha a capa. Ao confirmar, as fotos serao salvas na galeria do produto.
             </span>
             <label
               className={cn(
-                "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 text-[11px] font-semibold text-slate-300",
+                "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600",
                 canImportImage ? "cursor-pointer hover:bg-cyan-400/10 hover:text-cyan-100" : "cursor-not-allowed opacity-55",
               )}
               style={{ borderColor: "var(--ch-border)" }}
@@ -7345,7 +7345,7 @@ function CatalogImportItemEditor({
             </label>
           </div>
           {item.imageImportError ? (
-            <p className="mt-2 text-[11px] text-amber-200">{item.imageImportError}</p>
+            <p className="mt-2 text-sm text-amber-800">{item.imageImportError}</p>
           ) : null}
         </div>
       ) : null}
@@ -7353,7 +7353,7 @@ function CatalogImportItemEditor({
       <textarea
         value={item.description ?? ""}
         onChange={(event) => onChange({ description: event.target.value.slice(0, 1400) })}
-        className="mt-2 min-h-16 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+        className="mt-2 min-h-16 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
         placeholder="Descrição"
         style={{ borderColor: "var(--ch-border)" }}
       />
@@ -7361,7 +7361,7 @@ function CatalogImportItemEditor({
       {item.warnings.length > 0 ? (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {item.warnings.map((warning) => (
-            <span key={warning} className="inline-flex max-w-full rounded-md border border-amber-400/25 bg-amber-400/10 px-2 py-1 text-[11px] text-amber-100">
+            <span key={warning} className="inline-flex max-w-full rounded-xl border border-amber-200 bg-amber-50 px-2 py-1 text-sm text-amber-100">
               <span className="truncate">{warning}</span>
             </span>
           ))}
@@ -7405,9 +7405,9 @@ function CheckoutMetric({
         borderColor: `rgba(${toneStyle.rgb},0.34)`,
       }}
     >
-      <p className="truncate font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">{label}</p>
-      <p className={cn("mt-1 font-mono text-[18px] font-bold leading-none", toneStyle.text)}>{value}</p>
-      <p className="mt-1 truncate text-[11px] text-slate-500">{hint}</p>
+      <p className="truncate text-sm tracking-[0.14em] text-slate-500">{label}</p>
+      <p className={cn("mt-1 text-[18px] font-semibold leading-none", toneStyle.text)}>{value}</p>
+      <p className="mt-1 truncate text-sm text-slate-500">{hint}</p>
     </div>
   );
 }
@@ -7432,8 +7432,8 @@ function CheckoutStageFilterBar({
             type="button"
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide transition",
-              active ? "border-cyan-300/50 bg-cyan-300/15 text-cyan-100" : "text-slate-400 hover:bg-cyan-400/10 hover:text-cyan-100",
+              "inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition",
+              active ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
             )}
             style={{ borderColor: active ? undefined : "var(--ch-border)" }}
           >
@@ -7456,10 +7456,10 @@ function CheckoutRecordCard({ record }: { record: SalesCatalogCheckoutRecord }) 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate text-[14px] font-semibold text-slate-100">{record.customerLabel}</p>
+            <p className="truncate text-base font-semibold text-slate-100">{record.customerLabel}</p>
             <NeonBadge tone={checkoutStageTone(record.status.stage)}>{record.status.label}</NeonBadge>
           </div>
-          <p className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-500">
+          <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
             {record.customerPhone ? <span>{record.customerPhone}</span> : null}
             <span>Pedido {record.order.id.slice(0, 8)}</span>
             {record.latestAt ? <span>{formatDateTime(record.latestAt)}</span> : null}
@@ -7473,20 +7473,20 @@ function CheckoutRecordCard({ record }: { record: SalesCatalogCheckoutRecord }) 
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_180px]">
-        <div className="rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
-          <p className="line-clamp-2 text-[12px] text-slate-300">{itemSummary}</p>
-          <p className="mt-2 text-[11px] leading-4 text-slate-500">{record.status.description}</p>
+        <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+          <p className="line-clamp-2 text-sm text-slate-600">{itemSummary}</p>
+          <p className="mt-2 text-sm leading-4 text-slate-500">{record.status.description}</p>
           {record.paymentSession?.failureReason ? (
-            <p className="mt-2 rounded-lg border border-rose-400/25 bg-rose-400/10 px-3 py-2 text-[11px] text-rose-100">
+            <p className="mt-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-rose-100">
               {record.paymentSession.failureReason}
             </p>
           ) : null}
         </div>
-        <div className="rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
-          <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Valor</p>
-          <p className="mt-1 font-mono text-[18px] font-bold text-cyan-200">{formatCurrency(record.amount)}</p>
-          <p className="mt-1 text-[11px] leading-4 text-slate-500">
-            {record.status.stage === "abandoned" ? `Parado ha mais de ${record.abandonedMinutes} min.` : record.paymentSession ? "Checkout rastreado" : "Sem sessao de checkout"}
+        <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+          <p className="text-sm text-slate-500">Valor</p>
+          <p className="mt-1 text-[18px] font-semibold text-slate-700">{formatCurrency(record.amount)}</p>
+          <p className="mt-1 text-sm leading-4 text-slate-500">
+            {record.status.stage === "abandoned" ? `Parado ha mais de ${record.abandonedMinutes} min.` : record.paymentSession ? "Checkout rastreado" : "Sem sessão de checkout"}
           </p>
         </div>
       </div>
@@ -7497,14 +7497,14 @@ function CheckoutRecordCard({ record }: { record: SalesCatalogCheckoutRecord }) 
             <button
               type="button"
               onClick={() => navigator.clipboard.writeText(checkoutUrl)}
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10"
+              className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
               style={{ borderColor: "var(--ch-border)" }}
             >
               <Copy className="h-3.5 w-3.5" />
               Copiar checkout
             </button>
             <a
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-slate-300 transition hover:bg-cyan-400/10 hover:text-cyan-100"
+              className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100"
               href={checkoutUrl}
               rel="noreferrer"
               target="_blank"
@@ -7517,7 +7517,7 @@ function CheckoutRecordCard({ record }: { record: SalesCatalogCheckoutRecord }) 
         ) : null}
         {record.order.leadId ? (
           <Link
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-emerald-100 transition hover:bg-emerald-400/10"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-400/10"
             href="/dashboard/atendimento"
             style={{ borderColor: "var(--ch-border)" }}
           >
@@ -7556,8 +7556,8 @@ function OrderCard({
     <div className="rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[14px] font-semibold text-slate-100">{customerLabel}</p>
-          <p className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-500">
+          <p className="truncate text-base font-semibold text-slate-100">{customerLabel}</p>
+          <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
             {order.customerPhone ? <span>{order.customerPhone}</span> : null}
             {order.destinationCep ? <span>CEP {order.destinationCep}</span> : null}
             {order.updatedAt ? <span>{formatDateTime(order.updatedAt)}</span> : null}
@@ -7573,9 +7573,9 @@ function OrderCard({
         </div>
       </div>
 
-      <div className="mt-3 rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
-        <p className="line-clamp-2 text-[12px] text-slate-300">{itemSummary}</p>
-        <p className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-500">
+      <div className="mt-3 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+        <p className="line-clamp-2 text-sm text-slate-600">{itemSummary}</p>
+        <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
           {order.total ? <span>Total {order.total}</span> : null}
           {order.shippingTotal ? <span>Frete {order.shippingTotal}</span> : null}
           {order.paymentMethod ? <span>{order.paymentMethod}</span> : null}
@@ -7584,11 +7584,11 @@ function OrderCard({
         {order.items.some((item) => item.productOriginType !== "client" || item.commissionEligible) ? (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {order.items.map((item) => (
-              <span key={item.id} className="inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span key={item.id} className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 <BadgePercent className="h-3 w-3 shrink-0" />
                 <span className="truncate">
                   {item.title}: {formatCommercialFlowLabel(item.commercialFlowType)}
-                  {item.commissionEligible ? " com comissao" : ""}
+                  {item.commissionEligible ? " com comissão" : ""}
                 </span>
               </span>
             ))}
@@ -7596,11 +7596,11 @@ function OrderCard({
         ) : null}
       </div>
 
-      <div className="mt-3 rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+      <div className="mt-3 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold text-slate-200">Pagamento Pix</p>
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="text-sm font-semibold text-slate-200">Pagamento Pix</p>
+            <p className="mt-1 text-sm text-slate-500">
               {paymentSession ? formatSalesCatalogPaymentSessionStatus(paymentSession.status) : "Nenhum checkout gerado"}
             </p>
           </div>
@@ -7610,14 +7610,14 @@ function OrderCard({
                 <button
                   type="button"
                   onClick={() => navigator.clipboard.writeText(paymentSession.checkoutUrl!)}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   <Copy className="h-3.5 w-3.5" />
                   Copiar link
                 </button>
                 <a
-                  className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-slate-300 transition hover:bg-cyan-400/10 hover:text-cyan-100"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100"
                   href={paymentSession.checkoutUrl}
                   rel="noreferrer"
                   target="_blank"
@@ -7632,7 +7632,7 @@ function OrderCard({
                 type="button"
                 disabled={paymentLoading || !order.total}
                 onClick={onCreatePayment}
-                className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10 disabled:opacity-50"
+                className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10 disabled:opacity-50"
                 style={{ borderColor: "var(--ch-border)" }}
               >
                 {paymentLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <QrCode className="h-3.5 w-3.5" />}
@@ -7642,7 +7642,7 @@ function OrderCard({
           </div>
         </div>
       {paymentSession?.pixQrCode ? (
-        <p className="mt-2 line-clamp-2 break-all font-mono text-[11px] text-slate-500">{paymentSession.pixQrCode}</p>
+        <p className="mt-2 line-clamp-2 break-all text-sm text-slate-500">{paymentSession.pixQrCode}</p>
       ) : null}
       </div>
 
@@ -7652,7 +7652,7 @@ function OrderCard({
       {order.items.some((item) => item.attributes.length > 0) ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {order.items.flatMap((item) => item.attributes.map((attribute) => (
-            <span key={`${item.id}-${attribute.id}`} className="inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+            <span key={`${item.id}-${attribute.id}`} className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
               <SlidersHorizontal className="h-3 w-3 shrink-0" />
               <span className="truncate">{attribute.name}: {attribute.values.join(", ")}</span>
             </span>
@@ -7667,7 +7667,7 @@ function OrderCard({
             value={order.status}
             disabled={updating}
             onChange={(event) => onUpdate({ status: event.target.value as SalesCatalogOrderStatus })}
-            className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none disabled:opacity-50"
+            className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {orderStatusOptions.map((option) => (
@@ -7687,7 +7687,7 @@ function OrderCard({
                 setConfirmingPayment(paymentStatus === "confirmed");
                 if (paymentStatus !== "confirmed") onUpdate({ paymentStatus });
               }}
-              className="h-10 w-full rounded-lg border bg-transparent pl-9 pr-3 text-[12px] outline-none disabled:opacity-50"
+              className="h-10 w-full rounded-xl border bg-transparent pl-9 pr-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {paymentStatusOptions.map((option) => (
@@ -7704,7 +7704,7 @@ function OrderCard({
               value={order.fulfillmentStatus}
               disabled={updating}
               onChange={(event) => onUpdate({ fulfillmentStatus: event.target.value as SalesCatalogFulfillmentStatus })}
-              className="h-10 w-full rounded-lg border bg-transparent pl-9 pr-3 text-[12px] outline-none disabled:opacity-50"
+              className="h-10 w-full rounded-xl border bg-transparent pl-9 pr-3 text-sm outline-none disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {fulfillmentStatusOptions.map((option) => (
@@ -7716,25 +7716,25 @@ function OrderCard({
       </div>
 
       {confirmingPayment && order.paymentStatus !== "confirmed" ? (
-        <div className="mt-3 space-y-2 rounded-lg border p-3" style={{ borderColor: "var(--ch-border)" }}>
-          <label className="block text-[12px]">
+        <div className="mt-3 space-y-2 rounded-xl border p-3" style={{ borderColor: "var(--ch-border)" }}>
+          <label className="block text-sm">
             Referência da conferência financeira
             <textarea value={paymentReference} onChange={event => setPaymentReference(event.target.value)} maxLength={500} disabled={updating}
-              className="mt-2 min-h-20 w-full rounded-lg border bg-transparent p-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}
+              className="mt-2 min-h-20 w-full rounded-xl border bg-transparent p-2 text-sm" style={{ borderColor: "var(--ch-border)" }}
               placeholder="Registre a consulta ao processador ou ao extrato da empresa." />
           </label>
-          <p className="text-[11px] text-slate-500">Confirme somente após verificar o recebimento. O comprovante enviado pelo cliente, sozinho, não confirma o pagamento.</p>
+          <p className="text-sm text-slate-500">Confirme somente após verificar o recebimento. O comprovante enviado pelo cliente, sozinho, não confirma o pagamento.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={updating || paymentReference.trim().length < 5} onClick={() => onUpdate({ paymentStatus: "confirmed", paymentVerificationReference: paymentReference.trim() })}
-              className="min-h-9 rounded-lg border px-3 text-[12px] font-semibold disabled:opacity-50" style={{ borderColor: "var(--ch-border)" }}>Registrar recebimento conferido</button>
-            <button type="button" disabled={updating} onClick={() => setConfirmingPayment(false)} className="min-h-9 px-3 text-[12px]">Cancelar</button>
+              className="min-h-9 rounded-xl border px-3 text-sm font-semibold disabled:opacity-50" style={{ borderColor: "var(--ch-border)" }}>Registrar recebimento conferido</button>
+            <button type="button" disabled={updating} onClick={() => setConfirmingPayment(false)} className="min-h-9 px-3 text-sm">Cancelar</button>
           </div>
         </div>
       ) : null}
 
       {order.internalNotes || updating ? (
-        <div className="mt-3 flex items-start gap-2 rounded-lg border px-3 py-2 text-[11px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-          {updating ? <Loader2 className="mt-0.5 h-3.5 w-3.5 animate-spin text-cyan-300" /> : <ClipboardList className="mt-0.5 h-3.5 w-3.5 text-slate-500" />}
+        <div className="mt-3 flex items-start gap-2 rounded-xl border px-3 py-2 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+          {updating ? <Loader2 className="mt-0.5 h-3.5 w-3.5 animate-spin text-emerald-700" /> : <ClipboardList className="mt-0.5 h-3.5 w-3.5 text-slate-500" />}
           <span className="min-w-0">{updating ? "Atualizando pedido..." : order.internalNotes}</span>
         </div>
       ) : null}
@@ -7756,11 +7756,11 @@ function OrderOperationalChecklist({
   const nextStep = buildOrderNextStep(order, paymentSession);
 
   return (
-    <div className="mt-3 rounded-lg border px-3 py-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+    <div className="mt-3 rounded-xl border px-3 py-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[12px] font-semibold text-slate-200">Pos-venda operacional</p>
-          <p className="mt-1 text-[11px] text-slate-500">{nextStep}</p>
+          <p className="text-sm font-semibold text-slate-200">Pos-venda operacional</p>
+          <p className="mt-1 text-sm text-slate-500">{nextStep}</p>
         </div>
         {order.inventoryDeductedAt || order.inventoryRestoredAt || order.paymentWhatsappNotifiedAt ? (
           <NeonBadge tone="green">rastreado</NeonBadge>
@@ -7793,13 +7793,13 @@ function OperationStep({
   tone: SalesCatalogTone;
 }) {
   return (
-    <div className="rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+    <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
       <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">{label}</p>
-        <Icon className="h-3.5 w-3.5 text-cyan-300" />
+        <p className="text-sm text-slate-500">{label}</p>
+        <Icon className="h-3.5 w-3.5 text-emerald-700" />
       </div>
-      <p className="mt-2 text-[12px] font-semibold text-slate-100">{value}</p>
-      <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{hint}</p>
+      <p className="mt-2 text-sm font-semibold text-slate-100">{value}</p>
+      <p className="mt-1 line-clamp-2 text-sm leading-4 text-slate-500">{hint}</p>
       <div className="mt-2">
         <NeonBadge tone={tone}>{operationToneLabel(tone)}</NeonBadge>
       </div>
@@ -7812,8 +7812,8 @@ function PaymentSessionCard({ session }: { session: ClientSalesCatalogPaymentSes
     <div className="rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[14px] font-semibold text-slate-100">Pedido {session.orderId.slice(0, 8)}</p>
-          <p className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-500">
+          <p className="truncate text-base font-semibold text-slate-100">Pedido {session.orderId.slice(0, 8)}</p>
+          <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
             <span>R$ {session.amount}</span>
             {session.providerPaymentId ? <span>MP {session.providerPaymentId}</span> : null}
             {session.createdAt ? <span>{formatDateTime(session.createdAt)}</span> : null}
@@ -7832,14 +7832,14 @@ function PaymentSessionCard({ session }: { session: ClientSalesCatalogPaymentSes
           <button
             type="button"
             onClick={() => navigator.clipboard.writeText(session.checkoutUrl!)}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
             style={{ borderColor: "var(--ch-border)" }}
           >
             <Copy className="h-3.5 w-3.5" />
             Copiar checkout
           </button>
           <a
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-slate-300 transition hover:bg-cyan-400/10 hover:text-cyan-100"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100"
             href={session.checkoutUrl}
             rel="noreferrer"
             target="_blank"
@@ -7852,7 +7852,7 @@ function PaymentSessionCard({ session }: { session: ClientSalesCatalogPaymentSes
       ) : null}
 
       {session.failureReason ? (
-        <p className="mt-3 rounded-lg border border-rose-400/25 bg-rose-400/10 px-3 py-2 text-[11px] text-rose-100">
+        <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-rose-100">
           {session.failureReason}
         </p>
       ) : null}
@@ -7890,7 +7890,7 @@ function CatalogItemCard({
 
   return (
     <div className="grid gap-3 rounded-xl border p-3 sm:grid-cols-[92px_minmax(0,1fr)]" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
-      <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg border" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+      <div className="relative grid aspect-square place-items-center overflow-hidden rounded-xl border" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
         {cover ? (
           <Image alt={item.title} className="object-cover" fill sizes="92px" src={cover.storageUrl} />
         ) : (
@@ -7900,8 +7900,8 @@ function CatalogItemCard({
       <div className="min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-[14px] font-semibold text-slate-100">{item.title}</p>
-            <p className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-500">
+            <p className="truncate text-base font-semibold text-slate-100">{item.title}</p>
+            <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
               {item.category ? <span>{item.category}</span> : null}
               {item.offer.salePrice ? (
                 <span>Oferta {item.offer.salePrice} {item.currency}</span>
@@ -7925,28 +7925,28 @@ function CatalogItemCard({
           </div>
         </div>
 
-        <p className="mt-2 line-clamp-2 text-[12px] leading-5 text-slate-400">{item.description || "Sem descricao cadastrada."}</p>
+        <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-500">{item.description || "Sem descrição cadastrada."}</p>
 
         {hasOfferDetails(item) ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {item.price && item.offer.salePrice ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 de {item.price}
               </span>
             ) : null}
             {item.offer.salePrice ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-cyan-200" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-700" style={{ borderColor: "var(--ch-border)" }}>
                 <BadgePercent className="h-3 w-3" />
                 {item.offer.salePrice}
               </span>
             ) : null}
             {item.offer.couponCode ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[11px] text-slate-300" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-600" style={{ borderColor: "var(--ch-border)" }}>
                 {item.offer.couponCode}
               </span>
             ) : null}
             {formatOfferWindow(item) ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 {formatOfferWindow(item)}
               </span>
             ) : null}
@@ -7956,7 +7956,7 @@ function CatalogItemCard({
         {item.attributes.length > 0 ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {item.attributes.slice(0, 5).map((attribute) => (
-              <span key={attribute.id} className="inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span key={attribute.id} className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 <SlidersHorizontal className="h-3 w-3 shrink-0" />
                 <span className="truncate">{attribute.name}: {attribute.values.join(", ")}</span>
               </span>
@@ -7967,7 +7967,7 @@ function CatalogItemCard({
         {item.skus.length > 0 ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {item.skus.slice(0, 6).map((sku) => (
-              <span key={sku.id ?? sku.skuCode} className="inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 font-mono text-[11px] text-cyan-200" style={{ borderColor: "var(--ch-border)" }}>
+              <span key={sku.id ?? sku.skuCode} className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-700" style={{ borderColor: "var(--ch-border)" }}>
                 <Tags className="h-3 w-3 shrink-0" />
                 <span className="truncate">{sku.skuCode}</span>
               </span>
@@ -7977,17 +7977,17 @@ function CatalogItemCard({
 
         {hasFulfillmentDetails(item) ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+            <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
               <Truck className="h-3 w-3" />
               {formatSalesCatalogFulfillmentMode(item.fulfillment.mode)}
             </span>
             {item.fulfillment.schedulingRequired ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 agendamento
               </span>
             ) : null}
             {item.fulfillment.serviceDuration ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 {item.fulfillment.serviceDuration}
               </span>
             ) : null}
@@ -7997,23 +7997,23 @@ function CatalogItemCard({
         {hasInventoryDetails(item) ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {item.inventory.quantity !== null ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 <PackagePlus className="h-3 w-3" />
                 {item.inventory.quantity} un.
               </span>
             ) : null}
             {item.inventory.lowStockThreshold !== null ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 alerta {item.inventory.lowStockThreshold}
               </span>
             ) : null}
             {item.inventory.allowBackorder ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 encomenda
               </span>
             ) : null}
             {item.inventory.notes ? (
-              <span className="inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 <span className="truncate">{item.inventory.notes}</span>
               </span>
             ) : null}
@@ -8023,19 +8023,19 @@ function CatalogItemCard({
         {hasShippingDetails(item) ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {item.shipping.weightGrams ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 <Truck className="h-3 w-3" />
                 {formatSalesCatalogWeight(item.shipping.weightGrams)}
               </span>
             ) : null}
             {formatDimensions(item) ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 {formatDimensions(item)}
               </span>
             ) : null}
             {item.shipping.profile !== "default" ? (
-              <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
-                {item.shipping.profile === "free" ? "frete gratis" : "frete a combinar"}
+              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+                {item.shipping.profile === "free" ? "frete grátis" : "frete a combinar"}
               </span>
             ) : null}
           </div>
@@ -8044,13 +8044,13 @@ function CatalogItemCard({
         {item.salesDestination === "external_site" && (item.productUrl || item.externalLinkButtonTag) ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {item.externalLinkButtonTag ? (
-              <span className="inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 font-mono text-[11px] text-violet-200" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-violet-200" style={{ borderColor: "var(--ch-border)" }}>
                 <ExternalLink className="h-3 w-3 shrink-0" />
                 <span className="truncate">{item.externalLinkButtonTag}</span>
               </span>
             ) : null}
             {item.productUrl ? (
-              <span className="inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+              <span className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                 <span className="truncate">{item.productUrl}</span>
               </span>
             ) : null}
@@ -8059,7 +8059,7 @@ function CatalogItemCard({
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           {item.media.slice(0, 6).map((media) => (
-            <span key={media.id} className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+            <span key={media.id} className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
               <MediaIcon media={media} />
               {media.fileName}
             </span>
@@ -8070,7 +8070,7 @@ function CatalogItemCard({
           <button
             type="button"
             onClick={onCopy}
-            className="inline-flex min-h-9 min-w-0 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10"
+            className="inline-flex min-h-9 min-w-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
             style={{ borderColor: "var(--ch-border)" }}
             title={item.salesDestination === "external_site" && item.externalLinkButtonTag ? item.externalLinkButtonTag : item.tag}
           >
@@ -8082,7 +8082,7 @@ function CatalogItemCard({
               type="button"
               onClick={() => onWhatsappVisibility(item.whatsappCatalogHidden)}
               disabled={visibilityLoading}
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-emerald-100 transition hover:bg-emerald-400/10 disabled:opacity-50"
+              className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-400/10 disabled:opacity-50"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {visibilityLoading ? (
@@ -8100,7 +8100,7 @@ function CatalogItemCard({
               type="button"
               onClick={onWhatsappRemove}
               disabled={visibilityLoading}
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-50"
+              className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-red-700 transition hover:bg-rose-400/10 disabled:opacity-50"
               style={{ borderColor: "var(--ch-border)" }}
               title="Apaga o produto do catálogo do WhatsApp; ele continua na ConnectyHub"
             >
@@ -8111,7 +8111,7 @@ function CatalogItemCard({
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-slate-300 transition hover:bg-cyan-400/10 hover:text-cyan-100"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100"
             style={{ borderColor: "var(--ch-border)" }}
           >
             <PencilLine className="h-3.5 w-3.5" />
@@ -8122,8 +8122,8 @@ function CatalogItemCard({
             onClick={onDelete}
             disabled={deleting}
             className={cn(
-              "inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide transition disabled:opacity-50",
-              confirmDelete ? "border-rose-400/35 bg-rose-400/10 text-rose-100" : "text-slate-400 hover:bg-rose-400/10 hover:text-rose-100",
+              "inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:opacity-50",
+              confirmDelete ? "border-rose-400/35 bg-red-50 text-rose-100" : "text-slate-500 hover:bg-rose-400/10 hover:text-rose-100",
             )}
             style={{ borderColor: confirmDelete ? undefined : "var(--ch-border)" }}
           >
@@ -8177,10 +8177,10 @@ function CompanyLocationPolicyEditor({
       ]
         .filter(Boolean)
         .join(" - ")
-    : "Sem referencia";
+    : "Sem referência";
 
   return (
-    <section className="self-start overflow-hidden rounded-lg border border-cyan-300/30 bg-cyan-300/5">
+    <section className="self-start overflow-hidden rounded-xl border border-slate-200 bg-cyan-300/5">
       <button
         type="button"
         aria-expanded={open}
@@ -8188,12 +8188,12 @@ function CompanyLocationPolicyEditor({
         className="flex min-h-10 w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left transition hover:bg-cyan-400/10"
       >
         <span className="flex min-w-0 items-center gap-2">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-cyan-300/30 bg-cyan-300/10 text-cyan-200">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-xl border border-slate-200 bg-cyan-300/10 text-slate-700">
             <Store className="h-3.5 w-3.5" />
           </span>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Localização da empresa</span>
-            <span className="block truncate text-[11px] text-slate-400">
+            <span className="block text-sm font-semibold text-slate-500">Localização da empresa</span>
+            <span className="block truncate text-sm text-slate-500">
               {configuredCount > 0 ? primaryLocationSummary : "Obrigatorio: informe uma sede/base ou marque Sem sede fixa."}
             </span>
           </span>
@@ -8202,7 +8202,7 @@ function CompanyLocationPolicyEditor({
           <NeonBadge tone={configuredCount > 0 ? "green" : "rose"}>
             {configuredCount > 0 ? `${configuredCount} salva(s)` : "obrigatorio"}
           </NeonBadge>
-          <ChevronDown className={cn("h-4 w-4 text-cyan-200 transition", open ? "rotate-180" : "")} />
+          <ChevronDown className={cn("h-4 w-4 text-slate-700 transition", open ? "rotate-180" : "")} />
         </span>
       </button>
 
@@ -8219,10 +8219,10 @@ function CompanyLocationPolicyEditor({
             >
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-500">
-                    {location.isPrimary ? "referencia principal" : `referencia ${index + 1}`}
+                  <span className="text-sm font-semibold text-slate-500">
+                    {location.isPrimary ? "referência principal" : `referência ${index + 1}`}
                   </span>
-                  <p className="mt-1 text-[11px] font-semibold text-cyan-100">
+                  <p className="mt-1 text-sm font-semibold text-slate-700">
                     {formatOrganizationLocationServiceMode(location.serviceMode)}
                   </p>
                 </div>
@@ -8231,7 +8231,7 @@ function CompanyLocationPolicyEditor({
                     <button
                       type="button"
                       onClick={() => onPrimary(index)}
-                      className="inline-flex min-h-8 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10"
+                      className="inline-flex min-h-8 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
                       style={{ borderColor: "var(--ch-border)" }}
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
@@ -8242,7 +8242,7 @@ function CompanyLocationPolicyEditor({
                     type="button"
                     disabled={locations.length === 1 && !isCompanyLocationDraftMeaningful(location)}
                     onClick={() => onRemove(index)}
-                    className="inline-flex min-h-8 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-rose-100 transition hover:bg-rose-400/10 disabled:cursor-not-allowed disabled:opacity-45"
+                    className="inline-flex min-h-8 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-rose-100 transition hover:bg-rose-400/10 disabled:cursor-not-allowed disabled:opacity-45"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -8257,7 +8257,7 @@ function CompanyLocationPolicyEditor({
                   <input
                     value={location.label}
                     onChange={(event) => onChange(index, { label: event.target.value.slice(0, 80) })}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Ex: Loja Centro, Galpao, Operacao online"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -8272,13 +8272,13 @@ function CompanyLocationPolicyEditor({
                         type="button"
                         onClick={() => onChange(index, { serviceMode: option.value })}
                         className={cn(
-                          "min-h-[74px] rounded-lg border p-3 text-left transition",
-                          location.serviceMode === option.value ? "border-cyan-300/65 bg-cyan-300/15 text-cyan-50" : "text-slate-300 hover:bg-cyan-400/10",
+                          "min-h-[74px] rounded-xl border p-3 text-left transition",
+                          location.serviceMode === option.value ? "border-slate-200 bg-cyan-300/15 text-cyan-50" : "text-slate-600 hover:bg-cyan-400/10",
                         )}
                         style={{ borderColor: location.serviceMode === option.value ? undefined : "var(--ch-border)" }}
                       >
-                        <span className="block text-[12px] font-bold">{option.label}</span>
-                        <span className="mt-1 block text-[11px] leading-4 text-slate-500">{option.description}</span>
+                        <span className="block text-sm font-semibold">{option.label}</span>
+                        <span className="mt-1 block text-sm leading-4 text-slate-500">{option.description}</span>
                       </button>
                     ))}
                   </div>
@@ -8287,7 +8287,7 @@ function CompanyLocationPolicyEditor({
 
               {noFixedLocation ? (
                 <div
-                  className="mt-3 rounded-lg border p-3 text-[12px] font-semibold leading-5"
+                  className="mt-3 rounded-xl border p-3 text-sm font-semibold leading-5"
                   style={{
                     backgroundColor: "rgba(254, 243, 199, 0.96)",
                     borderColor: "rgba(245, 158, 11, 0.45)",
@@ -8314,7 +8314,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.cep}
                         onChange={(event) => onChange(index, { cep: cepInput(event.target.value) })}
-                        className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         inputMode="numeric"
                         placeholder="00000-000"
                         style={{ borderColor: "var(--ch-border)" }}
@@ -8325,7 +8325,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.city}
                         onChange={(event) => onChange(index, { city: event.target.value.slice(0, 80) })}
-                        className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder="Sao Paulo"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8335,7 +8335,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.region}
                         onChange={(event) => onChange(index, { region: event.target.value.slice(0, 40) })}
-                        className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder="SP"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8348,7 +8348,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.mapsUrl}
                         onChange={(event) => onChange(index, { mapsUrl: event.target.value.slice(0, 260) })}
-                        className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder="https://maps.google.com/..."
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8358,7 +8358,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.latitude}
                         onChange={(event) => onChange(index, { latitude: event.target.value.slice(0, 32) })}
-                        className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder="-23.5505"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8368,7 +8368,7 @@ function CompanyLocationPolicyEditor({
                       <input
                         value={location.longitude}
                         onChange={(event) => onChange(index, { longitude: event.target.value.slice(0, 32) })}
-                        className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                        className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder="-46.6333"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8382,7 +8382,7 @@ function CompanyLocationPolicyEditor({
                 <textarea
                   value={location.notes}
                   onChange={(event) => onChange(index, { notes: event.target.value.slice(0, 300) })}
-                  className="min-h-[82px] w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
+                  className="min-h-[82px] w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="Ex: não atende presencialmente; retirada apenas combinada; galpão sem visita; empresa 100% online."
                   style={{ borderColor: "var(--ch-border)" }}
                 />
@@ -8395,7 +8395,7 @@ function CompanyLocationPolicyEditor({
         type="button"
         disabled={locations.length >= 8}
         onClick={onAdd}
-        className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-45"
+        className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-45"
         style={{ borderColor: "var(--ch-border)" }}
       >
         <Plus className="h-3.5 w-3.5" />
@@ -8442,7 +8442,7 @@ function CompanyLocationAddressSearch({
 
         const autocomplete = google.maps.places?.Autocomplete;
         if (!autocomplete) {
-          setLoadError("Busca de endereco indisponivel. Digite o endereco manualmente.");
+          setLoadError("Busca de endereço indisponível. Digite o endereço manualmente.");
           return;
         }
 
@@ -8466,7 +8466,7 @@ function CompanyLocationAddressSearch({
       })
       .catch(() => {
         if (!cancelled) {
-          setLoadError("Busca de endereco indisponivel. Digite o endereco manualmente.");
+          setLoadError("Busca de endereço indisponível. Digite o endereço manualmente.");
         }
       });
 
@@ -8479,7 +8479,7 @@ function CompanyLocationAddressSearch({
   return (
     <label className="block">
       <FieldLabel>Endereço da sede/base</FieldLabel>
-      <div className="grid grid-cols-[40px_minmax(0,1fr)] rounded-lg border" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+      <div className="grid grid-cols-[40px_minmax(0,1fr)] rounded-xl border" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
         <span className="grid place-items-center text-slate-500">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
         </span>
@@ -8487,11 +8487,11 @@ function CompanyLocationAddressSearch({
           ref={inputRef}
           value={location.address}
           onChange={(event) => onPatch({ address: event.target.value.slice(0, 240) })}
-          className="h-11 min-w-0 bg-transparent pr-3 text-[12px] outline-none"
+          className="h-11 min-w-0 bg-transparent pr-3 text-sm outline-none"
           placeholder="Digite e selecione o endereço da empresa"
         />
       </div>
-      {loadError ? <p className="mt-1.5 text-[11px] text-amber-200">{loadError}</p> : null}
+      {loadError ? <p className="mt-1.5 text-sm text-amber-800">{loadError}</p> : null}
     </label>
   );
 }
@@ -8511,14 +8511,14 @@ export function LocalDeliveryZonesEditor({
   const radiusDisabled = !selectedZone || selectedZone.shape !== "radius";
 
   return (
-    <section className="rounded-xl border border-amber-300/35 bg-amber-300/5 p-3">
+    <section className="rounded-xl border border-amber-200 bg-amber-300/5 p-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-amber-300" />
+            <MapPin className="h-4 w-4 text-amber-700" />
             <FieldLabel>Entrega local por área</FieldLabel>
           </div>
-          <p className="text-[12px] leading-5 text-slate-400">
+          <p className="text-sm leading-5 text-slate-500">
             Use raio, bairro e cidade, faixa de CEP ou desenho no mapa. O agente só oferece entrega onde existir zona ativa.
           </p>
         </div>
@@ -8526,7 +8526,7 @@ export function LocalDeliveryZonesEditor({
           <button
             type="button"
             onClick={() => onAddZone("radius")}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-amber-100 transition hover:bg-amber-400/10"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10"
             style={{ borderColor: "var(--ch-border)" }}
           >
             <Navigation className="h-3.5 w-3.5" />
@@ -8535,17 +8535,17 @@ export function LocalDeliveryZonesEditor({
           <button
             type="button"
             onClick={() => onAddZone("neighborhoods")}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-amber-100 transition hover:bg-amber-400/10"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10"
             style={{ borderColor: "var(--ch-border)" }}
           >
             <Tags className="h-3.5 w-3.5" />
             Bairros
           </button>
-          <button type="button" onClick={() => onAddZone("cep")} className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-amber-100 transition hover:bg-amber-400/10" style={{ borderColor: "var(--ch-border)" }}>CEP</button>
+          <button type="button" onClick={() => onAddZone("cep")} className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10" style={{ borderColor: "var(--ch-border)" }}>CEP</button>
           <button
             type="button"
             onClick={() => onAddZone("polygon")}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-amber-100 transition hover:bg-amber-400/10"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10"
             style={{ borderColor: "var(--ch-border)" }}
           >
             <MapPin className="h-3.5 w-3.5" />
@@ -8554,11 +8554,11 @@ export function LocalDeliveryZonesEditor({
         </div>
       </div>
 
-      <label className="mt-4 block text-[12px] text-slate-300">Critério para conferir o destino
-        <select value={authority} onChange={event => onAuthorityChange(event.target.value as ShippingDraft["localDeliveryAuthority"])} className="mt-1 h-11 w-full rounded-lg border bg-[var(--ch-panel)] px-3" style={{ borderColor: "var(--ch-border)" }}>
+      <label className="mt-4 block text-sm text-slate-600">Critério para conferir o destino
+        <select value={authority} onChange={event => onAuthorityChange(event.target.value as ShippingDraft["localDeliveryAuthority"])} className="mt-1 h-11 w-full rounded-xl border bg-[var(--ch-panel)] px-3" style={{ borderColor: "var(--ch-border)" }}>
           <option value="auto">Automático: localização, CEP, bairro e cidade</option><option value="coordinates">Somente localização (raio ou mapa)</option><option value="cep">Somente faixa de CEP</option><option value="address">Somente bairro e cidade</option>
         </select>
-        <span className="mt-2 block text-slate-400">No automático, a localização recebida prevalece quando há zona no mapa; depois o CEP, se houver faixa cadastrada; depois bairro e cidade. Um destino fora do critério escolhido não usa outro para liberar a entrega.</span>
+        <span className="mt-2 block text-slate-500">No automático, a localização recebida prevalece quando há zona no mapa; depois o CEP, se houver faixa cadastrada; depois bairro e cidade. Um destino fora do critério escolhido não usa outro para liberar a entrega.</span>
       </label>
       {zones.length > 0 ? (
         <div className="mt-4 grid gap-4 2xl:grid-cols-[240px_minmax(0,1fr)]">
@@ -8570,16 +8570,16 @@ export function LocalDeliveryZonesEditor({
                 onClick={() => onSelectZone(zone.id)}
                 className={cn(
                   "w-full rounded-xl border p-3 text-left transition",
-                  selectedZone?.id === zone.id ? "border-amber-300/60 bg-amber-300/15" : "hover:bg-amber-400/10",
+                  selectedZone?.id === zone.id ? "border-amber-200 bg-amber-300/15" : "hover:bg-amber-400/10",
                 )}
                 style={{ borderColor: selectedZone?.id === zone.id ? undefined : "var(--ch-border)" }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-[12px] font-semibold text-slate-100">{zone.name}</p>
+                  <p className="truncate text-sm font-semibold text-slate-100">{zone.name}</p>
                   <NeonBadge tone={zone.active ? "green" : "rose"}>{zone.active ? "ativa" : "off"}</NeonBadge>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-500">{formatLocalDeliveryZoneShape(zone.shape)}</p>
-                <p className="mt-2 line-clamp-2 text-[11px] leading-4 text-slate-400">{formatLocalDeliveryZoneScope(zone)}</p>
+                <p className="mt-1 text-sm text-slate-500">{formatLocalDeliveryZoneShape(zone.shape)}</p>
+                <p className="mt-2 line-clamp-2 text-sm leading-4 text-slate-500">{formatLocalDeliveryZoneScope(zone)}</p>
               </button>
             ))}
           </div>
@@ -8589,10 +8589,10 @@ export function LocalDeliveryZonesEditor({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <FieldLabel>Zona selecionada</FieldLabel>
-                  <p className="text-[13px] font-semibold text-slate-100">{selectedZone.name}</p>
+                  <p className="text-sm font-semibold text-slate-100">{selectedZone.name}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <label className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-[12px] font-semibold text-slate-200" style={{ borderColor: "var(--ch-border)" }}>
+                  <label className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-200" style={{ borderColor: "var(--ch-border)" }}>
                     <input
                       checked={selectedZone.active}
                       type="checkbox"
@@ -8603,7 +8603,7 @@ export function LocalDeliveryZonesEditor({
                   <button
                     type="button"
                     onClick={() => onRemoveZone(selectedZone.id)}
-                    className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-[12px] font-semibold text-rose-100 transition hover:bg-rose-400/10"
+                    className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-rose-100 transition hover:bg-rose-400/10"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -8618,7 +8618,7 @@ export function LocalDeliveryZonesEditor({
                   <input
                     value={selectedZone.name}
                     onChange={(event) => onUpdateZone(selectedZone.id, { name: event.target.value.slice(0, 80) })}
-                    className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                    className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Ex: Até 5 km, Zona leste, Centro"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -8626,15 +8626,15 @@ export function LocalDeliveryZonesEditor({
 
                 <div>
                   <FieldLabel>Tipo de área</FieldLabel>
-                  <div className="grid grid-cols-2 gap-1 rounded-lg border p-1 sm:grid-cols-4" style={{ borderColor: "var(--ch-border)" }}>
+                  <div className="grid grid-cols-2 gap-1 rounded-xl border p-1 sm:grid-cols-4" style={{ borderColor: "var(--ch-border)" }}>
                     {(["radius", "neighborhoods", "cep", "polygon"] as const).map((shape) => (
                       <button
                         key={shape}
                         type="button"
                         onClick={() => onChangeZoneShape(selectedZone.id, shape)}
                         className={cn(
-                          "min-h-9 rounded-md px-2 text-[11px] font-semibold transition",
-                          selectedZone.shape === shape ? "bg-amber-300 text-slate-950" : "text-slate-400 hover:bg-amber-400/10 hover:text-amber-100",
+                          "min-h-9 rounded-lg px-2 text-sm font-semibold transition",
+                          selectedZone.shape === shape ? "bg-amber-300 text-slate-950" : "text-slate-500 hover:bg-amber-400/10 hover:text-amber-100",
                         )}
                       >
                         {shape === "radius" ? "Raio" : shape === "neighborhoods" ? "Bairros" : shape === "cep" ? "CEP" : "Mapa"}
@@ -8643,8 +8643,8 @@ export function LocalDeliveryZonesEditor({
                   </div>
                 </div>
 
-                <label className="block lg:col-span-2"><FieldLabel>Prioridade da zona</FieldLabel><input type="number" min={0} max={1000} value={selectedZone.priority ?? 0} onChange={event => onUpdateZone(selectedZone.id, { priority: Math.min(1000, Math.max(0, Math.trunc(Number(event.target.value)))) })} className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px]" style={{ borderColor: "var(--ch-border)" }} /><span className="mt-1 block text-[11px] text-slate-400">Em sobreposição, vale a maior prioridade. Se empatar, a taxa fica pendente para conferência da loja.</span></label>
-                {selectedZone.shape === "cep" ? <div className="grid gap-3 sm:grid-cols-2 lg:col-span-2">{(["cepStart", "cepEnd"] as const).map(key => <label key={key}><FieldLabel>{key === "cepStart" ? "CEP inicial" : "CEP final"}</FieldLabel><input inputMode="numeric" maxLength={9} value={selectedZone[key] ?? ""} onChange={event => onUpdateZone(selectedZone.id, { [key]: event.target.value.replace(/\D/g, "").slice(0, 8) })} className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px]" /></label>)}</div> : null}
+                <label className="block lg:col-span-2"><FieldLabel>Prioridade da zona</FieldLabel><input type="number" min={0} max={1000} value={selectedZone.priority ?? 0} onChange={event => onUpdateZone(selectedZone.id, { priority: Math.min(1000, Math.max(0, Math.trunc(Number(event.target.value)))) })} className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm" style={{ borderColor: "var(--ch-border)" }} /><span className="mt-1 block text-sm text-slate-500">Em sobreposição, vale a maior prioridade. Se empatar, a taxa fica pendente para conferência da loja.</span></label>
+                {selectedZone.shape === "cep" ? <div className="grid gap-3 sm:grid-cols-2 lg:col-span-2">{(["cepStart", "cepEnd"] as const).map(key => <label key={key}><FieldLabel>{key === "cepStart" ? "CEP inicial" : "CEP final"}</FieldLabel><input inputMode="numeric" maxLength={9} value={selectedZone[key] ?? ""} onChange={event => onUpdateZone(selectedZone.id, { [key]: event.target.value.replace(/\D/g, "").slice(0, 8) })} className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm" /></label>)}</div> : null}
                 <div className="lg:col-span-2" hidden={selectedZone.shape === "cep" || selectedZone.shape === "neighborhoods"}>
                   <LocalDeliveryAddressSearch
                     apiKey={googleMapsConfig?.browserApiKey ?? ""}
@@ -8661,7 +8661,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={coordinateInput(selectedZone.baseLatitude)}
                       onChange={(event) => onUpdateZone(selectedZone.id, { baseLatitude: parseOptionalDecimal(event.target.value, -90, 90) })}
-                      className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       inputMode="decimal"
                       placeholder="-23.5505"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -8672,7 +8672,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={coordinateInput(selectedZone.baseLongitude)}
                       onChange={(event) => onUpdateZone(selectedZone.id, { baseLongitude: parseOptionalDecimal(event.target.value, -180, 180) })}
-                      className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       inputMode="decimal"
                       placeholder="-46.6333"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -8684,7 +8684,7 @@ export function LocalDeliveryZonesEditor({
                       value={selectedZone.radiusKm ?? ""}
                       disabled={radiusDisabled}
                       onChange={(event) => onUpdateZone(selectedZone.id, { radiusKm: parseOptionalDecimal(event.target.value, 0.1, 200) })}
-                      className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none disabled:cursor-not-allowed disabled:opacity-45"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-45 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       inputMode="decimal"
                       placeholder="5"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -8698,7 +8698,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={selectedZone.price ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { price: event.target.value.slice(0, 40) })}
-                      className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       placeholder="15,00"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -8708,7 +8708,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={selectedZone.minDays ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { minDays: parseOptionalNumber(event.target.value) })}
-                      className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       inputMode="numeric"
                       placeholder="0"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -8719,7 +8719,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={selectedZone.maxDays ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { maxDays: parseOptionalNumber(event.target.value) })}
-                      className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       inputMode="numeric"
                       placeholder="1"
                       style={{ borderColor: "var(--ch-border)" }}
@@ -8730,7 +8730,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={selectedZone.orderMinimum ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { orderMinimum: event.target.value.slice(0, 40) })}
-                      className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       placeholder="30,00"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -8740,7 +8740,7 @@ export function LocalDeliveryZonesEditor({
                     <input
                       value={selectedZone.freeDeliveryThreshold ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { freeDeliveryThreshold: event.target.value.slice(0, 40) })}
-                      className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+                      className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       placeholder="100,00"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
@@ -8754,7 +8754,7 @@ export function LocalDeliveryZonesEditor({
                       <textarea
                         value={selectedZone.neighborhoods.join("\n")}
                         onChange={(event) => onUpdateZone(selectedZone.id, { neighborhoods: splitLocalDeliveryList(event.target.value) })}
-                        className="min-h-28 w-full rounded-lg border bg-transparent px-3 py-2 text-[12px] outline-none"
+                        className="min-h-28 w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder={"Centro\nMooca\nTatuape"}
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8764,7 +8764,7 @@ export function LocalDeliveryZonesEditor({
                       <textarea
                         value={selectedZone.cities.join("\n")}
                         onChange={(event) => onUpdateZone(selectedZone.id, { cities: splitLocalDeliveryList(event.target.value) })}
-                        className="min-h-28 w-full rounded-lg border bg-transparent px-3 py-2 text-[12px] outline-none"
+                        className="min-h-28 w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         placeholder={"Sao Paulo\nSanto Andre"}
                         style={{ borderColor: "var(--ch-border)" }}
                       />
@@ -8777,7 +8777,7 @@ export function LocalDeliveryZonesEditor({
                   <textarea
                     value={selectedZone.notes ?? ""}
                     onChange={(event) => onUpdateZone(selectedZone.id, { notes: event.target.value.slice(0, 220) })}
-                    className="min-h-20 w-full rounded-lg border bg-transparent px-3 py-2 text-[12px] outline-none"
+                    className="min-h-20 w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     placeholder="Ex: informar portaria e ponto de referência"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
@@ -8800,8 +8800,8 @@ export function LocalDeliveryZonesEditor({
       ) : (
         <div className="mt-4 rounded-xl border border-dashed p-6 text-center" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
           <MapPin className="mx-auto h-8 w-8 text-slate-500" />
-          <p className="mt-3 text-[13px] font-semibold text-slate-200">Nenhuma zona local criada</p>
-          <p className="mt-1 text-[12px] leading-5 text-slate-500">Crie uma zona por raio, bairros ou mapa para o agente saber onde pode entregar.</p>
+          <p className="mt-3 text-sm font-semibold text-slate-200">Nenhuma zona local criada</p>
+          <p className="mt-1 text-sm leading-5 text-slate-500">Crie uma zona por raio, bairros ou mapa para o agente saber onde pode entregar.</p>
         </div>
       )}
     </section>
@@ -8843,7 +8843,7 @@ function LocalDeliveryAddressSearch({
 
         const autocomplete = google.maps.places?.Autocomplete;
         if (!autocomplete) {
-          setLoadError("Busca de endereco indisponivel. Digite o endereco manualmente.");
+          setLoadError("Busca de endereço indisponível. Digite o endereço manualmente.");
           return;
         }
 
@@ -8872,7 +8872,7 @@ function LocalDeliveryAddressSearch({
       })
       .catch(() => {
         if (!cancelled) {
-          setLoadError("Busca de endereco indisponivel. Digite o endereco manualmente.");
+          setLoadError("Busca de endereço indisponível. Digite o endereço manualmente.");
         }
       });
 
@@ -8885,7 +8885,7 @@ function LocalDeliveryAddressSearch({
   return (
     <label className="block">
       <FieldLabel>Endereço base</FieldLabel>
-      <div className="grid grid-cols-[40px_minmax(0,1fr)] rounded-lg border" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+      <div className="grid grid-cols-[40px_minmax(0,1fr)] rounded-xl border" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
         <span className="grid place-items-center text-slate-500">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
         </span>
@@ -8894,11 +8894,11 @@ function LocalDeliveryAddressSearch({
           ref={inputRef}
           value={zone.baseAddress ?? ""}
           onChange={(event) => onPatch({ baseAddress: event.target.value.slice(0, 220) })}
-          className="h-11 min-w-0 bg-transparent pr-3 text-[12px] outline-none"
+          className="h-11 min-w-0 bg-transparent pr-3 text-sm outline-none"
           placeholder="Digite e selecione o endereço da loja"
         />
       </div>
-      {loadError ? <p className="mt-1.5 text-[11px] text-amber-200">{loadError}</p> : null}
+      {loadError ? <p className="mt-1.5 text-sm text-amber-800">{loadError}</p> : null}
     </label>
   );
 }
@@ -8941,12 +8941,12 @@ function AccordionSection({
       >
         <span className="flex min-w-0 items-center gap-2">
           <span
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-xl border"
             style={{ borderColor: `rgba(${toneStyle.rgb},0.30)`, background: `rgba(${toneStyle.rgb},0.12)`, color: toneStyle.fill }}
           >
             <Icon className="h-3.5 w-3.5" />
           </span>
-          <span className="truncate font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{title}</span>
+          <span className="truncate text-sm text-slate-500">{title}</span>
         </span>
         <ChevronDown className={cn("h-4 w-4 shrink-0 transition", open ? "rotate-180" : "", toneStyle.label)} />
       </button>
@@ -8972,15 +8972,15 @@ function StatTile({ icon: Icon, label, value, tone = "cyan" }: { icon: typeof Pa
       }}
     >
       <div className="flex min-w-0 items-center justify-between gap-1.5">
-        <p className="min-w-0 truncate font-mono text-[11px] uppercase tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-[0.16em]">{label}</p>
+        <p className="min-w-0 truncate text-sm tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-[0.16em]">{label}</p>
         <span
-          className="hidden h-6 w-6 shrink-0 place-items-center rounded-lg sm:grid"
+          className="hidden h-6 w-6 shrink-0 place-items-center rounded-xl sm:grid"
           style={{ background: `rgba(${toneStyle.rgb},0.14)`, color: toneStyle.fill }}
         >
           <Icon className="h-3.5 w-3.5" />
         </span>
       </div>
-      <p className={cn("mt-1 truncate font-mono text-[16px] font-bold leading-none sm:text-[18px]", toneStyle.text)}>{value}</p>
+      <p className={cn("mt-1 truncate text-[16px] font-semibold leading-none sm:text-[18px]", toneStyle.text)}>{value}</p>
     </div>
   );
 }
@@ -9005,9 +9005,9 @@ function CommerceTile({
       }}
     >
       <div className="flex min-w-0 items-center justify-between gap-1.5">
-        <p className="min-w-0 truncate font-mono text-[11px] uppercase tracking-[0.10em] text-slate-500 sm:text-[11px] sm:tracking-[0.16em]">{label}</p>
+        <p className="min-w-0 truncate text-sm tracking-[0.10em] text-slate-500 sm:text-[11px] sm:tracking-[0.16em]">{label}</p>
         <span
-          className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 font-mono text-[11px] font-bold"
+          className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-sm font-semibold"
           style={{ background: `rgba(${toneStyle.rgb},0.15)`, color: toneStyle.fill }}
         >
           {value}
@@ -9037,8 +9037,8 @@ function CommercialFlowFilterBar({
             type="button"
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide transition",
-              active ? "border-cyan-300/50 bg-cyan-300/15 text-cyan-100" : "text-slate-400 hover:bg-cyan-400/10 hover:text-cyan-100",
+              "inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition",
+              active ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
             )}
             style={{ borderColor: active ? undefined : "var(--ch-border)" }}
           >
@@ -9110,10 +9110,10 @@ function RevenueMetric({
   return (
     <div className="min-w-0 rounded-xl border px-2 py-2 sm:px-3 sm:py-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
       <div className="flex min-w-0 items-center justify-between gap-1.5 sm:gap-3">
-        <p className="min-w-0 truncate font-mono text-[11px] uppercase tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-widest">{label}</p>
+        <p className="min-w-0 truncate text-sm tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-widest">{label}</p>
         <span className="hidden sm:inline-flex"><NeonBadge tone={tone}>{hint}</NeonBadge></span>
       </div>
-      <p className="mt-1 truncate font-mono text-[13px] font-bold text-slate-100 sm:mt-3 sm:text-[20px]">{value}</p>
+      <p className="mt-1 truncate text-sm font-semibold text-slate-100 sm:mt-3 sm:text-[20px]">{value}</p>
     </div>
   );
 }
@@ -9123,11 +9123,11 @@ function CommerceFlowCard({ flow }: { flow: CommerceFlowSummary }) {
     <div className="rounded-xl border px-3 py-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
       <div className="flex items-center justify-between gap-2">
         <NeonBadge tone={commercialFlowTone(flow.flow)}>{formatCommercialFlowLabel(flow.flow)}</NeonBadge>
-        <span className="font-mono text-[11px] uppercase tracking-widest text-slate-500">{flow.orders} pedido(s)</span>
+        <span className="text-sm text-slate-500">{flow.orders} pedido(s)</span>
       </div>
-      <p className="mt-3 font-mono text-[18px] font-bold text-slate-100">{formatCurrency(flow.approvedAmount)}</p>
-      <p className="mt-1 text-[11px] text-slate-500">{formatCommercialFlowDescription(flow.flow)}</p>
-      <div className="mt-3 grid gap-1.5 text-[11px] text-slate-400">
+      <p className="mt-3 text-[18px] font-semibold text-slate-100">{formatCurrency(flow.approvedAmount)}</p>
+      <p className="mt-1 text-sm text-slate-500">{formatCommercialFlowDescription(flow.flow)}</p>
+      <div className="mt-3 grid gap-1.5 text-sm text-slate-500">
         <SummaryLine label="Pedidos" value={formatCurrency(flow.orderAmount)} />
         <SummaryLine label="Pendentes" value={`${flow.pendingPayments} / ${formatCurrency(flow.pendingAmount)}`} />
         <SummaryLine label="Falhas" value={String(flow.failedPayments)} />
@@ -9150,11 +9150,11 @@ function RevenueSplitRow({
   tone: SalesCatalogTone;
 }) {
   return (
-    <div className="rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+    <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[12px] font-semibold text-slate-100">{label}</p>
-          <p className="mt-1 text-[11px] text-slate-500">{hint}</p>
+          <p className="text-sm font-semibold text-slate-100">{label}</p>
+          <p className="mt-1 text-sm text-slate-500">{hint}</p>
         </div>
         <NeonBadge tone={tone}>{value}</NeonBadge>
       </div>
@@ -9166,18 +9166,18 @@ function SummaryLine({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-slate-500">{label}</span>
-      <span className="min-w-0 truncate text-right font-mono text-slate-300">{value}</span>
+      <span className="min-w-0 truncate text-right text-slate-600">{value}</span>
     </div>
   );
 }
 
 function getMercadoPagoConnectionErrorMessage(reason: string | null) {
   if (reason === "config") {
-    return "Mercado Pago ainda precisa ser configurado no painel admin da ConnectyHub. Depois disso, conecte pela secao Integracoes.";
+    return "Mercado Pago ainda precisa ser configurado no painel admin da ConnectyHub. Depois disso, conecte pela seção Integrações.";
   }
 
   if (reason === "invalid_oauth_credentials") {
-    return "As credenciais do aplicativo Mercado Pago da ConnectyHub nao foram aceitas. Confira se o Client ID e o App ID do aplicativo, nao o e-mail da conta, e tente novamente.";
+    return "As credenciais do aplicativo Mercado Pago da ConnectyHub não foram aceitas. Confira se o Client ID e o App ID do aplicativo, não o e-mail da conta, e tente novamente.";
   }
 
   if (reason === "missing_company") {
@@ -9185,23 +9185,23 @@ function getMercadoPagoConnectionErrorMessage(reason: string | null) {
   }
 
   if (reason === "invalid_state") {
-    return "Nao conseguimos validar o retorno do Mercado Pago. Tente conectar novamente.";
+    return "Não conseguimos validar o retorno do Mercado Pago. Tente conectar novamente.";
   }
 
   if (reason === "token_exchange") {
-    return "Mercado Pago retornou a autorizacao, mas nao conseguimos concluir a conexao. Tente novamente ou chame o suporte.";
+    return "Mercado Pago retornou a autorização, mas não conseguimos concluir a conexão. Tente novamente ou chame o suporte.";
   }
 
-  return "Nao foi possivel abrir a conexao com Mercado Pago agora. Tente novamente ou chame o suporte.";
+  return "Não foi possível abrir a conexão com Mercado Pago agora. Tente novamente ou chame o suporte.";
 }
 
 function getPagBankConnectionErrorMessage(reason: string | null) {
   if (reason === "config") {
-    return "PagBank ainda precisa ser configurado no painel admin da ConnectyHub. Depois disso, conecte pela secao Integracoes.";
+    return "PagBank ainda precisa ser configurado no painel admin da ConnectyHub. Depois disso, conecte pela seção Integrações.";
   }
 
   if (reason === "invalid_oauth_credentials") {
-    return "As credenciais do aplicativo PagBank da ConnectyHub nao foram aceitas. Confira Client ID, Client Secret e token do app no PagBank.";
+    return "As credenciais do aplicativo PagBank da ConnectyHub não foram aceitas. Confira Client ID, Client Secret e token do app no PagBank.";
   }
 
   if (reason === "missing_company") {
@@ -9209,27 +9209,27 @@ function getPagBankConnectionErrorMessage(reason: string | null) {
   }
 
   if (reason === "invalid_state") {
-    return "Nao conseguimos validar o retorno do PagBank. Tente conectar novamente.";
+    return "Não conseguimos validar o retorno do PagBank. Tente conectar novamente.";
   }
 
   if (reason === "token_exchange") {
-    return "PagBank retornou a autorizacao, mas nao conseguimos concluir a conexao. Tente novamente ou chame o suporte.";
+    return "PagBank retornou a autorização, mas não conseguimos concluir a conexão. Tente novamente ou chame o suporte.";
   }
 
-  return "Nao foi possivel abrir a conexao com PagBank agora. Tente novamente ou chame o suporte.";
+  return "Não foi possível abrir a conexão com PagBank agora. Tente novamente ou chame o suporte.";
 }
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">{label}</p>
-      <p className="mt-1 truncate text-[12px] font-semibold text-slate-200">{value}</p>
+    <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+      <p className="text-sm tracking-[0.16em] text-slate-500">{label}</p>
+      <p className="mt-1 truncate text-sm font-semibold text-slate-200">{value}</p>
     </div>
   );
 }
 
 function formatBillingCycleWithInterval(cycle: SalesCatalogBillingCycle, interval: SalesCatalogBillingInterval) {
-  if (cycle === "one_time") return "pagamento unico";
+  if (cycle === "one_time") return "pagamento único";
   return `recorrente ${formatBillingInterval(interval)}`;
 }
 
@@ -9261,8 +9261,8 @@ function SalesProductFormTabs({
             type="button"
             onClick={() => onChange(tab.id)}
             className={cn(
-              "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-2 font-mono text-[11px] font-bold uppercase tracking-wide transition",
-              active ? "border-cyan-300/50 bg-cyan-300/15 text-cyan-100" : "border-transparent text-slate-500 hover:bg-white/[0.035] hover:text-slate-200",
+              "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-semibold transition",
+              active ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "border-transparent text-slate-500 hover:bg-white/[0.035] hover:text-slate-200",
             )}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -9295,8 +9295,8 @@ function TabButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold leading-none transition disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:w-auto sm:gap-2 sm:px-3 sm:text-[12px]",
-        active ? "border-cyan-300/50 bg-cyan-300/15 text-cyan-100" : "text-slate-400 hover:bg-cyan-400/10 hover:text-cyan-100",
+        "inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-semibold leading-none transition disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:w-auto sm:gap-2 sm:px-3 sm:text-[12px]",
+        active ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
       )}
       style={{ borderColor: active ? undefined : "var(--ch-border)" }}
     >
@@ -9326,8 +9326,8 @@ function DestinationButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-10 min-w-0 items-center justify-center gap-2 rounded-lg border px-3 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
-        active ? "border-cyan-300/50 bg-cyan-300/15 text-cyan-100" : "text-slate-400 hover:bg-cyan-400/10 hover:text-cyan-100",
+        "inline-flex min-h-10 min-w-0 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
+        active ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
       )}
       style={{ borderColor: active ? undefined : "var(--ch-border)" }}
     >
@@ -9388,7 +9388,7 @@ function LocalDeliveryMapEditor({
       })
       .catch(() => {
         if (!cancelled) {
-          setLoadError("Nao foi possivel carregar o Google Maps. Confira a chave na manutencao.");
+          setLoadError("Não foi possível carregar o Google Maps. Confira a chave na manutencao.");
         }
       });
 
@@ -9500,7 +9500,7 @@ function LocalDeliveryMapEditor({
 
   if (loading) {
     return (
-      <div className="grid min-h-[280px] place-items-center rounded-xl border border-dashed text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+      <div className="grid min-h-[280px] place-items-center rounded-xl border border-dashed text-sm text-slate-500" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
         <Loader2 className="mb-2 h-5 w-5 animate-spin" />
         Carregando mapa...
       </div>
@@ -9511,10 +9511,10 @@ function LocalDeliveryMapEditor({
     return (
       <div className="rounded-xl border border-dashed p-4" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
         <div className="flex items-start gap-3">
-          <MapPin className="mt-0.5 h-5 w-5 text-amber-200" />
+          <MapPin className="mt-0.5 h-5 w-5 text-amber-800" />
           <div>
-            <p className="text-[13px] font-semibold text-slate-200">Mapa aguardando credencial Google</p>
-            <p className="mt-1 text-[12px] leading-5 text-slate-500">
+            <p className="text-sm font-semibold text-slate-200">Mapa aguardando credencial Google</p>
+            <p className="mt-1 text-sm leading-5 text-slate-500">
               Configure GOOGLE_MAPS_BROWSER_API_KEY na Sala de Manutencao para desenhar raio e poligono no mapa. Enquanto isso, bairros/cidades e coordenadas manuais continuam funcionando.
             </p>
           </div>
@@ -9528,9 +9528,9 @@ function LocalDeliveryMapEditor({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <FieldLabel>Mapa da área</FieldLabel>
-          <p className="text-[12px] leading-5 text-slate-500">
+          <p className="text-sm leading-5 text-slate-500">
             {zone.shape === "polygon"
-              ? "Use endereco e raio para alcance rapido ou clique no mapa para desenhar uma area."
+              ? "Use endereço e raio para alcance rápido ou clique no mapa para desenhar uma área."
               : "Clique no mapa para definir o centro. Arraste ou redimensione o raio."}
           </p>
         </div>
@@ -9538,7 +9538,7 @@ function LocalDeliveryMapEditor({
           <button
             type="button"
             onClick={() => onPatch({ polygon: [] })}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-[12px] font-semibold text-slate-400 transition hover:bg-amber-400/10 hover:text-amber-100"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-500 transition hover:bg-amber-400/10 hover:text-amber-100"
             style={{ borderColor: "var(--ch-border)" }}
           >
             <X className="h-3.5 w-3.5" />
@@ -9547,11 +9547,11 @@ function LocalDeliveryMapEditor({
         ) : null}
       </div>
       {loadError ? (
-        <div className="mb-3 rounded-lg border border-rose-400/25 bg-rose-400/10 px-3 py-2 text-[12px] text-rose-100">
+        <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-rose-100">
           {loadError}
         </div>
       ) : null}
-      <div ref={containerRef} className="h-[360px] overflow-hidden rounded-lg border" style={{ borderColor: "var(--ch-border)" }} />
+      <div ref={containerRef} className="h-[360px] overflow-hidden rounded-xl border" style={{ borderColor: "var(--ch-border)" }} />
     </div>
   );
 }
@@ -9560,7 +9560,7 @@ function FieldLabel({ children, help }: { children: string; help?: string }) {
   const helpText = help ?? salesCatalogHelpText[children];
 
   return (
-    <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-500">
+    <span className="mb-1.5 flex items-center gap-1.5 text-sm text-slate-500">
       {children}
       {helpText ? <HelpHint title={children}>{helpText}</HelpHint> : null}
     </span>
@@ -9628,7 +9628,7 @@ async function buildCatalogImportPreviewItems(files: File[], platform: SalesCata
       previews.push({
         id: `${file.name}-${file.size}`,
         title: file.name,
-        detail: sourceKind === "image" ? "Imagem enviada para leitura do cardapio." : "Arquivo enviado para leitura da IA.",
+        detail: sourceKind === "image" ? "Imagem enviada para leitura do cardápio." : "Arquivo enviado para leitura da IA.",
         price: null,
         imageUrl: null,
         status: "scanning",
@@ -9829,15 +9829,15 @@ function getCatalogImportMonitorProgress(monitor: CatalogImportMonitorState) {
 }
 
 function getCatalogImportMonitorMessage(job: ClientSalesCatalogImportJob) {
-  if (isCatalogImportJobCanceled(job)) return "Importacao cancelada. Nenhum produto sera publicado.";
-  if (job.status === "uploaded") return "Importacao recebida. A fila vai iniciar a leitura em instantes.";
-  if (job.status === "extracting" && job.sourcePlatform === "whatsapp_catalog") return "A Inngest esta buscando os produtos no catalogo WhatsApp do agente.";
-  if (job.status === "extracting") return "A IA esta lendo o arquivo e separando produtos, precos, imagens e duplicidades.";
-  if (job.status === "review_required") return "Produtos encontrados. Alguns itens precisam da sua revisao antes de publicar.";
-  if (job.status === "ready_to_publish") return "Produtos encontrados e prontos para publicar no catalogo.";
-  if (job.status === "publishing") return "Publicando produtos no catalogo da empresa.";
-  if (job.status === "published") return "Produtos publicados. Eles ja podem aparecer para o agente e no atendimento manual.";
-  return job.errorMessage ?? "A importacao falhou. Revise o arquivo ou tente novamente.";
+  if (isCatalogImportJobCanceled(job)) return "Importação cancelada. Nenhum produto sera publicado.";
+  if (job.status === "uploaded") return "Importação recebida. A fila vai iniciar a leitura em instantes.";
+  if (job.status === "extracting" && job.sourcePlatform === "whatsapp_catalog") return "A Inngest está buscando os produtos no catálogo WhatsApp do agente.";
+  if (job.status === "extracting") return "A IA está lendo o arquivo e separando produtos, preços, imagens e duplicidades.";
+  if (job.status === "review_required") return "Produtos encontrados. Alguns itens precisam da sua revisão antes de publicar.";
+  if (job.status === "ready_to_publish") return "Produtos encontrados e prontos para publicar no catálogo.";
+  if (job.status === "publishing") return "Publicando produtos no catálogo da empresa.";
+  if (job.status === "published") return "Produtos publicados. Eles já podem aparecer para o agente e no atendimento manual.";
+  return job.errorMessage ?? "A importação falhou. Revise o arquivo ou tente novamente.";
 }
 
 function formatCatalogImportMonitorStatus(value: CatalogImportMonitorStatus) {
@@ -9875,7 +9875,7 @@ function formatImportPlatform(value: SalesCatalogImportPlatform) {
   if (value === "tray") return "Tray";
   if (value === "anota_ai") return "Anota Ai";
   if (value === "ifood") return "iFood / delivery";
-  if (value === "whatsapp_catalog") return "Catalogo WhatsApp";
+  if (value === "whatsapp_catalog") return "Catálogo WhatsApp";
   if (value === "generic_menu") return "PDF ou foto";
   if (value === "generic_sheet") return "Planilha";
   return "Auto";
@@ -9975,7 +9975,7 @@ function formatImportItemStatus(value: ClientSalesCatalogImportItem["status"]) {
 function formatImageImportStatus(value: NonNullable<ClientSalesCatalogImportItem["imageImportStatus"]>) {
   if (value === "pending") return "pendente";
   if (value === "imported") return "fotos salvas";
-  if (value === "skipped") return "sem importacao";
+  if (value === "skipped") return "sem importação";
   return "falhou";
 }
 
@@ -10021,8 +10021,8 @@ function formatStatus(status: SalesCatalogItemStatus) {
 
 function formatReadiness(value: ClientSalesCatalogItem["readiness"]) {
   if (value === "ready") return "pronto";
-  if (value === "needs_media") return "sem midia";
-  return "sem descricao";
+  if (value === "needs_media") return "sem mídia";
+  return "sem descrição";
 }
 
 function inventoryTone(status: SalesCatalogStockStatus) {
@@ -10456,7 +10456,7 @@ function resolvePreferredLocalDeliveryZoneId(zones: SalesCatalogLocalDeliveryZon
 function formatLocalDeliveryZoneShape(shape: SalesCatalogLocalDeliveryZoneShape) {
   if (shape === "cep") return "Faixa de CEP";
   if (shape === "neighborhoods") return "Bairros e cidades";
-  if (shape === "polygon") return "Area desenhada no mapa";
+  if (shape === "polygon") return "Área desenhada no mapa";
   return "Raio da empresa";
 }
 
@@ -10563,7 +10563,7 @@ function clearLocalDeliveryMapOverlays(overlays: { circle: GoogleMapsCircle | nu
 
 function loadGoogleMapsScript(apiKey: string): Promise<GoogleMapsApi> {
   if (typeof window === "undefined") {
-    return Promise.reject(new Error("Google Maps indisponivel fora do navegador."));
+    return Promise.reject(new Error("Google Maps indisponível fora do navegador."));
   }
 
   if (window.google?.maps?.Map) {
@@ -10581,7 +10581,7 @@ function loadGoogleMapsScript(apiKey: string): Promise<GoogleMapsApi> {
       if (window.google?.maps?.Map) {
         resolve(window.google);
       } else {
-        reject(new Error("Google Maps nao inicializou."));
+        reject(new Error("Google Maps não inicializou."));
       }
     };
 
@@ -10589,7 +10589,7 @@ function loadGoogleMapsScript(apiKey: string): Promise<GoogleMapsApi> {
 
     if (existing) {
       existing.addEventListener("load", finish, { once: true });
-      existing.addEventListener("error", () => reject(new Error("Google Maps nao carregou.")), { once: true });
+      existing.addEventListener("error", () => reject(new Error("Google Maps não carregou.")), { once: true });
       return;
     }
 
@@ -10604,7 +10604,7 @@ function loadGoogleMapsScript(apiKey: string): Promise<GoogleMapsApi> {
     script.async = true;
     script.defer = true;
     script.src = url.toString();
-    script.onerror = () => reject(new Error("Google Maps nao carregou."));
+    script.onerror = () => reject(new Error("Google Maps não carregou."));
     document.head.appendChild(script);
   });
 
@@ -10865,7 +10865,7 @@ function buildWhatsappOperationStep(order: ClientSalesCatalogOrder) {
     return {
       label: "WhatsApp",
       value: "Acompanhar",
-      hint: order.conversationId ? "Confirmacao automatica pendente" : "Pedido sem conversa vinculada",
+      hint: order.conversationId ? "Confirmacao automática pendente" : "Pedido sem conversa vinculada",
       tone: "amber" as SalesCatalogTone,
     };
   }
@@ -10917,7 +10917,7 @@ function buildFulfillmentOperationStep(order: ClientSalesCatalogOrder) {
 function buildOrderNextStep(order: ClientSalesCatalogOrder, paymentSession: ClientSalesCatalogPaymentSession | null) {
   if (order.status === "cancelled") return "Pedido cancelado. Confira se estoque, pagamento e repasse foram ajustados.";
   if (order.paymentStatus === "failed" || paymentSession?.status === "rejected" || paymentSession?.status === "error") return "Pagamento falhou. Gere novo checkout ou continue o atendimento no WhatsApp.";
-  if (order.paymentStatus === "refunded" || paymentSession?.status === "refunded") return "Pagamento reembolsado. Confira devolucao de estoque e comissao.";
+  if (order.paymentStatus === "refunded" || paymentSession?.status === "refunded") return "Pagamento reembolsado. Confira devolucao de estoque e comissão.";
   if (order.paymentStatus !== "confirmed" && order.status !== "paid") return paymentSession ? "Aguardando confirmacao do pagamento." : "Gere um checkout ou registre pagamento combinado.";
   if (!order.inventoryDeductedAt && !order.inventoryRestoredAt) return "Pagamento confirmado. Verifique estoque ou produto sem quantidade rastreada.";
   if (!order.paymentWhatsappNotifiedAt) return "Pagamento confirmado. Continue o acompanhamento com o lead no WhatsApp.";
@@ -11206,7 +11206,7 @@ function formatCommercialFlowDescription(flow: SalesCatalogCommercialFlowType) {
   if (flow === "connectyhub_resale") return "Produto ConnectyHub vendido pelo cliente";
   if (flow === "connectyhub_direct") return "Produto ConnectyHub vendido sem afiliado";
   if (flow === "external_marketplace") return "Produto de parceiro externo";
-  return "Produto proprio do cliente";
+  return "Produto próprio do cliente";
 }
 
 function commercialFlowTone(flow: SalesCatalogCommercialFlowType): SalesCatalogTone {

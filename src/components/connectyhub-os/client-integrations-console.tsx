@@ -542,7 +542,7 @@ export function ClientIntegrationsConsole({
       if (payment === "asaas_connected") {
         setNotice({
           tone: "success",
-          message: "Asaas conectado. Agora esta empresa pode gerar Pix no WhatsApp e checkout de cartao.",
+          message: "Asaas conectado. Agora esta empresa pode gerar Pix no WhatsApp e checkout de cartão.",
         });
       }
 
@@ -554,8 +554,8 @@ export function ClientIntegrationsConsole({
         setNotice({
           tone: "success",
           message: integration === "meta_connected"
-            ? "Meta conectado. Agora esta empresa pode acompanhar trafego pago e sinais organicos conforme as permissoes aprovadas."
-            : "Google conectado. Agora esta empresa pode acompanhar Google Ads e dados organicos conforme as permissoes aprovadas.",
+            ? "Meta conectado. Agora esta empresa pode acompanhar tráfego pago e sinais orgânicos conforme as permissões aprovadas."
+            : "Google conectado. Agora esta empresa pode acompanhar Google Ads e dados orgânicos conforme as permissões aprovadas.",
         });
       }
 
@@ -644,7 +644,7 @@ export function ClientIntegrationsConsole({
       const data = (await response.json().catch(() => ({}))) as CreatedWebhookResponse;
 
       if (!response.ok || !data.endpoint || !data.secret) {
-        throw new Error(data.error ?? "Nao foi possivel criar o webhook.");
+        throw new Error(data.error ?? "Não foi possível criar o webhook.");
       }
 
       setWebhookEndpoints((current) => [data.endpoint!, ...current.filter((item) => item.id !== data.endpoint!.id)]);
@@ -652,7 +652,7 @@ export function ClientIntegrationsConsole({
       setNewWebhookSecret(data.secret);
       setNotice({
         tone: "success",
-        message: "Webhook Universal criado. Copie o segredo agora; ele nao sera exibido novamente.",
+        message: "Webhook Universal criado. Copie o segredo agora; ele não será exibido novamente.",
       });
     } catch (error) {
       setNotice({
@@ -696,7 +696,7 @@ export function ClientIntegrationsConsole({
       const data = (await response.json().catch(() => ({}))) as SavedCredentialsResponse;
 
       if (!response.ok || !data.credentials?.length || !data.connection) {
-        throw new Error(data.error ?? "Nao foi possivel salvar as credenciais.");
+        throw new Error(data.error ?? "Não foi possível salvar as credenciais.");
       }
 
       setCredentialSnapshots((current) => {
@@ -762,7 +762,7 @@ export function ClientIntegrationsConsole({
       const data = (await response.json().catch(() => ({}))) as SavedAsaasConnectionResponse;
 
       if (!response.ok || !data.integration) {
-        throw new Error(data.error ?? "Nao foi possivel conectar o Asaas.");
+        throw new Error(data.error ?? "Não foi possível conectar o Asaas.");
       }
 
       const connection = buildAsaasConnectionFromIntegration(
@@ -856,7 +856,7 @@ export function ClientIntegrationsConsole({
       const data = (await response.json().catch(() => ({}))) as SavedAsaasPreferencesResponse;
 
       if (!response.ok || !data.asaasPreferences) {
-        throw new Error(data.error ?? "Nao foi possivel salvar as preferencias Asaas.");
+        throw new Error(data.error ?? "Não foi possível salvar as preferências Asaas.");
       }
 
       setAsaasPreferences((current) => [
@@ -868,11 +868,11 @@ export function ClientIntegrationsConsole({
         delete next[data.asaasPreferences!.companyId];
         return next;
       });
-      setNotice({ tone: "success", message: "Preferencias Asaas salvas para esta empresa." });
+      setNotice({ tone: "success", message: "Preferências Asaas salvas para esta empresa." });
     } catch (error) {
       setNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Erro ao salvar preferencias Asaas.",
+        message: error instanceof Error ? error.message : "Erro ao salvar preferências Asaas.",
       });
     } finally {
       setSavingAsaasPreferences(false);
@@ -889,7 +889,7 @@ export function ClientIntegrationsConsole({
     if (!selectedCompanyId || connectingGuidedProvider) {
       event.preventDefault();
       if (!selectedCompanyId) {
-        setNotice({ tone: "warning", message: "Escolha uma empresa antes de conectar a integracao." });
+        setNotice({ tone: "warning", message: "Escolha uma empresa antes de conectar a integração." });
       }
       return;
     }
@@ -898,8 +898,8 @@ export function ClientIntegrationsConsole({
     setNotice({
       tone: "warning",
       message: providerId === "meta-ads"
-        ? "Abrindo Meta para login e autorizacao oficial..."
-        : "Abrindo Google para login e autorizacao oficial...",
+        ? "Abrindo Meta para login e autorização oficial..."
+        : "Abrindo Google para login e autorização oficial...",
     });
     window.setTimeout(() => setConnectingGuidedProvider(null), 1500);
   }
@@ -922,7 +922,7 @@ export function ClientIntegrationsConsole({
       const data = await response.json().catch(() => null) as { connection?: ClientIntegrationConnection; error?: string } | null;
 
       if (!response.ok || !data?.connection) {
-        throw new Error(data?.error ?? "Nao foi possivel desconectar a integracao.");
+        throw new Error(data?.error ?? "Não foi possível desconectar a integração.");
       }
 
       setConnections((current) => [
@@ -944,7 +944,7 @@ export function ClientIntegrationsConsole({
         message: providerId === "meta-ads" ? "Meta desconectado desta empresa." : "Google desconectado desta empresa.",
       });
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao desconectar a integracao." });
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao desconectar a integração." });
     } finally {
       setDisconnectingGuidedProvider(null);
     }
@@ -969,7 +969,7 @@ export function ClientIntegrationsConsole({
       const data = await response.json().catch(() => null) as GuidedSelectionResponse | null;
 
       if (!response.ok || !data?.connection) {
-        throw new Error(data?.error ?? "Nao foi possivel salvar a selecao.");
+        throw new Error(data?.error ?? "Não foi possível salvar a seleção.");
       }
 
       setConnections((current) => [
@@ -990,7 +990,7 @@ export function ClientIntegrationsConsole({
         void loadMetaOperationalChecklist({ silent: true });
       }
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao salvar selecao." });
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao salvar seleção." });
     } finally {
       setSavingSelectionProvider(null);
     }
@@ -1014,7 +1014,7 @@ export function ClientIntegrationsConsole({
       const data = await response.json().catch(() => null) as GrowthSyncResponse | null;
 
       if (!response.ok || !data?.sync) {
-        throw new Error(data?.error ?? "Nao foi possivel sincronizar os dados.");
+        throw new Error(data?.error ?? "Não foi possível sincronizar os dados.");
       }
 
       const sync = data.sync;
@@ -1061,7 +1061,7 @@ export function ClientIntegrationsConsole({
 
       return {
         ...connection,
-        lastError: response.ok ? null : response.summary ?? "Checklist Meta com pendencias.",
+        lastError: response.ok ? null : response.summary ?? "Checklist Meta com pendências.",
         lastSyncAt: ranAt,
         metadata: {
           ...connection.metadata,
@@ -1099,7 +1099,7 @@ export function ClientIntegrationsConsole({
       const data = await response.json().catch(() => null) as MetaWebhookActionResponse | null;
 
       if (!response.ok || !data?.monitor) {
-        throw new Error(data?.error ?? "Nao foi possivel carregar o monitor Meta.");
+        throw new Error(data?.error ?? "Não foi possível carregar o monitor Meta.");
       }
 
       setMetaWebhookMonitor(data.monitor);
@@ -1145,7 +1145,7 @@ export function ClientIntegrationsConsole({
       const data = await response.json().catch(() => null) as MetaOperationalChecklistResponse | null;
 
       if (!response.ok || !data?.checklist) {
-        throw new Error(data?.error ?? "Nao foi possivel carregar o checklist operacional Meta.");
+        throw new Error(data?.error ?? "Não foi possível carregar o checklist operacional Meta.");
       }
 
       setMetaOperationalChecklist(data.checklist);
@@ -1195,7 +1195,7 @@ export function ClientIntegrationsConsole({
       const data = await response.json().catch(() => null) as MetaWebhookActionResponse | null;
 
       if (!response.ok || (!data?.activation && !data?.simulation)) {
-        throw new Error(data?.error ?? "Nao foi possivel executar a acao Meta.");
+        throw new Error(data?.error ?? "Não foi possível executar a ação Meta.");
       }
 
       if (data.activation) {
@@ -1271,7 +1271,7 @@ export function ClientIntegrationsConsole({
     } catch (error) {
       setNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Erro ao executar acao Meta.",
+        message: error instanceof Error ? error.message : "Erro ao executar ação Meta.",
       });
     } finally {
       setMetaWebhookAction(null);
@@ -1297,7 +1297,7 @@ export function ClientIntegrationsConsole({
       const data = await response.json().catch(() => null) as MetaWebhookActionResponse | null;
 
       if (!response.ok || !data?.replay) {
-        throw new Error(data?.error ?? "Nao foi possivel reprocessar o evento Meta.");
+        throw new Error(data?.error ?? "Não foi possível reprocessar o evento Meta.");
       }
 
       if (data.monitor) {
@@ -1346,7 +1346,7 @@ export function ClientIntegrationsConsole({
       const data = await response.json().catch(() => null) as MetaSocialLiveActivationResponse | null;
 
       if (!response.ok || !data?.connection || !data.activation) {
-        throw new Error(data?.error ?? "Nao foi possivel salvar a ativacao live Meta.");
+        throw new Error(data?.error ?? "Não foi possível salvar a ativacao live Meta.");
       }
 
       setConnections((current) => [
@@ -1381,7 +1381,7 @@ export function ClientIntegrationsConsole({
 
   async function runMetaSocialCanary(draft: MetaSocialCanaryDraft) {
     if (!selectedCompanyId || runningMetaCanary) {
-      throw new Error("Canario Meta ja esta em execucao.");
+      throw new Error("Canario Meta já esta em execucao.");
     }
 
     setRunningMetaCanary(true);
@@ -1399,7 +1399,7 @@ export function ClientIntegrationsConsole({
       const data = await response.json().catch(() => null) as MetaSocialCanaryResponse | null;
 
       if (!response.ok || !data?.canary || !data.connection) {
-        throw new Error(data?.error ?? "Nao foi possivel executar o canario Meta.");
+        throw new Error(data?.error ?? "Não foi possível executar o canario Meta.");
       }
 
       setConnections((current) => [
@@ -1455,7 +1455,7 @@ export function ClientIntegrationsConsole({
       const data = await response.json().catch(() => null) as { error?: string } | null;
 
       if (!response.ok) {
-        throw new Error(data?.error ?? "Nao foi possivel desconectar Asaas.");
+        throw new Error(data?.error ?? "Não foi possível desconectar Asaas.");
       }
 
       setConnections((current) => {
@@ -1498,7 +1498,7 @@ export function ClientIntegrationsConsole({
 
       {!state.schemaReady && state.schemaMessage ? (
         <div
-          className="mb-4 rounded-2xl px-4 py-3 text-[12px] leading-5 text-amber-100"
+          className="mb-4 rounded-2xl px-4 py-3 text-sm leading-5 text-amber-100"
           style={{ background: "rgba(251,191,36,0.10)", border: "1px solid rgba(251,191,36,0.24)" }}
         >
           {state.schemaMessage}
@@ -1509,7 +1509,7 @@ export function ClientIntegrationsConsole({
 
       {state.companies.length > 1 ? (
         <label className="mb-5 block max-w-sm">
-          <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">Empresa</span>
+          <span className="mb-1.5 block text-sm text-slate-500">Empresa</span>
           <select
             value={selectedCompanyId}
             onChange={(event) => {
@@ -1521,7 +1521,7 @@ export function ClientIntegrationsConsole({
           setGuidedSelectionDrafts({});
           setAsaasApiKeyDraft("");
         }}
-            className="h-11 w-full rounded-xl px-3 text-[13px] outline-none"
+            className="h-11 w-full rounded-xl px-3 text-sm outline-none"
             style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)", color: "var(--ch-text)" }}
           >
             {state.companies.map((company) => (
@@ -1626,7 +1626,7 @@ export function ClientIntegrationsConsole({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="text-[16px] font-semibold" style={{ color: "var(--ch-text)" }}>Google Ads, Analytics e Search</h2>
-                  <p className="mt-2 text-[12px] leading-5 text-slate-500">A conexão com o Google será liberada em breve. Seus dados continuam seguros e nada precisa ser feito agora.</p>
+                  <p className="mt-2 text-sm leading-5 text-slate-500">A conexão com o Google será liberada em breve. Seus dados continuam seguros e nada precisa ser feito agora.</p>
                 </div>
                 <NeonBadge tone="amber">em breve</NeonBadge>
               </div>
@@ -1664,19 +1664,19 @@ export function ClientIntegrationsConsole({
           <div className="rounded-2xl p-4" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">entrada externa</p>
+                <p className="text-sm text-slate-500">entrada externa</p>
                 <h2 className="mt-1 text-[16px] font-semibold text-slate-100">Webhook Universal</h2>
-                <p className="mt-2 text-[12px] leading-5 text-slate-400">
-                  Crie uma URL assinada para receber leads e eventos de qualquer sistema que ainda nao tem integracao nativa.
+                <p className="mt-2 text-sm leading-5 text-slate-500">
+                  Crie uma URL assinada para receber leads e eventos de qualquer sistema que ainda não tem integração nativa.
                 </p>
               </div>
-              <PlugZap className="h-5 w-5 text-cyan-300" />
+              <PlugZap className="h-5 w-5 text-emerald-700" />
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 className={cn(
-                  "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border px-4 font-mono text-[11px] font-bold uppercase tracking-wide",
-                  state.schemaReady ? "text-cyan-100 hover:bg-cyan-400/10" : "cursor-not-allowed text-amber-200 opacity-70",
+                  "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold",
+                  state.schemaReady ? "text-slate-700 hover:bg-slate-50" : "cursor-not-allowed text-amber-800 opacity-70",
                 )}
                 disabled={!state.schemaReady || creatingWebhook}
                 onClick={createUniversalWebhook}
@@ -1707,10 +1707,10 @@ export function ClientIntegrationsConsole({
 
       {state.companies.length === 0 ? (
         <div
-          className="rounded-2xl px-4 py-8 text-center text-[13px] text-slate-400"
+          className="rounded-2xl px-4 py-8 text-center text-sm text-slate-500"
           style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}
         >
-          Crie uma empresa em Minha Empresa antes de conectar integracoes.
+          Crie uma empresa em Conta › Empresa antes de conectar integrações.
         </div>
       ) : (
         <div className="grid gap-4">
@@ -1795,12 +1795,12 @@ function IntegrationCard({
             <NeonBadge tone={categoryTone(provider.category)}>{categoryLabels[provider.category]}</NeonBadge>
           </div>
           <h2 className="mt-3 text-[15px] font-semibold leading-5 text-slate-100">{provider.name}</h2>
-          <p className="mt-1 text-[12px] leading-5 text-slate-500">{provider.headline}</p>
+          <p className="mt-1 text-sm leading-5 text-slate-500">{provider.headline}</p>
         </div>
         <StatusBadge status={tone} label={connectionLabel(connection, provider)} />
       </div>
 
-      <p className="text-[12px] leading-5 text-slate-400">{provider.summary}</p>
+      <p className="text-sm leading-5 text-slate-500">{provider.summary}</p>
 
       {credentialDefinitions.length > 0 ? (
         <CredentialFields
@@ -1818,7 +1818,7 @@ function IntegrationCard({
 
       <div className="flex flex-wrap gap-1.5">
         {provider.items.map((item) => (
-          <span key={item} className="rounded-lg border px-2 py-1 text-[11px] text-slate-400" style={{ borderColor: "var(--ch-border)" }}>
+          <span key={item} className="rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
             {item}
           </span>
         ))}
@@ -1827,18 +1827,18 @@ function IntegrationCard({
       <div className="grid grid-cols-3 gap-1.5">
         {provider.metrics.slice(0, 3).map((metric) => (
           <div key={metric} className="rounded-xl px-2 py-2" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
-            <p className="truncate font-mono text-[11px] uppercase tracking-[0.11em] text-slate-500">{metric}</p>
+            <p className="truncate text-sm tracking-[0.11em] text-slate-500">{metric}</p>
           </div>
         ))}
       </div>
 
       <div className="mt-auto grid gap-2">
         {connection?.lastError ? (
-          <div className="rounded-xl border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-[11px] leading-4 text-rose-200">
+          <div className="rounded-xl border border-rose-400/20 bg-red-50 px-3 py-2 text-sm leading-4 text-red-700">
             {connection.lastError}
           </div>
         ) : null}
-        <p className="text-[11px] leading-4 text-slate-500">{connection?.detail ?? provider.primaryUse}</p>
+        <p className="text-sm leading-4 text-slate-500">{connection?.detail ?? provider.primaryUse}</p>
         <ProviderAction
           creatingWebhook={creatingWebhook}
           provider={provider}
@@ -1861,13 +1861,13 @@ function ProviderAction({
   creatingWebhook: boolean;
   onCreateWebhook: () => void;
 }) {
-  const className = "inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 font-mono text-[11px] font-bold uppercase tracking-wide transition";
+  const className = "inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition";
 
   if (provider.id === "meta-ads" || provider.id === "google-growth") {
     const href = provider.id === "meta-ads" ? "/dashboard/trafego/meta-ads" : "/dashboard/trafego/google-ads";
 
     return (
-      <Link className={cn(className, "text-cyan-100 hover:bg-cyan-400/10")} href={href} style={{ borderColor: "var(--ch-border)" }}>
+      <Link className={cn(className, "text-slate-700 hover:bg-slate-50")} href={href} style={{ borderColor: "var(--ch-border)" }}>
         <BarChart3 className="h-3.5 w-3.5" />
         Abrir dashboard
       </Link>
@@ -1876,7 +1876,7 @@ function ProviderAction({
 
   if (provider.actionHref) {
     return (
-      <Link className={cn(className, "text-cyan-100 hover:bg-cyan-400/10")} href={provider.actionHref} style={{ borderColor: "var(--ch-border)" }}>
+      <Link className={cn(className, "text-slate-700 hover:bg-slate-50")} href={provider.actionHref} style={{ borderColor: "var(--ch-border)" }}>
         <ExternalLink className="h-3.5 w-3.5" />
         {provider.actionLabel}
       </Link>
@@ -1886,7 +1886,7 @@ function ProviderAction({
   if (provider.id === "webhook-universal") {
     return (
       <button
-        className={cn(className, schemaReady ? "text-cyan-100 hover:bg-cyan-400/10" : "cursor-not-allowed text-amber-200 opacity-70")}
+        className={cn(className, schemaReady ? "text-slate-700 hover:bg-slate-50" : "cursor-not-allowed text-amber-800 opacity-70")}
         disabled={!schemaReady || creatingWebhook}
         onClick={onCreateWebhook}
         style={{ borderColor: "var(--ch-border)" }}
@@ -1936,8 +1936,8 @@ function CredentialFields({
     <div className="rounded-2xl p-3" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">credenciais da empresa</p>
-          <p className="mt-1 text-[12px] text-slate-400">{configuredCount}/{definitions.length} campo(s) configurado(s)</p>
+          <p className="text-sm tracking-[0.16em] text-slate-500">credenciais da empresa</p>
+          <p className="mt-1 text-sm text-slate-500">{configuredCount}/{definitions.length} campo(s) configurado(s)</p>
         </div>
         <StatusBadge status={configuredCount > 0 ? "online" : "warning"} label={configuredCount > 0 ? "com dados" : "pendente"} />
       </div>
@@ -1951,27 +1951,27 @@ function CredentialFields({
           return (
             <label key={definition.envName} className="block">
               <span className="mb-1 flex items-center justify-between gap-2">
-                <span className="truncate font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">{definition.label}</span>
-                <span className="shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[11px] uppercase text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+                <span className="truncate text-sm tracking-[0.12em] text-slate-500">{definition.label}</span>
+                <span className="shrink-0 rounded-xl border px-1.5 py-0.5 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
                   {definition.requirement}
                 </span>
               </span>
               <input
-                className="h-10 w-full rounded-xl px-3 font-mono text-[12px] outline-none"
+                className="h-10 w-full rounded-xl px-3 text-sm outline-none"
                 onChange={(event) => onChange(definition.envName, event.target.value)}
                 placeholder={snapshot ? `Configurado: ${snapshot.displayValue}` : definition.envName}
                 type={definition.kind === "secret" ? "password" : "text"}
                 value={draftValue}
                 style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)", color: "var(--ch-text)" }}
               />
-              <span className="mt-1 block text-[11px] leading-4 text-slate-600">{definition.help}</span>
+              <span className="mt-1 block text-sm leading-4 text-slate-600">{definition.help}</span>
             </label>
           );
         })}
       </div>
 
       <button
-        className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-emerald-100 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-60"
         disabled={isSaving}
         onClick={onSave}
         style={{ borderColor: "var(--ch-border)" }}
@@ -1991,18 +1991,18 @@ function WebhookEndpointCard({ endpoint }: { endpoint: ClientIntegrationWebhookE
     <div className="rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[12px] font-semibold text-slate-100">{endpoint.label}</p>
-          <p className="mt-1 truncate font-mono text-[11px] text-slate-500">{endpointUrl}</p>
+          <p className="truncate text-sm font-semibold text-slate-100">{endpoint.label}</p>
+          <p className="mt-1 truncate text-sm text-slate-500">{endpointUrl}</p>
         </div>
         <StatusBadge status={endpoint.status === "active" ? "online" : "idle"} label={endpoint.status} />
       </div>
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)_36px] gap-2">
-        <div className="min-w-0 rounded-lg px-2 py-2 font-mono text-[11px] text-slate-400" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
+        <div className="min-w-0 rounded-xl px-2 py-2 text-sm text-slate-500" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
           <span className="block truncate">{endpointUrl}</span>
         </div>
         <button
           aria-label="Copiar URL do webhook"
-          className="inline-flex h-9 items-center justify-center rounded-lg border text-slate-300"
+          className="inline-flex h-9 items-center justify-center rounded-xl border text-slate-600"
           onClick={() => copyText(endpointUrl)}
           style={{ borderColor: "var(--ch-border)" }}
           type="button"
@@ -2010,7 +2010,7 @@ function WebhookEndpointCard({ endpoint }: { endpoint: ClientIntegrationWebhookE
           <Copy className="h-3.5 w-3.5" />
         </button>
       </div>
-      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-500">
+      <div className="mt-2 flex flex-wrap gap-1.5 text-sm text-slate-500">
         <span>{endpoint.receivedCount} evento(s)</span>
         {endpoint.lastReceivedAt ? <span>ultimo {formatShortDate(endpoint.lastReceivedAt)}</span> : null}
       </div>
@@ -2020,15 +2020,15 @@ function WebhookEndpointCard({ endpoint }: { endpoint: ClientIntegrationWebhookE
 
 function SecretBox({ secret }: { secret: string }) {
   return (
-    <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 p-3">
-      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-amber-200">segredo exibido uma vez</p>
+    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+      <p className="text-sm text-amber-800">segredo exibido uma vez</p>
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)_36px] gap-2">
-        <code className="min-w-0 truncate rounded-lg px-2 py-2 font-mono text-[11px] text-amber-100" style={{ background: "rgba(0,0,0,0.22)" }}>
+        <code className="min-w-0 truncate rounded-xl px-2 py-2 text-sm text-amber-100" style={{ background: "rgba(0,0,0,0.22)" }}>
           {secret}
         </code>
         <button
           aria-label="Copiar segredo do webhook"
-          className="inline-flex h-9 items-center justify-center rounded-lg border text-amber-100"
+          className="inline-flex h-9 items-center justify-center rounded-xl border text-amber-100"
           onClick={() => copyText(secret)}
           style={{ borderColor: "rgba(251,191,36,0.28)" }}
           type="button"
@@ -2047,7 +2047,7 @@ function NoticeBar({ notice }: { notice: Notice }) {
       ? { background: "rgba(251,191,36,0.10)", border: "1px solid rgba(251,191,36,0.24)", color: "#fde68a" }
       : { background: "rgba(244,63,94,0.08)", border: "1px solid rgba(244,63,94,0.22)", color: "#fda4af" };
 
-  return <div className="mb-4 rounded-2xl px-4 py-3 text-[13px] font-medium" style={style}>{notice.message}</div>;
+  return <div className="mb-4 rounded-2xl px-4 py-3 text-sm font-medium" style={style}>{notice.message}</div>;
 }
 
 function MetaIntegrationComingSoonCard() {
@@ -2055,9 +2055,9 @@ function MetaIntegrationComingSoonCard() {
     <section id="meta-ads-guiado" className="rounded-2xl p-4" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">integracao guiada</p>
+          <p className="text-sm text-slate-500">integração guiada</p>
           <h2 className="mt-1 text-[16px] font-semibold text-slate-100">Meta Ads / Instagram</h2>
-          <p className="mt-2 text-[12px] leading-5 text-slate-400">{metaFeatureComingSoonMessage}</p>
+          <p className="mt-2 text-sm leading-5 text-slate-500">{metaFeatureComingSoonMessage}</p>
         </div>
         <BarChart3 className="h-5 w-5 shrink-0 text-sky-300" />
       </div>
@@ -2072,20 +2072,20 @@ function MetaIntegrationComingSoonCard() {
       <div className="mt-4 rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-slate-100">{metaFeatureComingSoonTitle}</p>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">{metaFeatureComingSoonDetail}</p>
+            <p className="text-sm font-semibold text-slate-100">{metaFeatureComingSoonTitle}</p>
+            <p className="mt-1 text-sm leading-5 text-slate-500">{metaFeatureComingSoonDetail}</p>
           </div>
           <NeonBadge tone="amber">em breve</NeonBadge>
         </div>
 
-        <div className="mt-3 rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-3 py-2 text-[11px] leading-5 text-cyan-100">
-          Meta Ads, Facebook, Instagram, Messenger, Direct e comentarios ficam visiveis como proximos recursos ate a aprovacao do app.
+        <div className="mt-3 rounded-xl border border-slate-200 bg-cyan-300/10 px-3 py-2 text-sm leading-5 text-slate-700">
+          Meta Ads, Facebook, Instagram, Messenger, Direct e comentários ficam visíveis como próximos recursos até a aprovação do app.
         </div>
 
         <button
           type="button"
           disabled
-          className="mt-3 inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border px-4 text-[12px] font-bold text-slate-400 opacity-70"
+          className="mt-3 inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-500 opacity-70"
           style={{ borderColor: "var(--ch-border)" }}
         >
           <PlugZap className="h-4 w-4" />
@@ -2142,13 +2142,13 @@ function AsaasGuidedCard({
     <section id="asaas-guiado" className="rounded-2xl p-4" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">gateway recomendado</p>
+          <p className="text-sm text-slate-500">gateway recomendado</p>
           <h2 className="mt-1 text-[16px] font-semibold text-slate-100">Asaas</h2>
-          <p className="mt-2 text-[12px] leading-5 text-slate-400">
+          <p className="mt-2 text-sm leading-5 text-slate-500">
             Use a API Key da conta Asaas da loja. Pix fica no WhatsApp como copia e cola; cartao segue por checkout seguro rastreado.
           </p>
         </div>
-        <KeyRound className="h-5 w-5 shrink-0 text-emerald-300" />
+        <KeyRound className="h-5 w-5 shrink-0 text-emerald-600" />
       </div>
 
       <div className="mt-4 grid gap-2 sm:grid-cols-4">
@@ -2161,14 +2161,14 @@ function AsaasGuidedCard({
       <div className="mt-4 rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-slate-100">Conectar Asaas</p>
-            <p className="mt-1 truncate text-[11px] text-slate-500">{accountLabel ? `Conta: ${accountLabel}` : "Nenhuma conta conectada"}</p>
+            <p className="text-sm font-semibold text-slate-100">Conectar Asaas</p>
+            <p className="mt-1 truncate text-sm text-slate-500">{accountLabel ? `Conta: ${accountLabel}` : "Nenhuma conta conectada"}</p>
           </div>
           <NeonBadge tone={connected ? "green" : "amber"}>{connected ? "conectado" : "pendente"}</NeonBadge>
         </div>
 
         {lastError ? (
-          <p className="mt-3 rounded-lg border border-rose-400/25 bg-rose-400/10 px-3 py-2 text-[11px] text-rose-100">
+          <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-rose-100">
             {lastError}
           </p>
         ) : null}
@@ -2179,7 +2179,7 @@ function AsaasGuidedCard({
             <input
               value={apiKeyDraft}
               onChange={(event) => onApiKeyChange(event.target.value)}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-[12px] outline-none"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               placeholder={connected ? "Cole nova API Key para reconectar" : "$aact_..."}
               spellCheck={false}
               style={{ borderColor: "var(--ch-border)" }}
@@ -2191,7 +2191,7 @@ function AsaasGuidedCard({
             <select
               value={mode}
               onChange={(event) => onModeChange(event.target.value === "sandbox" ? "sandbox" : "production")}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-[12px] outline-none"
+              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               <option value="production">Producao</option>
@@ -2205,7 +2205,7 @@ function AsaasGuidedCard({
             href={asaasApiKeyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-300 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-emerald-200"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600"
           >
             <ExternalLink className="h-4 w-4" />
             Conectar API Key
@@ -2214,11 +2214,11 @@ function AsaasGuidedCard({
             type="button"
             disabled={!selectedCompanyId || connecting || !hasApiKeyDraft}
             onClick={onConnect}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-[12px] font-bold text-slate-300 transition hover:bg-emerald-300/10 hover:text-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-600 transition hover:bg-emerald-300/10 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-            {connected ? "Atualizar conexao" : "Salvar conexao"}
+            {connected ? "Atualizar conexão" : "Salvar conexão"}
           </button>
           <a
             href={buildAsaasAffiliateUrl(selectedCompanyId)}
@@ -2226,20 +2226,20 @@ function AsaasGuidedCard({
             rel="noopener noreferrer"
             aria-disabled={!selectedCompanyId}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-[12px] font-bold text-slate-300 transition hover:bg-emerald-300/10 hover:text-emerald-100",
+              "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-600 transition hover:bg-emerald-300/10 hover:text-emerald-800",
               !selectedCompanyId ? "cursor-not-allowed opacity-50" : "",
             )}
             style={{ borderColor: "var(--ch-border)" }}
           >
             <ExternalLink className="h-4 w-4" />
-            Nao tenho conta
+            Não tenho conta
           </a>
           {connected ? (
             <button
               type="button"
               disabled={disconnecting}
               onClick={onDisconnect}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-[12px] font-bold text-slate-300 transition hover:bg-rose-400/10 hover:text-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-600 transition hover:bg-rose-400/10 hover:text-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {disconnecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
@@ -2248,20 +2248,20 @@ function AsaasGuidedCard({
           ) : null}
         </div>
 
-        <p className="mt-3 rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-3 py-2 text-[11px] leading-5 text-emerald-100">
-          Conectar API Key abre o Asaas para copiar a chave da loja. Depois cole a API Key no campo acima, escolha o ambiente e salve a conexao. Nao tenho conta abre o cadastro indicado.
+        <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-300/10 px-3 py-2 text-sm leading-5 text-emerald-800">
+          Conectar API Key abre o Asaas para copiar a chave da loja. Depois cole a API Key no campo acima, escolha o ambiente e salve a conexão. Não tenho conta abre o cadastro indicado.
         </p>
       </div>
 
       <details className="mt-4 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)" }}>
-        <summary className="cursor-pointer text-[13px] font-semibold text-slate-700">Configurar pagamento</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-slate-700">Configurar pagamento</summary>
       <div className="mt-4 rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-emerald-200">checkout Asaas</p>
-            <p className="mt-1 text-[13px] font-semibold text-slate-100">Preferencias de pagamento</p>
+            <p className="text-sm text-emerald-800">checkout Asaas</p>
+            <p className="mt-1 text-sm font-semibold text-slate-100">Preferências de pagamento</p>
           </div>
-          <QrCode className="h-4 w-4 shrink-0 text-emerald-200" />
+          <QrCode className="h-4 w-4 shrink-0 text-emerald-800" />
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -2274,10 +2274,10 @@ function AsaasGuidedCard({
                 type="button"
                 onClick={() => onTogglePaymentMethod(option.id)}
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-[11px] font-semibold transition",
+                  "inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition",
                   checked
-                    ? "border-emerald-300/55 bg-emerald-300/12 text-emerald-100"
-                    : "text-slate-400 hover:bg-emerald-400/10 hover:text-emerald-100",
+                    ? "border-emerald-200 bg-emerald-300/12 text-emerald-800"
+                    : "text-slate-500 hover:bg-emerald-400/10 hover:text-emerald-800",
                 )}
                 style={{ borderColor: checked ? undefined : "var(--ch-border)" }}
               >
@@ -2289,26 +2289,26 @@ function AsaasGuidedCard({
           <button
             type="button"
             disabled
-            className="inline-flex min-h-9 cursor-not-allowed items-center gap-2 rounded-lg border px-3 text-[11px] font-semibold text-slate-500 opacity-70"
+            className="inline-flex min-h-9 cursor-not-allowed items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-500 opacity-70"
             style={{ borderColor: "var(--ch-border)" }}
-            title="Cartao de debito depende de fluxo por fatura/invoiceUrl do Asaas e ainda nao esta liberado no checkout hospedado atual."
+            title="Cartão de débito depende de fluxo por fatura/invoiceUrl do Asaas e ainda não está liberado no checkout hospedado atual."
           >
             <CreditCard className="h-3.5 w-3.5" />
-            Cartao de debito
-            <span className="rounded-full border px-1.5 py-0.5 text-[11px] uppercase text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+            Cartão de débito
+            <span className="rounded-full border px-1.5 py-0.5 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
               em validacao
             </span>
           </button>
         </div>
 
-        <p className="mt-3 rounded-lg border border-sky-300/20 bg-sky-300/10 px-3 py-2 text-[11px] leading-5 text-sky-100">
-          Pix e boleto dependem de habilitacao na propria conta Asaas. Debito fica bloqueado por enquanto porque exige um fluxo separado por fatura do Asaas antes de liberar para venda.
+        <p className="mt-3 rounded-xl border border-slate-200 bg-sky-300/10 px-3 py-2 text-sm leading-5 text-sky-100">
+          Pix e boleto dependem de habilitação na própria conta Asaas. Débito fica bloqueado por enquanto porque exige um fluxo separado por fatura do Asaas antes de liberar para venda.
         </p>
 
-        <label className="mt-3 flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
+        <label className="mt-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
           <span className="min-w-0">
             <span className="block font-semibold text-slate-200">Pagamento recorrente</span>
-            <span className="mt-1 block text-[11px] leading-4 text-slate-500">Permite que o agente trate produtos recorrentes como assinatura quando o produto tambem estiver marcado como recorrente.</span>
+            <span className="mt-1 block text-sm leading-4 text-slate-500">Permite que o agente trate produtos recorrentes como assinatura quando o produto também estiver marcado como recorrente.</span>
           </span>
           <input
             checked={asaasSettings.recurringEnabled}
@@ -2317,15 +2317,15 @@ function AsaasGuidedCard({
           />
         </label>
 
-        <aside aria-label="Liberação de cobranças recorrentes no Asaas" className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3">
+        <aside aria-label="Liberação de cobranças recorrentes no Asaas" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
           <div className="flex items-start gap-2">
             <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div className="min-w-0">
-              <p className="text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>Liberação para recorrência no cartão</p>
-              <p className="mt-1 text-[12px] leading-5" style={{ color: "var(--ch-muted)" }}>
+              <p className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>Liberação para recorrência no cartão</p>
+              <p className="mt-1 text-sm leading-5" style={{ color: "var(--ch-muted)" }}>
                 Para vender assinaturas e renovar cobranças automaticamente pelo Asaas em produção, sua conta precisa ter a tokenização de cartão habilitada. Se ainda não estiver liberada, solicite ao seu gerente de contas.
               </p>
-              <p className="mt-2 text-[11px] leading-5" style={{ color: "var(--ch-muted)" }}>
+              <p className="mt-2 text-sm leading-5" style={{ color: "var(--ch-muted)" }}>
                 Conectar a API Key ou ativar o pagamento recorrente aqui não libera esse recurso no Asaas. A habilitação depende da análise de cada conta.
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -2333,16 +2333,16 @@ function AsaasGuidedCard({
                   href={asaasTokenizationRequestUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-300 px-3 py-2 text-center text-[12px] font-bold text-slate-950 transition hover:bg-emerald-200"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 py-2 text-center text-sm font-semibold text-white transition hover:bg-emerald-600"
                 >
                   <ExternalLink aria-hidden="true" className="h-4 w-4 shrink-0" />
                   Solicitar liberação no Asaas
                 </a>
-                <a href="https://docs.asaas.com/reference/tokenizacao-de-cartao-de-credito" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[11px] underline underline-offset-4" style={{ color: "var(--ch-muted)" }}>
+                <a href="https://docs.asaas.com/reference/tokenizacao-de-cartao-de-credito" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4" style={{ color: "var(--ch-muted)" }}>
                   Ver orientação oficial
                 </a>
               </div>
-              <p className="mt-2 text-[11px] leading-5" style={{ color: "var(--ch-muted)" }}>
+              <p className="mt-2 text-sm leading-5" style={{ color: "var(--ch-muted)" }}>
                 O botão abre o WhatsApp do Asaas com uma mensagem pronta. Revise e envie para solicitar a análise.
               </p>
             </div>
@@ -2357,7 +2357,7 @@ function AsaasGuidedCard({
               onChange={(event) => onPreferenceChange({
                 maxInstallments: clampNumber(Number(event.target.value), 1, 21),
               })}
-              className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {asaasInstallmentOptions.map((option) => (
@@ -2366,7 +2366,7 @@ function AsaasGuidedCard({
             </select>
           </label>
           <label className="block">
-            <PaymentPreferenceLabel>Sem juros ate</PaymentPreferenceLabel>
+            <PaymentPreferenceLabel>Sem juros até</PaymentPreferenceLabel>
             <select
               value={asaasSettings.interestFreeInstallments}
               onChange={(event) => onPreferenceChange({
@@ -2376,7 +2376,7 @@ function AsaasGuidedCard({
                   asaasSettings.maxInstallments,
                 ),
               })}
-              className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {buildAsaasInterestFreeOptions(asaasSettings.maxInstallments).map((option) => (
@@ -2389,8 +2389,8 @@ function AsaasGuidedCard({
             <input
               value={asaasSettings.softDescriptor ?? ""}
               onChange={(event) => onPreferenceChange({ softDescriptor: event.target.value.slice(0, 17) })}
-              className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-              placeholder="Ate 17 caracteres"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              placeholder="Até 17 caracteres"
               style={{ borderColor: "var(--ch-border)" }}
             />
           </label>
@@ -2401,7 +2401,7 @@ function AsaasGuidedCard({
               onChange={(event) => onPreferenceChange({
                 pixExpirationDays: clampNumber(parseOptionalNumber(event.target.value), 1, 30),
               })}
-              className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               inputMode="numeric"
               style={{ borderColor: "var(--ch-border)" }}
             />
@@ -2413,19 +2413,19 @@ function AsaasGuidedCard({
               onChange={(event) => onPreferenceChange({
                 boletoDueDays: clampNumber(parseOptionalNumber(event.target.value), 1, 60),
               })}
-              className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               inputMode="numeric"
               style={{ borderColor: "var(--ch-border)" }}
             />
           </label>
           <label className="block">
-            <PaymentPreferenceLabel>Cancelar boleto apos dias</PaymentPreferenceLabel>
+            <PaymentPreferenceLabel>Cancelar boleto após dias</PaymentPreferenceLabel>
             <input
               value={asaasSettings.boletoAutoCancelDays}
               onChange={(event) => onPreferenceChange({
                 boletoAutoCancelDays: clampNumber(parseOptionalNumber(event.target.value), 0, 120),
               })}
-              className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               inputMode="numeric"
               style={{ borderColor: "var(--ch-border)" }}
             />
@@ -2437,13 +2437,13 @@ function AsaasGuidedCard({
               onChange={(event) => onPreferenceChange({
                 checkoutExpirationMinutes: clampNumber(parseOptionalNumber(event.target.value), 10, 1440),
               })}
-              className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
+              className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               inputMode="numeric"
               style={{ borderColor: "var(--ch-border)" }}
             />
           </label>
-          <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
-            <span className="text-slate-300">Cliente edita dados</span>
+          <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+            <span className="text-slate-600">Cliente edita dados</span>
             <input
               checked={asaasSettings.allowBuyerEdit}
               type="checkbox"
@@ -2456,10 +2456,10 @@ function AsaasGuidedCard({
           type="button"
           disabled={!selectedCompanyId || savingPreferences}
           onClick={onSavePreferences}
-          className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-300 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-emerald-200 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {savingPreferences ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Salvar preferencias Asaas
+          Salvar preferências Asaas
         </button>
       </div>
       </details>
@@ -2469,7 +2469,7 @@ function AsaasGuidedCard({
 
 function PaymentPreferenceLabel({ children }: { children: string }) {
   return (
-    <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">
+    <span className="mb-1.5 block text-sm tracking-[0.16em] text-slate-500">
       {children}
     </span>
   );
@@ -2608,9 +2608,9 @@ function GuidedOAuthCard({
   const config = kind === "meta"
     ? {
         id: "meta-ads-guiado",
-        eyebrow: "integracao guiada",
+        eyebrow: "integração guiada",
         title: "Instagram, Facebook e Meta Ads",
-        body: "Conecte a conta Meta pela autorizacao oficial. A ConnectyHub recebe permissao para ler campanhas, leads e sinais organicos aprovados.",
+        body: "Conecte a conta Meta pela autorização oficial. A ConnectyHub recebe permissão para ler campanhas, leads e sinais orgânicos aprovados.",
         icon: BarChart3,
         iconColor: "text-sky-300",
         connectLabel: connected ? "Reconectar Instagram e Facebook" : "Conectar Instagram e Facebook",
@@ -2621,7 +2621,7 @@ function GuidedOAuthCard({
       }
     : {
         id: "google-ads-guiado",
-        eyebrow: "integracao guiada",
+        eyebrow: "integração guiada",
         title: "Google Ads / Search",
         body: "Conecte sua conta Google e escolha os acessos que deseja usar em anúncios e relatórios.",
         icon: BarChart3,
@@ -2655,8 +2655,8 @@ function GuidedOAuthCard({
       <div className="mt-4 rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-slate-100">Conta {config.providerLabel}</p>
-            <p className="mt-1 truncate text-[11px] text-slate-500">{accountLine}</p>
+            <p className="text-sm font-semibold text-slate-100">Conta {config.providerLabel}</p>
+            <p className="mt-1 truncate text-sm text-slate-500">{accountLine}</p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <NeonBadge tone={assets.length > 0 ? "cyan" : "zinc"}>{assets.length} assets</NeonBadge>
@@ -2665,7 +2665,7 @@ function GuidedOAuthCard({
         </div>
 
         {connection?.lastError ? (
-          <p className="mt-3 rounded-lg border border-rose-400/25 bg-rose-400/10 px-3 py-2 text-[11px] text-rose-100">
+          <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-rose-100">
             {connection.lastError}
           </p>
         ) : null}
@@ -2678,7 +2678,7 @@ function GuidedOAuthCard({
             aria-disabled={!selectedCompanyId || connecting}
             onClick={onConnect}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-cyan-200 sm:col-span-2",
+              "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 sm:col-span-2",
               !selectedCompanyId || connecting ? "cursor-not-allowed opacity-50" : "",
             )}
           >
@@ -2689,7 +2689,7 @@ function GuidedOAuthCard({
             type="button"
             disabled={!connected || disconnecting}
             onClick={onDisconnect}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-[12px] font-bold text-slate-300 transition hover:bg-rose-400/10 hover:text-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-600 transition hover:bg-rose-400/10 hover:text-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {disconnecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
@@ -2701,7 +2701,7 @@ function GuidedOAuthCard({
 
         <Link
           href={config.dashboardHref}
-          className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10"
+          className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
           style={{ borderColor: "var(--ch-border)" }}
         >
           <BarChart3 className="h-3.5 w-3.5" />
@@ -2710,10 +2710,10 @@ function GuidedOAuthCard({
 
         <p
           className={cn(
-            "mt-3 rounded-lg border px-3 py-2 text-[11px] leading-5",
+            "mt-3 rounded-xl border px-3 py-2 text-sm leading-5",
             primaryAccountReady
-              ? "border-emerald-300/20 bg-emerald-300/10 text-emerald-100"
-              : "border-amber-300/20 bg-amber-300/10 text-amber-100",
+              ? "border-emerald-200 bg-emerald-300/10 text-emerald-800"
+              : "border-amber-200 bg-amber-300/10 text-amber-100",
           )}
         >
           {readinessText}
@@ -2723,8 +2723,8 @@ function GuidedOAuthCard({
           <div className="mt-3 rounded-xl border p-3" style={{ background: "var(--ch-surface)", borderColor: "var(--ch-border)" }}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">conta usada nos dashboards</p>
-                <p className="mt-1 text-[11px] leading-4 text-slate-500">Escolha qual ativo desta empresa alimenta os mostradores.</p>
+                <p className="text-sm tracking-[0.16em] text-slate-500">conta usada nos dashboards</p>
+                <p className="mt-1 text-sm leading-4 text-slate-500">Escolha qual ativo desta empresa alimenta os mostradores.</p>
               </div>
               <NeonBadge tone="cyan">{selectionGroups.length} seletor(es)</NeonBadge>
             </div>
@@ -2732,14 +2732,14 @@ function GuidedOAuthCard({
             <div className="grid gap-2">
               {selectionGroups.map((group) => (
                 <label key={group.field} className="block">
-                  <span className="mb-1 block font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">{group.label}</span>
+                  <span className="mb-1 block text-sm tracking-[0.12em] text-slate-500">{group.label}</span>
                   <select
                     value={group.value}
                     onChange={(event) => onSelectionChange({ ...currentSelection, [group.field]: event.target.value })}
-                    className="h-10 w-full rounded-xl px-3 text-[12px] outline-none"
+                    className="h-10 w-full rounded-xl px-3 text-sm outline-none"
                     style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)", color: "var(--ch-text)" }}
                   >
-                    {group.optional ? <option value="">Nao usar agora</option> : null}
+                    {group.optional ? <option value="">Não usar agora</option> : null}
                     {group.options.map((option) => (
                       <option key={option.id} value={option.id}>{option.label}</option>
                     ))}
@@ -2752,7 +2752,7 @@ function GuidedOAuthCard({
               type="button"
               disabled={savingSelection || !requiredSelectionReady}
               onClick={() => onSaveSelection(currentSelection)}
-              className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-emerald-100 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-60"
               style={{ borderColor: "var(--ch-border)" }}
             >
               {savingSelection ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
@@ -2765,7 +2765,7 @@ function GuidedOAuthCard({
 
         {connected && assets.length > 0 ? (
           <details className="mt-3 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)" }}>
-          <summary className="cursor-pointer text-[12px] font-semibold text-slate-600">Contas encontradas na {kind === "meta" ? "Meta" : "Google"}</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-slate-600">Contas encontradas na {kind === "meta" ? "Meta" : "Google"}</summary>
           <GrowthAssetsPanel
             assets={assets}
             kind={kind}
@@ -2826,10 +2826,10 @@ function GrowthAssetsPanel({
     <div className="mt-3 rounded-xl border p-3" style={{ background: "var(--ch-surface)", borderColor: "var(--ch-border)" }}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">assets normalizados</p>
-          <p className="mt-1 text-[11px] leading-4 text-slate-500">
+          <p className="text-sm tracking-[0.16em] text-slate-500">assets normalizados</p>
+          <p className="mt-1 text-sm leading-4 text-slate-500">
             {kind === "meta"
-              ? "Contas, paginas e Instagram descobertos no OAuth."
+              ? "Contas, páginas e Instagram descobertos no OAuth."
               : "Contas Google Ads descobertas no OAuth."}
           </p>
         </div>
@@ -2849,12 +2849,12 @@ function GrowthAssetsPanel({
             key={asset.id}
             className={cn(
               "grid gap-2 rounded-lg border px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto]",
-              asset.isSelected ? "border-emerald-300/25 bg-emerald-300/10" : "border-white/10 bg-white/[0.02]",
+              asset.isSelected ? "border-emerald-200 bg-emerald-300/10" : "border-white/10 bg-white/[0.02]",
             )}
           >
             <div className="min-w-0">
-              <p className="truncate text-[12px] font-semibold text-slate-100">{asset.label}</p>
-              <p className="mt-0.5 truncate text-[11px] text-slate-500">
+              <p className="truncate text-sm font-semibold text-slate-100">{asset.label}</p>
+              <p className="mt-0.5 truncate text-sm text-slate-500">
                 {formatGrowthAssetType(asset.assetType)} / {asset.externalId}
               </p>
             </div>
@@ -2867,7 +2867,7 @@ function GrowthAssetsPanel({
         type="button"
         disabled={syncing}
         onClick={onQueueSync}
-        className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
         style={{ borderColor: "var(--ch-border)" }}
       >
         {syncing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BarChart3 className="h-3.5 w-3.5" />}
@@ -2879,9 +2879,9 @@ function GrowthAssetsPanel({
 
 function MiniAssetMetric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-white/[0.02] px-2 py-2">
-      <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">{label}</p>
-      <p className="mt-1 text-[13px] font-bold text-slate-100">{value}</p>
+    <div className="rounded-xl border border-white/10 bg-white/[0.02] px-2 py-2">
+      <p className="text-sm tracking-[0.12em] text-slate-500">{label}</p>
+      <p className="mt-1 text-sm font-semibold text-slate-100">{value}</p>
     </div>
   );
 }
@@ -2943,11 +2943,11 @@ function MetaReadinessPanel({
     <div className="mt-3 rounded-xl border p-3" style={{ background: "var(--ch-surface)", borderColor: "var(--ch-border)" }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">readiness Meta</p>
-          <p className="mt-1 text-[11px] leading-4 text-slate-500">
+          <p className="text-sm tracking-[0.16em] text-slate-500">readiness Meta</p>
+          <p className="mt-1 text-sm leading-4 text-slate-500">
             {summary
               ? `${summary.ready}/${summary.total} checks prontos`
-              : "Execute o checklist antes de operar com usuarios reais."}
+              : "Execute o checklist antes de operar com usuários reais."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -2979,7 +2979,7 @@ function MetaReadinessPanel({
           ))}
         </div>
       ) : (
-        <div className="mt-3 rounded-lg border border-dashed border-white/10 px-3 py-5 text-center text-[11px] text-slate-500">
+        <div className="mt-3 rounded-xl border border-dashed border-white/10 px-3 py-5 text-center text-sm text-slate-500">
           Sem checklist salvo para esta empresa.
         </div>
       )}
@@ -3008,16 +3008,16 @@ function MetaReadinessPanel({
       <div className="mt-3 border-t border-white/10 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">ativacao webhooks</p>
-            <p className="mt-1 truncate text-[11px] text-slate-500">
-              {activation ? formatShortDate(activation.activatedAt) : "Aguardando assinatura da Pagina"}
+            <p className="text-sm tracking-[0.16em] text-slate-500">ativacao webhooks</p>
+            <p className="mt-1 truncate text-sm text-slate-500">
+              {activation ? formatShortDate(activation.activatedAt) : "Aguardando assinatura da Página"}
             </p>
           </div>
           <button
             type="button"
             disabled={!connected || actionRunning || !onActivateWebhooks}
             onClick={onActivateWebhooks}
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {metaWebhookAction === "subscribe_page" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PlugZap className="h-3.5 w-3.5" />}
@@ -3026,20 +3026,20 @@ function MetaReadinessPanel({
         </div>
 
         {activation ? (
-          <div className="mt-2 rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+          <div className="mt-2 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="truncate text-[12px] font-semibold text-slate-100">Page {activation.pageId}</p>
+              <p className="truncate text-sm font-semibold text-slate-100">Page {activation.pageId}</p>
               <NeonBadge tone={activation.ok ? "green" : "amber"}>
                 {activation.ok ? "assinada" : `${activation.missingFields.length} pendente(s)`}
               </NeonBadge>
             </div>
-            <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{activation.detail}</p>
-            <p className="mt-1 truncate font-mono text-[11px] uppercase tracking-wide text-slate-500">
+            <p className="mt-1 line-clamp-2 text-sm leading-4 text-slate-500">{activation.detail}</p>
+            <p className="mt-1 truncate text-sm text-slate-500">
               {activation.subscribedFields.length ? activation.subscribedFields.join(", ") : "sem confirmacao de campos"}
             </p>
             {activation.instagramAppDashboardRequired ? (
-              <p className="mt-2 rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1.5 text-[11px] leading-4 text-amber-100">
-                Instagram Direct e comentarios seguem pelo App Dashboard da Meta.
+              <p className="mt-2 rounded-xl border border-amber-200 bg-amber-300/10 px-2 py-1.5 text-sm leading-4 text-amber-100">
+                Instagram Direct e comentários seguem pelo App Dashboard da Meta.
               </p>
             ) : null}
           </div>
@@ -3055,7 +3055,7 @@ function MetaReadinessPanel({
                 type="button"
                 disabled={!connected || actionRunning || !onSimulateWebhook}
                 onClick={() => onSimulateWebhook?.(scenario.id)}
-                className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-300 transition hover:bg-emerald-400/10 hover:text-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-sm font-semibold text-slate-600 transition hover:bg-emerald-400/10 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
                 style={{ borderColor: "var(--ch-border)" }}
               >
                 {metaWebhookAction === key ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
@@ -3066,12 +3066,12 @@ function MetaReadinessPanel({
         </div>
 
         {simulation ? (
-          <div className="mt-2 rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+          <div className="mt-2 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="truncate text-[12px] font-semibold text-slate-100">{formatMetaWebhookScenario(simulation.scenario)}</p>
-              <span className="font-mono text-[11px] uppercase tracking-wide text-slate-500">{formatShortDate(simulation.simulatedAt)}</span>
+              <p className="truncate text-sm font-semibold text-slate-100">{formatMetaWebhookScenario(simulation.scenario)}</p>
+              <span className="text-sm text-slate-500">{formatShortDate(simulation.simulatedAt)}</span>
             </div>
-            <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{simulation.detail}</p>
+            <p className="mt-1 line-clamp-2 text-sm leading-4 text-slate-500">{simulation.detail}</p>
             <div className="mt-2 grid grid-cols-3 gap-2">
               <ReadinessMiniStat label="Eventos" value={String(simulation.ingest.received)} tone="green" />
               <ReadinessMiniStat label="CRM" value={String(simulation.ingest.normalized)} tone="green" />
@@ -3084,8 +3084,8 @@ function MetaReadinessPanel({
       <div className="mt-3 border-t border-white/10 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">monitor operacional</p>
-            <p className="mt-1 truncate text-[11px] text-slate-500">
+            <p className="text-sm tracking-[0.16em] text-slate-500">monitor operacional</p>
+            <p className="mt-1 truncate text-sm text-slate-500">
               {monitor ? `${monitor.summary.total} evento(s), ${monitor.summary.failed} falha(s)` : "Eventos Meta reais e simulados"}
             </p>
           </div>
@@ -3093,7 +3093,7 @@ function MetaReadinessPanel({
             type="button"
             disabled={!connected || loadingMonitor || !onRefreshMonitor}
             onClick={onRefreshMonitor}
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-300 transition hover:bg-cyan-400/10 hover:text-cyan-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {loadingMonitor ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
@@ -3114,15 +3114,15 @@ function MetaReadinessPanel({
               {monitor.diagnostics.slice(0, 4).map((diagnostic) => (
                 <div key={diagnostic.id} className="min-w-0 border-t border-white/10 pt-2">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-[11px] font-semibold text-slate-200">{diagnostic.label}</p>
+                    <p className="truncate text-sm font-semibold text-slate-200">{diagnostic.label}</p>
                     <span className={cn(
-                      "shrink-0 font-mono text-[11px] uppercase tracking-wide",
+                      "shrink-0 text-sm",
                       diagnostic.status === "ok" ? "text-emerald-300" : diagnostic.status === "warning" ? "text-amber-300" : "text-rose-300",
                     )}>
                       {diagnostic.status === "ok" ? "ok" : diagnostic.status === "warning" ? "atencao" : "critico"}
                     </span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{diagnostic.detail}</p>
+                  <p className="mt-1 line-clamp-2 text-sm leading-4 text-slate-500">{diagnostic.detail}</p>
                 </div>
               ))}
             </div>
@@ -3130,9 +3130,9 @@ function MetaReadinessPanel({
             <div className="grid gap-1.5">
               {monitor.channels.filter((channel) => channel.total > 0).slice(0, 5).map((channel) => (
                 <div key={channel.channel} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 border-t border-white/10 pt-1.5">
-                  <p className="truncate text-[11px] text-slate-300">{formatMetaMonitorChannel(channel.channel)}</p>
-                  <span className="font-mono text-[11px] uppercase text-emerald-300">{channel.processed} ok</span>
-                  <span className={cn("font-mono text-[11px] uppercase", channel.failed > 0 ? "text-rose-300" : "text-slate-500")}>
+                  <p className="truncate text-sm text-slate-600">{formatMetaMonitorChannel(channel.channel)}</p>
+                  <span className="text-sm text-emerald-600">{channel.processed} ok</span>
+                  <span className={cn("text-sm", channel.failed > 0 ? "text-rose-300" : "text-slate-500")}>
                     {channel.failed} falha(s)
                   </span>
                 </div>
@@ -3151,13 +3151,13 @@ function MetaReadinessPanel({
                 ))}
               </div>
             ) : (
-              <div className="rounded-lg border border-dashed border-white/10 px-3 py-4 text-center text-[11px] text-slate-500">
+              <div className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-sm text-slate-500">
                 Sem eventos Meta recebidos para esta empresa.
               </div>
             )}
           </div>
         ) : (
-          <div className="mt-3 rounded-lg border border-dashed border-white/10 px-3 py-4 text-center text-[11px] text-slate-500">
+          <div className="mt-3 rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-sm text-slate-500">
             Atualize o monitor depois de conectar a Meta ou simular um evento.
           </div>
         )}
@@ -3166,15 +3166,15 @@ function MetaReadinessPanel({
       {actionLogs.length ? (
         <div className="mt-3 border-t border-white/10 pt-3">
           <div className="mb-2 flex items-center gap-2">
-            <ShieldCheck className="h-3.5 w-3.5 text-cyan-200" />
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">ultimos logs Meta</p>
+            <ShieldCheck className="h-3.5 w-3.5 text-slate-700" />
+            <p className="text-sm tracking-[0.16em] text-slate-500">últimos logs Meta</p>
           </div>
           <div className="grid gap-1.5">
             {actionLogs.map((log) => (
-              <div key={log.id} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border px-2 py-1.5" style={{ borderColor: "var(--ch-border)" }}>
-                <span className="truncate font-mono text-[11px] uppercase tracking-wide text-slate-500">{log.action}</span>
+              <div key={log.id} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border px-2 py-1.5" style={{ borderColor: "var(--ch-border)" }}>
+                <span className="truncate text-sm text-slate-500">{log.action}</span>
                 <span className={cn(
-                  "shrink-0 font-mono text-[11px] uppercase",
+                  "shrink-0 text-sm",
                   log.status === "success" ? "text-emerald-300" : log.status === "warning" ? "text-amber-300" : "text-rose-300",
                 )}>
                   {formatShortDate(log.createdAt ?? "")}
@@ -3209,8 +3209,8 @@ function MetaLiveDispatchPanel({
     <div className="mt-3 border-t border-white/10 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">envio social live</p>
-          <p className="mt-1 truncate text-[11px] text-slate-500">
+          <p className="text-sm tracking-[0.16em] text-slate-500">envio social live</p>
+          <p className="mt-1 truncate text-sm text-slate-500">
             {activation
               ? `${activation.readyChannels}/${activation.enabledChannels || enabledCount} canal(is) pronto(s)`
               : "Canais Meta seguem em dry-run ate a ativacao operacional."}
@@ -3219,7 +3219,7 @@ function MetaLiveDispatchPanel({
         <NeonBadge tone={statusTone}>{formatMetaLiveActivationStatus(status)}</NeonBadge>
       </div>
 
-      <label className="mt-3 flex items-start gap-2 rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+      <label className="mt-3 flex items-start gap-2 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
         <input
           type="checkbox"
           checked={draft.appLiveModeConfirmed}
@@ -3227,8 +3227,8 @@ function MetaLiveDispatchPanel({
           className="mt-0.5 h-4 w-4 accent-emerald-300"
         />
         <span className="min-w-0">
-          <span className="block text-[12px] font-semibold text-slate-100">App Meta em Live Mode e App Review aprovado</span>
-          <span className="mt-1 block text-[11px] leading-4 text-slate-500">
+          <span className="block text-sm font-semibold text-slate-100">App Meta em Live Mode e App Review aprovado</span>
+          <span className="mt-1 block text-sm leading-4 text-slate-500">
             Esta confirmacao libera apenas a trava operacional da empresa; o servidor ainda precisa estar em modo live.
           </span>
         </span>
@@ -3240,7 +3240,7 @@ function MetaLiveDispatchPanel({
           const checked = draft.channels[item.id];
 
           return (
-            <label key={item.id} className="min-w-0 rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+            <label key={item.id} className="min-w-0 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="flex items-start gap-2">
                 <input
                   type="checkbox"
@@ -3256,16 +3256,16 @@ function MetaLiveDispatchPanel({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[12px] font-semibold text-slate-100">{item.label}</span>
-                    <span className={cn("shrink-0 font-mono text-[11px] uppercase tracking-wide", metaLiveChannelStatusClass(channel?.status ?? "disabled"))}>
+                    <span className="truncate text-sm font-semibold text-slate-100">{item.label}</span>
+                    <span className={cn("shrink-0 text-sm", metaLiveChannelStatusClass(channel?.status ?? "disabled"))}>
                       {formatMetaLiveChannelStatus(channel?.status ?? "disabled")}
                     </span>
                   </span>
-                  <span className="mt-1 line-clamp-2 block text-[11px] leading-4 text-slate-500">
+                  <span className="mt-1 line-clamp-2 block text-sm leading-4 text-slate-500">
                     {channel?.detail ?? "Aguardando primeira ativacao."}
                   </span>
                   {channel?.missingPermissions.length || channel?.missingAssets.length ? (
-                    <span className="mt-1 block truncate font-mono text-[11px] uppercase tracking-wide text-amber-300">
+                    <span className="mt-1 block truncate text-sm text-amber-700">
                       {[...channel.missingAssets, ...channel.missingPermissions].join(", ")}
                     </span>
                   ) : null}
@@ -3286,7 +3286,7 @@ function MetaLiveDispatchPanel({
         type="button"
         disabled={!connected || saving || !onSave}
         onClick={() => onSave?.(draft)}
-        className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-emerald-100 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-60"
         style={{ borderColor: "var(--ch-border)" }}
       >
         {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
@@ -3333,8 +3333,8 @@ function MetaCanaryDispatchPanel({
     <div className="mt-3 border-t border-white/10 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">canario de envio</p>
-          <p className="mt-1 truncate text-[11px] text-slate-500">
+          <p className="text-sm tracking-[0.16em] text-slate-500">canario de envio</p>
+          <p className="mt-1 truncate text-sm text-slate-500">
             {result ? `${formatMetaCanaryStatus(result.status)} / ${formatShortDate(result.ranAt)}` : "Disparo controlado pelo dispatcher real"}
           </p>
         </div>
@@ -3345,7 +3345,7 @@ function MetaCanaryDispatchPanel({
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">Canal</span>
+          <span className="mb-1 block text-sm tracking-[0.12em] text-slate-500">Canal</span>
           <select
             value={draft.channel}
             onChange={(event) => setDraft((current) => ({
@@ -3353,7 +3353,7 @@ function MetaCanaryDispatchPanel({
               channel: event.target.value as MetaSocialLiveChannelId,
               replyMode: event.target.value.endsWith("_comments") ? current.replyMode : "private",
             }))}
-            className="h-10 w-full rounded-xl px-3 text-[12px] outline-none"
+            className="h-10 w-full rounded-xl px-3 text-sm outline-none"
             style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)", color: "var(--ch-text)" }}
           >
             {metaSocialLiveChannels.map((channel) => (
@@ -3363,13 +3363,13 @@ function MetaCanaryDispatchPanel({
         </label>
 
         <label className="block">
-          <span className="mb-1 block font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">
+          <span className="mb-1 block text-sm tracking-[0.12em] text-slate-500">
             {commentChannel ? "ID do comentario" : "ID do lead"}
           </span>
           <input
             value={draft.targetId}
             onChange={(event) => setDraft((current) => ({ ...current, targetId: event.target.value }))}
-            className="h-10 w-full rounded-xl px-3 text-[12px] outline-none"
+            className="h-10 w-full rounded-xl px-3 text-sm outline-none"
             placeholder={commentChannel ? "comment_id" : "psid / igsid"}
             style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)", color: "var(--ch-text)" }}
           />
@@ -3377,56 +3377,56 @@ function MetaCanaryDispatchPanel({
 
         {commentChannel ? (
           <label className="block">
-            <span className="mb-1 block font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">Modo</span>
+            <span className="mb-1 block text-sm tracking-[0.12em] text-slate-500">Modo</span>
             <select
               value={draft.replyMode}
               onChange={(event) => setDraft((current) => ({ ...current, replyMode: event.target.value as "private" | "public" }))}
-              className="h-10 w-full rounded-xl px-3 text-[12px] outline-none"
+              className="h-10 w-full rounded-xl px-3 text-sm outline-none"
               style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)", color: "var(--ch-text)" }}
             >
               <option value="private">Mensagem privada</option>
-              <option value="public">Comentario publico</option>
+              <option value="public">Comentario público</option>
             </select>
           </label>
         ) : null}
 
         <label className="block">
-          <span className="mb-1 block font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">Data do evento</span>
+          <span className="mb-1 block text-sm tracking-[0.12em] text-slate-500">Data do evento</span>
           <input
             type="datetime-local"
             value={draft.occurredAt}
             onChange={(event) => setDraft((current) => ({ ...current, occurredAt: event.target.value }))}
-            className="h-10 w-full rounded-xl px-3 text-[12px] outline-none"
+            className="h-10 w-full rounded-xl px-3 text-sm outline-none"
             style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)", color: "var(--ch-text)" }}
           />
         </label>
       </div>
 
       <label className="mt-2 block">
-        <span className="mb-1 block font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">Texto</span>
+        <span className="mb-1 block text-sm tracking-[0.12em] text-slate-500">Texto</span>
         <textarea
           value={draft.text}
           onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))}
-          className="min-h-20 w-full resize-none rounded-xl px-3 py-2 text-[12px] leading-5 outline-none"
+          className="min-h-20 w-full resize-none rounded-xl px-3 py-2 text-sm leading-5 outline-none"
           style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)", color: "var(--ch-text)" }}
         />
       </label>
 
       {error ? (
-        <p className="mt-2 rounded-lg border border-rose-300/20 bg-rose-300/10 px-3 py-2 text-[11px] leading-4 text-rose-100">
+        <p className="mt-2 rounded-xl border border-rose-300/20 bg-rose-300/10 px-3 py-2 text-sm leading-4 text-rose-100">
           {error}
         </p>
       ) : null}
 
       {result ? (
-        <div className="mt-2 rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+        <div className="mt-2 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="truncate text-[12px] font-semibold text-slate-100">{result.channelLabel}</p>
-            <span className={cn("font-mono text-[11px] uppercase tracking-wide", metaCanaryStatusClass(result.status))}>
+            <p className="truncate text-sm font-semibold text-slate-100">{result.channelLabel}</p>
+            <span className={cn("text-sm", metaCanaryStatusClass(result.status))}>
               {formatMetaCanaryStatus(result.status)}
             </span>
           </div>
-          <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{result.detail}</p>
+          <p className="mt-1 line-clamp-2 text-sm leading-4 text-slate-500">{result.detail}</p>
           <div className="mt-2 grid grid-cols-3 gap-2">
             <ReadinessMiniStat label="HTTP" value={result.httpStatus ? String(result.httpStatus) : "-"} tone={result.status === "failed" ? "rose" : "green"} />
             <ReadinessMiniStat label="Tentativas" value={String(result.audit.filter((entry) => entry.type === "dispatch_started").length)} tone="green" />
@@ -3439,7 +3439,7 @@ function MetaCanaryDispatchPanel({
         type="button"
         disabled={!connected || running || !onRun}
         onClick={handleRun}
-        className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
         style={{ borderColor: "var(--ch-border)" }}
       >
         {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
@@ -3466,8 +3466,8 @@ function MetaOperationalChecklistPanel({
     <div className="mt-3 border-t border-white/10 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">pacote final de testes</p>
-          <p className="mt-1 truncate text-[11px] text-slate-500">
+          <p className="text-sm tracking-[0.16em] text-slate-500">pacote final de testes</p>
+          <p className="mt-1 truncate text-sm text-slate-500">
             {checklist
               ? `${checklist.ready} pronto(s), ${checklist.warning} alerta(s), ${checklist.blocked} bloqueio(s)`
               : "Checklist operacional consolidado da Fase 15"}
@@ -3481,7 +3481,7 @@ function MetaOperationalChecklistPanel({
             type="button"
             disabled={!connected || loading || !onRefresh}
             onClick={onRefresh}
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-emerald-100 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-60"
             style={{ borderColor: "var(--ch-border)" }}
           >
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PackageCheck className="h-3.5 w-3.5" />}
@@ -3501,34 +3501,34 @@ function MetaOperationalChecklistPanel({
 
           <div className="grid gap-2">
             {checklist.items.map((item) => (
-              <div key={item.id} className="grid gap-2 rounded-lg border px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto]" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+              <div key={item.id} className="grid gap-2 rounded-xl border px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto]" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     {item.status === "ready" ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                     ) : (
                       <AlertTriangle className={cn("h-3.5 w-3.5", item.status === "blocked" ? "text-rose-300" : "text-amber-300")} />
                     )}
-                    <p className="truncate text-[12px] font-semibold text-slate-100">{item.label}</p>
-                    <span className={cn("font-mono text-[11px] uppercase tracking-wide", metaOperationalChecklistItemStatusClass(item.status))}>
+                    <p className="truncate text-sm font-semibold text-slate-100">{item.label}</p>
+                    <span className={cn("text-sm", metaOperationalChecklistItemStatusClass(item.status))}>
                       {formatMetaOperationalChecklistItemStatus(item.status)}
                     </span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{item.detail}</p>
+                  <p className="mt-1 line-clamp-2 text-sm leading-4 text-slate-500">{item.detail}</p>
                 </div>
-                <p className="text-[11px] leading-4 text-slate-500 sm:max-w-52 sm:text-right">
+                <p className="text-sm leading-4 text-slate-500 sm:max-w-52 sm:text-right">
                   {item.action}
                 </p>
               </div>
             ))}
           </div>
 
-          <p className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-3 py-2 text-[11px] leading-5 text-cyan-100">
+          <p className="rounded-xl border border-slate-200 bg-cyan-300/10 px-3 py-2 text-sm leading-5 text-slate-700">
             Gerado em {formatShortDate(checklist.generatedAt)}. Quando este pacote estiver sem bloqueios, os testes internos podem comecar sem abrir nova fase do bloco Meta.
           </p>
         </div>
       ) : (
-        <div className="mt-3 rounded-lg border border-dashed border-white/10 px-3 py-5 text-center text-[11px] text-slate-500">
+        <div className="mt-3 rounded-xl border border-dashed border-white/10 px-3 py-5 text-center text-sm text-slate-500">
           Atualize depois de conectar a Meta e salvar os primeiros testes operacionais.
         </div>
       )}
@@ -3552,30 +3552,30 @@ function ReadinessMiniStat({
       : "text-rose-300";
 
   return (
-    <div className="rounded-lg border px-2 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-      <p className="font-mono text-[11px] uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={cn("mt-1 font-mono text-[15px] font-bold", className)}>{value}</p>
+    <div className="rounded-xl border px-2 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+      <p className="text-sm text-slate-500">{label}</p>
+      <p className={cn("mt-1 text-[15px] font-semibold", className)}>{value}</p>
     </div>
   );
 }
 
 function MetaReviewResultRow({ result }: { result: ReviewTestResult }) {
   return (
-    <div className="grid gap-2 rounded-lg border px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto]" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+    <div className="grid gap-2 rounded-xl border px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto]" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          {result.ok ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" /> : <AlertTriangle className="h-3.5 w-3.5 text-amber-300" />}
-          <p className="truncate text-[12px] font-semibold text-slate-100">{result.label}</p>
-          <span className="rounded-md border px-1.5 py-0.5 font-mono text-[11px] uppercase text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+          {result.ok ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />}
+          <p className="truncate text-sm font-semibold text-slate-100">{result.label}</p>
+          <span className="rounded-xl border px-1.5 py-0.5 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
             {result.surface ?? "meta"}
           </span>
         </div>
-        <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{result.detail}</p>
+        <p className="mt-1 line-clamp-2 text-sm leading-4 text-slate-500">{result.detail}</p>
       </div>
       <div className="flex items-center gap-2 sm:justify-end">
         <span className={cn(
-          "rounded-md border px-2 py-1 font-mono text-[11px] uppercase tracking-wide",
-          result.ok ? "border-emerald-300/20 bg-emerald-300/10 text-emerald-200" : "border-amber-300/20 bg-amber-300/10 text-amber-200",
+          "rounded-lg border px-2 py-1 text-sm",
+          result.ok ? "border-emerald-200 bg-emerald-300/10 text-emerald-800" : "border-amber-200 bg-amber-300/10 text-amber-800",
         )}>
           {result.ok ? "ok" : result.severity === "recommended" ? "alerta" : "acao"}
         </span>
@@ -3598,30 +3598,30 @@ function MetaWebhookEventRow({
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className={cn(
-            "rounded-md border px-1.5 py-0.5 font-mono text-[11px] uppercase",
+            "rounded-lg border px-1.5 py-0.5 text-sm",
             metaMonitorStatusClass(event.status),
           )}>
             {formatMetaMonitorStatus(event.status)}
           </span>
-          <p className="truncate text-[11px] font-semibold text-slate-100">{formatMetaMonitorChannel(event.channel)}</p>
-          <span className="font-mono text-[11px] uppercase tracking-wide text-slate-500">{event.origin}</span>
+          <p className="truncate text-sm font-semibold text-slate-100">{formatMetaMonitorChannel(event.channel)}</p>
+          <span className="text-sm text-slate-500">{event.origin}</span>
         </div>
-        <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">
+        <p className="mt-1 line-clamp-2 text-sm leading-4 text-slate-500">
           {event.textPreview ?? event.errorMessage ?? event.eventType}
         </p>
-        <p className="mt-1 truncate font-mono text-[11px] uppercase tracking-wide text-slate-600">
+        <p className="mt-1 truncate text-sm text-slate-600">
           {event.leadIdentity ?? event.assetId ?? event.sourceEventId ?? event.id}
         </p>
       </div>
       <div className="flex items-center justify-between gap-2 sm:justify-end">
-        <span className="shrink-0 font-mono text-[11px] uppercase text-slate-500">
+        <span className="shrink-0 text-sm text-slate-500">
           {formatShortDate(event.receivedAt ?? "")}
         </span>
         <button
           type="button"
           disabled={!event.replayable || replaying || !onReplay}
           onClick={() => onReplay?.(event.id)}
-          className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 font-mono text-[11px] font-bold uppercase tracking-wide text-amber-100 transition hover:bg-amber-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10 disabled:cursor-not-allowed disabled:opacity-50"
           style={{ borderColor: "var(--ch-border)" }}
         >
           {replaying ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
@@ -3647,14 +3647,14 @@ function PaymentGuideStep({
     <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
       <div className="flex items-center gap-2">
         <span className={cn(
-          "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-bold",
-          done ? "border-emerald-300/50 bg-emerald-300/15 text-emerald-100" : "border-cyan-300/40 bg-cyan-300/10 text-cyan-100",
+          "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-sm font-semibold",
+          done ? "border-emerald-200 bg-emerald-300/15 text-emerald-800" : "border-slate-200 bg-cyan-300/10 text-slate-700",
         )}>
           {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : index}
         </span>
-        <p className="truncate text-[12px] font-semibold text-slate-100">{title}</p>
+        <p className="truncate text-sm font-semibold text-slate-100">{title}</p>
       </div>
-      <p className="mt-1 truncate pl-8 text-[11px] leading-4 text-slate-500">{body}</p>
+      <p className="mt-1 truncate pl-8 text-sm leading-4 text-slate-500">{body}</p>
     </div>
   );
 }
@@ -3806,7 +3806,7 @@ function buildGuidedSelectionGroups(
   if (pageOptions.length > 0) {
     groups.push({
       field: "pageId",
-      label: "Pagina Facebook",
+      label: "Página Facebook",
       optional: true,
       options: pageOptions,
       value: draft.pageId
@@ -3878,7 +3878,7 @@ function summarizeClientGrowthAssets(assets: ClientGrowthIntegrationAsset[]) {
 
 function formatGrowthAssetType(assetType: ClientGrowthIntegrationAsset["assetType"]) {
   if (assetType === "meta_ad_account") return "Conta Meta Ads";
-  if (assetType === "facebook_page") return "Pagina Facebook";
+  if (assetType === "facebook_page") return "Página Facebook";
   if (assetType === "instagram_business_account") return "Instagram Business";
   if (assetType === "google_ads_customer") return "Conta Google Ads";
   if (assetType === "google_business_profile") return "Google Business";
@@ -3945,22 +3945,22 @@ function buildGuidedReadinessText(
   const account = kind === "meta" ? "conta de anuncios Meta" : "conta Google Ads";
 
   if (!connected) {
-    return `Conecte ${provider} pelo fluxo oficial. Depois da autorizacao, os dashboards usam a ${account} salva aqui.`;
+    return `Conecte ${provider} pelo fluxo oficial. Depois da autorização, os dashboards usam a ${account} salva aqui.`;
   }
 
   if (primaryAccountReady) {
-    return `Pronto para leitura: a ${account} ja esta salva para alimentar o dashboard.`;
+    return `Pronto para leitura: a ${account} já esta salva para alimentar o dashboard.`;
   }
 
   if (selectionGroupCount > 0 && hasRequiredSelectionGroup) {
-    return `Autorizacao concluida. Escolha e salve a ${account} antes de analisar os dados.`;
+    return `Autorizacao concluída. Escolha e salve a ${account} antes de analisar os dados.`;
   }
 
   if (selectionGroupCount > 0) {
-    return `Autorizacao concluida, mas nenhuma ${account} foi encontrada. Salve os ativos opcionais se quiser leitura organica e confira o acesso a conta de anuncios.`;
+    return `Autorizacao concluída, mas nenhuma ${account} foi encontrada. Salve os ativos opcionais se quiser leitura orgânica e confira o acesso a conta de anuncios.`;
   }
 
-  return `Autorizacao concluida, mas nenhuma ${account} foi encontrada pelo OAuth. Confirme se o usuario autorizado tem acesso administrativo a essa conta.`;
+  return `Autorizacao concluída, mas nenhuma ${account} foi encontrada pelo OAuth. Confirme se o usuário autorizado tem acesso administrativo a essa conta.`;
 }
 
 function isTopGuidedProvider(providerId: string) {
@@ -3991,22 +3991,22 @@ function getGuidedOAuthErrorMessage(integration: string, reason: string | null) 
   }
 
   if (reason === "invalid_state") {
-    return `Nao conseguimos validar o retorno do ${provider}. Tente conectar novamente.`;
+    return `Não conseguimos validar o retorno do ${provider}. Tente conectar novamente.`;
   }
 
   if (reason === "refresh_token") {
-    return "Google autorizou, mas nao retornou refresh token. Reconecte confirmando o consentimento.";
+    return "Google autorizou, mas não retornou refresh token. Reconecte confirmando o consentimento.";
   }
 
   if (reason === "encryption") {
-    return "O cofre de credenciais precisa da CREDENTIAL_ENCRYPTION_KEY para salvar essa conexao.";
+    return "O cofre de credenciais precisa da CREDENTIAL_ENCRYPTION_KEY para salvar essa conexão.";
   }
 
   if (reason === "schema") {
-    return "A migration da Central de Integracoes precisa estar aplicada no Supabase.";
+    return "A migration da Central de Integrações precisa estar aplicada no Supabase.";
   }
 
-  return `Nao foi possivel concluir a conexao com ${provider}. Tente novamente ou chame o suporte.`;
+  return `Não foi possível concluir a conexão com ${provider}. Tente novamente ou chame o suporte.`;
 }
 
 function getAsaasConnectionErrorMessage(reason: string | null) {
@@ -4019,10 +4019,10 @@ function getAsaasConnectionErrorMessage(reason: string | null) {
   }
 
   if (reason === "api_key") {
-    return "Informe uma API Key valida do Asaas.";
+    return "Informe uma API Key válida do Asaas.";
   }
 
-  return "Nao foi possivel conectar o Asaas. Confira a API Key e tente novamente.";
+  return "Não foi possível conectar o Asaas. Confira a API Key e tente novamente.";
 }
 
 function copyText(value: string) {
@@ -4373,7 +4373,7 @@ function getMetaOperationalChecklistTone(status: MetaOperationalChecklistSnapsho
 function formatMetaOperationalChecklistStatus(status: MetaOperationalChecklistSnapshot["status"]) {
   if (status === "ready_for_tests") return "pronto p/ testes";
   if (status === "blocked") return "bloqueado";
-  return "com atencao";
+  return "com atenção";
 }
 
 function formatMetaOperationalChecklistItemStatus(status: MetaOperationalChecklistItemStatus) {
@@ -4411,10 +4411,10 @@ function formatMetaMonitorStatus(value: MetaWebhookMonitorStatus) {
 }
 
 function metaMonitorStatusClass(value: MetaWebhookMonitorStatus) {
-  if (value === "processed") return "border-emerald-300/20 bg-emerald-300/10 text-emerald-200";
-  if (value === "failed") return "border-rose-300/20 bg-rose-300/10 text-rose-200";
-  if (value === "ignored") return "border-slate-300/20 bg-slate-300/10 text-slate-300";
-  return "border-amber-300/20 bg-amber-300/10 text-amber-200";
+  if (value === "processed") return "border-emerald-200 bg-emerald-300/10 text-emerald-800";
+  if (value === "failed") return "border-rose-300/20 bg-rose-300/10 text-red-700";
+  if (value === "ignored") return "border-slate-300/20 bg-slate-300/10 text-slate-600";
+  return "border-amber-200 bg-amber-300/10 text-amber-800";
 }
 
 function formatShortDate(value: string) {

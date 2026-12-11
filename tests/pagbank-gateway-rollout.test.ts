@@ -102,8 +102,8 @@ describe("PagBank gateway rollout", () => {
     expect(clientConsoleSource).toContain("function AsaasGuidedCard");
     expect(clientConsoleSource).toContain("Conectar Asaas");
     expect(clientConsoleSource).toContain("Conectar API Key");
-    expect(clientConsoleSource).toContain("Salvar conexao");
-    expect(clientConsoleSource).toContain("Nao tenho conta");
+    expect(clientConsoleSource).toContain("Salvar conexão");
+    expect(clientConsoleSource).toContain("Não tenho conta");
     expect(clientConsoleSource).toContain("Conectar API Key abre o Asaas para copiar a chave da loja");
     expect(clientConsoleSource).toContain("buildAsaasAffiliateUrl");
     expect(clientConsoleSource).not.toContain("function MercadoPagoGuidedCard");
@@ -241,14 +241,14 @@ describe("PagBank gateway rollout", () => {
     expect(dashboardSalesCatalogSource).toContain("recurring_enabled: settings.recurringEnabled");
     expect(integrationsSource).toContain("asaasPreferences");
     expect(integrationsSource).toContain("pagBankPreferences: []");
-    expect(clientConsoleSource).toContain("Preferencias de pagamento");
+    expect(clientConsoleSource).toContain("Preferências de pagamento");
     expect(clientConsoleSource).toContain("Pagamento recorrente");
-    expect(clientConsoleSource).toContain("Salvar preferencias Asaas");
+    expect(clientConsoleSource).toContain("Salvar preferências Asaas");
     expect(clientConsoleSource).toContain("toggleAsaasPreferenceMethod");
     expect(clientConsoleSource).toContain("Nome no extrato");
     expect(clientConsoleSource).toContain("asaasInstallmentOptions");
     expect(clientConsoleSource).toContain("buildAsaasInterestFreeOptions");
-    expect(clientConsoleSource).toContain("Cartao de debito");
+    expect(clientConsoleSource).toContain("Cartão de débito");
     expect(clientConsoleSource).toContain("em validacao");
     expect(salesCatalogConsoleSource).not.toContain("PagBank Checkout");
     expect(salesCatalogConsoleSource).not.toContain("togglePagBankPaymentMethod");
