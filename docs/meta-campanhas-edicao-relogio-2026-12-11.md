@@ -1,5 +1,11 @@
 # Edição de campanhas e relógio — 11/12/2026
 
+## Clareza da espera automática — complemento
+
+Cartão e acompanhamento separam **Próxima verificação** (relógio local até `retry_after`, com unidades h/min/s e data em Brasília) de **Liberação estimada de capacidade** (data de `nextObservedReleaseAt` da conta do remetente). A contagem zerada nunca confirma envio. A previsão informa liberação parcial, sem renovação total do limite nem garantia Meta. Após o horário estimado, aguarda dados atualizados; erro, conta não identificada ou previsão inválida mostram indisponibilidade. Capacidade estimada já disponível e restrições diferentes de limite têm textos próprios.
+
+Reutiliza o diagnóstico já recebido no feed de campanhas, sem nova consulta, migration, mudança do worker ou de regras de retomada. 11 testes de edição/relógio/previsão, TypeScript e ESLint aprovados. Prévia com componentes reais e dados fictícios: cartão/modal em 1440/390/320, contagem local sem requisições extras, prazo vencido e diagnóstico indisponível, sem acionamento de envio. Publicação deste complemento ainda pendente nesta revisão.
+
 ## Comportamento
 
 - Editar campanha no cartão e na revisão: reabre nome, remetente, modelo, variáveis, origem da autorização, público e horário. Salva o mesmo ID e abre uma nova revisão sem autorização marcada. Não cria outro disparo.

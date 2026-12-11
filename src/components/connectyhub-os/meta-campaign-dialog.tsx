@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Activity, Clock3, CheckCircle2, LoaderCircle, X } from "lucide-react";
-import {campaignCountdown} from "@/lib/meta/campaign-countdown";
+import {campaignCountdown,campaignReleaseForecast} from "@/lib/meta/campaign-countdown";
+import type {AccountCapacity} from "@/lib/meta/account-capacity-policy";
 import {campaignPollLabel} from "@/lib/meta/campaign-polling";
 import type { Campaign } from "./meta-whatsapp-types";
 
@@ -41,18 +42,39 @@ export function CampaignDialog({ title, children, footer, busy = false, onClose,
   </dialog>;
 }
 
-function CampaignClock({campaign,now,compact=false}:{campaign:Campaign;now:number;compact?:boolean}){
+function CampaignClock({campaign,now,compact=false,accounts=[],capacityError}:{campaign:Campaign;now:number;compact?:boolean;accounts?:AccountCapacity[];capacityError?:string}){
   const clock=campaignCountdown(campaign,now);
   if(!clock)return null;
+  const dateLabel=(at:string)=>new Date(at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const forecast=campaignReleaseForecast(campaign.phone_number_id,accounts,now,capacityError);
+  const releaseLabel=forecast.state==='estimated'?dateLabel(forecast.at!):forecast.state==='elapsed'?'Previsão anterior atingida':forecast.state==='available'?'Há capacidade estimada':forecast.state==='restricted'?'Depende da restrição da conta':'Sem previsão disponível';
+  if(clock.retry)return <div className={`rounded-xl border border-blue-100 bg-blue-50/70 text-blue-900 ${compact?'p-3':'p-4'}`}>
+    <div className={`grid min-w-0 gap-3 ${compact?'':'sm:grid-cols-2'}`}>
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 text-xs font-semibold"><Clock3 size={16} className="shrink-0"/>Próxima verificação</p>
+        {clock.time?<>
+          <p role="timer" aria-label="Tempo até a próxima verificação, sem garantia de envio" className={`mt-1 font-bold tabular-nums ${compact?'text-lg':'text-2xl'}`}>{clock.time.split(':').map((part,i)=><span key={i}>{i>0?' ':''}{part}<span className="text-xs font-normal">{['h','min','s'][i]}</span></span>)}</p>
+          <p className="mt-1 text-xs">{dateLabel(campaign.retry_after!)} · Brasília</p>
+        </>:<p className="mt-1 text-sm font-semibold">Aguardando nova verificação</p>}
+        <p className="mt-2 text-xs leading-relaxed">O relógio conta até a conferência do sistema. Zerar não garante o envio.</p>
+      </div>
+      <div className={`min-w-0 border-blue-200/70 ${compact?'border-t pt-3':'border-t pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0'}`}>
+        <p className="text-xs font-semibold">Liberação estimada de capacidade</p>
+        <p className="mt-1 text-sm font-bold">{releaseLabel}{forecast.state==='estimated'&&<span className="text-xs font-normal"> · Brasília</span>}</p>
+        <p className="mt-2 text-xs leading-relaxed">{forecast.state==='estimated'?'Previsão de liberação parcial pelo histórico de entregas. Não renova todo o limite e depende da Meta.':forecast.state==='elapsed'?'Aguardando dados atualizados. O horário anterior não confirma capacidade liberada.':forecast.state==='available'?'O servidor ainda precisa conferir a fila e a conta antes de continuar.':forecast.state==='restricted'?'A passagem do tempo não confirma que a restrição foi removida.':'Ainda não há dados suficientes para estimar a liberação.'}</p>
+      </div>
+    </div>
+    {!compact&&<p className="mt-3 border-t border-blue-100 pt-3 text-xs leading-relaxed">Se ainda não houver capacidade, o sistema agenda outra verificação. Você pode fechar o painel.</p>}
+  </div>;
   return <div className={`rounded-xl border border-blue-100 bg-blue-50/70 text-blue-900 ${compact?'p-2.5':'p-4'}`}>
     <div className="flex flex-wrap items-center justify-between gap-2"><span className="flex items-center gap-2 text-xs font-medium"><Clock3 size={16} className="shrink-0"/>{clock.label}</span>
     {clock.time&&<span role="timer" aria-label={clock.label} className={`${compact?'text-lg':'text-3xl'} font-bold tabular-nums`}>{clock.time}</span>}</div>
-    {!compact&&<p className="mt-2 text-xs leading-relaxed">{clock.retry?'O servidor verifica a retomada automaticamente. Se a Meta ainda limitar, uma nova espera será exibida.':'O envio começa a partir desse horário, conforme a fila e a capacidade liberada pela Meta. A liberação estimada não representa a volta do limite inteiro.'} Você pode fechar o painel.</p>}
+    {!compact&&<p className="mt-2 text-xs leading-relaxed">O envio começa a partir desse horário, conforme a fila e a capacidade liberada pela Meta. Você pode fechar o painel.</p>}
   </div>;
 }
 
-export function CampaignLiveProgress({ campaign: c, updatedAt, pollDelay = null, error, now, compact = false }: {
-  campaign: Campaign; pollDelay?:number|null; now:number; updatedAt?: number; error?: string; compact?: boolean;
+export function CampaignLiveProgress({ campaign: c, updatedAt, pollDelay = null, error, now, compact = false, accounts, capacityError }: {
+  campaign: Campaign; pollDelay?:number|null; now:number; updatedAt?: number; error?: string; compact?: boolean; accounts?:AccountCapacity[];capacityError?:string;
 }) {
   const count = (status: string) => c.counts[status] ?? 0;
   const accepted = count("sent") + count("delivered") + count("read");
@@ -64,13 +86,13 @@ export function CampaignLiveProgress({ campaign: c, updatedAt, pollDelay = null,
   const automatic=c.status === "paused" && c.auto_resume;
   const status = c.status === "completed" ? "Processamento concluído" : c.status === "cancelled" ? "Campanha cancelada" : automatic ? "Aguardando retomada automática" : c.status === "paused" ? "Campanha pausada" : c.status === "draft" ? "Aguardando sua confirmação" : scheduled ? "Campanha programada" : queued ? "Na fila da conta" : processed || count("processing") ? "Envios em andamento" : "Aguardando o início dos envios";
   if(compact)return <div className="space-y-2">
-    <CampaignClock campaign={c} now={now} compact/>
+    <CampaignClock campaign={c} now={now} accounts={accounts} capacityError={capacityError||error} compact/>
     <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500"><span>{processed} de {c.total} processados</span><span>{percent}%</span></div>
     <div role="progressbar" aria-label="Destinatários processados" aria-valuenow={processed} aria-valuemin={0} aria-valuemax={c.total} className="h-1.5 overflow-hidden rounded-full bg-blue-100"><div className="h-full rounded-full bg-blue-600" style={{width:`${percent}%`}}/></div>
     {c.status==='paused'&&<p className="line-clamp-2 text-xs text-amber-800">{c.pause_reason||"Campanha pausada. Abra o acompanhamento para conferir."}</p>}
   </div>;
   return <div className="space-y-3">
-    <CampaignClock campaign={c} now={now}/>
+    <CampaignClock campaign={c} now={now} accounts={accounts} capacityError={capacityError||error}/>
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
       <p className="flex items-center gap-2 font-semibold text-blue-800">
         {active && !error ? <LoaderCircle size={17} className="motion-safe:animate-spin"/> : c.status === "completed" ? <CheckCircle2 size={17}/> : <Activity size={17}/>}{status}

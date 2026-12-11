@@ -703,6 +703,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
       {tab === "campaigns" && (
         <OfficialCampaignPanel
           queueUrl={(sender,campaign)=>makeUrl({view:"campaign_queue",sender,...(campaign?{campaign}:{})})}
+          capacity={capacity} capacityError={capacityError}
           capacityNotice={<MetaAccountCapacity accounts={capacity} error={capacityError} onDetails={phone=>{setSender(phone);setTab("numbers");}}/>}
           browse={campaignBrowse}
           pageInfo={pageInfo}

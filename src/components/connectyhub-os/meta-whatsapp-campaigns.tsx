@@ -47,6 +47,8 @@ import {
 } from "./meta-whatsapp-types";
 export type CampaignBrowse = {q:string;status:string;page:number};
 type Props = {
+  capacity?:import("@/lib/meta/account-capacity-policy").AccountCapacity[];
+  capacityError?:string;
   onEditLoad?:(id:string)=>Promise<CampaignEditSnapshot>;
   onUpdate?:(body:Record<string,unknown>)=>Promise<{id:string}>;
   queueUrl?:(sender:string,campaign?:string)=>string;
@@ -495,7 +497,7 @@ export function OfficialCampaignPanel(p: Props) {
       )}
       {tracking && <CampaignDialog title="Acompanhar campanha" onClose={()=>setTracking(null)} footer={<div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">{tracked?.status === "running"||tracked?.auto_resume?"Você pode fechar esta janela. A campanha continua no servidor.":"Você pode fechar esta janela e consultar os resultados novamente."}</p>{tracked?.status === "paused" && tracked.auto_resume && <button className={secondary} disabled={working} onClick={()=>void p.onAction(tracked.id,"pause").catch(error=>setActionError(error instanceof Error?error.message:"Não foi possível pausar."))}><Pause size={14}/>Pausar retomada</button>}<button className={primary} onClick={()=>setTracking(null)}>Voltar às campanhas</button></div>}>
         {actionError && <p role="alert" className="mb-3 text-sm text-red-700">{actionError}</p>}
-        {tracked ? <><h3 className="mb-4 break-words font-bold">{tracked.name}</h3><CampaignLiveProgress now={clock} campaign={tracked} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError}/></> : <p role="status">Carregando os dados da campanha…</p>}
+        {tracked ? <><h3 className="mb-4 break-words font-bold">{tracked.name}</h3><CampaignLiveProgress accounts={p.capacity} capacityError={p.capacityError} now={clock} campaign={tracked} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError}/></> : <p role="status">Carregando os dados da campanha…</p>}
       </CampaignDialog>}
       {p.refreshError && !p.campaigns.length && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as campanhas. Tentando novamente automaticamente.</p>}
       <div className="flex flex-wrap items-end gap-3" aria-label="Busca e filtros de campanhas">
@@ -537,7 +539,7 @@ export function OfficialCampaignPanel(p: Props) {
               </div>
 
             </div>
-            {c.status !== "draft" && !c.recoveries?.length && ["running","paused"].includes(c.status) && <div className="mt-3"><CampaignLiveProgress now={clock} campaign={c} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError} compact/></div>}
+            {c.status !== "draft" && !c.recoveries?.length && ["running","paused"].includes(c.status) && <div className="mt-3"><CampaignLiveProgress accounts={p.capacity} capacityError={p.capacityError} now={clock} campaign={c} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError} compact/></div>}
             <CampaignResultSummary campaign={c}/>
             <CampaignRecoveryHistory campaign={c} busy={working}
               onReview={id=>{setActionError("");setReview(id);setCostAccepted(false);void p.onRefresh?.().catch(()=>{});}}
