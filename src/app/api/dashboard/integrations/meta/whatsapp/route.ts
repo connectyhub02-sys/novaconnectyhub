@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
     if(params.get("edit")){
       const draft=await officialCampaignDraft(auth.client,auth.organizationId,params.get("edit"));
       const connection=await officialConnection(auth.client,auth.organizationId,draft.sender);
-      if(connection)draft.template=(await attachTemplateImages(auth.client,connection,[draft.template]))[0];
+      if(connection)draft.template=(await attachTemplateImages(auth.client,connection,[draft.template],auth.admin))[0];
       return json(draft);
     }
     if(params.get("responses")==="1") {
