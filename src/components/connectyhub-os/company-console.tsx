@@ -582,7 +582,7 @@ function CompanyBlock({
             </button>
             <label
               className={cn(
-                "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#0f62fe] bg-[#0f62fe] px-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/15 transition hover:border-[#0b55df] hover:bg-[#0b55df]",
+                "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50",
                 logoUploading && "pointer-events-none opacity-60",
               )}
             >

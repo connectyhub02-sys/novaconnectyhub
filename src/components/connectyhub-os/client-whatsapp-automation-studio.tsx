@@ -467,7 +467,7 @@ export function ClientWhatsappAutomationStudio({
 
         if (cancelled) return;
         if (!response.ok || !data?.operations) {
-          throw new Error(data?.error ?? "Nao foi possivel carregar automacoes WhatsApp.");
+          throw new Error(data?.error ?? "Não foi possível carregar as automações do WhatsApp.");
         }
 
         setOperations(data.operations);
@@ -762,7 +762,7 @@ export function ClientWhatsappAutomationStudio({
       collapsible
       defaultOpen
       tone="green"
-      action={<NeonBadge tone={connected ? "green" : "amber"}>{connected ? "WhatsApp online" : "pendente"}</NeonBadge>}
+      action={!operations ? <NeonBadge tone="zinc">{selectedAgentId ? "Verificando…" : "Sem número"}</NeonBadge> : <NeonBadge tone={connected ? "green" : "amber"}>{connected ? "WhatsApp online" : "Desconectado"}</NeonBadge>}
     >
       <div className="grid gap-4">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600"><span aria-label="Agente em uso" className="flex items-center gap-2 font-medium text-slate-800">{selectedAutomationAgent ? <AgentPhoto src={selectedAutomationAgent.avatarUrl} name={selectedAutomationAgent.name} size="sm" /> : null}{selectedAutomationAgent?.name ?? "Escolha um agente"}</span><span>{groups.length} grupos · {newsletters.length} canais</span><span>{operations?.analytics.summary.scheduled ?? 0} envios programados</span></div>
@@ -808,7 +808,7 @@ export function ClientWhatsappAutomationStudio({
           traffic={traffic}
           targets={targets}
           products={products}
-          connected={connected}
+          connected={connected || !operations}
           disabled={!selectedAgentId}
           discovering={runningAction === "refresh_groups" || runningAction === "refresh_newsletters"}
           onDiscover={async () => { await runAction("refresh_groups"); await runAction("refresh_newsletters"); }}

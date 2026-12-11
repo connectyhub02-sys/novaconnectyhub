@@ -330,7 +330,7 @@ export function ClientApiConsole({
         </p>
       )}
 
-      <div className="mb-5 grid grid-cols-3 gap-1.5 sm:gap-2 2xl:grid-cols-6 2xl:gap-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
         <MetricTile icon={PlugZap} label="Cliente API" value={String(state.summary.clients)} detail={`${state.summary.activeClients} ativo(s)`} tone="cyan" />
         <MetricTile icon={KeyRound} label="Chaves" value={String(state.summary.keys)} detail={`${state.summary.activeKeys} ativas`} tone="green" />
         <MetricTile icon={MessageCircle} label="Instâncias API" value={String(state.summary.workspaceInstances)} detail={`${state.summary.connectedWorkspaceInstances} conectadas`} tone="green" />
@@ -610,7 +610,7 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
 
   return (
     <Panel className="mb-5" title="Telemetria da API">
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2 xl:gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-5">
         <MetricTile
           icon={Activity}
           label="Sucesso 24h"
@@ -622,7 +622,7 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
           icon={Send}
           label="Mensagens 24h"
           value={String(traffic.messages24h)}
-          detail={`${traffic.textMessages24h} texto / ${traffic.mediaMessages24h} midia`}
+          detail={`${traffic.textMessages24h} texto / ${traffic.mediaMessages24h} mídia`}
           tone="cyan"
         />
         <MetricTile
@@ -929,6 +929,8 @@ function WebhookEventPicker() {
   );
 }
 
+const tileTone: Partial<Record<Tone, string>> = { green: "bg-emerald-50 text-emerald-700", cyan: "bg-sky-50 text-sky-700", violet: "bg-violet-50 text-violet-700", amber: "bg-amber-50 text-amber-700", rose: "bg-red-50 text-red-700" };
+
 function MetricTile({
   icon: Icon,
   label,
@@ -943,15 +945,13 @@ function MetricTile({
   tone: Tone;
 }) {
   return (
-    <div className="min-w-0 rounded-xl p-2 sm:rounded-2xl sm:p-4" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
-      <div className="flex min-w-0 items-start justify-between gap-1.5 sm:gap-3">
-        <p className="min-w-0 truncate text-sm tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-widest">{label}</p>
-        <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 sm:flex">
-          <Icon className="h-4 w-4 text-emerald-700" />
-        </div>
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <p className="min-w-0 text-sm font-medium text-slate-600">{label}</p>
+        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tileTone[tone] ?? "bg-slate-100 text-slate-600"}`}><Icon className="size-4" /></span>
       </div>
-      <p className="mt-1 truncate text-[16px] font-semibold leading-none sm:mt-3 sm:text-[26px]" style={{ color: "var(--ch-text)" }}>{value}</p>
-      <div className="mt-1 hidden sm:mt-3 sm:block"><NeonBadge tone={tone}>{detail}</NeonBadge></div>
+      <p className="mt-2 break-words text-xl font-semibold leading-tight text-slate-900 sm:text-2xl">{value}</p>
+      <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
     </div>
   );
 }
