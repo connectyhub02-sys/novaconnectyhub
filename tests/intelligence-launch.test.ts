@@ -6,7 +6,8 @@ import {commercialDb} from './helpers/commercial-db';
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/supabase/service',()=>({createServiceClient:()=>client}));
 vi.mock('@/lib/intelligence/providers/credentials',()=>({consultationCredentialStatus:async()=>Object.values(APIBRASIL_REVIEWED).map(p=>({provider:p.provider,configured:true,readable:true})),loadConsultationCredentials:async()=>({APIBRASIL_BEARER_TOKEN:'synthetic-token'})}));
-vi.mock('@/lib/intelligence/providers/apibrasil-account',()=>({getApiBrasilAccount:async()=>({balance:100})}));
+const supplierAccount=vi.hoisted(()=>vi.fn(async()=>({balance:100})));
+vi.mock('@/lib/intelligence/providers/apibrasil-account',()=>({getApiBrasilAccount:supplierAccount}));
 import {APIBRASIL_REVIEWED} from '@/lib/intelligence/apibrasil-portfolio';
 import {executeIntelligenceQuery} from '@/lib/intelligence/gateway';
 import {processBatchRow} from '@/lib/intelligence/batch-jobs';
@@ -16,7 +17,8 @@ import {GET as getResult} from '@/app/api/v1/intelligence/requests/[id]/route';
 import {createIntelligenceAgentTools} from '@/lib/intelligence/agent-verifications';
 import {requestResult} from '@/lib/intelligence/panel';
 import {executeInternalConsultation} from '@/lib/intelligence/internal-use';
-import {resolveConsultationCatalog} from '@/lib/intelligence/availability';
+import {getConsultationPlans} from '@/lib/intelligence/commercial';
+import {getConsultationCatalog,resolveConsultationCatalog} from '@/lib/intelligence/availability';
 let db:PGlite;let org:string;let foreign:string;const user=randomUUID(),other=randomUUID();
 const token='chi_'+ 'a'.repeat(64),otherToken='chi_'+'b'.repeat(64),keyId=randomUUID();
 const fetcher=vi.fn(async()=>new Response(JSON.stringify({cnpj:'00000000000191',razao_social:'EMPRESA DE TESTE'})));
@@ -30,7 +32,7 @@ class Query{
  select(cols:string){this.columns=cols;return this;}eq(k:string,v:unknown){this.filters.push([k,'=',v]);return this;}
  gt(k:string,v:unknown){this.filters.push([k,'>',v]);return this;}gte(k:string,v:unknown){this.filters.push([k,'>=',v]);return this;}
  like(k:string,v:unknown){this.filters.push([k,'like',v]);return this;}in(k:string,v:unknown[]){this.filters.push([k,'in',v]);return this;}
- limit(_n:number){void _n;return this;}
+ limit(_n:number){void _n;return this;} order(_column:string){void _column;return this;}
  insert(v:Record<string,unknown>){this.mode='insert';this.values=v;return this;}
  maybeSingle(){this.singleRow=true;return this;}single(){this.singleRow=true;return this;}
  update(v:Record<string,unknown>){this.mode='update';this.values=v;return this;}
@@ -302,4 +304,34 @@ it('executes a paid reviewed contract through API, panel and agent with one debi
  expect(await balance()).toBe(before-624);expect(fetcher).toHaveBeenCalledTimes(3);
  const costs=(await db.query<{n:number}>("select actual_cost_brl::float n from intelligence_supplier_usage where provider_id='apibrasil_company_sintegra' and status='consumed'")).rows;
  expect(costs).toEqual([{n:.66},{n:.66},{n:.66}]);
+});
+
+
+it('keeps funded customer access and offers when supplier funding is zero; API and agent failures preserve credits',async()=>{
+ vi.stubEnv('INTELLIGENCE_EXTERNAL_CALLS_ENABLED','true');vi.stubEnv('INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED','true');vi.stubEnv('INTELLIGENCE_COMMERCIAL_ENABLED','true');
+ supplierAccount.mockResolvedValue({balance:0});
+ const before=await balance(),catalog=await getConsultationCatalog(client as never);
+ expect(catalog.find(s=>s.code==='br.company.sintegra')?.executable).toBe(true);
+ expect((await getConsultationPlans(client as never)).find(p=>p.code==='intelligence_dados_avulso')?.enabled).toBe(true);
+ const r=await execute({serviceCode:'br.company.sintegra',input:{cnpj:'11222333000181',uf:'SP'},maxCredits:208});
+ expect(r.status).toBe(503);expect(await r.json()).toMatchObject({error:'INTELLIGENCE_SUPPLIER_BALANCE_INSUFFICIENT',message:expect.stringContaining('administradores da ConnectyHub')});
+ expect(await balance()).toBe(before);expect(fetcher).not.toHaveBeenCalled();
+ const row=(await db.query<{agent_id:string}>("select agent_id from intelligence_agent_configs where organization_id=$1 and config->'rules' @> $2::jsonb",[org,JSON.stringify([{serviceCode:"br.company.sintegra"}])])).rows[0];
+ const leadId=randomUUID();await db.query('insert into leads(id,organization_id) values($1,$2)',[leadId,org]);
+ const tools=await createIntelligenceAgentTools({client:client as never,organizationId:org,agentId:row.agent_id,leadId,assertCurrent:async()=>{}});
+ expect(tools).not.toBeNull();expect(await tools!.execute('consultar_lead_0',{cnpj:'11222333000181',uf:'SP'})).toEqual({executed:false,pausedReason:'provider_error'});
+ expect(await balance()).toBe(before);expect(fetcher).not.toHaveBeenCalled();
+ expect((await db.query('select reserved_credits::float n from intelligence_wallets where organization_id=$1',[org])).rows[0]).toEqual({n:0});
+ supplierAccount.mockResolvedValue({balance:100});
+});
+
+it('makes manual wallet grants general-purpose without changing balances or purchased package rights',async()=>{
+ const manual=(await db.query<{wallet_organization_id:string}>("select wallet_organization_id from intelligence_ledger where metadata->>'source'='admin_manual_grant' limit 1")).rows[0].wallet_organization_id;
+ const beforeWallets=await db.query('select * from intelligence_wallets order by organization_id'),beforeLedger=await db.query('select * from intelligence_ledger order by id');
+ const purchased=(await db.query<{r:string[]}>('select intelligence_allowed_services($1) r',[org])).rows[0].r;
+ await db.exec(readFileSync('supabase/migrations/0281_intelligence_manual_credit_access.sql','utf8'));
+ expect((await db.query<{r:string[]}>('select intelligence_allowed_services($1) r',[manual])).rows[0].r).toContain('br.company.sintegra');
+ expect((await db.query<{r:string[]}>('select intelligence_allowed_services($1) r',[org])).rows[0].r).toEqual(purchased);
+ expect((await db.query('select * from intelligence_wallets order by organization_id')).rows).toEqual(beforeWallets.rows);
+ expect((await db.query('select * from intelligence_ledger order by id')).rows).toEqual(beforeLedger.rows);
 });

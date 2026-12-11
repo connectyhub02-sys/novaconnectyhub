@@ -1,5 +1,18 @@
 # Estado operacional da ConnectyHub
 
+## 10/12/2026 — Contratos APIBrasil executáveis no painel, API e agentes
+
+Release **`e31ee824a3f85e96b57c4f13985da5b5c01c0c7c`** publicada em **b/3131**. Health público, páginas, 20 assets e Inngest autenticado (71 funções) conferidos. Fallback **`28759a21`** preservado em a/3130. A imagem da candidata não publicada `59365b75` continua armazenada, mas não faz parte desta release; qualquer publicação dessa frente deve incorporar esta integração para evitar regressão.
+
+- **Execução:** 17 novos contratos HTTPS fixos, totalizando 21 conectores APIBrasil. Os mesmos validadores, tarifas, reserva/liquidação e resultados revisados atendem painel, API autenticada e ferramentas de agentes. Não é um proxy genérico do inventário.
+- **Fornecedor:** 15 novos contratos e os quatro anteriores passaram em homologação gratuita; DDD e rastreamento retornaram HTTP 500 e permanecem desabilitados. Saldo externo verificado R$ 0,00. Nenhuma recarga nem consulta paga foi realizada. Homologação não comprova a cobrança ou o conteúdo de consultas reais.
+- **Banco:** migration **0280** aplicada após ensaio com rollback e backup em `/opt/connectyhub/app/backups/apibrasil-contracts-20261210/`. Comparação confirmou carteiras e ledger intactos. 21 tarifas mapeadas, 19 políticas verificadas habilitadas; três pacotes Dados ativados com os 19 serviços. Checkout e execução continuam sujeitos ao saldo externo, carteira e direitos contratados. Nenhum agente de cliente foi ativado automaticamente.
+- **Validação:** 123 testes focados, TypeScript, ESLint e build com 162 páginas passaram. API autenticada da candidata e do domínio público executou os 17 novos contratos em sandbox (zero créditos e zero chamadas pagas), rejeitou entrada inválida e chave revogada. Chaves temporárias de teste removidas. Testes integrados cobrem execução via API, painel e ferramenta do agente, idempotência e separação da carteira de IA.
+- **Interface:** painel do Ivan conferido após a publicação: 1.000 créditos de consulta preservados; novos serviços aparecem em Nova consulta. Serviço Distância entre CEPs mostra tarifa de 24 créditos e indisponibilidade operacional, sem mostrar fornecedor/custo. Formulários de distância e frete foram exercitados na prévia local; não houve consulta real na conta do cliente. OpenAPI público contém os esquemas novos.
+- **Pendências explícitas:** recarga externa e primeira execução paga; dois erros do fornecedor; **627 produtos APIBrasil continuam sem conector**, não anunciar o portfólio inteiro como pronto. Busca de dados privados de terceiros e perfis financeiros/criminais pessoais não fazem parte desta entrega. Diagnóstico administrativo novo não exercitado pelo navegador em produção, cuja sessão disponível era de cliente. O modal de detalhes ainda mostra identificadores técnicos de alguns campos; o formulário de execução usa os rótulos traduzidos.
+
+[Contratos, escopo e evidências](apibrasil-contratos-2026-12-10.md).
+
 ## 10/12/2026 — Cadastro PJ APIBrasil, HTTPS direto e catálogo de consultas
 
 Release conjunta **`28759a21a9e54f00e74c584cbc0e4b47d315681f`** ativa em **a/3130**, confirmada por health público e painel do cliente. Inclui a implementação `14a03b00` desta frente e as mudanças da loja/empresa de outra sessão. Fallback **`057b8509`** mantido em b/3131. Migration **0279** aplicada com backup, ensaio transacional e comparação das 12 políticas; sem alterar habilitação, orçamentos, planos ou carteiras.
