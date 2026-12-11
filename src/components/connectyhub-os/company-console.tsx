@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Building2, Camera, GitBranch, Loader2, Pencil, Plus, Save, Trash2, UserPlus, X } from "lucide-react";
-import { NeonBadge, Panel, SectionHeader } from "./panel-primitives";
+import { PageHeader, Panel } from "./panel-primitives";
 import { InfinityLoader } from "./infinity-loader";
 import { cn } from "@/lib/utils";
 
@@ -84,7 +84,7 @@ export function CompanyConsole() {
         }
       } catch (error) {
         if (!cancelled) {
-          setNotice({ tone: "error", message: error instanceof Error ? error.message : "Nao foi possivel carregar as empresas." });
+          setNotice({ tone: "error", message: error instanceof Error ? error.message : "Não foi possível carregar as empresas." });
         }
       } finally {
         if (!cancelled) {
@@ -125,7 +125,7 @@ export function CompanyConsole() {
       const data = (await response.json().catch(() => null)) as { company?: ClientCompany; error?: string } | null;
 
       if (!response.ok || !data?.company) {
-        throw new Error(data?.error ?? "Nao foi possivel cadastrar a empresa.");
+        throw new Error(data?.error ?? "Não foi possível cadastrar a empresa.");
       }
 
       const company = data.company;
@@ -155,7 +155,7 @@ export function CompanyConsole() {
       const data = (await response.json().catch(() => null)) as { company?: ClientCompany; error?: string } | null;
 
       if (!response.ok || !data?.company) {
-        throw new Error(data?.error ?? "Nao foi possivel editar a empresa.");
+        throw new Error(data?.error ?? "Não foi possível editar a empresa.");
       }
 
       setCompanies((current) => current.map((item) => (item.id === data.company!.id ? data.company! : item)));
@@ -192,7 +192,7 @@ export function CompanyConsole() {
       const data = (await response.json().catch(() => null)) as { agent?: ClientAgent; error?: string } | null;
 
       if (!response.ok || !data?.agent) {
-        throw new Error(data?.error ?? "Nao foi possivel criar o setor.");
+        throw new Error(data?.error ?? "Não foi possível criar o setor.");
       }
 
       setAgents((current) => [data.agent!, ...current.filter((item) => item.id !== data.agent!.id)]);
@@ -236,7 +236,7 @@ export function CompanyConsole() {
       const data = (await response.json().catch(() => null)) as { deletedCompanyId?: string; error?: string } | null;
 
       if (!response.ok || data?.deletedCompanyId !== company.id) {
-        throw new Error(data?.error ?? "Nao foi possivel excluir a empresa.");
+        throw new Error(data?.error ?? "Não foi possível excluir a empresa.");
       }
 
       setCompanies((current) => current.filter((item) => item.id !== company.id));
@@ -266,7 +266,7 @@ export function CompanyConsole() {
       const data = (await response.json().catch(() => null)) as { company?: ClientCompany; error?: string } | null;
 
       if (!response.ok || !data?.company) {
-        throw new Error(data?.error ?? "Nao foi possivel salvar o logotipo.");
+        throw new Error(data?.error ?? "Não foi possível salvar o logotipo.");
       }
 
       setCompanies((current) => current.map((item) => (item.id === data.company!.id ? data.company! : item)));
@@ -308,16 +308,17 @@ export function CompanyConsole() {
 
   return (
     <>
-      <SectionHeader
-        eyebrow="Workspace / Empresas"
-        title="Minha Empresa"
-        description="Edite empresas e crie setores com atendentes diferentes dentro da mesma operacao."
+      <div className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 sm:p-6">
+      <PageHeader
+        eyebrow="Conta"
+        title="Empresa"
+        description="Suas empresas, logotipos e os setores com atendentes diferentes dentro de cada uma."
       />
 
       {notice && <NoticeBar notice={notice} />}
 
       {loading ? (
-        <Panel title="Empresas" eyebrow="carregando">
+        <Panel title="Empresas">
           <div className="grid min-h-[260px] place-items-center px-4 py-8">
             <InfinityLoader
               label="Carregando empresas..."
@@ -329,10 +330,11 @@ export function CompanyConsole() {
       ) : null}
 
       {!loading && !showForm && companies.length === 0 ? (
-        <div className="flex min-h-[320px] flex-col items-center justify-center gap-4">
-          <p className="max-w-md text-center text-sm">Sua conta já está criada. Escolha o nome da sua primeira empresa para organizar sua operação.</p>
+        <div className="flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <span className="grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><Building2 className="size-7" /></span>
+          <p className="max-w-md text-center text-[15px] leading-7 text-slate-600">Sua conta já está criada. Escolha o nome da sua primeira empresa para organizar sua operação.</p>
           <button
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-cyan-300 px-5 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-950 transition hover:bg-cyan-200"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition hover:bg-emerald-600"
             type="button"
             onClick={() => setShowForm(true)}
           >
@@ -344,11 +346,10 @@ export function CompanyConsole() {
 
       {!loading && !showForm && companies.length > 0 ? (
         <Panel
-          title="Empresas cadastradas"
-          eyebrow="workspace"
+          title={companies.length === 1 ? "Sua empresa" : "Suas empresas"}
           action={
             <button
-              className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-cyan-300 px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-950 transition hover:bg-cyan-200 sm:w-auto"
+              className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white transition hover:bg-emerald-600 sm:w-auto"
               type="button"
               onClick={() => setShowForm(true)}
             >
@@ -395,29 +396,28 @@ export function CompanyConsole() {
       {showForm ? (
         <Panel
           title="Nova empresa"
-          eyebrow="cadastro"
-          action={creating ? <Loader2 className="h-4 w-4 animate-spin text-cyan-300" /> : <NeonBadge tone="cyan">novo</NeonBadge>}
+          action={creating ? <Loader2 className="h-4 w-4 animate-spin text-emerald-700" /> : null}
         >
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Nome da empresa</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Nome da empresa</span>
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Ex: ConnectyHub Comercial"
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
             </label>
             <div className="flex flex-col gap-2 sm:flex-row lg:items-end">
               <button
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-4 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-200"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700"
                 type="button"
                 onClick={() => setShowForm(false)}
               >
                 Cancelar
               </button>
               <button
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={creating}
                 type="button"
                 onClick={createCompany}
@@ -429,6 +429,7 @@ export function CompanyConsole() {
           </div>
         </Panel>
       ) : null}
+      </div>
     </>
   );
 }
@@ -487,9 +488,9 @@ function CompanyBlock({
   onLogoUpload: (file: File) => void;
 }) {
   return (
-    <div className="rounded-xl border p-4" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-cyan-400/20 bg-white text-cyan-300">
+        <div className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-white text-emerald-700">
           {company.brandLogoUrl ? (
             <Image
               alt={company.brandLogoAlt ?? company.name}
@@ -508,16 +509,16 @@ function CompanyBlock({
           {editing ? (
             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
               <label className="block">
-                <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Nome da empresa</span>
+                <span className="mb-1.5 block text-sm text-slate-500">Nome da empresa</span>
                 <input
                   value={editName}
                   onChange={(event) => onEditNameChange(event.target.value)}
-                  className="h-10 w-full rounded-lg border px-3 text-[13px] outline-none"
+                  className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
               </label>
               <div className="flex gap-2 sm:items-end">
                 <button
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-200 sm:flex-none"
+                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 sm:flex-none"
                   type="button"
                   onClick={onCloseEdit}
                 >
@@ -525,7 +526,7 @@ function CompanyBlock({
                   Cancelar
                 </button>
                 <button
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-cyan-300 px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                   disabled={updating}
                   type="button"
                   onClick={onSaveEdit}
@@ -537,10 +538,10 @@ function CompanyBlock({
             </div>
           ) : (
             <>
-              <p className="truncate text-[14px] font-semibold" style={{ color: "var(--ch-text)" }}>
+              <p className="truncate text-base font-semibold" style={{ color: "var(--ch-text)" }}>
                 {company.name}
               </p>
-              <p className="mt-1 font-mono text-[11px] uppercase tracking-widest text-slate-500">
+              <p className="mt-1 text-sm text-slate-500">
                 {agents.length === 1 ? "1 setor cadastrado" : `${agents.length} setores cadastrados`}
               </p>
             </>
@@ -550,7 +551,7 @@ function CompanyBlock({
         {!editing ? (
           <div className="flex flex-col gap-2 sm:flex-row lg:justify-end">
             <button
-              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-200 transition hover:bg-cyan-400/15"
+              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
               type="button"
               onClick={onOpenEdit}
             >
@@ -558,7 +559,7 @@ function CompanyBlock({
               Editar
             </button>
             <button
-              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-emerald-200 transition hover:bg-emerald-400/15"
+              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
               type="button"
               onClick={onOpenSector}
             >
@@ -567,10 +568,10 @@ function CompanyBlock({
             </button>
             <button
               className={cn(
-                "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-semibold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-50",
+                "inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
                 confirmDelete
-                  ? "border-rose-400/40 bg-rose-400/15 text-rose-200"
-                  : "border-rose-400/25 bg-rose-400/10 text-rose-200 hover:bg-rose-400/15",
+                  ? "border-red-300 bg-red-50 text-red-700"
+                  : "border-red-200 bg-red-50 text-red-700 hover:bg-red-50",
               )}
               disabled={deleting}
               type="button"
@@ -581,7 +582,7 @@ function CompanyBlock({
             </button>
             <label
               className={cn(
-                "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#0f62fe] bg-[#0f62fe] px-3 font-mono text-[11px] font-black uppercase tracking-wide text-white shadow-lg shadow-blue-900/15 transition hover:border-[#0b55df] hover:bg-[#0b55df]",
+                "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#0f62fe] bg-[#0f62fe] px-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/15 transition hover:border-[#0b55df] hover:bg-[#0b55df]",
                 logoUploading && "pointer-events-none opacity-60",
               )}
             >
@@ -605,8 +606,8 @@ function CompanyBlock({
 
       <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--ch-border)" }}>
         <div className="mb-3 flex items-center gap-2">
-          <GitBranch className="h-4 w-4 text-emerald-300" />
-          <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Setores e atendentes</p>
+          <GitBranch className="h-4 w-4 text-emerald-600" />
+          <p className="text-sm text-slate-500">Setores e atendentes</p>
         </div>
 
         {agents.length > 0 ? (
@@ -614,25 +615,25 @@ function CompanyBlock({
             {agents.map((agent) => (
               <div
                 key={agent.id}
-                className="min-w-0 rounded-lg border px-3 py-3"
+                className="min-w-0 rounded-xl border px-3 py-3"
                 style={{ background: "var(--ch-surface)", borderColor: "var(--ch-border)" }}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold" style={{ color: "var(--ch-text)" }}>
+                    <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>
                       {agent.sectorName}
                     </p>
-                    <p className="mt-1 truncate text-[12px] text-slate-500">
-                      {agent.name} - {agent.roleTitle}
+                    <p className="mt-1 truncate text-sm text-slate-500">
+                      {agent.name} · {agent.roleTitle}
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-2">
-                    <NeonBadge tone={agent.status === "active" ? "green" : "amber"}>{agent.status}</NeonBadge>
+                    <span className={agent.status === "active" ? "rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700" : "rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700"}>{agentStatusLabel(agent.status)}</span>
                     <Link
-                      className="rounded-md border border-cyan-400/20 bg-cyan-400/10 px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-200 transition hover:bg-cyan-400/15"
+                      className="rounded-xl border border-slate-200 bg-white px-2 py-1 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                       href="/dashboard/whatsapp"
                     >
-                      Editar / mover
+                      Abrir agente
                     </Link>
                   </div>
                 </div>
@@ -640,7 +641,7 @@ function CompanyBlock({
             ))}
           </div>
         ) : (
-          <div className="rounded-lg border border-dashed px-3 py-4 text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+          <div className="rounded-xl border border-dashed px-3 py-4 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
             Nenhum setor criado ainda. Use Novo setor para cadastrar outro atendente dentro desta empresa.
           </div>
         )}
@@ -650,14 +651,14 @@ function CompanyBlock({
         <div className="mt-4 rounded-xl border p-4" style={{ background: "rgba(var(--ch-accent-rgb),0.06)", borderColor: "rgba(var(--ch-accent-rgb),0.24)" }}>
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-widest text-cyan-300">Novo setor</p>
-              <p className="text-[13px] font-semibold" style={{ color: "var(--ch-text)" }}>
+              <p className="text-sm text-emerald-700">Novo setor</p>
+              <p className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>
                 {company.name}
               </p>
             </div>
             <button
               aria-label="Fechar cadastro de setor"
-              className="grid h-8 w-8 place-items-center rounded-lg border border-cyan-400/20 bg-cyan-400/10 text-cyan-200"
+              className="grid h-8 w-8 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700"
               type="button"
               onClick={onCloseSector}
             >
@@ -667,44 +668,44 @@ function CompanyBlock({
 
           <div className="grid gap-3 lg:grid-cols-3">
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Nome do setor</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Nome do setor</span>
               <input
                 value={sectorName}
                 onChange={(event) => onSectorNameChange(event.target.value)}
                 placeholder="Ex: Vendas"
-                className="h-10 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Nome do atendente</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Nome do atendente</span>
               <input
                 value={sectorAgentName}
                 onChange={(event) => onSectorAgentNameChange(event.target.value)}
                 placeholder="Ex: Gustavo"
-                className="h-10 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Funcao</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Função</span>
               <input
                 value={sectorRoleTitle}
                 onChange={(event) => onSectorRoleTitleChange(event.target.value)}
                 placeholder="Agente de WhatsApp"
-                className="h-10 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
             </label>
           </div>
 
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
             <button
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-4 font-mono text-[11px] font-semibold uppercase tracking-wide text-cyan-200"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700"
               type="button"
               onClick={onCloseSector}
             >
               Cancelar
             </button>
             <button
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-300 px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-950 transition hover:bg-emerald-200 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={creatingSector}
               type="button"
               onClick={onSaveSector}
@@ -719,6 +720,10 @@ function CompanyBlock({
   );
 }
 
+function agentStatusLabel(status: string) {
+  return ({ active: "Ativo", paused: "Pausado", draft: "Rascunho", needs_review: "Em revisão", inactive: "Inativo" } as Record<string, string>)[status] ?? "Em configuração";
+}
+
 async function fetchCompanyWorkspace() {
   const response = await fetch("/api/dashboard/agents", { cache: "no-store" });
   const data = (await response.json().catch(() => null)) as {
@@ -728,7 +733,7 @@ async function fetchCompanyWorkspace() {
   } | null;
 
   if (!response.ok || !data) {
-    throw new Error(data?.error ?? "Nao foi possivel carregar as empresas.");
+    throw new Error(data?.error ?? "Não foi possível carregar as empresas.");
   }
 
   return {
@@ -739,13 +744,13 @@ async function fetchCompanyWorkspace() {
 
 function NoticeBar({ notice }: { notice: Notice }) {
   const colors = {
-    success: "border-emerald-400/25 bg-emerald-400/10 text-emerald-200",
-    warning: "border-amber-400/25 bg-amber-400/10 text-amber-200",
-    error: "border-rose-400/25 bg-rose-400/10 text-rose-200",
+    success: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    warning: "border-amber-200 bg-amber-50 text-amber-800",
+    error: "border-red-200 bg-red-50 text-red-700",
   } satisfies Record<Notice["tone"], string>;
 
   return (
-    <div className={cn("mb-5 rounded-xl border px-4 py-3 text-[13px] leading-5", colors[notice.tone])}>
+    <div className={cn("mb-5 rounded-xl border px-4 py-3 text-sm leading-5", colors[notice.tone])}>
       {notice.message}
     </div>
   );

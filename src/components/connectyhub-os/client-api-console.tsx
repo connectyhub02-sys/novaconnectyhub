@@ -300,22 +300,23 @@ export function ClientApiConsole({
       userLabel={userLabel}
       workspaceName={workspaceName}
     >
+      <div className="@container mx-auto w-full min-w-0 max-w-6xl p-4 sm:p-6">
       <PageHeader
-        eyebrow="ConnectyHub API / WhatsApp"
+        eyebrow="Para desenvolvedores"
         title="API WhatsApp"
         description="Chaves, webhooks, instâncias e consumo da API deste workspace."
         actions={
           <div className="flex flex-wrap gap-2">
             <NeonBadge tone={state.summary.activeKeys > 0 ? "green" : "amber"}>{state.summary.activeKeys} chaves ativas</NeonBadge>
-            <NeonBadge tone="cyan">{state.summary.connectedApiInstances} instancias API</NeonBadge>
+            <NeonBadge tone="cyan">{state.summary.connectedApiInstances} instâncias API</NeonBadge>
             <NeonBadge tone={healthTone(activeHealth?.status)}>{healthLabel(activeHealth?.status)}</NeonBadge>
           </div>
         }
       />
 
       {state.warnings.length > 0 && (
-        <Panel className="mb-5" title="Avisos" eyebrow="gateway">
-          <ul className="space-y-2 text-[13px] leading-6 text-amber-200">
+        <Panel className="mb-5" title="Avisos">
+          <ul className="space-y-2 text-sm leading-6 text-amber-800">
             {state.warnings.slice(0, 5).map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
@@ -324,11 +325,9 @@ export function ClientApiConsole({
       )}
 
       {notice && (
-        <Panel className="mb-5" title={notice.tone === "error" ? "Falha na acao" : "Acao concluida"} eyebrow="api">
-          <NeonBadge tone={notice.tone === "error" ? "rose" : notice.tone === "warning" ? "amber" : "green"}>
-            {notice.message}
-          </NeonBadge>
-        </Panel>
+        <p role={notice.tone === "error" ? "alert" : "status"} className={cn("mb-5 rounded-xl border px-4 py-3 text-sm", notice.tone === "error" ? "border-red-200 bg-red-50 text-red-700" : notice.tone === "warning" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-800")}>
+          {notice.message}
+        </p>
       )}
 
       <div className="mb-5 grid grid-cols-3 gap-1.5 sm:gap-2 2xl:grid-cols-6 2xl:gap-4">
@@ -350,8 +349,8 @@ export function ClientApiConsole({
             <button
               key={tab.id}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 font-mono text-[11px] uppercase tracking-wide transition",
-                active ? "border-cyan-400/40 bg-cyan-400/12 text-cyan-200" : "border-slate-700 bg-slate-950/35 text-slate-500 hover:text-slate-200",
+                "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm transition",
+                active ? "border-emerald-300 bg-emerald-50 text-emerald-800 shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
               )}
               onClick={() => setActiveTab(tab.id)}
               type="button"
@@ -367,7 +366,6 @@ export function ClientApiConsole({
         <Panel
           className="mb-5"
           title="API WhatsApp"
-          eyebrow="workspace"
         >
           <EmptyCopy title="Cadastro API em preparação" text="Todo workspace ConnectyHub recebe a API automaticamente. Recarregue a tela se este estado persistir." />
         </Panel>
@@ -376,7 +374,7 @@ export function ClientApiConsole({
       {activeTab === "overview" && (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
           <div className="space-y-5">
-            <Panel title="Cliente API" eyebrow="workspace / plano / status">
+            <Panel title="Cliente API">
               {state.clients.length > 0 ? (
                 <DataTable
                   columns={["Cliente", "Status", "Saude", "Plano", "Chaves", "Webhooks", "Criado"]}
@@ -395,7 +393,7 @@ export function ClientApiConsole({
               )}
             </Panel>
 
-            <Panel title="Instâncias da API" eyebrow="foto / status / consumo externo">
+            <Panel title="Instâncias da API">
               {state.instances.length > 0 ? (
                 <DataTable
                   columns={["WhatsApp", "Status", "Saude", "Numero", "Ultimo sinal", "Acoes"]}
@@ -434,7 +432,7 @@ export function ClientApiConsole({
 
           <div className="space-y-5">
             <DocsPanel baseUrl={state.docs.baseUrl} docsUrl={state.docs.docsUrl} openapiUrl={state.docs.openapiUrl} />
-            <Panel title="Resumo de acesso" eyebrow="api / workspace">
+            <Panel title="Resumo de acesso">
               <div className="grid gap-3">
                 <InfoTile label="Cliente ativo" value={activeClient?.name ?? "Nao ativado"} />
                 <InfoTile label="Instâncias API" value={`${apiInstances.length} liberada(s)`} />
@@ -448,7 +446,7 @@ export function ClientApiConsole({
 
       {activeTab === "keys" && (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
-          <Panel title="Chaves API" eyebrow="bearer token">
+          <Panel title="Chaves API">
             {state.keys.length > 0 ? (
               <DataTable
                 columns={["Chave", "Status", "Escopos", "Ultimo uso", "Acoes"]}
@@ -473,7 +471,7 @@ export function ClientApiConsole({
             )}
           </Panel>
 
-          <Panel title="Gerar chave" eyebrow="token exibido uma vez">
+          <Panel title="Gerar chave">
             <form className="space-y-3" onSubmit={submitForm}>
               <input name="action" type="hidden" value="create_key" />
               {activeClient && <input name="clientId" type="hidden" value={activeClient.id} />}
@@ -497,7 +495,7 @@ export function ClientApiConsole({
 
       {activeTab === "webhooks" && (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
-          <Panel title="Webhooks" eyebrow="eventos / entregas">
+          <Panel title="Webhooks">
             {state.endpoints.length > 0 ? (
               <DataTable
                 columns={["Endpoint", "Status", "Saude", "Eventos", "Ultimo sucesso", "Acoes"]}
@@ -521,7 +519,7 @@ export function ClientApiConsole({
             )}
           </Panel>
 
-          <Panel title="Criar webhook" eyebrow="assinatura hmac">
+          <Panel title="Criar webhook">
             <form className="space-y-3" onSubmit={submitForm}>
               <input name="action" type="hidden" value="create_webhook" />
               {activeClient && <input name="clientId" type="hidden" value={activeClient.id} />}
@@ -549,7 +547,7 @@ export function ClientApiConsole({
 
       {activeTab === "usage" && (
         <div className="grid gap-5 xl:grid-cols-2">
-          <Panel title="Uso recente" eyebrow="requests / status">
+          <Panel title="Uso recente">
             {state.usage.length > 0 ? (
               <DataTable
                 columns={["Endpoint", "Status", "Unidade", "Latencia", "Quando"]}
@@ -566,7 +564,7 @@ export function ClientApiConsole({
             )}
           </Panel>
 
-          <Panel title="Entregas webhook" eyebrow="delivery / retry">
+          <Panel title="Entregas webhook">
             {state.deliveries.length > 0 ? (
               <DataTable
                 columns={["Evento", "Status", "Tentativas", "Quando", "Acoes"]}
@@ -602,6 +600,7 @@ export function ClientApiConsole({
           onCopyCredential={copyMigrationCredential}
         />
       )}
+      </div>
     </ConnectyShell>
   );
 }
@@ -610,7 +609,7 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
   const traffic = state.traffic;
 
   return (
-    <Panel className="mb-5" title="Telemetria da API" eyebrow="tráfego / consumo / qualidade">
+    <Panel className="mb-5" title="Telemetria da API">
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2 xl:gap-4">
         <MetricTile
           icon={Activity}
@@ -649,9 +648,9 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
         />
       </div>
 
-      <div className="mt-4 rounded-2xl border border-slate-800/80 bg-slate-950/20 p-3">
+      <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Rotas mais usadas</p>
+          <p className="text-sm text-slate-500">Rotas mais usadas</p>
           <NeonBadge tone="cyan">{traffic.topEndpoints.length} rotas</NeonBadge>
         </div>
         {traffic.topEndpoints.length > 0 ? (
@@ -679,7 +678,7 @@ function DocsPanel({ baseUrl, docsUrl, openapiUrl }: { baseUrl: string; docsUrl:
   -H "Authorization: Bearer ch_live_SEU_TOKEN"`;
 
   return (
-    <Panel title="Documentação" eyebrow="api v1">
+    <Panel title="Documentação">
       <div className="space-y-3">
         <InfoTile label="Base URL" value={baseUrl} copyValue={baseUrl} />
         <CodeBlock code={curl} />
@@ -735,33 +734,33 @@ function MigrationAssistModal({
       tabIndex={0}
     >
       <div
-        className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-cyan-300/20 bg-[#101827] p-5 text-left shadow-2xl"
+        className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-[#101827] p-5 text-left shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <button
           aria-label="Fechar migração assistida"
-          className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-white/5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+          className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900"
           onClick={onClose}
           type="button"
         >
           <X className="h-4 w-4" />
         </button>
 
-        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-300/10 text-amber-200">
+        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-300/10 text-amber-800">
           <KeyRound className="h-6 w-6" />
         </div>
 
         <h3 id="api-passkey-migration-title" className="mt-4 pr-8 text-lg font-semibold text-white">
           Migração assistida
         </h3>
-        <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-cyan-300">
+        <p className="mt-2 text-sm tracking-wider text-emerald-700">
           {getInstanceDisplayTitle(instance)}
         </p>
-        <p className="mt-3 text-sm leading-6 text-slate-300">
+        <p className="mt-3 text-sm leading-6 text-slate-600">
           {PASSKEY_CONNECTION_HELP_TEXT}
         </p>
 
-        <div className="mt-4 grid gap-2 text-[12px] leading-5 text-slate-400">
+        <div className="mt-4 grid gap-2 text-sm leading-5 text-slate-500">
           <p>1. Instale a extensão Session Migration Connector.</p>
           <p>2. Entre no WhatsApp Web oficial e conclua a verificação pelo celular.</p>
           <p>3. Na extensão, use os botões abaixo para copiar a Server URL e o Instance Token.</p>
@@ -769,7 +768,7 @@ function MigrationAssistModal({
         </div>
 
         <a
-          className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-cyan-300/25 bg-cyan-300/10 px-4 font-mono text-[11px] font-semibold uppercase text-cyan-100 transition hover:bg-cyan-300/15"
+          className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-cyan-300/10 px-4 text-sm font-semibold text-slate-700 transition hover:bg-cyan-300/15"
           href={PASSKEY_MIGRATION_EXTENSION_URL}
           rel="noreferrer"
           target="_blank"
@@ -795,7 +794,7 @@ function MigrationAssistModal({
           />
         </div>
 
-        <div className="mt-4 rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[11px] leading-5 text-amber-100/90">
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-300/10 px-3 py-2 text-sm leading-5 text-amber-100/90">
           O token não fica visível no painel. Ele e copiado diretamente para uso na extensão indicada.
         </div>
       </div>
@@ -823,11 +822,11 @@ function MigrationCopyButton({
       onClick={onClick}
       type="button"
     >
-      <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase text-white">
-        {loading ? <RefreshCcw className="h-4 w-4 animate-spin text-cyan-200" /> : <Copy className="h-4 w-4 text-cyan-200" />}
+      <span className="inline-flex items-center gap-2 text-sm font-semibold text-white">
+        {loading ? <RefreshCcw className="h-4 w-4 animate-spin text-slate-700" /> : <Copy className="h-4 w-4 text-slate-700" />}
         {label}
       </span>
-      <span className="text-[11px] leading-4 text-slate-500">{description}</span>
+      <span className="text-sm leading-4 text-slate-500">{description}</span>
     </button>
   );
 }
@@ -836,10 +835,10 @@ function CopyBox({ label, once, value }: { label: string; once?: boolean; value:
   return (
     <div className="rounded-xl p-3" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
       <div className="flex items-center justify-between gap-3">
-        <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">{label}{once ? " exibido uma unica vez" : ""}</p>
+        <p className="text-sm text-slate-500">{label}{once ? " exibido uma unica vez" : ""}</p>
         <IconButton icon={Copy} label="Copiar" onClick={() => copyText(value)} tone="cyan" />
       </div>
-      <code className="mt-2 block break-all font-mono text-[12px] text-cyan-200">{value}</code>
+      <code className="mt-2 block break-all text-sm text-slate-700">{value}</code>
     </div>
   );
 }
@@ -900,16 +899,16 @@ function KeyActions({
 function WebhookEventPicker() {
   return (
     <div className="space-y-3">
-      <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Eventos</p>
+      <p className="text-sm text-slate-500">Eventos</p>
       {webhookEventGroups.map((group) => (
         <div key={group.title} className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <span className="font-mono text-[11px] uppercase tracking-widest text-slate-500">{group.title}</span>
-            <span className="font-mono text-[11px] text-slate-600">{group.events.length}</span>
+            <span className="text-sm text-slate-500">{group.title}</span>
+            <span className="text-sm text-slate-600">{group.events.length}</span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {group.events.map((event) => (
-              <label key={event.value} className="flex min-h-10 items-center gap-2 rounded-xl border border-slate-700 bg-slate-950/35 px-3 text-[12px] text-slate-300">
+              <label key={event.value} className="flex min-h-10 items-center gap-2 rounded-xl border border-slate-700 bg-slate-950/35 px-3 text-sm text-slate-600">
                 <input
                   className="h-3.5 w-3.5 accent-cyan-400"
                   defaultChecked={"defaultChecked" in event && event.defaultChecked === true}
@@ -919,7 +918,7 @@ function WebhookEventPicker() {
                 />
                 <span className="min-w-0">
                   <span className="block truncate" style={{ color: "var(--ch-text)" }}>{event.label}</span>
-                  <span className="block truncate font-mono text-[11px] uppercase tracking-wider text-slate-600">{event.value}</span>
+                  <span className="block truncate text-sm tracking-wider text-slate-600">{event.value}</span>
                 </span>
               </label>
             ))}
@@ -946,12 +945,12 @@ function MetricTile({
   return (
     <div className="min-w-0 rounded-xl p-2 sm:rounded-2xl sm:p-4" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
       <div className="flex min-w-0 items-start justify-between gap-1.5 sm:gap-3">
-        <p className="min-w-0 truncate font-mono text-[11px] uppercase tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-widest">{label}</p>
+        <p className="min-w-0 truncate text-sm tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-widest">{label}</p>
         <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 sm:flex">
-          <Icon className="h-4 w-4 text-cyan-300" />
+          <Icon className="h-4 w-4 text-emerald-700" />
         </div>
       </div>
-      <p className="mt-1 truncate font-mono text-[16px] font-bold leading-none sm:mt-3 sm:text-[26px]" style={{ color: "var(--ch-text)" }}>{value}</p>
+      <p className="mt-1 truncate text-[16px] font-semibold leading-none sm:mt-3 sm:text-[26px]" style={{ color: "var(--ch-text)" }}>{value}</p>
       <div className="mt-1 hidden sm:mt-3 sm:block"><NeonBadge tone={tone}>{detail}</NeonBadge></div>
     </div>
   );
@@ -960,12 +959,12 @@ function MetricTile({
 function IdentityCell({ title, subtitle, icon: Icon }: { title: string; subtitle: string; icon: LucideIcon }) {
   return (
     <div className="flex min-w-[210px] items-center gap-2">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-300">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-emerald-700">
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-[13px] font-semibold" style={{ color: "var(--ch-text)" }}>{title}</p>
-        <p className="truncate font-mono text-[11px] uppercase tracking-wider text-slate-500">{subtitle}</p>
+        <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{title}</p>
+        <p className="truncate text-sm tracking-wider text-slate-500">{subtitle}</p>
       </div>
     </div>
   );
@@ -978,8 +977,8 @@ function InstanceCell({ instance }: { instance: ClientGatewayInstance }) {
     <div className="flex min-w-[230px] items-center gap-2">
       <WhatsappAvatar fallback={label} imageUrl={instance.profileImageUrl} />
       <div className="min-w-0">
-        <p className="truncate text-[13px] font-semibold" style={{ color: "var(--ch-text)" }}>{label}</p>
-        <p className="truncate font-mono text-[11px] uppercase tracking-wider text-slate-500">{instance.id}</p>
+        <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{label}</p>
+        <p className="truncate text-sm tracking-wider text-slate-500">{instance.id}</p>
       </div>
     </div>
   );
@@ -998,14 +997,14 @@ function getInstanceDisplayTitle(instance: ClientGatewayInstance) {
 function WhatsappAvatar({ fallback, imageUrl }: { fallback: string; imageUrl: string | null }) {
   return (
     <div
-      className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl border bg-cyan-400/10 text-cyan-200"
+      className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl border bg-white text-slate-700"
       style={{ borderColor: "var(--ch-border)" }}
       title={imageUrl ? "Foto do WhatsApp conectado" : "Foto pendente"}
     >
       {imageUrl ? (
         <Image alt={`Foto do WhatsApp ${fallback}`} className="object-cover" fill sizes="40px" src={imageUrl} unoptimized />
       ) : (
-        <span className="font-mono text-[11px] font-bold uppercase tracking-widest">{getInitials(fallback)}</span>
+        <span className="text-sm font-semibold">{getInitials(fallback)}</span>
       )}
     </div>
   );
@@ -1014,8 +1013,8 @@ function WhatsappAvatar({ fallback, imageUrl }: { fallback: string; imageUrl: st
 function TextCell({ value, muted }: { value: string; muted?: string | null }) {
   return (
     <div className="min-w-[130px]">
-      <p className="truncate text-[12px]" style={{ color: "var(--ch-text)" }}>{value}</p>
-      {muted && <p className="mt-1 max-w-[260px] truncate font-mono text-[11px] uppercase tracking-wider text-slate-500">{muted}</p>}
+      <p className="truncate text-sm" style={{ color: "var(--ch-text)" }}>{value}</p>
+      {muted && <p className="mt-1 max-w-[260px] truncate text-sm tracking-wider text-slate-500">{muted}</p>}
     </div>
   );
 }
@@ -1024,10 +1023,10 @@ function InfoTile({ label, value, copyValue }: { label: string; value: string; c
   return (
     <div className="rounded-xl px-3 py-2.5" style={{ background: "var(--ch-panel-2)", border: "1px solid var(--ch-border)" }}>
       <div className="flex items-center justify-between gap-3">
-        <p className="font-mono text-[11px] uppercase tracking-widest text-slate-600">{label}</p>
+        <p className="text-sm text-slate-600">{label}</p>
         {copyValue && <IconButton icon={Copy} label="Copiar" onClick={() => copyText(copyValue)} tone="cyan" />}
       </div>
-      <p className="mt-1 break-all font-mono text-[12px] text-slate-200">{value}</p>
+      <p className="mt-1 break-all text-sm text-slate-200">{value}</p>
     </div>
   );
 }
@@ -1035,7 +1034,7 @@ function InfoTile({ label, value, copyValue }: { label: string; value: string; c
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block font-mono text-[11px] uppercase tracking-widest text-slate-500">{label}</span>
+      <span className="mb-1 block text-sm text-slate-500">{label}</span>
       {children}
     </label>
   );
@@ -1056,7 +1055,7 @@ function ActionButton({
 }) {
   return (
     <button
-      className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3 font-mono text-[11px] uppercase tracking-wide text-cyan-300 transition hover:bg-cyan-500/15 disabled:opacity-55"
+      className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-cyan-500/10 px-3 text-sm text-emerald-700 transition hover:bg-cyan-500/15 disabled:opacity-55"
       disabled={disabled || loading}
       onClick={onClick}
       type={type}
@@ -1082,15 +1081,15 @@ function IconButton({
   tone?: "cyan" | "green" | "amber" | "rose";
 }) {
   const toneClass = {
-    cyan: "border-cyan-500/25 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/15",
-    green: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15",
-    amber: "border-amber-500/25 bg-amber-500/10 text-amber-300 hover:bg-amber-500/15",
-    rose: "border-rose-500/25 bg-rose-500/10 text-rose-300 hover:bg-rose-500/15",
+    cyan: "border-slate-200 bg-cyan-500/10 text-emerald-700 hover:bg-cyan-500/15",
+    green: "border-emerald-200 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/15",
+    amber: "border-amber-200 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15",
+    rose: "border-rose-500/25 bg-rose-500/10 text-red-700 hover:bg-rose-500/15",
   }[tone];
 
   return (
     <button
-      className={cn("inline-flex h-8 items-center gap-1.5 rounded-xl border px-2.5 font-mono text-[11px] uppercase tracking-wide transition disabled:opacity-45", toneClass)}
+      className={cn("inline-flex h-8 items-center gap-1.5 rounded-xl border px-2.5 text-sm transition disabled:opacity-45", toneClass)}
       disabled={disabled || loading}
       onClick={onClick}
       title={label}
@@ -1158,7 +1157,7 @@ function RowActions({ children }: { children: ReactNode }) {
 function LinkButton({ href, icon: Icon, label }: { href: string; icon: LucideIcon; label: string }) {
   return (
     <a
-      className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3 font-mono text-[11px] uppercase tracking-wide text-cyan-300 transition hover:bg-cyan-500/15"
+      className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-cyan-500/10 px-3 text-sm text-emerald-700 transition hover:bg-cyan-500/15"
       href={href}
     >
       <Icon className="h-3.5 w-3.5" />
@@ -1169,7 +1168,7 @@ function LinkButton({ href, icon: Icon, label }: { href: string; icon: LucideIco
 
 function CodeBlock({ code }: { code: string }) {
   return (
-    <pre className="overflow-x-auto rounded-xl p-3 text-[11px] leading-5 text-cyan-100" style={{ background: "#05070b", border: "1px solid var(--ch-border)" }}>
+    <pre className="overflow-x-auto rounded-xl p-3 text-sm leading-5 text-slate-700" style={{ background: "#05070b", border: "1px solid var(--ch-border)" }}>
       <code>{code}</code>
     </pre>
   );
@@ -1178,11 +1177,11 @@ function CodeBlock({ code }: { code: string }) {
 function EmptyCopy({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex min-h-[180px] flex-col items-center justify-center rounded-2xl p-8 text-center" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
-      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-300">
+      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-500/10 text-emerald-700">
         <ShieldCheck className="h-5 w-5" />
       </div>
       <p className="mt-4 text-[15px] font-semibold" style={{ color: "var(--ch-text)" }}>{title}</p>
-      <p className="mt-2 max-w-md text-[13px] leading-6 text-slate-500">{text}</p>
+      <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">{text}</p>
     </div>
   );
 }
@@ -1314,4 +1313,4 @@ function copyText(value: string) {
 }
 
 const inputClassName =
-  "h-9 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-[12px] text-slate-100 outline-none transition focus:border-cyan-400";
+  "h-9 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 outline-none transition focus:border-cyan-400";

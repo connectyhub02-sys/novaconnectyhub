@@ -159,20 +159,20 @@ export function ClientAutomationsCenter({
 
   if (!companies.length) {
     return (
-      <div className="p-4 sm:p-6">
+      <div className="mx-auto w-full max-w-6xl p-4 sm:p-6">
         <PageHeader
-          eyebrow="Workspace / automações"
+          eyebrow="Automações"
           title="Automações"
-          description="Cadastre sua empresa antes de configurar mensagens automaticas."
+          description="Cadastre sua empresa antes de configurar mensagens automáticas."
         />
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 py-2 sm:py-3">
+    <div className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 sm:p-6">
       <PageHeader
-        eyebrow="Workspace / automações"
+        eyebrow="Automações"
         title="Automações"
         description="Escolha o que você quer automatizar. Cada área mantém seus controles e seu próprio salvamento."
 
@@ -184,15 +184,15 @@ export function ClientAutomationsCenter({
           className={cn(
             "rounded-xl border px-4 py-3 text-sm",
             notice.tone === "success"
-              ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100"
-              : "border-rose-400/30 bg-rose-400/10 text-rose-100",
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-red-200 bg-red-50 text-red-700",
           )}
         >
           {notice.message}
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-700 shadow-sm">
         {companies.length > 1 ? (
           <select aria-label="Empresa das automações" value={selectedCompanyId} disabled={saving} onChange={(event) => selectCompany(event.target.value)} className="max-w-full rounded-lg border border-slate-200 px-2 py-1">
             {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
@@ -221,7 +221,7 @@ export function ClientAutomationsCenter({
         title="Configurações de envio"
         collapsible
         tone="cyan"
-        action={<NeonBadge tone={draft.automationSettings.paymentStatusNotifications ? "green" : "amber"}>{draft.automationSettings.paymentStatusNotifications ? "habilitados" : "pausados"}</NeonBadge>}
+        action={<NeonBadge tone={draft.automationSettings.paymentStatusNotifications ? "green" : "amber"}>{draft.automationSettings.paymentStatusNotifications ? "Ligados" : "Pausados"}</NeonBadge>}
       >
         <div className="grid gap-3 lg:grid-cols-2">
           <label className="block">
@@ -252,8 +252,8 @@ export function ClientAutomationsCenter({
 
           <ToggleRow
             checked={draft.automationSettings.paymentStatusNotifications}
-            title="Enviar atualizacoes de pagamento"
-            description="Quando o pagamento do pedido for aprovado, o agente envia a confirmacao para o cliente."
+            title="Enviar atualizações de pagamento"
+            description="Quando o pagamento do pedido for aprovado, o agente envia a confirmação para o cliente."
             onClick={() => updateAutomationSettings({ paymentStatusNotifications: !draft.automationSettings.paymentStatusNotifications })}
           />
           <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm text-emerald-900">
@@ -266,12 +266,12 @@ export function ClientAutomationsCenter({
       <Panel
         title="Mensagens de pedidos"
         tone="violet"
-        action={<NeonBadge tone="violet">{messageTemplateFields.length} templates</NeonBadge>}
+        action={<NeonBadge tone="violet">{messageTemplateFields.length} modelos</NeonBadge>}
         collapsible
       >
         <div className="mb-3 flex flex-wrap gap-2">
           {variableChips.map((variable) => (
-            <span key={variable} className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 font-mono text-[11px] font-semibold text-blue-700">
+            <span key={variable} className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 font-mono text-xs font-semibold text-blue-700">
               {variable}
             </span>
           ))}
@@ -282,22 +282,22 @@ export function ClientAutomationsCenter({
               <span className="flex items-center justify-between gap-2">
                 <span>
                   <FieldLabel>{field.title}</FieldLabel>
-                  <span className="mt-0.5 block text-[11px] font-medium text-slate-500">{field.event}</span>
+                  <span className="mt-0.5 block text-xs font-medium text-slate-500">{field.event}</span>
                 </span>
-                <span className="font-mono text-[11px] font-semibold text-slate-500">
+                <span className="text-xs font-semibold tabular-nums text-slate-500">
                   {draft.messageTemplates[field.key].length}/{field.maxLength}
                 </span>
               </span>
               <textarea
                 value={draft.messageTemplates[field.key]}
                 onChange={(event) => updateMessageTemplate(field.key, event.target.value, field.maxLength)}
-                className="mt-2 min-h-24 w-full resize-y rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[12px] leading-5 text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100"
+                className="mt-2 min-h-24 w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100"
               />
             </label>
           ))}
         </div>
         <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-wide text-emerald-700">Preview pagamento aprovado</p>
+          <p className="text-sm font-semibold text-emerald-800">Prévia: pagamento aprovado</p>
           <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-800">{messagePreview}</p>
         </div>
       </Panel>
@@ -328,20 +328,20 @@ function ToggleRow({
       onClick={onClick}
       className={cn(
         "flex min-h-20 items-start gap-3 rounded-xl border p-3 text-left transition",
-        checked ? "border-emerald-300/35 bg-emerald-300/10" : "border-slate-700/80 bg-slate-950/20",
+        checked ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-white hover:bg-slate-50",
       )}
     >
-      <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", checked ? "text-emerald-300" : "text-slate-500")} />
+      <Icon className={cn("mt-0.5 h-6 w-6 shrink-0", checked ? "text-emerald-600" : "text-slate-400")} />
       <span>
-        <span className="block text-sm font-semibold text-white">{title}</span>
-        <span className="mt-1 block text-[12px] leading-5 text-slate-500">{description}</span>
+        <span className="block text-sm font-semibold text-slate-900">{title}</span>
+        <span className="mt-1 block text-sm leading-5 text-slate-500">{description}</span>
       </span>
     </button>
   );
 }
 
 function FieldLabel({ children }: { children: string }) {
-  return <span className="font-mono text-[11px] uppercase tracking-wide text-slate-500">{children}</span>;
+  return <span className="mb-1.5 block text-sm font-medium text-slate-700">{children}</span>;
 }
 
 function buildDraft(settings: ClientSalesCatalogSettings | null): AutomationsDraft {

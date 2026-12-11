@@ -10,6 +10,8 @@ import { loadPublicPricingPlans } from "@/lib/billing/public-pricing-server";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { loadAcceptedCustomTerms, loadCustomContract } from "@/lib/billing/custom-contracts";
+import { ArrowRight, BadgeCheck, Coins, Receipt } from "lucide-react";
+import { PageHeader } from "@/components/connectyhub-os/panel-primitives";
 import { ContractDevelopmentSummary } from "@/components/connectyhub-os/contract-development-summary";
 import { CustomContractOffer } from "@/components/connectyhub-os/custom-contract-offer";
 
@@ -17,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Planos | ConnectyHub",
-  description: "Planos, creditos inclusos, armazenamento e limites do painel ConnectyHub.",
+  description: "Planos, créditos inclusos, armazenamento e limites do painel ConnectyHub.",
 };
 
 export default async function DashboardPlanosPage() {
@@ -47,6 +49,7 @@ export default async function DashboardPlanosPage() {
     loadPublicPricingPlans(client),
   ]);
   const currentPlanCode = getCurrentPurchasablePlanCode(organization?.planCode, organization?.status);
+  const currentPlanName = currentPlanCode ? pricingPlans.find(plan => plan.code === currentPlanCode)?.name ?? currentPlanCode : null;
   const custom = organization ? await loadCustomContract(client,organization.id) : null;
   const accepted = organization ? await loadAcceptedCustomTerms(client, organization.id) : null;
 
@@ -59,35 +62,39 @@ export default async function DashboardPlanosPage() {
       userLabel={workspace.profile.email ?? undefined}
       workspaceName={organization?.name ?? workspace.profile.companyName ?? "Workspace"}
     >
-      <section className="space-y-6">
-        {accepted && <section className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-slate-900">
-          <h2 className="font-bold">Plano Personalizado: {accepted.name}{accepted.custom_contract_version ? ` · versão ${accepted.custom_contract_version}` : ""}</h2>
-          <p>{Number(accepted.price_brl).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}/mês · {Number(accepted.included_credits).toLocaleString("pt-BR")} créditos por ciclo</p>
+      <section className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 sm:p-6">
+        <PageHeader eyebrow="Conta" title="Planos" description={accepted ? "Condições, franquia e escopo do seu plano personalizado." : "Compare créditos, armazenamento, agentes e números de WhatsApp. Troque de plano quando sua operação crescer."} />
+
+        <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100"><BadgeCheck className="size-6" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-slate-500">Seu plano atual</p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-semibold text-slate-900">{accepted ? accepted.name : currentPlanName ?? "Nenhum plano ativo"}</h2>
+              {pendingPlan && !pendingPlan.inGoodStanding
+                ? <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">Pagamento pendente</span>
+                : currentPlanCode || accepted ? <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Ativo</span> : null}
+            </div>
+          </div>
+          <Link href="/dashboard/creditos" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"><Coins className="size-4" />Saldo e créditos</Link>
+        </section>
+
+        {pendingPlan ? <section className={`flex flex-col gap-4 rounded-2xl border p-5 shadow-sm sm:flex-row sm:items-center sm:p-6 ${pendingPlan.inGoodStanding ? "border-slate-200 bg-white" : "border-amber-200 bg-amber-50"}`}>
+          <span className={`grid size-12 shrink-0 place-items-center rounded-xl ${pendingPlan.inGoodStanding ? "bg-slate-100 text-slate-600" : "bg-amber-100 text-amber-700"}`}><Receipt className="size-6" /></span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-semibold text-slate-900">{pendingPlan.inGoodStanding ? "Próxima mensalidade disponível" : pendingPlan.renewal ? "Regularize seu plano" : "Conclua o pagamento do plano"}</h2>
+            <p className="mt-0.5 text-sm text-slate-700">{pendingPlan.planName} · {pendingPlan.amountBrl.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
+            <p className="mt-1 text-sm text-slate-500">{pendingPlan.inGoodStanding ? "Seu plano está ativo. Você pode pagar a próxima mensalidade agora ou até o vencimento." : accepted ? "Seu contrato já está liberado. Esta cobrança permanece pendente para o próximo vencimento." : "A liberação acontece após a confirmação do pagamento."}</p>
+          </div>
+          <Link href={pendingPlan.checkoutUrl} className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition ${pendingPlan.inGoodStanding ? "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50" : "bg-emerald-700 text-white shadow-lg shadow-emerald-700/20 hover:bg-emerald-600"}`}>{pendingPlan.inGoodStanding ? "Pagar mensalidade" : "Pagar fatura do plano"}<ArrowRight className="size-4" /></Link>
+        </section> : null}
+
+        {accepted && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm sm:p-6">
+          <h2 className="text-base font-semibold">Plano personalizado: {accepted.name}{accepted.custom_contract_version ? ` · versão ${accepted.custom_contract_version}` : ""}</h2>
+          <p className="text-sm text-slate-600">{Number(accepted.price_brl).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}/mês · {Number(accepted.included_credits).toLocaleString("pt-BR")} créditos por ciclo</p>
           <ContractDevelopmentSummary scope={accepted.development_scope} />
         </section>}
         {custom && custom.id !== accepted?.custom_contract_id && <CustomContractOffer name={custom.name} price={Number(custom.monthly_price_brl)} credits={Number(custom.included_credits)} planCode={custom.base_plan_code} version={custom.version} developmentScope={custom.development_scope}/>}
-        {pendingPlan ? <div className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 text-slate-900 ${pendingPlan.inGoodStanding ? "border-slate-200 bg-white" : "border-amber-200 bg-amber-50"}`}>
-          <div><h2 className="font-bold">{pendingPlan.inGoodStanding ? "Próxima mensalidade disponível" : pendingPlan.renewal ? "Regularize seu plano" : "Conclua o pagamento do plano"}</h2>
-            <p className="mt-1 text-sm">{pendingPlan.planName} · {pendingPlan.amountBrl.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
-            <p className="mt-1 text-sm text-slate-600">{pendingPlan.inGoodStanding ? "Seu plano está ativo. Você pode pagar a próxima mensalidade agora ou até o vencimento." : accepted ? "Seu contrato já está liberado. Esta cobrança permanece pendente para o próximo vencimento." : "A liberação acontece após a confirmação do pagamento."}</p></div>
-          <Link href={pendingPlan.checkoutUrl} className={`inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 text-sm font-bold ${pendingPlan.inGoodStanding ? "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50" : "bg-emerald-700 text-white"}`}>{pendingPlan.inGoodStanding ? "Pagar mensalidade" : "Pagar fatura do plano"}</Link>
-        </div> : null}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-300">
-              Conta · Planos
-            </div>
-            <h1 className="mt-3 text-[28px] font-black leading-tight text-white sm:text-[36px]">
-              {accepted ? "Seu plano personalizado" : "Escolha o plano ideal para sua operacao."}
-            </h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">
-              {accepted ? "Consulte as condições, a franquia e o escopo vinculados à sua conta. Alterações são acordadas em uma nova versão do contrato." : "Compare creditos, armazenamento, agentes, WhatsApps e recursos. Ative, finalize ou troque seu plano com seguranca quando sua operacao precisar crescer."}
-            </p>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.045] px-4 py-3 font-mono text-[11px] uppercase tracking-wide text-slate-400">
-            Plano atual: <span className="font-bold text-emerald-300">{accepted ? "Personalizado" : currentPlanCode ?? "sem plano"}</span>
-          </div>
-        </div>
 
         {!accepted && <PricingPlansGrid
           currentPlanCode={currentPlanCode}

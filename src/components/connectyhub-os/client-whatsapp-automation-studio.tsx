@@ -771,7 +771,7 @@ export function ClientWhatsappAutomationStudio({
           <div className={cn(
             "rounded-xl border px-3 py-2 text-sm",
             notice.tone === "success"
-              ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700"
+              ? "border-emerald-200 bg-emerald-500/10 text-emerald-700"
               : "border-rose-500/25 bg-rose-500/10 text-rose-700",
           )}>
             {notice.message}
@@ -829,7 +829,7 @@ export function ClientWhatsappAutomationStudio({
               <Metric icon={Users} label="Leads CRM" value={formatCompactNumber(operations?.analytics.summary.knownLeads ?? 0)} detail="contatos identificados" />
             </div>
             {operations?.analytics.optimization.reasons.length ? (
-              <div className="rounded-xl border border-slate-200 bg-white/60 p-3 text-[12px] leading-5 text-slate-600">
+              <div className="rounded-xl border border-slate-200 bg-white/60 p-3 text-sm leading-5 text-slate-600">
                 {operations.analytics.optimization.reasons.map((reason) => <p key={reason}>- {reason}</p>)}
               </div>
             ) : null}
@@ -867,7 +867,7 @@ export function ClientWhatsappAutomationStudio({
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{item.title}</p>
-                  <p className="mt-1 truncate text-[11px] text-slate-500">{item.summary ?? formatHistoryOperation(item.operation)}</p>
+                  <p className="mt-1 truncate text-sm text-slate-500">{item.summary ?? formatHistoryOperation(item.operation)}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {buildHistoryMetricPills(item).map((metric) => (
                       <HistoryMetricPill key={metric.label} label={metric.label} value={metric.value} />
@@ -876,7 +876,7 @@ export function ClientWhatsappAutomationStudio({
                 </div>
                 <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                   <NeonBadge tone={item.status === "published" ? "green" : item.status === "review" ? "rose" : "amber"}>{item.status}</NeonBadge>
-                  <span className="font-mono text-[11px] text-slate-500">{formatDateTime(item.scheduledFor ?? item.publishedAt)}</span>
+                  <span className="text-sm text-slate-500">{formatDateTime(item.scheduledFor ?? item.publishedAt)}</span>
                 </div>
               </button>
             )) : (
@@ -884,7 +884,7 @@ export function ClientWhatsappAutomationStudio({
             )}
           </div>
         </Section>
-        {(operations?.history.length ?? 0) > historyLimit && <button type="button" onClick={() => setHistoryLimit((value) => value + 10)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">Mostrar mais</button>}
+        {(operations?.history.length ?? 0) > historyLimit && <button type="button" onClick={() => setHistoryLimit((value) => value + 10)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">Mostrar mais</button>}
         </div>
         </details>
         ) : (
@@ -893,7 +893,7 @@ export function ClientWhatsappAutomationStudio({
         <div className="mt-3 grid gap-4">
         <nav aria-label="Áreas de grupos, canais e status" className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
           {([['campaigns', 'Post avulso e enquete'], ['activity', 'Resultados e histórico'], ['settings', 'Regras de cada grupo']] as const).map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={workspaceView === id} onClick={() => setWorkspaceView(id)} className={cn("rounded-lg px-3 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-emerald-600", workspaceView === id ? "bg-emerald-50 font-semibold text-emerald-800" : "text-slate-600 hover:bg-slate-50")}>{label}</button>
+            <button key={id} type="button" aria-pressed={workspaceView === id} onClick={() => setWorkspaceView(id)} className={cn("rounded-xl px-3 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-emerald-600", workspaceView === id ? "bg-emerald-50 font-semibold text-emerald-800" : "text-slate-600 hover:bg-slate-50")}>{label}</button>
           ))}
         </nav>
         <div hidden={workspaceView !== "settings"}>
@@ -916,7 +916,7 @@ export function ClientWhatsappAutomationStudio({
         <div hidden={workspaceView !== "campaigns"}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-600">Prepare uma rotina para os destinos escolhidos e acompanhe os resultados.</p>
-            <button type="button" onClick={() => setCampaignEditorOpen((value) => !value)} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">{campaignEditorOpen ? "Recolher editor" : "Criar campanha"}</button>
+            <button type="button" onClick={() => setCampaignEditorOpen((value) => !value)} className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">{campaignEditorOpen ? "Recolher editor" : "Criar campanha"}</button>
           </div>
         </div>
         <div hidden={!(workspaceView === "campaigns" && campaignEditorOpen) && workspaceView !== "schedule"}>
@@ -926,7 +926,7 @@ export function ClientWhatsappAutomationStudio({
             <Section title="Destino da campanha" badge={campaignDestinationMode === "status" ? "status do agente" : `${selectedCampaignTargets.length} selecionado(s)`}>
               <div className="grid gap-2">
                 {campaignDestinationMode === "status" ? (
-                  <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-[12px] leading-5 text-emerald-700">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-500/10 p-3 text-sm leading-5 text-emerald-700">
                     Status nao usa grupo ou canal selecionado. A rotina publica no status do WhatsApp do agente em uso e gera respostas no privado.
                   </div>
                 ) : null}
@@ -934,7 +934,7 @@ export function ClientWhatsappAutomationStudio({
                   <div className="grid gap-3">
                     <label>
                       <FieldLabel>{campaignDestinationMode === "channels" ? "Canal" : "Grupo"}</FieldLabel>
-                      <select value={effectiveCampaignTargetFocusId} onChange={(event) => selectCampaignTarget(event.target.value)} className="h-10 w-full rounded-lg border bg-transparent px-3 text-sm outline-none" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
+                      <select value={effectiveCampaignTargetFocusId} onChange={(event) => selectCampaignTarget(event.target.value)} className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
                         <option value="">Nenhum</option>
                         {campaignDestinationTargets.map((target) => <option key={target.id} value={target.id}>{target.name}</option>)}
                       </select>
@@ -943,12 +943,12 @@ export function ClientWhatsappAutomationStudio({
                       <div
                         className={cn(
                           "grid gap-3 rounded-xl border p-3",
-                          selectedTargetIds.includes(focusedCampaignTarget.id) ? "border-emerald-500/35 bg-emerald-500/10" : "border-slate-200 bg-white/60",
+                          selectedTargetIds.includes(focusedCampaignTarget.id) ? "border-emerald-200 bg-emerald-500/10" : "border-slate-200 bg-white/60",
                         )}
                       >
                         <div className="flex min-w-0 items-start gap-3">
                           <span className={cn(
-                            "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border",
+                            "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-lg border",
                             selectedTargetIds.includes(focusedCampaignTarget.id) ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-300 text-transparent",
                           )}>
                             <Check className="h-3 w-3" />
@@ -959,7 +959,7 @@ export function ClientWhatsappAutomationStudio({
                               <NeonBadge tone={focusedCampaignTarget.type === "group" ? "green" : "cyan"}>{focusedCampaignTarget.type === "group" ? "grupo" : "canal"}</NeonBadge>
                               {focusedCampaignTarget.isAdmin ? <NeonBadge tone="amber">admin</NeonBadge> : null}
                             </span>
-                            <span className="mt-1 block truncate text-[11px] text-slate-500">{focusedCampaignTarget.jid}</span>
+                            <span className="mt-1 block truncate text-sm text-slate-500">{focusedCampaignTarget.jid}</span>
                           </span>
                         </div>
                         <div className="grid gap-2 sm:grid-cols-3">
@@ -990,7 +990,7 @@ export function ClientWhatsappAutomationStudio({
                             ]} />
                           </div>
                         ) : (
-                          <p className="text-[11px] leading-5 text-slate-500">
+                          <p className="text-sm leading-5 text-slate-500">
                             Canais recebem posts de broadcast. Mencoes e enquetes ficam disponiveis somente para grupos.
                           </p>
                         )}
@@ -1013,7 +1013,7 @@ export function ClientWhatsappAutomationStudio({
               <div className="grid gap-3">
                 <label>
                   <FieldLabel>Grupo</FieldLabel>
-                  <select value={effectiveGroupWindowTargetId} onChange={(event) => setGroupWindowTargetId(event.target.value)} className="h-10 w-full rounded-lg border bg-transparent px-3 text-sm outline-none" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
+                  <select value={effectiveGroupWindowTargetId} onChange={(event) => setGroupWindowTargetId(event.target.value)} className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
                     <option value="">Escolher grupo</option>
                     {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
                   </select>
@@ -1029,7 +1029,7 @@ export function ClientWhatsappAutomationStudio({
                 <div className="grid gap-2">
                   <ActionButton icon={Clock3} label="Agendar janela" disabled={!groupWindowReady} loading={runningAction === "schedule_group_window"} onClick={scheduleGroupWindow} />
                   {groupWindowBlockReason ? (
-                    <p className="text-[11px] leading-5 text-amber-700">{groupWindowBlockReason}</p>
+                    <p className="text-sm leading-5 text-amber-700">{groupWindowBlockReason}</p>
                   ) : null}
                   {canEnableGroupReplies ? (
                     <ActionButton icon={MessageCircle} label="Ativar responder grupos" loading={runningAction === "enable_group_replies"} onClick={enableGroupReplies} />
@@ -1054,7 +1054,7 @@ export function ClientWhatsappAutomationStudio({
                     value={campaignDestinationMode}
                   />
                   <ProductPicker products={products} selectedIds={selectedCampaignProductIds} onToggle={(id) => toggleProduct(id, "campaign")} />
-                  <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[12px] leading-5 text-emerald-700">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-500/10 px-3 py-2 text-sm leading-5 text-emerald-700">
                     {selectedCampaignProductIds.length > 0
                       ? `${selectedCampaignProductIds.length} produto(s) selecionado(s). A IA usa automaticamente as midias cadastradas no produto. Em post simples, cada post usa um produto principal; em carrossel, varios produtos viram cards.`
                       : `Nenhum produto selecionado. A IA pode testar ate ${automaticCampaignProducts.length} produto(s) ativo(s) do catalogo.`}
@@ -1095,7 +1095,7 @@ export function ClientWhatsappAutomationStudio({
                   {effectiveGrowthFormatPreference === "carousel" && <div className="grid gap-2"><SelectField label="Produtos por carrossel" value={String(carouselSize)} onChange={value => { setCarouselSize(Number(value)); setGrowthPlan(null); }} options={[["2", "2 produtos"], ["3", "3 produtos"], ["4", "4 produtos"]]} /><p className="text-xs text-slate-600">Cada publicação terá {carouselSize} cartões com botões. {selectedCampaignProductIds.length ? `Marque exatamente ${carouselSize} produtos ativos com mídia; ${selectedCampaignProducts.length} selecionados.` : `Seleção automática de ${carouselSize} produtos ativos com mídia.`}</p></div>}
                   {campaignDestinationMode !== "status" && (growthIncludeAudio || ["audio", "text_audio"].includes(effectiveGrowthFormatPreference)) && <p className="text-xs text-slate-600">O áudio usa a voz do agente e consome créditos. Nas combinações, é enviado após a publicação: no carrossel, apresenta os mesmos produtos; na enquete, a pergunta e as opções; no texto, a mensagem.</p>}
                   <div className="grid gap-2 sm:grid-cols-3">
-                    {growthDailyTimes ? <label className="grid gap-1 text-xs text-slate-700">Data de início (Brasília)<input type="date" className="h-10 w-full rounded-lg border px-3 text-sm" value={growthStartFrom.slice(0, 10)} onChange={event => { setGrowthStartFrom(`${event.target.value}T00:00`); setGrowthPlan(null); }} /></label> : <DateInput label="Inicio" value={growthStartFrom} onChange={(value) => { setGrowthStartFrom(value); setGrowthPlan(null); }} />}
+                    {growthDailyTimes ? <label className="grid gap-1 text-xs text-slate-700">Data de início (Brasília)<input type="date" className="h-10 w-full rounded-xl border px-3 text-sm" value={growthStartFrom.slice(0, 10)} onChange={event => { setGrowthStartFrom(`${event.target.value}T00:00`); setGrowthPlan(null); }} /></label> : <DateInput label="Inicio" value={growthStartFrom} onChange={(value) => { setGrowthStartFrom(value); setGrowthPlan(null); }} />}
                     <NumberInput label="Dias" value={growthDurationDays} min={1} max={14} onChange={(value) => { setGrowthDurationDays(value); setGrowthPlan(null); }} />
                     {!growthDailyTimes && <NumberInput label="Posts/dia" value={growthPostsPerDay} min={1} max={5} onChange={(value) => { setGrowthPostsPerDay(value); setGrowthPlan(null); }} />}
                   </div>
@@ -1106,7 +1106,7 @@ export function ClientWhatsappAutomationStudio({
                   </div>
                 </div>
                 <div>
-                <button type="button" className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700" onClick={() => setPreviewOpen((value) => !value)}>{previewOpen ? "Ocultar prévia" : "Ver prévia do WhatsApp"}</button>
+                <button type="button" className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700" onClick={() => setPreviewOpen((value) => !value)}>{previewOpen ? "Ocultar prévia" : "Ver prévia do WhatsApp"}</button>
                 {previewOpen && <WhatsappCampaignPreview
                   behavior={behavior}
                   buttonEnabled={campaignButtonEnabled}
@@ -1121,26 +1121,26 @@ export function ClientWhatsappAutomationStudio({
                 />}
                 </div>
                 {growthPlan ? (
-                  <div className="grid gap-3 rounded-xl border border-cyan-500/20 bg-cyan-500/10 p-3 xl:col-span-2">
+                  <div className="grid gap-3 rounded-xl border border-slate-200 bg-cyan-500/10 p-3 xl:col-span-2">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-cyan-800">{growthPlan.title}</p>
-                      <p className="mt-1 text-[12px] leading-5 text-cyan-700">{growthPlan.strategySummary}</p>
+                      <p className="mt-1 text-sm leading-5 text-cyan-700">{growthPlan.strategySummary}</p>
                     </div>
                     {growthPlan.approvalChecklist.length ? (
-                      <div className="grid gap-1 text-[11px] leading-5 text-cyan-800">
+                      <div className="grid gap-1 text-sm leading-5 text-cyan-800">
                         {growthPlan.approvalChecklist.map((item) => <p key={item}>- {item}</p>)}
                       </div>
                     ) : null}
-                    <div className="max-h-80 overflow-y-auto rounded-lg border border-cyan-500/20 bg-white/70 p-2">
+                    <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white/70 p-2">
                       {growthPlan.items.map((item) => (
-                        <div key={item.id} className="mb-2 grid gap-2 rounded-lg border border-slate-200 bg-white p-2 last:mb-0">
+                        <div key={item.id} className="mb-2 grid gap-2 rounded-xl border border-slate-200 bg-white p-2 last:mb-0">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{item.title}</span>
-                            <span className="font-mono text-[11px] text-slate-500">D{item.day} / {formatGrowthPlanType(item.type)} / {formatDateTime(item.scheduledFor)}</span>
+                            <span className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{item.title}</span>
+                            <span className="text-sm text-slate-500">D{item.day} / {formatGrowthPlanType(item.type)} / {formatDateTime(item.scheduledFor)}</span>
                           </div>
-                          <p className="line-clamp-3 text-[12px] leading-5 text-slate-600">{item.text}</p>
+                          <p className="line-clamp-3 text-sm leading-5 text-slate-600">{item.text}</p>
                           {item.pollChoices.length && item.type === "poll" ? (
-                            <p className="truncate text-[11px] text-cyan-700">{item.pollChoices.join(" / ")}</p>
+                            <p className="truncate text-sm text-cyan-700">{item.pollChoices.join(" / ")}</p>
                           ) : null}
                         </div>
                       ))}
@@ -1160,7 +1160,7 @@ export function ClientWhatsappAutomationStudio({
                         <Textarea label="Direcao extra para IA" value={campaignBrief} onChange={setCampaignBrief} rows={2} placeholder="Opcional: tom, oferta, cuidado ou tema." />
                         <Textarea label="Mensagem manual" value={campaignText} onChange={setCampaignText} rows={5} placeholder="Opcional. Se ficar vazio, use Planejar rotina." />
                         {campaignChecklist.length ? (
-                          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-[12px] text-emerald-700">
+                          <div className="rounded-xl border border-emerald-200 bg-emerald-500/10 p-3 text-sm text-emerald-700">
                             {campaignChecklist.map((item) => <p key={item}>- {item}</p>)}
                           </div>
                         ) : null}
@@ -1236,10 +1236,10 @@ export function ClientWhatsappAutomationStudio({
 
                     <SubSection title="Status dos leads">
                       <div className="grid gap-3">
-                        <p className="text-[12px] leading-5 text-slate-500">
+                        <p className="text-sm leading-5 text-slate-500">
                           Piloto experimental via status@broadcast. Use apenas em numero real de teste antes de liberar para clientes.
                         </p>
-                        {leadStatusProbe ? <p className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-[12px] leading-5 text-amber-700">{leadStatusProbe}</p> : null}
+                        {leadStatusProbe ? <p className="rounded-xl border border-amber-200 bg-amber-500/10 p-3 text-sm leading-5 text-amber-700">{leadStatusProbe}</p> : null}
                         <ActionButton icon={MessageCircle} label="Testar disponibilidade" disabled={operationsLocked} loading={runningAction === "probe_lead_status_watch"} onClick={probeLeadStatusWatch} />
                       </div>
                     </SubSection>
@@ -1261,7 +1261,7 @@ export function ClientWhatsappAutomationStudio({
               <Metric icon={Users} label="Leads CRM" value={formatCompactNumber(operations?.analytics.summary.knownLeads ?? 0)} detail="contatos identificados" />
             </div>
             {operations?.analytics.optimization.reasons.length ? (
-              <div className="rounded-xl border border-slate-200 bg-white/60 p-3 text-[12px] leading-5 text-slate-600">
+              <div className="rounded-xl border border-slate-200 bg-white/60 p-3 text-sm leading-5 text-slate-600">
                 {operations.analytics.optimization.reasons.map((reason) => <p key={reason}>- {reason}</p>)}
               </div>
             ) : null}
@@ -1299,7 +1299,7 @@ export function ClientWhatsappAutomationStudio({
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{item.title}</p>
-                  <p className="mt-1 truncate text-[11px] text-slate-500">{item.summary ?? formatHistoryOperation(item.operation)}</p>
+                  <p className="mt-1 truncate text-sm text-slate-500">{item.summary ?? formatHistoryOperation(item.operation)}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {buildHistoryMetricPills(item).map((metric) => (
                       <HistoryMetricPill key={metric.label} label={metric.label} value={metric.value} />
@@ -1308,7 +1308,7 @@ export function ClientWhatsappAutomationStudio({
                 </div>
                 <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                   <NeonBadge tone={item.status === "published" ? "green" : item.status === "review" ? "rose" : "amber"}>{item.status}</NeonBadge>
-                  <span className="font-mono text-[11px] text-slate-500">{formatDateTime(item.scheduledFor ?? item.publishedAt)}</span>
+                  <span className="text-sm text-slate-500">{formatDateTime(item.scheduledFor ?? item.publishedAt)}</span>
                 </div>
               </button>
             )) : (
@@ -1316,7 +1316,7 @@ export function ClientWhatsappAutomationStudio({
             )}
           </div>
         </Section>
-        {(operations?.history.length ?? 0) > historyLimit && <button type="button" onClick={() => setHistoryLimit((value) => value + 10)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">Mostrar mais</button>}
+        {(operations?.history.length ?? 0) > historyLimit && <button type="button" onClick={() => setHistoryLimit((value) => value + 10)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">Mostrar mais</button>}
         </div>
         </div>
         </details>
@@ -1351,7 +1351,7 @@ function FeatureGates({
     { label: "Interacoes", detail: "botoes e enquetes", active: behavior?.interactiveMessages, capability: "interactive" },
   ] as const;
 
-  return <details className="mt-3 rounded-lg border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-medium text-slate-700">Permissões e pausas</summary><p className="my-3 text-xs text-slate-500">Escolha os destinos de cada campanha. As pausas anteriores continuam valendo; descobrir um grupo não inicia atendimento nele.</p><div className="grid gap-2 sm:grid-cols-2">{gates.map(gate=><label key={gate.capability} className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 px-3 py-2 text-sm"><span>{gate.label}</span><button type="button" role="switch" aria-checked={Boolean(gate.active)} aria-label={gate.label} disabled={disabled||loading} onClick={()=>onToggle(gate.capability,!gate.active)} className={cn("rounded-full px-3 py-1 text-xs",gate.active?"bg-emerald-50 text-emerald-800":"bg-slate-100 text-slate-600")}>{gate.active?"Permitido":"Pausado"}</button></label>)}</div></details>;
+  return <details className="mt-3 rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-medium text-slate-700">Permissões e pausas</summary><p className="my-3 text-xs text-slate-500">Escolha os destinos de cada campanha. As pausas anteriores continuam valendo; descobrir um grupo não inicia atendimento nele.</p><div className="grid gap-2 sm:grid-cols-2">{gates.map(gate=><label key={gate.capability} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-2 text-sm"><span>{gate.label}</span><button type="button" role="switch" aria-checked={Boolean(gate.active)} aria-label={gate.label} disabled={disabled||loading} onClick={()=>onToggle(gate.capability,!gate.active)} className={cn("rounded-full px-3 py-1 text-xs",gate.active?"bg-emerald-50 text-emerald-800":"bg-slate-100 text-slate-600")}>{gate.active?"Permitido":"Pausado"}</button></label>)}</div></details>;
 }
 
 function HistoryInsightDrawer({
@@ -1379,16 +1379,16 @@ function HistoryInsightDrawer({
       <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-wide text-slate-500">Raio-x da campanha</p>
+            <p className="text-sm text-slate-500">Raio-x da campanha</p>
             <h3 className="mt-1 truncate text-base font-semibold" style={{ color: "var(--ch-text)" }}>{item.title}</h3>
-            <p className="mt-1 text-[12px] leading-5 text-slate-500">
+            <p className="mt-1 text-sm leading-5 text-slate-500">
               {formatHistoryOperation(item.operation)} / {formatDateTime(item.publishedAt ?? item.scheduledFor)}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50"
+            className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-slate-50"
             aria-label="Fechar metricas"
           >
             <X className="h-4 w-4" />
@@ -1417,17 +1417,17 @@ function HistoryInsightDrawer({
               </div>
               <div className="mt-2 grid gap-2">
                 {insights.samples.length ? insights.samples.map((sample, index) => (
-                  <div key={`${sample.source}-${sample.id ?? sample.occurredAt ?? index}`} className="rounded-lg border border-slate-200 bg-white p-2">
-                    <p className="truncate font-mono text-[11px] uppercase tracking-wide text-slate-500">
+                  <div key={`${sample.source}-${sample.id ?? sample.occurredAt ?? index}`} className="rounded-xl border border-slate-200 bg-white p-2">
+                    <p className="truncate text-sm text-slate-500">
                       {formatInsightSource(sample.source)} / {formatDateTime(sample.occurredAt)} / {sample.status ?? sample.type ?? "sinal"}
                     </p>
-                    <p className="mt-1 truncate text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>
+                    <p className="mt-1 truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>
                       {sample.senderName ?? sample.sender ?? sample.chatId ?? "Contato WhatsApp"}
                     </p>
-                    {sample.text ? <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{sample.text}</p> : null}
+                    {sample.text ? <p className="mt-1 line-clamp-2 text-sm leading-4 text-slate-500">{sample.text}</p> : null}
                   </div>
                 )) : (
-                  <p className="text-[12px] leading-5 text-slate-500">Nenhuma resposta, clique, voto ou update retornou nesta sincronizacao.</p>
+                  <p className="text-sm leading-5 text-slate-500">Nenhuma resposta, clique, voto ou update retornou nesta sincronizacao.</p>
                 )}
               </div>
             </div>
@@ -1438,7 +1438,7 @@ function HistoryInsightDrawer({
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {insights.sources.length ? insights.sources.map((source) => (
                     <NeonBadge key={source} tone="cyan">{source}</NeonBadge>
-                  )) : <span className="text-[12px] text-slate-500">Ainda sem sync de metricas.</span>}
+                  )) : <span className="text-sm text-slate-500">Ainda sem sync de metricas.</span>}
                 </div>
               </div>
 
@@ -1447,16 +1447,16 @@ function HistoryInsightDrawer({
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {insights.crm.segments.length ? insights.crm.segments.map((segment) => (
                     <NeonBadge key={segment} tone="green">{segment}</NeonBadge>
-                  )) : <span className="text-[12px] text-slate-500">Sem segmento novo.</span>}
+                  )) : <span className="text-sm text-slate-500">Sem segmento novo.</span>}
                 </div>
               </div>
 
               {insights.limitations.length ? (
-                <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3">
+                <div className="rounded-xl border border-amber-200 bg-amber-500/10 p-3">
                   <FieldLabel>Limites do WhatsApp</FieldLabel>
                   <div className="mt-2 grid gap-1">
                     {insights.limitations.map((limitation) => (
-                      <p key={limitation} className="text-[11px] leading-4 text-amber-700">- {limitation}</p>
+                      <p key={limitation} className="text-sm leading-4 text-amber-700">- {limitation}</p>
                     ))}
                   </div>
                 </div>
@@ -1470,7 +1470,7 @@ function HistoryInsightDrawer({
         )}
 
         <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-          <p className="text-[11px] leading-5 text-slate-500">
+          <p className="text-sm leading-5 text-slate-500">
             Status nao expoe lista nominal de visualizadores no contrato atual; quando houver resposta, clique ou voto, o CRM recebe o sinal com atribuicao.
           </p>
           <ActionButton icon={BarChart3} label="Atualizar metricas" loading={loading} onClick={onSync} />
@@ -1494,18 +1494,18 @@ function InsightStat({
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-[11px] uppercase tracking-wide text-slate-500">{label}</p>
+        <p className="text-sm text-slate-500">{label}</p>
         <Icon className="h-4 w-4 text-emerald-600" />
       </div>
-      <p className="mt-2 text-lg font-black text-emerald-700">{value}</p>
-      <p className="mt-1 text-[11px] leading-4 text-slate-500">{detail}</p>
+      <p className="mt-2 text-lg font-semibold text-emerald-700">{value}</p>
+      <p className="mt-1 text-sm leading-4 text-slate-500">{detail}</p>
     </div>
   );
 }
 
 function HistoryMetricPill({ label, value }: { label: string; value: string }) {
   return (
-    <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] uppercase tracking-wide text-slate-500">
+    <span className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-sm text-slate-500">
       {label}: {value}
     </span>
   );
@@ -1563,19 +1563,19 @@ function CampaignDestinationSelector({
               onClick={() => onChange(option.mode)}
               className={cn(
                 "grid min-h-20 gap-1 rounded-xl border px-3 py-2 text-left transition",
-                active ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700" : "border-slate-200 bg-white/60 text-slate-600 hover:border-emerald-500/25",
+                active ? "border-emerald-200 bg-emerald-500/10 text-emerald-700" : "border-slate-200 bg-white/60 text-slate-600 hover:border-emerald-500/25",
               )}
             >
-              <span className="flex items-center gap-2 text-[12px] font-semibold">
+              <span className="flex items-center gap-2 text-sm font-semibold">
                 <Icon className="h-4 w-4" />
                 {option.label}
               </span>
-              <span className="text-[11px] leading-4 text-slate-500">{option.detail}</span>
+              <span className="text-sm leading-4 text-slate-500">{option.detail}</span>
             </button>
           );
         })}
       </div>
-      <p className="text-[11px] leading-5 text-slate-500">{describeCampaignDestinationMode(value)}</p>
+      <p className="text-sm leading-5 text-slate-500">{describeCampaignDestinationMode(value)}</p>
     </div>
   );
 }
@@ -1595,7 +1595,7 @@ function Section({ badge, children, title }: { badge: string; children: ReactNod
 function SubSection({ children, title }: { children: ReactNode; title: string }) {
   return (
     <div className="grid gap-3 border-t border-slate-200 pt-3 first:border-t-0 first:pt-0">
-      <h4 className="text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{title}</h4>
+      <h4 className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{title}</h4>
       {children}
     </div>
   );
@@ -1622,8 +1622,8 @@ function ProductPicker({
               type="button"
               onClick={() => onToggle(product.id)}
               className={cn(
-                "mb-2 flex w-full items-start gap-2 rounded-lg border p-2 text-left last:mb-0",
-                selected ? "border-emerald-500/35 bg-emerald-500/10" : "border-transparent hover:border-slate-200 hover:bg-white",
+                "mb-2 flex w-full items-start gap-2 rounded-xl border p-2 text-left last:mb-0",
+                selected ? "border-emerald-200 bg-emerald-500/10" : "border-transparent hover:border-slate-200 hover:bg-white",
               )}
             >
               <span className={cn(
@@ -1633,13 +1633,13 @@ function ProductPicker({
                 <Check className="h-3 w-3" />
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{product.title}</span>
-                <span className="mt-0.5 block truncate text-[11px] text-slate-500">{product.price ? `${product.price} ${product.currency}` : "sem preco"} / {product.media.length} midia(s)</span>
+                <span className="block truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{product.title}</span>
+                <span className="mt-0.5 block truncate text-sm text-slate-500">{product.price ? `${product.price} ${product.currency}` : "sem preco"} / {product.media.length} midia(s)</span>
               </span>
             </button>
           );
         }) : (
-          <p className="px-2 py-3 text-[12px] text-slate-500">Cadastre produtos ativos para a IA criar campanhas automaticamente.</p>
+          <p className="px-2 py-3 text-sm text-slate-500">Cadastre produtos ativos para a IA criar campanhas automaticamente.</p>
         )}
       </div>
     </div>
@@ -1690,61 +1690,61 @@ function WhatsappCampaignPreview({
       <div className="rounded-[28px] border border-slate-300 bg-slate-950 p-2 shadow-sm">
         <div className="overflow-hidden rounded-[22px] bg-[#e8f5e9]">
           <div className="flex items-center gap-2 bg-emerald-700 px-3 py-2 text-white">
-            <div className="grid h-7 w-7 place-items-center rounded-full bg-white/20 text-[11px] font-black">CH</div>
+            <div className="grid h-7 w-7 place-items-center rounded-full bg-white/20 text-sm font-semibold">CH</div>
             <div className="min-w-0">
-              <p className="truncate text-[12px] font-semibold">{previewTitle}</p>
-              <p className="text-[11px] text-emerald-100">{formatGrowthPlanType(effectiveFormat)}</p>
+              <p className="truncate text-sm font-semibold">{previewTitle}</p>
+              <p className="text-sm text-emerald-800">{formatGrowthPlanType(effectiveFormat)}</p>
             </div>
           </div>
           <div className="grid min-h-[320px] content-end gap-2 px-3 py-4">
-            <div className="ml-auto max-w-[92%] rounded-lg bg-white p-2 shadow-sm">
-              {mentionAll ? <p className="mb-1 text-[11px] font-semibold text-emerald-700">@todos</p> : null}
+            <div className="ml-auto max-w-[92%] rounded-xl bg-white p-2 shadow-sm">
+              {mentionAll ? <p className="mb-1 text-sm font-semibold text-emerald-700">@todos</p> : null}
               {effectiveFormat === "audio" || effectiveFormat === "text_audio" ? (
-                <div className="mb-2 flex items-center gap-2 rounded-md bg-slate-50 px-2 py-2">
+                <div className="mb-2 flex items-center gap-2 rounded-xl bg-slate-50 px-2 py-2">
                   <FileAudio className="h-4 w-4 text-emerald-700" />
                   <div className="h-1 flex-1 rounded-full bg-slate-200">
                     <div className="h-1 w-2/3 rounded-full bg-emerald-500" />
                   </div>
-                  <span className="font-mono text-[11px] text-slate-500">0:22</span>
+                  <span className="text-sm text-slate-500">0:22</span>
                 </div>
               ) : null}
               {mediaUrl && effectiveFormat !== "audio" && effectiveFormat !== "poll" ? (
-                <div className="mb-2 aspect-square rounded-md bg-slate-200 bg-cover bg-center" style={style} />
+                <div className="mb-2 aspect-square rounded-xl bg-slate-200 bg-cover bg-center" style={style} />
               ) : null}
               {effectiveFormat === "carousel" ? (
                 <div className="mb-2 flex gap-1 overflow-hidden">
                   {products.slice(0, 3).map((item) => (
-                    <div key={item.id} className="h-12 min-w-12 rounded-md bg-emerald-100 px-1 py-2 text-center text-[11px] font-semibold text-emerald-800">
+                    <div key={item.id} className="h-12 min-w-12 rounded-xl bg-emerald-100 px-1 py-2 text-center text-sm font-semibold text-emerald-800">
                       {item.title.slice(0, 16)}
                     </div>
                   ))}
                 </div>
               ) : null}
-              <p className="whitespace-pre-line text-[11px] leading-4 text-slate-700">{text}</p>
+              <p className="whitespace-pre-line text-sm leading-4 text-slate-700">{text}</p>
               {effectiveFormat === "poll" ? (
                 <div className="mt-2 grid gap-1">
                   {pollChoices.slice(0, 4).map((choice) => (
-                    <div key={choice} className="rounded-full border border-emerald-500/25 px-2 py-1 text-[11px] text-emerald-700">{choice}</div>
+                    <div key={choice} className="rounded-full border border-emerald-200 px-2 py-1 text-sm text-emerald-700">{choice}</div>
                   ))}
                 </div>
               ) : null}
               {showsInteractiveButton ? (
-                <div className="mt-2 rounded-md border border-emerald-500/25 px-2 py-1 text-center text-[11px] font-semibold text-emerald-700">
+                <div className="mt-2 rounded-xl border border-emerald-200 px-2 py-1 text-center text-sm font-semibold text-emerald-700">
                   {buttonLabel || "Comprar agora"}
                 </div>
               ) : null}
-              <p className="mt-1 text-right font-mono text-[11px] text-slate-400">10:30</p>
+              <p className="mt-1 text-right text-sm text-slate-500">10:30</p>
             </div>
           </div>
         </div>
       </div>
-      <p className="text-center font-mono text-[11px] uppercase tracking-wide text-slate-500">
+      <p className="text-center text-sm text-slate-500">
         Previa WhatsApp
       </p>
       <div className="grid gap-2 rounded-xl border border-slate-200 bg-white/70 p-3">
         <FieldLabel>Resumo da rotina</FieldLabel>
-        <p className="text-[12px] leading-5 text-slate-600">{automationPlan}</p>
-        <div className="grid gap-2 text-[11px] leading-4 text-slate-500">
+        <p className="text-sm leading-5 text-slate-600">{automationPlan}</p>
+        <div className="grid gap-2 text-sm leading-4 text-slate-500">
           <p><span className="font-semibold text-slate-700">Destino:</span> {destination}</p>
           <p><span className="font-semibold text-slate-700">Formato:</span> {formatGrowthPlanType(effectiveFormat)}</p>
           <p><span className="font-semibold text-slate-700">Envio real:</span> {deliverySteps.join(" + ")}</p>
@@ -1774,18 +1774,18 @@ function MiniList({
 }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white/60 p-3">
-      <p className="mb-2 font-mono text-[11px] uppercase tracking-wide text-slate-500">{title}</p>
+      <p className="mb-2 text-sm text-slate-500">{title}</p>
       {items.length ? (
         <div className="grid gap-2">
           {items.map((item) => (
-            <div key={item.id} className="rounded-lg border border-slate-200 bg-white p-2">
-              <p className="truncate text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{item.title}</p>
-              <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{item.detail}</p>
+            <div key={item.id} className="rounded-xl border border-slate-200 bg-white p-2">
+              <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{item.title}</p>
+              <p className="mt-1 line-clamp-2 text-sm leading-4 text-slate-500">{item.detail}</p>
             </div>
           ))}
         </div>
       ) : (
-        <p className="text-[12px] leading-5 text-slate-500">{emptyText}</p>
+        <p className="text-sm leading-5 text-slate-500">{emptyText}</p>
       )}
     </div>
   );
@@ -1795,11 +1795,11 @@ function Metric({ detail, icon: Icon, label, value }: { detail: string; icon: Lu
   return (
     <div className="rounded-xl border border-slate-200 bg-white/60 p-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-[11px] uppercase tracking-wide text-slate-500">{label}</p>
+        <p className="text-sm text-slate-500">{label}</p>
         <Icon className="h-4 w-4 text-emerald-600" />
       </div>
-      <p className="mt-2 text-lg font-black text-emerald-700">{value}</p>
-      <p className="mt-1 truncate text-[11px] text-slate-500">{detail}</p>
+      <p className="mt-2 text-lg font-semibold text-emerald-700">{value}</p>
+      <p className="mt-1 truncate text-sm text-slate-500">{detail}</p>
     </div>
   );
 }
@@ -1822,7 +1822,7 @@ function ActionButton({
       type="button"
       disabled={disabled || loading}
       onClick={onClick}
-      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 text-center font-mono text-[11px] font-bold uppercase tracking-wide text-emerald-700 transition hover:bg-emerald-500/15 disabled:cursor-not-allowed disabled:opacity-50"
+      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-500/10 px-3 text-center text-sm font-semibold text-emerald-700 transition hover:bg-emerald-500/15 disabled:cursor-not-allowed disabled:opacity-50"
     >
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />}
       {label}
@@ -1847,8 +1847,8 @@ function MiniToggle({
       disabled={loading}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border px-3 text-center text-[11px] font-semibold transition disabled:opacity-50",
-        checked ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" : "border-slate-200 bg-slate-50 text-slate-500",
+        "inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border px-3 text-center text-sm font-semibold transition disabled:opacity-50",
+        checked ? "border-emerald-200 bg-emerald-500/10 text-emerald-700" : "border-slate-200 bg-slate-50 text-slate-500",
       )}
     >
       {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <span className={cn("h-2 w-2 rounded-full", checked ? "bg-emerald-500" : "bg-slate-300")} />}
@@ -1874,12 +1874,12 @@ function Input({
     <label className="block">
       <FieldLabel>{label}</FieldLabel>
       <span className="relative block">
-        {Icon ? <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /> : null}
+        {Icon ? <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" /> : null}
         <input
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className={cn("h-10 w-full rounded-lg border bg-transparent px-3 text-sm outline-none", Icon ? "pl-9" : "")}
+          className={cn("h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20", Icon ? "pl-9" : "")}
           style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}
         />
       </span>
@@ -1908,7 +1908,7 @@ function Textarea({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         rows={rows}
-        className="w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-sm leading-5 outline-none"
+        className="w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
         style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}
       />
     </label>
@@ -1923,7 +1923,7 @@ function DateInput({ label, onChange, value }: { label: string; onChange: (value
         type="datetime-local"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-lg border bg-transparent px-3 text-sm outline-none"
+        className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
         style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}
       />
     </label>
@@ -1955,10 +1955,10 @@ function NumberInput({
           max={max}
           value={value}
           onChange={(event) => onChange(clamp(Number(event.target.value), min, max))}
-          className={cn("h-10 w-full rounded-lg border bg-transparent px-3 text-sm outline-none", suffix ? "pr-12" : "")}
+          className={cn("h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20", suffix ? "pr-12" : "")}
           style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}
         />
-        {suffix ? <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-500">{suffix}</span> : null}
+        {suffix ? <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">{suffix}</span> : null}
       </span>
     </label>
   );
@@ -1980,7 +1980,7 @@ function SelectField({
   return (
     <label className="block">
       <FieldLabel>{label}</FieldLabel>
-      <select disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-lg border bg-transparent px-3 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
+      <select disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}>
         {options.map(([optionValue, labelText]) => <option key={optionValue} value={optionValue}>{labelText}</option>)}
       </select>
     </label>
@@ -1989,15 +1989,15 @@ function SelectField({
 
 function EmptyState({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white/40 p-4 text-center text-[12px] text-slate-500">
-      <Icon className="mx-auto mb-2 h-5 w-5 text-slate-400" />
+    <div className="rounded-xl border border-dashed border-slate-300 bg-white/40 p-4 text-center text-sm text-slate-500">
+      <Icon className="mx-auto mb-2 h-5 w-5 text-slate-500" />
       {text}
     </div>
   );
 }
 
 function FieldLabel({ children }: { children: string }) {
-  return <span className="mb-1 block font-mono text-[11px] uppercase tracking-wide text-slate-500">{children}</span>;
+  return <span className="mb-1 block text-sm text-slate-500">{children}</span>;
 }
 
 function buildLocalDateTime(offsetMinutes: number) {
