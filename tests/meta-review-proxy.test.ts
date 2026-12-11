@@ -16,4 +16,14 @@ describe("review session boundary", () => {
   it("routes login to the actual integration panel", async () => { expect((await request("/login")).headers.get("location")).toBe("https://www.connectyhub.com.br/dashboard/integracoes"); });
   it("lets the integration handler perform its normal tenant checks", async () => { expect((await request("/api/dashboard/integrations/meta/whatsapp")).headers.get("x-middleware-next")).toBe("1"); });
   it("revokes expired review sessions", async () => { (state.user as { app_metadata: { meta_review: { expires_at: string } } }).app_metadata.meta_review.expires_at = "2000-01-01T00:00:00Z"; expect((await request("/dashboard/chat-meta")).status).toBe(403); });
+  it('isolates LinkedIn review sessions and forbids page server actions',async()=>{
+    state.user={id:'linkedin-review',app_metadata:{linkedin_review:{organization_id:'bf240c2b-1be2-4d73-955e-528eec184bd0',expires_at:'2099-01-01'}}};
+    expect((await request('/login')).headers.get('location')).toBe('https://www.connectyhub.com.br/dashboard/redes-sociais/publicacoes');
+    expect((await request('/dashboard/redes-sociais/publicacoes')).headers.get('x-middleware-next')).toBe('1');
+    expect((await request('/api/dashboard/social/linkedin/callback')).headers.get('x-middleware-next')).toBe('1');
+    for(const path of ['/admin','/api/dashboard/integrations/meta/connect','/api/dashboard/social/x','/api/account/completion'])expect((await request(path)).status).toBe(403);
+    expect((await updateSession(new NextRequest('https://www.connectyhub.com.br/dashboard/redes-sociais/publicacoes',{method:'POST'}))).status).toBe(403);
+    state.membership=false;
+    expect((await request('/dashboard/redes-sociais/publicacoes')).status).toBe(403);
+  });
 });

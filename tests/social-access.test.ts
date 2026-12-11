@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 import { socialNavigation } from "../src/lib/social/policy";
 import { isMetaReviewPath } from "../src/lib/auth/meta-review-access";
-function setup(admin = false, role = "owner", review = false) {
+function setup(admin = false, role = "owner", review = false, linkedinReview: {active:boolean;organizationId:string}|null = null) {
   const current = { user: { id: "user" }, profile: { isPlatformAdmin: admin }, organization: { id: "customer" } };
   const billing = vi.fn();
   const mod = serverModuleHarness<typeof import("../src/lib/social/access")>("src/lib/social/access.ts", {
@@ -13,10 +13,19 @@ function setup(admin = false, role = "owner", review = false) {
     } },
     "@/lib/supabase/service": { createServiceClient: () => ({}) },
     "@/lib/auth/meta-review-access": { readMetaReviewAccess: () => review ? {active:true,organizationId:"customer"} : null },
+    "@/lib/auth/linkedin-review-access": { readLinkedinReviewAccess: () => linkedinReview },
     "@/lib/billing/publishing-service-access": { assertPublishingWrite: billing },
   });
   return { mod, billing };
 }
+it('limits LinkedIn reviewers to their exact company and provider while preserving billing checks',async()=>{
+ const {mod,billing}=setup(false,'admin',false,{active:true,organizationId:'customer'});
+ expect((await mod.socialAccess('client','customer',true,'linkedin')).canManage).toBe(true);
+ expect(billing).toHaveBeenCalledOnce();
+ await expect(mod.socialAccess('client','customer',false,'facebook')).rejects.toThrow(/LinkedIn/);
+ await expect(setup(false,'admin',false,{active:false,organizationId:'customer'}).mod.socialAccess('client')).rejects.toThrow(/LinkedIn/);
+ await expect(setup(false,'admin',false,{active:true,organizationId:'other'}).mod.socialAccess('client')).rejects.toThrow(/restrita/);
+});
 it("keeps platform-owned connections separate from assisted customer access", async () => {
   const { mod } = setup(true);
   expect((await mod.socialAccess("admin")).organizationId).toBe("internal");

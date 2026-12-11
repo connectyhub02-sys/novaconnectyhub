@@ -20,6 +20,7 @@ import { getClientMetaOrganicOverview } from "@/lib/meta/organic-publishing";
 import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
 import { socialAccess } from "@/lib/social/access";
 import { readMetaReviewAccess } from "@/lib/auth/meta-review-access";
+import { readLinkedinReviewAccess } from "@/lib/auth/linkedin-review-access";
 import { socialAccountsOverview } from "@/lib/social/connections";
 import { socialAreas, socialNavigation, socialPath, type SocialArea, type SocialShell } from "@/lib/social/policy";
 import { getPlatformWhatsappAgentsWorkspace } from "@/lib/admin/platform-whatsapp-agents";
@@ -40,9 +41,9 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
   if (!socialAreas.includes(area as SocialArea)) notFound();
   if (shell === "admin" && area === "contas") redirect(`/admin/conexoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ""}`);
   // Client connected accounts moved into Conexões; keep OAuth outcomes and old links working.
-  if (shell === "client" && area === "contas" && !await hasPublishingService(createServiceClient(),(await getCurrentWorkspace({allowRestricted:true}))?.organization?.id??"00000000-0000-0000-0000-000000000000")) redirect(`/dashboard/integracoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ""}#redes-sociais`);
   const workspace = shell === "admin" ? await getMetaWorkspace({allowRestricted:true}) : await getCurrentWorkspace({allowRestricted:true});
   if (!workspace) redirect(`/login?next=${encodeURIComponent(socialPath(shell, area as SocialArea))}`);
+  if (shell === 'client' && area === 'contas' && !readLinkedinReviewAccess(workspace.user) && !await hasPublishingService(createServiceClient(),workspace.organization?.id??'00000000-0000-0000-0000-000000000000')) redirect(`/dashboard/integracoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ''}#redes-sociais`);
   if (shell === "admin" && !workspace.profile.isPlatformAdmin) return <AccessDenied/>;
   if (!workspace.organization) redirect("/dashboard/empresa");
   const isMetaReview = Boolean(readMetaReviewAccess(workspace.user));
