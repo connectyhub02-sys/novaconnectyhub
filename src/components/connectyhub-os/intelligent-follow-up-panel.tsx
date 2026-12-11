@@ -3,6 +3,12 @@ import { useEffect, useState } from "react";
 import { Panel, NeonBadge } from "./panel-primitives";
 import { LeadStatusInteractionPanel } from "./lead-status-interaction";
 import { PanelTabs } from "./panel-tabs";
+import { CalendarClock, Clock, Gift, MessageCircle, Percent, RefreshCw, Send, ShoppingBag } from "lucide-react";
+import { SettingCard, StatCard, StatusChip } from "./ui-kit";
+import { cn } from "@/lib/utils";
+
+const inputClass = "h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
+const secondaryButton = "inline-flex h-9 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50";
 
 type Policy = {
   follow_up_enabled: boolean;
@@ -73,6 +79,8 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
     [end, setEnd] = useState("20:00"),
     [timezone, setTimezone] = useState("America/Sao_Paulo");
   const [discount, setDiscount] = useState("");
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const discountOn = discountOpen || Boolean(discount.trim());
   const [results, setResults] = useState<Results | null>(null);
   const [giftKind, setGiftKind] = useState("none"),
     [giftPercent, setGiftPercent] = useState("10"),
@@ -155,6 +163,24 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
       setSaving(false);
     }
   }
+  async function saveWindow() {
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/dashboard/automations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId, action: "set_window", start, end, timezone }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Não foi possível salvar.");
+      setPolicy(data.policy);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Falha ao salvar.");
+    } finally {
+      setSaving(false);
+    }
+  }
   async function toggleReturns() {
     setSaving(true);
     setError("");
@@ -210,254 +236,102 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
           { id: "atividade", label: `Atividade (${activity.length})` },
         ]}
       />
-      <div hidden={followUpSub !== "configuracao"}>
-      <Panel
-        title="Follow-up inteligente"
-        tone="cyan"
-        action={
-          <NeonBadge tone={policy?.follow_up_enabled ? "green" : "amber"}>
-            {loading
-              ? "Carregando"
-              : error
-                ? "Verificar"
-                : policy === null
-                  ? "Configuração por agente"
-                  : policy.follow_up_enabled
-                    ? "Ativo"
-                    : "Desativado"}
-          </NeonBadge>
-        }
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl space-y-2 text-sm leading-6 text-slate-600">
-            <p className="font-medium text-slate-800">Quem atendeu continua o contato: o follow-up usa o mesmo agente e WhatsApp do atendimento, automaticamente.</p>
-            <p>
-              Seu agente retoma conversas, recupera compras pendentes e convida
-              clientes a voltar. Compras e interesses repetidos ajudam a
-              escolher produtos pertinentes e horários com evidências de
-              interação, mantendo a personalidade do atendimento.
-            </p>
-            <p>
-              Por exemplo: se o cliente recebeu o Pix e deixou a compra
-              pendente, o agente pode perguntar se houve alguma dificuldade.
-              Respostas, pagamentos e pausas interrompem a retomada. Um cliente
-              que compra o mesmo produto regularmente pode receber uma sugestão
-              de recompra; uma visita registrada pode gerar um convite para
-              voltar. Sem dados suficientes, a IA espera.
-            </p>
-            {policy === null && !loading && !error && (
-              <p>
-                As configurações anteriores de cada agente continuam valendo. Ao
-                ativar aqui, a empresa passa a usar o controle central.
-              </p>
-            )}
+      <div hidden={followUpSub !== "configuracao"} className="space-y-4">
+        <SettingCard
+          icon={RefreshCw}
+          tone="blue"
+          title="Follow-up inteligente"
+          description="O agente retoma conversas paradas e compras pendentes, com o mesmo agente e WhatsApp do atendimento."
+          badge={loading ? <StatusChip tone="idle">Carregando</StatusChip> : error ? <StatusChip tone="warn">Verificar</StatusChip> : policy === null ? <StatusChip tone="idle">Configuração por agente</StatusChip> : null}
+          checked={Boolean(policy?.follow_up_enabled)}
+          onChange={() => void toggle()}
+          disabled={loading || saving || Boolean(error)}
+        />
+        <details className="-mt-2 px-1 text-sm text-slate-500">
+          <summary className="cursor-pointer font-medium text-blue-700 hover:text-blue-600">Como funciona</summary>
+          <div className="mt-2 max-w-3xl space-y-2 leading-6">
+            <p>Se o cliente recebeu o Pix e deixou a compra pendente, o agente pergunta se houve alguma dificuldade. Quem compra sempre o mesmo produto pode receber uma sugestão de recompra; uma visita registrada pode gerar um convite para voltar.</p>
+            <p>Respostas, pagamentos e pausas interrompem a retomada. Sem dados suficientes, a IA espera.</p>
+            {policy === null && !loading && !error ? <p>As configurações anteriores de cada agente continuam valendo. Ao ligar aqui, a empresa passa a usar o controle central.</p> : null}
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={Boolean(policy?.follow_up_enabled)}
-            aria-label="Follow-up inteligente para a empresa"
+        </details>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <SettingCard
+            icon={CalendarClock}
+            tone="indigo"
+            title="Retornos programados"
+            description="Chama o cliente na data certa: prazo do produto, retorno registrado na ficha ou quando ele pede (“me chama mês que vem”). Funciona mesmo com o follow-up desligado."
+            checked={policy?.returns_enabled !== false}
+            onChange={() => void toggleReturns()}
             disabled={loading || saving || Boolean(error)}
-            onClick={toggle}
-            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            {saving
-              ? "Salvando…"
-              : policy?.follow_up_enabled
-                ? "Desativar"
-                : "Ativar follow-up"}
-          </button>
-        </div>
-        {policy && (
-          <section className="mt-4 rounded-lg border border-slate-200 p-3 text-sm">
-            <h3 className="font-semibold text-slate-800">
-              Horários permitidos · opcional
-            </h3>
-            <p className="my-2 text-slate-500">
-              A IA procura o melhor momento dentro desta janela. Ajuste se sua
-              empresa atende à noite. Preferências do lead também são
-              respeitadas.
-            </p>
-            <div className="flex flex-wrap items-end gap-3">
-              <label>
-                Início
-                <input
-                  aria-label="Início da janela de follow-up"
-                  type="time"
-                  value={start}
-                  onChange={(e) => setStart(e.target.value)}
-                  className="ml-2 rounded border p-2"
-                />
-              </label>
-              <label>
-                Fim
-                <input
-                  aria-label="Fim da janela de follow-up"
-                  type="time"
-                  value={end}
-                  onChange={(e) => setEnd(e.target.value)}
-                  className="ml-2 rounded border p-2"
-                />
-              </label>
-              <label>
-                Fuso
-                <select
-                  aria-label="Fuso do follow-up"
-                  value={timezone}
-                  onChange={(e) => setTimezone(e.target.value)}
-                  className="ml-2 rounded border p-2"
-                >
+          />
+          {policy ? (
+            <SettingCard icon={Clock} tone="slate" title="Horário para enviar" description="A IA escolhe o melhor momento dentro desta janela e respeita a preferência do cliente.">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                <input aria-label="Início da janela de follow-up" type="time" value={start} onChange={(e) => setStart(e.target.value)} className={inputClass} />
+                até
+                <input aria-label="Fim da janela de follow-up" type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={inputClass} />
+                <select aria-label="Fuso do follow-up" value={timezone} onChange={(e) => setTimezone(e.target.value)} className={inputClass}>
                   <option value="America/Sao_Paulo">Brasília</option>
                   <option value="America/Manaus">Manaus</option>
                   <option value="America/Rio_Branco">Rio Branco</option>
                   <option value="America/Noronha">Fernando de Noronha</option>
                 </select>
-              </label>
-              <button
-                type="button"
-                disabled={saving || loading}
-                className="rounded-lg border px-3 py-2"
-                onClick={async () => {
-                  setSaving(true);
-                  setError("");
-                  try {
-                    const response = await fetch("/api/dashboard/automations", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({
-                        companyId,
-                        action: "set_window",
-                        start,
-                        end,
-                        timezone,
-                      }),
-                    });
-                    const data = await response.json();
-                    if (!response.ok)
-                      throw new Error(data.error ?? "Não foi possível salvar.");
-                    setPolicy(data.policy);
-                  } catch (failure) {
-                    setError(
-                      failure instanceof Error
-                        ? failure.message
-                        : "Falha ao salvar.",
-                    );
-                  } finally {
-                    setSaving(false);
-                  }
-                }}
-              >
-                Salvar horários
-              </button>
-            </div>
-          </section>
-        )}
-        {policy && (
-          <section className="mt-3 rounded-lg border border-slate-200 p-3 text-sm">
-            <h3 className="font-semibold text-slate-800">
-              Desconto na última tentativa de pagamento · opcional
-            </h3>
-            <p className="my-2 text-slate-500">
-              Quem pediu Pix ou cartão e não pagou recebe até 3 retomadas. Se você
-              definir um desconto, ele é oferecido e aplicado só na terceira, uma vez
-              a cada 30 dias por cliente. Vazio: nenhum desconto é oferecido.
-            </p>
-            <div className="flex flex-wrap items-end gap-3">
-              <label>
-                Desconto (%)
-                <input
-                  aria-label="Desconto na última tentativa de pagamento"
-                  type="number"
-                  min={1}
-                  max={50}
-                  step={0.5}
-                  placeholder="Sem desconto"
-                  value={discount}
-                  onChange={(e) => setDiscount(e.target.value)}
-                  className="ml-2 w-32 rounded border p-2"
-                />
-              </label>
-              <button type="button" disabled={saving || loading} className="rounded-lg border px-3 py-2" onClick={() => saveDiscount(discount)}>
-                Salvar desconto
-              </button>
-              {discount && (
-                <button type="button" disabled={saving || loading} className="rounded-lg px-3 py-2 text-slate-600 underline" onClick={() => saveDiscount("")}>
-                  Remover desconto
-                </button>
-              )}
-            </div>
-          </section>
-        )}
-        {policy && (
-          <section className="mt-3 rounded-lg border border-slate-200 p-3 text-sm">
-            <h3 className="font-semibold text-slate-800">Presente de aniversário · opcional</h3>
-            <p className="my-2 text-slate-500">
-              O agente pergunta o aniversário uma vez e manda parabéns no dia. Se você escolher um presente,
-              ele é anunciado na mensagem, vale por 7 dias e é aplicado sozinho quando o cliente fechar o pedido.
-              Nos favoritos, a IA escolhe os produtos que o cliente mais compra.
-            </p>
-            <div className="flex flex-wrap items-end gap-3">
-              <label>
-                Presente
-                <select aria-label="Presente de aniversário" value={giftKind} onChange={(e) => setGiftKind(e.target.value)} className="ml-2 rounded border p-2">
+                <button type="button" disabled={saving || loading} className={cn(secondaryButton, "ml-auto")} onClick={() => void saveWindow()}>Salvar horários</button>
+              </div>
+            </SettingCard>
+          ) : null}
+          {policy ? (
+            <SettingCard
+              icon={Percent}
+              tone="teal"
+              title="Desconto para fechar a compra"
+              description="Oferecido só na 3ª retomada de um pagamento pendente, uma vez a cada 30 dias por cliente."
+              checked={discountOn}
+              onChange={(next) => { setDiscountOpen(next); if (!next && discount) void saveDiscount(""); }}
+              disabled={saving || loading}
+            >
+              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                <input aria-label="Desconto na última tentativa de pagamento" type="number" min={1} max={50} step={0.5} placeholder="Ex.: 5" value={discount} onChange={(e) => setDiscount(e.target.value)} className={cn(inputClass, "w-24")} />
+                %
+                <button type="button" disabled={saving || loading || !discount.trim()} className={cn(secondaryButton, "ml-auto")} onClick={() => void saveDiscount(discount)}>Salvar desconto</button>
+              </div>
+            </SettingCard>
+          ) : null}
+          {policy ? (
+            <SettingCard icon={Gift} tone="amber" title="Presente de aniversário" description="O agente pergunta o aniversário uma vez e manda parabéns no dia. O presente vale por 7 dias e entra sozinho no pedido.">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                <select aria-label="Presente de aniversário" value={giftKind} onChange={(e) => setGiftKind(e.target.value)} className={cn(inputClass, "min-w-0 flex-1")}>
                   <option value="none">Só parabéns</option>
                   <option value="favorites_discount">Desconto nos favoritos do cliente</option>
                   <option value="order_discount">Desconto no pedido</option>
                   <option value="gift_product">Brinde (produto grátis na compra)</option>
                 </select>
-              </label>
-              {giftKind === "favorites_discount" || giftKind === "order_discount" ? (
-                <label>
-                  Desconto (%)
-                  <input aria-label="Desconto de aniversário" type="number" min={1} max={30} step={0.5} value={giftPercent}
-                    onChange={(e) => setGiftPercent(e.target.value)} className="ml-2 w-24 rounded border p-2" />
-                </label>
-              ) : null}
-              {giftKind === "gift_product" ? (
-                <label>
-                  Produto
-                  <select aria-label="Produto do brinde" value={giftProductId} onChange={(e) => setGiftProductId(e.target.value)} className="ml-2 max-w-xs rounded border p-2">
+                {giftKind === "favorites_discount" || giftKind === "order_discount" ? (
+                  <span className="flex items-center gap-1"><input aria-label="Desconto de aniversário" type="number" min={1} max={30} step={0.5} value={giftPercent} onChange={(e) => setGiftPercent(e.target.value)} className={cn(inputClass, "w-20")} />%</span>
+                ) : null}
+                {giftKind === "gift_product" ? (
+                  <select aria-label="Produto do brinde" value={giftProductId} onChange={(e) => setGiftProductId(e.target.value)} className={cn(inputClass, "min-w-0 max-w-xs")}>
                     <option value="">Escolha o brinde</option>
                     {giftProducts.map((product) => <option key={product.id} value={product.id}>{product.title}</option>)}
                   </select>
-                </label>
-              ) : null}
-              <button type="button" disabled={saving || loading} className="rounded-lg border px-3 py-2" onClick={saveGift}>Salvar presente</button>
-              {giftNotice ? <span className="text-emerald-700">{giftNotice}</span> : null}
-            </div>
-          </section>
-        )}
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg border border-slate-200 p-3 text-sm">
-          <div className="max-w-2xl space-y-1 text-slate-600">
-            <p className="font-medium text-slate-800">Retornos programados</p>
-            <p>
-              Chama o cliente de novo na data certa: pelo prazo do produto (ex.: corte a cada 25 dias,
-              pizza semanal), pelos retornos que você registra na ficha do lead ou quando o próprio
-              cliente pede (&quot;me chama mês que vem&quot;). Funciona mesmo com o follow-up inteligente desligado.
-            </p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={policy?.returns_enabled !== false}
-            aria-label="Retornos programados"
-            disabled={loading || saving || Boolean(error)}
-            onClick={toggleReturns}
-            className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50"
-          >
-            {policy?.returns_enabled === false ? "Ativar retornos" : "Desativar retornos"}
-          </button>
+                ) : null}
+                <button type="button" disabled={saving || loading} className={secondaryButton} onClick={saveGift}>Salvar presente</button>
+              </div>
+              {giftNotice ? <p className="mt-2 text-sm text-emerald-700">{giftNotice}</p> : null}
+            </SettingCard>
+          ) : null}
         </div>
         {error && (
-          <p role="alert" className="mt-3 text-sm text-rose-700">
+          <p role="alert" className="text-sm text-red-700">
             {error}{" "}
             <button type="button" onClick={refresh} className="underline">
               Tentar novamente
             </button>
           </p>
         )}
-        {companyId ? <div className="mt-4"><LeadStatusInteractionPanel companyId={companyId} /></div> : null}
-      </Panel>
+        {companyId ? <LeadStatusInteractionPanel companyId={companyId} /> : null}
       </div>
       <div hidden={followUpSub !== "resultados"}>
       <Panel title="Resultados do follow-up" tone="cyan">
@@ -467,9 +341,11 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
           </p>
         ) : (
           <div className="space-y-3 text-sm">
-            <p className="text-slate-600">
-              Últimos {results.days} dias: <strong className="text-slate-900">{brl(results.revenue)}</strong> em {results.sales} venda(s) depois de um follow-up.
-            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <StatCard icon={Send} tone="blue" label="Mensagens enviadas" value={results.rows.reduce((total, row) => total + row.sent, 0)} hint={`últimos ${results.days} dias`} />
+              <StatCard icon={MessageCircle} tone="indigo" label="Clientes que responderam" value={results.rows.reduce((total, row) => total + row.replied, 0)} hint="em até 48 h" />
+              <StatCard icon={ShoppingBag} tone="teal" label="Vendas depois do follow-up" value={brl(results.revenue)} hint={`${results.sales} venda(s)`} />
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] text-left">
                 <thead className="text-xs uppercase text-slate-500">

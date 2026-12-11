@@ -1,19 +1,20 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
+  BadgeCheck,
+  BadgePercent,
+  CalendarDays,
   Save,
   Smartphone,
-  ToggleLeft,
-  ToggleRight,
 } from "lucide-react";
-import Link from "next/link";
+import { EmptyState, SettingCard, StatusChip } from "./ui-kit";
 import { TaskSections } from "./task-sections";
 import { PanelTabs } from "./panel-tabs";
 import { AgentPhoto } from "./agent-photo";
 import { MetaCommentAutomations } from "./meta-comment-automations";
 import type { ClientAutomationAgent } from "./client-whatsapp-automation-studio";
-import { NeonBadge, PageHeader, Panel } from "./panel-primitives";
+import { PageHeader } from "./panel-primitives";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import {
   createDefaultSalesCatalogCommerceSettings,
@@ -58,11 +59,17 @@ const messageTemplateFields: Array<{
   { key: "paymentConfirmed", title: "Pagamento confirmado", event: "Pagamento aprovado", maxLength: 240 },
   { key: "paymentRejected", title: "Pagamento recusado", event: "Pagamento negado", maxLength: 300 },
   { key: "paymentRefunded", title: "Pagamento estornado", event: "Estorno confirmado", maxLength: 300 },
-  { key: "unavailableItem", title: "Item indisponível", event: "Estoque indisponivel", maxLength: 240 },
-  { key: "humanHandoff", title: "Transferencia humana", event: "Atendimento humano", maxLength: 240 },
+  { key: "unavailableItem", title: "Item indisponível", event: "Sem estoque", maxLength: 240 },
+  { key: "humanHandoff", title: "Transferência para humano", event: "Atendimento humano", maxLength: 240 },
 ];
 
-const variableChips = ["{cliente}", "{pedido}", "{itens}", "{valor}", "{metodo_pagamento}"];
+const variableChips = [
+  { token: "{cliente}", label: "Nome do cliente" },
+  { token: "{pedido}", label: "Número do pedido" },
+  { token: "{itens}", label: "Itens" },
+  { token: "{valor}", label: "Valor" },
+  { token: "{metodo_pagamento}", label: "Forma de pagamento" },
+];
 
 export function ClientAutomationsCenter({
   agents,
@@ -77,6 +84,8 @@ export function ClientAutomationsCenter({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [ordersSub, setOrdersSub] = useState<"envio" | "mensagens">("envio");
+  const [templateKey, setTemplateKey] = useState<keyof SalesCatalogWhatsAppMessageTemplates>("paymentConfirmed");
+  const templateRef = useRef<HTMLTextAreaElement>(null);
   const selectedCompany = companies.find((company) => company.id === selectedCompanyId) ?? null;
   const selectedSettings = findSettings(settings, selectedCompanyId);
   const companyWhatsappInstances = whatsappInstances.filter((instance) => instance.companyId === selectedCompanyId);
@@ -148,8 +157,9 @@ export function ClientAutomationsCenter({
     }
   }
 
+  const selectedTemplate = messageTemplateFields.find((field) => field.key === templateKey) ?? messageTemplateFields[0];
   const messagePreview = useMemo(() => {
-    const template = draft.messageTemplates.paymentConfirmed;
+    const template = draft.messageTemplates[selectedTemplate.key];
     return renderPreview(template, {
       cliente: "Mariana",
       pedido: "A1B2C3D4",
@@ -157,7 +167,17 @@ export function ClientAutomationsCenter({
       valor: "R$ 97,00",
       metodo_pagamento: "Pix Mercado Pago",
     });
-  }, [draft.messageTemplates.paymentConfirmed]);
+  }, [draft.messageTemplates, selectedTemplate.key]);
+
+  function insertVariable(token: string) {
+    const current = draft.messageTemplates[selectedTemplate.key];
+    const at = templateRef.current?.selectionStart ?? current.length;
+    updateMessageTemplate(selectedTemplate.key, current.slice(0, at) + token + current.slice(at), selectedTemplate.maxLength);
+    requestAnimationFrame(() => {
+      templateRef.current?.focus();
+      templateRef.current?.setSelectionRange(at + token.length, at + token.length);
+    });
+  }
 
   if (!companies.length) {
     return (
@@ -176,8 +196,19 @@ export function ClientAutomationsCenter({
       <PageHeader
         eyebrow="Automações"
         title="Automações"
-        description="Escolha o que você quer automatizar. Cada área mantém seus controles e seu próprio salvamento."
-
+        description="O que o seu agente faz sozinho, sem você precisar pedir."
+        actions={
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm">
+            {companies.length > 1 ? (
+              <select aria-label="Empresa das automações" value={selectedCompanyId} disabled={saving} onChange={(event) => selectCompany(event.target.value)} className="max-w-[16rem] rounded-lg border border-slate-200 px-2 py-1 text-sm">
+                {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+              </select>
+            ) : <span className="font-medium text-slate-800">{selectedCompany?.name ?? "Empresa"}</span>}
+            <StatusChip tone={companyWhatsappInstances.some((instance) => instance.status === "connected") ? "ok" : "warn"}>
+              {companyWhatsappInstances.some((instance) => instance.status === "connected") ? "WhatsApp conectado" : "WhatsApp desconectado"}
+            </StatusChip>
+          </div>
+        }
       />
 
       {notice ? (
@@ -194,19 +225,6 @@ export function ClientAutomationsCenter({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-700 shadow-sm">
-        {companies.length > 1 ? (
-          <select aria-label="Empresa das automações" value={selectedCompanyId} disabled={saving} onChange={(event) => selectCompany(event.target.value)} className="max-w-full rounded-lg border border-slate-200 px-2 py-1">
-            {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
-          </select>
-        ) : <strong>{selectedCompany?.name ?? "Workspace"}</strong>}
-        <span className="text-slate-300" aria-hidden="true">·</span>
-        <span className="text-xs text-slate-500">Mensagens ao lead: mesmo agente do atendimento</span>
-        <span className="text-slate-300" aria-hidden="true">·</span>
-        <span className="text-xs text-slate-500">Campanhas e novos contatos: {selectedAgent?.personaName || selectedAgent?.name || "sem agente padrão"}</span>
-        <span className="inline-flex items-center gap-1.5 text-xs text-slate-500"><Smartphone className="h-4 w-4" />{selectedWhatsapp?.status === "connected" ? "Conectado" : selectedWhatsapp ? "Verificar conexão" : "Sem WhatsApp padrão"}</span>
-      </div>
-
       <TaskSections label="Objetivos das automações" sections={[
         { id: "relacionamento", title: "Retomar conversas", description: "Follow-up, retornos e recuperação de vendas", content: <>
       <IntelligentFollowUpPanel key={selectedCompanyId} companyId={selectedCompanyId} />
@@ -218,29 +236,35 @@ export function ClientAutomationsCenter({
         </> },
         { id: "pedidos", title: "Avisos de pedidos", description: "Remetente e mensagens de pagamento", content: <form onSubmit={saveAutomations}>
           <fieldset disabled={saving} className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-500">Estas alterações são salvas juntas.</p><button type="submit" disabled={saving} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white disabled:opacity-50"><Save className="size-4" />{saving ? "Salvando…" : "Salvar avisos de pedidos"}</button></div>
       <PanelTabs
         variant="sub"
         label="Partes dos avisos de pedidos"
         value={ordersSub}
         onChange={setOrdersSub}
         items={[
-          { id: "envio", label: "Configurações de envio" },
+          { id: "envio", label: "Envio" },
           { id: "mensagens", label: "Mensagens de pedidos" },
         ]}
       />
-      <div hidden={ordersSub !== "envio"}>
-      <Panel
-        title="Configurações de envio"
-        tone="cyan"
-        action={<NeonBadge tone={draft.automationSettings.paymentStatusNotifications ? "green" : "amber"}>{draft.automationSettings.paymentStatusNotifications ? "Ligados" : "Pausados"}</NeonBadge>}
-      >
-        <div className="grid gap-3 lg:grid-cols-2">
-          <label className="block">
-            <FieldLabel>Agente para campanhas e contatos sem atendimento anterior</FieldLabel>
-            <span className="flex items-center gap-2">
+      <div hidden={ordersSub !== "envio"} className="space-y-4">
+        <SettingCard
+          icon={BadgeCheck}
+          tone="teal"
+          title="Avisar o cliente sobre o pagamento"
+          description="Quando o pagamento do pedido for aprovado, o agente envia a confirmação no WhatsApp da conversa."
+          checked={draft.automationSettings.paymentStatusNotifications}
+          onChange={(next) => updateAutomationSettings({ paymentStatusNotifications: next })}
+        />
+        <SettingCard
+          icon={Smartphone}
+          tone="blue"
+          title="WhatsApp para campanhas e contatos novos"
+          description="Follow-ups e avisos saem sempre pelo mesmo agente e WhatsApp do atendimento. Este número só inicia contatos sem conversa anterior."
+        >
+          <span className="flex items-center gap-2">
             {selectedAgent ? <AgentPhoto src={selectedAgent.avatarUrl} name={selectedAgent.name} size="md" /> : null}
             <select
+              aria-label="WhatsApp para campanhas e contatos novos"
               value={draft.automationSettings.defaultWhatsappInstanceId ?? ""}
               onChange={(event) => {
                 const instance = companyWhatsappInstances.find((item) => item.id === event.target.value);
@@ -249,8 +273,7 @@ export function ClientAutomationsCenter({
                   defaultAgentId: instance?.agentId ?? null,
                 });
               }}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none"
-              style={{ borderColor: "var(--ch-border)", color: "var(--ch-text)" }}
+              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             >
               <option value="">Usar somente o WhatsApp da conversa</option>
               {companyWhatsappInstances.map((instance) => (
@@ -259,103 +282,82 @@ export function ClientAutomationsCenter({
                 </option>
               ))}
             </select>
-            </span>
-          </label>
-
-          <ToggleRow
-            checked={draft.automationSettings.paymentStatusNotifications}
-            title="Enviar atualizações de pagamento"
-            description="Quando o pagamento do pedido for aprovado, o agente envia a confirmação para o cliente."
-            onClick={() => updateAutomationSettings({ paymentStatusNotifications: !draft.automationSettings.paymentStatusNotifications })}
-          />
-          <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm text-emerald-900">
-            <p className="font-semibold">Mesmo agente e WhatsApp do atendimento · sempre ativo</p>
-            <p className="mt-1 text-xs leading-5">Follow-ups, avisos de pagamento e lembretes continuam pela origem da conversa ou do pedido. O agente selecionado acima só inicia contatos sem histórico e organiza campanhas. Se a origem estiver indisponível, o sistema não troca de agente automaticamente.</p>
-          </div>
-        </div>
-      </Panel>
+          </span>
+        </SettingCard>
       </div>
 
-      <div hidden={ordersSub !== "mensagens"}>
-      <Panel
-        title="Mensagens de pedidos"
-        tone="violet"
-        action={<NeonBadge tone="violet">{messageTemplateFields.length} modelos</NeonBadge>}
-      >
-        <div className="mb-3 flex flex-wrap gap-2">
-          {variableChips.map((variable) => (
-            <span key={variable} className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 font-mono text-xs font-semibold text-blue-700">
-              {variable}
-            </span>
-          ))}
-        </div>
-        <div className="grid gap-3 lg:grid-cols-2">
+      <div hidden={ordersSub !== "mensagens"} className="grid gap-4 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
+        <div className="space-y-1.5" role="list" aria-label="Modelos de mensagem">
           {messageTemplateFields.map((field) => (
-            <label key={field.key} className="block rounded-xl border border-blue-100 bg-white p-3 shadow-sm shadow-slate-950/5">
-              <span className="flex items-center justify-between gap-2">
-                <span>
-                  <FieldLabel>{field.title}</FieldLabel>
-                  <span className="mt-0.5 block text-xs font-medium text-slate-500">{field.event}</span>
-                </span>
-                <span className="text-xs font-semibold tabular-nums text-slate-500">
-                  {draft.messageTemplates[field.key].length}/{field.maxLength}
-                </span>
-              </span>
-              <textarea
-                value={draft.messageTemplates[field.key]}
-                onChange={(event) => updateMessageTemplate(field.key, event.target.value, field.maxLength)}
-                className="mt-2 min-h-24 w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
+            <button
+              key={field.key}
+              type="button"
+              role="listitem"
+              aria-current={selectedTemplate.key === field.key}
+              onClick={() => setTemplateKey(field.key)}
+              className={cn(
+                "w-full rounded-xl border p-3 text-left transition",
+                selectedTemplate.key === field.key ? "border-blue-200 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50",
+              )}
+            >
+              <span className={cn("block text-sm font-semibold", selectedTemplate.key === field.key ? "text-blue-800" : "text-slate-900")}>{field.title}</span>
+              <span className="block text-xs text-slate-500">{field.event}</span>
+            </button>
           ))}
         </div>
-        <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-          <p className="text-sm font-semibold text-emerald-800">Prévia: pagamento aprovado</p>
-          <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-800">{messagePreview}</p>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-semibold text-slate-900">{selectedTemplate.title}</p>
+            <span className="text-xs tabular-nums text-slate-500">{draft.messageTemplates[selectedTemplate.key].length}/{selectedTemplate.maxLength}</span>
+          </div>
+          <textarea
+            ref={templateRef}
+            aria-label={`Mensagem: ${selectedTemplate.title}`}
+            value={draft.messageTemplates[selectedTemplate.key]}
+            onChange={(event) => updateMessageTemplate(selectedTemplate.key, event.target.value, selectedTemplate.maxLength)}
+            className="mt-3 min-h-40 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm leading-6 text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+          />
+          <p className="mt-3 text-xs font-medium text-slate-500">Inserir informação do pedido</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {variableChips.map((variable) => (
+              <button key={variable.token} type="button" onClick={() => insertVariable(variable.token)} className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800">
+                {variable.label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-5 flex justify-end">
+            <button type="submit" disabled={saving} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-50">
+              <Save className="h-4 w-4" />
+              {saving ? "Salvando..." : "Salvar mensagens"}
+            </button>
+          </div>
         </div>
-      </Panel>
+        <div className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm" aria-label="Prévia no WhatsApp">
+          <div className="flex items-center gap-2 bg-[#075e54] px-3 py-2.5 text-white">
+            <span className="grid size-8 place-items-center rounded-full bg-white/20 text-xs font-bold">M</span>
+            <span><span className="block text-sm font-semibold leading-4">Mariana</span><span className="block text-[11px] opacity-80">prévia</span></span>
+          </div>
+          <div className="min-h-64 bg-[#efeae2] p-3">
+            <div className="ml-auto max-w-[88%] rounded-lg rounded-tr-none bg-[#d9fdd3] px-3 py-2 text-sm leading-5 text-slate-800 shadow-sm">
+              <p className="whitespace-pre-line break-words">{messagePreview || "Mensagem vazia"}</p>
+              <p className="mt-1 text-right text-[10px] text-slate-500">12:04 ✓✓</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div hidden={ordersSub !== "envio"} className="flex justify-end">
+        <button type="submit" disabled={saving} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-50">
+          <Save className="h-4 w-4" />
+          {saving ? "Salvando..." : "Salvar"}
+        </button>
       </div>
           </fieldset>
         </form> },
-        { id: "agenda", title: "Agenda e lembretes", description: "Horários, compromissos e avisos", content: <Panel title="Uma agenda para todos os canais"><p className="mb-4 text-sm text-slate-600">Configure disponibilidade e lembretes na mesma agenda usada pela loja e pelo atendimento.</p><Link href="/dashboard/agenda" className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">Abrir agenda</Link></Panel> },
-        { id: "ofertas", title: "Ofertas e benefícios", description: "Descontos e regras comerciais", content: <Panel title="Ofertas da sua empresa"><p className="mb-4 text-sm text-slate-600">A oferta é configurada em Vendas. Campanhas de mensagens mantêm sua própria revisão antes de enviar.</p><Link href="/dashboard/campanhas-comerciais" className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">Abrir ofertas e benefícios</Link><Link href="/dashboard/chat-meta?tab=campaigns" className="ml-3 inline-flex min-h-11 items-center text-sm text-blue-700">Mensagens oficiais</Link></Panel> },
+        { id: "agenda", title: "Agenda e lembretes", description: "Horários, compromissos e avisos", content: <EmptyState icon={CalendarDays} tone="indigo" title="Lembretes ficam na Agenda" description="Horários disponíveis e lembretes de compromisso são configurados em um lugar só, usado pela loja e pelo atendimento." action={{ label: "Abrir Agenda", href: "/dashboard/agenda" }} /> },
+        { id: "ofertas", title: "Ofertas e benefícios", description: "Descontos e regras comerciais", content: <EmptyState icon={BadgePercent} tone="teal" title="Ofertas ficam em Vendas" description="Descontos e cupons que o agente pode oferecer são criados em Ofertas e benefícios." action={{ label: "Abrir Ofertas e benefícios", href: "/dashboard/campanhas-comerciais" }} /> },
       ]} />
     </div>
   );
-}
-
-function ToggleRow({
-  checked,
-  description,
-  onClick,
-  title,
-}: {
-  checked: boolean;
-  description: string;
-  onClick: () => void;
-  title: string;
-}) {
-  const Icon = checked ? ToggleRight : ToggleLeft;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex min-h-20 items-start gap-3 rounded-xl border p-3 text-left transition",
-        checked ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-white hover:bg-slate-50",
-      )}
-    >
-      <Icon className={cn("mt-0.5 h-6 w-6 shrink-0", checked ? "text-emerald-600" : "text-slate-400")} />
-      <span>
-        <span className="block text-sm font-semibold text-slate-900">{title}</span>
-        <span className="mt-1 block text-sm leading-5 text-slate-500">{description}</span>
-      </span>
-    </button>
-  );
-}
-
-function FieldLabel({ children }: { children: string }) {
-  return <span className="mb-1.5 block text-sm font-medium text-slate-700">{children}</span>;
 }
 
 function buildDraft(settings: ClientSalesCatalogSettings | null): AutomationsDraft {

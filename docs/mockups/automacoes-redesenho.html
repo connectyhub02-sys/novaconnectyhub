@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia — Automações (redesenho)</title>
+<style>
+  body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .sw{position:relative;display:inline-flex;height:24px;width:44px;border-radius:999px;background:#cbd5e1;flex-shrink:0;cursor:pointer}
+  .sw.on{background:#2563eb}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;height:20px;width:20px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.15s}
+  .sw.on::after{left:22px}
+  .tab{border-bottom:2px solid transparent;padding:4px 4px 12px;margin-bottom:-1px;font-size:14px;font-weight:500;color:#64748b;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+  .tab.on{border-color:#2563eb;color:#2563eb}
+  .pill{height:36px;padding:0 14px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;font-size:14px;font-weight:500;color:#475569;white-space:nowrap}
+  .pill.on{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}
+  .screen{display:none}.screen.on{display:block}
+  .tpl.on{background:#eff6ff;border-color:#bfdbfe}
+  .tpl.on .tt{color:#1d4ed8}
+</style>
+<style id="tw">/*! tailwindcss v4.3.0 | MIT License | https://tailwindcss.com */
+@layer properties;
+@layer theme, base, components, utilities;
+@layer theme {
+  :root, :host {
+    --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+      "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+      "Courier New", monospace;
+    --color-amber-50: oklch(98.7% 0.022 95.277);
+    --color-amber-100: oklch(96.2% 0.059 95.617);
+    --color-amber-600: oklch(66.6% 0.179 58.318);
+    --color-amber-800: oklch(47.3% 0.137 46.201);
+    --color-emerald-50: oklch(97.9% 0.021 166.113);
+    --color-emerald-600: oklch(59.6% 0.145 163.225);
+    --color-emerald-700: oklch(50.8% 0.118 165.612);
+    --color-teal-50: oklch(98.4% 0.014 180.72);
+    --color-teal-600: oklch(60% 0.118 184.704);
+    --color-blue-50: oklch(97% 0.014 254.604);
+    --color-blue-200: oklch(88.2% 0.059 254.128);
+    --color-blue-500: oklch(62.3% 0.214 259.815);
+    --color-blue-600: oklch(54.6% 0.245 262.881);
+    --color-blue-700: oklch(48.8% 0.243 264.376);
+    --color-blue-900: oklch(37.9% 0.146 265.522);
+    --color-indigo-50: oklch(96.2% 0.018 272.314);
+    --color-indigo-600: oklch(51.1% 0.262 276.966);
+    --color-pink-50: oklch(97.1% 0.014 343.198);
+    --color-pink-600: oklch(59.2% 0.249 0.584);
+    --color-slate-50: oklch(98.4% 0.003 247.858);
+    --color-slate-100: oklch(96.8% 0.007 247.896);
+    --color-slate-200: oklch(92.9% 0.013 255.508);
+    --color-slate-400: oklch(70.4% 0.04 256.788);
+    --color-slate-500: oklch(55.4% 0.046 257.417);
+    --color-slate-600: oklch(44.6% 0.043 257.281);
+    --color-slate-700: oklch(37.2% 0.044 257.287);
+    --color-slate-800: oklch(27.9% 0.041 260.031);
+    --color-slate-900: oklch(20.8% 0.042 265.755);
+    --color-white: #fff;
+    --spacing: 0.25rem;
+    --container-md: 28rem;
+    --container-6xl: 72rem;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+    --text-sm: 0.875rem;
+    --text-sm--line-height: calc(1.25 / 0.875);
+    --text-base: 1rem;
+    --text-base--line-height: calc(1.5 / 1);
+    --text-lg: 1.125rem;
+    --text-lg--line-height: calc(1.75 / 1.125);
+    --text-2xl: 1.5rem;
+    --text-2xl--line-height: calc(2 / 1.5);
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 1rem;
+    --default-font-family: var(--font-sans);
+    --default-mono-font-family: var(--font-mono);
+  }
+}
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  html, :host {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");
+    font-feature-settings: var(--default-font-feature-settings, normal);
+    font-variation-settings: var(--default-font-variation-settings, normal);
+    -webkit-tap-highlight-color: transparent;
+  }
+  hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+  abbr:where([title]) {
+    -webkit-text-decoration: underline dotted;
+    text-decoration: underline dotted;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  a {
+    color: inherit;
+    -webkit-text-decoration: inherit;
+    text-decoration: inherit;
+  }
+  b, strong {
+    font-weight: bolder;
+  }
+  code, kbd, samp, pre {
+    font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
+    font-feature-settings: var(--default-mono-font-feature-settings, normal);
+    font-variation-settings: var(--default-mono-font-variation-settings, normal);
+    font-size: 1em;
+  }
+  small {
+    font-size: 80%;
+  }
+  sub, sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+  sub {
+    bottom: -0.25em;
+  }
+  sup {
+    top: -0.5em;
+  }
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+  :-moz-focusring {
+    outline: auto;
+  }
+  progress {
+    vertical-align: baseline;
+  }
+  summary {
+    display: list-item;
+  }
+  ol, ul, menu {
+    list-style: none;
+  }
+  img, svg, video, canvas, audio, iframe, embed, object {
+    display: block;
+    vertical-align: middle;
+  }
+  img, video {
+    max-width: 100%;
+    height: auto;
+  }
+  button, input, select, optgroup, textarea, ::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+  :where(select:is([multiple], [size])) optgroup {
+    font-weight: bolder;
+  }
+  :where(select:is([multiple], [size])) optgroup option {
+    padding-inline-start: 20px;
+  }
+  ::file-selector-button {
+    margin-inline-end: 4px;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+  @supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {
+    ::placeholder {
+      color: currentcolor;
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, currentcolor 50%, transparent);
+      }
+    }
+  }
+  textarea {
+    resize: vertical;
+  }
+  ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+  ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
+  ::-webkit-datetime-edit {
+    display: inline-flex;
+  }
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+  }
+  ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field {
+    padding-block: 0;
+  }
+  ::-webkit-calendar-picker-indicator {
+    line-height: 1;
+  }
+  :-moz-ui-invalid {
+    box-shadow: none;
+  }
+  button, input:where([type="button"], [type="reset"], [type="submit"]), ::file-selector-button {
+    appearance: button;
+  }
+  ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
+    height: auto;
+  }
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
+  }
+}
+@layer utilities {
+  .mx-auto {
+    margin-inline: auto;
+  }
+  .mt-0\.5 {
+    margin-top: calc(var(--spacing) * 0.5);
+  }
+  .mt-1 {
+    margin-top: calc(var(--spacing) * 1);
+  }
+  .mt-1\.5 {
+    margin-top: calc(var(--spacing) * 1.5);
+  }
+  .mt-2 {
+    margin-top: calc(var(--spacing) * 2);
+  }
+  .mt-3 {
+    margin-top: calc(var(--spacing) * 3);
+  }
+  .mt-4 {
+    margin-top: calc(var(--spacing) * 4);
+  }
+  .mt-5 {
+    margin-top: calc(var(--spacing) * 5);
+  }
+  .ml-auto {
+    margin-left: auto;
+  }
+  .flex {
+    display: flex;
+  }
+  .grid {
+    display: grid;
+  }
+  .inline-flex {
+    display: inline-flex;
+  }
+  .size-1\.5 {
+    width: calc(var(--spacing) * 1.5);
+    height: calc(var(--spacing) * 1.5);
+  }
+  .size-7 {
+    width: calc(var(--spacing) * 7);
+    height: calc(var(--spacing) * 7);
+  }
+  .size-8 {
+    width: calc(var(--spacing) * 8);
+    height: calc(var(--spacing) * 8);
+  }
+  .size-10 {
+    width: calc(var(--spacing) * 10);
+    height: calc(var(--spacing) * 10);
+  }
+  .size-14 {
+    width: calc(var(--spacing) * 14);
+    height: calc(var(--spacing) * 14);
+  }
+  .h-9 {
+    height: calc(var(--spacing) * 9);
+  }
+  .h-10 {
+    height: calc(var(--spacing) * 10);
+  }
+  .min-h-40 {
+    min-height: calc(var(--spacing) * 40);
+  }
+  .min-h-64 {
+    min-height: calc(var(--spacing) * 64);
+  }
+  .w-20 {
+    width: calc(var(--spacing) * 20);
+  }
+  .w-24 {
+    width: calc(var(--spacing) * 24);
+  }
+  .w-full {
+    width: 100%;
+  }
+  .max-w-6xl {
+    max-width: var(--container-6xl);
+  }
+  .max-w-\[85\%\] {
+    max-width: 85%;
+  }
+  .max-w-md {
+    max-width: var(--container-md);
+  }
+  .flex-1 {
+    flex: 1;
+  }
+  .shrink-0 {
+    flex-shrink: 0;
+  }
+  .cursor-pointer {
+    cursor: pointer;
+  }
+  .grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .flex-wrap {
+    flex-wrap: wrap;
+  }
+  .place-items-center {
+    place-items: center;
+  }
+  .items-center {
+    align-items: center;
+  }
+  .items-end {
+    align-items: flex-end;
+  }
+  .items-start {
+    align-items: flex-start;
+  }
+  .justify-between {
+    justify-content: space-between;
+  }
+  .justify-end {
+    justify-content: flex-end;
+  }
+  .gap-1\.5 {
+    gap: calc(var(--spacing) * 1.5);
+  }
+  .gap-2 {
+    gap: calc(var(--spacing) * 2);
+  }
+  .gap-3 {
+    gap: calc(var(--spacing) * 3);
+  }
+  .gap-4 {
+    gap: calc(var(--spacing) * 4);
+  }
+  .gap-5 {
+    gap: calc(var(--spacing) * 5);
+  }
+  .space-y-1\.5 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 1.5) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 1.5) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .space-y-4 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 4) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 4) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .space-y-5 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 5) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 5) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .divide-y {
+    :where(& > :not(:last-child)) {
+      --tw-divide-y-reverse: 0;
+      border-bottom-style: var(--tw-border-style);
+      border-top-style: var(--tw-border-style);
+      border-top-width: calc(1px * var(--tw-divide-y-reverse));
+      border-bottom-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));
+    }
+  }
+  .divide-slate-100 {
+    :where(& > :not(:last-child)) {
+      border-color: var(--color-slate-100);
+    }
+  }
+  .overflow-hidden {
+    overflow: hidden;
+  }
+  .overflow-x-auto {
+    overflow-x: auto;
+  }
+  .rounded-2xl {
+    border-radius: var(--radius-2xl);
+  }
+  .rounded-full {
+    border-radius: calc(infinity * 1px);
+  }
+  .rounded-lg {
+    border-radius: var(--radius-lg);
+  }
+  .rounded-xl {
+    border-radius: var(--radius-xl);
+  }
+  .rounded-tr-none {
+    border-top-right-radius: 0;
+  }
+  .border {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+  }
+  .border-b {
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 1px;
+  }
+  .border-blue-200 {
+    border-color: var(--color-blue-200);
+  }
+  .border-slate-200 {
+    border-color: var(--color-slate-200);
+  }
+  .bg-\[\#075e54\] {
+    background-color: #075e54;
+  }
+  .bg-\[\#d9fdd3\] {
+    background-color: #d9fdd3;
+  }
+  .bg-\[\#efeae2\] {
+    background-color: #efeae2;
+  }
+  .bg-amber-50 {
+    background-color: var(--color-amber-50);
+  }
+  .bg-amber-100 {
+    background-color: var(--color-amber-100);
+  }
+  .bg-blue-50 {
+    background-color: var(--color-blue-50);
+  }
+  .bg-blue-700 {
+    background-color: var(--color-blue-700);
+  }
+  .bg-current {
+    background-color: currentcolor;
+  }
+  .bg-emerald-50 {
+    background-color: var(--color-emerald-50);
+  }
+  .bg-indigo-50 {
+    background-color: var(--color-indigo-50);
+  }
+  .bg-pink-50 {
+    background-color: var(--color-pink-50);
+  }
+  .bg-slate-50 {
+    background-color: var(--color-slate-50);
+  }
+  .bg-slate-100 {
+    background-color: var(--color-slate-100);
+  }
+  .bg-teal-50 {
+    background-color: var(--color-teal-50);
+  }
+  .bg-white {
+    background-color: var(--color-white);
+  }
+  .bg-white\/20 {
+    background-color: color-mix(in srgb, #fff 20%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-white) 20%, transparent);
+    }
+  }
+  .p-3 {
+    padding: calc(var(--spacing) * 3);
+  }
+  .p-4 {
+    padding: calc(var(--spacing) * 4);
+  }
+  .p-5 {
+    padding: calc(var(--spacing) * 5);
+  }
+  .px-2 {
+    padding-inline: calc(var(--spacing) * 2);
+  }
+  .px-3 {
+    padding-inline: calc(var(--spacing) * 3);
+  }
+  .px-4 {
+    padding-inline: calc(var(--spacing) * 4);
+  }
+  .px-6 {
+    padding-inline: calc(var(--spacing) * 6);
+  }
+  .py-0\.5 {
+    padding-block: calc(var(--spacing) * 0.5);
+  }
+  .py-1 {
+    padding-block: calc(var(--spacing) * 1);
+  }
+  .py-2 {
+    padding-block: calc(var(--spacing) * 2);
+  }
+  .py-2\.5 {
+    padding-block: calc(var(--spacing) * 2.5);
+  }
+  .py-10 {
+    padding-block: calc(var(--spacing) * 10);
+  }
+  .text-center {
+    text-align: center;
+  }
+  .text-left {
+    text-align: left;
+  }
+  .text-right {
+    text-align: right;
+  }
+  .text-2xl {
+    font-size: var(--text-2xl);
+    line-height: var(--tw-leading, var(--text-2xl--line-height));
+  }
+  .text-base {
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
+  }
+  .text-lg {
+    font-size: var(--text-lg);
+    line-height: var(--tw-leading, var(--text-lg--line-height));
+  }
+  .text-sm {
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+  }
+  .text-xs {
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+  }
+  .text-\[10px\] {
+    font-size: 10px;
+  }
+  .text-\[11px\] {
+    font-size: 11px;
+  }
+  .leading-4 {
+    --tw-leading: calc(var(--spacing) * 4);
+    line-height: calc(var(--spacing) * 4);
+  }
+  .leading-5 {
+    --tw-leading: calc(var(--spacing) * 5);
+    line-height: calc(var(--spacing) * 5);
+  }
+  .leading-6 {
+    --tw-leading: calc(var(--spacing) * 6);
+    line-height: calc(var(--spacing) * 6);
+  }
+  .font-bold {
+    --tw-font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-bold);
+  }
+  .font-medium {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+  }
+  .font-normal {
+    --tw-font-weight: var(--font-weight-normal);
+    font-weight: var(--font-weight-normal);
+  }
+  .font-semibold {
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+  }
+  .text-amber-600 {
+    color: var(--color-amber-600);
+  }
+  .text-amber-800 {
+    color: var(--color-amber-800);
+  }
+  .text-blue-600 {
+    color: var(--color-blue-600);
+  }
+  .text-blue-700 {
+    color: var(--color-blue-700);
+  }
+  .text-blue-900 {
+    color: var(--color-blue-900);
+  }
+  .text-emerald-600 {
+    color: var(--color-emerald-600);
+  }
+  .text-emerald-700 {
+    color: var(--color-emerald-700);
+  }
+  .text-indigo-600 {
+    color: var(--color-indigo-600);
+  }
+  .text-pink-600 {
+    color: var(--color-pink-600);
+  }
+  .text-slate-400 {
+    color: var(--color-slate-400);
+  }
+  .text-slate-500 {
+    color: var(--color-slate-500);
+  }
+  .text-slate-600 {
+    color: var(--color-slate-600);
+  }
+  .text-slate-700 {
+    color: var(--color-slate-700);
+  }
+  .text-slate-800 {
+    color: var(--color-slate-800);
+  }
+  .text-slate-900 {
+    color: var(--color-slate-900);
+  }
+  .text-teal-600 {
+    color: var(--color-teal-600);
+  }
+  .text-white {
+    color: var(--color-white);
+  }
+  .tabular-nums {
+    --tw-numeric-spacing: tabular-nums;
+    font-variant-numeric: var(--tw-ordinal,) var(--tw-slashed-zero,) var(--tw-numeric-figure,) var(--tw-numeric-spacing,) var(--tw-numeric-fraction,);
+  }
+  .opacity-80 {
+    opacity: 80%;
+  }
+  .shadow-sm {
+    --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .outline-none {
+    --tw-outline-style: none;
+    outline-style: none;
+  }
+  .focus\:border-blue-500 {
+    &:focus {
+      border-color: var(--color-blue-500);
+    }
+  }
+  .focus\:ring-2 {
+    &:focus {
+      --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
+      box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+    }
+  }
+  .focus\:ring-blue-500\/20 {
+    &:focus {
+      --tw-ring-color: color-mix(in srgb, oklch(62.3% 0.214 259.815) 20%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        --tw-ring-color: color-mix(in oklab, var(--color-blue-500) 20%, transparent);
+      }
+    }
+  }
+  .sm\:p-6 {
+    @media (width >= 40rem) {
+      padding: calc(var(--spacing) * 6);
+    }
+  }
+  .md\:grid-cols-2 {
+    @media (width >= 48rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .lg\:grid-cols-4 {
+    @media (width >= 64rem) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .lg\:grid-cols-\[240px_minmax\(0\,1fr\)_300px\] {
+    @media (width >= 64rem) {
+      grid-template-columns: 240px minmax(0,1fr) 300px;
+    }
+  }
+}
+@property --tw-space-y-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-divide-y-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-leading {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ordinal {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-slashed-zero {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-figure {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-spacing {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-fraction {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-inset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-ring-inset {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-offset-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --tw-ring-offset-color {
+  syntax: "*";
+  inherits: false;
+  initial-value: #fff;
+}
+@property --tw-ring-offset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+    *, ::before, ::after, ::backdrop {
+      --tw-space-y-reverse: 0;
+      --tw-divide-y-reverse: 0;
+      --tw-border-style: solid;
+      --tw-leading: initial;
+      --tw-font-weight: initial;
+      --tw-ordinal: initial;
+      --tw-slashed-zero: initial;
+      --tw-numeric-figure: initial;
+      --tw-numeric-spacing: initial;
+      --tw-numeric-fraction: initial;
+      --tw-shadow: 0 0 #0000;
+      --tw-shadow-color: initial;
+      --tw-shadow-alpha: 100%;
+      --tw-inset-shadow: 0 0 #0000;
+      --tw-inset-shadow-color: initial;
+      --tw-inset-shadow-alpha: 100%;
+      --tw-ring-color: initial;
+      --tw-ring-shadow: 0 0 #0000;
+      --tw-inset-ring-color: initial;
+      --tw-inset-ring-shadow: 0 0 #0000;
+      --tw-ring-inset: initial;
+      --tw-ring-offset-width: 0px;
+      --tw-ring-offset-color: #fff;
+      --tw-ring-offset-shadow: 0 0 #0000;
+    }
+  }
+}</style>
+</head>
+<body class="bg-slate-100 text-slate-900">
+<main class="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
+  <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-900"><b>Prévia para aprovação.</b> Clique nas abas, chaves e modelos — é só desenho, nada é salvo.</div>
+
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <p class="text-sm font-medium text-slate-500">Automações</p>
+      <h1 class="mt-1 text-2xl font-semibold">Automações</h1>
+      <p class="mt-1 text-sm text-slate-500">O que o seu agente faz sozinho, sem você precisar pedir.</p>
+    </div>
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+      <span class="grid size-7 place-items-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">PM</span>
+      <span class="font-medium">Pizzaria Macedo&amp;Dias</span>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700"><span class="size-1.5 rounded-full bg-current"></span>WhatsApp conectado</span>
+    </div>
+  </header>
+
+  <!-- resumo: o que está ligado -->
+  <section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-sm font-medium text-slate-500">Automações ligadas</p><p class="mt-2 text-2xl font-semibold">3 <span class="text-base font-normal text-slate-400">de 6</span></p></div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-sm font-medium text-slate-500">Conversas retomadas</p><p class="mt-2 text-2xl font-semibold">12</p><p class="mt-1 text-xs text-slate-500">últimos 30 dias</p></div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-sm font-medium text-slate-500">Vendas recuperadas</p><p class="mt-2 text-2xl font-semibold">R$ 184,70</p><p class="mt-1 text-xs text-slate-500">últimos 30 dias</p></div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-sm font-medium text-slate-500">Avisos enviados</p><p class="mt-2 text-2xl font-semibold">27</p><p class="mt-1 text-xs text-slate-500">pagamentos e pedidos</p></div>
+  </section>
+
+  <nav class="flex gap-5 overflow-x-auto border-b border-slate-200" id="menu">
+    <button class="tab on" data-s="retomar">↻ Retomar conversas</button>
+    <button class="tab" data-s="comentarios">💬 Comentários e Direct</button>
+    <button class="tab" data-s="pedidos">🧾 Avisos de pedidos</button>
+    <button class="tab" data-s="agenda">📅 Agenda e lembretes</button>
+    <button class="tab" data-s="ofertas">% Ofertas</button>
+  </nav>
+
+  <!-- RETOMAR -->
+  <section class="screen on space-y-4" id="retomar">
+    <div class="flex gap-1.5"><button class="pill on">Configuração</button><button class="pill">Resultados</button><button class="pill">Atividade (8)</button></div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex items-start gap-3"><span class="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600">↻</span>
+        <div class="flex-1"><p class="font-semibold">Follow-up inteligente</p><p class="mt-0.5 text-sm text-slate-500">O agente retoma conversas paradas e compras pendentes, com o mesmo WhatsApp do atendimento.</p></div>
+        <span class="sw on"></span></div>
+      <details class="mt-3 text-sm text-slate-500"><summary class="cursor-pointer font-medium text-blue-700">Como funciona</summary><p class="mt-2">Se o cliente recebeu o Pix e não pagou, o agente pergunta se houve dificuldade. Respostas, pagamentos e pausas interrompem a retomada. Sem dados suficientes, a IA espera.</p></details>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex items-start gap-3"><span class="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600">📆</span>
+          <div class="flex-1"><p class="font-semibold">Retornos programados</p><p class="mt-0.5 text-sm text-slate-500">Chama o cliente na data certa: recompra, retorno registrado ou “me chama mês que vem”.</p></div><span class="sw on"></span></div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex items-start gap-3"><span class="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600">◷</span>
+          <div class="flex-1"><p class="font-semibold">Horário para enviar</p><p class="mt-0.5 text-sm text-slate-500">A IA escolhe o melhor momento dentro desta janela.</p></div></div>
+        <div class="mt-4 flex flex-wrap items-center gap-2 text-sm"><input class="h-9 w-24 rounded-lg border border-slate-200 px-2" value="09:00"><span class="text-slate-400">até</span><input class="h-9 w-24 rounded-lg border border-slate-200 px-2" value="21:00"><select class="h-9 rounded-lg border border-slate-200 px-2"><option>Brasília</option></select><button class="ml-auto h-9 rounded-xl border border-slate-200 px-3 font-semibold text-slate-700">Salvar</button></div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex items-start gap-3"><span class="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-600">%</span>
+          <div class="flex-1"><p class="font-semibold">Desconto para fechar a compra</p><p class="mt-0.5 text-sm text-slate-500">Oferecido só na 3ª retomada de um pagamento pendente, 1 vez a cada 30 dias.</p></div><span class="sw"></span></div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex items-start gap-3"><span class="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600">🎁</span>
+          <div class="flex-1"><p class="font-semibold">Presente de aniversário</p><p class="mt-0.5 text-sm text-slate-500">Parabéns no dia, com presente opcional válido por 7 dias.</p></div><span class="sw on"></span></div>
+        <div class="mt-4 flex flex-wrap items-center gap-2 text-sm"><select class="h-9 flex-1 rounded-lg border border-slate-200 px-2"><option>Desconto nos favoritos do cliente</option></select><input class="h-9 w-20 rounded-lg border border-slate-200 px-2" value="10 %"><button class="h-9 rounded-xl border border-slate-200 px-3 font-semibold text-slate-700">Salvar</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMENTÁRIOS -->
+  <section class="screen space-y-4" id="comentarios">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <select class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"><option>Agente: Bia (atendimento)</option></select>
+      <div class="flex gap-2"><button class="h-10 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700">+ Responder comentários com IA</button><button class="h-10 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">+ Comentário → Direct</button></div>
+    </div>
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-100">
+      <div class="flex items-center gap-3 p-4"><span class="grid size-10 place-items-center rounded-xl bg-pink-50 text-pink-600">IG</span><div class="flex-1"><p class="font-semibold">“CARDÁPIO” → manda o cardápio no Direct</p><p class="text-sm text-slate-500">Instagram · todas as publicações</p></div><span class="sw on"></span><button class="h-9 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700">Editar</button></div>
+      <div class="flex items-center gap-3 p-4"><span class="grid size-10 place-items-center rounded-xl bg-blue-50 text-blue-600">FB</span><div class="flex-1"><p class="font-semibold">Responder dúvidas nos comentários</p><p class="text-sm text-slate-500">Facebook · resposta pública com IA</p></div><span class="sw"></span><button class="h-9 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700">Editar</button></div>
+    </div>
+  </section>
+
+  <!-- PEDIDOS -->
+  <section class="screen space-y-4" id="pedidos">
+    <div class="flex gap-1.5"><button class="pill">Envio</button><button class="pill on">Mensagens de pedidos</button></div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex items-start gap-3"><span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">✓</span>
+        <div class="flex-1"><p class="font-semibold">Avisar o cliente sobre o pagamento</p><p class="mt-0.5 text-sm text-slate-500">Quando o pagamento for aprovado, recusado ou estornado, o agente avisa no WhatsApp.</p></div><span class="sw on"></span></div>
+    </div>
+    <div class="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)_300px]">
+      <div class="space-y-1.5" id="tpls">
+        <button class="tpl on w-full rounded-xl border border-slate-200 bg-white p-3 text-left" data-t="Oi {cliente}! Recebemos seu pagamento do pedido {pedido} ({valor}). Já estamos preparando tudo 🍕"><p class="tt text-sm font-semibold">Pagamento confirmado</p><p class="text-xs text-slate-500">Pagamento aprovado</p></button>
+        <button class="tpl w-full rounded-xl border border-slate-200 bg-white p-3 text-left" data-t="Resumo do pedido {pedido}: {itens}. Total {valor}."><p class="tt text-sm font-semibold">Resumo do pedido</p><p class="text-xs text-slate-500">Pedido criado</p></button>
+        <button class="tpl w-full rounded-xl border border-slate-200 bg-white p-3 text-left" data-t="Para concluir o pedido {pedido}, pague {valor} por {metodo_pagamento}."><p class="tt text-sm font-semibold">Pedido de pagamento</p><p class="text-xs text-slate-500">Checkout gerado</p></button>
+        <button class="tpl w-full rounded-xl border border-slate-200 bg-white p-3 text-left" data-t="{cliente}, o pagamento do pedido {pedido} não foi aprovado. Quer tentar outra forma?"><p class="tt text-sm font-semibold">Pagamento recusado</p><p class="text-xs text-slate-500">Pagamento negado</p></button>
+        <button class="tpl w-full rounded-xl border border-slate-200 bg-white p-3 text-left" data-t="O estorno do pedido {pedido} ({valor}) foi confirmado."><p class="tt text-sm font-semibold">Pagamento estornado</p><p class="text-xs text-slate-500">Estorno confirmado</p></button>
+        <button class="tpl w-full rounded-xl border border-slate-200 bg-white p-3 text-left" data-t="Esse item acabou agora 😕 Posso sugerir outro?"><p class="tt text-sm font-semibold">Item indisponível</p><p class="text-xs text-slate-500">Sem estoque</p></button>
+        <button class="tpl w-full rounded-xl border border-slate-200 bg-white p-3 text-left" data-t="Vou chamar uma pessoa da equipe para continuar com você."><p class="tt text-sm font-semibold">Transferência para humano</p><p class="text-xs text-slate-500">Atendimento humano</p></button>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between"><p class="font-semibold" id="tplTitle">Pagamento confirmado</p><span class="text-xs tabular-nums text-slate-500" id="count">0/240</span></div>
+        <textarea id="ta" class="mt-3 min-h-40 w-full rounded-xl border border-slate-200 p-3 text-sm leading-6 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"></textarea>
+        <p class="mt-3 text-xs font-medium text-slate-500">Inserir informação do pedido</p>
+        <div class="mt-1.5 flex flex-wrap gap-1.5" id="chips">
+          <button class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700" data-v="{cliente}">Nome do cliente</button>
+          <button class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700" data-v="{pedido}">Número do pedido</button>
+          <button class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700" data-v="{itens}">Itens</button>
+          <button class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700" data-v="{valor}">Valor</button>
+          <button class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700" data-v="{metodo_pagamento}">Forma de pagamento</button>
+        </div>
+        <div class="mt-5 flex justify-end gap-2"><button class="h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700">Restaurar padrão</button><button class="h-10 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">Salvar mensagens</button></div>
+      </div>
+      <!-- prévia whatsapp -->
+      <div class="overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center gap-2 bg-[#075e54] px-3 py-2.5 text-white"><span class="grid size-8 place-items-center rounded-full bg-white/20 text-xs font-bold">M</span><div><p class="text-sm font-semibold leading-4">Mariana</p><p class="text-[11px] opacity-80">prévia</p></div></div>
+        <div class="min-h-64 bg-[#efeae2] p-3">
+          <div class="ml-auto max-w-[85%] rounded-lg rounded-tr-none bg-[#d9fdd3] px-3 py-2 text-sm leading-5 text-slate-800 shadow-sm"><p id="pv"></p><p class="mt-1 text-right text-[10px] text-slate-500">12:04 ✓✓</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="agenda"><div class="rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center shadow-sm"><span class="mx-auto grid size-14 place-items-center rounded-2xl bg-indigo-50 text-2xl">📅</span><h2 class="mt-4 text-lg font-semibold">Lembretes ficam na Agenda</h2><p class="mx-auto mt-1 max-w-md text-sm text-slate-500">Horários disponíveis e lembretes de compromisso são configurados em um lugar só.</p><button class="mt-4 h-10 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">Abrir Agenda</button></div></section>
+  <section class="screen" id="ofertas"><div class="rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center shadow-sm"><span class="mx-auto grid size-14 place-items-center rounded-2xl bg-teal-50 text-2xl">%</span><h2 class="mt-4 text-lg font-semibold">Ofertas ficam em Vendas</h2><p class="mx-auto mt-1 max-w-md text-sm text-slate-500">Descontos e cupons que o agente pode oferecer são criados em Ofertas e benefícios.</p><button class="mt-4 h-10 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">Abrir Ofertas</button></div></section>
+</main>
+<script>
+const sample={cliente:"Mariana",pedido:"A1B2C3D4",itens:"1x Pizza Calabresa",valor:"R$ 49,90",metodo_pagamento:"Pix"};
+const ta=document.getElementById('ta'),pv=document.getElementById('pv'),cnt=document.getElementById('count');
+function render(){pv.textContent=ta.value.replace(/\{(\w+)\}/g,(m,k)=>sample[k]??m);cnt.textContent=ta.value.length+'/240';}
+function pick(b){document.querySelectorAll('.tpl').forEach(x=>x.classList.remove('on'));b.classList.add('on');ta.value=b.dataset.t;document.getElementById('tplTitle').textContent=b.querySelector('.tt').textContent;render();}
+document.querySelectorAll('.tpl').forEach(b=>b.onclick=()=>pick(b));pick(document.querySelector('.tpl.on'));
+ta.oninput=render;
+document.querySelectorAll('#chips button').forEach(c=>c.onclick=()=>{const p=ta.selectionStart??ta.value.length;ta.value=ta.value.slice(0,p)+c.dataset.v+ta.value.slice(p);render();ta.focus();});
+document.querySelectorAll('#menu .tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('#menu .tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===t.dataset.s));});
+document.querySelectorAll('.pill').forEach(p=>p.onclick=()=>{p.parentElement.querySelectorAll('.pill').forEach(x=>x.classList.remove('on'));p.classList.add('on');});
+document.querySelectorAll('.sw').forEach(s=>s.onclick=()=>s.classList.toggle('on'));
+</script>
+</body>
+</html>
