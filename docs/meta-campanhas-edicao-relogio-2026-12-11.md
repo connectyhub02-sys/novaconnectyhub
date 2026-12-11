@@ -2,9 +2,13 @@
 
 ## Clareza da espera automática — complemento
 
+Correção da regra de espera: remover o teto de uma hora quando existe `nextObservedReleaseAt` válido no futuro. A verificação passa a aguardar a previsão completa, com piso de cinco minutos; capacidade continua sendo conferida antes de reservar/enviar qualquer destinatário. Sem previsão ou com previsão já vencida, mantém a espera mínima existente. Restrições manuais, erros de consulta e proteções contra repetição permanecem. 28 testes de capacidade, retomada, recuperação e worker, TypeScript e ESLint passaram. Publicação desta regra pendente nesta revisão.
+
+Em 11/12 às 12:30 (Brasília), a pausa automática já existente da Lista 03 foi alinhada, em transação com bloqueio e validação de estado/capacidade, para **20:01:20**, conforme a previsão recalculada. Auditoria `meta.campaign.capacity_forecast_aligned` preserva o horário anterior. Status continua pausado/automático; 191 pendentes e 59 processados preservados, sem alteração de destinatários ou disparo manual.
+
 Cartão e acompanhamento separam **Próxima verificação** (relógio local até `retry_after`, com unidades h/min/s e data em Brasília) de **Liberação estimada de capacidade** (data de `nextObservedReleaseAt` da conta do remetente). A contagem zerada nunca confirma envio. A previsão informa liberação parcial, sem renovação total do limite nem garantia Meta. Após o horário estimado, aguarda dados atualizados; erro, conta não identificada ou previsão inválida mostram indisponibilidade. Capacidade estimada já disponível e restrições diferentes de limite têm textos próprios.
 
-Reutiliza o diagnóstico já recebido no feed de campanhas, sem nova consulta, migration, mudança do worker ou de regras de retomada. 11 testes de edição/relógio/previsão, TypeScript e ESLint aprovados. Prévia com componentes reais e dados fictícios: cartão/modal em 1440/390/320, contagem local sem requisições extras, prazo vencido e diagnóstico indisponível, sem acionamento de envio. Publicação deste complemento ainda pendente nesta revisão.
+Reutiliza o diagnóstico já recebido no feed de campanhas, sem nova consulta, migration, mudança do worker ou de regras de retomada. 11 testes de edição/relógio/previsão, TypeScript e ESLint aprovados. Prévia com componentes reais e dados fictícios: cartão/modal em 1440/390/320, contagem local sem requisições extras, prazo vencido e diagnóstico indisponível, sem acionamento de envio. Complemento publicado às 11:44 (Brasília), release `9e25284932011c3c765d4ad5c8eec824821345fa`, slot a/3130; fallback b/3131 conserva `1109c07d`. Build completo aprovado; health da candidata e domínio com SHA correto, 20 assets HTTP 200, painel HTTP 307, APIs cliente/admin sem sessão HTTP 401, Inngest autenticado HTTP 200/71 funções. Chunk de produção contém a interface nova. Verificação visual realizada com dados fictícios; não houve gravação nem disparo em conta real.
 
 ## Comportamento
 

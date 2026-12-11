@@ -10,7 +10,8 @@ export function capacityPause(account:AccountCapacity|undefined,attempts=0,now=D
  if(account.blocked&&!account.limitReached)return campaignPause(Object.assign(new Error('A Meta restringiu esta conta por um motivo diferente do limite. Abra as informações da conta antes de retomar.'),{code:'meta_account_restricted',diagnostic:account.issues}));
  if(account.limitReached||account.availableEstimate===0){
   const forecast=Date.parse(account.nextObservedReleaseAt||'');
-  const retryAt=new Date(Math.max(now+300000,Number.isFinite(forecast)?Math.min(forecast,now+3600000):0)).toISOString();
+  // A known release can be hours away. Do not wake hourly before capacity can return.
+  const retryAt=new Date(Math.max(now+300000,Number.isFinite(forecast)?forecast:0)).toISOString();
   return {...automaticCampaignPause(Object.assign(new Error('Limite da conta atingido. A campanha aguarda capacidade e continuará automaticamente pelos contatos pendentes após nova conferência da Meta.'),{code:'meta_capacity_wait',retryAt,diagnostic:{account:account.id,issues:account.issues}}),attempts,now),retry_after:retryAt};
  }
  return null;
