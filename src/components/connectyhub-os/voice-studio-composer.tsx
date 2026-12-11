@@ -473,7 +473,7 @@ export function VoiceLibrary({ voices, selected, onSelect }: { voices: StudioVoi
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {[["all", "Todas"], ["common", "Biblioteca"], ["private", "Minhas clonadas"], ["designed", "Desenhadas"]].map(([value, label]) => (
-          <button key={value} type="button" onClick={() => setKind(value)} className={`rounded-full px-3 py-1.5 text-xs font-medium ${kind === value ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{label}</button>
+          <button key={value} type="button" onClick={() => setKind(value)} className={`rounded-full px-3 py-1.5 text-xs font-medium ${kind === value ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{label}</button>
         ))}
         {genders.length > 0 && <select className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium" value={gender} onChange={event => setGender(event.target.value)} aria-label="Gênero">
           <option value="all">Qualquer gênero</option>{genders.map(item => <option key={item} value={item}>{genderLabel(item)}</option>)}

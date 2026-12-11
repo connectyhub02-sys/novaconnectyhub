@@ -28,6 +28,7 @@ export function MessageBalanceConsole() {
   const [data, setData] = useState<Summary | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [section, setSection] = useState<"resumo" | "precos" | "extrato">("resumo");
   const locked = useRef(false);
   const load = useCallback(async () => {
     const response = await fetch("/api/dashboard/message-balance", { cache: "no-store" });
@@ -74,12 +75,12 @@ export function MessageBalanceConsole() {
       <a href="#creditos-recargas" className={`${panel} block border-l-4 border-l-blue-600 hover:border-slate-300`}>
         <p className="flex items-center gap-2 text-sm font-semibold text-blue-800"><Sparkles size={18} aria-hidden /> Créditos de IA</p>
         <p className="mt-2 text-2xl font-semibold">{data ? formatBalanceCredits(aiAvailable) : "…"} <span className="text-base font-normal text-slate-600">créditos</span></p>
-        <p className="mt-2 text-sm leading-6 text-slate-600">Usados pelos agentes, respostas automáticas, voz e API de IA.</p>
+        <p className="mt-1 text-sm text-slate-500">Agentes, respostas automáticas, voz e API de IA.</p><span className="mt-3 inline-flex min-h-9 items-center rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white">Adicionar créditos</span>
       </a>
       <a href="#saldo-whatsapp" className={`${panel} block border-l-4 border-l-emerald-600 hover:border-slate-300`}>
         <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800"><MessageCircle size={18} aria-hidden /> Saldo WhatsApp oficial</p>
         <p className="mt-2 text-2xl font-semibold">{data ? formatBrl(available) : "…"}</p>
-        <p className="mt-2 text-sm leading-6 text-slate-600">Em reais. Usado nas mensagens enviadas pela API oficial da Meta, cobradas só quando entregues.</p>
+        <p className="mt-1 text-sm text-slate-500">Em reais, para mensagens da API oficial, cobradas só quando entregues.</p><span className="mt-3 inline-flex min-h-9 items-center rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white">Adicionar saldo</span>
       </a>
     </div>
 
@@ -89,6 +90,10 @@ export function MessageBalanceConsole() {
         <p className="mt-1 text-sm leading-6 text-slate-600">Você recarrega aqui e as mensagens da API oficial são descontadas deste saldo. Não é preciso cadastrar cartão na Meta para os números faturados pela ConnectyHub.</p>
       </div>
       {!data ? <p role="status">Carregando saldo…</p> : <>
+        <div role="tablist" aria-label="Saldo WhatsApp oficial" className="flex gap-6 border-b border-slate-200">
+          {([["resumo", "Resumo e recarga"], ["precos", "Preços"], ["extrato", "Extrato"]] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => setSection(id)} className={`-mb-px border-b-2 pb-3 text-sm font-medium transition ${section === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>{label}</button>)}
+        </div>
+        <div hidden={section !== "resumo"} className="space-y-5">
         <dl className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl bg-emerald-50 p-4"><dt className="text-xs text-emerald-900">Disponível</dt><dd className="mt-1 text-2xl font-bold text-emerald-950">{formatBrl(available)}</dd></div>
           <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs text-slate-600">Reservado em envios</dt><dd className="mt-1 text-2xl font-bold">{formatBrl(wallet?.reserved_brl ?? 0)}</dd><p className="mt-1 text-xs text-slate-500">Volta ao saldo se a mensagem não for entregue.</p></div>
@@ -106,7 +111,8 @@ export function MessageBalanceConsole() {
           {metaSenders.length ? <p className="mt-2 text-xs leading-5 text-slate-500">Números “Cobrado pela Meta” usam o cartão cadastrado na sua conta da Meta e não descontam deste saldo.</p> : null}
         </div>
 
-        <div>
+        </div>
+        <div hidden={section !== "precos"}>
           <h3 className="font-semibold">Quanto custa cada mensagem entregue</h3>
           <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[28rem] text-left text-sm">
             <thead><tr className="text-xs text-slate-500"><th className="py-2 pr-3 font-medium">Tipo</th><th className="py-2 pr-3 font-medium">Quando é usado</th><th className="py-2 font-medium">Preço (Brasil)</th></tr></thead>
@@ -115,18 +121,18 @@ export function MessageBalanceConsole() {
           <p className="mt-2 text-xs leading-5 text-slate-500">Grátis: mensagens que a Meta não cobra, como as primeiras 1.000 respostas de atendimento do mês por número e as conversas iniciadas por anúncios que levam ao WhatsApp. Mensagens não entregues não são cobradas.</p>
         </div>
 
-        <div>
+        <div hidden={section !== "resumo"}>
           <h3 className="font-semibold">Recarregar</h3>
           {data.packages.length ? <div className="mt-2 flex flex-wrap gap-3">{data.packages.map((p) => <button key={p.id} type="button" disabled={busy} className={button} onClick={() => void buy(p.id)}>{formatBrl(p.amount_brl)}</button>)}</div> : <p className="mt-2 text-sm text-slate-600">Recargas indisponíveis no momento.</p>}
           <p className="mt-2 text-xs text-slate-500">Pagamento por Pix ou cartão no checkout. O valor entra integralmente no saldo após a confirmação.</p>
         </div>
 
-        <details>
-          <summary className="cursor-pointer font-semibold">Extrato</summary>
+        <div hidden={section !== "extrato"}>
+          <h3 className="font-semibold">Extrato</h3>
           {!data.ledger.length ? <p className="mt-2 text-sm text-slate-600">Nenhuma movimentação ainda.</p> : <ul className="mt-2 divide-y divide-slate-100 text-sm">
             {data.ledger.map((entry) => <li key={entry.id} className="flex flex-wrap justify-between gap-2 py-2"><span><strong>{entryLabel[entry.entry_type] ?? entry.entry_type}</strong> · {entry.description} · <span className="text-slate-500">{date(entry.created_at)}</span></span><span className={Number(entry.amount_brl) > 0 ? "font-semibold text-emerald-800" : "font-semibold"}>{Number(entry.amount_brl) > 0 ? "+" : ""}{formatBrl(entry.amount_brl, true)}</span></li>)}
           </ul>}
-        </details>
+        </div>
       </>}
     </section>
   </section>;

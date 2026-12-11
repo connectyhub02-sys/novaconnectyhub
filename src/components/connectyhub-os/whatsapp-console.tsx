@@ -5390,6 +5390,7 @@ function CompactConnectionCard({
   const profileImageUrl = instance?.profileImageUrl ?? null;
   const whatsappLabel = instance?.displayName ?? formatPhone(instance?.phoneNumber);
   const latestConnectionAttempt = instance?.connectionDiagnostics?.latestAttempt ?? null;
+  const [cardView, setCardView] = useState<"status" | "diagnostico">("status");
   const connectionAttemptFinished = Boolean(latestConnectionAttempt && latestConnectionAttempt.finalStatus !== "pending");
   const passkeyBlockedAttempt = latestConnectionAttempt?.finalStatus === "passkey_blocked" ? latestConnectionAttempt : null;
   const phoneModeSelected = connectMode === "phone";
@@ -5571,6 +5572,14 @@ function CompactConnectionCard({
       </div>
 
       <div className="min-w-0">
+      {latestConnectionAttempt ? (
+        <div role="tablist" aria-label="Detalhes da conexão" className="mb-2 flex gap-4 border-b border-slate-200">
+          {([["status", "Situação"], ["diagnostico", "Diagnóstico"]] as const).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={cardView === id} onClick={() => setCardView(id)} className={cn("-mb-px border-b-2 pb-2 text-sm font-medium transition", cardView === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800")}>{label}</button>
+          ))}
+        </div>
+      ) : null}
+      {latestConnectionAttempt && cardView === "diagnostico" ? <ConnectionDiagnosticsPanel attempt={latestConnectionAttempt} /> : <>
       <div className="grid gap-2 sm:grid-cols-2">
         <StatusInfoTile connected={status === "connected"} />
         <InfoTile label="Numero" value={formatPhone(instance?.phoneNumber)} />
@@ -5581,12 +5590,7 @@ function CompactConnectionCard({
         {connectionHelperText}
       </p>
 
-      {latestConnectionAttempt ? (
-        <details className="mt-2 rounded-xl border px-3" style={{ borderColor: "var(--ch-border)" }}>
-          <summary className="cursor-pointer py-2 text-xs font-medium text-slate-500">Diagnóstico da conexão</summary>
-          <div className="pb-3"><ConnectionDiagnosticsPanel attempt={latestConnectionAttempt} /></div>
-        </details>
-      ) : null}
+      </>}
       </div>
 
       <div className="min-w-0 space-y-3 md:col-span-2 lg:col-span-1">

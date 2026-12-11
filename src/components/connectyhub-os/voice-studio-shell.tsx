@@ -92,7 +92,8 @@ export function VoiceStudioShell() {
     <div className="w-full min-w-0 text-slate-900">
       <header className="flex flex-wrap items-center gap-3">
         <div className="mr-auto min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">{titles[section][0]}</h1>
+          <p className="text-sm font-medium text-blue-700">Ferramentas de IA · Voz e áudio</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{titles[section][0]}</h1>
           <p className="mt-1 text-sm text-slate-500">{titles[section][1]}</p>
         </div>
         {data && data.projects.length > 1 && (
@@ -111,7 +112,7 @@ export function VoiceStudioShell() {
               <p className="hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 lg:block">{group.group}</p>
               {group.items.map(([value, label, Icon]) => (
                 <button key={value} type="button" onClick={() => go(value)} aria-current={activeMenu === value ? "page" : undefined}
-                  className={`inline-flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm ${activeMenu === value ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}>
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm ${activeMenu === value ? "bg-blue-50 font-semibold text-blue-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}>
                   <Icon size={16} />{label}
                 </button>
               ))}
@@ -271,7 +272,7 @@ function HistoryPage({ data, days, onDays }: { data: Data; days: string; onDays:
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         {[["7", "7 dias"], ["30", "30 dias"], ["90", "90 dias"]].map(([value, label]) => (
-          <button key={value} type="button" onClick={() => onDays(value)} className={`rounded-full px-4 py-1.5 text-sm ${days === value ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{label}</button>
+          <button key={value} type="button" onClick={() => onDays(value)} className={`rounded-full px-4 py-1.5 text-sm ${days === value ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{label}</button>
         ))}
       </div>
       <div className="grid gap-3 sm:grid-cols-3">

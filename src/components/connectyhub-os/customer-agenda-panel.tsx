@@ -169,7 +169,7 @@ export function CustomerAgendaPanel({
       <div className="mx-auto max-w-xl py-10 text-center">
         <h2 className="text-xl font-semibold text-slate-800">Ative a agenda da sua empresa</h2>
         <p className="mt-3 text-sm leading-6 text-slate-600">Após ativar, configure os atendimentos e horários disponíveis. O agendamento no catálogo, nos produtos e no WhatsApp depende desta ativação.</p>
-        <button type="button" className="mt-6 rounded-xl bg-emerald-700 px-6 py-3 font-semibold text-white disabled:opacity-50" disabled={loading || saving || !agenda} onClick={() => action({ action: "set_enabled", enabled: true })}>{loading ? "Carregando…" : saving ? "Ativando…" : "Ativar agenda"}</button>
+        <button type="button" className="mt-6 rounded-xl bg-blue-700 px-6 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50" disabled={loading || saving || !agenda} onClick={() => action({ action: "set_enabled", enabled: true })}>{loading ? "Carregando…" : saving ? "Ativando…" : "Ativar agenda"}</button>
         {error ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : null}
         {error && !agenda ? <button className={`${button} mt-3`} onClick={refresh}>Tentar novamente</button> : null}
       </div>
