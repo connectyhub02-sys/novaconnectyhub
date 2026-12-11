@@ -28,6 +28,9 @@ import {
   GripVertical,
   ImageIcon,
   Loader2,
+  Check,
+  Clock,
+  MoreHorizontal,
   MapPin,
   MessageCircle,
   MessageSquareText,
@@ -53,6 +56,8 @@ import {
 import { HelpHint } from "./guided-help";
 import { NeonBadge, PageHeader, Panel } from "./panel-primitives";
 import { PanelTabs, readPanelTabParam, writePanelTabParams } from "./panel-tabs";
+import { StatCard, StatusChip } from "./ui-kit";
+import { evaluateOrderOperation, readOperationHours } from "@/lib/sales-catalog/operation-hours";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import {
   brazilianStates,
@@ -60,12 +65,10 @@ import {
   defaultSalesCatalogShippingRules,
   defaultSalesCatalogAbandonedCheckoutMinutes,
   formatSalesCatalogFulfillmentStatus,
-  formatSalesCatalogFulfillmentMode,
   formatSalesCatalogOrderStatus,
   formatSalesCatalogPaymentStatus,
   formatSalesCatalogPaymentSessionStatus,
   formatSalesCatalogSalesDestination,
-  formatSalesCatalogStockStatus,
   formatSalesCatalogWeight,
   resolveSalesCatalogCheckoutStatus,
   salesCatalogLeadDataFields,
@@ -972,6 +975,8 @@ export function SalesCatalogConsole({
 
     return { active, ready, media, whatsapp, orderCount, clientDirectOrders, connectyHubResaleOrders, connectyHubDirectOrders, commissionOrders };
   }, [visibleItems, visibleOrders]);
+  const [catalogOpenedAt] = useState(() => Date.now());
+  const storeNow = useMemo(() => evaluateOrderOperation(readOperationHours(settingsDraft.orderPolicy.operations), "none", new Date(catalogOpenedAt)), [settingsDraft.orderPolicy.operations, catalogOpenedAt]);
   const commerceSummary = useMemo(
     () => buildCommerceSummary(visibleOrders, visiblePaymentSessions),
     [visibleOrders, visiblePaymentSessions],
@@ -3305,19 +3310,17 @@ export function SalesCatalogConsole({
         </div>
       ) : null}
 
-      <div className="mb-2 grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2">
-        <StatTile icon={PackagePlus} label="Ativos" value={String(stats.active)} tone="green" />
-        <StatTile icon={CheckCircle2} label="Prontos" value={String(stats.ready)} tone="cyan" />
-        <StatTile icon={Upload} label="Arquivos" value={String(stats.media)} tone="amber" />
-        <StatTile icon={CloudDownload} label="WhatsApp" value={String(stats.whatsapp)} tone="violet" />
-        <StatTile icon={ClipboardList} label="Pedidos" value={String(stats.orderCount)} tone="rose" />
-      </div>
-
-      <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
-        <CommerceTile label="Venda própria" value={String(stats.clientDirectOrders)} tone="green" />
-        <CommerceTile label="Revenda CH" value={String(stats.connectyHubResaleOrders)} tone="cyan" />
-        <CommerceTile label="Direta CH" value={String(stats.connectyHubDirectOrders)} tone="violet" />
-        <CommerceTile label="Comissão" value={String(stats.commissionOrders)} tone="amber" />
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard icon={PackagePlus} tone="amber" label="Produtos ativos" value={stats.active} hint={`de ${visibleItems.length} cadastrados`} />
+        <StatCard icon={ClipboardList} tone="blue" label="Pedidos" value={stats.orderCount} hint={commerceSummary.pendingPayments ? `${commerceSummary.pendingPayments} aguardando pagamento` : "pelo WhatsApp e pela loja"} />
+        <StatCard icon={CreditCard} tone="teal" label="Faturamento" value={formatCurrency(commerceSummary.approvedAmount)} hint="pagamentos aprovados" />
+        <StatCard
+          icon={Clock}
+          tone="indigo"
+          label="Loja agora"
+          value={storeNow.state === "open" ? "Aberta" : storeNow.state === "closed" ? "Fechada" : storeNow.state === "invalid" ? "Revisar" : "Sempre aberta"}
+          hint={storeNow.state === "unconfigured" ? "sem horário configurado" : storeNow.state === "invalid" ? "horário precisa de ajuste" : "pelo horário de funcionamento"}
+        />
       </div>
 
       <PanelTabs
@@ -3785,12 +3788,12 @@ export function SalesCatalogConsole({
                 É a mesma entrega da página <a href="/dashboard/loja" className="font-semibold underline-offset-2 hover:underline">Loja</a>: o que você salvar aqui aparece lá, e o que salvar lá aparece aqui. Vale só para {selectedCompany?.name ?? "esta empresa"}.
               </p>
 
-              <div className="rounded-xl border p-3 text-sm" style={{ borderColor: "var(--ch-border)" }}>
-                <p className="flex items-center gap-1.5 font-semibold text-slate-200">
+              <div className="text-sm">
+                <p className="flex items-center gap-1.5 font-semibold text-slate-900">
                   Onde você entrega?
                   <HelpHint title="Onde você entrega">Brasil usa frete por estado e CEP. Região usa taxa de entrega por bairro, raio ou mapa. O agente fala &quot;frete&quot; ou &quot;taxa de entrega&quot; conforme a escolha.</HelpHint>
                 </p>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   {([
                     ["brasil", "Para todo o Brasil", "Frete por estado e CEP"],
                     ["regiao", "Na minha região", "Taxa de entrega por bairro ou raio"],
@@ -3801,8 +3804,9 @@ export function SalesCatalogConsole({
                       : shippingDraft.shippingEnabled ? "brasil" : shippingDraft.localDeliveryEnabled ? "regiao" : "nenhum";
                     const recommended = !selectedShippingSettings?.configured && catalogActivity.delivery === mode;
                     return (
-                      <label key={mode} className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 ${current === mode ? "border-cyan-300 bg-cyan-300/10" : ""}`} style={current === mode ? undefined : { borderColor: "var(--ch-border)" }}>
+                      <label key={mode} className={`relative flex cursor-pointer flex-col rounded-2xl border bg-white p-4 shadow-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500/40 ${current === mode ? "border-blue-600 ring-1 ring-blue-600" : "border-slate-200 hover:border-slate-300"}`}>
                         <input
+                          className="sr-only"
                           type="radio"
                           name="delivery-mode"
                           checked={current === mode}
@@ -3815,8 +3819,9 @@ export function SalesCatalogConsole({
                           }}
                         />
                         <span>
-                          <span className="block font-semibold text-slate-200">{label}{recommended ? <span className="ml-1.5 rounded bg-emerald-400/15 px-1.5 py-0.5 text-xs font-semibold text-emerald-600">Sugestão</span> : null}</span>
-                          <span className="block text-slate-500">{hint}</span>
+                          <span className={`flex items-center justify-between gap-2 font-semibold ${current === mode ? "text-blue-800" : "text-slate-900"}`}>{label}{current === mode ? <Check className="h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" /> : null}</span>
+                          <span className="mt-1 block text-slate-500">{hint}</span>
+                          {recommended ? <span className="mt-2 inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">Sugestão</span> : null}
                         </span>
                       </label>
                     );
@@ -5756,7 +5761,7 @@ export function SalesCatalogConsole({
             );
           })()}
           {visibleItems.length > 0 ? (
-            <div className="grid gap-3 xl:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {visibleItems.map((item) => (
                 <CatalogItemCard
                   agendaEnabled={agendaActivation.enabled}
@@ -7510,16 +7515,13 @@ function CheckoutMetric({
   const toneStyle = salesCatalogToneStyles[tone];
 
   return (
-    <div
-      className="min-w-0 rounded-xl border px-3 py-2.5"
-      style={{
-        background: `linear-gradient(135deg, rgba(${toneStyle.rgb},0.12), rgba(255,255,255,0.018)), var(--ch-panel)`,
-        borderColor: `rgba(${toneStyle.rgb},0.34)`,
-      }}
-    >
-      <p className="truncate text-sm tracking-[0.14em] text-slate-500">{label}</p>
-      <p className={cn("mt-1 text-[18px] font-semibold leading-none", toneStyle.text)}>{value}</p>
-      <p className="mt-1 truncate text-sm text-slate-500">{hint}</p>
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <p className="flex items-center gap-2 truncate text-sm font-medium text-slate-500">
+        <span className="size-2 shrink-0 rounded-full" style={{ background: toneStyle.fill }} aria-hidden="true" />
+        {label}
+      </p>
+      <p className="mt-1.5 text-xl font-semibold tabular-nums text-slate-900">{value}</p>
+      <p className="mt-0.5 truncate text-xs text-slate-500">{hint}</p>
     </div>
   );
 }
@@ -7665,10 +7667,10 @@ function OrderCard({
     : "Pedido sem item vinculado";
 
   return (
-    <div className="rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-base font-semibold text-slate-100">{customerLabel}</p>
+          <p className="truncate text-base font-semibold text-slate-900">{customerLabel}{order.total ? <span className="ml-2 font-semibold tabular-nums text-slate-900">· {order.total}</span> : null}</p>
           <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
             {order.customerPhone ? <span>{order.customerPhone}</span> : null}
             {order.destinationCep ? <span>CEP {order.destinationCep}</span> : null}
@@ -7676,8 +7678,8 @@ function OrderCard({
           </p>
         </div>
         <div className="flex flex-wrap justify-end gap-1.5">
-          <NeonBadge tone={commercialFlowTone(order.commercialFlowType)}>{formatCommercialFlowLabel(order.commercialFlowType)}</NeonBadge>
-          <NeonBadge tone={revenueOwnerTone(order.revenueOwnerType)}>{formatRevenueOwnerLabel(order.revenueOwnerType)}</NeonBadge>
+          {order.commercialFlowType !== "client_direct" ? <NeonBadge tone={commercialFlowTone(order.commercialFlowType)}>{formatCommercialFlowLabel(order.commercialFlowType)}</NeonBadge> : null}
+          {order.commercialFlowType !== "client_direct" ? <NeonBadge tone={revenueOwnerTone(order.revenueOwnerType)}>{formatRevenueOwnerLabel(order.revenueOwnerType)}</NeonBadge> : null}
           {order.commissionEligible ? <NeonBadge tone="amber">comissão</NeonBadge> : null}
           <NeonBadge tone={orderStatusTone(order.status)}>{formatSalesCatalogOrderStatus(order.status)}</NeonBadge>
           <NeonBadge tone={paymentStatusTone(order.paymentStatus)}>{formatSalesCatalogPaymentStatus(order.paymentStatus)}</NeonBadge>
@@ -7688,7 +7690,6 @@ function OrderCard({
       <div className="mt-3 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
         <p className="line-clamp-2 text-sm text-slate-600">{itemSummary}</p>
         <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
-          {order.total ? <span>Total {order.total}</span> : null}
           {order.shippingTotal ? <span>Frete {order.shippingTotal}</span> : null}
           {order.paymentMethod ? <span>{order.paymentMethod}</span> : null}
           {order.shippingMethod ? <span>{order.shippingMethod}</span> : null}
@@ -7997,254 +7998,90 @@ function CatalogItemCard({
   confirmWhatsappRemove: boolean;
   onWhatsappRemove: () => void;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const cover = item.media.find((media) => media.kind === "image");
-  const sourceLabel = item.source === "whatsapp_catalog" ? "WhatsApp" : "Interno";
+  const tagLabel = item.salesDestination === "external_site" && item.externalLinkButtonTag ? item.externalLinkButtonTag : item.tag;
+  const status: { tone: "ok" | "warn" | "error" | "idle"; label: string } =
+    item.status === "draft" ? { tone: "idle", label: "Rascunho" }
+      : item.status === "archived" ? { tone: "idle", label: "Arquivado" }
+        : item.inventory.status === "out_of_stock" ? { tone: "error", label: "Esgotado" }
+          : item.salesDestination === "appointment" && !agendaEnabled ? { tone: "warn", label: "Agenda desligada" }
+            : item.readiness !== "ready" ? { tone: "warn", label: item.readiness === "needs_media" ? "Sem foto" : "Sem descrição" }
+              : { tone: "ok", label: "À venda" };
+  const meta = [
+    item.skus.length > 1 ? `${item.skus.length} opções` : item.attributes.length ? `${item.attributes.length} variação(ões)` : null,
+    item.billingCycle === "recurring" ? formatBillingCycleWithInterval(item.billingCycle, item.billingInterval) : null,
+    item.whatsappCatalogId ? (item.whatsappCatalogHidden ? "Oculto no WhatsApp" : "No WhatsApp") : null,
+    item.storeFeatured ? "Destaque na loja" : null,
+  ].filter(Boolean).join(" · ");
+  const menuButton = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 disabled:opacity-50";
 
   return (
-    <div className="grid gap-3 rounded-xl border p-3 sm:grid-cols-[92px_minmax(0,1fr)]" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
-      <div className="relative grid aspect-square place-items-center overflow-hidden rounded-xl border" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-slate-100">
         {cover ? (
-          <Image alt={item.title} className="object-cover" fill sizes="92px" src={cover.storageUrl} />
+          <Image alt={item.title} className="object-cover" fill sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw" src={cover.storageUrl} />
         ) : (
-          <Tags className="h-8 w-8 text-slate-600" />
+          <Tags className="h-10 w-10 text-slate-300" aria-hidden="true" />
         )}
+        {item.highlightLabel ? <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-slate-800 shadow-sm">{item.highlightLabel}</span> : null}
       </div>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-slate-100">{item.title}</p>
-            <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
-              {item.category ? <span>{item.category}</span> : null}
-              {item.offer.salePrice ? (
-                <span>Oferta {item.offer.salePrice} {item.currency}</span>
-              ) : item.price ? (
-                <span>{item.price} {item.currency}</span>
-              ) : null}
-              <span>{formatStatus(item.status)}</span>
-            </p>
+            {item.category ? <p className="truncate text-xs font-medium text-slate-500">{item.category}</p> : null}
+            <h3 className="mt-0.5 line-clamp-2 font-semibold text-slate-900">{item.title}</h3>
           </div>
-          <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-            {item.storeFeatured ? <NeonBadge tone="green">Destaque loja{item.storeFeaturedRank ? ` #${item.storeFeaturedRank}` : ""}</NeonBadge> : null}
-            {item.highlightLabel ? <NeonBadge tone="amber">{item.highlightLabel}</NeonBadge> : null}
-            <NeonBadge tone={item.salesDestination === "appointment" && !agendaEnabled ? "amber" : salesDestinationTone(item.salesDestination)}>{item.salesDestination === "appointment" && !agendaEnabled ? "Agendamento indisponível" : formatSalesCatalogSalesDestination(item.salesDestination)}</NeonBadge>
-            <NeonBadge tone={item.billingCycle === "recurring" ? "violet" : "zinc"}>{formatBillingCycleWithInterval(item.billingCycle, item.billingInterval)}</NeonBadge>
-            <NeonBadge tone={item.source === "whatsapp_catalog" ? "green" : "cyan"}>{sourceLabel}</NeonBadge>
-            {item.assignedAgentIds.length > 0 || item.assignedWhatsappInstanceIds.length > 0 ? (
-              <NeonBadge tone="violet">{item.assignedAgentIds.length || item.assignedWhatsappInstanceIds.length} agente(s)</NeonBadge>
-            ) : null}
-            <NeonBadge tone={inventoryTone(item.inventory.status)}>{formatSalesCatalogStockStatus(item.inventory.status)}</NeonBadge>
-            <NeonBadge tone={item.readiness === "ready" ? "green" : "amber"}>{formatReadiness(item.readiness)}</NeonBadge>
-          </div>
+          <StatusChip tone={status.tone}>{status.label}</StatusChip>
         </div>
-
-        <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-500">{item.description || "Sem descrição cadastrada."}</p>
-
-        {hasOfferDetails(item) ? (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {item.price && item.offer.salePrice ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                de {item.price}
-              </span>
-            ) : null}
-            {item.offer.salePrice ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-700" style={{ borderColor: "var(--ch-border)" }}>
-                <BadgePercent className="h-3 w-3" />
-                {item.offer.salePrice}
-              </span>
-            ) : null}
-            {item.offer.couponCode ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-600" style={{ borderColor: "var(--ch-border)" }}>
-                {item.offer.couponCode}
-              </span>
-            ) : null}
-            {formatOfferWindow(item) ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                {formatOfferWindow(item)}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-
-        {item.attributes.length > 0 ? (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {item.attributes.slice(0, 5).map((attribute) => (
-              <span key={attribute.id} className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                <SlidersHorizontal className="h-3 w-3 shrink-0" />
-                <span className="truncate">{attribute.name}: {attribute.values.join(", ")}</span>
-              </span>
-            ))}
-          </div>
-        ) : null}
-
-        {item.skus.length > 0 ? (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {item.skus.slice(0, 6).map((sku) => (
-              <span key={sku.id ?? sku.skuCode} className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-700" style={{ borderColor: "var(--ch-border)" }}>
-                <Tags className="h-3 w-3 shrink-0" />
-                <span className="truncate">{sku.skuCode}</span>
-              </span>
-            ))}
-          </div>
-        ) : null}
-
-        {hasFulfillmentDetails(item) ? (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-              <Truck className="h-3 w-3" />
-              {formatSalesCatalogFulfillmentMode(item.fulfillment.mode)}
-            </span>
-            {item.fulfillment.schedulingRequired ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                agendamento
-              </span>
-            ) : null}
-            {item.fulfillment.serviceDuration ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                {item.fulfillment.serviceDuration}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-
-        {hasInventoryDetails(item) ? (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {item.inventory.quantity !== null ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                <PackagePlus className="h-3 w-3" />
-                {item.inventory.quantity} un.
-              </span>
-            ) : null}
-            {item.inventory.lowStockThreshold !== null ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                alerta {item.inventory.lowStockThreshold}
-              </span>
-            ) : null}
-            {item.inventory.allowBackorder ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                encomenda
-              </span>
-            ) : null}
-            {item.inventory.notes ? (
-              <span className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                <span className="truncate">{item.inventory.notes}</span>
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-
-        {hasShippingDetails(item) ? (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {item.shipping.weightGrams ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                <Truck className="h-3 w-3" />
-                {formatSalesCatalogWeight(item.shipping.weightGrams)}
-              </span>
-            ) : null}
-            {formatDimensions(item) ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                {formatDimensions(item)}
-              </span>
-            ) : null}
-            {item.shipping.profile !== "default" ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                {item.shipping.profile === "free" ? "frete grátis" : "frete a combinar"}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-
-        {item.salesDestination === "external_site" && (item.productUrl || item.externalLinkButtonTag) ? (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {item.externalLinkButtonTag ? (
-              <span className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-violet-200" style={{ borderColor: "var(--ch-border)" }}>
-                <ExternalLink className="h-3 w-3 shrink-0" />
-                <span className="truncate">{item.externalLinkButtonTag}</span>
-              </span>
-            ) : null}
-            {item.productUrl ? (
-              <span className="inline-flex max-w-full items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                <span className="truncate">{item.productUrl}</span>
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {item.media.slice(0, 6).map((media) => (
-            <span key={media.id} className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-              <MediaIcon media={media} />
-              {media.fileName}
-            </span>
-          ))}
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onCopy}
-            className="inline-flex min-h-9 min-w-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
-            style={{ borderColor: "var(--ch-border)" }}
-            title={item.salesDestination === "external_site" && item.externalLinkButtonTag ? item.externalLinkButtonTag : item.tag}
-          >
-            <Copy className="h-3.5 w-3.5" />
-            <span className="max-w-[220px] truncate">{item.salesDestination === "external_site" && item.externalLinkButtonTag ? item.externalLinkButtonTag : item.tag}</span>
-          </button>
-          {item.whatsappCatalogId ? (
-            <button
-              type="button"
-              onClick={() => onWhatsappVisibility(item.whatsappCatalogHidden)}
-              disabled={visibilityLoading}
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-400/10 disabled:opacity-50"
-              style={{ borderColor: "var(--ch-border)" }}
-            >
-              {visibilityLoading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : item.whatsappCatalogHidden ? (
-                <Eye className="h-3.5 w-3.5" />
-              ) : (
-                <EyeOff className="h-3.5 w-3.5" />
-              )}
-              {item.whatsappCatalogHidden ? "Mostrar no WhatsApp" : "Ocultar no WhatsApp"}
-            </button>
-          ) : null}
-          {item.whatsappCatalogId ? (
-            <button
-              type="button"
-              onClick={onWhatsappRemove}
-              disabled={visibilityLoading}
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-red-700 transition hover:bg-rose-400/10 disabled:opacity-50"
-              style={{ borderColor: "var(--ch-border)" }}
-              title="Apaga o produto do catálogo do WhatsApp; ele continua na ConnectyHub"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              {confirmWhatsappRemove ? "Confirmar remoção" : "Remover do WhatsApp"}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={onEdit}
-            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100"
-            style={{ borderColor: "var(--ch-border)" }}
-          >
+        <p className="mt-3 text-lg font-semibold tabular-nums text-slate-900">
+          {item.offer.salePrice ? (
+            <>
+              {item.offer.salePrice} <span className="text-sm font-normal text-slate-500">{item.currency}</span>
+              {item.price ? <span className="ml-2 text-sm font-normal text-slate-400 line-through">{item.price}</span> : null}
+            </>
+          ) : item.price ? (
+            <>{item.price} <span className="text-sm font-normal text-slate-500">{item.currency}</span></>
+          ) : (
+            <span className="text-sm font-normal text-slate-500">Sem preço</span>
+          )}
+        </p>
+        {meta ? <p className="mt-1 truncate text-xs text-slate-500">{meta}</p> : null}
+        <div className="relative mt-auto flex gap-2 pt-4">
+          <button type="button" onClick={onEdit} className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
             <PencilLine className="h-3.5 w-3.5" />
             Editar
           </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            disabled={deleting}
-            className={cn(
-              "inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:opacity-50",
-              confirmDelete ? "border-rose-400/35 bg-red-50 text-rose-100" : "text-slate-500 hover:bg-rose-400/10 hover:text-rose-100",
-            )}
-            style={{ borderColor: confirmDelete ? undefined : "var(--ch-border)" }}
-          >
-            {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-            {confirmDelete ? "Confirmar" : "Excluir"}
+          <button type="button" aria-label={`Mais ações de ${item.title}`} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="inline-flex h-9 items-center justify-center rounded-xl border border-slate-200 px-3 text-slate-500 transition hover:bg-slate-50">
+            <MoreHorizontal className="h-4 w-4" />
           </button>
+          {menuOpen ? (
+            <div role="menu" className="absolute bottom-11 right-0 z-20 w-64 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+              <button type="button" role="menuitem" onClick={() => { onCopy(); setMenuOpen(false); }} className={menuButton} title={tagLabel}>
+                <Copy className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Copiar etiqueta para o agente</span>
+              </button>
+              {item.whatsappCatalogId ? (
+                <button type="button" role="menuitem" disabled={visibilityLoading} onClick={() => onWhatsappVisibility(item.whatsappCatalogHidden)} className={menuButton}>
+                  {visibilityLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : item.whatsappCatalogHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  {item.whatsappCatalogHidden ? "Mostrar no WhatsApp" : "Ocultar no WhatsApp"}
+                </button>
+              ) : null}
+              {item.whatsappCatalogId ? (
+                <button type="button" role="menuitem" disabled={visibilityLoading} onClick={onWhatsappRemove} className={cn(menuButton, "text-red-700")} title="Apaga o produto do catálogo do WhatsApp; ele continua na ConnectyHub">
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {confirmWhatsappRemove ? "Confirmar remoção" : "Remover do WhatsApp"}
+                </button>
+              ) : null}
+              <button type="button" role="menuitem" disabled={deleting} onClick={onDelete} className={cn(menuButton, "text-red-700", confirmDelete && "bg-red-50")}>
+                {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                {confirmDelete ? "Confirmar exclusão" : "Excluir produto"}
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -9045,64 +8882,6 @@ function SubPane({
   );
 }
 
-function StatTile({ icon: Icon, label, value, tone = "cyan" }: { icon: typeof PackagePlus; label: string; value: string; tone?: SalesCatalogTone }) {
-  const toneStyle = salesCatalogToneStyles[tone];
-
-  return (
-    <div
-      className="min-w-0 rounded-xl border px-2 py-2 sm:px-3 sm:py-2.5"
-      style={{
-        background: `linear-gradient(90deg, rgba(${toneStyle.rgb},0.13), rgba(255,255,255,0.022)), var(--ch-panel)`,
-        borderColor: `rgba(${toneStyle.rgb},0.35)`,
-        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.055), 0 8px 20px rgba(${toneStyle.rgb},0.035)`,
-      }}
-    >
-      <div className="flex min-w-0 items-center justify-between gap-1.5">
-        <p className="min-w-0 truncate text-sm tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-[0.16em]">{label}</p>
-        <span
-          className="hidden h-6 w-6 shrink-0 place-items-center rounded-xl sm:grid"
-          style={{ background: `rgba(${toneStyle.rgb},0.14)`, color: toneStyle.fill }}
-        >
-          <Icon className="h-3.5 w-3.5" />
-        </span>
-      </div>
-      <p className={cn("mt-1 truncate text-[16px] font-semibold leading-none sm:text-[18px]", toneStyle.text)}>{value}</p>
-    </div>
-  );
-}
-
-function CommerceTile({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone: SalesCatalogTone;
-}) {
-  const toneStyle = salesCatalogToneStyles[tone];
-
-  return (
-    <div
-      className="min-w-0 rounded-xl border px-2 py-2 sm:px-3 sm:py-2.5"
-      style={{
-        background: `linear-gradient(90deg, rgba(${toneStyle.rgb},0.11), rgba(255,255,255,0.020)), var(--ch-panel)`,
-        borderColor: `rgba(${toneStyle.rgb},0.34)`,
-      }}
-    >
-      <div className="flex min-w-0 items-center justify-between gap-1.5">
-        <p className="min-w-0 truncate text-sm tracking-[0.10em] text-slate-500 sm:text-[11px] sm:tracking-[0.16em]">{label}</p>
-        <span
-          className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-sm font-semibold"
-          style={{ background: `rgba(${toneStyle.rgb},0.15)`, color: toneStyle.fill }}
-        >
-          {value}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 function CommercialFlowFilterBar({
   value,
   onChange,
@@ -9137,76 +8916,41 @@ function CommercialFlowFilterBar({
 }
 
 function CommerceRevenueOverview({ summary }: { summary: CommerceSummary }) {
+  const activeFlows = summary.flows.filter((flow) => flow.orders > 0);
+  const splits = [
+    { label: "Recebido por você", value: summary.clientApprovedAmount, hint: "Venda própria, na sua conta conectada" },
+    { label: "Recebido pela ConnectyHub", value: summary.connectyHubApprovedAmount, hint: "Revenda ou venda direta ConnectyHub" },
+    { label: "Recebido em split", value: summary.splitApprovedAmount, hint: "Dividido entre as partes" },
+    { label: "Recebido por parceiros", value: summary.externalApprovedAmount, hint: "Produto ou provedor externo" },
+  ].filter((row) => row.value > 0);
+
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 xl:gap-3">
-        <RevenueMetric label="Pedidos criados" value={formatCurrency(summary.orderAmount)} hint={`${summary.orderCount} pedido(s)`} tone="cyan" />
-        <RevenueMetric label="Pagamentos aprovados" value={formatCurrency(summary.approvedAmount)} hint={`${summary.approvedPayments} checkout(s)`} tone="green" />
-        <RevenueMetric label="Aguardando pagamento" value={formatCurrency(summary.pendingAmount)} hint={`${summary.pendingPayments} pendente(s)`} tone="amber" />
-        <RevenueMetric label="Base com comissão" value={formatCurrency(summary.commissionApprovedAmount)} hint={`${summary.commissionOrders} pedido(s)`} tone="violet" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <CheckoutMetric label="Pedidos" value={formatCurrency(summary.orderAmount)} hint={`${summary.orderCount} pedido(s)`} tone="cyan" />
+        <CheckoutMetric label="Pagos" value={formatCurrency(summary.approvedAmount)} hint={`${summary.approvedPayments} pagamento(s)`} tone="green" />
+        <CheckoutMetric label="Aguardando pagamento" value={formatCurrency(summary.pendingAmount)} hint={`${summary.pendingPayments} pendente(s)`} tone="amber" />
       </div>
-
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {summary.flows.map((flow) => (
-          <CommerceFlowCard key={flow.flow} flow={flow} />
-        ))}
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        <RevenueSplitRow
-          label="Valores aprovados do cliente"
-          value={formatCurrency(summary.clientApprovedAmount)}
-          hint="Venda própria cai na conta conectada do cliente"
-          tone="green"
-        />
-        <RevenueSplitRow
-          label="Valores aprovados ConnectyHub"
-          value={formatCurrency(summary.connectyHubApprovedAmount)}
-          hint="Revenda ou venda direta com recebimento ConnectyHub"
-          tone="cyan"
-        />
-        <RevenueSplitRow
-          label="Valores aprovados em split"
-          value={formatCurrency(summary.splitApprovedAmount)}
-          hint="Recebimento dividido entre as partes"
-          tone="amber"
-        />
-        <RevenueSplitRow
-          label="Valores aprovados parceiros"
-          value={formatCurrency(summary.externalApprovedAmount)}
-          hint="Produto ou provedor externo"
-          tone="violet"
-        />
-      </div>
-    </div>
-  );
-}
-
-function RevenueMetric({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint: string;
-  tone: SalesCatalogTone;
-}) {
-  return (
-    <div className="min-w-0 rounded-xl border px-2 py-2 sm:px-3 sm:py-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
-      <div className="flex min-w-0 items-center justify-between gap-1.5 sm:gap-3">
-        <p className="min-w-0 truncate text-sm tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-widest">{label}</p>
-        <span className="hidden sm:inline-flex"><NeonBadge tone={tone}>{hint}</NeonBadge></span>
-      </div>
-      <p className="mt-1 truncate text-sm font-semibold text-slate-100 sm:mt-3 sm:text-[20px]">{value}</p>
+      {activeFlows.length > 1 || activeFlows.some((flow) => flow.flow !== "client_direct") ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {activeFlows.map((flow) => (
+            <CommerceFlowCard key={flow.flow} flow={flow} />
+          ))}
+        </div>
+      ) : null}
+      {splits.length > 1 || summary.commissionApprovedAmount > 0 ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {splits.map((row) => <CheckoutMetric key={row.label} label={row.label} value={formatCurrency(row.value)} hint={row.hint} tone="zinc" />)}
+          {summary.commissionApprovedAmount > 0 ? <CheckoutMetric label="Base com comissão" value={formatCurrency(summary.commissionApprovedAmount)} hint={`${summary.commissionOrders} pedido(s)`} tone="violet" /> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
 function CommerceFlowCard({ flow }: { flow: CommerceFlowSummary }) {
   return (
-    <div className="rounded-xl border px-3 py-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2">
         <NeonBadge tone={commercialFlowTone(flow.flow)}>{formatCommercialFlowLabel(flow.flow)}</NeonBadge>
         <span className="text-sm text-slate-500">{flow.orders} pedido(s)</span>
@@ -9219,30 +8963,6 @@ function CommerceFlowCard({ flow }: { flow: CommerceFlowSummary }) {
         <SummaryLine label="Falhas" value={String(flow.failedPayments)} />
         <SummaryLine label="Recebedor" value={formatRevenueOwnerLabel(flow.paymentOwnerType)} />
         {flow.commissionApprovedAmount > 0 ? <SummaryLine label="Base comissão" value={formatCurrency(flow.commissionApprovedAmount)} /> : null}
-      </div>
-    </div>
-  );
-}
-
-function RevenueSplitRow({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint: string;
-  tone: SalesCatalogTone;
-}) {
-  return (
-    <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-100">{label}</p>
-          <p className="mt-1 text-sm text-slate-500">{hint}</p>
-        </div>
-        <NeonBadge tone={tone}>{value}</NeonBadge>
       </div>
     </div>
   );
@@ -10060,30 +9780,6 @@ function imageImportStatusTone(value: NonNullable<ClientSalesCatalogImportItem["
   return "zinc";
 }
 
-function salesDestinationTone(value: SalesCatalogSalesDestination): SalesCatalogTone {
-  if (value === "external_site") return "violet";
-  if (value === "manual_handoff") return "amber";
-  return "cyan";
-}
-
-function formatStatus(status: SalesCatalogItemStatus) {
-  if (status === "draft") return "rascunho";
-  if (status === "archived") return "arquivado";
-  return "ativo";
-}
-
-function formatReadiness(value: ClientSalesCatalogItem["readiness"]) {
-  if (value === "ready") return "pronto";
-  if (value === "needs_media") return "sem mídia";
-  return "sem descrição";
-}
-
-function inventoryTone(status: SalesCatalogStockStatus) {
-  if (status === "out_of_stock") return "rose";
-  if (status === "on_backorder") return "amber";
-  return "green";
-}
-
 function formatBytes(value: number) {
   if (value < 1024 * 1024) return `${Math.max(1, Math.round(value / 1024))} KB`;
   return `${(value / 1024 / 1024).toFixed(1)} MB`;
@@ -10779,57 +10475,6 @@ function buildSelectedItemAttributes(
     .filter((item): item is SalesCatalogItemAttribute => Boolean(item));
 }
 
-function hasShippingDetails(item: ClientSalesCatalogItem) {
-  const dimensions = item.shipping.dimensions;
-
-  return Boolean(
-    item.shipping.weightGrams
-      || dimensions.lengthCm
-      || dimensions.widthCm
-      || dimensions.heightCm
-      || item.shipping.profile !== "default"
-      || item.shipping.notes,
-  );
-}
-
-function hasInventoryDetails(item: ClientSalesCatalogItem) {
-  return Boolean(
-    item.inventory.quantity !== null
-      || item.inventory.lowStockThreshold !== null
-      || item.inventory.allowBackorder
-      || item.inventory.notes,
-  );
-}
-
-function hasOfferDetails(item: ClientSalesCatalogItem) {
-  return Boolean(
-    item.offer.salePrice
-      || item.offer.saleStartsAt
-      || item.offer.saleEndsAt
-      || item.offer.couponCode
-      || item.offer.couponDescription
-      || item.offer.callToAction
-      || item.offer.notes,
-  );
-}
-
-function hasFulfillmentDetails(item: ClientSalesCatalogItem) {
-  return Boolean(
-    item.fulfillment.mode !== "physical"
-      || item.fulfillment.schedulingRequired
-      || item.fulfillment.serviceDuration
-      || item.fulfillment.deliveryInstructions
-      || item.fulfillment.accessInstructions,
-  );
-}
-
-function formatOfferWindow(item: ClientSalesCatalogItem) {
-  if (item.offer.saleStartsAt && item.offer.saleEndsAt) return `${item.offer.saleStartsAt} ate ${item.offer.saleEndsAt}`;
-  if (item.offer.saleStartsAt) return `desde ${item.offer.saleStartsAt}`;
-  if (item.offer.saleEndsAt) return `ate ${item.offer.saleEndsAt}`;
-  return null;
-}
-
 function buildPaymentOperationStep(order: ClientSalesCatalogOrder, paymentSession: ClientSalesCatalogPaymentSession | null) {
   const status = paymentSession?.status;
 
@@ -11332,14 +10977,4 @@ function formatDateTime(value: string) {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function formatDimensions(item: ClientSalesCatalogItem) {
-  const dimensions = [
-    item.shipping.dimensions.lengthCm ? `${item.shipping.dimensions.lengthCm}C` : "",
-    item.shipping.dimensions.widthCm ? `${item.shipping.dimensions.widthCm}L` : "",
-    item.shipping.dimensions.heightCm ? `${item.shipping.dimensions.heightCm}A` : "",
-  ].filter(Boolean);
-
-  return dimensions.length > 0 ? `${dimensions.join(" x ")} cm` : null;
 }
