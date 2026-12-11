@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Edição e relógio de campanhas oficiais — 11/12/2026
+
+Rascunhos e campanhas com horário futuro ainda não iniciadas podem ser editados no mesmo registro. Público original fica congelado por padrão; mudanças de lista são explícitas. Abrir edição não suspende o agendamento; salvar volta a rascunho, libera a fila e exige nova confirmação. Não editar recuperação, envios iniciados ou dados de contatos já processados. Confirmação deve conferir a versão revisada. Cartão e acompanhamento mostram contagem regressiva local até o horário ou a próxima tentativa automática; zerar não garante envio nem restauração total do limite Meta. [Implementação e verificação](meta-campanhas-edicao-relogio-2026-12-11.md).
+
 ## Fila de campanhas por conta comercial — 10/12/2026
 
 Uma campanha por conta BUSINESS pode enviar por vez, compartilhando a fila entre os números da conta. A campanha iniciada conserva prioridade durante pausas por capacidade; as seguintes aguardam. Pausa manual conserva a posição até retomar ou cancelar. Nova campanha confere fila/capacidade e bloqueia envio imediato quando indisponível, oferecendo rascunho ou programação na fila. Rascunho não reserva posição nem envia; confirmação explícita continua obrigatória. Horário programado é início mínimo, sujeito à campanha anterior e à capacidade, sem garantia de pontualidade. A regra deve ser aplicada também no servidor, inclusive antes de cada envio. [Implementação e verificação](meta-campanhas-fila-conta-2026-12-10.md).

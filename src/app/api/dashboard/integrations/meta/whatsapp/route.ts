@@ -17,6 +17,7 @@ import {
   officialCampaigns,
 } from "@/lib/meta/whatsapp-inbox";
 import {
+  officialCampaignDraft,
   prepareOfficialCampaign,
   changeOfficialCampaign,
   officialCampaignBilling,
@@ -51,6 +52,12 @@ export async function GET(request: NextRequest) {
       params = request.nextUrl.searchParams;
     const sender = params.get("sender"),
       phone = params.get("phone");
+    if(params.get("edit")){
+      const draft=await officialCampaignDraft(auth.client,auth.organizationId,params.get("edit"));
+      const connection=await officialConnection(auth.client,auth.organizationId,draft.sender);
+      if(connection)draft.template=(await attachTemplateImages(auth.client,connection,[draft.template],auth.admin))[0];
+      return json(draft);
+    }
     if(params.get("responses")==="1") {
       const offset=Number(params.get("offset")||0);
       if(!Number.isSafeInteger(offset)||offset<0||offset>1000000)throw new Error("Página inválida.");
@@ -280,7 +287,7 @@ export async function POST(request: NextRequest) {
       if(draft.error)throw new Error(draft.error.message.includes("NO_ELIGIBLE")?"Não há falhas elegíveis para recuperação agora. Confira os resultados.":"Não foi possível preparar a recuperação.");
       return json({id:draft.data,status:"draft"});
     }
-    if (body.action === "campaign_prepare")
+    if (["campaign_prepare","campaign_update"].includes(String(body.action)))
       return json(
         await prepareOfficialCampaign(
           auth.client,
@@ -298,6 +305,7 @@ export async function POST(request: NextRequest) {
           String(body.operation),
           body.costAccepted === true,
           body.queueAccepted === true,
+          typeof body.reviewedVersion === "string" ? body.reviewedVersion : undefined,
         ),
       );
     if (body.action === "import_pilot") {

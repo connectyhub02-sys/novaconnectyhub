@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState,type ReactNode } from "react";
+import type {CampaignEditSnapshot} from "@/lib/meta/whatsapp-campaigns";
 import {campaignAttempts} from "@/lib/meta/campaign-groups";
 import {CampaignResultSummary,CampaignRecoveryHistory} from "./meta-campaign-results";
 import {CampaignCreationGate,CampaignQueueReview} from "./meta-campaign-queue";
@@ -12,6 +13,7 @@ import {ContactListPicker} from './meta-contact-lists';
 import type {ContactList} from '@/lib/meta/contact-list-policy';
 import {localCampaignDate, localScheduleToIso} from "@/lib/meta/campaign-schedule";
 import {
+  Pencil,
   Plus,
   Pause,
   Download,
@@ -45,6 +47,10 @@ import {
 } from "./meta-whatsapp-types";
 export type CampaignBrowse = {q:string;status:string;page:number};
 type Props = {
+  capacity?:import("@/lib/meta/account-capacity-policy").AccountCapacity[];
+  capacityError?:string;
+  onEditLoad?:(id:string)=>Promise<CampaignEditSnapshot>;
+  onUpdate?:(body:Record<string,unknown>)=>Promise<{id:string}>;
   queueUrl?:(sender:string,campaign?:string)=>string;
   capacityNotice?:ReactNode;
   recoveryUrl?:(id:string)=>string;
@@ -67,10 +73,12 @@ type Props = {
   setCreateOpen: (v: boolean) => void;
   onSender: (v: string) => void;
   onPrepare: (body: Record<string, unknown>) => Promise<{id: string} | void>;
-  onAction: (id: string, action: string, accepted?: boolean, queueAccepted?:boolean) => Promise<void>;
+  onAction: (id: string, action: string, accepted?: boolean, queueAccepted?:boolean,reviewedVersion?:string) => Promise<void>;
   onExport: (id: string) => Promise<void>;
 };
 export function OfficialCampaignPanel(p: Props) {
+  const [editing,setEditing]=useState<CampaignEditSnapshot|null>(null);
+  const formRef=useRef<HTMLFormElement>(null);
   const [localBrowse,setLocalBrowse]=useState<CampaignBrowse>({q:"",status:"",page:1});
   const browse=p.browse??localBrowse;
   const changeBrowse=(value:Partial<CampaignBrowse>)=>(p.onBrowse??setLocalBrowse)({...browse,page:1,...value});
@@ -93,7 +101,7 @@ export function OfficialCampaignPanel(p: Props) {
   useEffect(()=>{if(!p.createOpen){const t=setTimeout(()=>setCreationChoice("check"),0);return()=>clearTimeout(t);}},[p.createOpen]);
   const [previewIndex,setPreviewIndex]=useState(0);
   const [personalizationError,setPersonalizationError]=useState("");
-  const [audienceMode,setAudienceMode]=useState<'list'|'manual'>('list');
+  const [audienceMode,setAudienceMode]=useState<'list'|'manual'|'saved'>('list');
   const [audience,setAudience]=useState<ContactList|null>(null);
   const [scheduleError,setScheduleError]=useState("");
   const [clock,setClock]=useState(0);
@@ -118,7 +126,7 @@ export function OfficialCampaignPanel(p: Props) {
     catch(error){setRecovery(value=>value?{...value,error:error instanceof Error?error.message:"Falha ao preparar recuperação."}:value);}
     finally{operationLock.current=false;setRecoveryBusy(false);}
   };
-  const [operation,setOperation]=useState<"prepare"|"start"|null>(null);
+  const [operation,setOperation]=useState<"prepare"|"start"|"edit"|null>(null);
   const operationLock=useRef(false);
   const [actionError,setActionError]=useState("");
   useEffect(()=>{
@@ -138,9 +146,12 @@ export function OfficialCampaignPanel(p: Props) {
   const changed = () => {
     key.current = null;
   };
-  const selected = p.templates.find((t) => t.id === model);
+  const editTemplate=editing?.sender===p.sender?editing.template:null;
+  const availableTemplates=editTemplate&&!p.templates.some(t=>t.id===editTemplate.id)?[...p.templates,editTemplate]:p.templates;
+  const selected = availableTemplates.find((t) => t.id === model);
   let contacts:CampaignContact[]=[],contactsError="";
-  if(audienceMode==='list')contacts=audience?.contacts||[];
+  if(audienceMode==='saved')contacts=editing?.contacts??[];
+  else if(audienceMode==='list')contacts=audience?.contacts||[];
   else try {contacts=campaignContacts(phones);}catch(error){if(phones.trim())contactsError=(error as Error).message;}
   const count=contacts.length;
   const previewContact=contacts[Math.min(previewIndex,Math.max(0,count-1))];
@@ -148,6 +159,7 @@ export function OfficialCampaignPanel(p: Props) {
   const needsNames=parameters.some(p=>isRecipientName(p)&&!p.fallback.trim());
   const attempts = campaignAttempts(p.campaigns);
   const reviewing = attempts.find((c) => c.id === review);
+  useEffect(()=>{const timer=setTimeout(()=>setCostAccepted(false),0);return()=>clearTimeout(timer);},[reviewing?.updated_at]);
   const reviewCooling = !!reviewing?.retry_after && Date.parse(reviewing.retry_after)>clock;
   const tracked = attempts.find((c) => c.id === tracking);
   useEffect(()=>{
@@ -159,11 +171,31 @@ export function OfficialCampaignPanel(p: Props) {
   const startCampaign = async () => {
     if (!reviewing || !costAccepted || reviewCooling || working || operationLock.current) return;
     operationLock.current = true; setOperation("start"); setActionError("");
-    try { await p.onAction(reviewing.id,"start",true,!!p.queueUrl); setTracking(reviewing.id); setReview(null); }
+    try { await p.onAction(reviewing.id,"start",true,!!p.queueUrl,reviewing.updated_at); setTracking(reviewing.id); setReview(null); }
     catch(error) { setActionError(error instanceof Error ? error.message : "Não foi possível confirmar. Tente novamente."); }
     finally { operationLock.current = false; setOperation(null); }
   };
-  const supported = p.templates.filter((t) => {
+  const clearEditor=()=>{
+    setEditing(null);setName("");setPhones("");setModel("");setParameters([]);setAudience(null);setAudienceMode('list');
+    setConsent(false);setConsentNote("");setSendWhen('now');setScheduleDay("");setScheduleTime('09:00');
+    setPersonalizationError("");setScheduleError("");key.current=null;setPreviewIndex(0);
+  };
+  const editable=(c:Campaign)=>!c.recovery_parent_id&&(c.status==='draft'||c.status==='running'&&future(c)&&!c.queue_started_at);
+  const openEdit=async(c:Campaign)=>{
+    if(!p.onEditLoad||working||operationLock.current)return;
+    operationLock.current=true;setOperation('edit');setActionError("");
+    try{
+      const draft=await p.onEditLoad(c.id);
+      clearEditor();setEditing(draft);setName(draft.name);p.onSender(draft.sender);setModel(draft.template.id);
+      setParameters(draft.parameters);setConsentNote(draft.consentNote);setConsent(true);setAudienceMode('saved');
+      const date=new Date(draft.scheduledAt),later=date.getTime()>Date.now();
+      setSendWhen(later?'later':'now');setScheduleDay(localCampaignDate(date));setScheduleTime(`${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`);
+      setCreationChoice('ready');setCostAccepted(false);setReview(null);p.setCreateOpen(true);
+      requestAnimationFrame(()=>{formRef.current?.scrollIntoView({block:'start',behavior:'smooth'});formRef.current?.querySelector('input')?.focus({preventScroll:true});});
+    }catch(error){setActionError(error instanceof Error?error.message:'Não foi possível abrir a edição.');}
+    finally{operationLock.current=false;setOperation(null);}
+  };
+  const supported = availableTemplates.filter((t) => {
     try {
       templateParameters(
         t,
@@ -195,15 +227,16 @@ export function OfficialCampaignPanel(p: Props) {
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 lg:w-auto">
           {p.capacityNotice}
-          <button className={primary} onClick={() => p.setCreateOpen(true)}>
+          <button className={primary} disabled={working} onClick={() => {clearEditor();p.setCreateOpen(true);}}>
             <Plus size={17} /> Nova campanha
           </button>
         </div>
       </div>
-      {p.createOpen&&p.queueUrl&&p.sender&&creationChoice==="check"&&<CampaignCreationGate key={p.sender} url={p.queueUrl(p.sender)} onClose={()=>p.setCreateOpen(false)} onChoose={mode=>{setCreationChoice(mode);setSendWhen(mode==='ready'?'now':mode);}}/>}
-      {p.createOpen && (!p.queueUrl||!p.sender||creationChoice!=="check") && (
-        <form
-          className="grid gap-6 rounded-2xl border border-blue-100 bg-blue-50/30 p-5 lg:grid-cols-2"
+      {actionError&&!reviewing&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{actionError}</p>}
+      {p.createOpen&&!editing&&p.queueUrl&&p.sender&&creationChoice==="check"&&<CampaignCreationGate key={p.sender} url={p.queueUrl(p.sender)} onClose={()=>p.setCreateOpen(false)} onChoose={mode=>{setCreationChoice(mode);setSendWhen(mode==='ready'?'now':mode);}}/>}
+      {p.createOpen && (editing || !p.queueUrl||!p.sender||creationChoice!=="check") && (
+        <form ref={formRef}
+          className="grid min-w-0 grid-cols-1 gap-6 rounded-2xl border border-blue-100 bg-blue-50/30 p-3 sm:p-5 lg:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (working || operationLock.current) return;
@@ -220,10 +253,10 @@ export function OfficialCampaignPanel(p: Props) {
             } catch(error) {setPersonalizationError((error as Error).message);return;}
             key.current ??= crypto.randomUUID();
             operationLock.current = true; setOperation("prepare"); setActionError("");
-            void p
-              .onPrepare({
+            void (editing?p.onUpdate!:p.onPrepare)({
+                ...(editing?{id:editing.id,expectedUpdatedAt:editing.updatedAt,keepAudience:audienceMode==='saved'}:{}),
                 name,
-                ...(audienceMode==='list'?{listId:audience?.id,listRevision:audience?.revision}:{phones}),
+                ...(audienceMode==='list'?{listId:audience?.id,listRevision:audience?.revision}:audienceMode==='manual'?{phones}:{}),
                 sender: p.sender,
                 templateName: selected?.name,
                 language: selected?.language,
@@ -236,7 +269,8 @@ export function OfficialCampaignPanel(p: Props) {
               .then((result) => {
                 p.setCreateOpen(false);
                 key.current = null;
-                if(result?.id&&sendWhen!=="draft"){setReview(result.id);setCostAccepted(false);}
+                if(result?.id&&(editing||sendWhen!=="draft")){setReview(result.id);setCostAccepted(false);}
+                setEditing(null);setAudienceMode('list');
                 setName("");setPhones("");setModel("");setParameters([]);
                 setAudience(null);setPreviewIndex(0);
                 setConsent(false);setConsentNote("");setSendWhen("now");setScheduleDay("");setScheduleTime("09:00");
@@ -245,8 +279,9 @@ export function OfficialCampaignPanel(p: Props) {
               .finally(() => {operationLock.current=false;setOperation(null);});
           }}
         >
-          <div className="space-y-3">
-            <h3 className="font-semibold text-slate-900">Preparar campanha</h3>
+          <div className="min-w-0 space-y-3">
+            <h3 className="font-semibold text-slate-900">{editing?"Editar campanha":"Preparar campanha"}</h3>
+            {editing&&<p className="rounded-xl bg-blue-50 p-3 text-xs text-blue-800">{editing.status==='running'?"A programação atual continua ativa até você salvar. Ao salvar, ela volta à revisão e precisa de nova confirmação.":"Ajuste os dados e salve para revisar novamente. Salvar não inicia nem agenda os envios."}</p>}
             <label className="block text-xs text-slate-600">
               Nome da campanha
               <input
@@ -269,7 +304,7 @@ export function OfficialCampaignPanel(p: Props) {
                 onChange={(e) => {
                   changed();
                   p.onSender(e.target.value);
-                  setCreationChoice("check");
+                  setCreationChoice(editing?"ready":"check");
                   setModel("");
                   setParameters([]);
                 }}
@@ -334,13 +369,14 @@ export function OfficialCampaignPanel(p: Props) {
               <p className="text-xs leading-relaxed text-slate-500">{sendWhen==="later"?"A fila verifica campanhas a cada minuto. Os envios acontecem aos poucos, conforme a fila e os limites do número.":"A campanha só começa depois da sua revisão e confirmação."}</p>
             </fieldset>
           </div>
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             <fieldset className="space-y-3">
               <legend className="mb-2 text-sm font-semibold text-slate-900">Quem vai receber?</legend>
+              {editing&&<button type="button" className={`${secondary} w-full !whitespace-normal justify-start ${audienceMode==='saved'?'border-blue-500 bg-blue-50 text-blue-700':''}`} aria-pressed={audienceMode==='saved'} onClick={()=>{changed();setAudienceMode('saved');}}>Manter os {editing.contacts.length} contatos da campanha</button>}
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Origem do público">
                 {([['list','Usar uma lista'],['manual','Digitar contatos']] as const).map(([value,label])=><button type="button" key={value} aria-pressed={audienceMode===value} className={`${secondary} min-h-11 ${audienceMode===value?'border-blue-500 bg-blue-50 text-blue-700':''}`} onClick={()=>{changed();setAudienceMode(value);setPreviewIndex(0);setPersonalizationError('');}}>{label}</button>)}
               </div>
-              {audienceMode==='list'?<ContactListPicker endpoint={p.listsEndpoint} value={audience} onChange={list=>{changed();setAudience(list);setPreviewIndex(0);setPersonalizationError('');}}/>:<>
+              {audienceMode==='saved'?<p className="rounded-xl bg-blue-50 p-3 text-xs text-blue-800">Público preservado{editing?.listName?` · ${editing.listName}`:''}. Escolha uma lista ou digite contatos somente se quiser substituir este público.</p>:audienceMode==='list'?<ContactListPicker endpoint={p.listsEndpoint} value={audience} onChange={list=>{changed();setAudience(list);setPreviewIndex(0);setPersonalizationError('');}}/>:<>
                 <label className="block text-xs text-slate-600">Destinatários · nome e telefone<textarea className={`${field} mt-1 font-mono`} rows={5} maxLength={300000} value={phones} onChange={e=>{changed();setPhones(e.target.value);setPreviewIndex(0);}} placeholder={"nome;telefone\nMaria;5511999990001\nJoão;5521999990002"} required/></label>
                 <p className="text-xs text-slate-500">Cole nome e telefone com o cabeçalho acima, ou um telefone por linha. Para guardar e reutilizar, escolha Usar uma lista → Importar nova lista.</p>
                 {contactsError&&<p role="alert" className="text-xs text-red-600">{contactsError}</p>}
@@ -387,19 +423,19 @@ export function OfficialCampaignPanel(p: Props) {
                 values={campaignPreviewParameters(parameters,previewContact?.name)}
               />
             )}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 className={primary}
-                disabled={p.busy || !selected || !p.sender || !count}
+                disabled={working || !selected || !p.sender || !count}
               >
-                {sendWhen==="draft"?"Salvar rascunho":"Revisar campanha"}
+                {editing?"Salvar e revisar":sendWhen==="draft"?"Salvar rascunho":"Revisar campanha"}
               </button>
               <button
                 type="button"
                 className={secondary}
-                onClick={() => p.setCreateOpen(false)}
+                disabled={working} onClick={() => {p.setCreateOpen(false);clearEditor();}}
               >
-                Cancelar
+                {editing?"Descartar alterações":"Cancelar"}
               </button>
             </div>
           </div>
@@ -412,14 +448,15 @@ export function OfficialCampaignPanel(p: Props) {
         <p className="mt-3 text-sm text-slate-600">Entregues, envios sem confirmação, erros permanentes e contatos já recuperados ficam de fora. O código 131049 só é elegível após pelo menos 24 horas. Se a conta continuar sem capacidade, a recuperação aguardará a liberação sem consumir outra tentativa.</p>
         {recovery.error&&<p role="alert" className="mt-3 text-sm text-red-700">{recovery.error}</p>}
       </CampaignDialog>}
-      {operation === "prepare" && <CampaignDialog title="Preparando sua campanha" busy onClose={()=>{}}>
+      {operation === "edit" && <CampaignDialog title="Abrindo edição" busy onClose={()=>{}}><p role="status">Carregando os dados e os contatos da campanha…</p></CampaignDialog>}
+      {operation === "prepare" && <CampaignDialog title={editing?"Salvando alterações":"Preparando sua campanha"} busy onClose={()=>{}}>
         <div className="py-8 text-center" role="status"><LoaderCircle className="mx-auto mb-4 text-blue-600 motion-safe:animate-spin" size={36}/><p className="font-semibold">Conferindo o modelo e os destinatários…</p><p className="mt-2 text-sm text-slate-500">Nenhum envio foi iniciado. Em seguida, você poderá revisar e confirmar.</p></div>
       </CampaignDialog>}
-      {review && !reviewing && operation !== "prepare" && <CampaignDialog title="Carregando revisão" onClose={()=>setReview(null)}>
+      {review && !reviewing && operation !== "prepare" && operation !== "edit" && <CampaignDialog title="Carregando revisão" onClose={()=>setReview(null)}>
         <p role="status">A campanha foi salva. Aguardando os dados para abrir sua revisão; nenhum envio foi iniciado.</p>
         {p.refreshError && <p role="alert" className="mt-3 text-sm text-amber-800">Não foi possível atualizar agora. Tentando novamente automaticamente.</p>}
       </CampaignDialog>}
-      {reviewing && operation !== "prepare" && (
+      {reviewing && operation !== "prepare" && operation !== "edit" && (
         <CampaignDialog title="Revisão da campanha" busy={operation === "start"} onClose={()=>setReview(null)} footer={<>
           {actionError && <p role="alert" className="mb-3 text-sm text-red-700">{actionError}</p>}
           <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
@@ -431,6 +468,7 @@ export function OfficialCampaignPanel(p: Props) {
               {operation === "start" ? <LoaderCircle size={18} className="motion-safe:animate-spin"/> : future(reviewing)?<CalendarClock size={18}/>:<Send size={18}/>}
               {operation === "start" ? "Confirmando…" : future(reviewing)?"Confirmar agendamento":p.queueUrl?"Confirmar entrada na fila":reviewing.status === "paused"?"Confirmar e retomar":"Confirmar e iniciar agora"}
             </button>
+            {p.onEditLoad&&p.onUpdate&&editable(reviewing)&&<button className={secondary} disabled={working} onClick={()=>void openEdit(reviewing)}><Pencil size={16}/>Editar campanha</button>}
             <button className={secondary} disabled={working} onClick={()=>setReview(null)}>Voltar</button>
           </div>
           <p className="mt-2 text-xs text-slate-500" role="status">{operation === "start" ? "Registrando sua confirmação. Aguarde, sem fechar esta janela." : reviewCooling ? "Aguarde o intervalo de consultas informado pela Meta antes de retomar." : !costAccepted ? "Marque a confirmação acima para liberar o botão." : "Tudo revisado? Confirme no botão azul."}</p>
@@ -459,7 +497,7 @@ export function OfficialCampaignPanel(p: Props) {
       )}
       {tracking && <CampaignDialog title="Acompanhar campanha" onClose={()=>setTracking(null)} footer={<div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">{tracked?.status === "running"||tracked?.auto_resume?"Você pode fechar esta janela. A campanha continua no servidor.":"Você pode fechar esta janela e consultar os resultados novamente."}</p>{tracked?.status === "paused" && tracked.auto_resume && <button className={secondary} disabled={working} onClick={()=>void p.onAction(tracked.id,"pause").catch(error=>setActionError(error instanceof Error?error.message:"Não foi possível pausar."))}><Pause size={14}/>Pausar retomada</button>}<button className={primary} onClick={()=>setTracking(null)}>Voltar às campanhas</button></div>}>
         {actionError && <p role="alert" className="mb-3 text-sm text-red-700">{actionError}</p>}
-        {tracked ? <><h3 className="mb-4 break-words font-bold">{tracked.name}</h3><CampaignLiveProgress now={clock} campaign={tracked} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError}/></> : <p role="status">Carregando os dados da campanha…</p>}
+        {tracked ? <><h3 className="mb-4 break-words font-bold">{tracked.name}</h3><CampaignLiveProgress accounts={p.capacity} capacityError={p.capacityError} now={clock} campaign={tracked} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError}/></> : <p role="status">Carregando os dados da campanha…</p>}
       </CampaignDialog>}
       {p.refreshError && !p.campaigns.length && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as campanhas. Tentando novamente automaticamente.</p>}
       <div className="flex flex-wrap items-end gap-3" aria-label="Busca e filtros de campanhas">
@@ -501,7 +539,7 @@ export function OfficialCampaignPanel(p: Props) {
               </div>
 
             </div>
-            {c.status !== "draft" && !c.recoveries?.length && ["running","paused"].includes(c.status) && <div className="mt-3"><CampaignLiveProgress now={clock} campaign={c} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError} compact/></div>}
+            {c.status !== "draft" && !c.recoveries?.length && ["running","paused"].includes(c.status) && <div className="mt-3"><CampaignLiveProgress accounts={p.capacity} capacityError={p.capacityError} now={clock} campaign={c} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError} compact/></div>}
             <CampaignResultSummary campaign={c}/>
             <CampaignRecoveryHistory campaign={c} busy={working}
               onReview={id=>{setActionError("");setReview(id);setCostAccepted(false);void p.onRefresh?.().catch(()=>{});}}
@@ -529,6 +567,7 @@ export function OfficialCampaignPanel(p: Props) {
                     <Send size={17} /> {c.status === "paused" ? "Revisar e retomar" : future(c)?"Revisar agendamento":"Revisar e enviar"}
                   </button>
                 )}
+                {p.onEditLoad&&p.onUpdate&&editable(c)&&<button className={`${secondary} !px-3 !py-2 !text-xs`} disabled={working} onClick={()=>void openEdit(c)}><Pencil size={15}/>Editar campanha</button>}
                 {p.onRecover&&p.recoveryUrl&&["completed","paused"].includes(c.status)&&!c.recovery_parent_id&&(c.summary?(c.summary.recovery_eligible>0):(c.counts.failed??0)>0)&&<button className={`${secondary} !px-3 !py-2 !text-xs`} disabled={working} onClick={()=>void openRecovery(c)}><RefreshCw size={14}/>Recuperar falhas</button>}
                 {c.status !== "draft" && <button className={`${primary} !px-3 !py-2 !text-xs`} onClick={()=>{setActionError("");void p.onRefresh?.().catch(()=>{});setTracking(c.id);}}><Activity size={16}/>{c.recoveries?.length?"Ver envio inicial":"Acompanhar envios"}</button>}
                 {(c.status === "running" || (c.status === "paused" && c.auto_resume)) && (

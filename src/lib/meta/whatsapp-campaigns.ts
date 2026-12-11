@@ -39,12 +39,28 @@ export async function officialCampaignBilling(client: SupabaseClient, org: strin
     estimateBrl: campaignCostEstimate(pending.count ?? 0, unitPrice), availableBrl: walletAvailable(summary), debtBrl: Number(summary.wallet?.debt_brl ?? 0) };
 }
 
+export type CampaignEditSnapshot = {
+  id:string; status:string; updatedAt:string; name:string; sender:string; template: import('./whatsapp-workspace-policy').OfficialTemplate;
+  parameters: import('./campaign-personalization').CampaignParameter[]; consentNote:string; scheduledAt:string;
+  contacts: import('./campaign-contacts').CampaignContact[]; listName:string|null;
+};
+export async function officialCampaignDraft(client:SupabaseClient,org:string,id:unknown):Promise<CampaignEditSnapshot>{
+  if(typeof id!=="string"||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id))throw new Error("Campanha inválida.");
+  const result=await client.rpc('meta_campaign_edit_snapshot',{p_org:org,p_id:id});
+  if(result.error||!result.data)throw new Error("Só é possível editar campanhas desta conta que aguardam confirmação ou estão programadas e ainda não começaram. Atualize o painel.");
+  return result.data;
+}
+
 export async function prepareOfficialCampaign(
   client: SupabaseClient,
   org: string,
   actor: string,
   body: Record<string, unknown>,
 ) {
+  const editing=body.action === 'campaign_update';
+  const draft=editing?await officialCampaignDraft(client,org,body.id):null;
+
+  const keepAudience=!!draft&&body.keepAudience===true;
   const sender = String(body.sender ?? "");
   if (!sender) throw new Error("Selecione o número remetente.");
   const scheduled = campaignScheduledAt(body.scheduledAt);
@@ -68,8 +84,8 @@ export async function prepareOfficialCampaign(
   )
     throw new Error("Identificador de campanha inválido.");
   if(body.listId&&(!Number.isSafeInteger(body.listRevision)||Number(body.listRevision)<1))throw new Error('Selecione novamente a lista de contatos.');
-  const audience=body.listId?await loadContactList(client,org,body.listId,body.listRevision):null;
-  const contacts = audience?audience.contacts:campaignContacts(body.phones);
+  const audience=!keepAudience&&body.listId?await loadContactList(client,org,body.listId,body.listRevision):null;
+  const contacts = keepAudience?draft!.contacts:audience?audience.contacts:campaignContacts(body.phones);
   const named = contacts.some(c=>!!c.name);
   const phones = contacts.map(c=>c.phone);
   const template = (await listOfficialTemplates(client, connection)).find(
@@ -86,6 +102,15 @@ export async function prepareOfficialCampaign(
     const rendered=templateParameters(template,resolveCampaignParameters(parameters,contact.name),images);
     if(collectOutboundLinks({text:templateVisibleText(template,rendered.text)}).length)
       throw new Error("Este modelo contém links sem rastreamento suportado.");
+  }
+  if(draft){
+    const result=await client.rpc('update_meta_campaign_draft',{
+      p_org:org,p_id:draft.id,p_expected:body.expectedUpdatedAt,p_key:body.requestKey,p_sender:sender,p_name:name,
+      p_template:template,p_parameters:parameters,p_consent:consent,p_contacts:keepAudience?null:contacts,p_keep:keepAudience,
+      p_list:audience?.id??null,p_revision:audience?.revision??null,p_scheduled:scheduled,
+    });
+    if(result.error)throw new Error(result.error.message?.includes('LIST_CHANGED')?"A lista mudou. Selecione-a novamente.":"A campanha mudou ou já foi confirmada. Atualize o painel e confira antes de editar novamente.");
+    return {id:result.data};
   }
   const result = await client.rpc(audience?"create_meta_campaign_from_list":named ? "create_meta_whatsapp_campaign_with_contacts" : "create_meta_whatsapp_campaign", {
     p_org: org,
@@ -113,6 +138,7 @@ export async function changeOfficialCampaign(
   action: string,
   costAccepted: boolean,
   queueAccepted = false,
+  reviewedVersion?:string,
 ) {
   const row = await client
     .from("meta_whatsapp_campaigns")
@@ -132,6 +158,7 @@ export async function changeOfficialCampaign(
   if (!transition || !transition.from.includes(c.status))
     throw new Error("A campanha não permite essa ação no estado atual.");
   if (action === "start") {
+    if(c.status==='draft' && (!reviewedVersion||reviewedVersion!==c.updated_at))throw new Error("A campanha mudou. Atualize e revise os dados novamente antes de confirmar.");
     if(c.retry_after && Date.parse(c.retry_after)>Date.now())throw new Error("A Meta limitou temporariamente as consultas. Aguarde até "+new Date(c.retry_after).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+" (Brasília) antes de tentar retomar.");
     if (!costAccepted)
       throw new Error(
@@ -167,7 +194,7 @@ export async function changeOfficialCampaign(
   }
   if(action === "start"){
     const queue=await campaignQueueContext(client,org,c.phone_number_id,c.id);
-    const result=await client.rpc('enqueue_meta_campaign',{p_org:org,p_id:id,p_expected:c.status,p_account:queue.accountKey,p_can_send:!queue.capacityBlocked,p_allow_queue:queueAccepted});
+    const result=await client.rpc('enqueue_meta_campaign_reviewed',{p_org:org,p_id:id,p_expected:c.status,p_version:c.updated_at,p_account:queue.accountKey,p_can_send:!queue.capacityBlocked,p_allow_queue:queueAccepted});
     if(result.error)throw new Error(result.error.message?.includes('QUEUE_REQUIRED')?'Esta conta já tem uma campanha em andamento ou está sem capacidade. Confirme a entrada na fila ou programe um horário.':'A fila mudou. Atualize e revise a campanha novamente.');
     return result.data;
   }
