@@ -8037,11 +8037,11 @@ function CatalogItemCard({
         <p className="mt-3 text-lg font-semibold tabular-nums text-slate-900">
           {item.offer.salePrice ? (
             <>
-              {item.offer.salePrice} <span className="text-sm font-normal text-slate-500">{item.currency}</span>
-              {item.price ? <span className="ml-2 text-sm font-normal text-slate-400 line-through">{item.price}</span> : null}
+              {formatItemPrice(item.offer.salePrice, item.currency)}
+              {item.price ? <span className="ml-2 text-sm font-normal text-slate-400 line-through">{formatItemPrice(item.price, item.currency)}</span> : null}
             </>
           ) : item.price ? (
-            <>{item.price} <span className="text-sm font-normal text-slate-500">{item.currency}</span></>
+            formatItemPrice(item.price, item.currency)
           ) : (
             <span className="text-sm font-normal text-slate-500">Sem preço</span>
           )}
@@ -10977,4 +10977,16 @@ function formatDateTime(value: string) {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+/** "12.90" + BRL → "R$ 12,90"; other currencies or free text stay as typed. */
+function formatItemPrice(value: string, currency: string) {
+  const text = value.trim();
+  if (!/^\d+([.,]\d{1,2})?$/.test(text)) return currency && !text.includes(currency) ? `${text} ${currency}` : text;
+  const amount = Number(text.replace(",", "."));
+  try {
+    return new Intl.NumberFormat("pt-BR", { style: "currency", currency: currency || "BRL" }).format(amount);
+  } catch {
+    return `${text} ${currency}`;
+  }
 }
