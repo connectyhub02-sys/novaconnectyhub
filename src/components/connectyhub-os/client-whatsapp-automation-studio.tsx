@@ -30,6 +30,8 @@ import type { ClientSalesCatalogItem } from "@/lib/sales-catalog/shared";
 import { cn } from "@/lib/utils";
 import { AgentPhoto } from "./agent-photo";
 import { WhatsappTrafficRoutineCard, type TrafficPayload } from "./whatsapp-traffic-routine-card";
+import { PanelTabs } from "./panel-tabs";
+import { StatCard, StatusChip } from "./ui-kit";
 
 export type ClientAutomationAgent = {
   id: string;
@@ -369,6 +371,7 @@ export function ClientWhatsappAutomationStudio({
   const [preCloseText, setPreCloseText] = useState("Vou deixar o grupo aberto mais alguns minutos. Quem tiver duvida, manda agora que eu tento responder todo mundo.");
   const [closingText, setClosingText] = useState("Fechando o grupo agora, pessoal. Quem quiser continuar, pode chamar no privado.");
   const [leadStatusProbe, setLeadStatusProbe] = useState<string | null>(null);
+  const [groupSub, setGroupSub] = useState<"rotinas" | "leads" | "sala" | "historico">("rotinas");
 
   const behavior = operations?.behavior;
   const connected = operations?.instance.status === "connected";
@@ -756,16 +759,26 @@ export function ClientWhatsappAutomationStudio({
     }
   }
 
-  return (
-    <Panel
-      title="WhatsApp: grupos, canais e status"
-      collapsible
-      defaultOpen
-      tone="green"
-      action={!operations ? <NeonBadge tone="zinc">{selectedAgentId ? "Verificando…" : "Sem número"}</NeonBadge> : <NeonBadge tone={connected ? "green" : "amber"}>{connected ? "WhatsApp online" : "Desconectado"}</NeonBadge>}
-    >
+  const automationBody = (
       <div className="grid gap-4">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600"><span aria-label="Agente em uso" className="flex items-center gap-2 font-medium text-slate-800">{selectedAutomationAgent ? <AgentPhoto src={selectedAutomationAgent.avatarUrl} name={selectedAutomationAgent.name} size="sm" /> : null}{selectedAutomationAgent?.name ?? "Escolha um agente"}</span><span>{groups.length} grupos · {newsletters.length} canais</span><span>{operations?.analytics.summary.scheduled ?? 0} envios programados</span></div>
+        {entityIdKey === "companyId" ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span aria-label="Agente em uso" className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-sm">
+                {selectedAutomationAgent ? <AgentPhoto src={selectedAutomationAgent.avatarUrl} name={selectedAutomationAgent.name} size="sm" /> : null}
+                {selectedAutomationAgent?.name ?? "Escolha um agente"}
+                {!operations ? <StatusChip tone="idle">{selectedAgentId ? "Verificando…" : "Sem número"}</StatusChip> : <StatusChip tone={connected ? "ok" : "warn"}>{connected ? "Conectado" : "Desconectado"}</StatusChip>}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <StatCard icon={Users} tone="blue" label="Grupos" value={groups.length} />
+              <StatCard icon={Megaphone} tone="indigo" label="Canais" value={newsletters.length} />
+              <StatCard icon={CalendarClock} tone="teal" label="Envios programados" value={operations?.analytics.summary.scheduled ?? 0} />
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600"><span aria-label="Agente em uso" className="flex items-center gap-2 font-medium text-slate-800">{selectedAutomationAgent ? <AgentPhoto src={selectedAutomationAgent.avatarUrl} name={selectedAutomationAgent.name} size="sm" /> : null}{selectedAutomationAgent?.name ?? "Escolha um agente"}</span><span>{groups.length} grupos · {newsletters.length} canais</span><span>{operations?.analytics.summary.scheduled ?? 0} envios programados</span></div>
+        )}
 
         {notice ? (
           <div className={cn(
@@ -778,8 +791,8 @@ export function ClientWhatsappAutomationStudio({
           </div>
         ) : null}
 
-        {entityIdKey === "companyId" && whatsappOptions.length > 0 ? (
-          <div className="rounded-xl border border-slate-200 p-3">
+        {entityIdKey === "companyId" && whatsappOptions.length > 1 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <p className="text-sm font-semibold text-slate-800">Postar a partir de qual número?</p>
             <p className="text-xs text-slate-500">Cada número tem seus grupos, canais e a sua própria rotina. Para usar os dois, ligue a rotina em cada um.</p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -788,7 +801,7 @@ export function ClientWhatsappAutomationStudio({
                 const routineOn = traffic?.numbers?.find((number) => number.agentId === option.agentId)?.enabled;
                 return (
                   <button key={option.agentId} type="button" aria-pressed={active} onClick={() => { setPickedAgentId(option.agentId); setSelectedTargetIds([]); setTraffic(null); }}
-                    className={cn("flex items-center gap-3 rounded-xl border px-3 py-2 text-left text-sm transition", active ? "border-emerald-600 bg-emerald-50 shadow-sm" : "border-slate-200 hover:bg-slate-50")}>
+                    className={cn("flex items-center gap-3 rounded-xl border px-3 py-2 text-left text-sm transition", active ? "border-blue-300 bg-blue-50 shadow-sm" : "border-slate-200 hover:bg-slate-50")}>
                     <span className="relative">
                       <AgentPhoto src={option.avatarUrl} name={option.label} size="md" />
                       <span className={cn("absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white", option.status === "connected" ? "bg-emerald-500" : "bg-slate-400")} />
@@ -804,7 +817,23 @@ export function ClientWhatsappAutomationStudio({
           </div>
         ) : null}
 
-        {entityIdKey === "companyId" ? <WhatsappTrafficRoutineCard
+        {entityIdKey === "companyId" ? (
+          <PanelTabs
+            variant="sub"
+            label="Partes de grupos, canais e status"
+            value={groupSub}
+            onChange={setGroupSub}
+            items={[
+              { id: "rotinas", label: "Postagens automáticas" },
+              { id: "leads", label: "Status dos leads" },
+              { id: "sala", label: "Sala de dúvidas" },
+              { id: "historico", label: "Histórico" },
+            ]}
+          />
+        ) : null}
+
+        {entityIdKey === "companyId" && groupSub !== "historico" ? <WhatsappTrafficRoutineCard
+          section={groupSub}
           traffic={traffic}
           targets={targets}
           products={products}
@@ -817,9 +846,8 @@ export function ClientWhatsappAutomationStudio({
         /> : null}
 
         {entityIdKey === "companyId" ? (
-        <details className="rounded-xl border border-slate-200 p-3">
-        <summary className="cursor-pointer text-sm font-semibold text-slate-700">Histórico de envios e resultados</summary>
-        <div className="mt-3 space-y-4">
+        <div hidden={groupSub !== "historico"}>
+        <div className="space-y-4">
         <Section title="Inteligencia" badge={operations?.analytics.optimization.confidence ?? "low"}>
           <div className="grid gap-3">
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -886,7 +914,7 @@ export function ClientWhatsappAutomationStudio({
         </Section>
         {(operations?.history.length ?? 0) > historyLimit && <button type="button" onClick={() => setHistoryLimit((value) => value + 10)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">Mostrar mais</button>}
         </div>
-        </details>
+        </div>
         ) : (
         <details className="rounded-xl border border-slate-200 p-3">
         <summary className="cursor-pointer text-sm font-semibold text-slate-700">Mais opções (avançado): post avulso, enquete, resultados e regras de cada grupo</summary>
@@ -1328,6 +1356,17 @@ export function ClientWhatsappAutomationStudio({
           onSync={() => runAction("sync_outbound_insights")}
         />
       </div>
+
+  );
+  return entityIdKey === "companyId" ? automationBody : (
+    <Panel
+      title="WhatsApp: grupos, canais e status"
+      collapsible
+      defaultOpen
+      tone="green"
+      action={!operations ? <NeonBadge tone="zinc">{selectedAgentId ? "Verificando…" : "Sem número"}</NeonBadge> : <NeonBadge tone={connected ? "green" : "amber"}>{connected ? "WhatsApp online" : "Desconectado"}</NeonBadge>}
+    >
+      {automationBody}
     </Panel>
   );
 }

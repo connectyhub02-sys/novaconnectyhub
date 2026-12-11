@@ -1,15 +1,15 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Eye, Loader2, MessageCircle, SmilePlus } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { IconTile, Switch } from "./ui-kit";
 
 export type LeadStatusFlags = { leadStatusView: boolean; leadStatusReact: boolean; leadStatusComment: boolean };
 type NumberRow = LeadStatusFlags & { agentId: string; name: string; whatsappStatus: string | null };
 
 export const leadStatusOptions: Array<{ key: keyof LeadStatusFlags; label: string; hint: string; icon: typeof Eye }> = [
   { key: "leadStatusView", label: "Ver os Status", hint: "O agente visualiza os Status dos leads, como um contato atento.", icon: Eye },
-  { key: "leadStatusReact", label: "Reagir com emoji", hint: "Um emoji que combina com o que foi postado (até 40 por dia).", icon: SmilePlus },
-  { key: "leadStatusComment", label: "Comentar", hint: "Um comentário curto e natural, sem vender (até 20 por dia; nunca logo após outro contato).", icon: MessageCircle },
+  { key: "leadStatusReact", label: "Reagir com emoji", hint: "Um emoji que combina com o post. Até 40 por dia.", icon: SmilePlus },
+  { key: "leadStatusComment", label: "Comentar", hint: "Um comentário curto, sem vender. Até 20 por dia e nunca logo após outro contato.", icon: MessageCircle },
 ];
 
 export const leadStatusFootnote = "Só leads que já conversaram com o número, nunca quem pediu para não receber mensagens. Ritmo humano: alguns minutos depois do post e limites diários por número.";
@@ -17,13 +17,14 @@ export const leadStatusFootnote = "Só leads que já conversaram com o número, 
 /** The three switches for one number. Each click saves on its own. */
 export function LeadStatusSwitches(props: { flags: LeadStatusFlags; disabled?: boolean; busyKey?: string | null; onToggle: (key: keyof LeadStatusFlags) => void }) {
   return (
-    <div className="grid gap-2 md:grid-cols-3">
-      {leadStatusOptions.map(({ key, label, hint, icon: Icon }) => (
-        <button key={key} type="button" disabled={props.disabled || Boolean(props.busyKey)} onClick={() => props.onToggle(key)} aria-pressed={props.flags[key]}
-          className={cn("flex items-start gap-2 rounded-lg border px-2.5 py-2 text-left text-sm disabled:opacity-60", props.flags[key] ? "border-emerald-600 bg-emerald-50" : "border-slate-200 hover:bg-slate-50")}>
-          {props.busyKey === key ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-emerald-700" /> : <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", props.flags[key] ? "text-emerald-700" : "text-slate-400")} />}
-          <span><span className="block font-medium text-slate-800">{label}{props.flags[key] ? " · ligado" : ""}</span><span className="block text-xs text-slate-500">{hint}</span></span>
-        </button>
+    <div className="grid gap-2">
+      {leadStatusOptions.map(({ key, label, hint, icon }) => (
+        <div key={key} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <IconTile icon={icon} tone={key === "leadStatusReact" ? "amber" : key === "leadStatusComment" ? "blue" : "slate"} />
+          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-900">{label}</span><span className="block text-sm text-slate-500">{hint}</span></span>
+          {props.busyKey === key ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-blue-700" /> : null}
+          <Switch checked={props.flags[key]} label={label} disabled={props.disabled || Boolean(props.busyKey)} onChange={() => props.onToggle(key)} />
+        </div>
       ))}
     </div>
   );

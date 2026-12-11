@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Megaphone, MessagesSquare, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { Loader2, MessagesSquare, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import type { ClientSalesCatalogItem } from "@/lib/sales-catalog/shared";
 import { CampaignEditor, campaignDestination, campaignFormatValue, destinationLabels, postFormats, trafficToday } from "./whatsapp-traffic-campaign-editor";
 import { cn } from "@/lib/utils";
+import { IconTile, Switch } from "./ui-kit";
+import { CircleDot, Radio, Users } from "lucide-react";
+
+const destinationIcons = { status: CircleDot, groups: Users, channels: Radio } as const;
 import { LeadStatusSwitches, leadStatusFootnote } from "./lead-status-interaction";
 import { describeHolder, holderConflicts, type GroupHolder } from "@/lib/whatsapp/group-schedule";
 
@@ -68,7 +72,10 @@ export function WhatsappTrafficRoutineCard(props: {
   traffic: TrafficPayload | null; targets: TrafficTarget[]; products: ClientSalesCatalogItem[]; connected: boolean; disabled: boolean;
   onSave: (action: string, payload: Record<string, unknown>) => Promise<TrafficPayload | null>; onDiscover: () => void; discovering: boolean;
   copySources?: Array<{ agentId: string; label: string }>;
+  /** Which part of the screen to show; without it, everything (older callers). */
+  section?: "rotinas" | "leads" | "sala";
 }) {
+  const show = (part: "rotinas" | "leads" | "sala") => !props.section || props.section === part;
   const [editor, setEditor] = useState<CampaignDraft | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const campaigns = props.traffic?.campaigns ?? [];
@@ -86,27 +93,23 @@ export function WhatsappTrafficRoutineCard(props: {
 
   const agentOff = props.traffic?.agentEnabled === false;
   return (
-    <section className="grid gap-4 rounded-xl border border-emerald-200 bg-white p-4 shadow-sm">
+    <section className="grid gap-4">
       {agentOff ? (
         <p className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700">
           Este agente está desativado. Ative o agente para usar campanhas e a sala de dúvidas: enquanto ele estiver desligado, nada é postado nem respondido.
         </p>
       ) : null}
       <div className={cn("grid gap-4", agentOff && "pointer-events-none select-none opacity-50 grayscale")} aria-disabled={agentOff || undefined}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900"><Megaphone className="h-4 w-4 text-emerald-700" />Tráfego com IA</h3>
-          <p className="mt-0.5 text-sm text-slate-600">Crie rotinas independentes para Status, Grupos e Canais. Cada uma tem seus produtos, horários e controle de pausa.</p>
-        </div>
-      </div>
-      <div className="grid gap-3 md:grid-cols-3">
+      {show("rotinas") ? <>
+      <div className="grid gap-4 md:grid-cols-3">
         {(["status", "groups", "channels"] as const).map(destination => (
           <button key={destination} type="button" disabled={props.disabled || Boolean(busy)}
             onClick={() => setEditor({ ...newCampaign, destination, postStatus: destination === "status", startDate: trafficToday() })}
-            className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-left hover:border-emerald-600 disabled:opacity-50">
-            <span className="flex items-center justify-between font-semibold text-emerald-900">{destinationLabels[destination]}<Plus className="h-4 w-4" /></span>
+            className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-blue-200 hover:shadow disabled:opacity-50">
+            <IconTile icon={destinationIcons[destination]} tone={destination === "status" ? "teal" : destination === "groups" ? "blue" : "indigo"} />
+            <span className="mt-3 font-semibold text-slate-900">{destinationLabels[destination]}</span>
             <span className="mt-1 block text-xs text-slate-600">{destination === "status" ? "Visibilidade, sequência, cores e produtos do seu Status." : destination === "groups" ? "Escolha grupos, produtos e formato, incluindo carrossel." : "Publicações para os seguidores dos seus canais."}</span>
-            <span className="mt-3 block text-xs font-semibold text-emerald-700">Criar rotina de {destinationLabels[destination]}</span>
+            <span className="mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700"><Plus className="h-4 w-4" />Criar rotina</span>
           </button>
         ))}
       </div>
@@ -116,7 +119,7 @@ export function WhatsappTrafficRoutineCard(props: {
           <span>Copiar campanhas e sala de:</span>
           {props.copySources.map(source => (
             <button key={source.agentId} type="button" disabled={props.disabled || Boolean(busy)} onClick={() => void run("copy", "copy_traffic_routine", { fromAgentId: source.agentId })}
-              className="rounded-full border border-emerald-600 px-2.5 py-1 font-semibold text-emerald-800 disabled:opacity-50">{busy === "copy" ? "Copiando…" : source.label}</button>
+              className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-semibold text-blue-800 disabled:opacity-50">{busy === "copy" ? "Copiando…" : source.label}</button>
           ))}
           <span className="text-slate-500">Chegam pausadas. Evite postar no mesmo grupo pelos dois números.</span>
         </div>
@@ -143,7 +146,7 @@ export function WhatsappTrafficRoutineCard(props: {
             const what = campaign.productMode === "featured" ? "IA escolhe os produtos"
               : campaign.catalogItemIds.map(id => productName.get(id) ?? "produto").slice(0, 3).join(", ");
             return (
-              <div key={campaign.id} className="rounded-lg border border-slate-200 p-3">
+              <div key={campaign.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="flex items-center gap-2 font-semibold text-slate-900">{campaign.name}<span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", statusClass)}>{statusText}</span></p>
@@ -172,12 +175,13 @@ export function WhatsappTrafficRoutineCard(props: {
             );
           })}
         </div>
-      ) : !editor ? <p className="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-sm text-slate-500">Escolha Status, Grupos ou Canais acima para criar sua primeira rotina.</p> : null}
+      ) : !editor ? <p className="text-sm text-slate-500">Cada número tem as próprias rotinas. Para postar pelos dois números, ligue a rotina em cada um.</p> : null}
+      </> : null}
 
-      <NumberSettings key={JSON.stringify(props.traffic?.routine ?? null)} saved={props.traffic?.routine ?? numberDefaults} groups={groups} holders={props.traffic?.groupHolders ?? {}} disabled={props.disabled}
+      <NumberSettings section={props.section} key={JSON.stringify(props.traffic?.routine ?? null)} saved={props.traffic?.routine ?? numberDefaults} groups={groups} holders={props.traffic?.groupHolders ?? {}} disabled={props.disabled}
         busy={busy} onSave={(settings, key) => run(key, "save_traffic_routine", { routine: settings })} />
 
-      {props.traffic?.upcoming.length ? (
+      {show("rotinas") && props.traffic?.upcoming.length ? (
         <div>
           <p className="text-sm font-semibold text-slate-800">Próximos envios</p>
           <ul className="mt-2 grid gap-2 md:grid-cols-2">
@@ -198,7 +202,7 @@ export function WhatsappTrafficRoutineCard(props: {
   );
 }
 
-function NumberSettings(props: { saved: TrafficNumberSettings; groups: TrafficTarget[]; holders: Record<string, GroupHolder>; disabled: boolean; busy: string | null; onSave: (settings: TrafficNumberSettings, key: string) => Promise<unknown> }) {
+function NumberSettings(props: { section?: "rotinas" | "leads" | "sala"; saved: TrafficNumberSettings; groups: TrafficTarget[]; holders: Record<string, GroupHolder>; disabled: boolean; busy: string | null; onSave: (settings: TrafficNumberSettings, key: string) => Promise<unknown> }) {
   const [draft, setDraft] = useState(props.saved);
   const set = <K extends keyof TrafficNumberSettings>(key: K, value: TrafficNumberSettings[K]) => setDraft(current => ({ ...current, [key]: value }));
   const comparable = (value: TrafficNumberSettings) => JSON.stringify({ ...value, roomPlannedUntil: null, lastError: null, leadStatusView: false, leadStatusReact: false, leadStatusComment: false });
@@ -206,25 +210,24 @@ function NumberSettings(props: { saved: TrafficNumberSettings; groups: TrafficTa
   const busy = Boolean(props.busy);
   return (
     <>
-      <div className="rounded-lg border border-slate-200 p-3">
-        <p className="text-sm font-semibold text-slate-800">Status dos leads</p>
-        <p className="mb-2 text-xs text-slate-500">Além de postar no seu Status, o agente acompanha o Status dos leads deste número.</p>
+      {!props.section || props.section === "leads" ? <div className="grid gap-3">
         <LeadStatusSwitches flags={props.saved} disabled={props.disabled} busyKey={props.busy?.startsWith("status:") ? props.busy.slice(7) : null}
           onToggle={key => void props.onSave({ ...props.saved, [key]: !props.saved[key] }, `status:${key}`)} />
-        <p className="mt-2 text-xs text-slate-500">{leadStatusFootnote}</p>
-      </div>
-      <div className="rounded-lg border border-slate-200 p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-800"><MessagesSquare className="h-4 w-4 text-emerald-700" />Sala de dúvidas nos grupos</p>
-            <p className="text-xs text-slate-500">O agente abre o grupo no horário, avisa, responde e fecha avisando quando abre de novo.</p>
+        <p className="text-xs text-slate-500">{leadStatusFootnote}</p>
+      </div> : null}
+      {!props.section || props.section === "sala" ? <>
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex items-start gap-3">
+          <IconTile icon={MessagesSquare} tone="blue" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-slate-900">Sala de dúvidas nos grupos</p>
+            <p className="mt-0.5 text-sm text-slate-500">O agente abre o grupo no horário, responde as perguntas e fecha avisando quando abre de novo.</p>
           </div>
-          <button type="button" disabled={props.disabled || busy || (!props.saved.roomEnabled && draft.roomTargetIds.length === 0)} onClick={() => void props.onSave({ ...draft, roomEnabled: !props.saved.roomEnabled }, "room")}
-            className={cn("rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50", props.saved.roomEnabled ? "border border-slate-300 text-slate-700" : "bg-emerald-700 text-white")}>
-            {props.busy === "room" ? <Loader2 className="h-4 w-4 animate-spin" /> : props.saved.roomEnabled ? "Desligar sala" : "Ligar sala"}
-          </button>
+          {props.busy === "room" ? <Loader2 className="h-5 w-5 animate-spin text-blue-700" /> : null}
+          <Switch checked={props.saved.roomEnabled} label="Sala de dúvidas nos grupos" disabled={props.disabled || busy || (!props.saved.roomEnabled && draft.roomTargetIds.length === 0)} onChange={() => void props.onSave({ ...draft, roomEnabled: !props.saved.roomEnabled }, "room")} />
         </div>
-        <div className="mt-3 grid gap-3 md:grid-cols-3">
+        {!props.saved.roomEnabled && draft.roomTargetIds.length === 0 ? <p className="mt-2 text-xs text-slate-500">Escolha pelo menos um grupo abaixo para ligar a sala.</p> : null}
+        <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 md:grid-cols-3">
           <div>
             <p className="text-xs font-semibold text-slate-600">Quais grupos</p>
             <div className="mt-1 grid max-h-44 gap-1 overflow-y-auto">
@@ -237,7 +240,7 @@ function NumberSettings(props: { saved: TrafficNumberSettings; groups: TrafficTa
                   <label key={group.id} title={holder ? (conflict ? `${describeHolder(holder)}: escolha outro horário ou dias, ou desligue a sala de ${holder.agentName} neste grupo` : describeHolder(holder)) : undefined}
                     className={cn("flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm", locked ? "opacity-60" : "cursor-pointer hover:bg-slate-50")}>
                     <span className="flex min-w-0 items-center gap-2"><input type="checkbox" disabled={locked} checked={draft.roomTargetIds.includes(group.id)}
-                      onChange={() => set("roomTargetIds", draft.roomTargetIds.includes(group.id) ? draft.roomTargetIds.filter(id => id !== group.id) : [...draft.roomTargetIds, group.id])} className="accent-emerald-700" /><span className="truncate text-slate-800">{group.name}</span></span>
+                      onChange={() => set("roomTargetIds", draft.roomTargetIds.includes(group.id) ? draft.roomTargetIds.filter(id => id !== group.id) : [...draft.roomTargetIds, group.id])} className="accent-blue-700" /><span className="truncate text-slate-800">{group.name}</span></span>
                     {holder ? <span className={cn("shrink-0 text-xs", conflict ? "text-amber-700" : "text-slate-500")}>{describeHolder(holder)}</span> : group.isAdmin === false ? <span className="shrink-0 text-xs text-amber-700">precisa ser admin</span> : null}
                   </label>
                 );
@@ -259,7 +262,7 @@ function NumberSettings(props: { saved: TrafficNumberSettings; groups: TrafficTa
             <div className="flex flex-wrap gap-1">
               {weekdays.map((label, day) => (
                 <button key={label} type="button" onClick={() => set("roomDays", draft.roomDays.includes(day) ? draft.roomDays.filter(value => value !== day) : [...draft.roomDays, day].sort())}
-                  className={cn("rounded-full border px-2.5 py-1 text-xs", draft.roomDays.includes(day) ? "border-emerald-600 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-500")}>{label}</button>
+                  className={cn("rounded-full border px-2.5 py-1 text-xs", draft.roomDays.includes(day) ? "border-blue-200 bg-blue-50 text-blue-800" : "border-slate-200 text-slate-500")}>{label}</button>
               ))}
             </div>
             {props.saved.roomEnabled && props.saved.roomPlannedUntil ? <p className="text-xs text-slate-500">Próxima sala planejada até {shortDate(props.saved.roomPlannedUntil)}</p> : null}
@@ -272,11 +275,12 @@ function NumberSettings(props: { saved: TrafficNumberSettings; groups: TrafficTa
         </div>
         {props.saved.lastError ? <p className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">{props.saved.lastError}</p> : null}
       </div>
+      </>: null}
 
 
-      {dirty ? (
+      {dirty && (!props.section || props.section === "sala") ? (
         <div className="flex justify-end">
-          <button type="button" disabled={props.disabled || busy} onClick={() => void props.onSave(draft, "settings")} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
+          <button type="button" disabled={props.disabled || busy} onClick={() => void props.onSave(draft, "settings")} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-40">
             {props.busy === "settings" ? "Salvando…" : "Salvar sala"}
           </button>
         </div>
@@ -295,8 +299,8 @@ function IconButton(props: { label: string; onClick: () => void; disabled?: bool
 
 function Check(props: { checked: boolean; onChange: () => void; label: string; hint?: string; radio?: boolean; disabled?: boolean }) {
   return (
-    <label className={cn("flex items-start gap-2 rounded-lg border px-2.5 py-2 text-sm", props.disabled ? "cursor-not-allowed" : "cursor-pointer", props.checked ? "border-emerald-600 bg-emerald-50" : "border-slate-200")}>
-      <input type={props.radio ? "radio" : "checkbox"} checked={props.checked} disabled={props.disabled} onChange={props.onChange} className="mt-0.5 accent-emerald-700" />
+    <label className={cn("flex items-start gap-2 rounded-lg border px-2.5 py-2 text-sm", props.disabled ? "cursor-not-allowed" : "cursor-pointer", props.checked ? "border-blue-200 bg-blue-50" : "border-slate-200")}>
+      <input type={props.radio ? "radio" : "checkbox"} checked={props.checked} disabled={props.disabled} onChange={props.onChange} className="mt-0.5 accent-blue-700" />
       <span><span className="block font-medium text-slate-800">{props.label}</span>{props.hint ? <span className="block text-xs text-slate-500">{props.hint}</span> : null}</span>
     </label>
   );
