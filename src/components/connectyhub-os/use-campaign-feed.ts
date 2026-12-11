@@ -20,7 +20,8 @@ export function useCampaignFeed(url: string, enabled: boolean) {
   const confirmAction = useCallback((id: string, status: string) => {
     // Only call after the server confirms the mutation. Counts remain untouched.
     ++sequence.current;
-    latest.current=latest.current.map(c=>c.id===id?{...c,status,auto_resume:false,updated_at:new Date().toISOString()}:c);
+    const update=(c:Campaign):Campaign=>({...c,...(c.id===id?{status,auto_resume:false,updated_at:new Date().toISOString()}:{}),recoveries:c.recoveries?.map(update)});
+    latest.current=latest.current.map(update);
     setCampaigns(latest.current);
     wake.current();
   }, []);
