@@ -4,7 +4,6 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { INTELLIGENCE_SERVICES, type IntelligenceServiceDefinition } from './catalog';
 import { consultationCredentialStatus } from './providers/credentials';
 import {getConsultationRates,applyConsultationRate} from './commercial';
-import {getApiBrasilAccount} from './providers/apibrasil-account';
 
 export type ConsultationService = IntelligenceServiceDefinition & {
   executable: boolean;
@@ -31,10 +30,10 @@ export async function getConsultationCatalog(client: SupabaseClient = createServ
   const paid = process.env.INTELLIGENCE_EXTERNAL_CALLS_ENABLED === 'true';
   const credentials = paid ? await consultationCredentialStatus() : [];
   const rates=await getConsultationRates(client);
-  const catalog=resolveConsultationCatalog(data ?? [], credentials.filter(c => c.configured && c.readable).map(c => c.provider), { free: process.env.INTELLIGENCE_FREE_PROVIDERS_ENABLED === 'true', paid, paidActivation: process.env.INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED === 'true' }).map(s=>({...s,...applyConsultationRate(s,rates)}));
-  if(!catalog.some(s=>s.executable&&s.provider.startsWith('apibrasil_')))return catalog;
-  const account=await getApiBrasilAccount().catch(()=>null);
-  return catalog.map(s=>s.executable&&s.provider.startsWith('apibrasil_')&&(!account||account.balance<Number(data?.find(p=>p.provider_id===s.provider)?.cost_per_request_brl))?{...s,executable:false,status:'requires_enablement' as const,availabilityReason:'A operação desta consulta está temporariamente indisponível. Não é um problema com o saldo da sua carteira. Nenhum crédito será consumido.'}:s);
+  const catalog=resolveConsultationCatalog(data ?? [], credentials.filter(c => c.configured && c.readable).map(c => c.provider), { free: process.env.INTELLIGENCE_FREE_PROVIDERS_ENABLED === 'true', paid, paidActivation: process.env.INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED === 'true' }).map(s=>rates.some(r=>r.service_code===s.code)?({...s,...applyConsultationRate(s,rates)}):({...s,priceVersion:'unconfigured',executable:false,status:'requires_enablement' as const,availabilityReason:'Tarifa em configuração. Nenhum crédito será consumido.'}));
+  // Supplier funding is platform responsibility. Execution checks it before dispatch;
+  // catalog availability must not masquerade as a missing customer balance.
+  return catalog;
 }
 
 export async function assertConsultationServiceReady(code: string, client: SupabaseClient) {

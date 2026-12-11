@@ -1,4 +1,6 @@
 import 'server-only';
+import {APIBRASIL_CONTRACTS} from '../apibrasil-contracts';
+import {reviewedApiBrasilRequest} from './apibrasil-contract-execution';
 import {randomUUID} from 'node:crypto';
 import {createServiceClient} from '@/lib/supabase/service';
 import {getApiBrasilAccount} from './apibrasil-account';
@@ -14,12 +16,15 @@ const probes = [
 ] as const;
 
 // Admin-only caller. Fixed fictitious samples; never accept customer data or a live-mode switch.
-export async function diagnoseApiBrasil(actor:string) {
+export async function diagnoseApiBrasil(actor:string,serviceCode?:string) {
+  const extra=APIBRASIL_CONTRACTS.find(c=>c.code===serviceCode);
+  const selected=serviceCode?(extra?[{provider:extra.provider,code:extra.code,...reviewedApiBrasilRequest(extra.code,extra.fixture)!}]:probes.filter(p=>p.code===serviceCode)):probes;
+  if(!selected.length)throw Error('INTELLIGENCE_DATASET_NOT_IMPLEMENTED');
   const {APIBRASIL_BEARER_TOKEN:bearer} = await loadConsultationCredentials('apibrasil_fipe');
   const account = await getApiBrasilAccount(bearer, true);
   const checks = [];
   const client = createServiceClient();
-  for (const probe of probes) {
+  for (const probe of selected) {
     let status:'passed'|'denied'|'error'='error'; let reason='Resposta não validada; mantenha o serviço desabilitado.';
     try {
       const body = await callApiBrasilHttp({path:probe.path,payload:{...probe.payload,homolog:true}},bearer,randomUUID(),()=>{});

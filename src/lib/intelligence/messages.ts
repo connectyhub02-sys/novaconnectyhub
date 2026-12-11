@@ -1,6 +1,6 @@
 export const consultationFieldLabels:Record<string,string>={placa:'Placa do veículo',firstName:'Primeiro nome informado pelo titular',lastName:'Restante do nome',addressLine1:'Endereço informado (rua, número, complemento e bairro)',fullName:'Nome completo informado pelo titular',birthDate:'Nascimento (AAAA-MM-DD)',cpf:'CPF',cnpj:'CNPJ',cep:'CEP',phone:'Telefone',email:'E-mail',document:'CPF ou CNPJ',query:'O que deseja pesquisar?'};
 const messages:Record<string,string>={
- INTELLIGENCE_SUPPLIER_BALANCE_INSUFFICIENT:'A fonte desta consulta está temporariamente sem saldo operacional. Seus créditos de consulta foram preservados. A equipe precisa regularizar a fonte.',
+ INTELLIGENCE_SUPPLIER_BALANCE_INSUFFICIENT:'Não foi possível realizar a consulta por uma indisponibilidade da plataforma. Seus créditos foram preservados. Entre em contato com os administradores da ConnectyHub.',
  INTELLIGENCE_PROVIDER_ACCESS_DENIED:'A fonte recusou o acesso a este serviço. Seus créditos de consulta foram preservados. Entre em contato com o suporte.',
  INTELLIGENCE_SUPPLIER_REPRICE_REQUIRED:'O novo custo exige uma tarifa maior. Salve o fornecedor desabilitado, atualize a tarifa em Planos e só então habilite novamente.',
  INTELLIGENCE_SERVICE_NOT_INCLUDED:'Este serviço não está incluído nos seus pacotes de consulta. Escolha um pacote que o inclua para usar com seu saldo.',

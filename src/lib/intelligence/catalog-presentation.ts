@@ -10,8 +10,8 @@ export function customerService(s:ConsultationService){
   code:s.code,name:customerText(s.name),description:customerText(s.description),category:s.category,
   unitLabel:s.unitLabel,baseCredits:s.baseCredits,discountEligible:s.discountEligible,status:s.status,
   evidenceLevel:s.evidenceLevel,requiresAuthorization:s.requiresAuthorization,chargeOnNotFound:s.chargeOnNotFound,
-  requiredFields:s.requiredFields,optionalFields:s.optionalFields,endpointPath:s.endpointPath,
-  executable:s.executable,availabilityReason:s.executable?'Disponível':'Em preparação. Não executa consultas nem consome créditos.',
+  requiredFields:s.requiredFields,optionalFields:s.optionalFields,inputFields:s.inputFields,endpointPath:s.endpointPath,
+  executable:s.executable,availabilityReason:s.availabilityReason,
   batchSupported:s.batchSupported,requiresPaidActivation:s.requiresPaidActivation,
   priceVersion:'priceVersion' in s?s.priceVersion:undefined,
  };

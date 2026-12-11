@@ -1,4 +1,5 @@
 import 'server-only';
+import {reviewedApiBrasilRequest,reviewedApiBrasilResult} from './apibrasil-contract-execution';
 import type {IntelligenceServiceDefinition} from '../catalog';
 import {validateCpf,validateCnpj} from '../validators';
 import {loadConsultationCredentials} from './credentials';
@@ -25,6 +26,7 @@ export function apiBrasilCall(serviceCode:string,input:Record<string,unknown>,be
  }
 }
 export function apiBrasilHttpRequest(serviceCode:string,input:Record<string,unknown>):ApiBrasilHttpRequest{
+ const reviewed=reviewedApiBrasilRequest(serviceCode,input);if(reviewed)return reviewed;
  const call=apiBrasilCall(serviceCode,input,''); // Shared, reviewed input validation and fixed datasets.
  const args=call.arguments as Record<string,unknown>;
  switch(serviceCode){
@@ -45,6 +47,8 @@ export function parseApiBrasilResult(raw:unknown,serviceCode:string,input:Record
  if(actualCostBrl===null||(extra!==undefined&&apiBrasilMoney(extra)!==0))throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
  // Strip account details and all fields not part of the reviewed output contract.
  const data=record(body.data);let result:Record<string,unknown>;
+ const reviewed=reviewedApiBrasilResult(serviceCode,body.data);
+ if(reviewed)return {result:reviewed,actualCostBrl,warnings:['Dados da fonte na data da consulta. Consulte as limitações descritas no serviço.']};
  switch(serviceCode){
  case 'br.vehicle.fipe':
   if(!Array.isArray(data.data))throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');

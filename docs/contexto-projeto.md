@@ -28,6 +28,8 @@ Decisão do titular: centralizar fornecedores, catálogo completo, custos contra
 
 Integrar o portfólio APIBrasil ao painel e precificar para revenda com margem, reutilizando a carteira de consultas, API e agentes. Titular gerencia cartão e recarga diretamente no fornecedor. O catálogo completo não equivale a conectores homologados: distinguir inventário, configuração e execução real. Não impor licença adicional de revenda como requisito estabelecido sem evidência. Catálogo e pacotes preparados, hipóteses de margem e pendências em [integração APIBrasil](apibrasil-integracao-2026-12-09.md); publicação confirmada fica no estado operacional.
 
+Implementação de 10/12: os quatro conectores revisados passam a HTTPS direto; MCP fica fora da execução de consultas. O diagnóstico usa amostras fixas de homologação sem cobrança e não ativa serviços. Cadastro PJ salvo no fornecedor, saldo observado zero; homologação não comprova execução paga. O portfólio continua distinguindo os quatro conectores dos 644 itens sem implementação. [Detalhes e verificação](apibrasil-https-catalogo-2026-12-10.md).
+
 ## Consultas e Pesquisa — decisão de produto, 08/12/2026
 
 Decisão complementar do titular: pacotes de consulta permitem selecionar serviços, além de preço e créditos, em Admin → Planos. Compras somam permissões por serviço e preservam os snapshots contratados; os créditos seguem em carteira única de consultas. Custos e tarifas são configuráveis separadamente de fornecedores. Desconto no consumo aplica-se a assinaturas, somente aos serviços incluídos e durante o período pago. [Implementação e limites](planos-consultas-2026-12-08.md).

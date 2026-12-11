@@ -1,0 +1,906 @@
+[
+  {
+    "id": "fd25566a-bc08-11ef-bacf-000c298680d9",
+    "code": "br.utility.ddd",
+    "provider": "apibrasil_utility_ddd",
+    "label": "DDD Anatel",
+    "cost": 0.03,
+    "category": "enderecos",
+    "description": "DDDs de uma cidade e seu código IBGE. Não identifica titulares de telefone.",
+    "path": "/consulta/ddd-anatel/credits",
+    "tipo": "ddd-cidade",
+    "fields": [
+      {
+        "name": "city",
+        "label": "Cidade",
+        "kind": "text"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "ddd": [
+        {
+          "codigo_ibge": true,
+          "estado": true,
+          "cidade": true,
+          "ddd": true
+        }
+      ]
+    },
+    "fixture": {
+      "city": "Belo Horizonte"
+    }
+  },
+  {
+    "id": "1zac7a9-ecaf-44b7-a115-991a74111dbc",
+    "code": "br.address.distance",
+    "provider": "apibrasil_address_distance",
+    "label": "Distância entre CEPs",
+    "cost": 0.03,
+    "category": "enderecos",
+    "description": "Distância e duração estimadas entre dois CEPs por via terrestre.",
+    "path": "/cep/distancia/calcular",
+    "tipo": "calcula-distancia-cep",
+    "fields": [
+      {
+        "name": "originCep",
+        "label": "CEP de origem",
+        "kind": "cep"
+      },
+      {
+        "name": "destinationCep",
+        "label": "CEP de destino",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "ok": true,
+      "distanceRaw": true,
+      "distance": true,
+      "timeRaw": true,
+      "time": true,
+      "origin": true,
+      "destination": true
+    },
+    "fixture": {
+      "originCep": "03189010",
+      "destinationCep": "03186040"
+    }
+  },
+  {
+    "id": "da05ccf3-0d65-43bd-9c37-d402f61d61ed",
+    "code": "br.utility.freight",
+    "provider": "apibrasil_utility_freight",
+    "label": "Frete ANTT",
+    "cost": 0.05,
+    "category": "veiculos",
+    "description": "Calcula o piso de frete rodoviário para carga geral e composição veicular, sem retorno vazio ou alto desempenho.",
+    "path": "/consulta/frete-antt/credits",
+    "tipo": "calcula-frete",
+    "fields": [
+      {
+        "name": "eixos",
+        "label": "Eixos",
+        "kind": "integer",
+        "minimum": 2,
+        "maximum": 9
+      },
+      {
+        "name": "distanciaKm",
+        "label": "Distância em km",
+        "kind": "number",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      {
+        "name": "dataReferencia",
+        "label": "Data de referência",
+        "kind": "date"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "versaoNormativa": true,
+      "documentoBase": true,
+      "vigenciaInicio": true,
+      "vigenciaFim": true,
+      "distanciaKm": true,
+      "eixosInformados": true,
+      "eixosConsiderados": true,
+      "formula": true,
+      "norma": true,
+      "sincronizadoEm": true,
+      "pisoMinimo": {
+        "bruto": true,
+        "formatado": true,
+        "moeda": true,
+        "unidade": true
+      },
+      "ccdAplicado": {
+        "bruto": true,
+        "formatado": true,
+        "moeda": true,
+        "unidade": true
+      },
+      "ccAplicado": {
+        "bruto": true,
+        "formatado": true,
+        "moeda": true,
+        "unidade": true
+      },
+      "valorIda": {
+        "bruto": true,
+        "formatado": true,
+        "moeda": true,
+        "unidade": true
+      },
+      "valorRetornoVazio": {
+        "bruto": true,
+        "formatado": true,
+        "moeda": true,
+        "unidade": true
+      },
+      "tabela": {
+        "codigo": true,
+        "operacao": true
+      }
+    },
+    "fixture": {
+      "eixos": 6,
+      "distanciaKm": 100,
+      "dataReferencia": "2026-11-16"
+    }
+  },
+  {
+    "id": "6ecd521d-b23d-4684-9add-c75b6d36df9f",
+    "code": "br.address.coordinates",
+    "provider": "apibrasil_address_coordinates",
+    "label": "Geocodificação de Endereço",
+    "cost": 0.09,
+    "category": "enderecos",
+    "description": "Identifica o endereço geográfico de coordenadas fornecidas, sem localizar pessoas ou dispositivos.",
+    "path": "/consulta/geolocation-credits/credits",
+    "tipo": "geocode",
+    "fields": [
+      {
+        "name": "lat",
+        "label": "Latitude",
+        "kind": "number",
+        "minimum": -90,
+        "maximum": 90
+      },
+      {
+        "name": "lon",
+        "label": "Longitude",
+        "kind": "number",
+        "minimum": -180,
+        "maximum": 180
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "address": {
+        "city": true,
+        "city_district": true,
+        "country": true,
+        "country_code": true,
+        "county": true,
+        "municipality": true,
+        "neighbourhood": true,
+        "postcode": true,
+        "region": true,
+        "road": true,
+        "state": true,
+        "state_district": true
+      },
+      "display_name": true,
+      "lat": true,
+      "lon": true
+    },
+    "fixture": {
+      "lat": -19.9322,
+      "lon": -43.938
+    }
+  },
+  {
+    "id": "934dc874-871d-4b01-91bd-9784c1767236",
+    "code": "br.utility.tracking",
+    "provider": "apibrasil_utility_tracking",
+    "label": "Rastreio Correios",
+    "cost": 0.04,
+    "category": "enderecos",
+    "description": "Acompanha eventos de uma encomenda pelo código de rastreamento informado. Não retorna destinatário ou endereço de entrega.",
+    "path": "/consulta/rastreio/credits",
+    "tipo": "rastreio",
+    "fields": [
+      {
+        "name": "code",
+        "label": "Código de rastreamento",
+        "kind": "tracking"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "objetos": [
+        {
+          "codObjeto": true,
+          "dtPrevista": true,
+          "eventos": [
+            {
+              "codigo": true,
+              "descricao": true,
+              "dtHrCriado": true,
+              "tipo": true
+            }
+          ]
+        }
+      ],
+      "quantidade": true,
+      "resultado": true
+    },
+    "fixture": {
+      "code": "AN 100 867 266 BR"
+    }
+  },
+  {
+    "id": "cd22dc18-4317-4a94-9ab0-2467ff8d340f",
+    "code": "br.utility.holidays",
+    "provider": "apibrasil_utility_holidays",
+    "label": "Feriados Nacionais do Ano",
+    "cost": 0.03,
+    "category": "enderecos",
+    "description": "Lista feriados nacionais de um ano.",
+    "path": "/consulta/cpf/credits",
+    "tipo": "feriados",
+    "fields": [
+      {
+        "name": "ano",
+        "label": "Ano",
+        "kind": "integer",
+        "minimum": 2000,
+        "maximum": 2100
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "ano": true,
+      "quantidade_feriados": true,
+      "situacao": true,
+      "feriados": [
+        {
+          "data": true,
+          "data_iso": true,
+          "dia_da_semana": true,
+          "nome": true,
+          "tipo": true
+        }
+      ]
+    },
+    "fixture": {
+      "ano": "2026"
+    }
+  },
+  {
+    "id": "81f9be04-e083-4a48-a939-1473432e4512",
+    "code": "br.address.postal",
+    "provider": "apibrasil_address_postal",
+    "label": "Busca de Endereços nos Correios",
+    "cost": 0.79,
+    "category": "enderecos",
+    "description": "Consulta logradouros e unidades postais por CEP, sem dados de moradores.",
+    "path": "/consulta/cpf/credits",
+    "tipo": "busca-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "enderecos": [
+        {
+          "bairro": true,
+          "cep": true,
+          "cep_formatado": true,
+          "cidade": true,
+          "municipio": true,
+          "complemento": true,
+          "logradouro": true,
+          "numero": true,
+          "uf": true,
+          "nome_unidade": true,
+          "observacao_cep": true,
+          "tipo_cep": true
+        }
+      ],
+      "quantidade_enderecos": true,
+      "termo_consultado": true
+    },
+    "fixture": {
+      "cep": "01310100"
+    }
+  },
+  {
+    "id": "5f64b619-90b4-4cdf-b965-4ebda0606034",
+    "code": "br.address.municipality",
+    "provider": "apibrasil_address_municipality",
+    "label": "Endereço por CEP com Código IBGE",
+    "cost": 0.07,
+    "category": "enderecos",
+    "description": "Endereço e código do município IBGE por CEP.",
+    "path": "/consulta/cpf/credits",
+    "tipo": "cep-enderecamento",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "bairro": true,
+      "cep": true,
+      "cep_formatado": true,
+      "cidade": true,
+      "municipio": true,
+      "complemento": true,
+      "logradouro": true,
+      "numero": true,
+      "uf": true,
+      "codigo_ibge_municipio": true,
+      "situacao": true
+    },
+    "fixture": {
+      "cep": "01310100"
+    }
+  },
+  {
+    "id": "b3855014-de01-11f1-98bb-bc24118aba26",
+    "code": "br.utility.bin",
+    "provider": "apibrasil_utility_bin",
+    "label": "Consulta de BIN",
+    "cost": 0.08,
+    "category": "empresas",
+    "description": "Identifica bandeira, emissor e país pelo BIN. Informe somente os 6 ou 8 primeiros dígitos; nunca o cartão completo.",
+    "path": "/consulta/bin-cartao/credits",
+    "tipo": "bin-cartao",
+    "fields": [
+      {
+        "name": "bin",
+        "label": "BIN (6 ou 8 dígitos)",
+        "kind": "bin"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "precisao": true,
+      "bandeira": true,
+      "tipo": true,
+      "categoria": true,
+      "prepago": true,
+      "consultado_em": true,
+      "bin": true,
+      "emissor": {
+        "nome": true
+      },
+      "pais": {
+        "iso2": true,
+        "nome": true
+      }
+    },
+    "fixture": {
+      "bin": "516292"
+    }
+  },
+  {
+    "id": "18297681-e09d-40b0-b308-c1f3d24757e1",
+    "code": "br.company.sintegra",
+    "provider": "apibrasil_company_sintegra",
+    "label": "Sintegra Estadual",
+    "cost": 0.66,
+    "category": "empresas",
+    "description": "Situação cadastral estadual e inscrição estadual de uma pessoa jurídica.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "sintegra-cadastros-estaduais",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      },
+      {
+        "name": "uf",
+        "label": "UF",
+        "kind": "uf"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "atividadeEconomicaPrincipal": true,
+      "bairro": true,
+      "cep": true,
+      "cnpj": true,
+      "complemento": true,
+      "consultaRealizadaEm": true,
+      "dataAbertura": true,
+      "dataConsulta": true,
+      "dataInicioAtividade": true,
+      "dataFimAtividade": true,
+      "dataSituacaoCadastral": true,
+      "ie": true,
+      "logradouro": true,
+      "municipio": true,
+      "naturezaJuridica": true,
+      "nomeEmpresarial": true,
+      "nomeFantasia": true,
+      "numero": true,
+      "optanteSimei": true,
+      "optanteSimplesNacional": true,
+      "regimeApuracao": true,
+      "situacaoCadastral": true,
+      "situacaoSIMEI": true,
+      "situacaoSimplesNacional": true,
+      "tipoIE": true,
+      "uf": true,
+      "atividadesEconomicasSecundarias": [
+        true
+      ],
+      "informacaoIBGE": {
+        "cidade": true,
+        "codigo": true,
+        "tipo": true,
+        "uf": true
+      },
+      "inscricoesEstaduais": [
+        {
+          "inscricao": true,
+          "situacao": true,
+          "vinculo": true,
+          "ativoHabilitada": true,
+          "uf": true
+        }
+      ]
+    },
+    "fixture": {
+      "cnpj": "44959669000180",
+      "uf": "MG"
+    }
+  },
+  {
+    "id": "4f54eff9-67d2-4f83-8d92-81057206eacf",
+    "code": "br.company.ccc",
+    "provider": "apibrasil_company_ccc",
+    "label": "Sintegra CCC",
+    "cost": 0.79,
+    "category": "empresas",
+    "description": "Conferência de CNPJ e inscrição estadual no cadastro centralizado de contribuintes.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "sintegra-ccc",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      },
+      {
+        "name": "uf",
+        "label": "UF",
+        "kind": "uf"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "atividadeEconomicaPrincipal": true,
+      "bairro": true,
+      "cep": true,
+      "cnpj": true,
+      "complemento": true,
+      "consultaRealizadaEm": true,
+      "dataAbertura": true,
+      "dataConsulta": true,
+      "dataInicioAtividade": true,
+      "dataFimAtividade": true,
+      "dataSituacaoCadastral": true,
+      "ie": true,
+      "logradouro": true,
+      "municipio": true,
+      "naturezaJuridica": true,
+      "nomeEmpresarial": true,
+      "nomeFantasia": true,
+      "numero": true,
+      "optanteSimei": true,
+      "optanteSimplesNacional": true,
+      "regimeApuracao": true,
+      "situacaoCadastral": true,
+      "situacaoSIMEI": true,
+      "situacaoSimplesNacional": true,
+      "tipoIE": true,
+      "uf": true,
+      "atividadesEconomicasSecundarias": [
+        true
+      ],
+      "informacaoIBGE": {
+        "cidade": true,
+        "codigo": true,
+        "tipo": true,
+        "uf": true
+      },
+      "inscricoesEstaduais": [
+        {
+          "inscricao": true,
+          "situacao": true,
+          "vinculo": true,
+          "ativoHabilitada": true,
+          "uf": true
+        }
+      ]
+    },
+    "fixture": {
+      "cnpj": "44.959.669/0001-80",
+      "uf": "MG"
+    }
+  },
+  {
+    "id": "7a6d2cd7-9801-4a31-94ef-40510326b4d5",
+    "code": "br.company.simples",
+    "provider": "apibrasil_company_simples",
+    "label": "Simples Nacional",
+    "cost": 0.66,
+    "category": "empresas",
+    "description": "Situação de opção pelo Simples Nacional e SIMEI de uma empresa.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "simples-nacional",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cnpj": true,
+      "consultaRealizadaEm": true,
+      "dataConsulta": true,
+      "nomeEmpresarial": true,
+      "optanteSimei": true,
+      "optanteSimplesNacional": true,
+      "situacaoSIMEI": true,
+      "situacaoSimplesNacional": true,
+      "simeiPeriodosAnteriores": [
+        {
+          "dataFim": true,
+          "dataInicio": true,
+          "detalhamento": true
+        }
+      ],
+      "simplesNacionalPeriodosAnteriores": [
+        {
+          "dataFim": true,
+          "dataInicio": true,
+          "detalhamento": true
+        }
+      ],
+      "eventosFuturosSIMEI": [
+        {
+          "dataFim": true,
+          "dataInicio": true,
+          "detalhamento": true
+        }
+      ],
+      "eventosFuturosSimplesNacional": [
+        {
+          "dataFim": true,
+          "dataInicio": true,
+          "detalhamento": true
+        }
+      ]
+    },
+    "fixture": {
+      "cnpj": "44959669000180"
+    }
+  },
+  {
+    "id": "4062982d-ed73-4278-b1c2-c20a57f1091a",
+    "code": "br.company.branches",
+    "provider": "apibrasil_company_branches",
+    "label": "Relação de Filiais por CNPJ",
+    "cost": 0.71,
+    "category": "empresas",
+    "description": "Lista estabelecimentos e filiais associados ao CNPJ de uma empresa.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "relacao-filiais",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "capital_social": true,
+      "cnpj_raiz": true,
+      "documento": true,
+      "lista_completa": true,
+      "porte": true,
+      "possui_filiais": true,
+      "razao_social": true,
+      "situacao": true,
+      "total_ativos": true,
+      "total_estabelecimentos": true,
+      "total_filiais": true,
+      "total_inativos": true,
+      "estabelecimentos": [
+        {
+          "cnae_principal": true,
+          "cnpj": true,
+          "data_inicio_atividade": true,
+          "data_situacao": true,
+          "eh_matriz": true,
+          "nome_fantasia": true,
+          "situacao_cadastral": true,
+          "tipo": true,
+          "endereco": {
+            "bairro": true,
+            "cep": true,
+            "cep_formatado": true,
+            "cidade": true,
+            "municipio": true,
+            "complemento": true,
+            "logradouro": true,
+            "numero": true,
+            "uf": true
+          }
+        }
+      ]
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "691776d7-7405-4937-9f72-0736cb989af4",
+    "code": "br.company.basic",
+    "provider": "apibrasil_company_basic",
+    "label": "Cadastro Básico de Pessoa Jurídica",
+    "cost": 0.35,
+    "category": "empresas",
+    "description": "Cadastro empresarial, atividades econômicas e endereços comerciais. Não retorna dados pessoais de sócios ou estimativas financeiras.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "cadastro-pj-basico",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "documento": true,
+      "cnae_codigo": true,
+      "cnae_descricao": true,
+      "data_fundacao": true,
+      "matriz": true,
+      "nome_fantasia": true,
+      "orgao_publico": true,
+      "porte": true,
+      "ramo": true,
+      "razao_social": true,
+      "situacao": true,
+      "situacao_cadastral": true,
+      "tipo_empresa": true,
+      "ultima_atualizacao": true,
+      "natureza_juridica": {
+        "codigo": true,
+        "descricao": true
+      },
+      "cnaes_secundarios": [
+        {
+          "codigo": true,
+          "descricao": true
+        }
+      ],
+      "enderecos": [
+        {
+          "bairro": true,
+          "cep": true,
+          "cep_formatado": true,
+          "cidade": true,
+          "municipio": true,
+          "complemento": true,
+          "logradouro": true,
+          "numero": true,
+          "uf": true
+        }
+      ]
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "5550e3e5-a7d9-47ae-8767-fc673cd0d4f4",
+    "code": "br.company.registration",
+    "provider": "apibrasil_company_registration",
+    "label": "Ficha Cadastral Básica de CNPJ",
+    "cost": 0.71,
+    "category": "empresas",
+    "description": "Ficha cadastral de empresa, natureza jurídica e atividades. Não retorna contatos pessoais nem perfil financeiro.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "cadastro-pj-basica",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "documento": true,
+      "cnae_codigo": true,
+      "cnae_descricao": true,
+      "data_fundacao": true,
+      "matriz": true,
+      "nome_fantasia": true,
+      "orgao_publico": true,
+      "porte": true,
+      "ramo": true,
+      "razao_social": true,
+      "situacao": true,
+      "situacao_cadastral": true,
+      "tipo_empresa": true,
+      "ultima_atualizacao": true,
+      "natureza_juridica": {
+        "codigo": true,
+        "descricao": true
+      },
+      "cnaes_secundarios": [
+        {
+          "codigo": true,
+          "descricao": true
+        }
+      ],
+      "enderecos": [
+        {
+          "bairro": true,
+          "cep": true,
+          "cep_formatado": true,
+          "cidade": true,
+          "municipio": true,
+          "complemento": true,
+          "logradouro": true,
+          "numero": true,
+          "uf": true
+        }
+      ]
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "6eb18a85-d9e4-4add-a726-bcaa3123393c",
+    "code": "br.company.revenue",
+    "provider": "apibrasil_company_revenue",
+    "label": "Receita Federal PJ ao Vivo",
+    "cost": 1.19,
+    "category": "empresas",
+    "description": "Situação cadastral atual da pessoa jurídica, atividades e endereço comercial. Não retorna dados de sócios.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "receita-federal-pj-live",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "capital_social": true,
+      "consultado_em": true,
+      "data_abertura": true,
+      "data_situacao_cadastral": true,
+      "data_situacao_especial": true,
+      "documento": true,
+      "ente_federativo_responsavel": true,
+      "matriz_filial": true,
+      "nome_fantasia": true,
+      "observacoes_situacao_cadastral": true,
+      "porte": true,
+      "razao_social": true,
+      "situacao": true,
+      "situacao_cadastral": true,
+      "situacao_especial": true,
+      "atividade_principal": {
+        "codigo": true,
+        "descricao": true
+      },
+      "cnaes_secundarios": [
+        {
+          "codigo": true,
+          "descricao": true
+        }
+      ],
+      "endereco": {
+        "bairro": true,
+        "cep": true,
+        "cep_formatado": true,
+        "cidade": true,
+        "municipio": true,
+        "complemento": true,
+        "logradouro": true,
+        "numero": true,
+        "uf": true
+      },
+      "natureza_juridica": {
+        "codigo": true,
+        "descricao": true
+      }
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "1c5b1b97-a157-489a-bcb2-7dbe406724fe",
+    "code": "br.company.suframa",
+    "provider": "apibrasil_company_suframa",
+    "label": "Inscrição Suframa Zona Franca",
+    "cost": 1.13,
+    "category": "empresas",
+    "description": "Inscrição e situação cadastral da empresa na Suframa.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "suframa-consulta",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "documento": true,
+      "quantidade_inscricoes": true,
+      "situacao": true,
+      "inscricoes": [
+        {
+          "atividade_estadual": true,
+          "atividade_principal": true,
+          "cnpj": true,
+          "data_consulta": true,
+          "data_consulta_suframa": true,
+          "data_validade_cadastral": true,
+          "inscricao": true,
+          "razao_social": true,
+          "situacao_cadastral": true,
+          "atividades_secundarias": [
+            true
+          ],
+          "endereco": {
+            "bairro": true,
+            "cep": true,
+            "cep_formatado": true,
+            "cidade": true,
+            "municipio": true,
+            "complemento": true,
+            "logradouro": true,
+            "numero": true,
+            "uf": true
+          }
+        }
+      ]
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  }
+]

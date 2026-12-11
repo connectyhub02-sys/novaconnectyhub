@@ -81,7 +81,7 @@ type StoredCredentialMap = Map<string, MaintenanceStoredCredential>;
 export const maintenanceIntegrations: IntegrationDefinition[] = [
   {
     id: 'apibrasil', name: 'APIBrasil · Catálogo e consultas', sector: 'Consultas e Pesquisa', owner: 'Administrador da plataforma',
-    description: 'Uma credencial no servidor para os serviços APIBrasil. Catálogo, margens e conexão MCP em Admin → Planos → Consultas e Pesquisa → Fornecedores e serviços. Recarga e cartão são gerenciados diretamente no fornecedor.',
+    description: 'Uma credencial no servidor para os serviços APIBrasil. Catálogo, margens e conexão HTTPS em Admin → Planos → Consultas e Pesquisa → Fornecedores e serviços. Recarga e cartão são gerenciados diretamente no fornecedor.',
     tone: 'cyan', modules: ['Consultas e Pesquisa'], fields: [
       {label:'Bearer Token APIBrasil',env:'APIBRASIL_BEARER_TOKEN',kind:'secret',requirement:'required',help:'Token de integração da conta APIBrasil, sem o prefixo Bearer. Não informe senha nem dados do cartão. Salvar não executa consultas.'},
     ],

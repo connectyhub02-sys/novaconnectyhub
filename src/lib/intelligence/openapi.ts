@@ -7,11 +7,11 @@ const secured = { security: [{ ConsultationKey: [] }] };
 const serviceCode = { type: 'string', description:'Consulte GET /services para disponibilidade real, requiredFields e optionalFields. Serviços pagos em preparação não executam em produção.', enum: INTELLIGENCE_SERVICES.filter(s=>s.provider!=='bigdatacorp').map(s=>s.code) };
 export const intelligenceOpenApi = {
   openapi:'3.1.0', info:{title:'ConnectyHub — Consultas e Pesquisa',version:INTELLIGENCE_PRICE_VERSION,
-    description:'Carteira exclusiva de Créditos de Consulta. Tarifas publicadas no catálogo; consulte executable para disponibilidade real. Sandbox explícito, sem débito. Resultados: 30 dias; arquivos de entrada: 7 dias.'},
+    description:'Carteira exclusiva de Créditos de Consulta. Tarifas publicadas no catálogo; executable informa integração liberada; falhas operacionais retornam 503 sem confundir com saldo insuficiente do cliente (402). Sandbox explícito, sem débito. Resultados: 30 dias; arquivos de entrada: 7 dias.'},
   servers:[{url:'https://www.connectyhub.com.br'}],
-  components:{securitySchemes:{ConsultationKey:{type:'http',scheme:'bearer',bearerFormat:'chi_<64 caracteres hexadecimais>',description:'Gerada no painel. Escopos consultations:read, consultations:execute e batches:write. Limite de 60 requisições/minuto por chave e orçamento diário configurável.'}}},
+  components:{schemas:Object.fromEntries(INTELLIGENCE_SERVICES.map(s=>[s.code,{type:'object',required:s.requiredFields,properties:Object.fromEntries(s.requiredFields.map(name=>[name,{type:'string',description:s.inputFields?.find(f=>f.name===name)?.label??name}]))}])),securitySchemes:{ConsultationKey:{type:'http',scheme:'bearer',bearerFormat:'chi_<64 caracteres hexadecimais>',description:'Gerada no painel. Escopos consultations:read, consultations:execute e batches:write. Limite de 60 requisições/minuto por chave e orçamento diário configurável.'}}},
   paths:{
-    '/api/v1/intelligence/portfolio':{get:{summary:'Portfólio de serviços; somente executable=true está operacional',responses:{'200':responses['200']}}},
+    '/api/v1/intelligence/portfolio':{get:{summary:'Portfólio de serviços; executable=true indica integração liberada para solicitações',responses:{'200':responses['200']}}},
     '/api/v1/intelligence/services':{get:{summary:'Catálogo público',responses:{'200':responses['200']}}},
     '/api/v1/intelligence/credits/balance':{get:{...secured,summary:'Saldo de consultas (consultations:read)',responses}},
     '/api/v1/intelligence/quotes':{post:{...secured,summary:'Orçamento (consultations:read)',requestBody:{required:true,content:json({type:'object',required:['serviceCode'],properties:{serviceCode,quantity:{type:'integer',minimum:1,maximum:5000,default:1}}})},responses}},

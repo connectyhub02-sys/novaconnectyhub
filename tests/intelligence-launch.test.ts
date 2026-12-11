@@ -5,7 +5,11 @@ import type {PGlite} from '@electric-sql/pglite';
 import {commercialDb} from './helpers/commercial-db';
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/supabase/service',()=>({createServiceClient:()=>client}));
-vi.mock('@/lib/intelligence/providers/credentials',()=>({consultationCredentialStatus:async()=>[],loadConsultationCredentials:async()=>({})}));
+vi.mock('@/lib/intelligence/providers/credentials',()=>({consultationCredentialStatus:async()=>Object.values(APIBRASIL_REVIEWED).map(p=>({provider:p.provider,configured:true,readable:true})),loadConsultationCredentials:async()=>({APIBRASIL_BEARER_TOKEN:'synthetic-token'})}));
+const supplierAccount=vi.hoisted(()=>vi.fn(async()=>({balance:100})));
+vi.mock('@/lib/intelligence/providers/apibrasil-account',()=>({getApiBrasilAccount:supplierAccount}));
+import {APIBRASIL_REVIEWED} from '@/lib/intelligence/apibrasil-portfolio';
+import {executeIntelligenceQuery} from '@/lib/intelligence/gateway';
 import {processBatchRow} from '@/lib/intelligence/batch-jobs';
 import {encryptCredentialValue} from '@/lib/security/credentials-crypto';
 import {POST} from '@/app/api/v1/intelligence/execute/route';
@@ -13,7 +17,8 @@ import {GET as getResult} from '@/app/api/v1/intelligence/requests/[id]/route';
 import {createIntelligenceAgentTools} from '@/lib/intelligence/agent-verifications';
 import {requestResult} from '@/lib/intelligence/panel';
 import {executeInternalConsultation} from '@/lib/intelligence/internal-use';
-import {resolveConsultationCatalog} from '@/lib/intelligence/availability';
+import {getConsultationPlans} from '@/lib/intelligence/commercial';
+import {getConsultationCatalog,resolveConsultationCatalog} from '@/lib/intelligence/availability';
 let db:PGlite;let org:string;let foreign:string;const user=randomUUID(),other=randomUUID();
 const token='chi_'+ 'a'.repeat(64),otherToken='chi_'+'b'.repeat(64),keyId=randomUUID();
 const fetcher=vi.fn(async()=>new Response(JSON.stringify({cnpj:'00000000000191',razao_social:'EMPRESA DE TESTE'})));
@@ -27,7 +32,7 @@ class Query{
  select(cols:string){this.columns=cols;return this;}eq(k:string,v:unknown){this.filters.push([k,'=',v]);return this;}
  gt(k:string,v:unknown){this.filters.push([k,'>',v]);return this;}gte(k:string,v:unknown){this.filters.push([k,'>=',v]);return this;}
  like(k:string,v:unknown){this.filters.push([k,'like',v]);return this;}in(k:string,v:unknown[]){this.filters.push([k,'in',v]);return this;}
- limit(_n:number){void _n;return this;}
+ limit(_n:number){void _n;return this;} order(_column:string){void _column;return this;}
  insert(v:Record<string,unknown>){this.mode='insert';this.values=v;return this;}
  maybeSingle(){this.singleRow=true;return this;}single(){this.singleRow=true;return this;}
  update(v:Record<string,unknown>){this.mode='update';this.values=v;return this;}
@@ -261,4 +266,72 @@ it('retires suppliers without touching wallets, past usage or the SerpApi policy
  await expect(db.exec("update intelligence_supplier_policies set enabled=true where provider_id='twilio_line'")).rejects.toThrow('PROVIDER_RETIRED');
  await expect(db.query("insert into intelligence_supplier_usage(request_id,provider_id,estimated_cost_brl) values($1,'twilio_line',1)",[randomUUID()])).rejects.toThrow('PROVIDER_RETIRED');
  await expect(db.exec("update billing_plans set status='draft',metadata=jsonb_set(metadata,'{intelligence_service_codes}','[\"br.phone.carrier\"]') where plan_code='intelligence_avulso'")).rejects.toThrow('SERVICE_RETIRED');
+});
+
+
+it('migrates verified contracts without changing historical grants and keeps supplier failures disabled',async()=>{
+ const before=await balance();
+ await db.exec(readFileSync('supabase/migrations/0279_intelligence_connection_checks.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/0280_apibrasil_reviewed_execution.sql','utf8'));
+ expect(await balance()).toBe(before);
+ const providers=(await db.query<{enabled:boolean}>("select enabled from intelligence_supplier_policies where provider_id like 'apibrasil_%'")).rows;
+ expect(providers).toHaveLength(21);expect(providers.filter(p=>p.enabled)).toHaveLength(19);
+ const plans=(await db.query<{n:number}>("select jsonb_array_length(metadata->'intelligence_service_codes') n from billing_plans where plan_code='intelligence_dados_avulso'")).rows;
+ expect(plans[0].n).toBe(19);
+ expect((await db.query<{r:string[]}>('select intelligence_allowed_services($1) r',[org])).rows[0].r).not.toContain('br.company.sintegra');
+});
+it('executes a paid reviewed contract through API, panel and agent with one debit per operation and recorded supplier costs',async()=>{
+ vi.stubEnv('INTELLIGENCE_EXTERNAL_CALLS_ENABLED','true');vi.stubEnv('INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED','true');
+ await db.query('update intelligence_api_keys set revoked_at=null where id=$1',[keyId]);
+ const sub=(await db.query<{id:string}>("select create_intelligence_checkout($1,$2,'intelligence_dados_avulso',4900,49,$3,'consultas-v1-2026-12-08') id",[user,org,randomUUID()])).rows[0].id;
+ const pay=(await db.query<{id:string}>('select id from billing_payments where subscription_id=$1',[sub])).rows[0].id;
+ await db.query("update billing_payments set status='approved',paid_at=now() where id=$1",[pay]);
+ await db.query("select fulfill_confirmed_billing_payment($1,'intelligence_dados_avulso',now(),now()+interval '1 month','{}')",[pay]);
+ fetcher.mockImplementation(async()=>new Response(JSON.stringify({error:false,homolog:false,tax:'0,660',data:{cnpj:'11222333000181',nomeEmpresarial:'EMPRESA SINTETICA',situacaoCadastral:'Habilitada',socios:[{cpf:'PRIVATE'}]}})));
+ const input={cnpj:'11222333000181',uf:'SP'},serviceCode='br.company.sintegra';
+ const before=await balance(),key=randomUUID();
+ const first=await execute({serviceCode,input,maxCredits:208},key);expect(first.status).toBe(200);
+ const firstBody=await first.json();expect(firstBody.creditsCharged).toBe(208);expect(JSON.stringify(firstBody)).not.toContain('PRIVATE');
+ expect(await (await execute({serviceCode,input,maxCredits:208},key)).json()).toEqual(firstBody);
+ const panel={walletOrganizationId:org,executorOrganizationId:org,serviceCode,input,channel:'panel' as const,idempotencyKey:randomUUID(),maxCredits:208};
+ expect((await executeIntelligenceQuery(panel,client as never)).creditsCharged).toBe(208);
+ expect((await executeIntelligenceQuery(panel,client as never)).creditsCharged).toBe(208);
+ const agentId=randomUUID(),leadId=randomUUID();await db.query('insert into leads(id,organization_id) values($1,$2)',[leadId,org]);
+ const rule={serviceCode,enabled:true,requiredFields:['cnpj','uf'],triggerMoment:'on_collect',purpose:'Conferir cadastro informado',requireAuthorization:false,maxCreditsPerLead:208,maxCreditsPerDay:1000,validityHours:24};
+ await db.query('insert into intelligence_agent_configs(organization_id,agent_id,config) values($1,$2,$3)',[org,agentId,JSON.stringify({enabled:true,rules:[rule]})]);
+ const tools=await createIntelligenceAgentTools({client:client as never,organizationId:org,agentId,leadId,assertCurrent:async()=>{}});
+ expect(tools).not.toBeNull();expect((await tools!.execute('consultar_lead_0',input)).executed).toBe(true);expect((await tools!.execute('consultar_lead_0',input)).executed).toBe(true);
+ expect(await balance()).toBe(before-624);expect(fetcher).toHaveBeenCalledTimes(3);
+ const costs=(await db.query<{n:number}>("select actual_cost_brl::float n from intelligence_supplier_usage where provider_id='apibrasil_company_sintegra' and status='consumed'")).rows;
+ expect(costs).toEqual([{n:.66},{n:.66},{n:.66}]);
+});
+
+
+it('keeps funded customer access and offers when supplier funding is zero; API and agent failures preserve credits',async()=>{
+ vi.stubEnv('INTELLIGENCE_EXTERNAL_CALLS_ENABLED','true');vi.stubEnv('INTELLIGENCE_SUPPLIER_ACTIVATION_ALLOWED','true');vi.stubEnv('INTELLIGENCE_COMMERCIAL_ENABLED','true');
+ supplierAccount.mockResolvedValue({balance:0});
+ const before=await balance(),catalog=await getConsultationCatalog(client as never);
+ expect(catalog.find(s=>s.code==='br.company.sintegra')?.executable).toBe(true);
+ expect((await getConsultationPlans(client as never)).find(p=>p.code==='intelligence_dados_avulso')?.enabled).toBe(true);
+ const r=await execute({serviceCode:'br.company.sintegra',input:{cnpj:'11222333000181',uf:'SP'},maxCredits:208});
+ expect(r.status).toBe(503);expect(await r.json()).toMatchObject({error:'INTELLIGENCE_SUPPLIER_BALANCE_INSUFFICIENT',message:expect.stringContaining('administradores da ConnectyHub')});
+ expect(await balance()).toBe(before);expect(fetcher).not.toHaveBeenCalled();
+ const row=(await db.query<{agent_id:string}>("select agent_id from intelligence_agent_configs where organization_id=$1 and config->'rules' @> $2::jsonb",[org,JSON.stringify([{serviceCode:"br.company.sintegra"}])])).rows[0];
+ const leadId=randomUUID();await db.query('insert into leads(id,organization_id) values($1,$2)',[leadId,org]);
+ const tools=await createIntelligenceAgentTools({client:client as never,organizationId:org,agentId:row.agent_id,leadId,assertCurrent:async()=>{}});
+ expect(tools).not.toBeNull();expect(await tools!.execute('consultar_lead_0',{cnpj:'11222333000181',uf:'SP'})).toEqual({executed:false,pausedReason:'provider_error'});
+ expect(await balance()).toBe(before);expect(fetcher).not.toHaveBeenCalled();
+ expect((await db.query('select reserved_credits::float n from intelligence_wallets where organization_id=$1',[org])).rows[0]).toEqual({n:0});
+ supplierAccount.mockResolvedValue({balance:100});
+});
+
+it('makes manual wallet grants general-purpose without changing balances or purchased package rights',async()=>{
+ const manual=(await db.query<{wallet_organization_id:string}>("select wallet_organization_id from intelligence_ledger where metadata->>'source'='admin_manual_grant' limit 1")).rows[0].wallet_organization_id;
+ const beforeWallets=await db.query('select * from intelligence_wallets order by organization_id'),beforeLedger=await db.query('select * from intelligence_ledger order by id');
+ const purchased=(await db.query<{r:string[]}>('select intelligence_allowed_services($1) r',[org])).rows[0].r;
+ await db.exec(readFileSync('supabase/migrations/0281_intelligence_manual_credit_access.sql','utf8'));
+ expect((await db.query<{r:string[]}>('select intelligence_allowed_services($1) r',[manual])).rows[0].r).toContain('br.company.sintegra');
+ expect((await db.query<{r:string[]}>('select intelligence_allowed_services($1) r',[org])).rows[0].r).toEqual(purchased);
+ expect((await db.query('select * from intelligence_wallets order by organization_id')).rows).toEqual(beforeWallets.rows);
+ expect((await db.query('select * from intelligence_ledger order by id')).rows).toEqual(beforeLedger.rows);
 });
