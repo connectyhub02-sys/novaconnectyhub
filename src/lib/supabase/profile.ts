@@ -12,6 +12,7 @@ import { isAccountSignupComplete } from "@/lib/account/signup-completion";
 import { grantTrialCredits, scheduleTrialConversionMessages, TRIAL_PLAN_CODE } from "@/lib/billing/trial";
 import { sendTrialStartedNotification } from "@/lib/billing/trial-notifications";
 import { readMetaReviewAccess } from "@/lib/auth/meta-review-access";
+import { readLinkedinReviewAccess } from "@/lib/auth/linkedin-review-access";
 import { createInitialCompany } from "@/lib/account/initial-company";
 import { getAdminAssistedAccess } from "@/lib/admin-assisted-access";
 
@@ -110,9 +111,11 @@ export async function getCurrentWorkspace(options: { allowRestricted?: boolean; 
   const profile = await getOrCreateProfile(user);
   const accountOrganization = await getPrimaryOrganization(user.id);
   const review = readMetaReviewAccess(user);
+  const linkedinReview = readLinkedinReviewAccess(user);
+  if (linkedinReview && (!linkedinReview.active || review || accountOrganization?.id !== linkedinReview.organizationId || profile.isPlatformAdmin)) return null;
   if (review && (!review.active || accountOrganization?.id !== review.organizationId || profile.isPlatformAdmin)) return null;
   // Administradores e a conta de avaliação da Meta ficam sempre na empresa principal.
-  const organization = options.account || review || profile.isPlatformAdmin || !accountOrganization
+  const organization = options.account || review || linkedinReview || profile.isPlatformAdmin || !accountOrganization
     ? accountOrganization
     : await getSelectedOrganization(user.id, accountOrganization);
   if (organization && !profile.isPlatformAdmin && !options.allowRestricted) await assertContractAccess(organization.id);

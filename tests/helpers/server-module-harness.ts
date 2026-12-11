@@ -1,4 +1,5 @@
 import * as campaignPausePolicy from "../../src/lib/meta/campaign-pause-policy";
+import * as linkedinReviewAccess from '../../src/lib/auth/linkedin-review-access';
 import * as providerError from "../../src/lib/meta/provider-error";
 import * as campaignPersonalization from "../../src/lib/meta/campaign-personalization";
 import * as templateReviewPolicy from "../../src/lib/meta/template-review-policy";
@@ -51,6 +52,7 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       // Agente escolhido no editor da loja: nenhum, salvo quando o teste simular um.
       if (name === "@/lib/storefront-pro/server" && !(name in imports)) return { loadStorefrontAgentId: async () => null };
       if (name in imports) return imports[name];
+      if (name === '@/lib/auth/linkedin-review-access') return linkedinReviewAccess;
       if (name === "./campaign-pause-policy") return campaignPausePolicy;
       if (name === "./provider-error") return providerError;
       // Existing transport tests isolate cache I/O; dedicated cache tests exercise real SQL and leases.

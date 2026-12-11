@@ -2,6 +2,7 @@ import {setMediaRetention} from '@/lib/social/media-retention';
 import {inngest} from '@/lib/inngest/client';
 import {NextResponse,type NextRequest} from 'next/server';
 import {socialAccess} from '@/lib/social/access';
+import {readLinkedinReviewAccess,linkedinReviewPublishingAllowed} from '@/lib/auth/linkedin-review-access';
 import {socialFailure} from '@/lib/social/oauth';
 import {isSameOriginRequest} from '@/lib/security/same-origin-request';
 import {validatePublicWriteRequest} from '@/lib/security/public-request-guard';
@@ -28,6 +29,13 @@ export async function POST(request:NextRequest){
   const b=upload?Object.fromEntries(request.nextUrl.searchParams):JSON.parse(raw!.toString());
   if(!['client','admin'].includes(b.shell))throw Error('Painel inválido.');
   const a=await socialAccess(b.shell,b.companyId,true),{client,organizationId:org}=a,user=a.workspace.user.id;
+  if(readLinkedinReviewAccess(a.workspace.user)){
+   if(!linkedinReviewPublishingAllowed(b,upload))return NextResponse.json({error:'A avaliação permite apenas publicação LinkedIn, sem análise paga.'},{status:403});
+   if(['approve','review','cancel'].includes(b.action)){
+    const post=await client.from('social_posts').select('draft').eq('organization_id',org).eq('id',b.id).maybeSingle();
+    if(post.error||!post.data||!linkedinReviewPublishingAllowed({action:'save',draft:post.data.draft},false))return NextResponse.json({error:'Publicação fora do escopo da avaliação.'},{status:403});
+   }
+  }
   await assertOrganicPublishingAccess(client,org);await assertPublishingContract(org,client);
   let result:unknown;
   if(upload){if(!request.body)throw Error('Envie um vídeo.');result=await uploadSocialVideo(client,org,user,String(b.name??'video.mp4').slice(0,200),await boundedBytes(request.body),b.keepFile!=='false');}

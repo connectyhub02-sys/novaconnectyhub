@@ -12,6 +12,7 @@ import {
 import { getSupabasePublicEnv } from "./env";
 import { isMissingColumnError } from "./schema-errors";
 import { isMetaReviewPath, readMetaReviewAccess } from "@/lib/auth/meta-review-access";
+import { isLinkedinReviewPath, readLinkedinReviewAccess } from "@/lib/auth/linkedin-review-access";
 
 const protectedPrefixes = ["/admin", "/dashboard"];
 const protectedApiPrefixes = ["/api/dashboard"];
@@ -88,6 +89,17 @@ export async function updateSession(request: NextRequest) {
   const isProtectedApi = protectedApiPrefixes.some((prefix) => pathname.startsWith(prefix));
   const isAuthPage = authPages.includes(pathname);
   const review = user ? readMetaReviewAccess(user) : null;
+  const linkedinReview = user ? readLinkedinReviewAccess(user) : null;
+
+  if (linkedinReview && (isProtected || pathname.startsWith('/api/') || isAuthPage)) {
+    if (!linkedinReview.active || review) return NextResponse.json({ error: 'Acesso de avaliação indisponível ou expirado.' }, { status: 403 });
+    const { data: membership, error } = await supabase.from('organization_members')
+      .select('organization_id').eq('user_id', user!.id).eq('organization_id', linkedinReview.organizationId).maybeSingle();
+    if (error || !membership) return NextResponse.json({ error: 'Ambiente de avaliação indisponível.' }, { status: 403 });
+    if (isAuthPage || pathname === '/dashboard') return NextResponse.redirect(new URL('/dashboard/redes-sociais/publicacoes', request.url));
+    if (!isLinkedinReviewPath(pathname, request.method)) return NextResponse.json({ error: 'Este acesso está limitado à avaliação do LinkedIn.' }, { status: 403 });
+    return response;
+  }
 
   if (review && (isProtected || pathname.startsWith("/api/") || isAuthPage)) {
     if (!review.active) return NextResponse.json({ error: "Acesso de avaliação expirado." }, { status: 403 });
