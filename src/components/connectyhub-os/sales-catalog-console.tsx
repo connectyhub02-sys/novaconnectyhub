@@ -18,6 +18,9 @@ import {
   ChevronDown,
   ClipboardList,
   CloudDownload,
+  Link2,
+  ShoppingCart,
+  Sparkles,
   Copy,
   CreditCard,
   CalendarDays,
@@ -59,7 +62,7 @@ import {
 import { HelpHint } from "./guided-help";
 import { NeonBadge, PageHeader, Panel } from "./panel-primitives";
 import { PanelTabs, readPanelTabParam, writePanelTabParams } from "./panel-tabs";
-import { StatCard, StatusChip } from "./ui-kit";
+import { IconTile, StatCard, StatusChip, Switch } from "./ui-kit";
 import { evaluateOrderOperation, readOperationHours } from "@/lib/sales-catalog/operation-hours";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import {
@@ -199,14 +202,14 @@ type SalesCatalogConsoleProps = {
 
 type CatalogTab = "setup" | "shipping" | "products" | "checkout" | "orders" | "payments" | "whatsapp";
 type CatalogSetupSub = "geral" | "categorias" | "variacoes" | "horario" | "regras";
-type CatalogShippingSub = "entrega" | "faixas" | "cep";
+type CatalogShippingSub = "entrega" | "endereco" | "faixas" | "cep";
 type CatalogProductsSub = "itens" | "novo" | "whatsapp" | "importar" | "carrinho";
 type CatalogOrdersSub = "pedidos" | "novo";
 /** Nome de cada aba no endereço (?aba=). */
 const catalogTabSlugs: Record<CatalogTab, string> = { setup: "configuracao", shipping: "entrega", products: "produtos", checkout: "checkouts", orders: "pedidos", payments: "pagamentos", whatsapp: "whatsapp" };
 const catalogSubValues: Record<string, readonly string[]> = {
   setup: ["geral", "categorias", "variacoes", "horario", "regras"],
-  shipping: ["entrega", "faixas", "cep"],
+  shipping: ["entrega", "endereco", "faixas", "cep"],
   products: ["itens", "novo", "whatsapp", "importar", "carrinho"],
   orders: ["pedidos", "novo"],
 };
@@ -3781,13 +3784,26 @@ export function SalesCatalogConsole({
             value={effectiveShippingSub}
             onChange={setShippingSub}
             items={[
-              { id: "entrega", label: "Taxa de entrega e localização" },
+              { id: "entrega", label: "Como você entrega" },
+              { id: "endereco", label: "Endereço da empresa" },
               { id: "faixas", label: "Serviços e faixas", hidden: !shippingFaixasAvailable },
               { id: "cep", label: "Cálculo por CEP", hidden: !shippingDraft.shippingEnabled },
             ]}
           />
-          <div className="grid gap-4 xl:grid-cols-[minmax(260px,0.34fr)_minmax(0,1fr)]">
-            <div className={effectiveShippingSub === "entrega" ? "space-y-3" : "hidden"}>
+          <div className="grid gap-4">
+            {effectiveShippingSub === "endereco" ? (
+              <CompanyLocationPolicyEditor
+                alwaysOpen
+                googleMapsConfig={googleMapsConfig}
+                loadingGoogleMapsConfig={loadingGoogleMapsConfig}
+                locations={companyLocationDrafts}
+                onAdd={addCompanyLocationDraft}
+                onChange={updateCompanyLocationDraft}
+                onPrimary={markCompanyLocationPrimary}
+                onRemove={removeCompanyLocationDraft}
+              />
+            ) : null}
+            <div className={effectiveShippingSub === "entrega" ? "space-y-4" : "hidden"}>
               <label className={companies.length > 1 ? "block" : "hidden"}>
                 <FieldLabel>Empresa</FieldLabel>
                 <select
@@ -3899,37 +3915,21 @@ export function SalesCatalogConsole({
               ) : null}
 
               {shippingDraft.localDeliveryEnabled ? (
-                <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-                  <p className="text-sm text-slate-500">Zonas locais</p>
-                  <p className="mt-2 text-[24px] font-semibold text-emerald-800">{shippingDraft.localDeliveryZones.filter((zone) => zone.active).length}</p>
-                  <p className="mt-1 text-sm leading-5 text-slate-500">O agente confere bairro, endereço ou localização antes de confirmar a entrega local.</p>
-                </div>
+                <p className="text-sm text-slate-500"><b className="text-slate-900">{shippingDraft.localDeliveryZones.filter((zone) => zone.active).length} zonas ativas.</b> O agente confere bairro, endereço ou localização antes de confirmar a entrega.</p>
               ) : null}
 
-              <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
-                <span className="flex items-center gap-1.5 text-slate-600">
-                  Retirada local
-                  <HelpHint title="Retirada local">Ative quando o cliente puder retirar o pedido no endereço combinado.</HelpHint>
-                </span>
-                <input
-                  checked={shippingDraft.localPickup}
-                  type="checkbox"
-                  onChange={(event) => setShippingDraft((current) => ({ ...current, localPickup: event.target.checked }))}
-                />
-              </label>
+              <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <IconTile icon={Store} tone="blue" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-slate-900">Retirada na loja</p>
+                  <p className="text-sm text-slate-500">O cliente pode buscar o pedido no endereço da empresa.</p>
+                </div>
+                <Switch checked={shippingDraft.localPickup} label="Retirada na loja" onChange={(checked) => setShippingDraft((current) => ({ ...current, localPickup: checked }))} />
+              </div>
 
             </div>
 
             <div className={effectiveShippingSub === "entrega" ? "grid content-start gap-3" : "hidden"}>
-              <CompanyLocationPolicyEditor
-                googleMapsConfig={googleMapsConfig}
-                loadingGoogleMapsConfig={loadingGoogleMapsConfig}
-                locations={companyLocationDrafts}
-                onAdd={addCompanyLocationDraft}
-                onChange={updateCompanyLocationDraft}
-                onPrimary={markCompanyLocationPrimary}
-                onRemove={removeCompanyLocationDraft}
-              />
 
               {shippingDraft.localDeliveryEnabled ? (
                 <LocalDeliveryZonesEditor
@@ -4296,14 +4296,15 @@ export function SalesCatalogConsole({
       ) : activeTab === "checkout" ? (
         <div className="grid gap-4">
           <Panel title="Checkouts e pedidos" eyebrow={selectedCompany?.name ?? "acompanhamento"} tone="cyan" compact>
-            <CheckoutStageOverview summary={checkoutSummary} />
+            <SalesActivityCharts records={checkoutRecords} summary={checkoutSummary} />
             <CheckoutStageFilterBar
               className="mt-4"
+              summary={checkoutSummary}
               value={checkoutStageFilter}
               onChange={setCheckoutStageFilter}
             />
 
-            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-5 text-amber-100">
+            <div className="mt-4 rounded-xl bg-slate-50 px-4 py-2.5 text-xs leading-5 text-slate-500">
               Checkouts abandonados sao calculados a partir de pedidos pendentes sem pagamento confirmado por mais de {abandonedCheckoutMinutes} minuto(s). Eles continuam no historico do lead e nao entram como produto cadastrado.
             </div>
 
@@ -4323,7 +4324,8 @@ export function SalesCatalogConsole({
       ) : activeTab === "payments" ? (
         <div className="grid gap-4">
           <Panel title="Sessoes de pagamento" eyebrow={selectedCompany?.name ?? "checkout"} tone="amber" compact>
-            <CommerceRevenueOverview summary={commerceSummary} />
+            <SalesActivityCharts records={checkoutRecords} summary={checkoutSummary} />
+            <div className="mt-4"><CommerceRevenueOverview summary={commerceSummary} /></div>
             <CommercialFlowFilterBar
               className="mt-4"
               value={paymentFlowFilter}
@@ -4572,7 +4574,8 @@ export function SalesCatalogConsole({
           </Panel>
           ) : (
           <Panel title="Pedidos WhatsApp" eyebrow={selectedCompany?.name ?? "acompanhamento"} tone="amber" compact>
-            <CommerceRevenueOverview summary={commerceSummary} />
+            <SalesActivityCharts records={checkoutRecords} summary={checkoutSummary} />
+            <div className="mt-4"><CommerceRevenueOverview summary={commerceSummary} /></div>
             <CommercialFlowFilterBar
               className="mt-4"
               value={orderFlowFilter}
@@ -5988,10 +5991,8 @@ function CategoryIconPickerModal({
 }
 
 function SalesCatalogCartIncreasePanel({
-  activeCount,
   allProducts,
   className,
-  companyName,
   products,
   settings,
   onPatchSettings,
@@ -6018,230 +6019,145 @@ function SalesCatalogCartIncreasePanel({
   const maxOffers = Math.max(1, Math.min(3, settings.maxOffersPerOrder ?? 1));
   const webSurfaces = settings.webSurfaces ?? ["store", "product", "cart", "checkout", "confirmation"];
 
+  const surfaces: Array<{ key: string; label: string; hint: string; icon: LucideIcon; checked: boolean; toggle: (checked: boolean) => void }> = [
+    { key: "whatsapp", label: "WhatsApp", hint: "na conversa", icon: MessageCircle, checked: settings.whatsappEnabled, toggle: (checked) => onPatchSettings({ whatsappEnabled: checked }) },
+    ...([{ value: "store", label: "Loja", hint: "na vitrine", icon: Store }, { value: "product", label: "Página do produto", hint: "ao abrir", icon: FileText }, { value: "cart", label: "Carrinho", hint: "antes de pagar", icon: ShoppingCart }] as const).map((surface) => ({
+      key: surface.value, label: surface.label, hint: surface.hint, icon: surface.icon as LucideIcon, checked: webSurfaces.includes(surface.value),
+      toggle: (checked: boolean) => onPatchSettings({ webSurfaces: checked ? [...new Set([...webSurfaces, surface.value])] : webSurfaces.filter((value) => value !== surface.value) }),
+    })),
+    { key: "checkout", label: "Checkout", hint: "na página de pagamento", icon: CreditCard, checked: settings.checkoutEnabled, toggle: (checked) => onPatchSettings({ checkoutEnabled: checked }) },
+    { key: "confirmation", label: "Após a compra", hint: "no obrigado", icon: CheckCircle2, checked: webSurfaces.includes("confirmation"), toggle: (checked) => onPatchSettings({ webSurfaces: checked ? [...new Set([...webSurfaces, "confirmation" as const])] : webSurfaces.filter((value) => value !== "confirmation") }) },
+  ];
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+
   return (
-    <Panel
-      action={(
-        <NeonBadge tone={settings.enabled ? "amber" : "zinc"}>
-          {activeCount > 0 ? `${activeCount} ativo(s)` : settings.autoSuggestionsEnabled ? "IA ativa" : "0 ativo(s)"}
-        </NeonBadge>
-      )}
-      className={className}
-      title="Aumento de carrinho"
-      eyebrow={`${companyName} / produtos`}
-      tone="amber"
-      compact
-    >
-      <div className="space-y-3">
-        <div className="grid gap-2 sm:grid-cols-2">
-          <CartIncreaseSwitch
-            checked={settings.enabled}
-            label="Ativo"
-            description="Libera ofertas antes do pagamento."
-            onChange={(checked) => onPatchSettings({ enabled: checked })}
-          />
-          <CartIncreaseSwitch
-            checked={settings.whatsappEnabled}
-            label="WhatsApp"
-            description="O agente oferece na conversa."
-            onChange={(checked) => onPatchSettings({ whatsappEnabled: checked })}
-          />
-          <CartIncreaseSwitch
-            checked={settings.checkoutEnabled}
-            label="Checkout"
-            description="Reforco opcional na página."
-            onChange={(checked) => onPatchSettings({ checkoutEnabled: checked })}
-          />
-          <CartIncreaseSwitch
-            checked={settings.autoSuggestionsEnabled}
-            label="Sugestao IA"
-            description="Usa catálogo quando não ha regra."
-            onChange={(checked) => onPatchSettings({ autoSuggestionsEnabled: checked })}
-          />
+    <div className={cn("space-y-5", className)}>
+      <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <IconTile icon={PackagePlus} tone="amber" />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-slate-900">Aumento de carrinho</p>
+          <p className="text-sm text-slate-500">Oferece um produto a mais antes do pagamento. Ex.: refrigerante com a pizza.</p>
         </div>
+        <span className="text-sm font-medium text-slate-600">{settings.enabled ? "Ligado" : "Desligado"}</span>
+        <Switch checked={settings.enabled} label="Aumento de carrinho" onChange={(checked) => onPatchSettings({ enabled: checked })} />
+      </div>
 
-        <label className="block">
-          <FieldLabel>Limite por pedido</FieldLabel>
-          <input
-            value={maxOffers}
-            onChange={(event) => onPatchSettings({
-              maxOffersPerOrder: clampNumber(parseOptionalNumber(event.target.value) ?? 1, 1, 3),
-            })}
-            className="h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-            inputMode="numeric"
-            max={3}
-            min={1}
-            type="number"
-            style={{ borderColor: "var(--ch-border)" }}
-          />
-        </label>
-
-        <div className="grid gap-2 sm:grid-cols-2">
-          {([{ value: "store", label: "Loja" }, { value: "product", label: "Página de produto" }, { value: "cart", label: "Carrinho" }, { value: "confirmation", label: "Após a compra" }] as const).map(surface => (
-            <CartIncreaseSwitch key={surface.value} checked={webSurfaces.includes(surface.value)} label={surface.label} description="Exibe ofertas elegíveis e respeita recusas." onChange={checked => onPatchSettings({ webSurfaces: checked ? [...new Set([...webSurfaces, surface.value])] : webSurfaces.filter(value => value !== surface.value) })} />
-          ))}
-        </div>
-
+      <div className={cn("space-y-5", !settings.enabled && "opacity-60")}>
         <div>
-          <FieldLabel>Produtos para oferecer</FieldLabel>
-          {products.length > 0 ? (
-            <div className="mt-2 grid max-h-64 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-              {products.slice(0, 28).map((product) => {
-                const selected = selectedIds.has(product.id);
+          <p className="mb-2 text-sm font-semibold text-slate-900">Onde oferecer</p>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+            {surfaces.map((surface) => {
+              const Icon = surface.icon;
+              return (
+                <button key={surface.key} type="button" aria-pressed={surface.checked} onClick={() => surface.toggle(!surface.checked)}
+                  className={cn("rounded-2xl border p-3 text-center transition", surface.checked ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500" : "border-slate-200 bg-white hover:border-blue-200")}>
+                  <Icon className={cn("mx-auto h-5 w-5", surface.checked ? "text-blue-700" : "text-slate-400")} />
+                  <span className="mt-1.5 block text-sm font-semibold text-slate-900">{surface.label}</span>
+                  <span className="block text-xs text-slate-500">{surface.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+            <div>
+              <p className="font-semibold text-slate-900">Produtos oferecidos</p>
+              <p className="flex items-center gap-1.5 text-sm text-slate-500">
+                Até
+                <select aria-label="Limite por pedido" value={maxOffers} onChange={(event) => onPatchSettings({ maxOffersPerOrder: clampNumber(Number(event.target.value) || 1, 1, 3) })} className="rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-sm">
+                  {[1, 2, 3].map((value) => <option key={value} value={value}>{value}</option>)}
+                </select>
+                oferta(s) por pedido.
+              </p>
+            </div>
+            <button type="button" onClick={() => setPickerOpen((open) => !open)} className="inline-flex min-h-9 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600">
+              <PackagePlus className="h-4 w-4" />
+              {pickerOpen ? "Fechar lista" : "Adicionar produto"}
+            </button>
+          </div>
+          {pickerOpen ? (
+            <div className="border-b border-slate-100 bg-slate-50 p-4">
+              {products.length > 0 ? (
+                <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+                  {products.slice(0, 60).map((product) => {
+                    const selected = selectedIds.has(product.id);
+                    return (
+                      <button key={product.id} type="button" onClick={() => onToggleProduct(product)}
+                        className={cn("flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm transition", selected ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white hover:border-blue-200")}>
+                        <span className="min-w-0"><span className="block truncate font-semibold text-slate-900">{product.title}</span><span className="block truncate text-xs text-slate-500">{product.price ? formatItemPrice(product.price, product.currency) : "sem preço"}</span></span>
+                        {selected ? <CheckCircle2 className="h-4 w-4 shrink-0 text-blue-700" /> : <PackagePlus className="h-4 w-4 shrink-0 text-slate-400" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : <p className="text-center text-sm text-slate-500">Cadastre produtos ativos com preço e checkout ConnectyHub.</p>}
+            </div>
+          ) : null}
+          {selectedItems.length > 0 ? (
+            <ul className="divide-y divide-slate-100">
+              {selectedItems.map(({ config, product }) => {
+                const trigger = config.triggerProductId ? allProducts.find((item) => item.id === config.triggerProductId)?.title : null;
+                const rule = [trigger ? `quando tiver ${trigger}` : config.triggerCategory ? `quando tiver ${config.triggerCategory}` : "em qualquer pedido", config.minimumSubtotal ? `acima de R$ ${config.minimumSubtotal}` : ""].filter(Boolean).join(" · ");
+                const editing = editingId === config.productId;
                 return (
-                  <button
-                    key={product.id}
-                    type="button"
-                    onClick={() => onToggleProduct(product)}
-                    className={cn(
-                      "min-h-16 rounded-xl border p-2.5 text-left transition",
-                      selected ? "border-amber-200 bg-amber-300/15" : "hover:bg-amber-300/8",
-                    )}
-                    style={{ borderColor: selected ? undefined : "var(--ch-border)", background: selected ? undefined : "var(--ch-panel)" }}
-                  >
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{product.title}</span>
-                        <span className="mt-1 block truncate text-sm text-slate-500">
-                          {product.price ? `R$ ${product.price}` : "sem preço"}{product.category ? ` / ${product.category}` : ""}
-                        </span>
-                      </span>
-                      <span className={cn(
-                        "grid h-7 w-7 shrink-0 place-items-center rounded-xl border",
-                        selected ? "border-amber-200 bg-amber-300 text-slate-950" : "text-slate-500",
-                      )}>
-                        {selected ? <CheckCircle2 className="h-3.5 w-3.5" /> : <PackagePlus className="h-3.5 w-3.5" />}
-                      </span>
-                    </span>
-                  </button>
+                  <li key={config.productId} className="px-5 py-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-slate-900">
+                          {product?.title ?? config.title ?? "Produto selecionado"}
+                          {config.badge ? <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">{config.badge}</span> : null}
+                        </p>
+                        <p className="truncate text-sm text-slate-500">Oferecer {rule}</p>
+                      </div>
+                      <span className="text-sm font-semibold text-slate-900">{product?.price ? formatItemPrice(product.price, product.currency) : "sem preço"}</span>
+                      <Switch checked={config.active} label="Oferta ativa" onChange={(checked) => onUpdateItem(config.productId, { active: checked })} />
+                      <button type="button" onClick={() => setEditingId(editing ? null : config.productId)} className="text-sm font-semibold text-blue-700">{editing ? "Fechar" : "Editar"}</button>
+                      <button type="button" onClick={() => onRemoveItem(config.productId)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600" title="Remover"><Trash2 className="h-4 w-4" /></button>
+                    </div>
+                    {editing ? (
+                      <div className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
+                        <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">Oferecer quando tiver este produto</span>
+                          <select value={config.triggerProductId ?? ""} onChange={(event) => onUpdateItem(config.productId, { triggerProductId: event.target.value || null })} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
+                            <option value="">Qualquer produto</option>{allProducts.filter((item) => item.id !== config.productId).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                          </select>
+                        </label>
+                        <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">Ou desta categoria</span><input value={config.triggerCategory ?? ""} onChange={(event) => onUpdateItem(config.productId, { triggerCategory: event.target.value || null })} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" placeholder="Ex.: Pizzas" /></label>
+                        <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">Pedido mínimo (R$)</span><input type="number" min={0} step="0.01" value={config.minimumSubtotal ?? ""} onChange={(event) => onUpdateItem(config.productId, { minimumSubtotal: event.target.value ? Number(event.target.value) : null })} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" /></label>
+                        <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">Selo</span><input value={config.badge ?? ""} onChange={(event) => onUpdateItem(config.productId, { badge: event.target.value.slice(0, 32) })} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" placeholder="Leve junto" /></label>
+                        <label className="block text-sm sm:col-span-2"><span className="mb-1 block font-medium text-slate-700">Título da oferta</span><input value={config.title ?? ""} onChange={(event) => onUpdateItem(config.productId, { title: event.target.value.slice(0, 80) })} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" /></label>
+                        <label className="block text-sm sm:col-span-2"><span className="mb-1 block font-medium text-slate-700">Quando oferecer (para o agente)</span><textarea value={config.triggerText ?? ""} onChange={(event) => onUpdateItem(config.productId, { triggerText: event.target.value.slice(0, 220) })} className="min-h-16 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" placeholder="Ex.: pizza sem bebida, compra acima de R$ 100" /></label>
+                        <label className="block text-sm sm:col-span-2"><span className="mb-1 block font-medium text-slate-700">Argumento curto</span><textarea value={config.description ?? ""} onChange={(event) => onUpdateItem(config.productId, { description: event.target.value.slice(0, 180) })} className="min-h-16 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" /></label>
+                      </div>
+                    ) : null}
+                  </li>
                 );
               })}
-            </div>
-          ) : (
-            <div className="mt-2 rounded-xl border border-dashed px-3 py-6 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-              Cadastre produtos ativos com preço e checkout ConnectyHub.
-            </div>
-          )}
+            </ul>
+          ) : <p className="px-5 py-8 text-center text-sm text-slate-500">Nenhum produto oferecido ainda. Clique em &quot;Adicionar produto&quot;.</p>}
         </div>
 
-        {selectedItems.length > 0 ? (
-          <div className="grid gap-3">
-            {selectedItems.map(({ config, product }) => (
-              <div key={config.productId} className="rounded-xl border p-3" style={{ borderColor: "rgba(245, 158, 11, 0.32)", background: "rgba(245, 158, 11, 0.07)" }}>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{product?.title ?? config.title ?? "Produto selecionado"}</p>
-                    <p className="mt-0.5 truncate text-sm text-slate-500">{product?.price ? `R$ ${product.price}` : "preço pendente"}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <label className="inline-flex items-center gap-2 rounded-xl border px-2 py-1 text-sm" style={{ borderColor: "var(--ch-border)" }}>
-                      <input
-                        checked={config.active}
-                        type="checkbox"
-                        onChange={(event) => onUpdateItem(config.productId, { active: event.target.checked })}
-                      />
-                      Ativa
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => onRemoveItem(config.productId)}
-                      className="grid h-8 w-8 place-items-center rounded-xl border text-rose-500 transition hover:bg-rose-500/10"
-                      style={{ borderColor: "var(--ch-border)" }}
-                      title="Remover"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-                <div className="grid gap-2">
-                  <label className="block text-sm text-slate-500">Oferecer quando houver este produto
-                    <select value={config.triggerProductId ?? ""} onChange={event => onUpdateItem(config.productId, { triggerProductId: event.target.value || null })} className="mt-1 h-10 w-full rounded-xl border bg-transparent px-3 text-sm" style={{ borderColor: "var(--ch-border)" }}>
-                      <option value="">Qualquer produto</option>{allProducts.filter(item => item.id !== config.productId).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-                    </select>
-                  </label>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <label className="block text-sm text-slate-500">Categoria do produto principal<input value={config.triggerCategory ?? ""} onChange={event => onUpdateItem(config.productId, { triggerCategory: event.target.value.slice(0, 100) || null })} placeholder="Qualquer categoria" className="mt-1 h-10 w-full rounded-xl border bg-transparent px-3 text-sm" style={{ borderColor: "var(--ch-border)" }} /></label>
-                    <label className="block text-sm text-slate-500">Subtotal mínimo (R$)<input type="number" min={0} step="0.01" value={config.minimumSubtotal ?? ""} onChange={event => onUpdateItem(config.productId, { minimumSubtotal: parseOptionalNumber(event.target.value) })} placeholder="Sem mínimo" className="mt-1 h-10 w-full rounded-xl border bg-transparent px-3 text-sm" style={{ borderColor: "var(--ch-border)" }} /></label>
-                  </div>
-                  <input
-                    value={config.badge ?? ""}
-                    onChange={(event) => onUpdateItem(config.productId, { badge: event.target.value.slice(0, 32) })}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                    placeholder="Selo: leve junto, combina com seu pedido"
-                    style={{ borderColor: "var(--ch-border)" }}
-                  />
-                  <input
-                    value={config.title ?? ""}
-                    onChange={(event) => onUpdateItem(config.productId, { title: event.target.value.slice(0, 80) })}
-                    className="h-10 rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                    placeholder="Titulo da oferta"
-                    style={{ borderColor: "var(--ch-border)" }}
-                  />
-                  <textarea
-                    value={config.triggerText ?? ""}
-                    onChange={(event) => onUpdateItem(config.productId, { triggerText: event.target.value.slice(0, 220) })}
-                    className="min-h-16 resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                    placeholder="Quando oferecer: ex. pizza sem bebida, produto de emagrecimento sem suplemento, compra acima de R$ 100"
-                    style={{ borderColor: "var(--ch-border)" }}
-                  />
-                  <textarea
-                    value={config.description ?? ""}
-                    onChange={(event) => onUpdateItem(config.productId, { description: event.target.value.slice(0, 180) })}
-                    className="min-h-16 resize-y rounded-xl border bg-transparent px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                    placeholder="Argumento curto para o agente"
-                    style={{ borderColor: "var(--ch-border)" }}
-                  />
-                </div>
-              </div>
-            ))}
+        <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <IconTile icon={Sparkles} tone="violet" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-slate-900">Sugestão da IA</p>
+            <p className="text-sm text-slate-500">Quando nenhuma regra servir, o agente escolhe do catálogo o que combina.</p>
           </div>
-        ) : null}
+          <Switch checked={settings.autoSuggestionsEnabled} label="Sugestão da IA" onChange={(checked) => onPatchSettings({ autoSuggestionsEnabled: checked })} />
+        </div>
       </div>
-    </Panel>
+    </div>
   );
 }
 
-function CartIncreaseSwitch({
-  checked,
-  description,
-  label,
-  onChange,
-}: {
-  checked: boolean;
-  description: string;
-  label: string;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "flex min-h-16 items-start gap-2 rounded-xl border p-2.5 text-left transition",
-        checked ? "border-amber-200 bg-amber-300/15" : "hover:bg-slate-900/[0.025]",
-      )}
-      style={{ borderColor: checked ? undefined : "var(--ch-border)" }}
-    >
-      <span className={cn(
-        "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg border",
-        checked ? "border-amber-200 bg-amber-300 text-slate-950" : "text-slate-500",
-      )}>
-        {checked ? <CheckCircle2 className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
-      </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{label}</span>
-        <span className="mt-1 block text-sm leading-4 text-slate-500">{description}</span>
-      </span>
-    </button>
-  );
-}
 
 function WhatsAppCatalogBridgePanel({
   canExport,
   canImport,
   className,
   companies,
-  companyName,
   connectedInstances,
   categoryOptions,
   exportItemIds,
@@ -6313,189 +6229,115 @@ function WhatsAppCatalogBridgePanel({
   const exportableItems = items.filter((item) => item.status !== "archived");
   const selectedExportInstance = connectedInstances.find((instance) => instance.id === selectedExportInstanceId) ?? null;
 
+  const instanceSelect = (value: string, onChange: (id: string) => void, label: string) => (
+    <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} disabled={connectedInstances.length === 0} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
+      {connectedInstances.length > 0 ? connectedInstances.map((instance) => <option key={instance.id} value={instance.id}>{instance.label}</option>) : <option value="">Nenhum número conectado</option>}
+    </select>
+  );
+
   return (
-    <Panel className={className} title="Sincronizar com WhatsApp" eyebrow={`${companyName} / opcional`} tone="violet" compact collapsible>
-      <div className="space-y-3">
-        <div className="rounded-xl border border-violet-300/25 bg-violet-400/10 px-3 py-2 text-sm leading-5 text-slate-600">
-          <p className="font-semibold text-slate-900">Esta área é somente para catálogo nativo do WhatsApp.</p>
-          <p className="mt-1">
-            Produtos cadastrados no catálogo da empresa já seguem a regra de agentes escolhida em cada item.
-            Use aqui apenas para trazer produtos que já existem no WhatsApp do agente.
+    <div className={cn("space-y-5", className)}>
+      {companies.length > 1 ? (
+        <label className="block max-w-sm">
+          <FieldLabel>Empresa</FieldLabel>
+          <select value={selectedCompanyId} onChange={(event) => onChangeCompany(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
+            {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+          </select>
+        </label>
+      ) : null}
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-start gap-3">
+            <IconTile icon={CloudDownload} tone="blue" />
+            <div>
+              <p className="font-semibold text-slate-900">Trazer do WhatsApp</p>
+              <p className="mt-0.5 text-sm text-slate-500">Copia para o painel os produtos que já estão no catálogo do WhatsApp deste número.</p>
+            </div>
+          </div>
+          <div className="mt-4">{instanceSelect(selectedImportInstanceId, onChangeImportInstance, "Número para trazer")}</div>
+          <button type="button" disabled={!canImport} onClick={onImport} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50">
+            {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            Trazer produtos
+          </button>
+          <p className="mt-2 text-xs text-slate-500">
+            {categoryOptions.length === 0 ? "Salve as categorias do catálogo antes: cada produto precisa de uma categoria para publicar." : "Nada entra na loja antes de você revisar abaixo."}
           </p>
         </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className={companies.length > 1 ? "block" : "hidden"}>
-            <FieldLabel>Empresa</FieldLabel>
-            <select
-              value={selectedCompanyId}
-              onChange={(event) => onChangeCompany(event.target.value)}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              style={{ borderColor: "var(--ch-border)" }}
-            >
-              {companies.map((company) => (
-                <option key={company.id} value={company.id}>{company.name}</option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <FieldLabel>Importar do WhatsApp</FieldLabel>
-            <select
-              value={selectedImportInstanceId}
-              onChange={(event) => onChangeImportInstance(event.target.value)}
-              disabled={connectedInstances.length === 0}
-              className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              style={{ borderColor: "var(--ch-border)" }}
-            >
-              {connectedInstances.length > 0 ? (
-                connectedInstances.map((instance) => (
-                  <option key={instance.id} value={instance.id}>{instance.label}</option>
-                ))
-              ) : (
-                <option value="">Nenhuma instância conectada</option>
-              )}
-            </select>
-          </label>
-        </div>
-        <button
-          type="button"
-          disabled={!canImport}
-          onClick={onImport}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
-          style={{ borderColor: "var(--ch-border)" }}
-        >
-          {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-          Trazer produtos do WhatsApp
-        </button>
-
-        {categoryOptions.length === 0 ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-300/10 px-3 py-2 text-sm leading-5 text-amber-900">
-            Cadastre e salve as categorias do catálogo antes de sincronizar. Depois da busca no WhatsApp, cada produto precisa receber uma categoria antes de publicar.
-          </div>
-        ) : (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-300/10 px-3 py-2 text-sm leading-5 text-emerald-900">
-            Categorias disponiveis: {categoryOptions.join(", ")}. A sincronizacao cria uma previa; nenhum produto entra na loja antes da revisao.
-          </div>
-        )}
-
-        <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm text-slate-500">revisão whatsapp</p>
-              <p className="mt-1 text-sm text-slate-500">{importJobs.length} sincronizacao(oes) recentes</p>
+        <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-start gap-3">
+            <IconTile icon={Link2} tone="indigo" />
+            <div>
+              <p className="font-semibold text-slate-900">Usar no WhatsApp do agente</p>
+              <p className="mt-0.5 text-sm text-slate-500">Escolha quais produtos do painel este número pode oferecer na conversa.</p>
             </div>
-            <button
-              type="button"
-              disabled={loadingImports}
-              onClick={onRefreshImportJobs}
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-50"
-              style={{ borderColor: "var(--ch-border)" }}
-            >
-              {loadingImports ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-              Atualizar
-            </button>
           </div>
-
-          {importJobs.length > 0 ? (
-            <div className="mt-3 grid max-h-[760px] gap-3 overflow-y-auto pr-1">
-              {importJobs.map((job) => (
-                <CatalogImportJobCard
-                  key={job.id}
-                  job={job}
-                  canceling={cancelingJobId === job.id}
-                  categoryOptions={categoryOptions}
-                  deleting={deletingJobId === job.id}
-                  hasChanges={job.items.some((item) => Boolean(jobPatches[item.id]))}
-                  notice={jobNotices[job.id] ?? null}
-                  publishing={publishingJobId === job.id}
-                  saving={savingJobId === job.id}
-                  onChangeItem={onChangeImportItem}
-                  onCancel={() => onCancelImportJob(job)}
-                  onDelete={() => onDeleteImportJob(job)}
-                  onOpenMonitor={() => onOpenImportMonitor(job)}
-                  onPublish={() => onPublishImportJob(job)}
-                  onSaveReview={() => onSaveImportJobReview(job)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-3 rounded-xl border border-dashed px-4 py-6 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-              Depois de sincronizar, os produtos do WhatsApp aparecem aqui para escolher categoria, revisar duplicidades e publicar.
-            </div>
-          )}
-        </div>
-
-        <div className="grid gap-3 rounded-xl border p-3 lg:grid-cols-[minmax(220px,0.48fr)_minmax(0,1fr)]" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-          <div className="space-y-3">
-            <label className="block">
-              <FieldLabel>Vincular a agente</FieldLabel>
-              <select
-                value={selectedExportInstanceId}
-                onChange={(event) => onChangeExportInstance(event.target.value)}
-                disabled={connectedInstances.length === 0}
-                className="h-11 w-full rounded-xl border bg-transparent px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                style={{ borderColor: "var(--ch-border)" }}
-              >
-                {connectedInstances.length > 0 ? (
-                  connectedInstances.map((instance) => (
-                    <option key={instance.id} value={instance.id}>{instance.label}</option>
-                  ))
-                ) : (
-                  <option value="">Nenhuma instância conectada</option>
-                )}
-              </select>
-            </label>
-            <MiniStat label="produtos WhatsApp" value={exportableItems.length.toString()} />
-            <button
-              type="button"
-              disabled={!canExport}
-              onClick={onExport}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold text-violet-100 transition hover:bg-violet-400/10 disabled:cursor-not-allowed disabled:opacity-50"
-              style={{ borderColor: "var(--ch-border)" }}
-            >
-              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudDownload className="h-4 w-4" />}
-              Vincular produtos do WhatsApp
-            </button>
-          </div>
-
-          <div className="max-h-64 overflow-y-auto rounded-xl border" style={{ borderColor: "var(--ch-border)" }}>
+          <div className="mt-4">{instanceSelect(selectedExportInstanceId, onChangeExportInstance, "Número do agente")}</div>
+          <div className="mt-3 max-h-48 overflow-y-auto rounded-xl border border-slate-200">
             {exportableItems.length > 0 ? (
-              <div className="divide-y" style={{ borderColor: "var(--ch-border)" }}>
+              <div className="divide-y divide-slate-100">
                 {exportableItems.map((item) => {
                   const checked = exportIds.has(item.id);
-                  const assignedToSelected = Boolean(
-                    selectedExportInstance
-                    && (
-                      item.assignedWhatsappInstanceIds.includes(selectedExportInstance.id)
-                      || (selectedExportInstance.agentId ? item.assignedAgentIds.includes(selectedExportInstance.agentId) : false)
-                    ),
-                  );
-
+                  const assignedToSelected = Boolean(selectedExportInstance && (item.assignedWhatsappInstanceIds.includes(selectedExportInstance.id) || (selectedExportInstance.agentId ? item.assignedAgentIds.includes(selectedExportInstance.agentId) : false)));
                   return (
-                    <label key={item.id} className="grid cursor-pointer grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-sm transition hover:bg-cyan-400/5">
-                      <input
-                        checked={checked}
-                        type="checkbox"
-                        onChange={() => onToggleExportItem(item.id)}
-                      />
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold text-slate-200">{item.title}</span>
-                        <span className="block truncate text-sm text-slate-500">{item.price ? `${item.price} ${item.currency}` : item.category ?? item.tag}</span>
-                      </span>
-                      {assignedToSelected ? <NeonBadge tone="green">vinculado</NeonBadge> : null}
+                    <label key={item.id} className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-slate-50">
+                      <input checked={checked} type="checkbox" onChange={() => onToggleExportItem(item.id)} className="accent-blue-700" />
+                      <span className="min-w-0 flex-1 truncate font-medium text-slate-800">{item.title}</span>
+                      {assignedToSelected ? <StatusChip tone="ok">vinculado</StatusChip> : null}
                     </label>
                   );
                 })}
               </div>
-            ) : (
-              <div className="px-3 py-8 text-center text-sm text-slate-500">
-                Nenhum produto do WhatsApp sincronizado. Clique em &quot;Trazer produtos do WhatsApp&quot; apenas se esse numero ja tiver catalogo nativo no WhatsApp.
-              </div>
-            )}
+            ) : <p className="px-3 py-6 text-center text-sm text-slate-500">Cadastre produtos para escolher aqui.</p>}
           </div>
+          <button type="button" disabled={!canExport} onClick={onExport} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
+            Vincular {exportIds.size > 0 ? `${exportIds.size} produto(s)` : "produtos"}
+          </button>
         </div>
       </div>
-    </Panel>
+
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <div>
+            <p className="font-semibold text-slate-900">Revisão</p>
+            <p className="text-sm text-slate-500">{importJobs.length > 0 ? `${importJobs.length} importação(ões) recentes` : "Produtos trazidos do WhatsApp esperam aqui."}</p>
+          </div>
+          <button type="button" disabled={loadingImports} onClick={onRefreshImportJobs} className="inline-flex min-h-9 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 disabled:opacity-50">
+            {loadingImports ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+            Atualizar
+          </button>
+        </div>
+        {importJobs.length > 0 ? (
+          <div className="grid max-h-[760px] gap-3 overflow-y-auto p-4">
+            {importJobs.map((job) => (
+              <CatalogImportJobCard
+                key={job.id}
+                job={job}
+                canceling={cancelingJobId === job.id}
+                categoryOptions={categoryOptions}
+                deleting={deletingJobId === job.id}
+                hasChanges={job.items.some((item) => Boolean(jobPatches[item.id]))}
+                notice={jobNotices[job.id] ?? null}
+                publishing={publishingJobId === job.id}
+                saving={savingJobId === job.id}
+                onChangeItem={onChangeImportItem}
+                onCancel={() => onCancelImportJob(job)}
+                onDelete={() => onDeleteImportJob(job)}
+                onOpenMonitor={() => onOpenImportMonitor(job)}
+                onPublish={() => onPublishImportJob(job)}
+                onSaveReview={() => onSaveImportJobReview(job)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="px-6 py-10 text-center">
+            <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-500"><CloudDownload className="h-5 w-5" /></span>
+            <p className="mt-3 font-semibold text-slate-900">Nada para revisar</p>
+            <p className="mt-1 text-sm text-slate-500">Depois de trazer, os produtos aparecem aqui para escolher a categoria, ver duplicados e publicar.</p>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -7555,18 +7397,6 @@ function CatalogImportItemEditor({
   );
 }
 
-function CheckoutStageOverview({ summary }: { summary: Record<SalesCatalogCheckoutStage, { count: number; amount: number }> }) {
-  return (
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-6">
-      <CheckoutMetric label="Pagos" value={String(summary.paid.count)} hint={formatCurrency(summary.paid.amount)} tone="green" />
-      <CheckoutMetric label="Aguardando" value={String(summary.pending.count)} hint={formatCurrency(summary.pending.amount)} tone="cyan" />
-      <CheckoutMetric label="Abandonados" value={String(summary.abandoned.count)} hint={formatCurrency(summary.abandoned.amount)} tone="amber" />
-      <CheckoutMetric label="Falhas" value={String(summary.failed.count)} hint={formatCurrency(summary.failed.amount)} tone="rose" />
-      <CheckoutMetric label="Cancelados" value={String(summary.cancelled.count)} hint={formatCurrency(summary.cancelled.amount)} tone="zinc" />
-      <CheckoutMetric label="Reembolsos" value={String(summary.refunded.count)} hint={formatCurrency(summary.refunded.amount)} tone="violet" />
-    </div>
-  );
-}
 
 function CheckoutMetric({
   hint,
@@ -7596,32 +7426,102 @@ function CheckoutMetric({
 function CheckoutStageFilterBar({
   className,
   onChange,
+  summary,
   value,
 }: {
   className?: string;
   onChange: (value: CheckoutStageFilter) => void;
+  summary?: Record<SalesCatalogCheckoutStage, { count: number; amount: number }>;
   value: CheckoutStageFilter;
 }) {
+  const total = summary ? Object.values(summary).reduce((sum, stage) => sum + stage.count, 0) : null;
   return (
-    <div className={cn("flex flex-wrap gap-2", className)}>
+    <div className={cn("flex flex-wrap gap-1.5", className)}>
       {checkoutStageFilterOptions.map((option) => {
         const active = value === option.value;
-
+        const count = summary ? (option.value === "all" ? total : summary[option.value as SalesCatalogCheckoutStage]?.count) : null;
         return (
           <button
             key={option.value}
             type="button"
+            aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={cn(
-              "inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition",
-              active ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
-            )}
-            style={{ borderColor: active ? undefined : "var(--ch-border)" }}
+            className={cn("inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition", active ? "border-blue-200 bg-blue-50 text-blue-800" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50")}
           >
             {option.label}
+            {count !== null && count !== undefined ? <span className={cn("text-xs", active ? "text-blue-700" : "text-slate-400")}>{count}</span> : null}
           </button>
         );
       })}
+    </div>
+  );
+}
+
+const chartStageColors: Array<[SalesCatalogCheckoutStage, string, string]> = [
+  ["paid", "Pagos", "#10b981"],
+  ["pending", "Aguardando", "#3b82f6"],
+  ["abandoned", "Abandonados", "#f59e0b"],
+  ["failed", "Falhas", "#ef4444"],
+  ["cancelled", "Cancelados", "#94a3b8"],
+  ["refunded", "Reembolsos", "#8b5cf6"],
+];
+
+function SalesActivityCharts({ records, summary }: { records: SalesCatalogCheckoutRecord[]; summary: Record<SalesCatalogCheckoutStage, { count: number; amount: number }> }) {
+  const days = Array.from({ length: 14 }, (_, index) => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - (13 - index));
+    return date;
+  });
+  const counts = days.map((day) => {
+    const next = day.getTime() + 86_400_000;
+    return records.filter((record) => {
+      const at = new Date(record.order.createdAt ?? record.latestAt ?? 0).getTime();
+      return at >= day.getTime() && at < next;
+    }).length;
+  });
+  const max = Math.max(1, ...counts);
+  const total = chartStageColors.reduce((sum, [stage]) => sum + (summary[stage]?.count ?? 0), 0);
+  let cursor = 0;
+  const gradient = total > 0
+    ? chartStageColors.map(([stage, , color]) => {
+      const share = ((summary[stage]?.count ?? 0) / total) * 100;
+      const part = `${color} ${cursor}% ${cursor + share}%`;
+      cursor += share;
+      return part;
+    }).join(", ")
+    : "#e2e8f0 0% 100%";
+  const shortDate = (date: Date) => date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p className="font-semibold text-slate-900">Pedidos por dia <span className="text-sm font-normal text-slate-500">· últimos 14 dias</span></p>
+        <div className="mt-4 flex h-36 items-end gap-1.5" role="img" aria-label="Pedidos por dia nos últimos 14 dias">
+          {counts.map((count, index) => (
+            <div key={index} className="group relative flex h-full flex-1 items-end">
+              <div className={cn("w-full rounded-t", index === counts.length - 1 ? "bg-blue-600" : "bg-blue-200")} style={{ height: `${count === 0 ? 3 : Math.max(8, (count / max) * 100)}%` }} />
+              <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 rounded bg-slate-900 px-1.5 py-0.5 text-[11px] text-white group-hover:block">{count}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 flex justify-between text-xs text-slate-400"><span>{shortDate(days[0])}</span><span>hoje</span></div>
+      </div>
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p className="font-semibold text-slate-900">Situação</p>
+        <div className="mt-4 flex items-center gap-5">
+          <div className="relative size-32 shrink-0 rounded-full" style={{ background: `conic-gradient(${gradient})` }}>
+            <div className="absolute inset-5 grid place-items-center rounded-full bg-white text-center">
+              <div><p className="text-xl font-semibold text-slate-900">{total}</p><p className="text-[10px] text-slate-500">pedidos</p></div>
+            </div>
+          </div>
+          <ul className="space-y-1 text-sm">
+            {chartStageColors.filter(([stage]) => (summary[stage]?.count ?? 0) > 0 || stage === "paid" || stage === "pending").map(([stage, label, color]) => (
+              <li key={stage} className="flex items-center gap-2 text-slate-600"><span className="inline-block size-2.5 rounded-full" style={{ background: color }} />{label} <b className="text-slate-900">{summary[stage]?.count ?? 0}</b></li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
   );
 }
@@ -8167,6 +8067,7 @@ type LocalDeliveryZonesEditorProps = {
 };
 
 function CompanyLocationPolicyEditor({
+  alwaysOpen = false,
   googleMapsConfig,
   loadingGoogleMapsConfig,
   locations,
@@ -8175,6 +8076,7 @@ function CompanyLocationPolicyEditor({
   onPrimary,
   onRemove,
 }: {
+  alwaysOpen?: boolean;
   googleMapsConfig: GoogleMapsConfig | null;
   loadingGoogleMapsConfig: boolean;
   locations: CompanyLocationDraft[];
@@ -8184,7 +8086,7 @@ function CompanyLocationPolicyEditor({
   onRemove: (index: number) => void;
 }) {
   const configuredCount = locations.filter(isCompanyLocationDraftMeaningful).length;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(alwaysOpen);
   const primaryLocation = locations.find((location) => location.isPrimary) ?? locations[0] ?? null;
   const primaryLocationSummary = primaryLocation
     ? [
@@ -8196,10 +8098,11 @@ function CompanyLocationPolicyEditor({
     : "Sem referência";
 
   return (
-    <section className="self-start overflow-hidden rounded-xl border border-slate-200 bg-cyan-300/5">
+    <section className="self-start overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <button
         type="button"
         aria-expanded={open}
+        disabled={alwaysOpen}
         onClick={() => setOpen((current) => !current)}
         className="flex min-h-10 w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left transition hover:bg-cyan-400/10"
       >
@@ -8218,7 +8121,7 @@ function CompanyLocationPolicyEditor({
           <NeonBadge tone={configuredCount > 0 ? "green" : "rose"}>
             {configuredCount > 0 ? `${configuredCount} salva(s)` : "obrigatorio"}
           </NeonBadge>
-          <ChevronDown className={cn("h-4 w-4 text-slate-700 transition", open ? "rotate-180" : "")} />
+          {alwaysOpen ? null : <ChevronDown className={cn("h-4 w-4 text-slate-700 transition", open ? "rotate-180" : "")} />}
         </span>
       </button>
 

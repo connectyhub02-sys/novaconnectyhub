@@ -8,7 +8,6 @@ import {
   BadgePercent,
   CheckCircle2,
   Copy,
-  ExternalLink,
   Loader2,
   PackagePlus,
   ShoppingBag,
@@ -26,7 +25,9 @@ import type {
 } from "@/lib/platform-products";
 import { formatSalesCatalogFulfillmentMode, formatSalesCatalogWeight } from "@/lib/sales-catalog/shared";
 import { cn } from "@/lib/utils";
-import { NeonBadge, PageHeader, Panel, StatusBadge } from "./panel-primitives";
+import { NeonBadge, PageHeader, StatusBadge } from "./panel-primitives";
+import { PanelTabs } from "./panel-tabs";
+import { EmptyState, StatCard } from "./ui-kit";
 
 type Notice = {
   tone: "success" | "error";
@@ -46,6 +47,7 @@ export function ClientProductsMarketplace({
   const [selectedCompanyId, setSelectedCompanyId] = useState(initialCompanyId ?? companies[0]?.id ?? "");
   const [loadingProductId, setLoadingProductId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [view, setView] = useState<"vitrine" | "loja" | "comissoes">("vitrine");
   const selectedCompany = companies.find((company) => company.id === selectedCompanyId) ?? null;
   const importsForCompany = imports.filter((item) => item.organizationId === selectedCompanyId && item.status === "active");
   const commissionsForCompany = catalog.commissions.filter((item) => item.organizationId === selectedCompanyId);
@@ -130,80 +132,72 @@ export function ClientProductsMarketplace({
   }
 
   return (
-    <div className="@container mx-auto w-full min-w-0 max-w-6xl p-4 sm:p-6">
+    <div className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 sm:p-6">
       <PageHeader
-        title="Produtos para revender"
-        description="Importe produtos da ConnectyHub para vender por comissão no WhatsApp. Seus próprios produtos ficam no Catálogo de vendas."
-        actions={
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            <NeonBadge tone="cyan">{metrics.available} produtos</NeonBadge>
-            <NeonBadge tone="amber">{metrics.imported} importados</NeonBadge>
-          </div>
-        }
+        eyebrow="Vendas"
+        title="Afiliados ConnectyHub"
+        description="Revenda produtos da ConnectyHub no seu WhatsApp e ganhe comissão."
+        actions={companies.length > 1 ? (
+          <select
+            aria-label="Empresa"
+            value={selectedCompanyId}
+            onChange={(event) => setSelectedCompanyId(event.target.value)}
+            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-sm"
+          >
+            {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+          </select>
+        ) : undefined}
       />
 
       {!catalog.schemaReady ? (
-        <Panel title="Produtos indisponíveis">
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
-            A vitrine de produtos está temporariamente indisponível. Tente novamente em instantes.
-          </div>
-        </Panel>
+        <EmptyState icon={ShoppingBag} tone="amber" title="Vitrine indisponível no momento" description="Tente novamente em instantes." />
       ) : (
-        <div className="space-y-5">
+        <>
           {notice ? (
-            <div
-              role={notice.tone === "success" ? "status" : "alert"}
-              className={notice.tone === "success" ? "rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" : "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"}
-            >
+            <div role={notice.tone === "success" ? "status" : "alert"} className={notice.tone === "success" ? "rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" : "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"}>
               {notice.message}
             </div>
           ) : null}
+          {companies.length === 0 ? (
+            <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Crie uma empresa antes de importar produtos ConnectyHub.</p>
+          ) : null}
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Metric icon={ShoppingBag} label="Disponíveis" value={String(metrics.available)} detail="produtos ConnectyHub" />
-            <Metric icon={CheckCircle2} label="Importados" value={String(metrics.imported)} detail={selectedCompany?.name ?? "empresa selecionada"} />
-            <Metric icon={BadgePercent} label="Comissão média" value={`${metrics.averageCommission}%`} detail={`${metrics.commissionable} com comissão ativa`} />
-            <Metric icon={BadgePercent} label="A receber" mobileValue={formatCompactMoney(metrics.payableCommission)} value={formatMoney(metrics.payableCommission)} detail="pendente/liberado" />
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <StatCard icon={ShoppingBag} tone="blue" label="Disponíveis" value={metrics.available} />
+            <StatCard icon={CheckCircle2} tone="teal" label="Na minha loja" value={metrics.imported} />
+            <StatCard icon={BadgePercent} tone="amber" label="Comissão média" value={`${metrics.averageCommission}%`} />
+            <StatCard icon={BadgePercent} tone="indigo" label="A receber" value={formatMoney(metrics.payableCommission)} />
           </div>
 
-          <Panel
-            title="Empresa de venda"
-            action={
-              <Link href="/dashboard/links" className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 sm:w-auto" style={{ borderColor: "var(--ch-border)" }}>
-                <ExternalLink className="h-3.5 w-3.5" />
-                Catálogo de vendas
-              </Link>
-            }
-          >
-            <div className="grid gap-3 lg:grid-cols-[minmax(260px,420px)_minmax(0,1fr)]">
-              <label className="block">
-                <span className="mb-1.5 block text-sm text-slate-500">Empresa</span>
-                <select
-                  value={selectedCompanyId}
-                  onChange={(event) => setSelectedCompanyId(event.target.value)}
-                  className="h-11 w-full rounded-xl px-3 text-sm outline-none"
-                  style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)", color: "var(--ch-text)" }}
-                >
-                  {companies.map((company) => (
-                    <option key={company.id} value={company.id}>{company.name}</option>
-                  ))}
-                </select>
-              </label>
-              <div className="rounded-xl border px-4 py-3 text-sm leading-5 text-slate-500" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-                Ao importar, o produto entra no Catálogo de vendas desta empresa com a tag pronta para o agente. A venda do produto ConnectyHub continua recebendo na conta da ConnectyHub, e a sua comissão fica registrada para repasse.
+          {metrics.imported === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <p className="font-semibold text-slate-900">Como funciona</p>
+              <div className="mt-4 grid gap-4 md:grid-cols-3">
+                {([["Escolha um produto", "Da vitrine abaixo, com a comissão de cada um."], ["Ele entra na sua loja", "O agente já sabe oferecer no WhatsApp."], ["Receba a comissão", "A ConnectyHub recebe e repassa sua parte."]] as const).map(([title, text], index) => (
+                  <div key={title} className="flex gap-3">
+                    <span className={index === 0 ? "grid size-8 shrink-0 place-items-center rounded-full bg-blue-700 text-sm font-semibold text-white" : "grid size-8 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-semibold text-slate-500"}>{index + 1}</span>
+                    <div><p className="font-semibold text-slate-900">{title}</p><p className="text-sm text-slate-500">{text}</p></div>
+                  </div>
+                ))}
               </div>
             </div>
-            {companies.length === 0 ? (
-              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-100">
-                Crie uma empresa antes de importar produtos ConnectyHub.
-              </div>
-            ) : null}
-          </Panel>
+          ) : null}
 
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
-            <Panel title="Vitrine ConnectyHub">
-              <div className="grid gap-3">
-                {catalog.products.length > 0 ? catalog.products.map((product) => (
+          <PanelTabs
+            label="Áreas de afiliados"
+            value={view}
+            onChange={setView}
+            items={[
+              { id: "vitrine", label: `Vitrine (${catalog.products.length})` },
+              { id: "loja", label: `Na minha loja (${importsForCompany.length})` },
+              { id: "comissoes", label: "Comissões" },
+            ]}
+          />
+
+          {view === "vitrine" ? (
+            catalog.products.length > 0 ? (
+              <div className="grid gap-3 lg:grid-cols-2">
+                {catalog.products.map((product) => (
                   <MarketplaceProductCard
                     key={product.id}
                     disabled={!selectedCompanyId}
@@ -213,68 +207,50 @@ export function ClientProductsMarketplace({
                     onCopy={() => copyText(product.agentTag)}
                     onImport={() => importProduct(product)}
                   />
-                )) : (
-                  <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                    Nenhum produto ConnectyHub disponível para importação.
-                  </div>
-                )}
+                ))}
               </div>
-            </Panel>
+            ) : (
+              <EmptyState icon={ShoppingBag} tone="blue" title="A vitrine está sendo preparada" description="Quando houver produtos ConnectyHub para revender, eles aparecem aqui com o valor da comissão." />
+            )
+          ) : null}
 
-            <div className="space-y-5">
-              <Panel title="Importados nesta empresa">
-                <div className="grid gap-3">
-                  {importsForCompany.length > 0 ? importsForCompany.map((importRecord) => {
-                    const product = catalog.products.find((item) => item.id === importRecord.platformProductId);
-                    return (
-                      <div key={importRecord.id} className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-slate-100">{product?.name ?? importRecord.localTitle ?? "Produto ConnectyHub"}</p>
-                            <p className="mt-1 text-sm text-slate-500">{importRecord.localCatalogItemId ? `Catálogo ${importRecord.localCatalogItemId.slice(0, 8)}` : "Aguardando catálogo"}</p>
-                          </div>
-                          <StatusBadge status="online" label="importado" />
-                        </div>
-                        {product ? (
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            <MiniTag icon={BadgePercent}>{product.commissionPercentage}%</MiniTag>
-                            <MiniTag icon={Tags}>{product.agentTag}</MiniTag>
-                          </div>
-                        ) : null}
+          {view === "loja" ? (
+            importsForCompany.length > 0 ? (
+              <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-sm">
+                {importsForCompany.map((importRecord) => {
+                  const product = catalog.products.find((item) => item.id === importRecord.platformProductId);
+                  return (
+                    <div key={importRecord.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-slate-900">{product?.name ?? importRecord.localTitle ?? "Produto ConnectyHub"}</p>
+                        <p className="text-sm text-slate-500">{product ? `${product.commissionPercentage}% de comissão · tag ${product.agentTag}` : "Aguardando catálogo"}</p>
                       </div>
-                    );
-                  }) : (
-                    <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                      Nenhum produto importado para esta empresa.
+                      <Link href="/dashboard/links" className="text-sm font-semibold text-blue-700 hover:underline">Ver no catálogo</Link>
                     </div>
-                  )}
-                </div>
-              </Panel>
+                  );
+                })}
+              </div>
+            ) : <p className={"rounded-2xl border border-dashed border-slate-300 px-6 py-10 text-center text-sm text-slate-500"}>Nenhum produto da vitrine na sua loja ainda.</p>
+          ) : null}
 
-              <Panel title="Comissões">
-                <div className="mb-3 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
-                  <CommissionSummaryTile label="Pendente" value={formatMoney(metrics.pendingCommission)} detail={`${metrics.pendingCount} aguardando prazo`} />
-                  <CommissionSummaryTile label="Liberada" value={formatMoney(metrics.availableCommission)} detail={`${metrics.availableCount} pronta para repasse`} />
-                  <CommissionSummaryTile label="Paga" value={formatMoney(metrics.paidCommission)} detail={`${metrics.paidCount} repasse(s)`} />
-                  <CommissionSummaryTile label="Bloq/estorno" value={formatMoney(metrics.blockedCommission)} detail={`${metrics.blockedCount} ocorrencia(s)`} />
-                </div>
+          {view === "comissoes" ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                <StatCard tone="amber" label="Pendente" value={formatMoney(metrics.pendingCommission)} hint={`${metrics.pendingCount} aguardando prazo`} />
+                <StatCard tone="blue" label="Liberada" value={formatMoney(metrics.availableCommission)} hint={`${metrics.availableCount} pronta(s) para repasse`} />
+                <StatCard tone="teal" label="Paga" value={formatMoney(metrics.paidCommission)} hint={`${metrics.paidCount} repasse(s)`} />
+                <StatCard tone="slate" label="Bloqueada ou estornada" value={formatMoney(metrics.blockedCommission)} hint={`${metrics.blockedCount} ocorrência(s)`} />
+              </div>
+              {commissionsForCompany.length > 0 ? (
                 <div className="grid gap-3">
-                  {commissionsForCompany.length > 0 ? commissionsForCompany.map((commission) => (
-                    <CommissionRow
-                      key={commission.id}
-                      commission={commission}
-                      product={catalog.products.find((item) => item.id === commission.platformProductId) ?? null}
-                    />
-                  )) : (
-                    <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-                      Nenhuma comissão registrada para esta empresa.
-                    </div>
-                  )}
+                  {commissionsForCompany.map((commission) => (
+                    <CommissionRow key={commission.id} commission={commission} product={catalog.products.find((item) => item.id === commission.platformProductId) ?? null} />
+                  ))}
                 </div>
-              </Panel>
+              ) : <p className={"rounded-2xl border border-dashed border-slate-300 px-6 py-10 text-center text-sm text-slate-500"}>Nenhuma comissão registrada ainda.</p>}
             </div>
-          </div>
-        </div>
+          ) : null}
+        </>
       )}
     </div>
   );
@@ -305,7 +281,7 @@ function MarketplaceProductCard({
       <div className="min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-slate-100">{product.name}</p>
+            <p className="truncate text-base font-semibold text-slate-900">{product.name}</p>
             <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
               {product.category ? <span>{product.category}</span> : null}
               {product.offer.salePrice ? <span>Oferta {product.offer.salePrice}</span> : product.price ? <span>{product.price}</span> : null}
@@ -360,7 +336,7 @@ function CommissionRow({ commission, product }: { commission: PlatformProductCom
     <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-slate-100">{title}</p>
+          <p className="truncate text-sm font-semibold text-slate-900">{title}</p>
           <p className="mt-1 text-sm text-slate-500">
             Venda {formatMoney(commission.saleAmount)} - libera {formatDate(commission.releaseAt)}
           </p>
@@ -377,40 +353,7 @@ function CommissionRow({ commission, product }: { commission: PlatformProductCom
   );
 }
 
-function CommissionSummaryTile({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <div className="rounded-xl border px-2.5 py-3 sm:px-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
-      <p className="truncate text-sm tracking-[0.13em] text-slate-500 sm:text-[11px] sm:tracking-[0.16em]">{label}</p>
-      <p className="mt-2 truncate text-base font-semibold text-slate-700 sm:text-[17px]">{value}</p>
-      <p className="mt-1 truncate text-sm text-slate-500 sm:text-[11px]">{detail}</p>
-    </div>
-  );
-}
 
-function Metric({
-  icon: Icon,
-  label,
-  mobileValue,
-  value,
-  detail,
-}: {
-  icon: LucideIcon;
-  label: string;
-  mobileValue?: string;
-  value: string;
-  detail: string;
-}) {
-  return (
-    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 text-sm font-medium text-slate-600">{label}</p>
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><Icon className="size-4" /></span>
-      </div>
-      <p className="mt-2 break-words text-xl font-semibold leading-tight text-slate-900 sm:text-2xl"><span className="sm:hidden">{mobileValue ?? value}</span><span className="hidden sm:inline">{value}</span></p>
-      <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
-    </div>
-  );
-}
 
 function MiniTag({ icon: Icon, children, className }: { icon: LucideIcon; children: ReactNode; className?: string }) {
   return (
@@ -429,13 +372,6 @@ function formatMoney(value: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
 }
 
-function formatCompactMoney(value: number) {
-  if (Math.abs(value) >= 1000) {
-    return new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1, style: "currency", currency: "BRL" }).format(value);
-  }
-
-  return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0, style: "currency", currency: "BRL" }).format(value);
-}
 
 function formatDate(value: string | null) {
   if (!value) return "sem data";

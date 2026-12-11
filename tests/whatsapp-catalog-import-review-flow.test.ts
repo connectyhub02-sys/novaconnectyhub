@@ -56,7 +56,7 @@ describe("WhatsApp catalog import review flow", () => {
     expect(importerSource).toContain("Escolha uma categoria cadastrada para");
     expect(importerSource).toContain("requires_category_review");
     expect(salesCatalogConsoleSource).toContain("configuredCategoryOptions.length > 0");
-    expect(salesCatalogConsoleSource).toContain("Cadastre e salve as categorias do catálogo antes de sincronizar.");
+    expect(salesCatalogConsoleSource).toContain("Salve as categorias do catálogo antes: cada produto precisa de uma categoria para publicar.");
     expect(salesCatalogConsoleSource).toContain("countWhatsappImportItemsMissingCategory");
     expect(salesCatalogConsoleSource).toContain("categoryRequired={requiresCategoryReview}");
     expect(salesCatalogConsoleSource).toContain("Sincronização WhatsApp");
