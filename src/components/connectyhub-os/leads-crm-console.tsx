@@ -362,7 +362,7 @@ export function LeadCrmConsole({
         const payload = await response.json().catch(() => ({})) as AttendanceLiveSnapshotResponse;
 
         if (!response.ok || !payload.workspace) {
-          throw new Error(payload.error ?? "Nao foi possivel atualizar o atendimento ao vivo.");
+          throw new Error(payload.error ?? "Não foi possível atualizar o atendimento ao vivo.");
         }
 
         if (cancelled) {
@@ -448,7 +448,7 @@ export function LeadCrmConsole({
         <PageHeader
           eyebrow={header.eyebrow}
           title={header.title}
-          description={hasLoadWarning ? "Nao conseguimos carregar os dados do CRM agora." : "Cadastre uma empresa para liberar leads, conversas e CRM."}
+          description={hasLoadWarning ? "Não conseguimos carregar os dados do CRM agora." : "Cadastre uma empresa para liberar leads, conversas e CRM."}
         />
         {hasLoadWarning ? (
           <LeadWorkspaceWarning warnings={warnings} />
@@ -576,7 +576,7 @@ function LeadWorkspaceWarning({ warnings }: { warnings: string[] }) {
         tone="amber"
       >
         <div className="space-y-2 text-[12px] leading-5 text-amber-900">
-          <p className="font-medium">O CRM continua acessivel, mas uma parte dos dados nao atualizou nesta tentativa.</p>
+          <p className="font-medium">O CRM continua acessivel, mas uma parte dos dados não atualizou nesta tentativa.</p>
           <ul className="space-y-1">
             {visibleWarnings.map((warning) => (
               <li className="rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2 text-amber-800" key={warning}>{warning}</li>
@@ -652,7 +652,7 @@ function LeadsView({
                 <InfoMini label="Score" value={`${lead.score}/100`} />
                 <InfoMini label="Perfil" value={temperature.label} />
                 <InfoMini label="Origem" value={formatPublicSource(lead.source)} />
-                <InfoMini label="Ultimo sinal" value={formatTime(lead.lastMessageAt ?? lead.updatedAt)} />
+                <InfoMini label="Último sinal" value={formatTime(lead.lastMessageAt ?? lead.updatedAt)} />
               </div>
 
               <span className={cn("inline-flex w-full items-center justify-center rounded-xl border px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wide", temperature.className)}>
@@ -675,7 +675,7 @@ function LeadsView({
             <span>Origem / local</span>
             <span>Dispositivo</span>
             <span>IP / data</span>
-            <span className="text-right">Acoes</span>
+            <span className="text-right">Ações</span>
           </div>
           <div className="divide-y divide-slate-100">
             {filteredLeads.map((lead) => {
@@ -709,7 +709,7 @@ function LeadsView({
                     <p className="mt-1 truncate text-slate-500">{lead.technical.location ?? "Local desconhecido"}</p>
                   </div>
                   <div className="min-w-0 text-[12px] text-slate-600">
-                    <p className="truncate">{lead.technical.device ?? "Nao identificado"}</p>
+                    <p className="truncate">{lead.technical.device ?? "Não identificado"}</p>
                     <p className="mt-1 truncate text-slate-500">{[lead.technical.os, lead.technical.browser].filter(Boolean).join(" / ") || "-"}</p>
                   </div>
                   <div className="min-w-0 text-[12px] text-slate-600">
@@ -850,7 +850,7 @@ function ConversationsView({
       };
 
       if (!response.ok) {
-        throw new Error(typeof payload.error === "string" ? payload.error : "Nao foi possivel atualizar operacao Meta.");
+        throw new Error(typeof payload.error === "string" ? payload.error : "Não foi possível atualizar operacao Meta.");
       }
 
       if (Array.isArray(payload.approvals)) {
@@ -985,7 +985,7 @@ function ConversationsView({
               />
             </div>
           ) : (
-            <EmptyState title="Sem conversa selecionada" detail="Escolha um lead para ver o historico completo." />
+            <EmptyState title="Sem conversa selecionada" detail="Escolha um lead para ver o histórico completo." />
           )}
         </Panel>
       </div>
@@ -1343,7 +1343,7 @@ function AttendanceCenterView({
       const payload = await response.json().catch(() => ({})) as { error?: string };
 
       if (!response.ok) {
-        throw new Error(payload.error ?? "Nao foi possivel excluir o produto.");
+        throw new Error(payload.error ?? "Não foi possível excluir o produto.");
       }
 
       setDeletedCatalogItemIds((current) => {
@@ -1367,7 +1367,7 @@ function AttendanceCenterView({
       });
       setHandoffNotice({
         tone: "success",
-        message: "Produto removido do catalogo e das sacolas abertas.",
+        message: "Produto removido do catálogo e das sacolas abertas.",
       });
       router.refresh();
     } catch (error) {
@@ -1435,7 +1435,7 @@ function AttendanceCenterView({
       };
 
       if (!response.ok || !payload.checkoutUrl) {
-        throw new Error(payload.error ?? "Nao foi possivel gerar o checkout da sacola.");
+        throw new Error(payload.error ?? "Não foi possível gerar o checkout da sacola.");
       }
 
       const checkoutUrl = payload.trackingUrl ?? payload.checkoutUrl;
@@ -1630,7 +1630,7 @@ function AttendanceCenterView({
 
   async function updateHumanHandoff(action: "pause" | "resume") {
     if (!activeConversationId) {
-      setHandoffNotice({ tone: "error", message: "Esta conversa ainda nao tem ID vinculado para pausar a IA." });
+      setHandoffNotice({ tone: "error", message: "Esta conversa ainda não tem ID vinculado para pausar a IA." });
       return;
     }
 
@@ -1654,7 +1654,7 @@ function AttendanceCenterView({
       };
 
       if (!response.ok || !payload.humanIntervention) {
-        throw new Error(payload.error ?? "Nao foi possivel atualizar a intervencao humana.");
+        throw new Error(payload.error ?? "Não foi possível atualizar a intervencao humana.");
       }
 
       setHandoffOverrides((current) => ({
@@ -1684,7 +1684,7 @@ function AttendanceCenterView({
     const text = (textOverride ?? manualReply).trim();
 
     if (!activeConversationId) {
-      setHandoffNotice({ tone: "error", message: "Escolha uma conversa valida antes de responder." });
+      setHandoffNotice({ tone: "error", message: "Escolha uma conversa válida antes de responder." });
       return false;
     }
 
@@ -1713,7 +1713,7 @@ function AttendanceCenterView({
       };
 
       if (!response.ok || !payload.message) {
-        throw new Error(payload.error ?? "Nao foi possivel enviar a resposta pelo painel.");
+        throw new Error(payload.error ?? "Não foi possível enviar a resposta pelo painel.");
       }
 
       setManualMessages((current) => ({
@@ -2094,7 +2094,7 @@ function AttendancePushPermissionPrompt({
           </div>
         </div>
         <button
-          aria-label="Fechar aviso de notificacoes"
+          aria-label="Fechar aviso de notificações"
           className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-blue-100 bg-white text-slate-500 transition hover:border-blue-200 hover:text-blue-600"
           onClick={onDismiss}
           type="button"
@@ -2218,7 +2218,7 @@ function AttendanceAdminContextPanel({
               <p className="mt-1 text-[11px] leading-5 text-slate-600">
                 {humanIntervention.active
                   ? "Atendimento manual em andamento."
-                  : "Atendimento automatico em andamento."}
+                  : "Atendimento automático em andamento."}
               </p>
             </div>
             <span
@@ -2235,10 +2235,10 @@ function AttendanceAdminContextPanel({
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">Historico</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">Histórico</p>
           <div className="mt-3 space-y-2">
             <AdminContextLine icon={MessageCircle} label="Mensagens" value={String(conversation?.messageCount ?? lead.conversation.messageCount ?? 0)} />
-            <AdminContextLine icon={Clock} label="Ultima mensagem" value={formatDateTime(conversation?.lastMessageAt ?? lead.lastMessageAt)} />
+            <AdminContextLine icon={Clock} label="Última mensagem" value={formatDateTime(conversation?.lastMessageAt ?? lead.lastMessageAt)} />
             <AdminContextLine icon={Archive} label="Status" value={conversation?.status ?? lead.status} />
           </div>
         </section>
@@ -2399,10 +2399,10 @@ function AttendanceSalesBagPanel({
           <div className="flex items-center justify-between gap-2">
             <h4 className="text-[14px] font-bold text-slate-950">Produtos cadastrados</h4>
             <Link
-              aria-label="Abrir catalogo de vendas"
+              aria-label="Abrir catálogo de vendas"
               className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
               href="/dashboard/links"
-              title="Catalogo de vendas"
+              title="Catálogo de vendas"
             >
               <Package className="h-3.5 w-3.5" />
             </Link>
@@ -2497,12 +2497,12 @@ function AttendanceSalesBagPanel({
                   ) : null}
                   {confirmingDelete ? (
                     <p className="col-span-2 rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-600">
-                      Clique na lixeira novamente para excluir este produto do catalogo.
+                      Clique na lixeira novamente para excluir este produto do catálogo.
                     </p>
                   ) : null}
                   {!hasPrice ? (
                     <p className="col-span-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold leading-4 text-amber-700">
-                      Produto sem preco cadastrado. Edite no Catalogo de Vendas para liberar a adicao na sacola do lead.
+                      Produto sem preço cadastrado. Edite no Catálogo de Vendas para liberar a adicao na sacola do lead.
                     </p>
                   ) : null}
                 </div>
@@ -2512,7 +2512,7 @@ function AttendanceSalesBagPanel({
                 <Search className="mx-auto h-5 w-5 text-slate-400" />
                 <p className="mt-2 text-[13px] font-bold text-slate-950">Nenhum produto encontrado</p>
                 <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                  Tente buscar pelo nome, categoria ou descricao do produto cadastrado.
+                  Tente buscar pelo nome, categoria ou descrição do produto cadastrado.
                 </p>
               </div>
             ) : (
@@ -2520,7 +2520,7 @@ function AttendanceSalesBagPanel({
                 <Package className="mx-auto h-5 w-5 text-slate-400" />
                 <p className="mt-2 text-[13px] font-bold text-slate-950">Nenhum produto cadastrado</p>
                 <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                  Cadastre produtos no Catalogo de Vendas para eles aparecerem aqui automaticamente.
+                  Cadastre produtos no Catálogo de Vendas para eles aparecerem aqui automaticamente.
                 </p>
                 <Link
                   className="mt-3 inline-flex h-9 items-center justify-center rounded-xl bg-blue-600 px-3 text-[11px] font-bold text-white transition hover:bg-blue-700"
@@ -2822,7 +2822,7 @@ function buildAttendanceThreadTabs(
 ): Array<{ value: AttendanceInboxTab; label: string; count: number }> {
   return [
     { value: "all", label: "Tudo", count: threads.length },
-    { value: "unread", label: "Nao lidas", count: threads.filter(hasUnreadThreadSignal).length },
+    { value: "unread", label: "Não lidas", count: threads.filter(hasUnreadThreadSignal).length },
     { value: "active", label: "Em atendimento", count: threads.filter((thread) => thread.lead.status === "active").length },
     { value: "paused", label: "IA pausada", count: threads.filter((thread) => getThreadHumanIntervention(thread, overrides).active).length },
     { value: "qualified", label: "Qualificados", count: threads.filter((thread) => thread.lead.status === "qualified" || thread.lead.score >= 70).length },
@@ -3342,7 +3342,7 @@ export function SocialApprovalQueue({
       const payload = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(typeof payload?.error === "string" ? payload.error : "Nao foi possivel revisar esta resposta.");
+        throw new Error(typeof payload?.error === "string" ? payload.error : "Não foi possível revisar esta resposta.");
       }
 
       onReviewed(item.id, action);
@@ -3514,7 +3514,7 @@ export function SocialDispatchMonitorPanel({
       const payload = await response.json().catch(() => ({})) as { error?: string; message?: string };
 
       if (!response.ok) {
-        throw new Error(typeof payload.error === "string" ? payload.error : "Nao foi possivel reenfileirar este envio.");
+        throw new Error(typeof payload.error === "string" ? payload.error : "Não foi possível reenfileirar este envio.");
       }
 
       setNotice({
@@ -3540,7 +3540,7 @@ export function SocialDispatchMonitorPanel({
     } catch (error) {
       setNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Nao foi possivel atualizar operacao Meta.",
+        message: error instanceof Error ? error.message : "Não foi possível atualizar operacao Meta.",
       });
     }
   }
@@ -3674,7 +3674,7 @@ export function SocialDispatchMonitorPanel({
                     ) : (
                       <span className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-500">
                         <Send className="h-3.5 w-3.5" />
-                        Sem acao
+                        Sem ação
                       </span>
                     )}
                   </div>
@@ -3856,7 +3856,7 @@ function LeadFilters({
         <input
           className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-[13px] text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-blue-50/30"
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Buscar por nome, telefone, empresa ou regiao..."
+          placeholder="Buscar por nome, telefone, empresa ou região..."
           type="search"
           value={search}
         />
@@ -3896,17 +3896,19 @@ function LeadIdentity({ lead }: { lead: ClientLeadRecord }) {
 
 function LeadAvatar({ lead, size = "md" }: { lead: ClientLeadRecord; size?: "md" | "lg" }) {
   const dimensions = size === "lg" ? "h-12 w-12" : "h-10 w-10";
+  // Fotos do WhatsApp expiram; quando o link falha, mostra a inicial.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  if (lead.avatarUrl) {
+  if (lead.avatarUrl && failedUrl !== lead.avatarUrl) {
     return (
       <span className={cn("relative block shrink-0 overflow-hidden rounded-xl border border-emerald-300 bg-emerald-50", dimensions)}>
-        <Image alt={`Foto do lead ${lead.name}`} className="object-cover" fill sizes={size === "lg" ? "48px" : "40px"} src={lead.avatarUrl} unoptimized />
+        <Image alt={`Foto do lead ${lead.name}`} className="object-cover" fill sizes={size === "lg" ? "48px" : "40px"} src={lead.avatarUrl} unoptimized onError={() => setFailedUrl(lead.avatarUrl)} />
       </span>
     );
   }
 
   return (
-    <span className={cn("flex shrink-0 items-center justify-center rounded-xl border border-emerald-300 bg-emerald-50 font-mono font-bold text-emerald-700", dimensions)}>
+    <span className={cn("flex shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 font-semibold text-emerald-700", dimensions)}>
       {lead.name.slice(0, 1).toUpperCase()}
     </span>
   );
@@ -3933,6 +3935,7 @@ function AgentAvatar({
     sm: "text-[11px]",
     xs: "text-[11px]",
   }[size];
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const imageSize = {
     lg: "48px",
     md: "40px",
@@ -3940,10 +3943,10 @@ function AgentAvatar({
     xs: "20px",
   }[size];
 
-  if (avatarUrl) {
+  if (avatarUrl && failedUrl !== avatarUrl) {
     return (
       <span className={cn("relative block shrink-0 overflow-hidden rounded-full border border-[#25D366]/55 bg-[#effff4]", dimensions)}>
-        <Image alt={`Foto do agente ${name}`} className="object-cover" fill sizes={imageSize} src={avatarUrl} unoptimized />
+        <Image alt={`Foto do agente ${name}`} className="object-cover" fill sizes={imageSize} src={avatarUrl} unoptimized onError={() => setFailedUrl(avatarUrl)} />
       </span>
     );
   }
@@ -4030,7 +4033,7 @@ function LeadFileSnapshot({ lead }: { lead: ClientLeadRecord }) {
         <InfoMini label="Rastreamentos" value={String(lead.leadFile.trackingEventCount)} />
         <InfoMini label="Eventos IA" value={String(lead.leadFile.intelligenceEventCount)} />
         <InfoMini label="Primeira aparicao" value={formatDateTime(lead.leadFile.firstSeenAt)} />
-        <InfoMini label="Ultimo sinal" value={formatDateTime(lead.leadFile.lastSeenAt)} />
+        <InfoMini label="Último sinal" value={formatDateTime(lead.leadFile.lastSeenAt)} />
       </div>
     </div>
   );
@@ -4165,7 +4168,7 @@ function ConversationSelector({
           </select>
         ) : (
           <span className="min-w-0 flex-1 truncate text-[13px] text-slate-700">
-            {selectedConversation ? formatConversationLabel(selectedConversation) : "Historico geral"}
+            {selectedConversation ? formatConversationLabel(selectedConversation) : "Histórico geral"}
           </span>
         )}
         <span className="shrink-0 font-mono text-[11px] uppercase tracking-wide text-slate-500">
@@ -4178,7 +4181,7 @@ function ConversationSelector({
 
 function formatConversationLabel(conversation: ClientLeadConversationFile) {
   return [
-    formatPublicSource(conversation.provider || conversation.channel || "Historico geral"),
+    formatPublicSource(conversation.provider || conversation.channel || "Histórico geral"),
     conversation.status ? `status ${conversation.status}` : null,
     conversation.lastMessageAt ? formatDateTime(conversation.lastMessageAt) : null,
   ]
@@ -4204,10 +4207,10 @@ function isGenericMediaPlaceholder(value: string | null | undefined) {
   const normalized = normalizePlainText(readHumanMessageText(value) ?? "");
 
   return !normalized
-    || normalized === "audio recebido"
-    || normalized === "midia recebida"
+    || normalized === "áudio recebido"
+    || normalized === "mídia recebida"
     || normalized === "mensagem sem texto"
-    || normalized.startsWith("midia registrada");
+    || normalized.startsWith("mídia registrada");
 }
 
 function formatAudioMimeLabel(value: string) {
@@ -4268,12 +4271,12 @@ function TrackingArchive({ events }: { events: ClientLeadActivity[] }) {
 
 function QualificationGrid({ lead }: { lead: ClientLeadRecord }) {
   const items = [
-    { label: "Interesse", value: lead.qualification.purpose ?? "Nao informado", icon: Target },
-    { label: "Dor", value: lead.qualification.mainPain ?? "Nao informado", icon: MessageCircle },
-    { label: "Investimento", value: lead.qualification.budget ?? "Nao informado", icon: Activity },
-    { label: "Prazo", value: lead.qualification.timeframe ?? "Nao informado", icon: CalendarClock },
-    { label: "Decisor", value: lead.qualification.decisionAuthority ?? "Nao informado", icon: Building2 },
-    { label: "Objecoes", value: lead.qualification.objections ?? "Nao informado", icon: MessageCircle },
+    { label: "Interesse", value: lead.qualification.purpose ?? "Não informado", icon: Target },
+    { label: "Dor", value: lead.qualification.mainPain ?? "Não informado", icon: MessageCircle },
+    { label: "Investimento", value: lead.qualification.budget ?? "Não informado", icon: Activity },
+    { label: "Prazo", value: lead.qualification.timeframe ?? "Não informado", icon: CalendarClock },
+    { label: "Decisor", value: lead.qualification.decisionAuthority ?? "Não informado", icon: Building2 },
+    { label: "Objecoes", value: lead.qualification.objections ?? "Não informado", icon: MessageCircle },
   ];
   const temperature = getTemperatureMeta(lead.qualification.temperature);
 
@@ -4296,7 +4299,7 @@ function QualificationGrid({ lead }: { lead: ClientLeadRecord }) {
         <div className="rounded-xl border border-indigo-100 bg-indigo-50 p-3 md:col-span-2">
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide text-slate-500">
             <Target className="h-3.5 w-3.5 text-indigo-600" />
-            Proxima acao
+            Próxima ação
           </div>
           <p className="mt-2 text-[12px] font-semibold leading-5 text-slate-950">{lead.qualification.nextBestAction ?? "Continuar qualificando o lead."}</p>
         </div>
@@ -4321,7 +4324,7 @@ function QualificationGrid({ lead }: { lead: ClientLeadRecord }) {
         <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide text-emerald-700">
             <MessageCircle className="h-3.5 w-3.5" />
-            Proxima pergunta sugerida
+            Próxima pergunta sugerida
           </div>
           <p className="mt-2 text-[12px] font-semibold leading-5 text-slate-950">{lead.qualification.nextBestQuestion}</p>
         </div>
@@ -4331,7 +4334,7 @@ function QualificationGrid({ lead }: { lead: ClientLeadRecord }) {
         <div className="mt-2 rounded-xl border border-blue-100 bg-blue-50 p-3">
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide text-slate-500">
             <ExternalLink className="h-3.5 w-3.5 text-blue-600" />
-            Aceite do proximo passo
+            Aceite do próximo passo
           </div>
           <p className="mt-2 text-[12px] font-semibold leading-5 text-slate-950">{lead.qualification.nextStepAcceptance}</p>
         </div>
@@ -4409,16 +4412,16 @@ function LeadTechnicalFile({ lead }: { lead: ClientLeadRecord }) {
     { label: "Página registrada", value: lead.technical.landingPage || "Não registrada", icon: Globe2 },
     { label: "Página de referência", value: lead.technical.referrer || "Não registrada", icon: Globe2 },
     { label: "Campanha / mídia", value: [lead.technical.campaign, lead.technical.medium].filter(Boolean).join(" / ") || "Não registrada", icon: Globe2 },
-    { label: "Dispositivo", value: lead.technical.device ?? "Nao identificado", icon: Laptop },
-    { label: "Sistema / nav.", value: [lead.technical.os, lead.technical.browser].filter(Boolean).join(" / ") || "Nao identificado", icon: Laptop },
-    { label: "Localizacao", value: lead.technical.location ?? "Nao identificada", icon: MapPin },
-    { label: "IP", value: lead.technical.ipAddress ?? "Nao identificado", icon: Activity },
-    { label: "Ultimo clique", value: formatDateTime(lead.technical.lastClick), icon: Clock },
-    { label: "Endereco entrega", value: lead.technical.deliveryAddress ?? "Nao informado", icon: MapPin },
+    { label: "Dispositivo", value: lead.technical.device ?? "Não identificado", icon: Laptop },
+    { label: "Sistema / nav.", value: [lead.technical.os, lead.technical.browser].filter(Boolean).join(" / ") || "Não identificado", icon: Laptop },
+    { label: "Localizacao", value: lead.technical.location ?? "Não identificada", icon: MapPin },
+    { label: "IP", value: lead.technical.ipAddress ?? "Não identificado", icon: Activity },
+    { label: "Último clique", value: formatDateTime(lead.technical.lastClick), icon: Clock },
+    { label: "Endereço de entrega", value: lead.technical.deliveryAddress ?? "Não informado", icon: MapPin },
     ...(lead.technical.billingAddress ? [{ label: "Endereço de faturamento", value: lead.technical.billingAddress, icon: MapPin }] : []),
     ...(lead.technical.billingDocumentPreview ? [{ label: "Documento de faturamento", value: lead.technical.billingDocumentPreview, icon: Activity }] : []),
-    { label: "CEP entrega", value: lead.technical.deliveryCep ?? "Nao informado", icon: MapPin },
-    { label: "CPF/CNPJ", value: lead.technical.customerDocument ?? "Nao informado", icon: Activity },
+    { label: "CEP entrega", value: lead.technical.deliveryCep ?? "Não informado", icon: MapPin },
+    { label: "CPF/CNPJ", value: lead.technical.customerDocument ?? "Não informado", icon: Activity },
   ];
 
   return (
@@ -5219,7 +5222,7 @@ function getHeaderCopy(mode: ConsoleMode) {
     return {
       eyebrow: "WhatsApp / Leads / CRM",
       title: "Central de Atendimento",
-      description: "Acompanhe conversas ao vivo, assuma atendimentos e controle o CRM do lead em uma unica tela.",
+      description: "Acompanhe conversas ao vivo, assuma atendimentos e controle o CRM do lead em uma única tela.",
     };
   }
 
@@ -5227,7 +5230,7 @@ function getHeaderCopy(mode: ConsoleMode) {
     return {
       eyebrow: "Atendimento / Multicanal",
       title: "Conversas",
-      description: "Acompanhe o historico dos leads e revise respostas sociais pendentes.",
+      description: "Acompanhe o histórico dos leads e revise respostas sociais pendentes.",
     };
   }
 
@@ -5235,7 +5238,7 @@ function getHeaderCopy(mode: ConsoleMode) {
     return {
       eyebrow: "Comercial / CRM",
       title: "CRM de leads",
-      description: "Veja qualificacao, status, atividades e historico de cada lead.",
+      description: "Veja qualificacao, status, atividades e histórico de cada lead.",
     };
   }
 
@@ -5313,7 +5316,7 @@ function buildAttendanceCatalogProducts(items: ClientSalesCatalogItem[], company
     .map((item) => ({
       category: item.category ?? "Catalogo",
       companyId: item.companyId,
-      description: item.description.trim() || item.highlightLabel || item.tag || "Produto cadastrado no catalogo.",
+      description: item.description.trim() || item.highlightLabel || item.tag || "Produto cadastrado no catálogo.",
       id: item.id,
       name: item.title,
       priceCents: getSalesCatalogItemPriceCents(item),
@@ -5393,7 +5396,7 @@ function formatDateTime(value: string | null | undefined) {
 function formatApprovalReason(value: string) {
   switch (value) {
     case "public_social_surface":
-      return "comentario publico";
+      return "comentario público";
     case "channel_requires_human_approval":
       return "aprovacao do canal";
     case "channel_auto_reply_disabled":

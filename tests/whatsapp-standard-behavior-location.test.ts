@@ -232,7 +232,7 @@ describe("WhatsApp standard behavior and company location", () => {
     expect(behaviorPanel).toContain("Reacoes emoji");
     expect(behaviorPanel).not.toContain("Erros intencionais");
     expect(behaviorPanel).toContain("Figurinhas");
-    expect(behaviorPanel).toContain("Midia proativa");
+    expect(behaviorPanel).toContain("Mídia proativa");
     expect(behaviorPanel).toContain("Conversa leve");
 
     const aiWindowSection = sourceBetween(
@@ -274,7 +274,7 @@ describe("WhatsApp standard behavior and company location", () => {
     expect(consoleSource).toContain('collisionPadding={16}');
     expect(consoleSource).toContain("z-[1000]");
     expect(consoleSource).toContain('data-connecty-infohint="true"');
-    expect(consoleSource).toContain("bg-white px-3 py-2 text-left font-sans text-[11px] normal-case leading-5 tracking-normal text-slate-950");
+    expect(consoleSource).toContain("bg-white px-3 py-2 text-left font-sans text-sm normal-case leading-5 tracking-normal text-slate-950");
     expect(consoleSource).toContain("connecty-dark-action");
     expect(consoleSource).toContain("connecty-dark-chip");
     expect(consoleSource).toContain("disabled:opacity-70");

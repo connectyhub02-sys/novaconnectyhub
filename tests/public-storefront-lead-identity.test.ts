@@ -59,7 +59,7 @@ describe("public storefront lead identity", () => {
     expect(leadsCrmSource).toContain("deliveryAddress: string | null");
     expect(leadsCrmSource).toContain("readString(metadata.delivery_address)");
     expect(leadsCrmSource).toContain("readString(metadata.customer_document)");
-    expect(leadsCrmConsoleSource).toContain("Endereco entrega");
+    expect(leadsCrmConsoleSource).toContain("Endereço de entrega");
     expect(leadsCrmConsoleSource).toContain("CEP entrega");
     expect(leadsCrmConsoleSource).toContain("CPF/CNPJ");
   });

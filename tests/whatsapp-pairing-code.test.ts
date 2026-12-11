@@ -29,9 +29,9 @@ describe("WhatsApp phone pairing code", () => {
   });
 
   it("explains that the code is entered in WhatsApp, not in ConnectyHub", () => {
-    expect(consoleSource).toContain("Nao ha campo no ConnectyHub para inserir o codigo.");
+    expect(consoleSource).toContain("Não há campo no ConnectyHub para inserir o código.");
     expect(consoleSource).toContain("Aparelhos conectados");
-    expect(consoleSource).toContain("Conectar com numero de telefone");
+    expect(consoleSource).toContain("Conectar com número de telefone");
     expect(consoleSource).toContain("formatConnectionFinalStatus(attempt.finalStatus, attempt.mode)");
     expect(consoleSource).toContain('const visibleQrCode = phoneModeSelected || status === "connected" || connectionAttemptFinished ? null : qrCode');
     expect(consoleSource).toContain("setQrCode((current) => pollingPhoneMode ? null : responseQrCode ?? current)");

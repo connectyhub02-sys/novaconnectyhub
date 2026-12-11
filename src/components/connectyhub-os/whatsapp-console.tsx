@@ -186,11 +186,11 @@ type ConnectionDiagnostics = {
 type MigrationCredentialKind = "serverUrl" | "instanceToken";
 
 const PASSKEY_CONNECTION_HELP_TEXT =
-  "Esta conta pediu uma verificacao extra por chave de acesso. Esse tipo de verificacao ainda nao pode ser concluido diretamente pelo QR Code do painel.";
+  "Esta conta pediu uma verificação extra por chave de acesso. Esse tipo de verificação ainda não pode ser concluído diretamente pelo QR Code do painel.";
 const PASSKEY_CONNECTION_ASSISTED_TEXT =
-  "Se o reset nao resolver, sera necessario usar uma conexao assistida por migracao de sessao.";
+  "Se o reset não resolver, sera necessario usar uma conexão assistida por migração de sessão.";
 const PASSKEY_CONNECTION_REASON_TEXT =
-  "Conta pediu verificacao por chave de acesso durante a leitura do QR.";
+  "Conta pediu verificação por chave de acesso durante a leitura do QR.";
 const PASSKEY_MIGRATION_EXTENSION_URL =
   "https://chromewebstore.google.com/detail/cdjfbjfolpeenlmanmkoglhhcjfgcbpp";
 type RuntimeAlert = {
@@ -510,16 +510,16 @@ const clientWhatsappConsoleVariant = {
   missingEntityAction: "Cadastrar empresa",
   agentGateEyebrow: "empresa / agente",
   agentGateTitle: "Nenhum agente criado",
-  agentGateDescription: "Escolha qual empresa este agente vai atender antes de liberar conexao, prompt e comportamento.",
+  agentGateDescription: "Escolha qual empresa este agente vai atender antes de liberar conexão, prompt e comportamento.",
   agentGateSelectedLabel: "Empresa selecionada",
   agentGateSelectLabel: "Empresa",
   agentGateSideDescription: "Depois que o agente for criado, esta tela abre os controles de WhatsApp.",
   agentRoleTitle: "Agente de WhatsApp",
-  noAgentPrompt: "Crie o agente para liberar prompt, conexao e comportamento.",
+  noAgentPrompt: "Crie o agente para liberar prompt, conexão e comportamento.",
   headerDescriptions: {
     missingEntity: "Cadastre uma empresa antes de configurar WhatsApp e agentes.",
     needsAgent: "Escolha uma empresa cadastrada e crie o agente que vai atender os leads.",
-    ready: "Conecte o numero da empresa, ajuste o prompt e escolha como o agente deve atender no WhatsApp.",
+    ready: "Conecte o número da empresa, ajuste o prompt e escolha como o agente deve atender no WhatsApp.",
   },
   endpoints: {
     state: "/api/dashboard/whatsapp",
@@ -552,7 +552,7 @@ export const adminWhatsappConsoleVariant = {
   agentGateDescription: "Escolha qual setor da ConnectyHub este agente vai atender antes de liberar prompt, arquivos, links, voz e comportamento.",
   agentGateSelectedLabel: "Setor selecionado",
   agentGateSelectLabel: "Setor",
-  agentGateSideDescription: "Depois que o agente for criado, esta tela abre os mesmos controles do WhatsApp do painel do usuario.",
+  agentGateSideDescription: "Depois que o agente for criado, esta tela abre os mesmos controles do WhatsApp do painel do usuário.",
   agentRoleTitle: "Agente WhatsApp da ConnectyHub",
   noAgentPrompt: "Crie o agente do setor para liberar prompt, arquivos, links, voz e comportamento.",
   headerDescriptions: {
@@ -723,7 +723,7 @@ export function WhatsAppConsole({
 
     load().catch((error: unknown) => {
       if (!cancelled) {
-        setNotice({ tone: "error", message: error instanceof Error ? error.message : "Nao foi possivel carregar o WhatsApp." });
+        setNotice({ tone: "error", message: error instanceof Error ? error.message : "Não foi possível carregar o WhatsApp." });
         setLoading(false);
       }
     });
@@ -913,7 +913,7 @@ export function WhatsAppConsole({
   const selectedCompany = companies.find((company) => company.id === selectedCompanyId) ?? companies[0] ?? null;
   const needsCompany = !loading && companies.length === 0;
   const needsAgent = !loading && companies.length > 0 && !state?.agent;
-  const headerTitle = loading || (needsCompany && !canManageInternalAgents) ? "Agentes" : needsAgent || (needsCompany && canManageInternalAgents) ? "Criar agente WhatsApp" : "Prompt, qualificação e comportamento";
+  const headerTitle = loading || (needsCompany && !canManageInternalAgents) ? "Agentes" : needsAgent || (needsCompany && canManageInternalAgents) ? "Criar agente WhatsApp" : "Agentes";
   const headerDescription = loading || needsCompany
     ? variant.headerDescriptions.missingEntity
     : needsAgent
@@ -996,7 +996,7 @@ export function WhatsAppConsole({
     const notes = promptTemplateDraft.companyComplement.trim();
 
     if (!endpoint) {
-      setNotice({ tone: "warning", message: "Assistente de prompt indisponivel nesta tela." });
+      setNotice({ tone: "warning", message: "Assistente de prompt indisponível nesta tela." });
       return;
     }
 
@@ -1029,11 +1029,11 @@ export function WhatsAppConsole({
       const improved = data?.text ?? data?.prompt ?? "";
 
       if (!response.ok || !improved) {
-        throw new Error(data?.error ?? "Nao foi possivel melhorar o complemento.");
+        throw new Error(data?.error ?? "Não foi possível melhorar o complemento.");
       }
 
       updatePromptTemplateDraft({ companyComplement: improved });
-      setNotice({ tone: "success", message: "Complemento melhorado com IA e cobrado nos creditos da empresa. Gere o prompt para aplicar." });
+      setNotice({ tone: "success", message: "Complemento melhorado com IA e cobrado nos créditos da empresa. Gere o prompt para aplicar." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao melhorar complemento com IA." });
     } finally {
@@ -1047,7 +1047,7 @@ export function WhatsAppConsole({
 
   async function generateCloneProfileFromHistory() {
     if (!state?.instance?.tokenReady) {
-      setNotice({ tone: "warning", message: "Conecte ou reconecte o WhatsApp deste agente antes de gerar o DNA pelo historico." });
+      setNotice({ tone: "warning", message: "Conecte ou reconecte o WhatsApp deste agente antes de gerar o DNA pelo histórico." });
       return;
     }
 
@@ -1079,7 +1079,7 @@ export function WhatsAppConsole({
           {
             id: `custom_${crypto.randomUUID().replaceAll("-", "")}`,
             label: `Pergunta ${current.questions.length + 1}`,
-            question: "Qual informacao precisamos confirmar para saber se este lead esta pronto para comprar?",
+            question: "Qual informação precisamos confirmar para saber se este lead está pronto para comprar?",
             crmField: `campo_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
             weight: 10,
             required: false,
@@ -1143,14 +1143,14 @@ export function WhatsAppConsole({
       const data = (await response.json().catch(() => null)) as ActionResponse | null;
 
       if (!response.ok || !data) {
-        throw new Error(data?.error ?? "Nao foi possivel executar a acao.");
+        throw new Error(data?.error ?? "Não foi possível executar a ação.");
       }
 
       applyWhatsappState(data.state, { preserveDrafts: true });
       const nextPairCode = data.state.instance?.status === "connected" ? null : data.pairCode ?? null;
       setQrCode(data.state.instance?.status === "connected" || nextPairCode ? null : data.qrCode ?? null);
       setPairCode(nextPairCode);
-      setNotice(data.notice ?? { tone: "success", message: "Acao concluida." });
+      setNotice(data.notice ?? { tone: "success", message: "Ação concluída." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro inesperado no WhatsApp." });
     } finally {
@@ -1160,7 +1160,7 @@ export function WhatsAppConsole({
 
   async function copyMigrationCredential(kind: MigrationCredentialKind) {
     if (!selectedCompanyId) {
-      setNotice({ tone: "warning", message: `Escolha um ${variant.entitySingular} antes de copiar os dados de migracao.` });
+      setNotice({ tone: "warning", message: `Escolha um ${variant.entitySingular} antes de copiar os dados de migração.` });
       return;
     }
 
@@ -1180,7 +1180,7 @@ export function WhatsAppConsole({
       const data = (await response.json().catch(() => null)) as MigrationCredentialResponse | null;
 
       if (!response.ok || !data?.value) {
-        throw new Error(data?.error ?? "Nao foi possivel liberar a credencial de migracao.");
+        throw new Error(data?.error ?? "Não foi possível liberar a credencial de migração.");
       }
 
       await navigator.clipboard.writeText(data.value);
@@ -1191,7 +1191,7 @@ export function WhatsAppConsole({
     } catch (error) {
       setNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Nao foi possivel copiar a credencial de migracao.",
+        message: error instanceof Error ? error.message : "Não foi possível copiar a credencial de migração.",
       });
     } finally {
       setMigrationCopying(null);
@@ -1228,17 +1228,17 @@ export function WhatsAppConsole({
       const data = (await response.json().catch(() => null)) as (WhatsappState & { error?: string }) | null;
 
       if (!response.ok || !data) {
-        throw new Error(data?.error ?? "Nao foi possivel salvar a configuracao.");
+        throw new Error(data?.error ?? "Não foi possível salvar a configuração.");
       }
 
       const editedWhileSaving = latestDraftSnapshotRef.current !== draftSnapshot;
       applyWhatsappState(data, { preserveDrafts: editedWhileSaving });
       setNotice({ tone: "success", message: editedWhileSaving
         ? "Configuração enviada salva. As edições feitas durante o salvamento continuam pendentes."
-        : "Configuracao do agente salva." });
+        : "Configuração do agente salva." });
       return true;
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao salvar configuracao." });
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao salvar configuração." });
       return false;
     } finally {
       setRunning(null);
@@ -1264,12 +1264,12 @@ export function WhatsAppConsole({
       const data = (await response.json().catch(() => null)) as { error?: string } | null;
 
       if (!response.ok) {
-        throw new Error(data?.error ?? "Nao foi possivel anexar o arquivo.");
+        throw new Error(data?.error ?? "Não foi possível anexar o arquivo.");
       }
 
       const nextState = await fetchWhatsappState(variant, selectedWhatsappEntityId);
       applyWhatsappState(nextState, { preserveDrafts: true });
-      setNotice({ tone: "success", message: "Arquivo adicionado a inteligencia do agente." });
+      setNotice({ tone: "success", message: "Arquivo adicionado a inteligência do agente." });
       return null;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Erro ao anexar arquivo.";
@@ -1314,7 +1314,7 @@ export function WhatsAppConsole({
       const data = (await response.json().catch(() => null)) as { agent?: ClientWhatsappAgent; error?: string } | null;
 
       if (!response.ok || !data?.agent?.id) {
-        throw new Error(data?.error ?? "Nao foi possivel criar o agente.");
+        throw new Error(data?.error ?? "Não foi possível criar o agente.");
       }
 
       const nextState = await fetchWhatsappState(variant, data?.agent?.id ?? selectedWhatsappEntityId);
@@ -1364,14 +1364,14 @@ export function WhatsAppConsole({
       const data = (await response.json().catch(() => null)) as { agent?: ClientWhatsappAgent; error?: string } | null;
 
       if (!response.ok || !data?.agent) {
-        throw new Error(data?.error ?? "Nao foi possivel clonar o agente.");
+        throw new Error(data?.error ?? "Não foi possível clonar o agente.");
       }
 
       const nextState = await fetchWhatsappState(variant, data.agent.id);
       applyWhatsappState(nextState);
       setQrCode(null);
       setPairCode(null);
-      setNotice({ tone: "success", message: "Agente clonado sem copiar a instancia. Gere o QR Code quando quiser conectar o novo WhatsApp." });
+      setNotice({ tone: "success", message: "Agente clonado sem copiar a instância. Gere o QR Code quando quiser conectar o novo WhatsApp." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao clonar agente." });
     } finally {
@@ -1417,7 +1417,7 @@ export function WhatsAppConsole({
       const data = (await response.json().catch(() => null)) as { agent?: ClientWhatsappAgent; error?: string } | null;
 
       if (!response.ok || !data?.agent) {
-        throw new Error(data?.error ?? "Nao foi possivel editar o agente.");
+        throw new Error(data?.error ?? "Não foi possível editar o agente.");
       }
 
       const nextState = await fetchWhatsappState(variant, data.agent.id);
@@ -1449,7 +1449,7 @@ export function WhatsAppConsole({
   async function deleteWhatsappAgent(agent: ClientWhatsappAgent) {
     const hasUnsavedChanges = agent.id === selectedAgentId && settingsChanged;
     const confirmed = window.confirm(
-      `Excluir o agente "${agent.name}"?\n\nEsta acao remove o agente do painel e desconecta o WhatsApp vinculado a ele. Leads, conversas e historico do CRM continuam preservados.${hasUnsavedChanges ? "\n\nAlteracoes nao salvas deste agente serao descartadas." : ""}`,
+      `Excluir o agente "${agent.name}"?\n\nEsta ação remove o agente do painel e desconecta o WhatsApp vinculado a ele. Leads, conversas e histórico do CRM continuam preservados.${hasUnsavedChanges ? "\n\nAlteracoes não salvas deste agente serao descartadas." : ""}`,
     );
 
     if (!confirmed) {
@@ -1468,7 +1468,7 @@ export function WhatsAppConsole({
       const data = (await response.json().catch(() => null)) as { deletedAgentId?: string; error?: string } | null;
 
       if (!response.ok || data?.deletedAgentId !== agent.id) {
-        throw new Error(data?.error ?? "Nao foi possivel excluir o agente.");
+        throw new Error(data?.error ?? "Não foi possível excluir o agente.");
       }
 
       const remainingAgents = agents.filter((item) => item.id !== agent.id);
@@ -1478,7 +1478,7 @@ export function WhatsAppConsole({
       applyWhatsappState(nextState);
       setQrCode(null);
       setPairCode(null);
-      setNotice({ tone: "success", message: `Agente "${agent.name}" excluido.` });
+      setNotice({ tone: "success", message: `Agente "${agent.name}" excluído.` });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao excluir agente." });
     } finally {
@@ -1491,7 +1491,7 @@ export function WhatsAppConsole({
     if (nextAgentId === selectedAgentId) return true;
 
     if (settingsChanged) {
-      const confirmed = window.confirm("Existem alteracoes nao salvas neste agente. Abrir outro agente mesmo assim?");
+      const confirmed = window.confirm("Existem alteracoes não salvas neste agente. Abrir outro agente mesmo assim?");
 
       if (!confirmed) {
         return false;
@@ -1511,7 +1511,7 @@ export function WhatsAppConsole({
       setShowInternalAgentEdit(false);
       return true;
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Nao foi possivel abrir este agente." });
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Não foi possível abrir este agente." });
       return false;
     } finally {
       setRunning(null);
@@ -1524,7 +1524,7 @@ export function WhatsAppConsole({
     }
 
     if (settingsChanged) {
-      const confirmed = window.confirm("Existem alteracoes nao salvas neste agente. Trocar mesmo assim?");
+      const confirmed = window.confirm("Existem alteracoes não salvas neste agente. Trocar mesmo assim?");
 
       if (!confirmed) {
         return;
@@ -1543,7 +1543,7 @@ export function WhatsAppConsole({
       setPairCode(null);
       setShowInternalAgentEdit(false);
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : `Nao foi possivel abrir este ${variant.entitySingular}.` });
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : `Não foi possível abrir este ${variant.entitySingular}.` });
     } finally {
       setRunning(null);
     }
@@ -1582,7 +1582,7 @@ export function WhatsAppConsole({
       const data = (await response.json().catch(() => null)) as ActionResponse | null;
 
       if (!response.ok || !data?.state) {
-        throw new Error(data?.error ?? "Nao foi possivel criar o agente interno.");
+        throw new Error(data?.error ?? "Não foi possível criar o agente interno.");
       }
 
       applyWhatsappState(data.state);
@@ -1597,7 +1597,7 @@ export function WhatsAppConsole({
       setConnectMode("qr");
       setQrCode(null);
       setPairCode(null);
-      setNotice(data.notice ?? { tone: "success", message: "Agente interno criado. Agora configure prompt, conexao e comportamento." });
+      setNotice(data.notice ?? { tone: "success", message: "Agente interno criado. Agora configure prompt, conexão e comportamento." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao criar agente interno." });
     } finally {
@@ -1661,7 +1661,7 @@ export function WhatsAppConsole({
       const data = (await response.json().catch(() => null)) as ActionResponse | null;
 
       if (!response.ok || !data?.state) {
-        throw new Error(data?.error ?? "Nao foi possivel atualizar o agente interno.");
+        throw new Error(data?.error ?? "Não foi possível atualizar o agente interno.");
       }
 
       applyWhatsappState(data.state, { preserveDrafts: settingsChanged });
@@ -1690,7 +1690,7 @@ export function WhatsAppConsole({
     }
 
     const confirmed = window.confirm(
-      `Arquivar o agente "${state.agent.name}"?\n\nEle saira da lista de agentes internos, mas o historico e os registros continuam preservados.`,
+      `Arquivar o agente "${state.agent.name}"?\n\nEle saira da lista de agentes internos, mas o histórico e os registros continuam preservados.`,
     );
 
     if (!confirmed) {
@@ -1712,7 +1712,7 @@ export function WhatsAppConsole({
       const data = (await response.json().catch(() => null)) as ActionResponse | null;
 
       if (!response.ok || !data?.state) {
-        throw new Error(data?.error ?? "Nao foi possivel arquivar o agente interno.");
+        throw new Error(data?.error ?? "Não foi possível arquivar o agente interno.");
       }
 
       applyWhatsappState(data.state);
@@ -1763,7 +1763,7 @@ export function WhatsAppConsole({
                 }}
                 onConnectPhoneChange={setConnectPhone}
                 onDisconnect={() => {
-                  const confirmed = window.confirm("Remover esta conexao WhatsApp?\n\nA conexao sera excluida para evitar cobranca duplicada. Para conectar novamente, gere um novo QR Code ou codigo.");
+                  const confirmed = window.confirm("Remover esta conexão WhatsApp?\n\nA conexão sera excluída para evitar cobrança duplicada. Para conectar novamente, gere um novo QR Code ou código.");
                   if (confirmed) void runAction("disconnect");
                 }}
                 onRefresh={() => runAction("refresh_status")}
@@ -1986,7 +1986,7 @@ export function WhatsAppConsole({
                   <SecondaryAction
                     icon={RefreshCcw}
                     label="Restaurar salvo"
-                    description="Desfaz alteracoes ainda nao salvas e volta para a configuracao atual do banco."
+                    description="Desfaz alteracoes ainda não salvas e volta para a configuração atual do banco."
                     disabled={!state || !settingsChanged}
                     onClick={() => state && applyWhatsappState(state)}
                   />
@@ -2058,7 +2058,7 @@ export function WhatsAppConsole({
         >
           <div className="grid gap-3 sm:gap-4 2xl:grid-cols-[minmax(0,1fr)_320px]">
             <div className="grid gap-3">
-              <BehaviorSection title="Base do agente" description="Controles principais que ligam ou pausam o atendimento automatico deste agente.">
+              <BehaviorSection title="Base do agente" description="Controles principais que ligam ou pausam o atendimento automático deste agente.">
                 <div className="grid gap-3">
                   <div className="grid gap-2 md:grid-cols-2">
                     <ToggleTile icon={Power} label="Agente ativo" description="Liga ou pausa o atendimento automático. Ao pausar, suas configurações ficam guardadas para a próxima ativação." checked={behaviorDraft.agentEnabled} onChange={() => updateBehavior("agentEnabled", !behaviorDraft.agentEnabled)} />
@@ -2066,8 +2066,8 @@ export function WhatsAppConsole({
                   </div>
                   <div className="grid gap-2">
                     <div>
-                      <h3 className="font-mono text-[11px] font-bold uppercase tracking-widest" style={{ color: "var(--ch-text)" }}>Presenca WhatsApp</h3>
-                      <p className="mt-1 text-[11px] leading-4 text-slate-400">Define como o agente aparece online antes, durante e depois do atendimento.</p>
+                      <h3 className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>Presenca WhatsApp</h3>
+                      <p className="mt-1 text-sm leading-4 text-slate-500">Define como o agente aparece online antes, durante e depois do atendimento.</p>
                     </div>
                     <ModeSelector<WhatsappPresenceMode>
                       value={behaviorDraft.presenceMode}
@@ -2084,7 +2084,7 @@ export function WhatsAppConsole({
 
               <StorefrontBehaviorControls behaviorDraft={behaviorDraft} updateBehavior={updateBehavior} />
 
-              <BehaviorSection title="Voz do agente" description="Escolhe a voz usada quando o agente responder em audio.">
+              <BehaviorSection title="Voz do agente" description="Escolhe a voz usada quando o agente responder em áudio.">
                 <VoiceSelector
                   behavior={behaviorDraft}
                   companyId={selectedCompanyId}
@@ -2104,15 +2104,15 @@ export function WhatsAppConsole({
                 <div className="grid gap-3 xl:grid-cols-2">
                   <div className="grid gap-2">
                     <div>
-                      <h3 className="font-mono text-[11px] font-bold uppercase tracking-widest" style={{ color: "var(--ch-text)" }}>Modo de conversa</h3>
-                      <p className="mt-1 text-[11px] leading-4 text-slate-400">Define se o agente responde por texto, audio ou segue o formato usado pelo lead.</p>
+                      <h3 className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>Modo de conversa</h3>
+                      <p className="mt-1 text-sm leading-4 text-slate-500">Define se o agente responde por texto, áudio ou segue o formato usado pelo lead.</p>
                     </div>
                     <ModeSelector<WhatsappResponseMode>
                       value={behaviorDraft.responseMode}
                       options={[
-                        { value: "text", label: "Sempre texto", description: "Responde por texto", help: "Mesmo se o lead mandar audio, o agente responde em texto." },
-                        { value: "audio", label: "Sempre audio", description: "Prefere audio", help: "O agente gera audio com a voz selecionada sempre que possivel." },
-                        { value: "mirror", label: "Espelho", description: "Segue o lead", help: "Se o lead mandar audio, responde em audio; se mandar texto, responde em texto." },
+                        { value: "text", label: "Sempre texto", description: "Responde por texto", help: "Mesmo se o lead mandar áudio, o agente responde em texto." },
+                        { value: "audio", label: "Sempre áudio", description: "Prefere áudio", help: "O agente gera áudio com a voz selecionada sempre que possível." },
+                        { value: "mirror", label: "Espelho", description: "Segue o lead", help: "Se o lead mandar áudio, responde em áudio; se mandar texto, responde em texto." },
                       ]}
                       onChange={(value) => updateBehavior("responseMode", value)}
                     />
@@ -2120,8 +2120,8 @@ export function WhatsAppConsole({
 
                   <div className="grid gap-2">
                     <div>
-                      <h3 className="font-mono text-[11px] font-bold uppercase tracking-widest" style={{ color: "var(--ch-text)" }}>Rapport adaptativo</h3>
-                      <p className="mt-1 text-[11px] leading-4 text-slate-400">Controla quanto o agente adapta linguagem, formalidade e tom ao perfil do lead.</p>
+                      <h3 className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>Rapport adaptativo</h3>
+                      <p className="mt-1 text-sm leading-4 text-slate-500">Controla quanto o agente adapta linguagem, formalidade e tom ao perfil do lead.</p>
                     </div>
                     <ModeSelector<WhatsappRapportMode>
                       value={behaviorDraft.adaptiveRapportMode}
@@ -2148,8 +2148,8 @@ export function WhatsAppConsole({
                 />
                 <div className="grid gap-2 pt-2">
                   <div>
-                    <h3 className="font-mono text-[11px] font-bold uppercase tracking-widest" style={{ color: "var(--ch-text)" }}>Identidade quando perguntarem se é IA</h3>
-                    <p className="mt-1 text-[11px] leading-4 text-slate-400">Escolha se o agente atende como clone do titular/empresa ou se informa que é um assistente de IA quando perguntado diretamente.</p>
+                    <h3 className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>Identidade quando perguntarem se é IA</h3>
+                    <p className="mt-1 text-sm leading-4 text-slate-500">Escolha se o agente atende como clone do titular/empresa ou se informa que é um assistente de IA quando perguntado diretamente.</p>
                   </div>
                   <ModeSelector<WhatsappAiDisclosureMode>
                     value={behaviorDraft.aiDisclosureMode}
@@ -2167,7 +2167,7 @@ export function WhatsAppConsole({
                   <ToggleTile icon={Smile} label="Reacoes emoji" description="Reage a mensagens do lead com emoji contextual antes de responder." checked={behaviorDraft.emojiReactions} onChange={() => updateBehavior("emojiReactions", !behaviorDraft.emojiReactions)} />
                   <ToggleTile icon={Smile} label="Emojis nas respostas" description="Permite emojis no texto. Não altera as reações presas às mensagens." checked={behaviorDraft.textEmojis} onChange={() => updateBehavior("textEmojis", !behaviorDraft.textEmojis)} />
                   <ToggleTile icon={Sticker} label="Figurinhas" description="Envia stickers contextuais ocasionalmente para simular comportamento natural do WhatsApp." checked={behaviorDraft.sendStickers} onChange={() => updateBehavior("sendStickers", !behaviorDraft.sendStickers)} />
-                  <ToggleTile icon={Forward} label="Midia proativa" description="Permite que o agente envie imagens, catalogos ou midias relevantes de forma espontanea." checked={behaviorDraft.proactiveMedia} onChange={() => updateBehavior("proactiveMedia", !behaviorDraft.proactiveMedia)} />
+                  <ToggleTile icon={Forward} label="Mídia proativa" description="Permite que o agente envie imagens, catálogos ou mídias relevantes de forma espontânea." checked={behaviorDraft.proactiveMedia} onChange={() => updateBehavior("proactiveMedia", !behaviorDraft.proactiveMedia)} />
                   <ToggleTile icon={Coffee} label="Conversa leve" description="Permite um breve papo informal quando o cliente der abertura." checked={behaviorDraft.smallTalk} onChange={() => updateBehavior("smallTalk", !behaviorDraft.smallTalk)} />
                 </div>
               </BehaviorSection>
@@ -2176,15 +2176,15 @@ export function WhatsAppConsole({
                 <div className="grid gap-3">
                   <div className="grid gap-2">
                     <div>
-                      <h3 className="font-mono text-[11px] font-bold uppercase tracking-widest" style={{ color: "var(--ch-text)" }}>Citar mensagens</h3>
-                      <p className="mt-1 text-[11px] leading-4 text-slate-400">Controla quando a resposta deve sair citando uma mensagem especifica do lead.</p>
+                      <h3 className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>Citar mensagens</h3>
+                      <p className="mt-1 text-sm leading-4 text-slate-500">Controla quando a resposta deve sair citando uma mensagem especifica do lead.</p>
                     </div>
                     <ModeSelector<WhatsappQuoteReplyMode>
                       value={behaviorDraft.quoteReplyMode}
                       options={[
-                        { value: "off", label: "Desligado", description: "Nao cita", help: "O agente responde sem usar citacao/reply do WhatsApp." },
+                        { value: "off", label: "Desligado", description: "Não cita", help: "O agente responde sem usar citacao/reply do WhatsApp." },
                         { value: "smart", label: "Inteligente", description: "So quando ajuda", help: "Cita apenas quando o lead enviou varias mensagens independentes, audios ou perguntas separadas." },
-                        { value: "always", label: "Sempre", description: "Cita tudo", help: "Comportamento antigo: toda resposta usa reply na ultima mensagem do lead." },
+                        { value: "always", label: "Sempre", description: "Cita tudo", help: "Comportamento antigo: toda resposta usa reply na última mensagem do lead." },
                       ]}
                       onChange={updateQuoteReplyMode}
                     />
@@ -2192,23 +2192,23 @@ export function WhatsAppConsole({
                 </div>
               </BehaviorSection>
 
-              <BehaviorSection title="Audio e midia com IA" description="Define quais tipos de midia a IA pode interpretar antes de responder o lead.">
+              <BehaviorSection title="Áudio e mídia com IA" description="Define quais tipos de mídia a IA pode interpretar antes de responder o lead.">
                 <div className="mb-2 grid gap-2 md:grid-cols-3">
-                  <ToggleTile icon={ImageIcon} label="Analisar midias" description="O agente olha fotos, videos e documentos enviados pelo lead. Desligado, ele pede ao lead que descreva o que enviou. Audios continuam sendo transcritos." checked={behaviorDraft.mediaAnalysis} onChange={() => updateBehavior("mediaAnalysis", !behaviorDraft.mediaAnalysis)} />
+                  <ToggleTile icon={ImageIcon} label="Analisar mídias" description="O agente olha fotos, vídeos e documentos enviados pelo lead. Desligado, ele pede ao lead que descreva o que enviou. Audios continuam sendo transcritos." checked={behaviorDraft.mediaAnalysis} onChange={() => updateBehavior("mediaAnalysis", !behaviorDraft.mediaAnalysis)} />
                 </div>
                 <div className="grid gap-2 md:grid-cols-3">
-                  <NumberField label="Imagens" description="Maximo de imagens analisadas quando o lead envia varias midias juntas." value={behaviorDraft.mediaBatchImageLimit} min={1} max={20} onChange={(value) => updateBehavior("mediaBatchImageLimit", value)} />
-                  <NumberField label="Videos" description="Maximo de videos analisados em um mesmo lote de mensagens." value={behaviorDraft.mediaBatchVideoLimit} min={1} max={5} onChange={(value) => updateBehavior("mediaBatchVideoLimit", value)} />
+                  <NumberField label="Imagens" description="Maximo de imagens analisadas quando o lead envia varias mídias juntas." value={behaviorDraft.mediaBatchImageLimit} min={1} max={20} onChange={(value) => updateBehavior("mediaBatchImageLimit", value)} />
+                  <NumberField label="Videos" description="Maximo de vídeos analisados em um mesmo lote de mensagens." value={behaviorDraft.mediaBatchVideoLimit} min={1} max={5} onChange={(value) => updateBehavior("mediaBatchVideoLimit", value)} />
                   <NumberField label="Documentos" description="Maximo de documentos analisados em um mesmo lote de mensagens." value={behaviorDraft.mediaBatchDocumentLimit} min={1} max={8} onChange={(value) => updateBehavior("mediaBatchDocumentLimit", value)} />
                 </div>
               </BehaviorSection>
 
-              <BehaviorSection title="Janela da IA" description="Horario em que o agente pode responder quando a opcao Janela da IA ativa estiver ligada.">
+              <BehaviorSection title="Janela da IA" description="Horário em que o agente pode responder quando a opção Janela da IA ativa estiver ligada.">
                 <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
-                  <ToggleTile icon={Clock3} label="Janela da IA ativa" description="Faz o agente responder apenas dentro do horario configurado nesta janela." checked={behaviorDraft.aiScheduleEnabled} onChange={() => updateBehavior("aiScheduleEnabled", !behaviorDraft.aiScheduleEnabled)} />
-                  <TextField label="Inicio" description="Horario em que a IA comeca a responder." value={behaviorDraft.aiScheduleStart} onChange={(value) => updateBehavior("aiScheduleStart", value)} />
-                  <TextField label="Fim" description="Horario em que a IA para de responder." value={behaviorDraft.aiScheduleEnd} onChange={(value) => updateBehavior("aiScheduleEnd", value)} />
-                  <TextField label="Fuso horario" description="Fuso usado para calcular a janela de atendimento." value={behaviorDraft.aiScheduleTimezone} onChange={(value) => updateBehavior("aiScheduleTimezone", value)} />
+                  <ToggleTile icon={Clock3} label="Janela da IA ativa" description="Faz o agente responder apenas dentro do horário configurado nesta janela." checked={behaviorDraft.aiScheduleEnabled} onChange={() => updateBehavior("aiScheduleEnabled", !behaviorDraft.aiScheduleEnabled)} />
+                  <TextField label="Inicio" description="Horário em que a IA comeca a responder." value={behaviorDraft.aiScheduleStart} onChange={(value) => updateBehavior("aiScheduleStart", value)} />
+                  <TextField label="Fim" description="Horário em que a IA para de responder." value={behaviorDraft.aiScheduleEnd} onChange={(value) => updateBehavior("aiScheduleEnd", value)} />
+                  <TextField label="Fuso horário" description="Fuso usado para calcular a janela de atendimento." value={behaviorDraft.aiScheduleTimezone} onChange={(value) => updateBehavior("aiScheduleTimezone", value)} />
                 </div>
               </BehaviorSection>
             </div>
@@ -2219,14 +2219,14 @@ export function WhatsAppConsole({
               <SecondaryAction
                 icon={RefreshCcw}
                 label="Restaurar salvo"
-                description="Desfaz alteracoes ainda nao salvas nos controles de comportamento."
+                description="Desfaz alteracoes ainda não salvas nos controles de comportamento."
                 disabled={!state || !settingsChanged}
                 onClick={() => state && applyWhatsappState(state)}
               />
               <ActionButton
                 icon={Wand2}
                 label="Salvar comportamento"
-                description="Grava os controles de atendimento, audio, midia, temporizadores e janela da IA."
+                description="Grava os controles de atendimento, áudio, mídia, temporizadores e janela da IA."
                 disabled={!state?.capability.schemaReady || !settingsChanged}
                 loading={running === "save_settings"}
                 onClick={saveAgentSettings}
@@ -2255,13 +2255,13 @@ async function fetchWhatsappState(variant: WhatsappConsoleVariant, entityId?: st
     const data = (await response.json().catch(() => null)) as (WhatsappState & { error?: string }) | null;
 
     if (!response.ok || !data) {
-      throw new Error(data?.error ?? "Nao foi possivel carregar o WhatsApp.");
+      throw new Error(data?.error ?? "Não foi possível carregar o WhatsApp.");
     }
 
     return data;
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
-      throw new Error("O WhatsApp demorou para carregar. Atualize a pagina ou tente novamente em alguns segundos.");
+      throw new Error("O WhatsApp demorou para carregar. Atualize a página ou tente novamente em alguns segundos.");
     }
 
     throw error;
@@ -2319,7 +2319,7 @@ function countCloneProfileFields(profile: WhatsappCloneProfile) {
 
 function formatCloneProfileImportStatus(status?: CloneProfileImportStatus | null) {
   if (!status || status.status === "idle") {
-    return "Ainda nao gerado pelo historico.";
+    return "Ainda não gerado pelo histórico.";
   }
 
   if (status.status === "queued") {
@@ -2327,25 +2327,25 @@ function formatCloneProfileImportStatus(status?: CloneProfileImportStatus | null
   }
 
   if (status.status === "running") {
-    return "Analisando historico agora.";
+    return "Analisando histórico agora.";
   }
 
   if (status.status === "succeeded") {
-    return `Concluido em ${formatDate(status.completedAt)}.`;
+    return `Concluído em ${formatDate(status.completedAt)}.`;
   }
 
-  return "Falhou. Ajuste a conexao ou tente novamente.";
+  return "Falhou. Ajuste a conexão ou tente novamente.";
 }
 
 function NoticeBar({ notice }: { notice: Notice }) {
   const colors = {
     success: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    warning: "border-amber-300/40 bg-amber-50 text-amber-800",
+    warning: "border-amber-200 bg-amber-50 text-amber-800",
     error: "border-rose-200 bg-rose-50 text-rose-700",
   } satisfies Record<Notice["tone"], string>;
 
   return (
-    <div className={cn("mb-5 rounded-xl border px-4 py-3 text-[13px] leading-5", colors[notice.tone])}>
+    <div className={cn("mb-5 rounded-xl border px-4 py-3 text-sm leading-5", colors[notice.tone])}>
       {notice.message}
     </div>
   );
@@ -2389,7 +2389,7 @@ function MetaChannelsComingSoonModal({
           <MessageCircle className="h-6 w-6" />
         </div>
 
-        <p className="mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-700">
+        <p className="mt-4 text-sm font-semibold text-blue-700">
           Em breve
         </p>
         <h3 id="meta-coming-soon-title" className="mt-2 pr-8 text-lg font-semibold" style={{ color: "var(--ch-text)" }}>
@@ -2398,12 +2398,12 @@ function MetaChannelsComingSoonModal({
         <p className="mt-3 text-sm leading-6 text-slate-600">
           {metaFeatureComingSoonMessage}
         </p>
-        <p className="mt-3 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs leading-5 text-blue-700">
+        <p className="mt-3 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs leading-5 text-blue-700">
           Canal selecionado: {channelLabel}. O atendimento principal continua liberado pelo WhatsApp.
         </p>
 
         <button
-          className="mt-5 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-white px-4 font-mono text-[11px] font-semibold uppercase text-slate-950 transition hover:bg-slate-100"
+          className="mt-5 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-slate-950 transition hover:bg-slate-100"
           onClick={onClose}
           type="button"
         >
@@ -2417,11 +2417,11 @@ function MetaChannelsComingSoonModal({
 function buildRuntimeAlertNotifications(alerts: RuntimeAlert[]): ConnectyShellNotification[] {
   return alerts.slice(0, 10).map((alert) => ({
     id: alert.id,
-    title: "Protecao entre instancias",
+    title: "Protecao entre instâncias",
     description: alert.inputPreview
       ? `Mensagem recebida: ${alert.inputPreview}`
       : alert.outputSummary || alert.message,
-    meta: `${formatPhone(alert.phoneNumber ?? alert.providerChatId)} / ${formatDate(alert.occurredAt)} / IA nao acionada`,
+    meta: `${formatPhone(alert.phoneNumber ?? alert.providerChatId)} / ${formatDate(alert.occurredAt)} / IA não acionada`,
     occurredAt: alert.occurredAt,
     tone: "amber",
   }));
@@ -2433,7 +2433,7 @@ function LoadingState() {
       <div className="grid min-h-[280px] place-items-center px-4 py-8">
         <InfinityLoader
           label="Carregando agente WhatsApp..."
-          description="Preparando conexao, prompt e comportamento."
+          description="Preparando conexão, prompt e comportamento."
           size="md"
         />
       </div>
@@ -2453,13 +2453,13 @@ function CompanyRequiredState({ variant }: { variant: WhatsappConsoleVariant }) 
             <Building2 className="h-7 w-7" />
           </div>
           <h2 className="mt-4 text-[16px] font-semibold" style={{ color: "var(--ch-text)" }}>{variant.missingEntityTitle}</h2>
-          <p className="mt-2 text-[13px] leading-6 text-slate-500">
+          <p className="mt-2 text-sm leading-6 text-slate-500">
             {variant.missingEntityDescription}
           </p>
           <Link
-            className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-white transition hover:brightness-110"
+            className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition hover:brightness-110"
             href={variant.missingEntityHref}
-            style={{ background: "linear-gradient(135deg, var(--ch-whatsapp-deep), var(--ch-whatsapp))" }}
+            style={{ background: "#047857" }}
           >
             <Plus className="h-4 w-4" />
             {variant.missingEntityAction}
@@ -2508,8 +2508,8 @@ function WhatsappSaveAction({
         aria-label={note ? `Salvar tudo (${note})` : "Salvar tudo"}
         title={note ?? "Salvar tudo"}
         data-connecty-contrast="dark"
-        className="connecty-dark-action relative grid size-10 shrink-0 place-items-center rounded-lg text-white transition disabled:cursor-not-allowed disabled:opacity-60 sm:hidden"
-        style={{ background: "linear-gradient(135deg, var(--ch-brand-action), var(--ch-brand-primary))" }}
+        className="connecty-dark-action relative grid size-10 shrink-0 place-items-center rounded-xl text-white transition disabled:cursor-not-allowed disabled:opacity-60 sm:hidden"
+        style={{ background: "#047857" }}
       >
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
         {note ? <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full ring-2 ring-white" style={{ background: "var(--ch-warning)" }} /> : null}
@@ -2574,14 +2574,14 @@ function WhatsappConsoleTabs({
               <Icon className={cn("hidden h-4 w-4 sm:block", active ? "text-white" : comingSoon ? "text-blue-600" : "text-slate-500")} />
               <span className="min-w-0">
                 <span className="flex min-w-0 items-center justify-center gap-1.5 sm:justify-start">
-                  <span className={cn("block truncate text-[12px] font-semibold leading-4", active ? "text-white" : "text-slate-800")}>{tab.label}</span>
+                  <span className={cn("block truncate text-sm font-semibold leading-4", active ? "text-white" : "text-slate-800")}>{tab.label}</span>
                   {comingSoon ? (
-                    <span className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase leading-none text-amber-700">
+                    <span className="shrink-0 rounded-xl bg-amber-100 px-1.5 py-0.5 text-sm font-semibold leading-none text-amber-700">
                       Em breve
                     </span>
                   ) : null}
                 </span>
-                <span className={cn("mt-0.5 hidden truncate font-mono text-[11px] uppercase tracking-widest sm:block", active ? "text-white/75" : "text-slate-500")}>{tab.description}</span>
+                <span className={cn("mt-0.5 hidden truncate text-sm sm:block", active ? "text-white/75" : "text-slate-500")}>{tab.description}</span>
               </span>
             </button>
           );
@@ -2595,21 +2595,21 @@ function WhatsappConsoleTabs({
 function getWhatsappTabActiveStyle(tab: WhatsappConsoleTab) {
   if (tab === "connection") {
     return {
-      background: "linear-gradient(135deg, var(--ch-whatsapp-deep), var(--ch-whatsapp))",
-      boxShadow: "0 14px 28px rgba(var(--ch-whatsapp-deep-rgb),0.18)",
+      background: "#047857",
+      boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
     };
   }
 
   if (tab === "prompt" || tab === "behavior" || tab === "files") {
     return {
-      background: "linear-gradient(135deg, var(--ch-ai), var(--ch-ai-cyan))",
-      boxShadow: "0 14px 28px rgba(var(--ch-ai-rgb),0.18)",
+      background: "#047857",
+      boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
     };
   }
 
   return {
-    background: "linear-gradient(135deg, var(--ch-brand-action), var(--ch-brand-primary))",
-    boxShadow: "0 14px 28px rgba(var(--ch-brand-primary-rgb),0.18)",
+    background: "#047857",
+    boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
   };
 }
 
@@ -2741,7 +2741,7 @@ function ClientAgentsManager({
     <Panel
       title="Agentes"
       eyebrow="escolher / criar / clonar"
-      action={<NeonBadge tone="cyan">{agents.length.toLocaleString("pt-BR")} agentes</NeonBadge>}
+      action={<NeonBadge tone="cyan">{agents.length === 1 ? "1 agente" : `${agents.length.toLocaleString("pt-BR")} agentes`}</NeonBadge>}
       className="mb-3 sm:mb-4"
     >
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start">
@@ -2778,14 +2778,14 @@ function ClientAgentsManager({
                       <AvatarFallback>{getInitials(agent.name)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>
+                      <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>
                         {agent.name}
                       </p>
-                      <p className="truncate text-[10px] text-slate-400" title={`${agent.companyName} / ${agent.sectorName}`}>
+                      <p className="truncate text-xs text-slate-500" title={`${agent.companyName} / ${agent.sectorName}`}>
                         {agent.companyName} / {agent.sectorName}
                       </p>
                     </div>
-                    <span aria-label={`WhatsApp ${connectionIndicator.label}`} className={cn("inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 font-mono text-[9px] uppercase", connectionIndicator.className)}>
+                    <span aria-label={`WhatsApp ${connectionIndicator.label}`} className={cn("inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[9px]", connectionIndicator.className)}>
                       <span className="size-1.5 rounded-full bg-current" />{connectionIndicator.label}
                     </span>
                   </div>
@@ -2828,15 +2828,15 @@ function ClientAgentsManager({
               </div>
             );
           }) : (
-            <div className="rounded-xl border p-4 text-[13px] text-slate-400" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
-              Nenhum agente criado ainda. Crie o primeiro agente para liberar conexao, prompt e comportamento.
+            <div className="rounded-xl border p-4 text-sm text-slate-500" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
+              Nenhum agente criado ainda. Crie o primeiro agente para liberar conexão, prompt e comportamento.
             </div>
           )}
         </div>
 
         <ActionButton
           icon={Plus}
-          label={showForm ? "Formulario aberto" : "Novo agente"}
+          label={showForm ? "Formulário aberto" : "Novo agente"}
           disabled={busy || showForm || creating}
           tone="ai"
           onClick={onStart}
@@ -2849,9 +2849,9 @@ function ClientAgentsManager({
         <fieldset disabled={busy || creating || busy} className="min-w-0 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">{variant.agentGateSelectLabel}</span>
+              <span className="mb-1.5 block text-sm text-slate-500">{variant.agentGateSelectLabel}</span>
               <select
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 value={newCompanyId}
                 onChange={(event) => onSelectCompany(event.target.value)}
               >
@@ -2863,22 +2863,22 @@ function ClientAgentsManager({
               </select>
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Profissão ou atividade</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Profissão ou atividade</span>
               <ActivitySelect value={agentTemplateId} onChange={onAgentTemplateChange} />
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Nome do agente</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Nome do agente</span>
               <input
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Ex: Gustavo Vendas"
                 value={agentName}
                 onChange={(event) => onAgentNameChange(event.target.value)}
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Setor</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Setor</span>
               <input
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Escolha um setor ou digite um novo"
                 list="internal-agent-sectors"
                 value={sectorName}
@@ -2891,8 +2891,8 @@ function ClientAgentsManager({
             </label>
           </div>
           <label className="block">
-            <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Função</span>
-            <input className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none" value={agentRoleTitle} onChange={(event) => onAgentRoleTitleChange(event.target.value)} />
+            <span className="mb-1.5 block text-sm text-slate-500">Função</span>
+            <input className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" value={agentRoleTitle} onChange={(event) => onAgentRoleTitleChange(event.target.value)} />
           </label>
           <div className="mt-3">
             <AgentResponsiblesEditor
@@ -2922,17 +2922,17 @@ function ClientAgentsManager({
         <div className="mt-4 rounded-xl p-4" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Clonar configuracao</p>
-          <p className="mt-1 text-[13px] font-semibold" style={{ color: "var(--ch-text)" }}>{cloneSource.name}</p>
-              <p className="mt-1 text-[11px] text-slate-400">O clone copia prompt e controles, mas nasce sem instancia WhatsApp.</p>
+              <p className="text-sm text-slate-500">Clonar configuração</p>
+          <p className="mt-1 text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{cloneSource.name}</p>
+              <p className="mt-1 text-sm text-slate-500">O clone cópia prompt e controles, mas nasce sem instância WhatsApp.</p>
             </div>
             <SecondaryAction icon={X} label="Fechar" disabled={creating} onClick={() => setCloneSourceId(null)} />
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-3">
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Empresa destino</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Empresa destino</span>
               <select
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 value={cloneCompanyId}
                 onChange={(event) => setCloneCompanyId(event.target.value)}
               >
@@ -2944,17 +2944,17 @@ function ClientAgentsManager({
               </select>
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Nome do clone</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Nome do clone</span>
               <input
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 value={cloneName}
                 onChange={(event) => setCloneName(event.target.value)}
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Setor destino</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Setor destino</span>
               <input
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 value={cloneSectorName}
                 onChange={(event) => setCloneSectorName(event.target.value)}
               />
@@ -2990,7 +2990,7 @@ function AgentSetupDialog({ title, busy, notice, onClose, children }: {
         <div><h2 id={titleId} className="text-lg font-semibold">{title}</h2>
           <p className="mt-1 text-xs text-slate-500">Dados do agente, canais de atendimento e conexões.</p></div>
         <button type="button" aria-label="Fechar configuração do agente" disabled={busy} onClick={close}
-          className="grid size-9 shrink-0 place-items-center rounded-lg border disabled:opacity-50"><X className="size-4" /></button>
+          className="grid size-9 shrink-0 place-items-center rounded-xl border disabled:opacity-50"><X className="size-4" /></button>
       </div>
       {notice ? <div className="mb-4" role="status"><NoticeBar notice={notice} /></div> : null}
       {children}
@@ -3000,7 +3000,7 @@ function AgentSetupDialog({ title, busy, notice, onClose, children }: {
 
 function PendingAgentConnection() {
   return <div className="flex items-center gap-4 rounded-xl border border-dashed p-4" style={{ borderColor: "var(--ch-border)" }}>
-    <QrCode className="size-8 shrink-0 text-slate-400" />
+    <QrCode className="size-8 shrink-0 text-slate-500" />
     <div><p className="text-sm font-semibold">Conectar WhatsApp</p>
     <p className="mt-1 text-xs leading-5 text-slate-500">Preencha os dados e salve o agente. O QR Code e todas as opções de conexão serão liberados aqui, sem sair desta janela.</p></div>
   </div>;
@@ -3027,7 +3027,7 @@ function ClientAgentSetupModal({ agent, companies, busy, testing, notice, connec
         onSave={() => onSave(agent.id, { companyId, name, sectorName, roleTitle, prompt: agent.prompt, responsibleHumans: responsibles })}
         onTest={() => onTest(agent, responsibles)} />
       <div className="min-w-0">
-        {changedCompany ? <p className="mb-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Salve a alteração da empresa antes de gerenciar a conexão.</p> : null}
+        {changedCompany ? <p className="mb-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Salve a alteração da empresa antes de gerenciar a conexão.</p> : null}
         <fieldset disabled={changedCompany || busy || testing} className="min-w-0 space-y-4 disabled:opacity-60">{channels}{connection}</fieldset>
       </div>
     </div>
@@ -3084,9 +3084,9 @@ function ClientAgentInlineEditor({
     >
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block">
-          <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Empresa</span>
+          <span className="mb-1.5 block text-sm text-slate-500">Empresa</span>
           <select
-            className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             disabled={disabled}
             value={companyId}
             onChange={(event) => onCompanyChange(event.target.value)}
@@ -3099,27 +3099,27 @@ function ClientAgentInlineEditor({
           </select>
         </label>
         <label className="block">
-          <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Nome do agente</span>
+          <span className="mb-1.5 block text-sm text-slate-500">Nome do agente</span>
           <input
-            className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             disabled={disabled}
             value={name}
             onChange={(event) => onNameChange(event.target.value)}
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Setor</span>
+          <span className="mb-1.5 block text-sm text-slate-500">Setor</span>
           <input
-            className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             disabled={disabled}
             value={sectorName}
             onChange={(event) => onSectorNameChange(event.target.value)}
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Funcao</span>
+          <span className="mb-1.5 block text-sm text-slate-500">Funcao</span>
           <input
-            className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+            className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             disabled={disabled}
             value={roleTitle}
             onChange={(event) => onRoleTitleChange(event.target.value)}
@@ -3140,7 +3140,7 @@ function ClientAgentInlineEditor({
         <SecondaryAction icon={RefreshCcw} label="Cancelar" disabled={disabled} onClick={onCancel} />
         <ActionButton
           icon={Wand2}
-          label="Salvar edicao"
+          label="Salvar edição"
           disabled={disabled || !formComplete}
           loading={disabled}
           tone="ai"
@@ -3261,15 +3261,15 @@ function InternalAgentsManager({
     <Panel
       title="Agentes internos"
       eyebrow="criar / alternar"
-      action={<NeonBadge tone="cyan">{companies.length.toLocaleString("pt-BR")} agentes</NeonBadge>}
+      action={<NeonBadge tone="cyan">{companies.length === 1 ? "1 agente" : `${companies.length.toLocaleString("pt-BR")} agentes`}</NeonBadge>}
       className="mb-3 sm:mb-4"
     >
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(180px,auto)]">
           <label className="block">
-            <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Agente / setor ativo</span>
+            <span className="mb-1.5 block text-sm text-slate-500">Agente / setor ativo</span>
             <select
-              className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+              className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               disabled={busy || companies.length === 0}
               value={selectedCompanyId}
               onChange={(event) => onSelectCompany(event.target.value)}
@@ -3293,7 +3293,7 @@ function InternalAgentsManager({
 
         <ActionButton
           icon={Plus}
-          label={showForm ? "Formulario aberto" : "Novo agente"}
+          label={showForm ? "Formulário aberto" : "Novo agente"}
           disabled={showForm || busy || creating || editing}
           onClick={onStart}
         />
@@ -3306,17 +3306,17 @@ function InternalAgentsManager({
         >
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="break-words text-[14px] font-semibold" style={{ color: "var(--ch-text)" }}>
+              <h3 className="break-words text-base font-semibold" style={{ color: "var(--ch-text)" }}>
                 {agent.name}
               </h3>
-              <span aria-label={`WhatsApp ${connectionLabel}`} className={cn("inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs", connectionIndicator.className)}>
+              <span aria-label={`WhatsApp ${connectionLabel}`} className={cn("inline-flex items-center gap-1 rounded-xl px-2 py-1 text-xs", connectionIndicator.className)}>
                 <span className="size-1.5 rounded-full bg-current" />{connectionLabel}
               </span>
               {activeAutomationLabels.map((label) => (
                 <NeonBadge key={label} tone="violet">{label}</NeonBadge>
               ))}
             </div>
-            <p className="mt-2 text-[12px] leading-5 text-slate-500">
+            <p className="mt-2 text-sm leading-5 text-slate-500">
               {agent.roleTitle ?? variant.agentRoleTitle}
               {agent.description ? ` / ${agent.description}` : ""}
             </p>
@@ -3343,37 +3343,37 @@ function InternalAgentsManager({
         <fieldset disabled={busy || editing} className="min-w-0">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Nome interno</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Nome interno</span>
               <input
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Ex: Agente validacao"
                 value={editName}
                 onChange={(event) => onEditNameChange(event.target.value)}
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Nome/persona</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Nome/persona</span>
               <input
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Ex: Ana ConnectyHub"
                 value={editPersonaName}
                 onChange={(event) => onEditPersonaNameChange(event.target.value)}
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Funcao</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Funcao</span>
               <input
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Ex: Agente de onboarding"
                 value={editRoleTitle}
                 onChange={(event) => onEditRoleTitleChange(event.target.value)}
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Descricao</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Descrição</span>
               <input
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
-                placeholder="Ex: Envia codigos e lembretes"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                placeholder="Ex: Envia códigos e lembretes"
                 value={editDescription}
                 onChange={(event) => onEditDescriptionChange(event.target.value)}
               />
@@ -3389,26 +3389,26 @@ function InternalAgentsManager({
             <AutomationRoleToggle
               checked={editAutomationRoles.signup_whatsapp_verification}
               label="Validacao no cadastro"
-              description="Pode enviar codigo para confirmar o WhatsApp do novo usuario."
+              description="Pode enviar código para confirmar o WhatsApp do novo usuário."
               onChange={(enabled) => onEditAutomationRoleChange("signup_whatsapp_verification", enabled)}
             />
             <AutomationRoleToggle
               checked={editAutomationRoles.trial_welcome}
               label="Boas-vindas do trial"
-              description="Pode acionar novos usuarios durante os 7 dias gratis."
+              description="Pode acionar novos usuários durante os 7 dias grátis."
               onChange={(enabled) => onEditAutomationRoleChange("trial_welcome", enabled)}
             />
             <AutomationRoleToggle
               checked={editAutomationRoles.trial_conversion}
               label="Conversao do trial"
-              description="Pode chamar o lead perto do fim do teste ou sem creditos."
+              description="Pode chamar o lead perto do fim do teste ou sem créditos."
               onChange={(enabled) => onEditAutomationRoleChange("trial_conversion", enabled)}
             />
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
             <SecondaryAction icon={X} label="Cancelar" disabled={editing} onClick={onEditCancel} />
-            <ActionButton icon={ShieldCheck} label="Salvar edicao" disabled={editing || !editName.trim()} loading={editing} onClick={onEditSave} />
+            <ActionButton icon={ShieldCheck} label="Salvar edição" disabled={editing || !editName.trim()} loading={editing} onClick={onEditSave} />
           </div>
         </fieldset>
         {connection}
@@ -3422,34 +3422,34 @@ function InternalAgentsManager({
         <fieldset disabled={creating || busy} className="min-w-0">
           <label className="mb-4 block text-xs font-semibold">
             Atividade do agente
-            <select className="mt-2 h-11 w-full rounded-lg border px-3 text-sm" value={templateId} onChange={event => onTemplateChange(event.target.value)}>
+            <select className="mt-2 h-11 w-full rounded-xl border px-3 text-sm" value={templateId} onChange={event => onTemplateChange(event.target.value)}>
               <option value="">Atendimento interno da ConnectyHub</option>
               {agentPromptTemplates.map(template => <option key={template.id} value={template.id}>{template.label}</option>)}
             </select>
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Setor interno</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Setor interno</span>
               <input
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Ex: Suporte comercial"
                 value={sectorName}
                 onChange={(event) => onSectorNameChange(event.target.value)}
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Nome do agente</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Nome do agente</span>
               <input
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Ex: Lucas Atendimento"
                 value={agentName}
                 onChange={(event) => onAgentNameChange(event.target.value)}
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Descricao</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Descrição</span>
               <input
-                className="h-11 w-full rounded-lg border px-3 text-[13px] outline-none"
+                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Ex: Atende novos leads"
                 value={sectorDescription}
                 onChange={(event) => onSectorDescriptionChange(event.target.value)}
@@ -3458,8 +3458,8 @@ function InternalAgentsManager({
           </div>
 
           <label className="mt-3 block">
-            <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Função</span>
-            <input className="h-11 w-full rounded-lg border px-3 text-[13px]" value={agentRoleTitle} onChange={(event) => onAgentRoleTitleChange(event.target.value)} />
+            <span className="mb-1.5 block text-sm text-slate-500">Função</span>
+            <input className="h-11 w-full rounded-xl border px-3 text-sm" value={agentRoleTitle} onChange={(event) => onAgentRoleTitleChange(event.target.value)} />
           </label>
           <AgentResponsiblesEditor className="mt-4" drafts={responsibleHumans} onChange={onResponsiblesChange} disabled={creating || busy} />
           <div className="mt-4 flex flex-wrap gap-2">
@@ -3490,7 +3490,7 @@ function AutomationRoleToggle({
 }) {
   return (
     <label
-      className="flex min-h-[84px] cursor-pointer items-start gap-3 rounded-lg border p-3 transition hover:border-cyan-300/35"
+      className="flex min-h-[84px] cursor-pointer items-start gap-3 rounded-xl border p-3 transition hover:border-cyan-300/35"
       style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}
     >
       <input
@@ -3500,8 +3500,8 @@ function AutomationRoleToggle({
         onChange={(event) => onChange(event.target.checked)}
       />
       <span className="min-w-0">
-        <span className="block text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{label}</span>
-        <span className="mt-1 block text-[11px] leading-5 text-slate-500">{description}</span>
+        <span className="block text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{label}</span>
+        <span className="mt-1 block text-sm leading-5 text-slate-500">{description}</span>
       </span>
     </label>
   );
@@ -3536,7 +3536,7 @@ function WhatsappAvatar({
           unoptimized
         />
       ) : (
-        <span className="font-mono text-[12px] font-bold uppercase tracking-widest">{getInitials(fallback)}</span>
+        <span className="text-sm font-semibold">{getInitials(fallback)}</span>
       )}
     </div>
   );
@@ -3557,7 +3557,7 @@ function InfoHint({ text }: { text: string }) {
       </TooltipTrigger>
       <TooltipContent
         align="center"
-        className="z-[1000] max-w-[280px] border border-slate-200 bg-white px-3 py-2 text-left font-sans text-[11px] normal-case leading-5 tracking-normal text-slate-950 shadow-[0_16px_40px_rgba(15,23,42,0.16)] ring-1 ring-slate-950/5 [&>svg]:bg-white [&>svg]:fill-white"
+        className="z-[1000] max-w-[280px] border border-slate-200 bg-white px-3 py-2 text-left font-sans text-sm normal-case leading-5 tracking-normal text-slate-950 shadow-[0_16px_40px_rgba(15,23,42,0.16)] ring-1 ring-slate-950/5 [&>svg]:bg-white [&>svg]:fill-white"
         collisionPadding={16}
         data-connecty-infohint="true"
         side="top"
@@ -3594,7 +3594,7 @@ function GuidedPromptBuilder({
       <div className="grid gap-3">
         <div className={cn("grid items-end gap-3", professionalRegisters[config.templateId] ? "md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_100px]" : "") }>
           <div className="min-w-0">
-            <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-500">
+            <span className="mb-1.5 flex items-center gap-1.5 text-sm text-slate-500">
               Profissão ou atividade do negócio
               <InfoHint text={`${template.summary} Você pode ajustar as instruções e o comportamento nas outras abas.`} />
             </span>
@@ -3602,17 +3602,17 @@ function GuidedPromptBuilder({
           </div>
           {professionalRegisters[config.templateId] ? <>
             <label className="text-xs">Registro {professionalRegisters[config.templateId]}
-              <input className="mt-1 h-11 w-full rounded-lg border bg-transparent px-3" value={config.professionalIdentity?.registration ?? ""} maxLength={80}
+              <input className="mt-1 h-11 w-full rounded-xl border bg-transparent px-3" value={config.professionalIdentity?.registration ?? ""} maxLength={80}
                 onChange={event => onChange({ professionalIdentity: { ...(config.professionalIdentity ?? { name: "", registration: "", state: "", showPublic: false }), registration: event.target.value } })} />
             </label>
             <label className="text-xs">UF do registro
-              <input className="mt-1 h-11 w-full rounded-lg border bg-transparent px-3" value={config.professionalIdentity?.state ?? ""} maxLength={2}
+              <input className="mt-1 h-11 w-full rounded-xl border bg-transparent px-3" value={config.professionalIdentity?.state ?? ""} maxLength={2}
                 onChange={event => onChange({ professionalIdentity: { ...(config.professionalIdentity ?? { name: "", registration: "", state: "", showPublic: false }), state: event.target.value.toUpperCase() } })} />
             </label>
           </> : null}
         </div>
         {template.kind === "company" ? <label className="text-xs">Nome de apresentação da empresa
-          <input className="mt-1 h-11 w-full rounded-lg border bg-transparent px-3" value={config.professionalIdentity?.name ?? ""} maxLength={120}
+          <input className="mt-1 h-11 w-full rounded-xl border bg-transparent px-3" value={config.professionalIdentity?.name ?? ""} maxLength={120}
             onChange={event => onChange({ professionalIdentity: { ...(config.professionalIdentity ?? { name: "", registration: "", state: "", showPublic: false }), name: event.target.value } })} />
         </label> : null}
         {template.kind !== "general" ? <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={config.professionalIdentity?.showPublic ?? false}
@@ -3637,7 +3637,7 @@ function GuidedPromptBuilder({
 
         <BehaviorSection
           title="Regras do atendimento"
-          description="Opcional. O modelo do nicho ja preenche estes campos; ajuste somente quando precisar de uma regra especifica."
+          description="Opcional. O modelo do nicho já preenche estes campos; ajuste somente quando precisar de uma regra especifica."
         >
           <div className="grid gap-3 xl:grid-cols-2">
             <TextAreaField
@@ -3655,7 +3655,7 @@ function GuidedPromptBuilder({
               onChange={(objective) => onChange({ objective })}
             />
             <TextAreaField
-              label="Publico e qualificacao"
+              label="Público e qualificacao"
               description="Quem compra e quais dados o agente precisa levantar."
               minHeight="84px"
               value={config.audience}
@@ -3672,7 +3672,7 @@ function GuidedPromptBuilder({
               label="Entrega, pagamento e pos-venda"
               description="Frete, retirada, agenda, reserva, garantias e proximos passos."
               minHeight="84px"
-              placeholder="Ex: confirmar endereco antes do checkout; retirada na loja; prazo informado somente quando cadastrado."
+              placeholder="Ex: confirmar endereço antes do checkout; retirada na loja; prazo informado somente quando cadastrado."
               value={config.fulfillmentRules}
               onChange={(fulfillmentRules) => onChange({ fulfillmentRules })}
             />
@@ -3686,7 +3686,7 @@ function GuidedPromptBuilder({
             <div className="xl:col-span-2">
               <TextAreaField
                 label="O que nunca fazer"
-                description="Limites especificos deste cliente alem dos limites automaticos da ConnectyHub."
+                description="Limites especificos deste cliente além dos limites automaticos da ConnectyHub."
                 minHeight="84px"
                 value={config.neverRules}
                 onChange={(neverRules) => onChange({ neverRules })}
@@ -3703,7 +3703,7 @@ function GuidedPromptBuilder({
           <SecondaryAction
             icon={Wand2}
             label={improving ? "Melhorando" : "Melhorar complemento IA"}
-            description="Usa IA para organizar o complemento da empresa. Essa acao consome creditos da conta."
+            description="Usa IA para organizar o complemento da empresa. Essa ação consome créditos da conta."
             disabled={improving || config.companyComplement.trim().length < 12}
             loading={improving}
             onClick={onImproveComplement}
@@ -3737,7 +3737,7 @@ function PromptBox({
 }) {
   return (
     <label className="block">
-      <span className="mb-2 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-500">
+      <span className="mb-2 flex items-center gap-1.5 text-sm text-slate-500">
         {label}
         {description ? <InfoHint text={description} /> : null}
       </span>
@@ -3745,10 +3745,10 @@ function PromptBox({
         value={value}
         maxLength={maxLength}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-[240px] w-full resize-y rounded-xl border px-3 py-3 font-mono text-[12px] leading-5 outline-none sm:min-h-[320px] sm:px-4"
+        className="min-h-[240px] w-full resize-y rounded-xl border px-3 py-3 text-sm leading-5 outline-none sm:min-h-[320px] sm:px-4 border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
         placeholder="Defina o comportamento do agente."
       />
-      <span className="mt-2 block font-mono text-[11px] uppercase tracking-widest text-slate-500">{helper}</span>
+      <span className="mt-2 block text-sm text-slate-500">{helper}</span>
     </label>
   );
 }
@@ -3788,8 +3788,8 @@ function CloneProfileEditor({
             checked={profile.enabled}
             onChange={() => onChange({ enabled: !profile.enabled, source: "manual" })}
           />
-          <div className="rounded-lg border px-3 py-2" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Resumo</p>
+          <div className="rounded-xl border px-3 py-2" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
+            <p className="text-sm text-slate-500">Resumo</p>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <PromptCheck label={profile.enabled ? "DNA ativo" : "DNA pausado"} active={profile.enabled} />
               <PromptCheck label={`${activeFields}/12 campos`} active={activeFields >= 4} />
@@ -3797,17 +3797,17 @@ function CloneProfileEditor({
               <PromptCheck label={changed ? "Alterado" : "Salvo"} active={!changed} />
             </div>
           </div>
-          <div className="rounded-lg border px-3 py-2" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
+          <div className="rounded-xl border px-3 py-2" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Historico</p>
-                <p className="mt-1 text-[11px] leading-4 text-slate-400">
+                <p className="text-sm text-slate-500">Histórico</p>
+                <p className="mt-1 text-sm leading-4 text-slate-500">
                   {formatCloneProfileImportStatus(status)}
                 </p>
               </div>
               <SecondaryAction
                 icon={Wand2}
-                label={importBusy ? "Gerando" : "Gerar pelo historico"}
+                label={importBusy ? "Gerando" : "Gerar pelo histórico"}
                 description="Analisa uma amostra recente de mensagens humanas enviadas pelo WhatsApp conectado e preenche este DNA."
                 disabled={!canImport || importBusy}
                 loading={importBusy}
@@ -3815,15 +3815,15 @@ function CloneProfileEditor({
               />
             </div>
             {status?.status === "succeeded" ? (
-              <p className="mt-2 text-[11px] leading-4 text-emerald-700">
+              <p className="mt-2 text-sm leading-4 text-emerald-700">
                 {status.outboundSamples} saidas usadas em {status.sampledChats} chats.
               </p>
             ) : null}
             {status?.status === "failed" && status.error ? (
-              <p className="mt-2 text-[11px] leading-4 text-rose-700">{status.error}</p>
+              <p className="mt-2 text-sm leading-4 text-rose-700">{status.error}</p>
             ) : null}
             {!canImport ? (
-              <p className="mt-2 text-[11px] leading-4 text-amber-700">Conecte o WhatsApp para liberar a leitura do historico.</p>
+              <p className="mt-2 text-sm leading-4 text-amber-700">Conecte o WhatsApp para liberar a leitura do histórico.</p>
             ) : null}
           </div>
         </div>
@@ -3863,27 +3863,27 @@ function CloneProfileEditor({
           <TextAreaField
             label="Ritmo de resposta"
             description="Tamanho dos blocos, quando perguntar, quando responder curto e quando detalhar."
-            placeholder="Ex.: responde em blocos curtos, faz uma pergunta por vez, nao manda textao."
+            placeholder="Ex.: responde em blocos curtos, faz uma pergunta por vez, não manda textao."
             value={profile.responseRhythm}
             onChange={(responseRhythm) => onChange({ responseRhythm, source: "manual" })}
           />
           <TextAreaField
             label="Estilo de venda"
-            description="Como recomenda, compara opcoes, conduz para link, agenda ou humano."
-            placeholder="Ex.: recomenda 1 ou 2 opcoes, explica o motivo e manda o botao certo."
+            description="Como recomenda, compara opções, conduz para link, agenda ou humano."
+            placeholder="Ex.: recomenda 1 ou 2 opções, explica o motivo e manda o botão certo."
             value={profile.salesStyle}
             onChange={(salesStyle) => onChange({ salesStyle, source: "manual" })}
           />
           <TextAreaField
             label="Objecoes"
-            description="Como responde preco, medo, duvida, atraso, comparacao e lead indeciso."
-            placeholder="Ex.: acolhe a duvida, explica simples, nao briga e chama para o proximo passo."
+            description="Como responde preço, medo, duvida, atraso, comparacao e lead indeciso."
+            placeholder="Ex.: acolhe a duvida, explica simples, não briga e chama para o próximo passo."
             value={profile.objectionStyle}
             onChange={(objectionStyle) => onChange({ objectionStyle, source: "manual" })}
           />
           <TextAreaField
             label="Fechamento"
-            description="Como chama para acao sem parecer robo ou vendedor insistente."
+            description="Como chama para ação sem parecer robo ou vendedor insistente."
             placeholder="Ex.: pergunta se quer que envie o link, confirma cidade, ou chama o humano quando precisa."
             value={profile.closingStyle}
             onChange={(closingStyle) => onChange({ closingStyle, source: "manual" })}
@@ -3897,15 +3897,15 @@ function CloneProfileEditor({
           />
           <TextAreaField
             label="Audio"
-            description="Quando prefere audio e como deve soar quando responde por voz."
-            placeholder="Ex.: audio so para explicar algo mais longo, tom tranquilo e direto."
+            description="Quando prefere áudio e como deve soar quando responde por voz."
+            placeholder="Ex.: áudio so para explicar algo mais longo, tom tranquilo e direto."
             value={profile.audioStyle}
             onChange={(audioStyle) => onChange({ audioStyle, source: "manual" })}
           />
           <TextAreaField
-            label="Nao fazer"
-            description="Padroes que quebram o clone ou nao combinam com a pessoa."
-            placeholder="Ex.: nao chamar cliente pelo nome da empresa, nao prometer link sem enviar, nao ser formal."
+            label="Não fazer"
+            description="Padroes que quebram o clone ou não combinam com a pessoa."
+            placeholder="Ex.: não chamar cliente pelo nome da empresa, não prometer link sem enviar, não ser formal."
             value={profile.forbiddenPatterns}
             onChange={(forbiddenPatterns) => onChange({ forbiddenPatterns, source: "manual" })}
           />
@@ -3913,7 +3913,7 @@ function CloneProfileEditor({
 
         <TextAreaField
           label="Notas livres"
-          description="Regras extras que nao cabem nos campos acima."
+          description="Regras extras que não cabem nos campos acima."
           minHeight="96px"
           placeholder="Detalhes de personalidade, contexto comercial e cuidados do atendimento."
           value={profile.notes}
@@ -3950,20 +3950,20 @@ function CloneRealTestPanel({
         {hasEvents ? (
           <div className="grid gap-2">
             {data.events.slice(0, 5).map((event) => (
-              <div key={event.id} className="rounded-lg border px-3 py-2" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
+              <div key={event.id} className="rounded-xl border px-3 py-2" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{event.title}</p>
-                    <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-400">{event.summary || "Resposta sem resumo salvo."}</p>
+                    <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{event.title}</p>
+                    <p className="mt-1 line-clamp-2 text-sm leading-4 text-slate-500">{event.summary || "Resposta sem resumo salvo."}</p>
                   </div>
                   <span className={cn(
-                    "shrink-0 rounded-md px-2 py-1 font-mono text-[11px] font-bold uppercase tracking-widest",
+                    "shrink-0 rounded-lg px-2 py-1 text-sm font-semibold",
                     event.reviewFlags.length ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700",
                   )}>
                     {formatCloneScore(event.humanizationScore ?? event.score)}
                   </span>
                 </div>
-                <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-500">
+                <div className="mt-2 flex flex-wrap gap-2 text-sm text-slate-500">
                   <span>{formatDate(event.createdAt)}</span>
                   <span>{event.outboundMessages} msg</span>
                   <span>{event.outboundModes.join(", ") || "texto"}</span>
@@ -3976,13 +3976,13 @@ function CloneRealTestPanel({
                     {event.humanizationMetrics.map((metric) => (
                       <div
                         key={`${event.id}-${metric.key}`}
-                        className="rounded-md border px-2 py-1.5"
+                        className="rounded-xl border px-2 py-1.5"
                         style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface)" }}
                         title={metric.reason}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-[11px] font-semibold text-slate-600">{metric.label}</span>
-                          <span className={cn("font-mono text-[11px] font-bold", getHumanizationMetricTextColor(metric.status))}>
+                          <span className="truncate text-sm font-semibold text-slate-600">{metric.label}</span>
+                          <span className={cn("text-sm font-semibold", getHumanizationMetricTextColor(metric.status))}>
                             {formatCloneScore(metric.score)}
                           </span>
                         </div>
@@ -3999,7 +3999,7 @@ function CloneRealTestPanel({
                 {event.reviewFlags.length ? (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {event.reviewFlags.map((flag) => (
-                      <span key={flag} className="rounded-md border border-amber-300/35 bg-amber-50 px-2 py-1 font-mono text-[11px] uppercase tracking-widest text-amber-800">
+                      <span key={flag} className="rounded-xl border border-amber-200 bg-amber-50 px-2 py-1 text-sm text-amber-800">
                         {formatCloneReviewFlag(flag)}
                       </span>
                     ))}
@@ -4009,8 +4009,8 @@ function CloneRealTestPanel({
             ))}
           </div>
         ) : (
-          <div className="rounded-lg border px-3 py-6 text-center text-[12px] leading-5 text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-            Nenhuma metrica registrada ainda. As metricas aparecem aqui automaticamente quando houver registros reais suficientes.
+          <div className="rounded-xl border px-3 py-6 text-center text-sm leading-5 text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+            Nenhuma metrica registrada ainda. As métricas aparecem aqui automaticamente quando houver registros reais suficientes.
           </div>
         )}
       </div>
@@ -4038,28 +4038,28 @@ function CloneMemoryPanel({
   return (
     <BehaviorSection
       title="Aprendizados do agente"
-      description="Aprendizados vivos de estilo deste agente. Nao guarda lead, produto, preco, link ou dado de outra empresa."
+      description="Aprendizados vivos de estilo deste agente. Não guarda lead, produto, preço, link ou dado de outra empresa."
     >
       <div className="grid gap-3">
         <div className="grid gap-2 md:grid-cols-3">
           <InfoTile label="Modo" value={enabled ? "Ativa" : "Pausada"} />
           <InfoTile label="Aprendizados" value={String(groups.reduce((total, group) => total + group.values.length, 0))} />
-          <InfoTile label="Atualizada" value={data.updatedAt ? formatDate(data.updatedAt) : "Ainda nao"} />
+          <InfoTile label="Atualizada" value={data.updatedAt ? formatDate(data.updatedAt) : "Ainda não"} />
         </div>
 
         {hasMemory ? (
           <div className="grid gap-2">
             {data.summary ? (
-              <div className="rounded-lg border px-3 py-2 text-[12px] leading-5 text-slate-600" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel-2)" }}>
+              <div className="rounded-xl border px-3 py-2 text-sm leading-5 text-slate-600" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel-2)" }}>
                 {data.summary}
               </div>
             ) : null}
             {groups.map((group) => (
-              <div key={group.label} className="rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel-2)" }}>
-                <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">{group.label}</p>
+              <div key={group.label} className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel-2)" }}>
+                <p className="text-sm text-slate-500">{group.label}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {group.values.map((value) => (
-                    <span key={`${group.label}-${value}`} className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] leading-4 text-indigo-700">
+                    <span key={`${group.label}-${value}`} className="rounded-xl border border-indigo-200 bg-indigo-50 px-2 py-1 text-sm leading-4 text-indigo-700">
                       {value}
                     </span>
                   ))}
@@ -4068,7 +4068,7 @@ function CloneMemoryPanel({
             ))}
           </div>
         ) : (
-          <div className="rounded-lg border px-3 py-6 text-center text-[12px] leading-5 text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
+          <div className="rounded-xl border px-3 py-6 text-center text-sm leading-5 text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
             A memoria do clone ainda esta vazia. Ela vai aprender estilo e correcoes nas proximas conversas reais quando o controle estiver ativo.
           </div>
         )}
@@ -4102,7 +4102,7 @@ function KnowledgeFilesPanel({ files, knowledgeUploading, onUploadFile }: {
     finally { uploadLock.current = false; setFileName(""); }
   }
   return <div className="rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
-    <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-500">
+    <p className="flex items-center gap-1.5 text-sm text-slate-500">
       Arquivos do seu negócio
       <InfoHint text="Anexe materiais para complementar o atendimento. Você pode usar somente arquivos ou adicionar observações no texto acima." />
     </p>
@@ -4120,16 +4120,16 @@ function KnowledgeFilesPanel({ files, knowledgeUploading, onUploadFile }: {
         {knowledgeUploading ? <Loader2 className="size-6 animate-spin text-indigo-600" /> : <FileText className="size-6 text-indigo-500" />}
         <span className="text-sm font-semibold">{knowledgeUploading ? "Enviando arquivo…" : dragging ? "Solte o arquivo aqui" : "Arraste e solte seu arquivo aqui"}</span>
         {knowledgeUploading ? <span className="max-w-full truncate text-xs text-slate-500">{fileName}</span> : <>
-          <span className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700">Selecionar arquivo</span>
-          <span className="text-[11px] text-slate-500">TXT, Markdown, CSV, JSON, PDF, DOC ou DOCX · Até 12 MB · Um arquivo por vez</span>
+          <span className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700">Selecionar arquivo</span>
+          <span className="text-sm text-slate-500">TXT, Markdown, CSV, JSON, PDF, DOC ou DOCX · Até 12 MB · Um arquivo por vez</span>
         </>}
       </button>
     </div>
     {uploadError ? <p role="alert" className="mt-2 text-xs text-rose-700">{uploadError}</p> : null}
     {files.length ? <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto pr-1">
-      {files.map(file => <div key={file.id} className="rounded-lg border px-3 py-2" style={{ background: "var(--ch-surface)", borderColor: "var(--ch-border)" }}>
-        <p className="truncate text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{file.title}</p>
-        <p className="mt-1 font-mono text-[11px] uppercase tracking-wide text-slate-500">{formatBytes(file.size)} / {formatDate(file.createdAt)}</p>
+      {files.map(file => <div key={file.id} className="rounded-xl border px-3 py-2" style={{ background: "var(--ch-surface)", borderColor: "var(--ch-border)" }}>
+        <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{file.title}</p>
+        <p className="mt-1 text-sm text-slate-500">{formatBytes(file.size)} / {formatDate(file.createdAt)}</p>
       </div>)}
     </div> : null}
   </div>;
@@ -4146,13 +4146,13 @@ function NoAgentState() {
           <Bot className="h-7 w-7" />
         </div>
         <h2 className="mt-4 text-[16px] font-semibold" style={{ color: "var(--ch-text)" }}>Nenhum agente cadastrado</h2>
-        <p className="mt-2 text-[13px] leading-6 text-slate-500">
+        <p className="mt-2 text-sm leading-6 text-slate-500">
           Crie um agente e escolha o atendimento que ele vai assumir.
         </p>
         <Link
-          className="mt-5 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-white transition hover:brightness-110 sm:w-auto"
+          className="mt-5 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition hover:brightness-110 sm:w-auto"
           href="/dashboard/whatsapp"
-          style={{ background: "linear-gradient(135deg, var(--ch-ai), var(--ch-ai-cyan))" }}
+          style={{ background: "#047857" }}
         >
           <Wand2 className="h-4 w-4" />
           Criar agente
@@ -4183,12 +4183,12 @@ function BehaviorSection({
       style={{ background: "var(--ch-panel)", borderColor: "var(--ch-border-strong)" }}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3 sm:px-4">
-        <span className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest" style={{ color: "var(--ch-text)" }}>
+        <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold" style={{ color: "var(--ch-text)" }}>
           {title}
           {description ? <InfoHint text={description} /> : null}
         </span>
-        <span className="section-closed font-mono text-[11px] uppercase tracking-widest text-slate-500">abrir</span>
-        <span className="section-open hidden font-mono text-[11px] uppercase tracking-widest text-blue-700">fechar</span>
+        <span className="section-closed text-sm text-slate-500">abrir</span>
+        <span className="section-open hidden text-sm text-blue-700">fechar</span>
       </summary>
       <div className="border-t px-3 py-3 sm:px-4 sm:py-4" style={{ borderColor: "var(--ch-border)" }}>
         {children}
@@ -4291,7 +4291,7 @@ function ToggleTile({
       disabled={disabled}
       onClick={onChange}
       aria-pressed={checked}
-      className="flex min-h-12 items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-transparent sm:min-h-11 sm:gap-3 sm:px-3"
+      className="flex min-h-12 items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-transparent sm:min-h-11 sm:gap-3 sm:px-3"
       style={{
         background: checked ? `linear-gradient(135deg, rgba(${tone.rgb},0.17), rgba(${tone.rgb},0.07))` : "var(--ch-panel-2)",
         borderColor: checked ? `rgba(${tone.rgb},0.48)` : `rgba(${tone.rgb},0.22)`,
@@ -4299,7 +4299,7 @@ function ToggleTile({
     >
       <span className="flex min-w-0 items-center gap-2">
         <span
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border transition"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-xl border transition"
           style={{
             background: `rgba(${tone.rgb},${checked ? 0.16 : 0.08})`,
             borderColor: `rgba(${tone.rgb},${checked ? 0.34 : 0.18})`,
@@ -4310,7 +4310,7 @@ function ToggleTile({
         >
           <Icon className="h-4 w-4" />
         </span>
-        <span className="min-w-0 text-[12px] font-semibold leading-4" style={{ color: "var(--ch-text)" }}>{label}</span>
+        <span className="min-w-0 text-sm font-semibold leading-4" style={{ color: "var(--ch-text)" }}>{label}</span>
         {description ? <InfoHint text={description} /> : null}
       </span>
       <span
@@ -4348,18 +4348,18 @@ function ModeSelector<T extends string>({
             onClick={() => onChange(option.value)}
             data-connecty-contrast={active ? "dark" : undefined}
             className={cn(
-              "min-h-14 rounded-lg border px-3 py-2 text-left transition sm:min-h-16",
+              "min-h-14 rounded-xl border px-3 py-2 text-left transition sm:min-h-16",
               active
                 ? "connecty-dark-action border-white/25 text-white shadow-[0_12px_28px_rgba(var(--ch-ai-rgb),0.18)] ring-1 ring-white/20"
                 : "border-blue-100 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700",
             )}
-            style={active ? { background: "linear-gradient(135deg, var(--ch-ai), var(--ch-ai-cyan))" } : undefined}
+            style={active ? { background: "#047857" } : undefined}
           >
-            <span className={cn("flex items-center gap-1.5 text-[12px] font-semibold", active ? "text-white" : "text-slate-800")}>
+            <span className={cn("flex items-center gap-1.5 text-sm font-semibold", active ? "text-white" : "text-slate-800")}>
               {option.label}
               {option.help ? <InfoHint text={option.help} /> : null}
             </span>
-            <span className={cn("mt-1 block text-[11px]", active ? "text-white/80" : "text-slate-500")}>{option.description}</span>
+            <span className={cn("mt-1 block text-sm", active ? "text-white/80" : "text-slate-500")}>{option.description}</span>
           </button>
         );
       })}
@@ -4468,7 +4468,7 @@ function VoiceSelector({
       const data = (await response.json().catch(() => null)) as VoiceCloneResponse | null;
 
       if (!response.ok || !data?.audio || !data.voice?.voiceId) {
-        throw new Error(data?.error ?? "Nao foi possivel clonar a voz.");
+        throw new Error(data?.error ?? "Não foi possível clonar a voz.");
       }
 
       onCloned(data.audio, data.voice.voiceId, data.notice);
@@ -4496,7 +4496,7 @@ function VoiceSelector({
       const data = (await response.json().catch(() => null)) as { audio?: WhatsappState["audio"]; notice?: Notice; error?: string } | null;
 
       if (!response.ok || !data?.audio) {
-        throw new Error(data?.error ?? "Nao foi possivel excluir a voz.");
+        throw new Error(data?.error ?? "Não foi possível excluir a voz.");
       }
 
       const resetVoiceId = voiceId === selectedVoiceId ? (defaultVoiceId ?? "") : selectedVoiceId;
@@ -4513,14 +4513,14 @@ function VoiceSelector({
     <div className="rounded-xl border p-3" style={{ background: "var(--ch-surface)", borderColor: "var(--ch-border)" }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-500">
+          <p className="flex items-center gap-1.5 text-sm text-slate-500">
             Voz do agente
-            <InfoHint text="A voz selecionada sera usada nas respostas em audio do agente." />
+            <InfoHint text="A voz selecionada sera usada nas respostas em áudio do agente." />
           </p>
-          <p className="mt-1 text-[13px] font-semibold" style={{ color: "var(--ch-text)" }}>
-            {selectedVoice?.name ?? "Nenhuma voz disponivel"}
+          <p className="mt-1 text-sm font-semibold" style={{ color: "var(--ch-text)" }}>
+            {selectedVoice?.name ?? "Nenhuma voz disponível"}
           </p>
-          <p className="mt-1 font-mono text-[11px] uppercase tracking-widest text-slate-500">
+          <p className="mt-1 text-sm text-slate-500">
             {voices.length.toLocaleString("pt-BR")} vozes liberadas
           </p>
         </div>
@@ -4531,19 +4531,19 @@ function VoiceSelector({
 
       {selectedVoice?.source === "customer" ? (
         <div className={cn(
-          "mt-3 rounded-lg border px-3 py-2 text-[12px] leading-5",
+          "mt-3 rounded-xl border px-3 py-2 text-sm leading-5",
           selectedVoice.status === "verification_required"
-            ? "border-amber-300/35 bg-amber-50 text-amber-800"
+            ? "border-amber-200 bg-amber-50 text-amber-800"
             : "border-emerald-200 bg-emerald-50 text-emerald-700",
         )}>
           {selectedVoice.status === "verification_required"
-            ? `Sua voz "${selectedVoice.name}" foi clonada mas esta pendente de verificacao. Enquanto isso, o agente usara a voz padrao.`
-            : `Sua voz "${selectedVoice.name}" esta clonada e ativa. O agente vai usar esta voz nas respostas em audio.`}
+            ? `Sua voz "${selectedVoice.name}" foi clonada mas está pendente de verificação. Enquanto isso, o agente usara a voz padrão.`
+            : `Sua voz "${selectedVoice.name}" está clonada e ativa. O agente vai usar esta voz nas respostas em áudio.`}
         </div>
       ) : null}
 
       {errorMessage ? (
-        <div className="mt-3 rounded-lg border border-amber-300/35 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-5 text-amber-800">
           {errorMessage}
         </div>
       ) : null}
@@ -4552,15 +4552,15 @@ function VoiceSelector({
         <VoiceProviderButton
           active={activeVoiceTier === "low_cost"}
           disabled={!economyVoice}
-          detail={economyVoice ? "Menor consumo de creditos por audio" : "Configure a voz de baixo custo no cofre"}
-          label="Audio baixo custo"
+          detail={economyVoice ? "Menor consumo de créditos por áudio" : "Configure a voz de baixo custo no cofre"}
+          label="Áudio baixo custo"
           onClick={() => economyVoice && onSelect(economyVoice)}
         />
         <VoiceProviderButton
           active={activeVoiceTier === "premium"}
           disabled={!premiumVoice}
           detail={premiumVoice ? "Mais qualidade ou voz clonada" : "Configure a voz premium no cofre"}
-          label="Audio premium"
+          label="Áudio premium"
           onClick={() => premiumVoice && onSelect(premiumVoice)}
         />
       </div>
@@ -4575,20 +4575,20 @@ function VoiceSelector({
           <div>
             <div className="grid gap-3 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
               <label className="block">
-                <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Nome da voz</span>
+                <span className="mb-1.5 block text-sm text-slate-500">Nome da voz</span>
                 <input
                   value={cloneName}
                   onChange={(event) => setCloneName(event.target.value)}
                   placeholder="Minha voz comercial"
-                  className="h-10 w-full rounded-lg border px-3 text-[12px] outline-none"
+                  className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
               </label>
 
               <label className="block">
-                <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Audios de amostra</span>
+                <span className="mb-1.5 block text-sm text-slate-500">Audios de amostra</span>
                 <input
                   accept="audio/*,.aac,.m4a,.mp3,.oga,.ogg,.opus,.wav,.webm"
-                  className="block w-full rounded-lg border px-3 py-2 text-[12px] file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-[11px] file:font-semibold file:text-indigo-700"
+                  className="block w-full rounded-xl border px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-[11px] file:font-semibold file:text-indigo-700"
                   multiple
                   onChange={(event) => setCloneFiles(Array.from(event.target.files ?? []))}
                   type="file"
@@ -4601,18 +4601,18 @@ function VoiceSelector({
                 {cloneFiles.map((file) => (
                   <div
                     key={`${file.name}-${file.size}-${file.lastModified}`}
-                    className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[11px]"
+                    className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <span className="min-w-0 truncate text-slate-600">{file.name}</span>
-                    <span className="shrink-0 font-mono text-[11px] uppercase tracking-widest text-slate-500">{formatBytes(file.size)}</span>
+                    <span className="shrink-0 text-sm text-slate-500">{formatBytes(file.size)}</span>
                   </div>
                 ))}
               </div>
             ) : null}
 
             <div className="mt-3 grid gap-2 md:grid-cols-2">
-              <label className="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
+              <label className="flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
                 <input
                   checked={removeNoise}
                   onChange={(event) => setRemoveNoise(event.target.checked)}
@@ -4623,7 +4623,7 @@ function VoiceSelector({
                   <InfoHint text="Limpa ruidos de fundo antes de enviar as amostras para clonagem." />
                 </span>
               </label>
-              <label className="flex min-h-11 items-start gap-3 rounded-lg border px-3 py-2 text-[12px] leading-5" style={{ borderColor: "var(--ch-border)" }}>
+              <label className="flex min-h-11 items-start gap-3 rounded-xl border px-3 py-2 text-sm leading-5" style={{ borderColor: "var(--ch-border)" }}>
                 <input
                   checked={cloneConsent}
                   className="mt-1"
@@ -4632,13 +4632,13 @@ function VoiceSelector({
                 />
                 <span className="flex items-start gap-1.5">
                   Confirmo que tenho direito e consentimento para clonar esta voz.
-                  <InfoHint text="A clonagem so deve ser feita com autorizacao da pessoa dona da voz." />
+                  <InfoHint text="A clonagem so deve ser feita com autorização da pessoa dona da voz." />
                 </span>
               </label>
             </div>
 
             {cloneError ? (
-              <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] leading-5 text-rose-700">
+              <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm leading-5 text-rose-700">
                 {cloneError}
               </div>
             ) : null}
@@ -4646,17 +4646,17 @@ function VoiceSelector({
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg px-4 font-mono text-[11px] font-bold uppercase tracking-widest text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 disabled={!canClone}
                 onClick={submitVoiceClone}
-                style={{ background: "linear-gradient(135deg, var(--ch-ai), var(--ch-ai-cyan))" }}
+                style={{ background: "#047857" }}
               >
                 {cloneSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 Criar voz
               </button>
               <button
                 type="button"
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-blue-100 bg-white px-4 font-mono text-[11px] font-bold uppercase tracking-widest text-blue-700 transition hover:bg-blue-50 sm:w-auto"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-blue-100 bg-white px-4 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 sm:w-auto"
                 onClick={() => {
                   setCloneOpen(false);
                   setCloneError(null);
@@ -4674,16 +4674,16 @@ function VoiceSelector({
       {voices.length > 0 ? (
         <>
           <label className="mt-3 block">
-            <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Buscar voz</span>
+            <span className="mb-1.5 block text-sm text-slate-500">Buscar voz</span>
             <input
               value={voiceSearch}
               onChange={(event) => setVoiceSearch(event.target.value)}
               placeholder="Nome, categoria ou tipo de voz"
-              className="h-10 w-full rounded-lg border px-3 text-[12px] outline-none"
+              className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             />
           </label>
 
-          <div className="mt-3 max-h-[380px] overflow-y-auto rounded-lg border" style={{ borderColor: "var(--ch-border)" }}>
+          <div className="mt-3 max-h-[380px] overflow-y-auto rounded-xl border" style={{ borderColor: "var(--ch-border)" }}>
             <div className="divide-y" style={{ borderColor: "var(--ch-border)" }}>
             {visibleVoices.map((voice) => {
               const active = voice.voiceId === selectedVoiceId;
@@ -4702,8 +4702,8 @@ function VoiceSelector({
                   <span className="flex min-w-0 items-center gap-2">
                     <Volume2 className={cn("h-3.5 w-3.5 shrink-0", active ? "text-indigo-700" : "text-slate-500")} />
                     <span className="min-w-0">
-                      <span className="block truncate text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{voice.name}</span>
-                      <span className="mt-0.5 block truncate font-mono text-[11px] uppercase tracking-widest text-slate-500">
+                      <span className="block truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{voice.name}</span>
+                      <span className="mt-0.5 block truncate text-sm text-slate-500">
                         {formatVoiceDetails(voice)}
                       </span>
                     </span>
@@ -4711,7 +4711,7 @@ function VoiceSelector({
                   <span className="flex items-center gap-1.5">
                     {voice.source === "customer" ? (
                       <span className={cn(
-                        "rounded-md px-2 py-1 font-mono text-[11px] uppercase tracking-widest",
+                        "rounded-lg px-2 py-1 text-sm",
                         voice.status === "verification_required"
                           ? "bg-amber-50 text-amber-700"
                           : "bg-emerald-50 text-emerald-700",
@@ -4719,7 +4719,7 @@ function VoiceSelector({
                         {voice.status === "verification_required" ? "pendente" : "pronta"}
                       </span>
                     ) : null}
-                    <span className={cn("rounded-md border px-2 py-1 font-mono text-[11px] uppercase tracking-widest", active ? "border-blue-200 bg-blue-50 text-blue-700" : "border-slate-200 bg-slate-50 text-slate-600")}>
+                    <span className={cn("rounded-lg border px-2 py-1 text-sm", active ? "border-blue-200 bg-blue-50 text-blue-700" : "border-slate-200 bg-slate-50 text-slate-600")}>
                       {formatVoiceSource(voice)}
                     </span>
                   </span>
@@ -4730,7 +4730,7 @@ function VoiceSelector({
                         <span className="flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
                           <button
                             type="button"
-                            className="rounded-md bg-rose-50 px-2 py-1 font-mono text-[11px] uppercase tracking-widest text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                            className="rounded-xl bg-rose-50 px-2 py-1 text-sm text-rose-700 hover:bg-rose-100 disabled:opacity-50"
                             disabled={deletingVoiceId === voice.voiceId}
                             onClick={(event) => { event.stopPropagation(); deleteVoice(voice.voiceId); }}
                           >
@@ -4738,7 +4738,7 @@ function VoiceSelector({
                           </button>
                           <button
                             type="button"
-                            className="connecty-dark-chip rounded-md border px-2 py-1 font-mono text-[11px] uppercase tracking-widest hover:brightness-110"
+                            className="connecty-dark-chip rounded-xl border px-2 py-1 text-sm hover:brightness-110"
                             onClick={(event) => { event.stopPropagation(); setConfirmDeleteId(null); }}
                           >
                             nao
@@ -4747,7 +4747,7 @@ function VoiceSelector({
                       ) : (
                         <button
                           type="button"
-                          className="rounded-md p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                          className="rounded-xl p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
                           title="Excluir voz"
                           onClick={(event) => { event.stopPropagation(); setConfirmDeleteId(voice.voiceId); }}
                         >
@@ -4763,20 +4763,20 @@ function VoiceSelector({
           </div>
 
           {visibleVoices.length === 0 ? (
-            <div className="mt-3 rounded-lg border border-amber-300/35 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-5 text-amber-800">
               Nenhuma voz encontrada neste grupo.
             </div>
           ) : null}
 
           {selectedPreviewUrl ? (
-            <div className="mt-3 rounded-lg border px-3 py-2" style={{ borderColor: "var(--ch-border)" }}>
+            <div className="mt-3 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)" }}>
               <audio className="h-9 w-full" controls preload="none" src={selectedPreviewUrl} />
             </div>
           ) : null}
         </>
       ) : (
-        <div className="mt-3 rounded-lg border border-amber-300/35 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
-          {errorMessage ?? "Nenhuma voz disponivel."}
+        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-5 text-amber-800">
+          {errorMessage ?? "Nenhuma voz disponível."}
         </div>
       )}
     </div>
@@ -4800,19 +4800,19 @@ function VoiceProviderButton({
     <button
       type="button"
       className={cn(
-        "min-h-14 rounded-lg border px-3 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
+        "min-h-14 rounded-xl border px-3 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
         active ? "border-blue-200 bg-blue-50" : "border-slate-200 bg-white hover:bg-blue-50",
       )}
       disabled={disabled}
       onClick={onClick}
     >
       <span className="flex items-center justify-between gap-2">
-        <span className="text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{label}</span>
-        <span className={cn("rounded-md border px-2 py-1 font-mono text-[11px] uppercase tracking-widest", active ? "border-blue-200 bg-blue-50 text-blue-700" : "border-slate-200 bg-slate-50 text-slate-600")}>
+        <span className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{label}</span>
+        <span className={cn("rounded-lg border px-2 py-1 text-sm", active ? "border-blue-200 bg-blue-50 text-blue-700" : "border-slate-200 bg-slate-50 text-slate-600")}>
           {active ? "ativo" : "selecionar"}
         </span>
       </span>
-      <span className="mt-1 block text-[11px] leading-4 text-slate-500">{detail}</span>
+      <span className="mt-1 block text-sm leading-4 text-slate-500">{detail}</span>
     </button>
   );
 }
@@ -4862,12 +4862,12 @@ function NumberField({
 
   return (
     <div
-      className="rounded-lg border px-2 py-2"
+      className="rounded-xl border px-2 py-2"
       style={{ background: "var(--ch-panel-2)", borderColor: `rgba(${tone.rgb},0.24)` }}
     >
-      <span className="flex items-center gap-1.5 text-[11px] font-semibold leading-4" style={{ color: "var(--ch-text)" }}>
+      <span className="flex items-center gap-1.5 text-sm font-semibold leading-4" style={{ color: "var(--ch-text)" }}>
         <span
-          className="grid h-5 w-5 shrink-0 place-items-center rounded-md border"
+          className="grid h-5 w-5 shrink-0 place-items-center rounded-xl border"
           style={{
             background: `rgba(${tone.rgb},0.10)`,
             borderColor: `rgba(${tone.rgb},0.24)`,
@@ -4882,7 +4882,7 @@ function NumberField({
       <div className="mt-2 grid grid-cols-[28px_1fr_28px] items-center gap-1">
         <button
           type="button"
-          className="h-7 rounded-md border transition hover:brightness-125"
+          className="h-7 rounded-xl border transition hover:brightness-125"
           style={{ background: `rgba(${tone.rgb},0.07)`, borderColor: `rgba(${tone.rgb},0.24)`, color: tone.color }}
           onClick={() => nextValue(-1)}
         >
@@ -4892,7 +4892,7 @@ function NumberField({
           value={value}
           onChange={onChange}
           aria-label={label}
-          className="h-7 rounded-md border bg-transparent px-2 text-center font-mono text-[12px] outline-none"
+          className="h-7 rounded-xl border bg-transparent px-2 text-center text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
           style={{ borderColor: `rgba(${tone.rgb},0.24)` }}
           type="number"
           min={min}
@@ -4900,7 +4900,7 @@ function NumberField({
         />
         <button
           type="button"
-          className="h-7 rounded-md border transition hover:brightness-125"
+          className="h-7 rounded-xl border transition hover:brightness-125"
           style={{ background: `rgba(${tone.rgb},0.07)`, borderColor: `rgba(${tone.rgb},0.24)`, color: tone.color }}
           onClick={() => nextValue(1)}
         >
@@ -4924,14 +4924,14 @@ function TextField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-500">
+      <span className="mb-1.5 flex items-center gap-1.5 text-sm text-slate-500">
         {label}
         {description ? <InfoHint text={description} /> : null}
       </span>
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-lg border px-3 font-mono text-[12px] outline-none"
+        className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
       />
     </label>
   );
@@ -4954,14 +4954,14 @@ function TextAreaField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-500">
+      <span className="mb-1.5 flex items-center gap-1.5 text-sm text-slate-500">
         {label}
         {description ? <InfoHint text={description} /> : null}
       </span>
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full resize-y rounded-lg border px-3 py-2 font-mono text-[12px] leading-5 outline-none"
+        className="w-full resize-y rounded-xl border px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
         placeholder={placeholder}
         style={{ minHeight }}
       />
@@ -5003,24 +5003,24 @@ function LeadQualificationEditor({
           />
           <div className="grid gap-3 lg:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Produto ou oferta</span>
+              <span className="mb-1.5 block text-sm text-slate-500">Produto ou oferta</span>
               <input
-                className="h-10 w-full rounded-lg border px-3 text-[12px] outline-none"
+                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 value={normalized.productName}
                 onChange={(event) => onChange({ productName: event.target.value })}
                 placeholder="Ex: Mentoria, imovel, software, procedimento, curso"
               />
             </label>
             <div className="grid gap-2 sm:grid-cols-3">
-              <NumberField label="Qualificado" description="Score minimo para virar lead qualificado." value={normalized.qualifyThreshold} min={20} max={100} onChange={(value) => onChange({ qualifyThreshold: value })} />
-              <NumberField label="VIP" description="Score minimo para prioridade maxima." value={normalized.vipThreshold} min={30} max={100} onChange={(value) => onChange({ vipThreshold: value })} />
-              <NumberField label="Perguntas" description="Quantidade maxima de perguntas de qualificacao na conversa." value={normalized.maxQuestionsPerConversation} min={1} max={16} onChange={(value) => onChange({ maxQuestionsPerConversation: value })} />
+              <NumberField label="Qualificado" description="Score mínimo para virar lead qualificado." value={normalized.qualifyThreshold} min={20} max={100} onChange={(value) => onChange({ qualifyThreshold: value })} />
+              <NumberField label="VIP" description="Score mínimo para prioridade máxima." value={normalized.vipThreshold} min={30} max={100} onChange={(value) => onChange({ vipThreshold: value })} />
+              <NumberField label="Perguntas" description="Quantidade máxima de perguntas de qualificacao na conversa." value={normalized.maxQuestionsPerConversation} min={1} max={16} onChange={(value) => onChange({ maxQuestionsPerConversation: value })} />
             </div>
           </div>
           <label className="block">
-            <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Objetivo comercial</span>
+            <span className="mb-1.5 block text-sm text-slate-500">Objetivo comercial</span>
             <textarea
-              className="min-h-20 w-full resize-y rounded-lg border px-3 py-2 text-[12px] leading-5 outline-none"
+              className="min-h-20 w-full resize-y rounded-xl border px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               value={normalized.commercialObjective}
               onChange={(event) => onChange({ commercialObjective: event.target.value })}
               placeholder="Explique o que faz um lead estar pronto para comprar."
@@ -5044,22 +5044,22 @@ function LeadQualificationEditor({
           {normalized.questions.map((question, index) => (
             <div
               key={question.id}
-              className="rounded-lg border px-3 py-2"
+              className="rounded-xl border px-3 py-2"
               style={{ background: "var(--ch-surface)", borderColor: "var(--ch-border)" }}
             >
               <div className="grid gap-2 xl:grid-cols-[170px_minmax(0,1fr)_118px_34px] xl:items-end">
                 <label className="block">
-                  <span className="mb-1 block font-mono text-[11px] uppercase tracking-widest text-blue-700">Pergunta {index + 1} · Rotulo</span>
+                  <span className="mb-1 block text-sm text-blue-700">Pergunta {index + 1} · Rotulo</span>
                   <input
-                    className="h-9 w-full rounded-md border px-2.5 text-[12px] font-semibold outline-none"
+                    className="h-9 w-full rounded-xl border px-2.5 text-sm font-semibold outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     value={question.label}
                     onChange={(event) => onQuestionChange(question.id, { label: event.target.value })}
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block font-mono text-[11px] uppercase tracking-widest text-slate-500">Pergunta ao lead</span>
+                  <span className="mb-1 block text-sm text-slate-500">Pergunta ao lead</span>
                   <input
-                    className="h-9 w-full rounded-md border px-2.5 text-[12px] outline-none"
+                    className="h-9 w-full rounded-xl border px-2.5 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     value={question.question}
                     onChange={(event) => onQuestionChange(question.id, { question: event.target.value })}
                   />
@@ -5067,7 +5067,7 @@ function LeadQualificationEditor({
                 <button
                   type="button"
                   className={cn(
-                    "flex h-9 items-center justify-between gap-2 rounded-md border px-2.5 text-left transition",
+                    "flex h-9 items-center justify-between gap-2 rounded-lg border px-2.5 text-left transition",
                     question.required ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-white text-slate-500",
                   )}
                   onClick={() => onQuestionChange(question.id, { required: !question.required })}
@@ -5075,7 +5075,7 @@ function LeadQualificationEditor({
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
                     <CheckCircle2 className={cn("h-3.5 w-3.5 shrink-0", question.required ? "text-emerald-700" : "text-slate-500")} />
-                    <span className="truncate text-[11px] font-semibold">Obrigatoria</span>
+                    <span className="truncate text-sm font-semibold">Obrigatoria</span>
                   </span>
                   <span className={cn("relative h-4 w-7 shrink-0 rounded-full transition", question.required ? "bg-emerald-500" : "bg-slate-300")}>
                     <span className={cn("absolute top-0.5 h-3 w-3 rounded-full bg-white transition", question.required ? "left-3.5" : "left-0.5")} />
@@ -5083,7 +5083,7 @@ function LeadQualificationEditor({
                 </button>
                 <button
                   type="button"
-                  className="grid h-9 w-full place-items-center rounded-md border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 xl:w-9"
+                  className="grid h-9 w-full place-items-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 xl:w-9"
                   onClick={() => onRemoveQuestion(question.id)}
                   title="Excluir pergunta"
                   aria-label={`Excluir pergunta ${index + 1}`}
@@ -5097,7 +5097,7 @@ function LeadQualificationEditor({
 
           <button
             type="button"
-            className="inline-flex min-h-10 w-fit items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-blue-700 transition hover:bg-blue-100"
+            className="inline-flex min-h-10 w-fit items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
             onClick={onAddQuestion}
             disabled={normalized.questions.length >= 16}
           >
@@ -5115,8 +5115,8 @@ function LeadQualificationEditor({
           onChange={(disqualifiers) => onChange({ disqualifiers })}
         />
         <LeadQualificationListEditor
-          label="Regras de proximo passo"
-          description="Use uma linha por situacao que pede proposta, demo ou humano."
+          label="Regras de próximo passo"
+          description="Use uma linha por situação que pede proposta, demo ou humano."
           values={normalized.handoffRules}
           onChange={(handoffRules) => onChange({ handoffRules })}
         />
@@ -5134,14 +5134,14 @@ function QualificationAnswersEditor({ question, index, onChange }: {
     onChange(question.id, { options: options.map(option => option.id === id ? { ...option, ...patch } : option) });
   return <div className="mt-3 space-y-2 border-t pt-3" style={{ borderColor: "var(--ch-border)" }}>
     <p className="text-xs text-slate-500">Respostas possíveis e pontuação. Uma opção por pergunta; resposta não esclarecida fica pendente.</p>
-    {!options.length ? <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Adicione respostas para pontuar esta pergunta. O identificador é gerado automaticamente.</p> : null}
-    {options.map((option, answerIndex) => <div key={option.id} className="grid items-end gap-2 rounded-lg border p-2 sm:grid-cols-[minmax(0,1fr)_90px_140px_36px]" style={{ borderColor: "var(--ch-border)" }}>
+    {!options.length ? <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Adicione respostas para pontuar esta pergunta. O identificador é gerado automaticamente.</p> : null}
+    {options.map((option, answerIndex) => <div key={option.id} className="grid items-end gap-2 rounded-xl border p-2 sm:grid-cols-[minmax(0,1fr)_90px_140px_36px]" style={{ borderColor: "var(--ch-border)" }}>
       <label className="min-w-0 text-xs">Resposta {answerIndex + 1}
-        <input aria-label={`Resposta ${answerIndex + 1} da pergunta ${index + 1}`} className="mt-1 h-9 w-full rounded-md border px-2" value={option.label}
+        <input aria-label={`Resposta ${answerIndex + 1} da pergunta ${index + 1}`} className="mt-1 h-9 w-full rounded-xl border px-2" value={option.label}
           onChange={event => update(option.id, { label: event.target.value })} placeholder="Ex.: Sim, já utilizei" />
       </label>
       <label className="text-xs">Pontos
-        <DraftNumberInput aria-label={`Pontos da resposta ${answerIndex + 1} da pergunta ${index + 1}`} className="mt-1 h-9 w-full rounded-md border px-2"
+        <DraftNumberInput aria-label={`Pontos da resposta ${answerIndex + 1} da pergunta ${index + 1}`} className="mt-1 h-9 w-full rounded-xl border px-2"
           type="number" min={0} max={100} disabled={option.disqualifies} value={option.points} onChange={points => update(option.id, { points })} />
       </label>
       <div className="flex h-9 items-center gap-1.5">
@@ -5150,10 +5150,10 @@ function QualificationAnswersEditor({ question, index, onChange }: {
           onChange={event => update(option.id, { disqualifies: event.target.checked })} />Desqualifica</label>
         <InfoHint text="Marque somente se esta resposta deve desqualificar o lead, independentemente dos pontos das outras respostas. Para indicar apenas menor interesse, deixe desmarcado e atribua menos pontos. Exemplo: ‘Apenas pesquisando’ pode receber menos pontos sem eliminar o lead." />
       </div>
-      <button type="button" aria-label={`Excluir resposta ${answerIndex + 1} da pergunta ${index + 1}`} className="grid h-9 place-items-center rounded-md border border-rose-200 text-rose-700"
+      <button type="button" aria-label={`Excluir resposta ${answerIndex + 1} da pergunta ${index + 1}`} className="grid h-9 place-items-center rounded-xl border border-rose-200 text-rose-700"
         onClick={() => onChange(question.id, { options: options.filter(item => item.id !== option.id) })}><X className="size-4" /></button>
     </div>)}
-    <button type="button" disabled={options.length >= 12} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-200 px-3 text-xs text-blue-700 disabled:opacity-50"
+    <button type="button" disabled={options.length >= 12} className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-blue-200 px-3 text-xs text-blue-700 disabled:opacity-50"
       aria-label={`Adicionar resposta à pergunta ${index + 1}`}
       onClick={() => onChange(question.id, { options: [...options, { id: `answer_${crypto.randomUUID().replaceAll("-", "")}`, label: "", points: 0, disqualifies: false }] })}>
       <Plus className="size-3.5" />Adicionar resposta
@@ -5176,7 +5176,7 @@ function LeadQualificationListEditor({
     <BehaviorSection title={label} description={description}>
       <textarea
         aria-label={label}
-        className="min-h-28 w-full resize-y rounded-lg border px-3 py-2 text-[12px] leading-5 outline-none"
+        className="min-h-28 w-full resize-y rounded-xl border px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
         value={values.join("\n")}
         onChange={(event) => onChange(event.target.value.split("\n"))}
       />
@@ -5192,7 +5192,7 @@ function LeadQualificationSummary({ config, changed }: { config: LeadQualificati
 
   return (
     <div className="rounded-xl border p-4" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
-      <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Resumo</p>
+      <p className="text-sm text-slate-500">Resumo</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <PromptCheck label={playbookActive ? "Qualificacao ativa" : normalized.enabled ? "Qualificacao sem perguntas" : "Qualificacao pausada"} active={playbookActive} />
         <PromptCheck label={`${normalized.questions.length} perguntas configuradas`} active={normalized.questions.length >= 4} />
@@ -5235,7 +5235,7 @@ function BehaviorSummary({
 
   return (
     <div className="rounded-xl border p-4" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
-      <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Resumo</p>
+      <p className="text-sm text-slate-500">Resumo</p>
       <div className="mt-4 space-y-3">
         <PromptCheck label="Agente ativo" active={behavior.agentEnabled} />
         <PromptCheck label={`${activeHuman}/12 simulacao humana`} active={activeHuman >= 6} />
@@ -5261,7 +5261,7 @@ function PromptCheck({ label, active }: { label: string; active: boolean }) {
 }
 
 function formatResponseMode(value: WhatsappResponseMode) {
-  if (value === "audio") return "Sempre audio";
+  if (value === "audio") return "Sempre áudio";
   if (value === "mirror") return "Espelho";
   return "Sempre texto";
 }
@@ -5282,8 +5282,8 @@ function formatVoiceSource(voice: AudioVoiceOption) {
 }
 
 function formatVoiceDetails(voice: AudioVoiceOption) {
-  const category = voice.source === "customer" ? "voz propria" : voice.category;
-  return [category, voice.language, voice.accent, voice.gender, voice.useCase].filter(Boolean).join(" / ") || "voz padrao";
+  const category = voice.source === "customer" ? "voz própria" : voice.category;
+  return [category, voice.language, voice.accent, voice.gender, voice.useCase].filter(Boolean).join(" / ") || "voz padrão";
 }
 
 function resolveVoicePreviewUrl(
@@ -5398,21 +5398,21 @@ function CompactConnectionCard({
   const resetActionDisabled = !enabled || Boolean(running) || !instance || (phoneModeSelected && connectPhoneDigits.length < 10);
   const connectionActionIcon = phoneModeSelected ? Smartphone : QrCode;
   const connectionActionLabel = phoneModeSelected
-    ? visiblePairCode ? "Gerar novo codigo" : "Gerar codigo"
+    ? visiblePairCode ? "Gerar novo código" : "Gerar código"
     : instance ? "Gerar novo QR" : "Gerar QR";
   const connectionActionDescription = phoneModeSelected
-    ? "Gera um codigo de pareamento para conectar pelo numero informado."
-    : "Abre um QR Code para conectar ou reconectar o numero pelo WhatsApp.";
+    ? "Gera um código de pareamento para conectar pelo número informado."
+    : "Abre um QR Code para conectar ou reconectar o número pelo WhatsApp.";
   const connectionHelperText = latestConnectionAttempt?.finalStatus === "passkey_blocked"
     ? PASSKEY_CONNECTION_HELP_TEXT
     : !enabled
       ? disabledReason
       : visiblePairCode
-        ? "Digite este codigo no WhatsApp do celular principal do cliente. Nao ha campo no ConnectyHub para inserir o codigo."
+        ? "Digite este código no WhatsApp do celular principal do cliente. Não há campo no ConnectyHub para inserir o código."
         : visibleQrCode
           ? "Escaneie o QR Code pelo WhatsApp para concluir."
           : phoneModeSelected
-            ? "No celular: WhatsApp > Aparelhos conectados > Conectar aparelho > Conectar com numero de telefone."
+            ? "No celular: WhatsApp > Aparelhos conectados > Conectar aparelho > Conectar com número de telefone."
             : meta.description;
   const qrModeActiveStyle = {
     background: "rgba(var(--ch-whatsapp-rgb),0.12)",
@@ -5487,11 +5487,11 @@ function CompactConnectionCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
-            Conexao WhatsApp
-            <InfoHint text={enabled ? "Gera o QR Code para conectar o numero e mostra o status atual da instancia." : disabledReason ?? "Conexao indisponivel neste ambiente."} />
+          <p className="flex items-center gap-1.5 text-sm text-slate-500">
+            Conexão WhatsApp
+            <InfoHint text={enabled ? "Gera o QR Code para conectar o número e mostra o status atual da instância." : disabledReason ?? "Conexão indisponível neste ambiente."} />
           </p>
-          <p className="mt-1 text-[14px] font-semibold" style={{ color: "var(--ch-text)" }}>
+          <p className="mt-1 text-base font-semibold" style={{ color: "var(--ch-text)" }}>
             {meta.title}
           </p>
         </div>
@@ -5510,8 +5510,8 @@ function CompactConnectionCard({
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-amber-500/10 text-amber-700">
               <PlugZap className="h-6 w-6" />
             </div>
-            <p className="mt-2 text-[11px] leading-4 text-slate-500">
-              Instancia dedicada pendente
+            <p className="mt-2 text-sm leading-4 text-slate-500">
+              Instância dedicada pendente
             </p>
           </div>
         ) : visiblePairCode ? (
@@ -5519,25 +5519,25 @@ function CompactConnectionCard({
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-sky-500/10 text-sky-700">
               <KeyRound className="h-6 w-6" />
             </div>
-            <p className="mt-2 text-[11px] leading-4 text-sky-700">
-              Codigo de pareamento
+            <p className="mt-2 text-sm leading-4 text-sky-700">
+              Código de pareamento
             </p>
-            <div className="mt-2 inline-flex max-w-full items-center overflow-hidden rounded-lg border border-sky-200 bg-sky-50 text-sky-800">
-              <p className="px-3 py-2 font-mono text-[18px] font-bold leading-none">
+            <div className="mt-2 inline-flex max-w-full items-center overflow-hidden rounded-xl border border-sky-200 bg-sky-50 text-sky-800">
+              <p className="px-3 py-2 text-[18px] font-semibold leading-none">
                 {formatPairCode(visiblePairCode)}
               </p>
               <button
-                aria-label="Copiar codigo de pareamento"
+                aria-label="Copiar código de pareamento"
                 className="grid min-h-10 w-10 shrink-0 place-items-center border-l border-sky-200 text-sky-700 transition hover:bg-sky-100"
                 onClick={copyVisiblePairCode}
-                title="Copiar codigo"
+                title="Copiar código"
                 type="button"
               >
                 {pairCodeCopied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </button>
             </div>
-            <p className="mt-2 max-w-[220px] text-[11px] leading-4 text-slate-500">
-              O cliente digita este codigo no WhatsApp do celular principal.
+            <p className="mt-2 max-w-[220px] text-sm leading-4 text-slate-500">
+              O cliente digita este código no WhatsApp do celular principal.
             </p>
           </div>
         ) : visibleQrCode ? (
@@ -5545,7 +5545,7 @@ function CompactConnectionCard({
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-700">
               <QrCode className="h-6 w-6" />
             </div>
-            <p className="mt-2 text-[11px] leading-4 text-emerald-700">
+            <p className="mt-2 text-sm leading-4 text-emerald-700">
               QR Code pronto — clique para ampliar novamente
             </p>
           </button>
@@ -5561,8 +5561,8 @@ function CompactConnectionCard({
             >
               <QrCode className="h-6 w-6" />
             </div>
-            <p className="mt-2 text-[11px] leading-4 text-slate-500">
-              {phoneModeSelected ? "Codigo aparece aqui" : "QR aparece aqui"}
+            <p className="mt-2 text-sm leading-4 text-slate-500">
+              {phoneModeSelected ? "Código aparece aqui" : "QR aparece aqui"}
             </p>
           </div>
         )}
@@ -5575,12 +5575,12 @@ function CompactConnectionCard({
         <div className="sm:col-span-2"><InfoTile label="Leitura" value={formatDate(instance?.lastSyncedAt)} /></div>
       </div>
 
-      <p className="mt-2 text-[12px] leading-5 text-slate-500">
+      <p className="mt-2 text-sm leading-5 text-slate-500">
         {connectionHelperText}
       </p>
 
       {latestConnectionAttempt ? (
-        <details className="mt-2 rounded-lg border px-3" style={{ borderColor: "var(--ch-border)" }}>
+        <details className="mt-2 rounded-xl border px-3" style={{ borderColor: "var(--ch-border)" }}>
           <summary className="cursor-pointer py-2 text-xs font-medium text-slate-500">Diagnóstico da conexão</summary>
           <div className="pb-3"><ConnectionDiagnosticsPanel attempt={latestConnectionAttempt} /></div>
         </details>
@@ -5589,10 +5589,10 @@ function CompactConnectionCard({
 
       <div className="min-w-0 space-y-3 md:col-span-2 lg:col-span-1">
       <div className="grid gap-2">
-        <div className="grid grid-cols-2 gap-1 rounded-lg p-1" style={{ background: "var(--ch-panel-2)", border: "1px solid var(--ch-border)" }}>
+        <div className="grid grid-cols-2 gap-1 rounded-xl p-1" style={{ background: "var(--ch-panel-2)", border: "1px solid var(--ch-border)" }}>
           <button
             className={cn(
-              "inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-3 font-mono text-[11px] font-semibold uppercase transition disabled:cursor-not-allowed disabled:opacity-50",
+              "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
               connectMode === "qr" ? "shadow-sm" : "text-slate-500 hover:bg-blue-50 hover:text-slate-700",
             )}
             disabled={!enabled || Boolean(running)}
@@ -5605,7 +5605,7 @@ function CompactConnectionCard({
           </button>
           <button
             className={cn(
-              "inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-3 font-mono text-[11px] font-semibold uppercase transition disabled:cursor-not-allowed disabled:opacity-50",
+              "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
               connectMode === "phone" ? "shadow-sm" : "text-slate-500 hover:bg-blue-50 hover:text-slate-700",
             )}
             disabled={!enabled || Boolean(running)}
@@ -5621,12 +5621,12 @@ function CompactConnectionCard({
         {phoneModeSelected ? (
           <div className="grid gap-2">
             <label className="grid gap-1">
-              <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase text-slate-500">
+              <span className="flex items-center gap-1.5 text-sm text-slate-500">
                 Telefone com DDI
                 <InfoHint text="Use somente numeros, incluindo pais e DDD. Exemplo: 5511999999999." />
               </span>
               <input
-                className="min-h-10 rounded-lg border bg-white px-3 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-sky-400/70"
+                className="min-h-10 rounded-xl border bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-sky-400/70"
                 inputMode="tel"
                 onChange={(event) => onConnectPhoneChange(event.target.value)}
                 placeholder="5511999999999"
@@ -5654,7 +5654,7 @@ function CompactConnectionCard({
             icon={RefreshCcw}
             label="Status"
             compact
-            description="Atualiza conexao, numero, leitura e foto do WhatsApp."
+            description="Atualiza conexão, número, leitura e foto do WhatsApp."
             disabled={!enabled || Boolean(running) || !instance}
             loading={running === "refresh_status"}
             onClick={onRefresh}
@@ -5663,7 +5663,7 @@ function CompactConnectionCard({
             icon={Repeat}
             label="Reset"
             compact
-            description="Limpa a sessao travada e gera um novo QR ou codigo sem apagar agente, prompt, arquivos ou comportamento."
+            description="Limpa a sessão travada e gera um novo QR ou código sem apagar agente, prompt, arquivos ou comportamento."
             disabled={resetActionDisabled}
             loading={running === "reset_connection"}
             onClick={onReset}
@@ -5672,7 +5672,7 @@ function CompactConnectionCard({
             icon={Power}
             label="Remover"
             compact
-            description="Exclui a conexao para permitir uma nova sem duplicar cobranca."
+            description="Exclui a conexão para permitir uma nova sem duplicar cobrança."
             disabled={!enabled || Boolean(running) || !instance}
             loading={running === "disconnect"}
             tone="danger"
@@ -5705,13 +5705,13 @@ function CompactConnectionCard({
             </p>
             <Image
               alt="QR Code ampliado"
-              className="h-auto w-full rounded-lg"
+              className="h-auto w-full rounded-xl"
               height={400}
               src={visibleQrCode}
               unoptimized
               width={400}
             />
-            <p className="mt-3 text-center text-xs text-slate-400">
+            <p className="mt-3 text-center text-xs text-slate-500">
               Abra o WhatsApp &gt; Dispositivos conectados &gt; Conectar dispositivo
             </p>
           </div>
@@ -5743,7 +5743,7 @@ function CompactConnectionCard({
             </div>
 
             <h3 id="passkey-blocked-title" className="mt-4 pr-8 text-lg font-semibold" style={{ color: "var(--ch-text)" }}>
-              Verificacao extra solicitada
+              Verificação extra solicitada
             </h3>
             <p className="mt-3 text-sm leading-6 text-slate-600">
               {PASSKEY_CONNECTION_HELP_TEXT}
@@ -5755,7 +5755,7 @@ function CompactConnectionCard({
             <div className="mt-5 flex flex-col gap-2 sm:flex-row">
               {!resetActionDisabled ? (
                 <button
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-amber-300/40 bg-amber-50 px-4 font-mono text-[11px] font-semibold uppercase text-amber-700 transition hover:bg-amber-100"
+                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-semibold text-amber-700 transition hover:bg-amber-100"
                   onClick={() => {
                     setPasskeyModalOpen(false);
                     onReset();
@@ -5767,7 +5767,7 @@ function CompactConnectionCard({
                 </button>
               ) : null}
               <button
-                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 font-mono text-[11px] font-semibold uppercase text-blue-700 transition hover:bg-blue-100"
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
                 onClick={() => {
                   setPasskeyModalOpen(false);
                   setMigrationModalOpen(true);
@@ -5775,10 +5775,10 @@ function CompactConnectionCard({
                 type="button"
               >
                 <KeyRound className="h-4 w-4" />
-                Migracao assistida
+                Migração assistida
               </button>
               <button
-                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg bg-white px-4 font-mono text-[11px] font-semibold uppercase text-slate-950 transition hover:bg-slate-100"
+                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-slate-950 transition hover:bg-slate-100"
                 onClick={() => setPasskeyModalOpen(false)}
                 type="button"
               >
@@ -5801,7 +5801,7 @@ function CompactConnectionCard({
             style={{ background: "var(--ch-surface)", borderColor: "rgba(var(--ch-brand-primary-rgb),0.22)" }}
           >
             <button
-              aria-label="Fechar migracao assistida"
+              aria-label="Fechar migração assistida"
               className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-700"
               onClick={() => setMigrationModalOpen(false)}
               type="button"
@@ -5817,27 +5817,27 @@ function CompactConnectionCard({
             </div>
 
             <h3 id="passkey-migration-title" className="mt-4 pr-8 text-lg font-semibold" style={{ color: "var(--ch-text)" }}>
-              Migracao assistida
+              Migração assistida
             </h3>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              Conecte esta conta no WhatsApp Web oficial, conclua a verificacao por chave de acesso e use a extensao para migrar a sessao autenticada.
+              Conecte esta conta no WhatsApp Web oficial, conclua a verificação por chave de acesso e use a extensão para migrar a sessão autenticada.
             </p>
 
-            <div className="mt-4 grid gap-2 text-[12px] leading-5 text-slate-500">
-              <p>1. Instale a extensao Session Migration Connector.</p>
-              <p>2. Entre no WhatsApp Web oficial e conclua a verificacao pelo celular.</p>
-              <p>3. Na extensao, use os botoes abaixo para copiar a Server URL e o Instance Token.</p>
-              <p>4. Clique em Migrar sessao e volte aqui para atualizar o status.</p>
+            <div className="mt-4 grid gap-2 text-sm leading-5 text-slate-500">
+              <p>1. Instale a extensão Session Migration Connector.</p>
+              <p>2. Entre no WhatsApp Web oficial e conclua a verificação pelo celular.</p>
+              <p>3. Na extensão, use os botões abaixo para copiar a Server URL e o Instance Token.</p>
+              <p>4. Clique em Migrar sessão e volte aqui para atualizar o status.</p>
             </div>
 
             <a
-              className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 font-mono text-[11px] font-semibold uppercase text-blue-700 transition hover:bg-blue-100"
+              className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
               href={PASSKEY_MIGRATION_EXTENSION_URL}
               rel="noreferrer"
               target="_blank"
             >
               <Link2 className="h-4 w-4" />
-              Abrir extensao
+              Abrir extensão
             </a>
 
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -5849,7 +5849,7 @@ function CompactConnectionCard({
                 onClick={() => onCopyMigrationCredential("serverUrl")}
               />
               <MigrationCopyButton
-                description="Token sensivel desta instancia"
+                description="Token sensível desta instância"
                 disabled={Boolean(migrationCopying)}
                 label="Copiar Instance Token"
                 loading={migrationCopying === "instanceToken"}
@@ -5857,13 +5857,13 @@ function CompactConnectionCard({
               />
             </div>
 
-            <div className="mt-4 rounded-lg border border-amber-300/35 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">
-              O token permite migrar esta sessao do WhatsApp. Use apenas na extensao indicada e nao compartilhe com terceiros.
+            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-5 text-amber-800">
+              O token permite migrar esta sessão do WhatsApp. Use apenas na extensão indicada e não compartilhe com terceiros.
             </div>
 
             <div className="mt-5 flex flex-col gap-2 sm:flex-row">
               <button
-                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 font-mono text-[11px] font-semibold uppercase text-blue-700 transition hover:bg-blue-100"
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
                 onClick={() => {
                   setMigrationModalOpen(false);
                   onRefresh();
@@ -5874,7 +5874,7 @@ function CompactConnectionCard({
                 Atualizar status
               </button>
               <button
-                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg bg-white px-4 font-mono text-[11px] font-semibold uppercase text-slate-950 transition hover:bg-slate-100"
+                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-slate-950 transition hover:bg-slate-100"
                 onClick={() => setMigrationModalOpen(false)}
                 type="button"
               >
@@ -5908,11 +5908,11 @@ function MigrationCopyButton({
       onClick={onClick}
       type="button"
     >
-      <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase text-slate-800">
+      <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-800">
         {loading ? <Loader2 className="h-4 w-4 animate-spin text-blue-600" /> : <Copy className="h-4 w-4 text-blue-600" />}
         {label}
       </span>
-      <span className="text-[11px] leading-4 text-slate-500">{description}</span>
+      <span className="text-sm leading-4 text-slate-500">{description}</span>
     </button>
   );
 }
@@ -5924,15 +5924,15 @@ function ConnectionDiagnosticsPanel({ attempt }: { attempt: ConnectionAttemptDia
   const readableReason = attempt.finalStatus === "passkey_blocked" && reason ? PASSKEY_CONNECTION_REASON_TEXT : reason;
 
   return (
-    <div className="mt-3 rounded-lg border p-3" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
+    <div className="mt-3 rounded-xl border p-3" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-wide text-slate-500">Diagnostico</p>
-          <p className={cn("mt-1 text-[12px] font-semibold leading-4", tone.text)}>
+          <p className="text-sm text-slate-500">Diagnostico</p>
+          <p className={cn("mt-1 text-sm font-semibold leading-4", tone.text)}>
             {formatConnectionFinalStatus(attempt.finalStatus, attempt.mode)}
           </p>
         </div>
-        <span className={cn("rounded-full px-2 py-1 font-mono text-[11px] font-semibold uppercase", tone.badge)}>
+        <span className={cn("rounded-full px-2 py-1 text-sm font-semibold", tone.badge)}>
           {attempt.mode === "phone" ? "codigo" : "qr"}
         </span>
       </div>
@@ -5944,34 +5944,34 @@ function ConnectionDiagnosticsPanel({ attempt }: { attempt: ConnectionAttemptDia
       </div>
 
       {readableReason ? (
-        <p className="mt-3 break-words rounded-md bg-white px-2 py-2 text-[11px] leading-4 text-slate-500">
+        <p className="mt-3 break-words rounded-xl bg-white px-2 py-2 text-sm leading-4 text-slate-500">
           {readableReason}
         </p>
       ) : null}
 
       {attempt.finalStatus === "passkey_blocked" ? (
-        <div className="mt-3 rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-2">
-          <p className="font-mono text-[11px] uppercase text-amber-700">Conexao assistida recomendada</p>
-          <p className="mt-1 text-[11px] leading-4 text-amber-800">
+        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-300/10 px-2 py-2">
+          <p className="text-sm text-amber-700">Conexão assistida recomendada</p>
+          <p className="mt-1 text-sm leading-4 text-amber-800">
             {PASSKEY_CONNECTION_ASSISTED_TEXT} A validacao deve ser concluida no WhatsApp Web oficial antes de migrar a sessao autenticada.
           </p>
         </div>
       ) : null}
 
       {attempt.scanDetected !== null ? (
-        <p className="mt-2 text-[11px] leading-4 text-slate-500">
+        <p className="mt-2 text-sm leading-4 text-slate-500">
           {attempt.mode === "phone"
-            ? attempt.scanDetected ? "Pareamento por codigo detectado" : "Pareamento por codigo nao confirmado"
-            : attempt.scanDetected ? "Leitura do QR detectada" : "Leitura do QR nao confirmada"}
+            ? attempt.scanDetected ? "Pareamento por código detectado" : "Pareamento por código não confirmado"
+            : attempt.scanDetected ? "Leitura do QR detectada" : "Leitura do QR não confirmada"}
         </p>
       ) : null}
 
       {latestEvents.length > 0 ? (
         <div className="mt-3 grid gap-1.5">
           {latestEvents.map((event) => (
-            <div key={`${event.type}-${event.at}`} className="flex items-center justify-between gap-2 text-[11px] leading-4">
-              <span className="truncate text-slate-400">{formatConnectionEventType(event.type)}</span>
-              <span className="shrink-0 font-mono text-slate-600">{formatConnectionEventTime(event.at)}</span>
+            <div key={`${event.type}-${event.at}`} className="flex items-center justify-between gap-2 text-sm leading-4">
+              <span className="truncate text-slate-500">{formatConnectionEventType(event.type)}</span>
+              <span className="shrink-0 text-slate-600">{formatConnectionEventTime(event.at)}</span>
             </div>
           ))}
         </div>
@@ -5982,20 +5982,20 @@ function ConnectionDiagnosticsPanel({ attempt }: { attempt: ConnectionAttemptDia
 
 function ConnectionDiagnosticCounter({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-md bg-white px-2 py-1.5">
-      <p className="font-mono text-[11px] uppercase text-slate-500">{label}</p>
-      <p className="mt-0.5 text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>{value.toLocaleString("pt-BR")}</p>
+    <div className="rounded-xl bg-white px-2 py-1.5">
+      <p className="text-sm text-slate-500">{label}</p>
+      <p className="mt-0.5 text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{value.toLocaleString("pt-BR")}</p>
     </div>
   );
 }
 
 function StatusInfoTile({ connected }: { connected: boolean }) {
   return (
-    <div className="min-w-0 rounded-lg px-3 py-2" style={{ background: "var(--ch-panel-2)", border: "1px solid var(--ch-border)" }}>
-      <p className="font-mono text-[11px] uppercase tracking-wide text-slate-500">Status</p>
+    <div className="min-w-0 rounded-xl px-3 py-2" style={{ background: "var(--ch-panel-2)", border: "1px solid var(--ch-border)" }}>
+      <p className="text-sm text-slate-500">Status</p>
       <p
         className={cn(
-          "mt-1 inline-flex items-center gap-2 break-words text-[12px] font-semibold leading-4",
+          "mt-1 inline-flex items-center gap-2 break-words text-sm font-semibold leading-4",
           connected ? "text-emerald-700" : "text-rose-700",
         )}
       >
@@ -6006,7 +6006,7 @@ function StatusInfoTile({ connected }: { connected: boolean }) {
             connected ? "bg-emerald-400" : "bg-rose-400",
           )}
         />
-        {connected ? "conectado" : "nao conectado"}
+        {connected ? "conectado" : "não conectado"}
       </p>
     </div>
   );
@@ -6014,9 +6014,9 @@ function StatusInfoTile({ connected }: { connected: boolean }) {
 
 function InfoTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-lg px-3 py-2" style={{ background: "var(--ch-panel-2)", border: "1px solid var(--ch-border)" }}>
-      <p className="font-mono text-[11px] uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 break-words text-[12px] font-semibold leading-4" style={{ color: "var(--ch-text)" }}>{value}</p>
+    <div className="min-w-0 rounded-xl px-3 py-2" style={{ background: "var(--ch-panel-2)", border: "1px solid var(--ch-border)" }}>
+      <p className="text-sm text-slate-500">{label}</p>
+      <p className="mt-1 break-words text-sm font-semibold leading-4" style={{ color: "var(--ch-text)" }}>{value}</p>
     </div>
   );
 }
@@ -6042,17 +6042,17 @@ function ActionButton({
 }) {
   const actionTheme = tone === "whatsapp"
     ? {
-        background: "linear-gradient(135deg, var(--ch-whatsapp-deep), var(--ch-whatsapp))",
-        boxShadow: "0 12px 30px rgba(var(--ch-whatsapp-deep-rgb),0.18)",
+        background: "#047857",
+        boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
       }
     : tone === "ai"
       ? {
-          background: "linear-gradient(135deg, var(--ch-ai), var(--ch-ai-cyan))",
-          boxShadow: "0 12px 30px rgba(var(--ch-ai-rgb),0.18)",
+          background: "#047857",
+          boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
         }
       : {
-          background: "linear-gradient(135deg, var(--ch-brand-action), var(--ch-brand-primary))",
-          boxShadow: "0 12px 30px rgba(var(--ch-brand-primary-rgb),0.16)",
+          background: "#047857",
+          boxShadow: "0 10px 24px rgba(4,120,87,0.18)",
         };
 
   return (
@@ -6061,7 +6061,7 @@ function ActionButton({
       disabled={disabled || loading}
       onClick={onClick}
       data-connecty-contrast="dark"
-      className={cn("connecty-dark-action inline-flex min-h-10 items-center justify-center rounded-lg font-mono font-bold uppercase text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70", compact ? "gap-1 px-2 text-[10px]" : "w-full gap-2 px-4 text-[11px] tracking-wide sm:w-auto")}
+      className={cn("connecty-dark-action inline-flex min-h-10 items-center justify-center rounded-xl font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70", compact ? "gap-1 px-2 text-xs" : "w-full gap-2 px-4 text-sm sm:w-auto")}
       style={actionTheme}
     >
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />}
@@ -6098,8 +6098,8 @@ function SecondaryAction({
       disabled={disabled || loading}
       onClick={onClick}
       className={cn(
-        "inline-flex w-full items-center justify-center rounded-lg border font-mono font-semibold uppercase transition disabled:cursor-not-allowed disabled:opacity-50",
-        compact ? "min-h-7 min-w-0 gap-1 px-1 text-[10px]" : "min-h-9 gap-2 px-3 text-[11px] tracking-wide sm:w-auto",
+        "inline-flex w-full items-center justify-center rounded-xl border font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
+        compact ? "min-h-7 min-w-0 gap-1 px-1 text-xs" : "min-h-9 gap-2 px-3 text-sm sm:w-auto",
         tone === "danger" ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100" : "border-blue-100 bg-white text-blue-700 hover:border-blue-200 hover:bg-blue-50",
       )}
     >
@@ -6125,7 +6125,7 @@ function getStatusMeta(status: WhatsappStatus): {
       icon: Smartphone,
       label: "conectado",
       title: "WhatsApp conectado",
-      description: "O numero esta pronto para enviar testes e receber conversas.",
+      description: "O número está pronto para enviar testes e receber conversas.",
       bg: "bg-emerald-400/10",
       text: "text-emerald-700",
     };
@@ -6136,7 +6136,7 @@ function getStatusMeta(status: WhatsappStatus): {
       icon: QrCode,
       label: "qr pendente",
       title: "Aguardando leitura",
-      description: "Finalize a conexao lendo o QR Code pelo WhatsApp.",
+      description: "Finalize a conexão lendo o QR Code pelo WhatsApp.",
       bg: "bg-amber-400/10",
       text: "text-amber-700",
     };
@@ -6146,8 +6146,8 @@ function getStatusMeta(status: WhatsappStatus): {
     return {
       icon: Power,
       label: "erro",
-      title: "Conexao com erro",
-      description: "Tente reconectar o numero ou acione o suporte da plataforma.",
+      title: "Conexão com erro",
+      description: "Tente reconectar o número ou acione o suporte da plataforma.",
       bg: "bg-rose-400/10",
       text: "text-rose-700",
     };
@@ -6155,9 +6155,9 @@ function getStatusMeta(status: WhatsappStatus): {
 
   return {
     icon: PlugZap,
-    label: "nao conectado",
+    label: "não conectado",
     title: "Nenhum WhatsApp ativo",
-    description: "Inicie a conexao para parear o numero.",
+    description: "Inicie a conexão para parear o número.",
     bg: "bg-cyan-400/10",
     text: "text-blue-700",
   };
@@ -6165,7 +6165,7 @@ function getStatusMeta(status: WhatsappStatus): {
 
 function formatPhone(value: string | null | undefined) {
   if (!value) {
-    return "Nao informado";
+    return "Não informado";
   }
 
   return value;
@@ -6211,12 +6211,12 @@ function formatDate(value: string | null | undefined) {
 function formatConnectionFinalStatus(status: ConnectionFinalStatus, mode?: ConnectionMode) {
   const labels: Record<ConnectionFinalStatus, string> = {
     pending: "Tentativa em andamento",
-    success: "Conexao concluida",
-    passkey_blocked: "Verificacao extra solicitada",
-    qr_timeout: mode === "phone" ? "Codigo expirou antes de conectar" : "QR expirou antes de conectar",
+    success: "Conexão concluída",
+    passkey_blocked: "Verificação extra solicitada",
+    qr_timeout: mode === "phone" ? "Código expirou antes de conectar" : "QR expirou antes de conectar",
     disconnected: "Desconectou durante a tentativa",
-    provider_error: "Erro na conexao",
-    reset: "Sessao resetada",
+    provider_error: "Erro na conexão",
+    reset: "Sessão resetada",
     unknown: "Resultado desconhecido",
   };
 
@@ -6229,14 +6229,14 @@ function formatConnectionEventType(type: ConnectionEventType) {
     connect_response: "resposta recebida",
     qr_received: "qr recebido",
     qr_updated: "qr atualizado",
-    pair_code_received: "codigo recebido",
-    pair_code_updated: "codigo atualizado",
+    pair_code_received: "código recebido",
+    pair_code_updated: "código atualizado",
     status_poll: "status consultado",
-    status_connected: "conexao confirmada",
+    status_connected: "conexão confirmada",
     status_disconnected: "desconexao informada",
     passkey_blocked: "chave de acesso",
     timeout: "timeout do qr",
-    provider_error: "erro na conexao",
+    provider_error: "erro na conexão",
     reset_requested: "reset solicitado",
   };
 
@@ -6364,7 +6364,7 @@ function StorefrontBehaviorControls({ behaviorDraft, updateBehavior }: { behavio
         <ToggleTile icon={Globe2} label="Atender na loja e nos produtos" description="Leva este agente às páginas públicas vinculadas. Ao pausar o agente, o atendimento na loja também pausa." checked={behaviorDraft.storefrontEnabled ?? false} onChange={() => updateBehavior("storefrontEnabled", !behaviorDraft.storefrontEnabled)} />
         <label className="grid gap-2 text-xs">
           <span>Modo de atendimento</span>
-          <select aria-label="Modo de atendimento na loja" className="min-h-11 w-full rounded-lg border bg-transparent px-3" style={{ borderColor: "var(--ch-border)" }} value={behaviorDraft.storefrontMode ?? "assistant"} onChange={(event) => updateBehavior("storefrontMode", event.target.value as NonNullable<WhatsappBehaviorConfig["storefrontMode"]>)}>
+          <select aria-label="Modo de atendimento na loja" className="min-h-11 w-full rounded-xl border bg-transparent px-3" style={{ borderColor: "var(--ch-border)" }} value={behaviorDraft.storefrontMode ?? "assistant"} onChange={(event) => updateBehavior("storefrontMode", event.target.value as NonNullable<WhatsappBehaviorConfig["storefrontMode"]>)}>
             <option value="observer">Observador</option>
             <option value="assistant">Assistente</option>
             <option value="active_seller">Vendedor ativo</option>
