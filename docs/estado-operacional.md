@@ -1,5 +1,10 @@
 # Estado operacional da ConnectyHub
 
+## 11/12/2026 — Threads reconferido e correção GBP reforçada ao Google
+
+Threads mantém Add to App Review desabilitado; revisão Meta de Insights em andamento preservada. Piloto interno permanece habilitado por allowlist, sem liberação global. No caso Google 3-3927000041827, respondida a proposta de transferência esclarecendo que o projeto externo não integra a ConnectyHub e solicitando correção da associação empresarial/análise de `989076448907`; Gmail confirmou envio. Nenhuma transferência ou desativação autorizada. OAuth Google segue verificado e serviços existentes foram conferidos no painel interno. GBP, YouTube Analytics avançado e AdSense for Platforms têm pendências distintas. [Evidências e limites](threads-google-continuacao-2026-12-11.md).
+
+
 ## 11/12/2026 — LinkedIn Standard submetido, piloto publicado e avaliação isolada
 
 Produção `4f65d129fad2993ce28ab1408648d71de6d0e6cc` ativa em a/3130; fallback b/3131 `22d950ba4cb0d03ebf5305fbfac1b399ef08b3aa`. Corrigida consulta REST.li de métricas e publicado acesso temporário isolado dos avaliadores, validado com login real por HTTP. Dois vídeos de teste confirmados no LinkedIn; métricas dos posts novos ainda não retornadas pela rede. Formulário Standard enviado com demonstração e credenciais temporárias autorizadas; Qualtrics confirmou recebimento e 100%. Aguarda Microsoft Vetting Services e análise externa. LinkedIn não liberado globalmente aos clientes.
@@ -5189,4 +5194,5 @@ Release `5d33f9bb51142449df544fbe975154b8716e462d` publicada no slot a/3130, bas
 GBP: projeto 87966178425 citado como aprovado no caso Google 5-4392000041883 localizado como Vision Business Group, ID thinking-window-512520-v0. APIs GBP não ativadas, cotas não confirmadas, clientes OAuth existentes pertencem à Vision. Projeto atual da ConnectyHub: gen-lang-client-0089240657/989076448907. Pendente esclarecer associação com Google e preparar conector GBP isolado; não substituir as credenciais atuais nem considerar GBP operacional. Nenhuma configuração Vision ou solicitação externa alterada.
 
 Evidências, limites e minuta não enviada: [relatório da correção e GBP](google-manutencao-correcao-gbp-2026-12-08.md).
+
 
