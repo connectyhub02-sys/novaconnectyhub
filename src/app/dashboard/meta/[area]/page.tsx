@@ -51,7 +51,7 @@ export default async function MetaArea({
       <PageHeader
         eyebrow={area === "analise" ? "Anúncios e resultados" : "Atendimento"}
         title={title}
-        description={area === "analise" ? "Perfil e publicações do Instagram conectado. Métricas avançadas dependem das permissões da Meta." : undefined}
+        description={area === "analise" ? "Como o Instagram da sua empresa aparece sem anúncio." : undefined}
       />
       {area === "analise" && (
         <>

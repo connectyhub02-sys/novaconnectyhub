@@ -22,6 +22,16 @@ it('shares the same conservative capacity budget between numbers in a business a
  expect(load).toHaveBeenCalledTimes(1);
  expect((await gate('org','unknown')).pause?.pause_code).toBe('meta_capacity_check');
 });
+it('waits for the full capacity forecast instead of waking every hour',()=>{
+ const now=Date.parse('2026-12-11T15:27:00Z'),forecast='2026-12-11T23:01:20Z';
+ for(const attempts of [0,2,8]){
+  const wait=mod.capacityPause({...account(),availableEstimate:0,nextObservedReleaseAt:forecast},attempts,now)!;
+  expect(wait).toMatchObject({auto_resume:true,pause_code:'meta_capacity_wait',retry_after:'2026-12-11T23:01:20.000Z'});
+ }
+ // An estimate is still a gate: recheck at the deadline, and wait again if still full.
+ expect(mod.capacityPause({...account(),availableEstimate:0,nextObservedReleaseAt:forecast},2,Date.parse(forecast))?.retry_after).toBe('2026-12-11T23:06:20.000Z');
+ expect(mod.capacityPause({...account(),availableEstimate:1},2,Date.parse(forecast))).toBeNull();
+});
 it('fails closed when account lookup is unavailable',async()=>{
  load.mockRejectedValueOnce(new Error('network'));const gate=mod.campaignCapacityGate({} as never);
  expect((await gate('org','phone1')).pause).toMatchObject({auto_resume:true,pause_code:'meta_capacity_check'});

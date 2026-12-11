@@ -43,6 +43,7 @@ import { DataTable, NeonBadge, PageHeader, Panel, StatusBadge, toneClass } from 
 import { TrafficAiManagerPanel } from "./traffic-ai-manager-panel";
 import { MetaPixelPanel } from "./meta-pixel-panel";
 import { MetaAdsLeadsPanel } from "./meta-ads-leads-panel";
+import { EmptyState as UiEmptyState, FirstSteps, StatCard, uiCard, uiPrimaryButton } from "./ui-kit";
 
 export type AdsDashboardPlatform = "meta" | "google";
 
@@ -146,6 +147,92 @@ export function AdminAdsPlatformDashboard({
     warnings: platformWarnings,
   });
 
+  if (shellMode === "client") {
+    const setupReason = paidProvider.setupReason ?? (paidProvider.status === "offline" && !campaigns.length && !paidProvider.spend ? "connect" : undefined);
+    const leads = paidProvider.conversions || internalLeads;
+    return (
+      <ConnectyShell
+        activeHref={activeHref ?? config.activeHref}
+        mode="client"
+        isPlatformAdmin={isPlatformAdmin}
+        userAvatarUrl={userAvatarUrl}
+        userLabel={userLabel}
+        workspaceName={workspaceName}
+      >
+        <PageHeader
+          eyebrow="Anúncios e resultados"
+          title={config.title}
+          description={platform === "google" ? "Quanto você investe no Google e o que volta em clientes." : "Anúncios no Instagram e Facebook, e os clientes que eles trazem."}
+          actions={setupReason ? undefined : (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <AdsDashboardSyncButton organizationId={organizationId} provider={platform} />
+              <a href="#gestor-ia" className={uiPrimaryButton}><BrainCircuit className="h-4 w-4" />Analisar com IA</a>
+            </div>
+          )}
+        />
+        <div className="space-y-5">
+          {accountPicker}
+          {platform === "google" && organizationId && setupReason !== "connect" ? <GoogleAdsDiagnostics companyId={organizationId} /> : null}
+          {setupReason ? (
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <UiEmptyState
+                icon={Megaphone}
+                tone="blue"
+                title={setupReason === "connect" ? `Conecte sua conta do ${config.title}` : "Escolha a conta de anúncios"}
+                description={setupReason === "connect"
+                  ? "Veja gasto, cliques e clientes de cada campanha, e peça à IA sugestões para investir melhor."
+                  : "Sua conta Google já está conectada. Falta escolher qual conta de anúncios acompanhar."}
+                action={{ label: setupReason === "connect" ? `Conectar ${platform === "google" ? "Google" : "Facebook"}` : "Escolher conta", href: credentialHref }}
+              />
+              <FirstSteps
+                steps={[
+                  { title: `Conectar o ${platform === "google" ? "Google" : "Facebook"}`, description: "Em Conexões", done: setupReason !== "connect", action: { label: "Conectar", href: credentialHref } },
+                  { title: "Escolher a conta de anúncios", done: false, action: { label: "Escolher", href: credentialHref } },
+                  { title: "Medir pedidos da loja", description: "Opcional: tag de conversão", done: trackingConfigured },
+                ]}
+              />
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatCard icon={CircleDollarSign} tone="teal" label="Investido" value={formatMoney(paidProvider.spend)} hint={overview.range.label} />
+                <StatCard icon={MousePointerClick} tone="blue" label="Cliques" value={formatNumber(paidProvider.clicks)} hint={paidProvider.impressions ? `CTR ${formatPercent(ctr)}` : undefined} />
+                <StatCard icon={Users} tone="indigo" label="Clientes (leads)" value={formatNumber(leads)} hint={latestLeadAt ? `último em ${formatDateTime(latestLeadAt)}` : undefined} />
+                <StatCard icon={Target} tone="amber" label="Custo por cliente" value={leads ? formatMoney(ratio(paidProvider.spend, leads)) : "—"} hint="investido ÷ leads" />
+              </div>
+              <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.62fr)]">
+                <AreaChartPanel title="Cliques por dia" eyebrow={config.title} value={formatNumber(paidProvider.clicks)} data={ensureSeries(paidSeries)} color="#2563EB" filters={["30D"]} />
+                <BarChartPanel title="Investimento por campanha" eyebrow="período" data={campaignSpendSeries(campaigns)} color="#2563EB" filters={["30D"]} />
+              </div>
+              <div id="gestor-ia" className={cn(uiCard, "p-5")}>
+                <p className="mb-4 text-base font-semibold text-slate-900">O que a IA sugere</p>
+                <TrafficAiManagerPanel organizationId={organizationId} plan={trafficManagerPlan} platform={platform} tone={config.tone} />
+              </div>
+              <div className={cn(uiCard, "overflow-hidden")}>
+                <div className="flex items-center justify-between gap-3 px-5 py-4">
+                  <p className="text-base font-semibold text-slate-900">Campanhas</p>
+                  <span className="text-sm text-slate-500">{campaigns.length} no período</span>
+                </div>
+                {campaigns.length ? (
+                  <div className="px-2 pb-2"><DataTable columns={["Campanha", "Situação", "Investido", "Cliques", "CTR", "Leads", "CPC"]} rows={campaigns.map((campaign) => campaignRow(campaign))} /></div>
+                ) : (
+                  <p className="border-t border-slate-100 px-5 py-8 text-center text-sm text-slate-500">Nenhuma campanha com atividade neste período.</p>
+                )}
+              </div>
+            </>
+          )}
+          {platform === "google" && organizationId ? <GoogleTagPanel companyId={organizationId} /> : null}
+          {platform === "meta" ? <><MetaPixelPanel companyId={organizationId ?? undefined} /><MetaAdsLeadsPanel /></> : null}
+          {platformWarnings.length && !setupReason ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              {platformWarnings.map((warning) => <p key={warning} className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{warning}</p>)}
+            </div>
+          ) : null}
+        </div>
+      </ConnectyShell>
+    );
+  }
+
   return (
     <ConnectyShell
       activeHref={activeHref ?? config.activeHref}
@@ -169,10 +256,9 @@ export function AdminAdsPlatformDashboard({
         }
       />
 
-      {platform === "meta" && <><MetaPixelPanel companyId={shellMode === "client" ? organizationId ?? undefined : undefined} /><MetaAdsLeadsPanel /></>}
+      {platform === "meta" && <><MetaPixelPanel companyId={undefined} /><MetaAdsLeadsPanel /></>}
       {accountPicker}
       {platform === "google" && organizationId && <GoogleAdsDiagnostics companyId={organizationId}/>}
-      {platform === "google" && organizationId && shellMode === "client" && <GoogleTagPanel companyId={organizationId}/>}
       <Panel
         title={config.trackingTitle}
         eyebrow={config.trackingEyebrow}

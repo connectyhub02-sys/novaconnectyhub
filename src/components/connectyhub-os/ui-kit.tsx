@@ -1,5 +1,4 @@
-"use client";
-
+// Sem "use client": também é usado por componentes de servidor (ícones passados como props).
 /**
  * Componentes únicos do padrão visual do painel ConnectyHub (plano de redesenho de 11/12/2026).
  * Regras: cartões brancos com borda fina, sem degradê; azul da marca para ação; cor do grupo só no
