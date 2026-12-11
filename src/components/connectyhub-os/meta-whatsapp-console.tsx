@@ -738,7 +738,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
           recoveryUrl={id=>makeUrl({recovery:id})}
           onRecover={async(id,requestKey)=>{
             const result=await perform({action:"campaign_recovery",id,requestKey});
-            setCampaignBrowse({q:"",status:"",page:1});setCampaignSearch("");
+            // Recovery stays in this original campaign, including on older result pages.
             return result;
           }}
           onExport={exportCampaign}

@@ -16,3 +16,8 @@ it('keeps active sending fast and scheduled or automatically paused campaigns ob
  expect(campaignPollDelay([{status:'paused',auto_resume:true}],now)).toBe(30000);
  expect(campaignPollDelay([{status:'paused',auto_resume:false}],now)).toBeNull();
 });
+
+it('keeps a nested recovery observable after its original campaign has completed',()=>{
+ expect(campaignPollDelay([{...completed(48*3600000),recoveries:[{status:'running'}]}],now)).toBe(5000);
+ expect(campaignPollDelay([{...completed(48*3600000),recoveries:[{status:'paused',auto_resume:true}]}],now)).toBe(30000);
+});

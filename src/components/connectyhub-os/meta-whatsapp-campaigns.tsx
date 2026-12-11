@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState,type ReactNode } from "react";
+import {campaignAttempts} from "@/lib/meta/campaign-groups";
+import {CampaignResultSummary,CampaignRecoveryHistory} from "./meta-campaign-results";
 import {CampaignCreationGate,CampaignQueueReview} from "./meta-campaign-queue";
 import {campaignPollLabel} from "@/lib/meta/campaign-polling";
 import {CampaignDialog, CampaignLiveProgress} from "./meta-campaign-dialog";
@@ -144,9 +146,10 @@ export function OfficialCampaignPanel(p: Props) {
   const previewContact=contacts[Math.min(previewIndex,Math.max(0,count-1))];
   const missingNames=contacts.filter(c=>!c.name).length;
   const needsNames=parameters.some(p=>isRecipientName(p)&&!p.fallback.trim());
-  const reviewing = p.campaigns.find((c) => c.id === review);
+  const attempts = campaignAttempts(p.campaigns);
+  const reviewing = attempts.find((c) => c.id === review);
   const reviewCooling = !!reviewing?.retry_after && Date.parse(reviewing.retry_after)>clock;
-  const tracked = p.campaigns.find((c) => c.id === tracking);
+  const tracked = attempts.find((c) => c.id === tracking);
   useEffect(()=>{
     if(!reviewing?.auto_resume)return;
     const timer=setTimeout(()=>{setTracking(reviewing.id);setReview(null);},0);
@@ -405,8 +408,8 @@ export function OfficialCampaignPanel(p: Props) {
       {recovery&&<CampaignDialog title="Recuperar falhas da campanha" size="sm" busy={recoveryBusy} onClose={()=>setRecovery(null)} footer={<button className={primary} disabled={recoveryBusy||!recovery.eligible} onClick={()=>void prepareRecovery()}>{recoveryBusy?"Preparando…":"Preparar recuperação para revisão"}</button>}>
         <p className="font-semibold">{recovery.name}</p>
         {recovery.eligible===undefined&&!recovery.error?<p className="mt-3" role="status">Conferindo os resultados registrados…</p>:<p className="mt-3 text-sm"><strong>{recovery.eligible??0} falhas elegíveis</strong> · {recovery.excluded??0} excluídas desta recuperação.</p>}
-        <p className="mt-3 text-sm text-slate-600">Cria uma nova campanha em rascunho com as falhas temporárias confirmadas. Você revisa os contatos, o modelo e o custo antes de autorizar os envios. A campanha original mantém seu histórico.</p>
-        <p className="mt-3 text-sm text-slate-600">Entregues, envios sem confirmação, erros permanentes e contatos já recuperados ficam de fora. O código 131049 só é elegível após pelo menos 24 horas. Se a conta continuar sem capacidade, a nova campanha aguardará a liberação.</p>
+        <p className="mt-3 text-sm text-slate-600">Prepara uma recuperação dentro desta campanha, apenas com falhas temporárias confirmadas. Cada contato tem direito a uma única recuperação. Você revisa e confirma antes de qualquer envio.</p>
+        <p className="mt-3 text-sm text-slate-600">Entregues, envios sem confirmação, erros permanentes e contatos já recuperados ficam de fora. O código 131049 só é elegível após pelo menos 24 horas. Se a conta continuar sem capacidade, a recuperação aguardará a liberação sem consumir outra tentativa.</p>
         {recovery.error&&<p role="alert" className="mt-3 text-sm text-red-700">{recovery.error}</p>}
       </CampaignDialog>}
       {operation === "prepare" && <CampaignDialog title="Preparando sua campanha" busy onClose={()=>{}}>
@@ -460,10 +463,10 @@ export function OfficialCampaignPanel(p: Props) {
       </CampaignDialog>}
       {p.refreshError && !p.campaigns.length && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as campanhas. Tentando novamente automaticamente.</p>}
       <div className="flex flex-wrap items-end gap-3" aria-label="Busca e filtros de campanhas">
-        <label className="min-w-0 flex-1 text-xs font-medium text-slate-600">Pesquisar campanhas
+        <label className="min-w-0 basis-full text-xs font-medium text-slate-600 sm:flex-1 sm:basis-0">Pesquisar campanhas
           <div className="relative mt-1"><Search size={16} className="pointer-events-none absolute left-3 top-3 text-slate-400"/><input type="search" maxLength={120} aria-label="Pesquisar campanhas" className={`${field} pl-9`} placeholder="Nome da campanha ou modelo" value={browse.q} onChange={e=>changeBrowse({q:e.target.value})}/></div>
         </label>
-        <label className="text-xs font-medium text-slate-600">Situação<select aria-label="Situação da campanha" className={`${field} mt-1`} value={browse.status} onChange={e=>changeBrowse({status:e.target.value})}>
+        <label className="w-full text-xs font-medium text-slate-600 sm:w-auto">Situação<select aria-label="Situação da campanha" className={`${field} mt-1`} value={browse.status} onChange={e=>changeBrowse({status:e.target.value})}>
           <option value="">Todas as situações</option><option value="draft">Aguardando confirmação</option><option value="scheduled">Programadas</option><option value="running">Em envio</option><option value="queued">Na fila</option><option value="paused">Pausadas</option><option value="completed">Concluídas</option><option value="cancelled">Canceladas</option>
         </select></label>
         {p.onRefresh&&<button className={secondary} onClick={()=>void p.onRefresh?.().catch(()=>{})}><RefreshCw size={15}/>Atualizar</button>}
@@ -483,7 +486,7 @@ export function OfficialCampaignPanel(p: Props) {
                 <div className="flex flex-col items-start gap-2">
                   <h3 className="break-words text-sm font-bold text-slate-900">{c.name}</h3>
                   <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700">
-                    {c.status==="draft"?"Aguardando confirmação":c.status==="paused"&&c.auto_resume?"Retomada automática":c.status==="running"&&future(c)?"Programada":c.status==="running"&&c.queue_entered_at&&!c.queue_started_at?"Na fila":officialStatus[c.status] || c.status}
+                    {c.recoveries?.length?"Envio inicial · ":""}{c.status==="draft"?"Aguardando confirmação":c.status==="paused"&&c.auto_resume?"Retomada automática":c.status==="running"&&future(c)?"Programada":c.status==="running"&&c.queue_entered_at&&!c.queue_started_at?"Na fila":officialStatus[c.status] || c.status}
                   </span>
                 </div>
                 <p className="mt-2 break-words text-[11px] leading-relaxed text-slate-500">
@@ -498,32 +501,13 @@ export function OfficialCampaignPanel(p: Props) {
               </div>
 
             </div>
-            {c.status !== "draft" && <div className="mt-3"><CampaignLiveProgress now={clock} campaign={c} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError} compact/></div>}
-            <div className="my-3 grid grid-cols-3 gap-2 text-sm">
-              {[
-                ["Público", c.total],
-                [c.status === "draft" ? "Aguardando confirmação" : "Aguardando envio", c.counts.pending ?? 0],
-                [
-                  "Aceitas pela Meta",
-                  (c.counts.sent ?? 0) +
-                    (c.counts.delivered ?? 0) +
-                    (c.counts.read ?? 0),
-                ],
-                ["Entregues", (c.counts.delivered ?? 0) + (c.counts.read ?? 0)],
-                ["Lidas", c.counts.read ?? 0],
-                [
-                  "Falhas / revisão",
-                  (c.counts.failed ?? 0) +
-                    (c.counts.skipped ?? 0) +
-                    (c.counts.uncertain ?? 0),
-                ],
-              ].map(([label, n]) => (
-                <div key={label} className="min-w-0 rounded-lg bg-slate-50 p-2">
-                  <p className="text-[11px] text-slate-500">{label}</p>
-                  <p className="mt-1 text-base font-bold tabular-nums text-slate-900">{n}</p>
-                </div>
-              ))}
-            </div>
+            {c.status !== "draft" && !c.recoveries?.length && ["running","paused"].includes(c.status) && <div className="mt-3"><CampaignLiveProgress now={clock} campaign={c} updatedAt={p.updatedAt} pollDelay={p.pollDelay} error={p.refreshError} compact/></div>}
+            <CampaignResultSummary campaign={c}/>
+            <CampaignRecoveryHistory campaign={c} busy={working}
+              onReview={id=>{setActionError("");setReview(id);setCostAccepted(false);void p.onRefresh?.().catch(()=>{});}}
+              onTrack={id=>{setActionError("");setTracking(id);void p.onRefresh?.().catch(()=>{});}}
+              onAction={(id,action)=>void p.onAction(id,action).catch(error=>setActionError(error instanceof Error?error.message:"Não foi possível alterar a recuperação."))}
+              onExport={id=>void p.onExport(id).catch(()=>{})}/>
             {(c.counts.uncertain ?? 0) > 0 && (
               <p className="mt-3 text-xs text-amber-700">
                 Há envios sem confirmação conclusiva. Eles não serão repetidos
@@ -545,8 +529,8 @@ export function OfficialCampaignPanel(p: Props) {
                     <Send size={17} /> {c.status === "paused" ? "Revisar e retomar" : future(c)?"Revisar agendamento":"Revisar e enviar"}
                   </button>
                 )}
-                {p.onRecover&&p.recoveryUrl&&["completed","paused"].includes(c.status)&&(c.counts.failed??0)>0&&<button className={`${secondary} !px-3 !py-2 !text-xs`} disabled={working} onClick={()=>void openRecovery(c)}><RefreshCw size={14}/>Recuperar falhas</button>}
-                {c.status !== "draft" && <button className={`${primary} !px-3 !py-2 !text-xs`} onClick={()=>{setActionError("");void p.onRefresh?.().catch(()=>{});setTracking(c.id);}}><Activity size={16}/>Acompanhar envios</button>}
+                {p.onRecover&&p.recoveryUrl&&["completed","paused"].includes(c.status)&&!c.recovery_parent_id&&(c.summary?(c.summary.recovery_eligible>0):(c.counts.failed??0)>0)&&<button className={`${secondary} !px-3 !py-2 !text-xs`} disabled={working} onClick={()=>void openRecovery(c)}><RefreshCw size={14}/>Recuperar falhas</button>}
+                {c.status !== "draft" && <button className={`${primary} !px-3 !py-2 !text-xs`} onClick={()=>{setActionError("");void p.onRefresh?.().catch(()=>{});setTracking(c.id);}}><Activity size={16}/>{c.recoveries?.length?"Ver envio inicial":"Acompanhar envios"}</button>}
                 {(c.status === "running" || (c.status === "paused" && c.auto_resume)) && (
                   <button
                     className={`${secondary} !px-3 !py-2 !text-xs`}
@@ -573,7 +557,7 @@ export function OfficialCampaignPanel(p: Props) {
                   className={`${secondary} !px-3 !py-2 !text-xs`}
                   onClick={() => void p.onExport(c.id).catch(() => {})}
                 >
-                  <Download size={14} /> Resultados
+                  <Download size={14} /> {c.recoveries?.length?"CSV do envio inicial":"Baixar resultados"}
                 </button>
               </div>
           </article>

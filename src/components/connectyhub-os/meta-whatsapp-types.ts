@@ -45,6 +45,9 @@ export type ChatMessage = {
   };
 };
 export type Campaign = {
+  recovery_parent_id?:string|null;
+  recoveries?:Campaign[];
+  summary?:import("@/lib/meta/campaign-groups").CampaignResultSummary;
   queue_entered_at?:string|null;
   queue_started_at?:string|null;
   updated_at?:string;

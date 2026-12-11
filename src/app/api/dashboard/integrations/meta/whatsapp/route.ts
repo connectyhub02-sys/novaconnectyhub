@@ -1,3 +1,4 @@
+import {campaignAttempts} from "@/lib/meta/campaign-groups";
 import {campaignQueueContext} from '@/lib/meta/campaign-queue';
 import { NextResponse, type NextRequest } from "next/server";
 import { officialAccess, OfficialAccessError } from "@/lib/meta/whatsapp-auth";
@@ -143,11 +144,13 @@ export async function GET(request: NextRequest) {
       }):null;
       if(paged?.error)throw new Error("Falha ao consultar campanhas.");
       const campaigns = paged ? paged.data.campaigns : await officialCampaigns(auth.client, auth.organizationId);
-      const senders = [...new Set<string>(campaigns.map((c: {phone_number_id: string}) => c.phone_number_id))];
+      type CampaignMedia = {phone_number_id:string;template_snapshot:Parameters<typeof attachTemplateImages>[2][number];recoveries?:CampaignMedia[]};
+      const attempts = campaignAttempts<CampaignMedia>(campaigns);
+      const senders = [...new Set<string>(attempts.map((c: {phone_number_id: string}) => c.phone_number_id))];
       for (const senderId of senders) {
         const connection = await officialConnection(auth.client, auth.organizationId, senderId);
         if (!connection) continue;
-        const group = campaigns.filter((c: {phone_number_id: string}) => c.phone_number_id === senderId);
+        const group = attempts.filter((c: {phone_number_id: string}) => c.phone_number_id === senderId);
         const snapshots = await attachTemplateImages(auth.client, connection, group.map((c: {template_snapshot: Parameters<typeof attachTemplateImages>[2][number]}) => c.template_snapshot), auth.admin);
         group.forEach((c: {template_snapshot: Parameters<typeof attachTemplateImages>[2][number]}, i: number) => { c.template_snapshot = snapshots[i]; });
       }
