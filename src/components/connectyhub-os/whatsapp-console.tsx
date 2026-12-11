@@ -914,7 +914,9 @@ export function WhatsAppConsole({
   const needsCompany = !loading && companies.length === 0;
   const needsAgent = !loading && companies.length > 0 && !state?.agent;
   const headerTitle = loading || (needsCompany && !canManageInternalAgents) ? "Agentes" : needsAgent || (needsCompany && canManageInternalAgents) ? "Criar agente WhatsApp" : "Agentes";
-  const headerDescription = loading || needsCompany
+  const headerDescription = loading
+    ? "Carregando seus agentes…"
+    : needsCompany
     ? variant.headerDescriptions.missingEntity
     : needsAgent
       ? variant.headerDescriptions.needsAgent
@@ -1491,7 +1493,7 @@ export function WhatsAppConsole({
     if (nextAgentId === selectedAgentId) return true;
 
     if (settingsChanged) {
-      const confirmed = window.confirm("Existem alteracoes não salvas neste agente. Abrir outro agente mesmo assim?");
+      const confirmed = window.confirm("Existem alterações não salvas neste agente. Abrir outro agente mesmo assim?");
 
       if (!confirmed) {
         return false;
@@ -1524,7 +1526,7 @@ export function WhatsAppConsole({
     }
 
     if (settingsChanged) {
-      const confirmed = window.confirm("Existem alteracoes não salvas neste agente. Trocar mesmo assim?");
+      const confirmed = window.confirm("Existem alterações não salvas neste agente. Trocar mesmo assim?");
 
       if (!confirmed) {
         return;
@@ -1986,13 +1988,13 @@ export function WhatsAppConsole({
                   <SecondaryAction
                     icon={RefreshCcw}
                     label="Restaurar salvo"
-                    description="Desfaz alteracoes ainda não salvas e volta para a configuração atual do banco."
+                    description="Desfaz alterações ainda não salvas e volta para a configuração atual do banco."
                     disabled={!state || !settingsChanged}
                     onClick={() => state && applyWhatsappState(state)}
                   />
                   <ActionButton
                     icon={Wand2}
-                    label="Salvar alteracoes"
+                    label="Salvar alterações"
                     description={`Salva prompt e comportamento deste agente para o ${variant.entitySingular} selecionado.`}
                     disabled={!state?.capability.schemaReady || !state.agent || !settingsChanged || promptTooLong}
                     loading={running === "save_settings"}
@@ -2219,7 +2221,7 @@ export function WhatsAppConsole({
               <SecondaryAction
                 icon={RefreshCcw}
                 label="Restaurar salvo"
-                description="Desfaz alteracoes ainda não salvas nos controles de comportamento."
+                description="Desfaz alterações ainda não salvas nos controles de comportamento."
                 disabled={!state || !settingsChanged}
                 onClick={() => state && applyWhatsappState(state)}
               />
@@ -2519,7 +2521,7 @@ function WhatsappSaveAction({
           compact
           icon={Wand2}
           label="Salvar tudo"
-          description="Salva as alteracoes feitas nas abas do WhatsApp."
+          description="Salva as alterações feitas nas abas do WhatsApp."
           disabled={disabled}
           loading={saving}
           onClick={onSave}

@@ -5560,7 +5560,7 @@ export function SalesCatalogConsole({
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : editingItemId ? <Save className="h-4 w-4" /> : <PackagePlus className="h-4 w-4" />}
-                {editingItemId ? "Salvar alteracoes" : "Cadastrar no catálogo"}
+                {editingItemId ? "Salvar alterações" : "Cadastrar no catálogo"}
               </button>
               {editingItemId ? (
                 <button
@@ -7045,7 +7045,7 @@ function CatalogImportJobCard({
             ) : (
               <CheckCircle2 className="h-3.5 w-3.5" />
             )}
-            {hasChanges ? "Salvar alteracoes" : "Sem alteracoes"}
+            {hasChanges ? "Salvar alterações" : "Sem alterações"}
           </button>
         ) : null}
         {!canceled && canCancel ? (
