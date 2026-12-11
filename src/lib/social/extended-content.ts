@@ -61,8 +61,13 @@ export async function extendedInsights(client:SupabaseClient,org:string,provider
         const post=await extendedJson(`https://api.linkedin.com/rest/posts/${encodeURIComponent(id)}`,{headers});
         if(post.author!==auth.accountId)throw Error('Post de outra Página.');
         const url=new URL('https://api.linkedin.com/rest/organizationalEntityShareStatistics');
-        url.search=new URLSearchParams({q:'organizationalEntity',organizationalEntity:auth.accountId,[id.startsWith('urn:li:ugcPost:')?'ugcPosts':'shares']:`List(${id})`}).toString();
-        const data=await extendedJson(url,{headers}),m=object(rows(data.elements)[0]?.totalShareStatistics);
+        // Rest.li 2.0 parses List(...) before decoding its values. URLSearchParams
+        // encodes the parentheses and makes LinkedIn reject the list as a string.
+        const collection=id.startsWith('urn:li:ugcPost:')?'ugcPosts':'shares';
+        url.search=`q=organizationalEntity&organizationalEntity=${encodeURIComponent(auth.accountId)}&${collection}=List(${encodeURIComponent(id)})`;
+        const data=await extendedJson(url,{headers}),entries=rows(data.elements);
+        if(!entries.length)v.unavailableReason='O LinkedIn ainda não retornou estatísticas para esta publicação.';
+        const m=object(entries[0]?.totalShareStatistics);
         Object.assign(v.values,{views:finiteMetric(m.impressionCount),reach:finiteMetric(m.uniqueImpressionsCount),likes:finiteMetric(m.likeCount),comments:finiteMetric(m.commentCount),shares:finiteMetric(m.shareCount)});
       }
       if(v.values.likes!==null&&v.values.comments!==null)v.values.commonInteractions=v.values.likes+v.values.comments;
