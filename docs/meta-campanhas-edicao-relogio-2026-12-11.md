@@ -16,4 +16,12 @@ Testes PostgreSQL/PGlite de mesmo ID, idempotência, preservação de chaves, p�
 
 ## Publicação
 
-Pendente neste registro inicial. Migration 0283 adiciona funções; não altera campanhas existentes. Não usar a campanha real do cliente como teste de edição/envio. Publicação e verificações finais serão registradas após a ativação.
+Migration 0283 aplicada em 11/12 após backup privado de schema e ensaio com rollback. Privilégios verificados: somente service_role executa as três funções novas; anon/authenticated sem acesso direto. Consulta da função de edição na Lista 03 confirmou 250 contatos e horário 11:00 sem alteração, em transação revertida.
+
+47 testes direcionados passaram, além de TypeScript, ESLint e interface sintética em 1440/390/320. Conta real não usada para editar ou enviar. A sessão do navegador estava no Admin OS e redirecionou o dashboard, então a aparência foi conferida com os componentes reais na prévia local.
+
+Release `1109c07db9f3520792e1d9804352f9f8cd834280` ativada em **b/3131**, em 11/12/2026 às 11:04 (Brasília). **a/3130** conserva `9a7d05d7a6827c12ad8ba550913830ce12beb0f4` para reversão. Fonte baseada na versão ativa, preservando os redesenhos anteriores.
+
+Build completo aprovado. Candidata e domínio canônico conferidos: health com SHA correto, páginas públicas 200, painéis protegidos 307, APIs não autenticadas 401, 20 arquivos estáticos 200, Inngest autenticado com 71 funções. GET de edição (cliente/admin) e POST de atualização bloqueados sem sessão; relatórios protegidos e link de rastreamento inválido 404. Nenhuma campanha foi editada, confirmada, reiniciada ou enviada por esta validação. O agendamento real continua sujeito à fila e à Meta; não foi usado como prova de retomada.
+
+Limite de verificação: edição visual exercitada com componentes reais e dados fictícios localmente; não houve gravação de uma edição na conta real do cliente. O schema novo é aditivo e pode permanecer em caso de reversão da aplicação.
