@@ -6287,7 +6287,7 @@ function WhatsAppCatalogBridgePanel({
                   );
                 })}
               </div>
-            ) : <p className="px-3 py-6 text-center text-sm text-slate-500">Cadastre produtos para escolher aqui.</p>}
+            ) : <p className="px-3 py-6 text-center text-sm text-slate-500">Aqui aparecem os produtos trazidos do WhatsApp. Use “Trazer produtos” ao lado.</p>}
           </div>
           <button type="button" disabled={!canExport} onClick={onExport} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
             {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
@@ -8982,7 +8982,7 @@ function SalesProductFormTabs({
 }) {
   const current = tabs.findIndex((tab) => tab.id === activeTab);
   return (
-    <ol className="flex gap-1 overflow-x-auto border-b border-slate-200 pb-3" aria-label="Passos do cadastro">
+    <ol className="flex flex-wrap items-center gap-1 border-b border-slate-200 pb-3" aria-label="Passos do cadastro">
       {tabs.map((tab, index) => {
         const active = index === current;
         const done = index < current;
@@ -8991,13 +8991,14 @@ function SalesProductFormTabs({
             <button
               type="button"
               aria-current={active ? "step" : undefined}
+              title={tab.label}
               onClick={() => onChange(tab.id)}
               className={cn("inline-flex min-h-9 items-center gap-2 rounded-xl px-2.5 text-sm transition", active ? "bg-blue-50 font-semibold text-blue-800" : "text-slate-600 hover:bg-slate-50")}
             >
               <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold", done ? "bg-emerald-500 text-white" : active ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-500")}>
                 {done ? <Check className="h-3.5 w-3.5" /> : index + 1}
               </span>
-              {tab.label}
+              <span className={active ? "" : "sr-only 2xl:not-sr-only"}>{tab.label}</span>
             </button>
           </li>
         );
