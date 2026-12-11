@@ -5,6 +5,9 @@ import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { requireClientCompanyAccess } from "@/lib/client-os/companies";
 import { loadPublicStorefrontOrganization } from "@/lib/sales-catalog/public-storefront-loader";
 import { loadStorefrontProSettings } from "@/lib/storefront-pro/server";
+import { describeStoreDelivery } from "@/lib/storefront-pro/delivery-wizard";
+import { listOrganizationLocations } from "@/lib/company-locations/server";
+import { mapSalesCatalogShippingSettings } from "@/lib/client-os/sales-catalog";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -22,9 +25,14 @@ export default async function DashboardStorePage() {
 
   const client = createServiceClient();
   const company = await requireClientCompanyAccess({ userId: workspace.user.id, companyId: workspace.organization.id, client });
-  const [settings, organization] = await Promise.all([
+  const [settings, organization, shipping, locations] = await Promise.all([
     loadStorefrontProSettings({ client, organizationId: company.id, storeName: company.name }).catch(() => null),
     loadPublicStorefrontOrganization(company.id).catch(() => null),
+    client.from("intelligence_memory").select("id, organization_id, title, content, metadata, created_at, updated_at")
+      .eq("scope", "organization").eq("organization_id", company.id).eq("memory_type", "sales_catalog_shipping_settings")
+      .order("updated_at", { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => (data ? mapSalesCatalogShippingSettings(data as never) : null), () => null),
+    listOrganizationLocations(client, company.id).catch(() => []),
   ]);
 
   return (
@@ -42,6 +50,7 @@ export default async function DashboardStorePage() {
         loadFailed={!settings}
         storePath={organization ? `/loja/${encodeURIComponent(organization.slug ?? organization.id)}` : null}
         contractAvailable={organization?.storefrontAvailable ?? true}
+        delivery={describeStoreDelivery(shipping, locations)}
       />
     </ConnectyShell>
   );

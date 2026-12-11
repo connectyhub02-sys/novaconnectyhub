@@ -2,7 +2,7 @@ import "server-only";
 
 import type { PublicStorefrontProduct } from "@/components/checkout/public-storefront";
 import { loadPublicStorefrontPageData } from "@/lib/sales-catalog/public-storefront-loader";
-import { liveDefaultStorefrontProConfig, toStorefrontProProduct } from "./live";
+import { liveDefaultStorefrontProConfig, toStorefrontProProduct, type StoreDeliveryFlags } from "./live";
 
 // Dados reais da loja para o editor do painel (prévia com os produtos do cliente).
 
@@ -13,13 +13,14 @@ export function whatsappDigits(href: string | null | undefined) {
 }
 
 /** Modelo inicial da Vitrine Pro a partir dos dados públicos da loja (sem nova consulta). */
-export function liveConfigFromPageData(data: { products: PublicStorefrontProduct[]; branding: { displayName: string; logoUrl: string | null; whatsappHref?: string | null }; storefront?: { primaryColor: string | null } | null }) {
+export function liveConfigFromPageData(data: { products: PublicStorefrontProduct[]; branding: { displayName: string; logoUrl: string | null; whatsappHref?: string | null }; storefront?: { primaryColor: string | null } | null; delivery?: StoreDeliveryFlags | null }) {
   return liveDefaultStorefrontProConfig({
     storeName: data.branding.displayName,
     products: data.products.map(toStorefrontProProduct),
     whatsappPhone: whatsappDigits(data.branding.whatsappHref),
     logoUrl: data.branding.logoUrl,
     primaryColor: data.storefront?.primaryColor ?? null,
+    delivery: data.delivery ?? null,
   });
 }
 

@@ -1,17 +1,19 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, Check, Copy, ExternalLink, LayoutTemplate, Loader2, MessageCircle, PencilLine, Power, ShoppingCart, Smartphone, Store, Upload } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, ExternalLink, LayoutTemplate, Loader2, MessageCircle, PencilLine, Power, ShoppingCart, Smartphone, Store, Truck, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import { PageHeader } from "./panel-primitives";
+import { StoreDeliveryWizard, summarizeStoreDelivery, type StoreDeliveryInfo } from "./store-delivery-wizard";
 
 const EDITOR_HREF = "/dashboard/loja-editor";
 const PREVIEW_SRC = "/editor-loja/preview?fonte=empresa";
 
 /** Página Loja do painel: liga a loja e leva ao editor ao vivo. Toda a aparência fica no editor. */
-export function ClientStoreCenter({ company: initialCompany, initialEnabled, loadFailed, storePath, contractAvailable }: {
+export function ClientStoreCenter({ company: initialCompany, initialEnabled, loadFailed, storePath, contractAvailable, delivery }: {
   company: ClientCompany;
+  delivery: StoreDeliveryInfo;
   initialEnabled: boolean;
   loadFailed: boolean;
   storePath: string | null;
@@ -24,8 +26,9 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
   const [uploading, setUploading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [wizard, setWizard] = useState<null | "activate" | "edit">(null);
 
-  async function setStore(next: boolean) {
+  async function setStore(next: boolean): Promise<boolean> {
     setSaving(true);
     setNotice(null);
     try {
@@ -35,8 +38,10 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
       setEnabled(data.storeEnabled);
       setConfirmOff(false);
       setNotice({ tone: "ok", text: data.storeEnabled ? "Loja ativada. Ela já está aberta para os compradores." : "Loja desativada. Os links de produtos enviados pelo WhatsApp continuam funcionando." });
+      return true;
     } catch (error) {
       setNotice({ tone: "error", text: error instanceof Error ? error.message : "Não foi possível alterar a loja." });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -102,7 +107,7 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
                   return <li key={text as string} className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-lg bg-emerald-50 text-emerald-700"><I className="size-4" /></span>{text as string}</li>;
                 })}
               </ul>
-              <button type="button" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-emerald-700 px-6 text-[15px] font-semibold text-white shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-600 disabled:opacity-50" disabled={saving} onClick={() => setStore(true)}>
+              <button type="button" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-emerald-700 px-6 text-[15px] font-semibold text-white shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-600 disabled:opacity-50" disabled={saving} onClick={() => setWizard("activate")}>
                 {saving ? <Loader2 className="size-4 animate-spin" /> : <Power className="size-4" />}{saving ? "Ativando…" : "Ativar loja"}
               </button>
               {noticeBox && <div className="mt-4">{noticeBox}</div>}
@@ -190,6 +195,14 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
                     <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploading} onChange={(event) => { const file = event.currentTarget.files?.[0] ?? null; event.currentTarget.value = ""; void uploadLogo(file); }} />
                   </label>
                 </div>
+                <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600"><Truck className="size-5" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-slate-900">Entrega</span>
+                    <span className="block truncate text-xs text-slate-500">{summarizeStoreDelivery(delivery)}</span>
+                  </span>
+                  <button type="button" onClick={() => setWizard("edit")} className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">{delivery.configured ? "Alterar" : "Configurar"}</button>
+                </div>
                 {noticeBox}
               </div>
             </div>
@@ -209,6 +222,19 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
           </section>
         </>
       )}
+      {wizard ? (
+        <StoreDeliveryWizard
+          info={delivery}
+          companyId={company.id}
+          activating={wizard === "activate"}
+          onClose={() => setWizard(null)}
+          onSaved={async () => {
+            // A entrega já foi gravada; se ligar a loja falhar, o aviso fica na tela.
+            if (wizard === "activate" && !(await setStore(true))) { setWizard(null); return; }
+            window.location.reload();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

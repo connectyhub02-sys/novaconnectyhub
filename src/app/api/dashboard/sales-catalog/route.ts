@@ -25,7 +25,8 @@ import {
   resolveDashboardCompanyId,
   statusForDashboardCompanyScopeError,
 } from "@/lib/client-os/dashboard-route-scope";
-import { replaceOrganizationLocations } from "@/lib/company-locations/server";
+import { listOrganizationLocations, replaceOrganizationLocations } from "@/lib/company-locations/server";
+import { buildStoreDeliveryBody, StoreDeliveryError, type StoreDeliveryInput } from "@/lib/storefront-pro/delivery-wizard";
 import { normalizeOrganizationLocations } from "@/lib/company-locations/shared";
 import {
   brazilianStates,
@@ -831,6 +832,27 @@ async function handleJsonPost(request: NextRequest, workspace: CurrentWorkspace)
       revalidatePath(`/loja/${company.slug ?? company.id}`);
 
       return NextResponse.json(result);
+    }
+
+    if (action === "save_store_delivery") {
+      // Passo a passo da página Loja: aplica as escolhas sobre o frete atual e grava pelo mesmo caminho do Catálogo.
+      try {
+        const current = await client.from("intelligence_memory").select("id, organization_id, title, content, metadata, created_at, updated_at")
+          .eq("scope", "organization").eq("organization_id", company.id).eq("memory_type", "sales_catalog_shipping_settings")
+          .order("updated_at", { ascending: false }).limit(1).maybeSingle();
+        if (current.error) throw new Error("Não foi possível carregar a entrega atual.");
+        const settings = current.data ? mapSalesCatalogShippingSettings(current.data as never) : null;
+        const locations = await listOrganizationLocations(client, company.id);
+        const nextBody = buildStoreDeliveryBody(body as unknown as StoreDeliveryInput, settings, locations);
+        const result = await saveShippingSettings({ client, companyId: company.id, userId: workspace.user.id, body: nextBody as unknown as JsonRecord });
+        revalidatePath("/dashboard/links");
+        revalidatePath("/dashboard/loja");
+        revalidatePath("/dashboard/whatsapp");
+        return NextResponse.json(result);
+      } catch (error) {
+        if (error instanceof StoreDeliveryError || error instanceof Error) return NextResponse.json({ error: error.message }, { status: 422 });
+        throw error;
+      }
     }
 
     if (action === "save_shipping_settings") {
@@ -1859,7 +1881,8 @@ function assertShippingSettingsReady(input: {
       }
 
       if (zone.shape === "neighborhoods") {
-        return zone.neighborhoods.length === 0;
+        // Sem bairros vale a cidade inteira, desde que a cidade esteja informada.
+        return zone.neighborhoods.length === 0 && zone.cities.length === 0;
       }
 
       if (zone.shape === "cep") return !/^\d{8}$/.test(zone.cepStart ?? "") || !/^\d{8}$/.test(zone.cepEnd ?? "") || zone.cepStart! > zone.cepEnd!;
