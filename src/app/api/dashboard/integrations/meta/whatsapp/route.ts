@@ -139,7 +139,7 @@ export async function GET(request: NextRequest) {
     if (params.get("view") === "campaigns") {
       const pageNumber=Number(params.get("page")||1);
       if(!Number.isSafeInteger(pageNumber)||pageNumber<1||pageNumber>100000)throw new Error("Página inválida.");
-      const paged=params.has("page") ? await auth.client.rpc("meta_whatsapp_campaign_page",{
+      const paged=params.has("page") ? await auth.client.rpc("meta_whatsapp_campaign_group_page",{
         p_org:auth.organizationId,p_query:(params.get("q")||"").slice(0,120),p_status:params.get("status")||"",p_sender:sender||"",p_page:pageNumber,
       }):null;
       if(paged?.error)throw new Error("Falha ao consultar campanhas.");

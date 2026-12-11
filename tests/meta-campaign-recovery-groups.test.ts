@@ -31,7 +31,7 @@ beforeAll(async()=>{
 },20000);
 afterAll(()=>db.close());
 type Group={id:string;summary:{total:number;counts:Record<string,number>;recovered:number;recovery_reserved:number;recovery_exhausted:number;recovery_eligible:number};recoveries:{id:string;counts:Record<string,number>}[]};
-async function page(status='',q='',page=1,tenant=org){return(await db.query<{v:{campaigns:Group[];total:number;page:number}}>('select meta_whatsapp_campaign_page($1,$2,$3,\'\',$4) v',[tenant,q,status,page])).rows[0].v;}
+async function page(status='',q='',page=1,tenant=org){return(await db.query<{v:{campaigns:Group[];total:number;page:number}}>('select meta_whatsapp_campaign_group_page($1,$2,$3,\'\',$4) v',[tenant,q,status,page])).rows[0].v;}
 it('backfills lineage and consolidates unique people, including late delivery over failure',async()=>{
  const result=await page();expect(result.total).toBe(1);expect(result.campaigns).toHaveLength(1);
  const root=result.campaigns[0];expect(root.recoveries).toHaveLength(1);expect(root.recoveries[0].id).toBe(id(2));

@@ -101,7 +101,7 @@ returns jsonb language sql security definer set search_path=public stable as $$
   'recovery_eligible',(select count(*) from meta_campaign_recovery_candidates(p_org,p_campaign)));
 $$;
 
-create or replace function public.meta_whatsapp_campaign_page(p_org uuid,p_query text default '',p_status text default '',p_sender text default '',p_page integer default 1)
+create or replace function public.meta_whatsapp_campaign_group_page(p_org uuid,p_query text default '',p_status text default '',p_sender text default '',p_page integer default 1)
 returns jsonb language sql security definer set search_path=public stable as $$
  with filtered as materialized (
   select root.* from meta_whatsapp_campaigns root where root.organization_id=p_org and root.recovery_parent_id is null
@@ -126,5 +126,5 @@ returns jsonb language sql security definer set search_path=public stable as $$
 $$;
 revoke all on function public.meta_campaign_recovery_lineage(),public.meta_campaign_recovery_contact_guard(),public.meta_campaign_contact_states(uuid,uuid),public.meta_campaign_attempt_summary(uuid,uuid),public.meta_campaign_group_summary(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.meta_campaign_contact_states(uuid,uuid),public.meta_campaign_attempt_summary(uuid,uuid),public.meta_campaign_group_summary(uuid,uuid) to service_role;
-revoke all on function public.meta_whatsapp_campaign_page(uuid,text,text,text,integer) from public,anon,authenticated;
-grant execute on function public.meta_whatsapp_campaign_page(uuid,text,text,text,integer) to service_role;
+revoke all on function public.meta_whatsapp_campaign_group_page(uuid,text,text,text,integer) from public,anon,authenticated;
+grant execute on function public.meta_whatsapp_campaign_group_page(uuid,text,text,text,integer) to service_role;
