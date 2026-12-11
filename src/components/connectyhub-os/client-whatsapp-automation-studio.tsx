@@ -304,7 +304,10 @@ export function ClientWhatsappAutomationStudio({
 }: Props) {
   const companyAgents = useMemo(() => agents.filter((agent) => agent.companyId === companyId), [agents, companyId]);
   const [pickedAgentId, setPickedAgentId] = useState(selectedAutomationAgentId);
-  const selectedAutomationAgent = companyAgents.find((agent) => agent.id === pickedAgentId) ?? null;
+  // Sem escolha salva, usa o primeiro número conectado da empresa (evita "Escolha um agente" com o número já na tela).
+  const fallbackAgentId = whatsappOptions.find((option) => option.status === "connected" && companyAgents.some((agent) => agent.id === option.agentId))?.agentId
+    ?? whatsappOptions.find((option) => companyAgents.some((agent) => agent.id === option.agentId))?.agentId ?? null;
+  const selectedAutomationAgent = companyAgents.find((agent) => agent.id === pickedAgentId) ?? companyAgents.find((agent) => agent.id === fallbackAgentId) ?? null;
   const selectedAgentId = selectedAutomationAgent?.id ?? "";
   const [operations, setOperations] = useState<WhatsappOperationsState | null>(null);
   const [traffic, setTraffic] = useState<TrafficPayload | null>(null);

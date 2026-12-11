@@ -16,7 +16,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Automacoes | ConnectyHub",
+  title: "Automações | ConnectyHub",
   description: "Mensagens automaticas, WhatsApp de envio e ofertas extras do checkout.",
 };
 

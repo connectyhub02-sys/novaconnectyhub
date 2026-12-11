@@ -84,7 +84,7 @@ const PASSKEY_MIGRATION_EXTENSION_URL =
   "https://chromewebstore.google.com/detail/cdjfbjfolpeenlmanmkoglhhcjfgcbpp";
 
 const tabs: Array<{ id: TabId; label: string; icon: LucideIcon }> = [
-  { id: "overview", label: "Visao geral", icon: PlugZap },
+  { id: "overview", label: "Visão geral", icon: PlugZap },
   { id: "keys", label: "Chaves", icon: KeyRound },
   { id: "webhooks", label: "Webhooks", icon: Webhook },
   { id: "usage", label: "Uso", icon: Activity },
@@ -382,9 +382,9 @@ export function ClientApiConsole({
                   columns={["Cliente", "Status", "Saude", "Plano", "Chaves", "Webhooks", "Criado"]}
                   rows={state.clients.map((client) => [
                     <IdentityCell key="client" icon={PlugZap} title={client.name} subtitle={client.slug ?? client.id} />,
-                    <StatusBadge key="status" status={client.status === "active" ? "online" : client.status === "paused" ? "warning" : "idle"} label={client.status} />,
+                    <StatusBadge key="status" status={client.status === "active" ? "online" : client.status === "paused" ? "warning" : "idle"} label={client.status === "active" ? "ativo" : client.status === "paused" ? "pausado" : client.status} />,
                     <TextCell key="health" value={healthLabel(client.health?.status)} muted={healthSummaryDetail(client.health)} />,
-                    <NeonBadge key="plan" tone="cyan">{client.planCode ?? "api_starter"}</NeonBadge>,
+                    <NeonBadge key="plan" tone="cyan">{client.planCode === "api_starter" || !client.planCode ? "Plano inicial" : client.planCode}</NeonBadge>,
                     <TextCell key="keys" value={String(state.keys.filter((key) => key.clientId === client.id).length)} muted="chaves" />,
                     <TextCell key="hooks" value={String(state.endpoints.filter((endpoint) => endpoint.clientId === client.id).length)} muted="webhooks" />,
                     <TextCell key="created" value={formatDate(client.createdAt)} muted="ativacao" />,
@@ -616,7 +616,7 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
           icon={Activity}
           label="Sucesso 24h"
           value={`${traffic.successRate24h}%`}
-          detail={`${traffic.successfulRequests24h} ok / ${traffic.failedRequests24h} falhas`}
+          detail={`${traffic.successfulRequests24h} certas / ${traffic.failedRequests24h} com falha`}
           tone={traffic.failedRequests24h > 0 ? "amber" : "green"}
         />
         <MetricTile
@@ -630,7 +630,7 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
           icon={MessageCircle}
           label="Instâncias"
           value={String(traffic.instanceRequests24h)}
-          detail="requests 24h"
+          detail="chamadas em 24h"
           tone="violet"
         />
         <MetricTile
@@ -644,7 +644,7 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
           icon={RadioTower}
           label="Latência média"
           value={formatLatency(traffic.averageLatencyMs)}
-          detail={`${traffic.providerProxyRequests24h} provider proxy`}
+          detail={`${traffic.providerProxyRequests24h} via provedor`}
           tone="amber"
         />
       </div>
@@ -1220,15 +1220,16 @@ function healthTone(status: string | null | undefined): Tone {
 }
 
 function healthLabel(status: string | null | undefined) {
-  if (status === "ok") return "ok";
-  if (status === "warning") return "atencao";
-  if (status === "critical") return "critico";
-  return "sem check";
+  if (status === "ok") return "Tudo certo";
+  if (status === "warning") return "Atenção";
+  if (status === "critical") return "Com falha";
+  return "Sem verificação";
 }
 
 function healthSummaryDetail(health: ClientGatewayHealthSummary | null | undefined) {
-  if (!health) return "aguardando inngest";
-  return `${health.provider.ok}/${health.provider.total} provider - ${health.webhooks.ok}/${health.webhooks.total} webhooks`;
+  if (!health) return "Aguardando a primeira verificação";
+  if (!health.provider.total && !health.webhooks.total) return "Nada para verificar ainda";
+  return `${health.provider.ok}/${health.provider.total} conexões · ${health.webhooks.ok}/${health.webhooks.total} webhooks`;
 }
 
 function healthSignalDetail(health: ClientGatewayHealthSignal | null | undefined) {
@@ -1274,7 +1275,7 @@ function formatDate(value: string | null | undefined) {
 }
 
 function formatLatency(value: number | null | undefined) {
-  if (typeof value !== "number") return "Sem dado";
+  if (typeof value !== "number") return "Sem dados";
   if (value >= 1000) return `${(value / 1000).toFixed(value >= 10_000 ? 0 : 1)}s`;
   return `${value}ms`;
 }
