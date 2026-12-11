@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 11/12/2026 — LinkedIn Standard submetido, piloto publicado e avaliação isolada
+
+Produção `4f65d129fad2993ce28ab1408648d71de6d0e6cc` ativa em a/3130; fallback b/3131 `22d950ba4cb0d03ebf5305fbfac1b399ef08b3aa`. Corrigida consulta REST.li de métricas e publicado acesso temporário isolado dos avaliadores, validado com login real por HTTP. Dois vídeos de teste confirmados no LinkedIn; métricas dos posts novos ainda não retornadas pela rede. Formulário Standard enviado com demonstração e credenciais temporárias autorizadas; Qualtrics confirmou recebimento e 100%. Aguarda Microsoft Vetting Services e análise externa. LinkedIn não liberado globalmente aos clientes.
+
+Threads ainda não submetido: assistente oficial Meta orientou aguardar revisão ativa de Insights, que foi preservada. Google respondeu ao caso 3-3927000041827 propondo transferência da allowlist GBP do projeto Vision; nenhum impacto no projeto separado foi autorizado/executado. Detalhes, testes e pendências no [relatório de envio](linkedin-standard-submit-2026-12-11.md).
+
+
 - **11/12/2026 — Verificação e liberação de campanhas separadas:** release `9e25284932011c3c765d4ad5c8eec824821345fa` ativa em **a/3130** às 11:44 (Brasília); fallback **b/3131 / 1109c07d** mantido. Cartão e modal distinguem contagem até a próxima verificação da previsão de liberação parcial de capacidade, com data/hora em Brasília, unidades h/min/s e aviso de que zerar não garante envio. Usa o diagnóstico existente do feed; sem novas consultas, migration ou mudança na fila. 11 testes, TypeScript/ESLint, prévia 1440/390/320 e build completos aprovados. Candidata/domínio: health com SHA, 20 assets, painel 307, APIs cliente/admin 401; Inngest autenticado 71 funções. Nenhum envio/retomada/edição real usado como teste. [Detalhes](meta-campanhas-edicao-relogio-2026-12-11.md).
 
 - **11/12/2026 — Edição e relógio das campanhas oficiais publicados:** release `1109c07db9f3520792e1d9804352f9f8cd834280` ativa em **b/3131** às 11:04 (Brasília); **a/3130** conserva `9a7d05d7` para reversão. Migration **0283** aplicada, após backup e ensaio revertido. Editar campanha no cartão/revisão para rascunhos e programadas futuras sem início; salvar mantém o ID, preserva público por padrão e exige nova confirmação. Contagem regressiva local no cartão/modal para horário e retomada automática, sem aumentar consultas nem prometer reset de capacidade. **47 testes**, TypeScript/ESLint, build completo, prévia em 1440/390/320 e smokes da candidata/domínio passaram. Nenhuma edição ou envio real usado como teste. [Regras e evidências](meta-campanhas-edicao-relogio-2026-12-11.md).
@@ -5182,3 +5189,4 @@ Release `5d33f9bb51142449df544fbe975154b8716e462d` publicada no slot a/3130, bas
 GBP: projeto 87966178425 citado como aprovado no caso Google 5-4392000041883 localizado como Vision Business Group, ID thinking-window-512520-v0. APIs GBP não ativadas, cotas não confirmadas, clientes OAuth existentes pertencem à Vision. Projeto atual da ConnectyHub: gen-lang-client-0089240657/989076448907. Pendente esclarecer associação com Google e preparar conector GBP isolado; não substituir as credenciais atuais nem considerar GBP operacional. Nenhuma configuração Vision ou solicitação externa alterada.
 
 Evidências, limites e minuta não enviada: [relatório da correção e GBP](google-manutencao-correcao-gbp-2026-12-08.md).
+
