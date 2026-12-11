@@ -4309,7 +4309,7 @@ export function SalesCatalogConsole({
             </div>
 
             {filteredCheckoutRecords.length > 0 ? (
-              <div className="mt-4 grid gap-3">
+              <div className="mt-4 grid gap-2">
                 {filteredCheckoutRecords.map((record) => (
                   <CheckoutRecordCard key={`${record.order.id}-${record.paymentSession?.id ?? "no-session"}`} record={record} />
                 ))}
@@ -4865,7 +4865,7 @@ export function SalesCatalogConsole({
             </div>
 
             {productFormTab === "venda" ? (
-            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "#ffffff" }}>
               <FieldLabel>Ação do item</FieldLabel>
               <div className="grid gap-2 sm:grid-cols-2">
                 <DestinationButton
@@ -4951,7 +4951,7 @@ export function SalesCatalogConsole({
             ) : null}
 
             {productFormTab === "venda" ? (
-            <div className="grid gap-3 rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+            <div className="grid gap-3 rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "#ffffff" }}>
               <label className="flex items-start gap-3">
                 <input
                   checked={storeFeatured}
@@ -4967,7 +4967,7 @@ export function SalesCatalogConsole({
                   type="checkbox"
                 />
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-slate-100">Produto no carrossel da loja</span>
+                  <span className="block text-sm font-semibold text-slate-900">Produto no carrossel da loja</span>
                   <span className="mt-1 block text-sm leading-4 text-slate-500">
                     Marque quantos produtos quiser para o carrossel do topo da loja publica. Para ficar bonito no celular e no computador, prefira imagem quadrada em PNG sem fundo.
                   </span>
@@ -5013,7 +5013,7 @@ export function SalesCatalogConsole({
             {productFormTab === "preco" ? <FoodCompositionEditor value={foodComposition} onChange={setFoodComposition} /> : null}
             {productFormTab === "preco" ? (
             <div className="grid gap-3">
-            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "#ffffff" }}>
               <div className="mb-3 flex items-center gap-2">
                 <BadgePercent className="h-4 w-4 text-emerald-700" />
                 <FieldLabel>Modelo de cobrança</FieldLabel>
@@ -5059,7 +5059,7 @@ export function SalesCatalogConsole({
               </p>
             </div>
 
-            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "#ffffff" }}>
               <div className="mb-3 flex items-center gap-2">
                 <BadgePercent className="h-4 w-4 text-emerald-700" />
                 <FieldLabel>Oferta e fechamento</FieldLabel>
@@ -5138,7 +5138,7 @@ export function SalesCatalogConsole({
             {productFormTab === "venda" ? (
             <details className="rounded-xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-sm font-semibold text-slate-700">Página do produto (opcional): descrição completa, modo de uso, perguntas frequentes</summary>
             <div className="mt-3 grid gap-3">
-              <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+              <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "#ffffff" }}>
                 <div className="mb-3 flex items-center gap-2">
                   <FileText className="h-4 w-4 text-emerald-700" />
                   <FieldLabel>Conteúdo da página do produto</FieldLabel>
@@ -5202,7 +5202,7 @@ export function SalesCatalogConsole({
                 </div>
               </div>
 
-              <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+              <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "#ffffff" }}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <ClipboardList className="h-4 w-4 text-emerald-700" />
@@ -5212,7 +5212,7 @@ export function SalesCatalogConsole({
                     type="button"
                     onClick={addPageQuickDetail}
                     disabled={pageQuickDetails.length >= 8}
-                    className="inline-flex min-h-8 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-8 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -5262,7 +5262,7 @@ export function SalesCatalogConsole({
             {productFormTab === "preco" || productFormTab === "estoque" ? (
               <>
             {productFormTab === "preco" && hasVariants && productAttributes.length > 0 ? (
-              <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+              <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "#ffffff" }}>
                 <div className="mb-3 flex items-center gap-2">
                   <SlidersHorizontal className="h-4 w-4 text-emerald-700" />
                   <FieldLabel>Variações deste item</FieldLabel>
@@ -5281,7 +5281,7 @@ export function SalesCatalogConsole({
                               onClick={() => toggleSelectedAttribute(attribute, value)}
                               className={cn(
                                 "inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-2.5 text-sm transition",
-                                checked ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
+                                checked ? "border-slate-200 bg-blue-50 text-slate-700" : "text-slate-500 hover:bg-slate-50 hover:text-blue-700",
                               )}
                               style={{ borderColor: checked ? undefined : "var(--ch-border)" }}
                             >
@@ -5298,7 +5298,7 @@ export function SalesCatalogConsole({
             ) : null}
 
             {productFormTab === "estoque" ? (
-            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "#ffffff" }}>
               <div className="mb-3 flex items-center gap-2">
                 <PackagePlus className="h-4 w-4 text-emerald-700" />
                 <FieldLabel>Estoque deste item</FieldLabel>
@@ -5361,7 +5361,7 @@ export function SalesCatalogConsole({
             ) : null}
 
             {productFormTab === "preco" && hasVariants ? (
-            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "#ffffff" }}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Tags className="h-4 w-4 text-emerald-700" />
@@ -5370,7 +5370,7 @@ export function SalesCatalogConsole({
                 <button
                   type="button"
                   onClick={addSkuDraft}
-                  className="inline-flex min-h-8 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
+                  className="inline-flex min-h-8 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -5479,7 +5479,7 @@ export function SalesCatalogConsole({
             ) : null}
 
             {productFormTab === "estoque" ? (
-            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+            <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "#ffffff" }}>
               <div className="mb-3 flex items-center gap-2">
                 <Truck className="h-4 w-4 text-emerald-700" />
                 <FieldLabel>Entrega deste item</FieldLabel>
@@ -5614,7 +5614,7 @@ export function SalesCatalogConsole({
               <label className="block">
                 <FieldLabel>Fotos, GIFs, vídeos ou arquivos</FieldLabel>
                 <label
-                  className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-3 text-center text-sm text-slate-500 transition hover:border-cyan-300/60 hover:text-cyan-200"
+                  className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-3 text-center text-sm text-slate-500 transition hover:border-blue-300 hover:text-blue-700"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
                   <Upload className="h-4 w-4" />
@@ -7531,80 +7531,35 @@ function CheckoutRecordCard({ record }: { record: SalesCatalogCheckoutRecord }) 
     ? record.order.items.map((item) => `${item.quantity}x ${item.title}`).join(", ")
     : "Pedido sem item vinculado";
   const checkoutUrl = record.paymentSession?.checkoutUrl ?? null;
+  const action = "inline-flex size-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900";
 
   return (
-    <div className="rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate text-base font-semibold text-slate-100">{record.customerLabel}</p>
-            <NeonBadge tone={checkoutStageTone(record.status.stage)}>{record.status.label}</NeonBadge>
-          </div>
-          <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
-            {record.customerPhone ? <span>{record.customerPhone}</span> : null}
-            <span>Pedido {record.order.id.slice(0, 8)}</span>
-            {record.latestAt ? <span>{formatDateTime(record.latestAt)}</span> : null}
-          </p>
-        </div>
-        <div className="flex flex-wrap justify-end gap-1.5">
-          <NeonBadge tone={commercialFlowTone(record.order.commercialFlowType)}>{formatCommercialFlowLabel(record.order.commercialFlowType)}</NeonBadge>
-          <NeonBadge tone={paymentStatusTone(record.order.paymentStatus)}>{formatSalesCatalogPaymentStatus(record.order.paymentStatus)}</NeonBadge>
-          {record.paymentSession ? <NeonBadge tone={paymentSessionTone(record.paymentSession.status)}>{formatSalesCatalogPaymentSessionStatus(record.paymentSession.status)}</NeonBadge> : null}
-        </div>
+    <div className="grid items-center gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto_auto]">
+      <div className="min-w-0">
+        <p className="truncate font-semibold text-slate-900">{record.customerLabel}</p>
+        <p className="truncate text-xs text-slate-500">
+          {[record.customerPhone, `#${record.order.id.slice(0, 8)}`, record.latestAt ? formatDateTime(record.latestAt) : null].filter(Boolean).join(" · ")}
+        </p>
       </div>
-
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_180px]">
-        <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
-          <p className="line-clamp-2 text-sm text-slate-600">{itemSummary}</p>
-          <p className="mt-2 text-sm leading-4 text-slate-500">{record.status.description}</p>
-          {record.paymentSession?.failureReason ? (
-            <p className="mt-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-rose-100">
-              {record.paymentSession.failureReason}
-            </p>
-          ) : null}
-        </div>
-        <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
-          <p className="text-sm text-slate-500">Valor</p>
-          <p className="mt-1 text-[18px] font-semibold text-slate-700">{formatCurrency(record.amount)}</p>
-          <p className="mt-1 text-sm leading-4 text-slate-500">
-            {record.status.stage === "abandoned" ? `Parado ha mais de ${record.abandonedMinutes} min.` : record.paymentSession ? "Checkout rastreado" : "Sem sessão de checkout"}
-          </p>
-        </div>
+      <div className="min-w-0">
+        <p className="truncate text-sm text-slate-600" title={itemSummary}>{itemSummary}</p>
+        <p className="truncate text-xs text-slate-400" title={record.paymentSession?.failureReason ?? record.status.description}>
+          {record.paymentSession?.failureReason ?? (record.status.stage === "abandoned" ? `Parado há mais de ${record.abandonedMinutes} min` : record.status.description)}
+        </p>
       </div>
-
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="flex items-center gap-3 sm:justify-end">
+        <NeonBadge tone={checkoutStageTone(record.status.stage)}>{record.status.label}</NeonBadge>
+        <p className="w-24 text-right font-semibold tabular-nums text-slate-900">{formatCurrency(record.amount)}</p>
+      </div>
+      <div className="flex items-center gap-0.5 sm:justify-end">
         {checkoutUrl ? (
           <>
-            <button
-              type="button"
-              onClick={() => navigator.clipboard.writeText(checkoutUrl)}
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
-              style={{ borderColor: "var(--ch-border)" }}
-            >
-              <Copy className="h-3.5 w-3.5" />
-              Copiar checkout
-            </button>
-            <a
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100"
-              href={checkoutUrl}
-              rel="noreferrer"
-              target="_blank"
-              style={{ borderColor: "var(--ch-border)" }}
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Abrir checkout
-            </a>
+            <button type="button" aria-label="Copiar link do checkout" title="Copiar link do checkout" onClick={() => navigator.clipboard.writeText(checkoutUrl)} className={action}><Copy className="h-4 w-4" /></button>
+            <a aria-label="Abrir checkout" title="Abrir checkout" className={action} href={checkoutUrl} rel="noreferrer" target="_blank"><ExternalLink className="h-4 w-4" /></a>
           </>
         ) : null}
         {record.order.leadId ? (
-          <Link
-            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-400/10"
-            href="/dashboard/atendimento"
-            style={{ borderColor: "var(--ch-border)" }}
-          >
-            <MessageSquareText className="h-3.5 w-3.5" />
-            Ver lead
-          </Link>
+          <Link aria-label="Ver lead" title="Ver lead" className={action} href="/dashboard/atendimento"><MessageSquareText className="h-4 w-4" /></Link>
         ) : null}
       </div>
     </div>
@@ -7889,10 +7844,10 @@ function OperationStep({
 
 function PaymentSessionCard({ session }: { session: ClientSalesCatalogPaymentSession }) {
   return (
-    <div className="rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
+    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-base font-semibold text-slate-100">Pedido {session.orderId.slice(0, 8)}</p>
+          <p className="truncate text-base font-semibold text-slate-900">Pedido {session.orderId.slice(0, 8)}</p>
           <p className="mt-1 flex flex-wrap gap-2 text-sm text-slate-500">
             <span>R$ {session.amount}</span>
             {session.providerPaymentId ? <span>MP {session.providerPaymentId}</span> : null}
@@ -7912,14 +7867,14 @@ function PaymentSessionCard({ session }: { session: ClientSalesCatalogPaymentSes
           <button
             type="button"
             onClick={() => navigator.clipboard.writeText(session.checkoutUrl!)}
-            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-400/10"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             style={{ borderColor: "var(--ch-border)" }}
           >
             <Copy className="h-3.5 w-3.5" />
             Copiar checkout
           </button>
           <a
-            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-cyan-400/10 hover:text-cyan-100"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
             href={session.checkoutUrl}
             rel="noreferrer"
             target="_blank"

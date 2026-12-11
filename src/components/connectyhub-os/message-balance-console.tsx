@@ -65,19 +65,20 @@ export function MessageBalanceConsole() {
 
   return <section className="space-y-6 text-slate-900">
     <div>
-      <h1 className="text-3xl font-bold">Saldo e créditos</h1>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Sua conta tem dois saldos separados. Um não paga o outro: créditos de IA não pagam mensagens do WhatsApp oficial, e o saldo do WhatsApp oficial não paga IA.</p>
+      <p className="text-sm font-medium text-blue-700">Conta</p>
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Saldo e créditos</h1>
+      <p className="mt-1 text-sm text-slate-500">Dois saldos separados: um não paga o outro.</p>
     </div>
     {notice ? <p role="status" className="rounded-xl bg-blue-50 p-4 text-sm text-blue-950">{notice}</p> : null}
     <div className="grid gap-4 md:grid-cols-2">
       <a href="#creditos-recargas" className={`${panel} block border-l-4 border-l-blue-600 hover:border-slate-300`}>
         <p className="flex items-center gap-2 text-sm font-semibold text-blue-800"><Sparkles size={18} aria-hidden /> Créditos de IA</p>
-        <p className="mt-3 text-3xl font-bold">{data ? formatBalanceCredits(aiAvailable) : "…"} <span className="text-base font-normal text-slate-600">créditos</span></p>
+        <p className="mt-2 text-2xl font-semibold">{data ? formatBalanceCredits(aiAvailable) : "…"} <span className="text-base font-normal text-slate-600">créditos</span></p>
         <p className="mt-2 text-sm leading-6 text-slate-600">Usados pelos agentes, respostas automáticas, voz e API de IA.</p>
       </a>
       <a href="#saldo-whatsapp" className={`${panel} block border-l-4 border-l-emerald-600 hover:border-slate-300`}>
         <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800"><MessageCircle size={18} aria-hidden /> Saldo WhatsApp oficial</p>
-        <p className="mt-3 text-3xl font-bold">{data ? formatBrl(available) : "…"}</p>
+        <p className="mt-2 text-2xl font-semibold">{data ? formatBrl(available) : "…"}</p>
         <p className="mt-2 text-sm leading-6 text-slate-600">Em reais. Usado nas mensagens enviadas pela API oficial da Meta, cobradas só quando entregues.</p>
       </a>
     </div>

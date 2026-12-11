@@ -25,6 +25,7 @@ export function CreditsConsole({ embedded = false }: { embedded?: boolean }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState<"recarga" | "comprar" | "avisos" | "historico">("recarga");
   const requestVersion = useRef(0);
   const locked = useRef(false);
   const load = useCallback(async () => {
@@ -67,24 +68,29 @@ export function CreditsConsole({ embedded = false }: { embedded?: boolean }) {
     } catch (error) { setNotice(error instanceof Error ? error.message : "Não foi possível preparar a compra."); locked.current = false; setBusy(false); }
   }
   return <section id="creditos-recargas" className={embedded ? "space-y-4 text-slate-900" : "mx-auto max-w-5xl space-y-6 text-slate-900"}>
-    <div>{embedded ? <h2 className="text-xl font-bold">Créditos de IA e recargas</h2> : <h1 className="text-3xl font-bold">Créditos de IA e recargas</h1>}<p className="mt-2 text-sm leading-6 text-slate-600">Recargas adicionam créditos para IA e voz. São independentes da mensalidade, não alteram seu plano e não pagam mensagens do WhatsApp oficial, que têm saldo próprio em reais.</p></div>
+    <div>{embedded ? <h2 className="text-xl font-bold">Créditos de IA e recargas</h2> : <h1 className="text-3xl font-bold">Créditos de IA e recargas</h1>}<p className="mt-1 text-sm text-slate-500">Para IA e voz. Não alteram o plano e não pagam mensagens do WhatsApp oficial.</p></div>
     {notice ? <p role="status" className="rounded-xl bg-blue-50 p-4 text-sm text-blue-950">{notice}</p> : null}
     {!data ? <p role="status">Carregando saldo e autorizações…</p> : <>
       {!embedded ? <><section className={panel}><p className="text-sm text-slate-600">Disponível agora</p><p className="mt-2 text-4xl font-bold text-blue-800">{formatBalanceCredits(Math.max(0, Number(data.wallet?.balance_credits ?? 0) - Number(data.wallet?.reserved_credits ?? 0)))}</p><p className="mt-2 text-xs text-slate-500">{formatPreciseCredits(Number(data.wallet?.reserved_credits ?? 0))} reservados em chamadas</p><a href="/dashboard/minha-conta#metodos-pagamento" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-blue-700 underline">Gerenciar cartões em Minha Conta</a></section><CreditExplainer /></> : null}
-      <section className={panel} aria-labelledby="automatic-topup-title">
+      <div role="tablist" aria-label="Créditos de IA" className="flex gap-6 overflow-x-auto border-b border-slate-200">
+        {([["recarga", "Recarga automática"], ["comprar", "Comprar créditos"], ["avisos", "Avisos de saldo"], ...(data.runs.length ? [["historico", "Histórico"]] : [])] as Array<[typeof tab, string]>).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`-mb-px whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition ${tab === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>{label}</button>
+        ))}
+      </div>
+      <section hidden={tab !== "recarga"} className={panel} aria-labelledby="automatic-topup-title">
         <div className="flex flex-wrap items-center justify-between gap-3"><h3 id="automatic-topup-title" className="text-lg font-bold">Recarga automática de créditos</h3><span className={`rounded-full px-3 py-1 text-sm font-semibold ${data.policy?.enabled ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-slate-700"}`}>{data.policy?.enabled ? "Ativada" : "Desativada"}</span></div>
         <TopupSummary data={data} />
         {data.policy?.enabled && data.canAuthorize ? <div className="mt-3 flex flex-wrap gap-3"><button type="button" disabled={busy} className={button} onClick={() => setEditing(value => !value)}>{editing ? "Fechar edição" : "Alterar recarga"}</button><button type="button" disabled={busy} className="min-h-11 px-3 text-sm font-semibold text-rose-700 underline" onClick={() => void save({ enabled: false })}>Desativar recarga automática</button></div> : null}
         {!data.canAuthorize ? <p className="mt-3 text-sm text-slate-600">Somente o titular da conta pode autorizar ou alterar a recarga automática e os avisos de saldo.</p> : !data.cards.length ? <p className="mt-3 text-sm leading-6">Adicione um cartão em <a className="font-semibold text-blue-700 underline" href={embedded ? "#metodos-pagamento" : "/dashboard/minha-conta#metodos-pagamento"}>Métodos de pagamento</a> para autorizar recargas.</p> : !data.packs.length ? <p className="mt-3 text-sm">Nenhum pacote disponível para uma nova autorização.</p> : (!data.policy?.enabled || editing) ? <TopupForm key={`${data.policy?.authorized_at ?? "new"}:${data.cards.map(card => card.id).join()}`} data={data} busy={busy} onSave={save} /> : null}
       </section>
-      <details className={panel}>
-        <summary className="cursor-pointer text-lg font-bold">Comprar créditos agora</summary>
+      <section hidden={tab !== "comprar"} className={panel}>
+        <h3 className="text-lg font-bold">Comprar créditos agora</h3>
         <p className="my-3 text-sm text-slate-600">Compra avulsa. Escolha um pacote e confira a forma de pagamento no checkout.</p>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{data.packs.map(pack => <article key={pack.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4"><h3 className="font-semibold">{pack.name}</h3><p className="text-xl font-bold">{formatPreciseCredits(pack.credits)} <span className="text-sm font-normal">créditos</span></p><p className="text-sm">{money(pack.amount)} · pagamento único</p><button type="button" disabled={busy} onClick={() => void buy(pack.id)} className={`${button} mt-auto`}>Comprar pacote</button></article>)}</div>
         {!data.packs.length ? <p className="text-sm">Não há pacotes publicados neste momento.</p> : null}
-      </details>
-      <details className={panel}>
-        <summary className="cursor-pointer text-lg font-bold">Avisos de saldo no WhatsApp</summary>
+      </section>
+      <section hidden={tab !== "avisos"} className={panel}>
+        <h3 className="text-lg font-bold">Avisos de saldo no WhatsApp</h3>
         <p className="my-3 text-sm leading-6 text-slate-600">Avisos em 20%, 10% e ao zerar, sobre a referência de saldo atualizada após recargas. Você pode substituir os percentuais por quantidades de créditos. Os avisos seguem a preferência de notificações da sua conta.</p>
         <p className="mb-3 text-sm font-semibold">Primeiro aviso: {data.alerts?.absolute_low != null ? `${formatPreciseCredits(data.alerts.absolute_low)} créditos` : "20%"} · Aviso crítico: {data.alerts?.absolute_critical != null ? `${formatPreciseCredits(data.alerts.absolute_critical)} créditos` : "10%"}</p>
         {data.canAuthorize ? <form key={`${data.alerts?.absolute_low}:${data.alerts?.absolute_critical}`} className="grid gap-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); const values = new FormData(event.currentTarget); void save({ action: "alerts", low: values.get("low"), critical: values.get("critical") }); }}>
@@ -92,8 +98,8 @@ export function CreditsConsole({ embedded = false }: { embedded?: boolean }) {
           <label className="space-y-2 text-sm">Aviso crítico<input name="critical" type="number" min={0} step="0.01" defaultValue={data.alerts?.absolute_critical ?? ""} placeholder="Automático: 10%" className={field} disabled={busy} /></label>
           <button disabled={busy} className={button}>Salvar avisos de saldo</button>
         </form> : null}
-      </details>
-      {data.runs.length ? <details className={panel}><summary className="cursor-pointer font-bold">Recargas automáticas recentes</summary>{data.runs.map(run => <p key={run.id} className="mt-3 text-sm">{new Date(run.created_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · {money(run.amount_brl)} · {formatPreciseCredits(Number(run.credits))} créditos · {({ approved: "Aprovada", rejected: "Recusada", processing: "Em processamento", pending: "Pendente", unknown: "Em conferência", error: "Falha", cancelled: "Cancelada", refunded: "Estornada" } as Record<string, string>)[run.billing_card_attempts?.state] ?? "Em conferência"}</p>)}</details> : null}
+      </section>
+      {data.runs.length ? <section hidden={tab !== "historico"} className={panel}><h3 className="text-lg font-bold">Recargas automáticas recentes</h3>{data.runs.map(run => <p key={run.id} className="mt-3 text-sm">{new Date(run.created_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · {money(run.amount_brl)} · {formatPreciseCredits(Number(run.credits))} créditos · {({ approved: "Aprovada", rejected: "Recusada", processing: "Em processamento", pending: "Pendente", unknown: "Em conferência", error: "Falha", cancelled: "Cancelada", refunded: "Estornada" } as Record<string, string>)[run.billing_card_attempts?.state] ?? "Em conferência"}</p>)}</section> : null}
     </>}
   </section>;
 }

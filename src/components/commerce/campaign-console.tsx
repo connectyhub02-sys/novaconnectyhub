@@ -186,15 +186,12 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
     <section className="mx-auto max-w-6xl space-y-6 pb-12">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">
-            Vendas
-          </p>
-          <h1 className="mt-2 text-3xl font-bold text-slate-950">
+          <p className="text-sm font-medium text-blue-700">Vendas</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">
             Ofertas e benefícios
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-600">
-            Ofertas para novos clientes, reativação e upgrades. Defina o prazo
-            para aderir e por quanto tempo o benefício continua.
+          <p className="mt-1 max-w-2xl text-sm text-slate-500">
+            Descontos para novos clientes, reativação e upgrades.
           </p>
         </div>
         <button
@@ -227,7 +224,8 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
         </p>
       ) : null}
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="space-y-2">
+        <aside className="space-y-2 self-start rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+          <p className="px-1 pb-1 text-sm font-semibold text-slate-900">Suas ofertas <span className="font-normal text-slate-400">{rows.length}</span></p>
           {rows.map((row) => (
             <button
               key={row.id}
@@ -237,7 +235,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
                 setError("");
                 setNotice("");
               }}
-              className={`w-full rounded-xl border p-4 text-left ${editing?.id === row.id ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white"}`}
+              className={`w-full rounded-xl border px-3 py-2.5 text-left transition ${editing?.id === row.id ? "border-blue-300 bg-blue-50" : "border-transparent hover:bg-slate-50"}`}
             >
               <span className="block text-sm font-bold text-slate-950">
                 {row.configuration.name}
@@ -253,12 +251,14 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
             </button>
           ))}
           {!rows.length && !busy ? (
-            <p className="p-3 text-sm text-slate-600">
-              Crie sua primeira oferta.
-            </p>
+            <div className="rounded-xl border border-dashed border-slate-300 px-3 py-6 text-center">
+              <Tag size={20} className="mx-auto text-slate-400" />
+              <p className="mt-2 text-sm font-medium text-slate-700">Nenhuma oferta ainda</p>
+              <p className="mt-1 text-xs text-slate-500">Preencha ao lado e publique a primeira.</p>
+            </div>
           ) : null}
         </aside>
-        <div className="min-w-0 space-y-6 rounded-2xl bg-white p-4 text-slate-950 shadow-lg sm:p-6">
+        <div className="min-w-0 space-y-6 rounded-2xl border border-slate-200 bg-white p-4 text-slate-950 shadow-sm sm:p-6">
           <div className="flex items-center gap-2">
             <Tag size={20} className="text-blue-700" />
             <h2 className="text-lg font-bold">

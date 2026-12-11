@@ -1589,7 +1589,7 @@ export function ClientIntegrationsConsole({
             <a className="mt-3 inline-block text-sm font-semibold text-blue-700 underline" href="/dashboard/chat-meta">Abrir conexão e chat oficial</a>
           </div>
           </ClientConnectionCard>
-          <ClientConnectionCard id="google-ads-guiado" name="Google" brands={["google"]} status={googleConnection?.status === "connected" ? (hasGuidedPrimaryAccount("google", googleConnection) ? "Autorizada" : "Selecione uma conta") : googleAvailable ? "Não conectada" : "Em preparação"} account={googleConnection?.accountLabel} tone={googleConnection?.status === "connected" ? (hasGuidedPrimaryAccount("google", googleConnection) ? "ok" : "attention") : "idle"} feedback={notice ? <NoticeBar notice={notice} /> : null}>
+          <ClientConnectionCard id="google-ads-guiado" name="Google" brands={["google"]} comingSoon={!googleAvailable && googleConnection?.status !== "connected"} status={googleConnection?.status === "connected" ? (hasGuidedPrimaryAccount("google", googleConnection) ? "Autorizada" : "Selecione uma conta") : googleAvailable ? "Não conectada" : "Em preparação"} account={googleConnection?.accountLabel} tone={googleConnection?.status === "connected" ? (hasGuidedPrimaryAccount("google", googleConnection) ? "ok" : "attention") : "idle"} feedback={notice ? <NoticeBar notice={notice} /> : null}>
           {googleAvailable || googleConnection ? (
           <GuidedOAuthCard
             accountLabel={googleConnection?.accountLabel ?? null}
