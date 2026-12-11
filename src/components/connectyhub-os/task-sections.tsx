@@ -3,7 +3,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { CalendarDays, CircleDollarSign, Clock3, Gift, MessageCircle, MessagesSquare, ShoppingBag, Zap } from "lucide-react";
-import { panelAreaStyle, type PanelArea } from "@/lib/ui/panel-theme";
+import type { PanelArea } from "@/lib/ui/panel-theme";
 
 const objectives: Record<string, { area: PanelArea; icon: typeof Zap }> = {
   relacionamento: { area: "service", icon: MessageCircle },
@@ -37,13 +37,11 @@ export function TaskSections({ label, sections }: {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1), () => "");
   const active = sections.some(section => section.id === hash) ? hash : sections[0]?.id;
   return <div className="space-y-4">
-    <nav aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {sections.map(section => { const objective = objectives[section.id] ?? { area: "automation" as const, icon: Zap }; const Icon = objective.icon; return <button key={section.id} type="button" aria-current={active === section.id ? "true" : undefined}
-        aria-controls={`task-${section.id}`} onClick={() => selectTaskSection(section.id)}
-        style={panelAreaStyle(objective.area)}
-        className={cn("ch-task-choice min-h-14 rounded-2xl border p-3 text-left transition sm:min-h-20 sm:p-4", active === section.id ? "border-blue-300 bg-blue-50/70 shadow-sm ring-1 ring-blue-200" : "border-slate-200 bg-white shadow-sm hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md")}>
-        <span className="flex items-center gap-2"><span className="ch-area-icon"><Icon size={16} aria-hidden="true" /></span><span className="text-sm font-semibold text-slate-800">{section.title}</span></span>
-        <span className="mt-1 hidden text-xs leading-5 text-slate-500 sm:block">{section.description}</span>
+    <nav aria-label={label} className="flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">
+      {sections.map(section => { const objective = objectives[section.id] ?? { area: "automation" as const, icon: Zap }; const Icon = objective.icon; const isActive = active === section.id; return <button key={section.id} type="button" aria-current={isActive ? "true" : undefined}
+        aria-controls={`task-${section.id}`} onClick={() => selectTaskSection(section.id)} title={section.description}
+        className={cn("-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-3 pt-1 text-sm font-medium transition", isActive ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600")}>
+        <Icon size={16} aria-hidden="true" />{section.title}
       </button>; })}
     </nav>
     {sections.map(section => <section key={section.id} id={`task-${section.id}`} aria-label={section.title} hidden={active !== section.id} className="space-y-4">{section.content}</section>)}

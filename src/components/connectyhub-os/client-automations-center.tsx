@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { TaskSections } from "./task-sections";
+import { PanelTabs } from "./panel-tabs";
 import { AgentPhoto } from "./agent-photo";
 import { MetaCommentAutomations } from "./meta-comment-automations";
 import type { ClientAutomationAgent } from "./client-whatsapp-automation-studio";
@@ -75,6 +76,7 @@ export function ClientAutomationsCenter({
   const [draft, setDraft] = useState(() => buildDraft(findSettings(initialSettings, initialCompanyId ?? companies[0]?.id ?? null)));
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [ordersSub, setOrdersSub] = useState<"envio" | "mensagens">("envio");
   const selectedCompany = companies.find((company) => company.id === selectedCompanyId) ?? null;
   const selectedSettings = findSettings(settings, selectedCompanyId);
   const companyWhatsappInstances = whatsappInstances.filter((instance) => instance.companyId === selectedCompanyId);
@@ -198,11 +200,11 @@ export function ClientAutomationsCenter({
             {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
           </select>
         ) : <strong>{selectedCompany?.name ?? "Workspace"}</strong>}
-        <details className="w-full text-xs text-slate-500"><summary className="min-h-8 cursor-pointer py-2">Remetente e conexão</summary>
-        <p className="py-1">Mensagens ao lead: mesmo agente do atendimento</p>
+        <span className="text-slate-300" aria-hidden="true">·</span>
+        <span className="text-xs text-slate-500">Mensagens ao lead: mesmo agente do atendimento</span>
+        <span className="text-slate-300" aria-hidden="true">·</span>
         <span className="text-xs text-slate-500">Campanhas e novos contatos: {selectedAgent?.personaName || selectedAgent?.name || "sem agente padrão"}</span>
-        <span className="inline-flex items-center gap-1.5 text-xs"><Smartphone className="h-4 w-4" />{selectedWhatsapp?.status === "connected" ? "Conectado" : selectedWhatsapp ? "Verificar conexão" : "Sem WhatsApp padrão"}</span>
-        </details>
+        <span className="inline-flex items-center gap-1.5 text-xs text-slate-500"><Smartphone className="h-4 w-4" />{selectedWhatsapp?.status === "connected" ? "Conectado" : selectedWhatsapp ? "Verificar conexão" : "Sem WhatsApp padrão"}</span>
       </div>
 
       <TaskSections label="Objetivos das automações" sections={[
@@ -217,9 +219,19 @@ export function ClientAutomationsCenter({
         { id: "pedidos", title: "Avisos de pedidos", description: "Remetente e mensagens de pagamento", content: <form onSubmit={saveAutomations}>
           <fieldset disabled={saving} className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-500">Estas alterações são salvas juntas.</p><button type="submit" disabled={saving} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white disabled:opacity-50"><Save className="size-4" />{saving ? "Salvando…" : "Salvar avisos de pedidos"}</button></div>
+      <PanelTabs
+        variant="sub"
+        label="Partes dos avisos de pedidos"
+        value={ordersSub}
+        onChange={setOrdersSub}
+        items={[
+          { id: "envio", label: "Configurações de envio" },
+          { id: "mensagens", label: "Mensagens de pedidos" },
+        ]}
+      />
+      <div hidden={ordersSub !== "envio"}>
       <Panel
         title="Configurações de envio"
-        collapsible
         tone="cyan"
         action={<NeonBadge tone={draft.automationSettings.paymentStatusNotifications ? "green" : "amber"}>{draft.automationSettings.paymentStatusNotifications ? "Ligados" : "Pausados"}</NeonBadge>}
       >
@@ -262,12 +274,13 @@ export function ClientAutomationsCenter({
           </div>
         </div>
       </Panel>
+      </div>
 
+      <div hidden={ordersSub !== "mensagens"}>
       <Panel
         title="Mensagens de pedidos"
         tone="violet"
         action={<NeonBadge tone="violet">{messageTemplateFields.length} modelos</NeonBadge>}
-        collapsible
       >
         <div className="mb-3 flex flex-wrap gap-2">
           {variableChips.map((variable) => (
@@ -301,6 +314,7 @@ export function ClientAutomationsCenter({
           <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-800">{messagePreview}</p>
         </div>
       </Panel>
+      </div>
           </fieldset>
         </form> },
         { id: "agenda", title: "Agenda e lembretes", description: "Horários, compromissos e avisos", content: <Panel title="Uma agenda para todos os canais"><p className="mb-4 text-sm text-slate-600">Configure disponibilidade e lembretes na mesma agenda usada pela loja e pelo atendimento.</p><Link href="/dashboard/agenda" className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">Abrir agenda</Link></Panel> },

@@ -148,7 +148,6 @@ export function MetaCommentAutomations({
   return (
     <Panel
       title="Instagram e Facebook · automações de comentários"
-      collapsible
     >
       <div className="space-y-4">
         <p className="text-sm text-slate-600">

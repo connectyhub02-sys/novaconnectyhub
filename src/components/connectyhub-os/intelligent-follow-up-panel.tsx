@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Panel, NeonBadge } from "./panel-primitives";
 import { LeadStatusInteractionPanel } from "./lead-status-interaction";
+import { PanelTabs } from "./panel-tabs";
 
 type Policy = {
   follow_up_enabled: boolean;
@@ -67,6 +68,7 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
     [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const [followUpSub, setFollowUpSub] = useState<"configuracao" | "resultados" | "atividade">("configuracao");
   const [start, setStart] = useState("09:00"),
     [end, setEnd] = useState("20:00"),
     [timezone, setTimezone] = useState("America/Sao_Paulo");
@@ -197,9 +199,20 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
   }
   return (
     <>
+      <PanelTabs
+        variant="sub"
+        label="Partes do follow-up"
+        value={followUpSub}
+        onChange={setFollowUpSub}
+        items={[
+          { id: "configuracao", label: "Configuração" },
+          { id: "resultados", label: "Resultados" },
+          { id: "atividade", label: `Atividade (${activity.length})` },
+        ]}
+      />
+      <div hidden={followUpSub !== "configuracao"}>
       <Panel
         title="Follow-up inteligente"
-        collapsible
         tone="cyan"
         action={
           <NeonBadge tone={policy?.follow_up_enabled ? "green" : "amber"}>
@@ -256,10 +269,10 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
           </button>
         </div>
         {policy && (
-          <details className="mt-4 rounded-lg border border-slate-200 p-3 text-sm">
-            <summary className="cursor-pointer font-medium text-slate-700">
+          <section className="mt-4 rounded-lg border border-slate-200 p-3 text-sm">
+            <h3 className="font-semibold text-slate-800">
               Horários permitidos · opcional
-            </summary>
+            </h3>
             <p className="my-2 text-slate-500">
               A IA procura o melhor momento dentro desta janela. Ajuste se sua
               empresa atende à noite. Preferências do lead também são
@@ -337,13 +350,13 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
                 Salvar horários
               </button>
             </div>
-          </details>
+          </section>
         )}
         {policy && (
-          <details className="mt-3 rounded-lg border border-slate-200 p-3 text-sm">
-            <summary className="cursor-pointer font-medium text-slate-700">
+          <section className="mt-3 rounded-lg border border-slate-200 p-3 text-sm">
+            <h3 className="font-semibold text-slate-800">
               Desconto na última tentativa de pagamento · opcional
-            </summary>
+            </h3>
             <p className="my-2 text-slate-500">
               Quem pediu Pix ou cartão e não pagou recebe até 3 retomadas. Se você
               definir um desconto, ele é oferecido e aplicado só na terceira, uma vez
@@ -373,11 +386,11 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
                 </button>
               )}
             </div>
-          </details>
+          </section>
         )}
         {policy && (
-          <details className="mt-3 rounded-lg border border-slate-200 p-3 text-sm">
-            <summary className="cursor-pointer font-medium text-slate-700">Presente de aniversário · opcional</summary>
+          <section className="mt-3 rounded-lg border border-slate-200 p-3 text-sm">
+            <h3 className="font-semibold text-slate-800">Presente de aniversário · opcional</h3>
             <p className="my-2 text-slate-500">
               O agente pergunta o aniversário uma vez e manda parabéns no dia. Se você escolher um presente,
               ele é anunciado na mensagem, vale por 7 dias e é aplicado sozinho quando o cliente fechar o pedido.
@@ -412,7 +425,7 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
               <button type="button" disabled={saving || loading} className="rounded-lg border px-3 py-2" onClick={saveGift}>Salvar presente</button>
               {giftNotice ? <span className="text-emerald-700">{giftNotice}</span> : null}
             </div>
-          </details>
+          </section>
         )}
         <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg border border-slate-200 p-3 text-sm">
           <div className="max-w-2xl space-y-1 text-slate-600">
@@ -445,7 +458,9 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
         )}
         {companyId ? <div className="mt-4"><LeadStatusInteractionPanel companyId={companyId} /></div> : null}
       </Panel>
-      <Panel title="Resultados do follow-up" collapsible tone="cyan">
+      </div>
+      <div hidden={followUpSub !== "resultados"}>
+      <Panel title="Resultados do follow-up" tone="cyan">
         {!results || !results.rows.length ? (
           <p className="text-sm text-slate-500">
             Assim que os follow-ups começarem a sair, aqui aparecem as mensagens enviadas, quem respondeu e as vendas que vieram depois.
@@ -479,9 +494,10 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
           </div>
         )}
       </Panel>
+      </div>
+      <div hidden={followUpSub !== "atividade"}>
       <Panel
         title="Atividade de relacionamento"
-        collapsible
         tone="violet"
         action={
           <NeonBadge tone="violet">
@@ -587,6 +603,7 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
           ))}
         </div>
       </Panel>
+      </div>
     </>
   );
 }

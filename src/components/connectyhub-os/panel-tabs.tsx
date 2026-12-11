@@ -37,6 +37,8 @@ export function PanelTabs<T extends string>({
 }) {
   const visible = items.filter((item) => !item.hidden);
   if (variant === "sub") {
+    // Um submenu com uma opção só não ajuda a escolher nada.
+    if (visible.length < 2) return null;
     return (
       <nav id={id} aria-label={label} className={cn("-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]", className)}>
         {visible.map((item) => {
