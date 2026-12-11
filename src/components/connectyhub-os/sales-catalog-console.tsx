@@ -17,7 +17,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardList,
-  Clock,
   CloudDownload,
   Copy,
   CreditCard,
@@ -53,6 +52,7 @@ import {
 } from "lucide-react";
 import { HelpHint } from "./guided-help";
 import { NeonBadge, PageHeader, Panel } from "./panel-primitives";
+import { PanelTabs, readPanelTabParam, writePanelTabParams } from "./panel-tabs";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import {
   brazilianStates,
@@ -192,6 +192,18 @@ type SalesCatalogConsoleProps = {
 };
 
 type CatalogTab = "setup" | "shipping" | "products" | "checkout" | "orders" | "payments" | "whatsapp";
+type CatalogSetupSub = "geral" | "categorias" | "variacoes" | "horario" | "regras";
+type CatalogShippingSub = "entrega" | "faixas" | "cep";
+type CatalogProductsSub = "itens" | "novo" | "whatsapp" | "importar" | "carrinho";
+type CatalogOrdersSub = "pedidos" | "novo";
+/** Nome de cada aba no endereço (?aba=). */
+const catalogTabSlugs: Record<CatalogTab, string> = { setup: "configuracao", shipping: "entrega", products: "produtos", checkout: "checkouts", orders: "pedidos", payments: "pagamentos", whatsapp: "whatsapp" };
+const catalogSubValues: Record<string, readonly string[]> = {
+  setup: ["geral", "categorias", "variacoes", "horario", "regras"],
+  shipping: ["entrega", "faixas", "cep"],
+  products: ["itens", "novo", "whatsapp", "importar", "carrinho"],
+  orders: ["pedidos", "novo"],
+};
 type SalesCatalogProductFormTab = "essential" | "pricing" | "page" | "media" | "stock" | "delivery";
 type CommercialFlowFilter = "all" | SalesCatalogCommercialFlowType;
 type CheckoutStageFilter = "all" | SalesCatalogCheckoutStage;
@@ -758,6 +770,10 @@ export function SalesCatalogConsole({
   const [whatsappInstances] = useState(initialWhatsappInstances);
   const [selectedCompanyId, setSelectedCompanyId] = useState(initialSelectedCompanyId);
   const [activeTab, setActiveTab] = useState<CatalogTab>(initialSelectedSettings?.configured ? "products" : "setup");
+  const [setupSub, setSetupSub] = useState<CatalogSetupSub>("geral");
+  const [shippingSub, setShippingSub] = useState<CatalogShippingSub>("entrega");
+  const [productsSub, setProductsSub] = useState<CatalogProductsSub>("itens");
+  const [ordersSub, setOrdersSub] = useState<CatalogOrdersSub>("pedidos");
   const [productFormTab, setProductFormTab] = useState<SalesCatalogProductFormTab>("essential");
   const [orderFlowFilter, setOrderFlowFilter] = useState<CommercialFlowFilter>("all");
   const [paymentFlowFilter, setPaymentFlowFilter] = useState<CommercialFlowFilter>("all");
@@ -1008,6 +1024,8 @@ export function SalesCatalogConsole({
   );
   const inventoryEnabled = selectedSettings?.trackInventory ?? settingsDraft.trackInventory;
   const selectedShippingRule = shippingDraft.rules.find((rule) => rule.uf === selectedShippingUf) ?? shippingDraft.rules[0] ?? null;
+  const shippingFaixasAvailable = Boolean(shippingDraft.shippingEnabled && selectedShippingRule?.active);
+  const effectiveShippingSub: CatalogShippingSub = shippingSub === "faixas" && !shippingFaixasAvailable ? "entrega" : shippingSub === "cep" && !shippingDraft.shippingEnabled ? "entrega" : shippingSub;
   const selectedOrderItem = visibleItems.find((item) => item.id === orderItemId) ?? null;
   const canCreate = Boolean(
     selectedCompanyId
@@ -1023,6 +1041,27 @@ export function SalesCatalogConsole({
   const selectedLocalDeliveryZone = shippingDraft.localDeliveryZones.find((zone) => zone.id === selectedLocalDeliveryZoneId)
     ?? shippingDraft.localDeliveryZones[0]
     ?? null;
+
+  useEffect(() => {
+    const tabFromUrl = (Object.entries(catalogTabSlugs).find(([, slug]) => slug === readPanelTabParam("aba"))?.[0] ?? null) as CatalogTab | null;
+    const subFromUrl = readPanelTabParam("sub");
+    if (!tabFromUrl) return;
+    const timeoutId = window.setTimeout(() => {
+      setActiveTab(tabFromUrl);
+      if (subFromUrl && catalogSubValues[tabFromUrl]?.includes(subFromUrl)) {
+        if (tabFromUrl === "setup") setSetupSub(subFromUrl as CatalogSetupSub);
+        if (tabFromUrl === "shipping") setShippingSub(subFromUrl as CatalogShippingSub);
+        if (tabFromUrl === "products") setProductsSub(subFromUrl as CatalogProductsSub);
+        if (tabFromUrl === "orders") setOrdersSub(subFromUrl as CatalogOrdersSub);
+      }
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
+  useEffect(() => {
+    const sub = activeTab === "setup" ? setupSub : activeTab === "shipping" ? shippingSub : activeTab === "products" ? productsSub : activeTab === "orders" ? ordersSub : null;
+    writePanelTabParams({ aba: catalogTabSlugs[activeTab], sub });
+  }, [activeTab, setupSub, shippingSub, productsSub, ordersSub]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -2290,6 +2329,7 @@ export function SalesCatalogConsole({
       applyUpdatedItems(data.items);
       resetOrderForm();
       setNotice({ tone: "success", message: "Pedido registrado para acompanhar pelo WhatsApp." });
+      setOrdersSub("pedidos");
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao criar pedido." });
     } finally {
@@ -2573,6 +2613,7 @@ export function SalesCatalogConsole({
   function reviewCatalogImport(job: ClientSalesCatalogImportJob) {
     closeCatalogImportMonitor();
     setActiveTab("products");
+    setProductsSub(job.sourcePlatform === "whatsapp_catalog" ? "whatsapp" : "importar");
     window.requestAnimationFrame(() => {
       const target = Array.from(document.querySelectorAll<HTMLElement>("[data-import-review-job]"))
         .find(element => element.dataset.importReviewJob === job.id && element.getClientRects().length > 0);
@@ -3279,19 +3320,41 @@ export function SalesCatalogConsole({
         <CommerceTile label="Comissão" value={String(stats.commissionOrders)} tone="amber" />
       </div>
 
-      <div id="sales-catalog-tour-tabs" className="mb-4 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
-        <TabButton active={activeTab === "setup"} icon={Settings2} label="Configuração" mobileLabel="Config." onClick={() => setActiveTab("setup")} />
-        <TabButton active={activeTab === "shipping"} icon={Truck} label="Entrega e Frete" mobileLabel="Frete" onClick={() => setActiveTab("shipping")} />
-        <TabButton active={activeTab === "products"} icon={PackagePlus} label="Produtos" onClick={() => setActiveTab("products")} />
-        <TabButton active={activeTab === "checkout"} icon={CreditCard} label="Checkouts" mobileLabel="Checkouts" onClick={() => setActiveTab("checkout")} />
-        <TabButton active={activeTab === "orders"} icon={ClipboardList} label="Pedidos WhatsApp" mobileLabel="Pedidos" onClick={() => setActiveTab("orders")} />
-        <TabButton active={activeTab === "payments"} icon={CreditCard} label="Pagamentos" mobileLabel="Pagto." onClick={() => setActiveTab("payments")} />
-      </div>
+      <PanelTabs
+        id="sales-catalog-tour-tabs"
+        className="mb-4"
+        label="Áreas do catálogo"
+        value={activeTab === "whatsapp" ? "products" : activeTab}
+        onChange={setActiveTab}
+        items={[
+          { id: "setup", label: "Configuração", icon: Settings2 },
+          { id: "shipping", label: "Entrega e frete", icon: Truck },
+          { id: "products", label: "Produtos", icon: PackagePlus },
+          { id: "checkout", label: "Checkouts", icon: CreditCard },
+          { id: "orders", label: "Pedidos WhatsApp", icon: ClipboardList },
+          { id: "payments", label: "Pagamentos", icon: CreditCard },
+        ]}
+      />
 
       {activeTab === "setup" ? (
         <Panel id="sales-catalog-tour-setup" title="Configuração do catálogo" eyebrow={selectedCompany?.name ?? "empresa"} tone="cyan" compact>
-          <div className="grid gap-4 xl:grid-cols-[minmax(260px,0.42fr)_minmax(0,1fr)]">
+          <PanelTabs
+            variant="sub"
+            className="mb-4"
+            label="Partes da configuração"
+            value={setupSub}
+            onChange={setSetupSub}
+            items={[
+              { id: "geral", label: "Geral" },
+              { id: "categorias", label: "Categorias" },
+              { id: "variacoes", label: "Variações" },
+              { id: "horario", label: "Horário de funcionamento" },
+              { id: "regras", label: "Regras do pedido" },
+            ]}
+          />
+          <div className="max-w-4xl space-y-3">
             <div className="space-y-3">
+              <SubPane show={setupSub === "geral"}>
               <label className={companies.length > 1 ? "block" : "hidden"}>
                 <FieldLabel>Empresa</FieldLabel>
                 <select
@@ -3319,8 +3382,9 @@ export function SalesCatalogConsole({
                   ))}
                 </select>
               </label>
+              </SubPane>
 
-              <AccordionSection id="sales-catalog-tour-categories" icon={Tags} title="Categorias" tone="green">
+              <SubPane id="sales-catalog-tour-categories" show={setupSub === "categorias"}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <FieldLabel>Categorias</FieldLabel>
                   <button
@@ -3453,8 +3517,9 @@ export function SalesCatalogConsole({
                   Marque Home para exibir a categoria como seção de produtos na loja. Arraste ou use as setas para definir qual aparece primeiro.
                 </p>
 
-              </AccordionSection>
+              </SubPane>
 
+              <SubPane show={setupSub === "geral"}>
               <div className="grid gap-2">
                 <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
                   <span className="flex items-center gap-1.5 text-slate-600">
@@ -3479,9 +3544,10 @@ export function SalesCatalogConsole({
                   />
                 </label>
               </div>
+              </SubPane>
             </div>
 
-            <div id="sales-catalog-tour-attributes" className="space-y-3">
+            <SubPane id="sales-catalog-tour-attributes" show={setupSub === "variacoes"}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <FieldLabel>Variações</FieldLabel>
                 <div className="flex flex-wrap gap-2">
@@ -3537,11 +3603,13 @@ export function SalesCatalogConsole({
                 ))}
               </div>
 
-              <AccordionSection icon={Clock} title="Horário de funcionamento" tone="cyan">
-                <OperationHoursEditor value={settingsDraft.orderPolicy.operations} onChange={operations => updateOrderPolicy({ operations })} />
-              </AccordionSection>
+            </SubPane>
 
-              <AccordionSection icon={ClipboardList} title="Regras do pedido" tone="violet">
+            <SubPane show={setupSub === "horario"}>
+                <OperationHoursEditor value={settingsDraft.orderPolicy.operations} onChange={operations => updateOrderPolicy({ operations })} />
+            </SubPane>
+
+            <SubPane show={setupSub === "regras"}>
                 <div className="grid gap-3 lg:grid-cols-2">
                   <label className="block">
                     <FieldLabel>Pedido mínimo</FieldLabel>
@@ -3668,7 +3736,7 @@ export function SalesCatalogConsole({
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                 </label>
-              </AccordionSection>
+            </SubPane>
 
 
 
@@ -3681,13 +3749,24 @@ export function SalesCatalogConsole({
                 {savingSettings ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 Salvar e continuar
               </button>
-            </div>
           </div>
         </Panel>
       ) : activeTab === "shipping" ? (
-        <Panel id="sales-catalog-tour-shipping" title="Entrega e Frete" eyebrow={selectedCompany?.name ?? "empresa"} tone="green" compact>
+        <Panel id="sales-catalog-tour-shipping" title="Entrega e frete" eyebrow={selectedCompany?.name ?? "empresa"} tone="green" compact>
+          <PanelTabs
+            variant="sub"
+            className="mb-4"
+            label="Partes da entrega"
+            value={effectiveShippingSub}
+            onChange={setShippingSub}
+            items={[
+              { id: "entrega", label: "Taxa de entrega e localização" },
+              { id: "faixas", label: "Serviços e faixas", hidden: !shippingFaixasAvailable },
+              { id: "cep", label: "Cálculo por CEP", hidden: !shippingDraft.shippingEnabled },
+            ]}
+          />
           <div className="grid gap-4 xl:grid-cols-[minmax(260px,0.34fr)_minmax(0,1fr)]">
-            <div className="space-y-3">
+            <div className={effectiveShippingSub === "entrega" ? "space-y-3" : "hidden"}>
               <label className={companies.length > 1 ? "block" : "hidden"}>
                 <FieldLabel>Empresa</FieldLabel>
                 <select
@@ -3816,18 +3895,9 @@ export function SalesCatalogConsole({
                 />
               </label>
 
-              <button
-                type="button"
-                disabled={!selectedCompanyId || savingShipping}
-                onClick={saveShippingSettings}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {savingShipping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                Salvar entrega, frete e localização
-              </button>
             </div>
 
-            <div className="grid content-start gap-3">
+            <div className={effectiveShippingSub === "entrega" ? "grid content-start gap-3" : "hidden"}>
               <CompanyLocationPolicyEditor
                 googleMapsConfig={googleMapsConfig}
                 loadingGoogleMapsConfig={loadingGoogleMapsConfig}
@@ -3989,8 +4059,8 @@ export function SalesCatalogConsole({
               </div>
               )}
             </div>
-            {shippingDraft.shippingEnabled && selectedShippingRule?.active ? (
-              <AccordionSection icon={Truck} title="Serviços e faixas" tone="green" className="xl:col-span-2">
+            {shippingFaixasAvailable && selectedShippingRule ? (
+              <SubPane show={effectiveShippingSub === "faixas"} className="xl:col-span-2">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <FieldLabel>Serviços e faixas</FieldLabel>
@@ -4113,11 +4183,11 @@ export function SalesCatalogConsole({
                     </div>
                   ))}
                 </div>
-              </AccordionSection>
+              </SubPane>
             ) : null}
 
             {shippingDraft.shippingEnabled ? (
-              <AccordionSection icon={Truck} title="Calculo por CEP" tone="cyan" className="xl:col-span-2">
+              <SubPane show={effectiveShippingSub === "cep"} className="xl:col-span-2">
                 <div className="grid gap-3 lg:grid-cols-[minmax(180px,1fr)_140px_150px]">
                   <select
                     value={quoteItemId}
@@ -4185,9 +4255,20 @@ export function SalesCatalogConsole({
                     ) : null}
                   </div>
                 ) : null}
-              </AccordionSection>
+              </SubPane>
             ) : null}
           </div>
+          {effectiveShippingSub !== "cep" ? (
+            <button
+              type="button"
+              disabled={!selectedCompanyId || savingShipping}
+              onClick={saveShippingSettings}
+              className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {savingShipping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              Salvar entrega, frete e localização
+            </button>
+          ) : null}
         </Panel>
       ) : activeTab === "checkout" ? (
         <div className="grid gap-4">
@@ -4240,7 +4321,18 @@ export function SalesCatalogConsole({
           </Panel>
         </div>
       ) : activeTab === "orders" ? (
-        <div className="grid gap-4 xl:grid-cols-[minmax(320px,0.58fr)_minmax(0,1fr)]">
+        <div className="grid gap-4">
+          <PanelTabs
+            variant="sub"
+            label="Partes dos pedidos"
+            value={ordersSub}
+            onChange={setOrdersSub}
+            items={[
+              { id: "pedidos", label: "Pedidos" },
+              { id: "novo", label: "Novo pedido" },
+            ]}
+          />
+          {ordersSub === "novo" ? (
           <Panel id="sales-catalog-tour-orders" title="Novo pedido WhatsApp" eyebrow={selectedCompany?.name ?? "empresa"} tone="violet" compact>
             <div className="space-y-3">
               <label className={companies.length > 1 ? "block" : "hidden"}>
@@ -4320,7 +4412,7 @@ export function SalesCatalogConsole({
                 </label>
               </div>
 
-              <AccordionSection icon={MessageSquareText} title="Lead no WhatsApp" tone="cyan">
+              <SubPane show title="Lead no WhatsApp" icon={MessageSquareText}>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
                     value={orderCustomerName}
@@ -4351,9 +4443,9 @@ export function SalesCatalogConsole({
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                 </div>
-              </AccordionSection>
+              </SubPane>
 
-              <AccordionSection icon={Truck} title="Entrega e pagamento" tone="green">
+              <SubPane show title="Entrega e pagamento" icon={Truck}>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
                     value={orderDestinationCep}
@@ -4392,7 +4484,7 @@ export function SalesCatalogConsole({
                   placeholder="Endereço de entrega"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
-              </AccordionSection>
+              </SubPane>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="block">
@@ -4455,7 +4547,7 @@ export function SalesCatalogConsole({
               </button>
             </div>
           </Panel>
-
+          ) : (
           <Panel title="Pedidos WhatsApp" eyebrow={selectedCompany?.name ?? "acompanhamento"} tone="amber" compact>
             <CommerceRevenueOverview summary={commerceSummary} />
             <CommercialFlowFilterBar
@@ -4484,6 +4576,7 @@ export function SalesCatalogConsole({
               </div>
             )}
           </Panel>
+          )}
         </div>
       ) : (
         <div className={cn(
@@ -4492,6 +4585,21 @@ export function SalesCatalogConsole({
             ? "grid-cols-1"
             : "xl:grid-cols-[minmax(320px,0.72fr)_minmax(0,1fr)]",
         )}>
+        {activeTab === "products" ? (
+          <PanelTabs
+            variant="sub"
+            label="Partes dos produtos"
+            value={productsSub}
+            onChange={setProductsSub}
+            items={[
+              { id: "itens", label: "Itens cadastrados" },
+              { id: "novo", label: "Cadastrar produto" },
+              { id: "whatsapp", label: "Catálogo do WhatsApp" },
+              { id: "importar", label: "Importar com IA", hidden: !salesCatalogAiImportPanelEnabled },
+              { id: "carrinho", label: "Aumento de carrinho" },
+            ]}
+          />
+        ) : null}
         <div className={activeTab === "products" ? "contents" : "space-y-4"}>
           {activeTab === "products" ? (
           <>
@@ -4517,7 +4625,7 @@ export function SalesCatalogConsole({
               </div>
             </div>
           ) : null}
-          {salesCatalogAiImportPanelEnabled ? (
+          {salesCatalogAiImportPanelEnabled && productsSub === "importar" ? (
             <SalesCatalogImportPanel
               companies={companies}
               companyName={selectedCompany?.name ?? "empresa"}
@@ -4570,6 +4678,7 @@ export function SalesCatalogConsole({
               onRefresh={refreshCatalogImports}
             />
           ) : null}
+          {productsSub === "whatsapp" ? (
           <WhatsAppCatalogBridgePanel
             className="order-2"
             companies={companies}
@@ -4607,9 +4716,11 @@ export function SalesCatalogConsole({
             onSaveImportJobReview={saveCatalogImportReview}
             onToggleExportItem={toggleWhatsappExportItem}
           />
+          ) : null}
           {editingItemId ? (
             <div aria-hidden="true" className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-sm" />
           ) : null}
+          {productsSub === "novo" || editingItemId ? (
           <Panel
             action={editingItemId ? (
               <button
@@ -4632,8 +4743,6 @@ export function SalesCatalogConsole({
             eyebrow={selectedCompany?.name ?? "empresa"}
             tone="cyan"
             compact
-            collapsible={!editingItemId}
-            defaultOpen={Boolean(editingItemId)}
           >
             <div className="space-y-3">
             <SalesProductFormTabs activeTab={productFormTab} onChange={setProductFormTab} tabs={salesCatalogProductFormTabs} />
@@ -5576,6 +5685,8 @@ export function SalesCatalogConsole({
             </div>
             </div>
           </Panel>
+          ) : null}
+          {productsSub === "carrinho" ? (
           <SalesCatalogCartIncreasePanel
             className="order-4"
             allProducts={visibleItems}
@@ -5588,6 +5699,7 @@ export function SalesCatalogConsole({
             onToggleProduct={toggleCartIncreaseProduct}
             onUpdateItem={updateCartIncreaseItem}
           />
+          ) : null}
           </>
           ) : (
           <WhatsAppCatalogBridgePanel
@@ -5629,7 +5741,8 @@ export function SalesCatalogConsole({
           )}
         </div>
 
-        <Panel className={activeTab === "products" ? "order-3" : undefined} title="Itens cadastrados" eyebrow={selectedCompany?.name ?? "catalogo"} tone="green" compact collapsible defaultOpen={activeTab !== "products"}>
+        {activeTab !== "products" || productsSub === "itens" ? (
+        <Panel className={activeTab === "products" ? "order-3" : undefined} title="Itens cadastrados" eyebrow={selectedCompany?.name ?? "catalogo"} tone="green" compact>
           {(() => {
             const different = visibleItems.filter(item => item.salesDestination !== suggestedDestination && item.salesDestination !== "external_site").length;
             if (!catalogActivity.label || !different || suggestedDestination === "external_site") return null;
@@ -5667,6 +5780,7 @@ export function SalesCatalogConsole({
             </div>
           )}
         </Panel>
+        ) : null}
       </div>
       )}
 
@@ -5844,8 +5958,6 @@ function SalesCatalogCartIncreasePanel({
       eyebrow={`${companyName} / produtos`}
       tone="amber"
       compact
-      collapsible
-      defaultOpen={false}
     >
       <div className="space-y-3">
         <div className="grid gap-2 sm:grid-cols-2">
@@ -8903,58 +9015,32 @@ function LocalDeliveryAddressSearch({
   );
 }
 
-function AccordionSection({
-  icon: Icon,
-  title,
+/** Uma parte da tela que aparece só quando o submenu dela está escolhido (substitui as antigas sanfonas). */
+function SubPane({
+  show,
   children,
   className,
-  defaultOpen = false,
   id,
-  tone = "cyan",
+  title,
+  icon: Icon,
 }: {
-  icon: LucideIcon;
-  title: string;
+  show: boolean;
   children: ReactNode;
   className?: string;
-  defaultOpen?: boolean;
   id?: string;
-  tone?: SalesCatalogTone;
+  title?: string;
+  icon?: LucideIcon;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
-  const toneStyle = salesCatalogToneStyles[tone];
-
+  if (!show) return null;
   return (
-    <section
-      id={id}
-      className={cn("overflow-hidden rounded-xl border", className)}
-      style={{
-        borderColor: `rgba(${toneStyle.rgb},0.34)`,
-        background: `linear-gradient(180deg, rgba(${toneStyle.rgb},0.070), rgba(255,255,255,0.020)), var(--ch-surface-2)`,
-        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.050), 0 14px 34px rgba(${toneStyle.rgb},0.045)`,
-      }}
-    >
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-        className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition hover:bg-white/[0.025]"
-      >
-        <span className="flex min-w-0 items-center gap-2">
-          <span
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-xl border"
-            style={{ borderColor: `rgba(${toneStyle.rgb},0.30)`, background: `rgba(${toneStyle.rgb},0.12)`, color: toneStyle.fill }}
-          >
-            <Icon className="h-3.5 w-3.5" />
-          </span>
-          <span className="truncate text-sm text-slate-500">{title}</span>
-        </span>
-        <ChevronDown className={cn("h-4 w-4 shrink-0 transition", open ? "rotate-180" : "", toneStyle.label)} />
-      </button>
-      {open ? (
-        <div className="border-t p-3" style={{ borderColor: `rgba(${toneStyle.rgb},0.22)` }}>
-          {children}
-        </div>
+    <section id={id} className={cn("space-y-3", className)}>
+      {title ? (
+        <h3 className="flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-semibold text-slate-900">
+          {Icon ? <Icon className="h-4 w-4 text-blue-600" aria-hidden="true" /> : null}
+          {title}
+        </h3>
       ) : null}
+      {children}
     </section>
   );
 }
@@ -9262,7 +9348,7 @@ function SalesProductFormTabs({
             onClick={() => onChange(tab.id)}
             className={cn(
               "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-semibold transition",
-              active ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "border-transparent text-slate-500 hover:bg-white/[0.035] hover:text-slate-200",
+              active ? "border-blue-200 bg-white text-blue-700 shadow-sm" : "border-transparent text-slate-500 hover:bg-white hover:text-slate-900",
             )}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -9271,39 +9357,6 @@ function SalesProductFormTabs({
         );
       })}
     </div>
-  );
-}
-
-function TabButton({
-  active,
-  disabled,
-  icon: Icon,
-  label,
-  mobileLabel,
-  onClick,
-}: {
-  active: boolean;
-  disabled?: boolean;
-  icon: typeof PackagePlus;
-  label: string;
-  mobileLabel?: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        "inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-semibold leading-none transition disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:w-auto sm:gap-2 sm:px-3 sm:text-[12px]",
-        active ? "border-slate-200 bg-cyan-300/15 text-slate-700" : "text-slate-500 hover:bg-cyan-400/10 hover:text-cyan-100",
-      )}
-      style={{ borderColor: active ? undefined : "var(--ch-border)" }}
-    >
-      <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-      <span className="min-w-0 truncate sm:hidden">{mobileLabel ?? label}</span>
-      <span className="hidden sm:inline">{label}</span>
-    </button>
   );
 }
 

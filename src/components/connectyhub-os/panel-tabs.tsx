@@ -1,0 +1,112 @@
+"use client";
+
+import type { LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export type PanelTabItem<T extends string> = {
+  id: T;
+  label: string;
+  /** Rótulo curto para telas estreitas. */
+  shortLabel?: string;
+  icon?: LucideIcon;
+  hidden?: boolean;
+};
+
+/**
+ * Menu e submenu das telas do painel, no mesmo modelo do WhatsApp oficial.
+ * - variant "menu": abas sublinhadas (primeiro nível da tela).
+ * - variant "sub": pílulas (segundo nível, dentro de uma aba).
+ * Rola na horizontal no celular, sem quebrar linha.
+ */
+export function PanelTabs<T extends string>({
+  items,
+  value,
+  onChange,
+  variant = "menu",
+  label,
+  className,
+  id,
+}: {
+  items: Array<PanelTabItem<T>>;
+  value: T;
+  onChange: (value: T) => void;
+  variant?: "menu" | "sub";
+  label: string;
+  className?: string;
+  id?: string;
+}) {
+  const visible = items.filter((item) => !item.hidden);
+  if (variant === "sub") {
+    return (
+      <nav id={id} aria-label={label} className={cn("-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]", className)}>
+        {visible.map((item) => {
+          const active = item.id === value;
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={active ? "true" : undefined}
+              onClick={() => onChange(item.id)}
+              className={cn(
+                "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition",
+                active
+                  ? "border-blue-200 bg-blue-50 text-blue-700"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900",
+              )}
+            >
+              {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+    );
+  }
+  return (
+    <nav id={id} aria-label={label} className={cn("flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]", className)}>
+      {visible.map((item) => {
+        const active = item.id === value;
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            aria-current={active ? "page" : undefined}
+            onClick={() => onChange(item.id)}
+            className={cn(
+              "-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-3 pt-1 text-sm font-medium transition",
+              active ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600",
+            )}
+          >
+            {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+            {item.shortLabel ? (
+              <>
+                <span className="sm:hidden">{item.shortLabel}</span>
+                <span className="hidden sm:inline">{item.label}</span>
+              </>
+            ) : item.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Lê a aba/subaba do endereço (?aba=...&sub=...) uma vez, no navegador. */
+export function readPanelTabParam(name: string): string | null {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get(name);
+}
+
+/** Grava a aba/subaba no endereço sem recarregar, para o Voltar e os links diretos funcionarem. */
+export function writePanelTabParams(values: Record<string, string | null>) {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams(window.location.search);
+  for (const [key, value] of Object.entries(values)) {
+    if (value) params.set(key, value);
+    else params.delete(key);
+  }
+  const search = params.toString();
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`);
+}
