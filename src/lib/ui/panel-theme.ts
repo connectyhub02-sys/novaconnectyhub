@@ -42,6 +42,7 @@ export const panelGroupTones = {
   "Redes sociais": { color: "#DB2777", soft: "#FDF2F8", onDark: "#F9A8D4" },
   "Anúncios e resultados": { color: "#7C3AED", soft: "#F5F3FF", onDark: "#C4B5FD" },
   "Automações": { color: "#4F46E5", soft: "#EEF2FF", onDark: "#A5B4FC" },
+  "Ferramentas de IA": { color: "#C026D3", soft: "#FDF4FF", onDark: "#F0ABFC" },
   "Para desenvolvedores": { color: "#0284C7", soft: "#F0F9FF", onDark: "#7DD3FC" },
 } as const;
 export type PanelGroupTone = (typeof panelGroupTones)[keyof typeof panelGroupTones];

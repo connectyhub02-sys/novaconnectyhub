@@ -8,7 +8,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   "/dashboard/google": { group: "Anúncios e resultados", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
   "/admin/conexoes": { group: "Operação", label: "Conexões", aliases: "Contas conectadas integrações próprias Meta Instagram Facebook TikTok YouTube Google Bing" },
   "/dashboard/trafego/google-ads": { group: "Anúncios e resultados", label: "Google Ads", aliases: "Google campanhas anúncios tráfego pago Search Console" },
-  "/dashboard/analytics": { group: "Anúncios e resultados", label: "Google Analytics", aliases: "GA4 Analytics visitas visitantes sessões origens" },
+  "/dashboard/analytics": { group: "Anúncios e resultados", label: "Site e buscas", aliases: "GA4 Analytics visitas visitantes sessões origens" },
   "/dashboard/seo": { group: "Anúncios e resultados", label: "Busca orgânica", aliases: "Google Search Console Bing SEO indexação sitemap" },
   "/admin/analytics": { group: "Divulgação", label: "Analytics do site", aliases: "Google Analytics GA4 visitas visitantes" },
   "/admin/seo": { group: "Divulgação", label: "Busca orgânica", aliases: "SEO Google Search Console indexação sitemap Bing" },
@@ -227,6 +227,8 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Calendário de posts",
     "aliases": "Calendário de posts Redes sociais"
   },
+  "/dashboard/redes-sociais/whatsapp": { group: "Redes sociais", label: "Grupos, canais e status", aliases: "WhatsApp grupos canais status rotinas tráfego publicações" },
+  "/admin/redes-sociais/whatsapp": { group: "Redes sociais", label: "Grupos, canais e status", aliases: "WhatsApp grupos canais status rotinas" },
   "/dashboard/redes-sociais/biblioteca": {
     "group": "Redes sociais",
     "label": "Biblioteca de mídias",
@@ -307,8 +309,9 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "API de IA",
     "aliases": "API de AI Crescimento"
   },
+  "/dashboard/consultas": { group: "Ferramentas de IA", label: "Consultas e pesquisa", aliases: "consultas CPF CNPJ CEP pesquisa dados créditos de consulta" },
   "/dashboard/voz": {
-    "group": "Para desenvolvedores",
+    "group": "Ferramentas de IA",
     "label": "Voz e áudio",
     "aliases": "Estúdio de Voz e Áudio AI Crescimento"
   },
@@ -353,7 +356,7 @@ export function groupPanelNavigation<T extends { href: string; label: string }>(
     const group=definition?.group ?? (mode==="admin"?"Sistema":"Para desenvolvedores");
     groups.set(group,[...(groups.get(group)??[]),{...item,label:definition?.label??item.label}]);
   }
-  const order=mode==="admin"?["Início","Clientes","Operação","Redes sociais","Comercial","Divulgação","Financeiro","Sistema","Conta"]:["Início","Conta","Atendimento","Vendas","Redes sociais","Anúncios e resultados","Automações","Para desenvolvedores"];
+  const order=mode==="admin"?["Início","Clientes","Operação","Redes sociais","Comercial","Divulgação","Financeiro","Sistema","Conta"]:["Início","Conta","Atendimento","Vendas","Redes sociais","Anúncios e resultados","Automações","Ferramentas de IA","Para desenvolvedores"];
   return order.filter(label=>groups.has(label)).map(label=>({label,items:groups.get(label)!}));
 }
 
@@ -378,18 +381,28 @@ export const clientAccountTabs: PanelContextLink[] = [
   { href: "/dashboard/creditos", label: "Saldo e créditos" },
   { href: "/dashboard/planos", label: "Planos" },
 ];
+/** Visitas (Analytics) e Busca orgânica são abas de um item só no menu: "Site e buscas". */
+export const clientSiteTabs: PanelContextLink[] = [
+  { href: "/dashboard/analytics", label: "Visitas do site" },
+  { href: "/dashboard/seo", label: "Busca orgânica" },
+];
+/** A Central Google é a página do Google dentro de Conexões. */
+export const clientConnectionTabs: PanelContextLink[] = [
+  { href: "/dashboard/integracoes", label: "Todas as conexões" },
+  { href: "/dashboard/google", label: "Google" },
+];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
 export const adminSidebarHidden = ["/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/leads", "/dashboard/meus-produtos"];
 /** Social areas live as tabs inside Publicações; the first one is the sidebar entry. */
 export function socialAreaHrefs(mode: PanelMode) {
   const base = mode === "admin" ? "/admin/redes-sociais" : "/dashboard/redes-sociais";
-  return ["publicacoes", "calendario", "biblioteca", "contas"].map(area => `${base}/${area}`);
+  return ["publicacoes", "whatsapp", "calendario", "biblioteca", "contas"].map(area => `${base}/${area}`);
 }
 /** Sidebar shows one Atendimento and one Redes sociais entry; the other areas stay reachable by tabs and by search. */
 export function sidebarNavigation<T extends { href: string }>(sections: { label: string; items: T[] }[], mode: PanelMode) {
   const [primary, ...secondary] = attendanceChannels(mode).map(c => c.href);
   // Admin: Início already summarizes executive view and approvals; sectors are created with internal agents.
-  const hidden = new Set<string>(mode === "client" ? clientAccountTabs.map(t => t.href) : adminSidebarHidden);
+  const hidden = new Set<string>(mode === "client" ? [...clientAccountTabs.map(t => t.href), "/dashboard/seo", "/dashboard/google"] : adminSidebarHidden);
   if (sections.some(s => s.items.some(i => i.href === primary))) secondary.forEach(h => hidden.add(h));
   const [socialPrimary, ...socialSecondary] = socialAreaHrefs(mode);
   if (sections.some(s => s.items.some(i => i.href === socialPrimary))) socialSecondary.forEach(h => hidden.add(h));
@@ -400,6 +413,8 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
   if (mode === "admin" && active === "/admin/redes-sociais/contas") return "/admin/conexoes";
   const social = socialAreaHrefs(mode);
   if (social.includes(active)) return social[0];
+  if (mode === "client" && active === "/dashboard/seo") return "/dashboard/analytics";
+  if (mode === "client" && active === "/dashboard/google") return "/dashboard/integracoes";
   const channels = attendanceChannels(mode).map(c => c.href);
   // Exact match only: /admin/meta/publicacoes is not an attendance channel.
   return channels.includes(active) ? channels[0] : active;
@@ -409,6 +424,8 @@ export function panelContextLinks(active: string, mode: PanelMode): { label: str
   const channels=attendanceChannels(mode);
   if(channels.some(x=>x.href===active))return {label:"Canais de atendimento",items:channels};
   if(mode==="client"&&clientAccountTabs.some(x=>x.href===active))return {label:"Minha conta",items:clientAccountTabs};
+  if(mode==="client"&&clientSiteTabs.some(x=>x.href===active))return {label:"Site e buscas",items:clientSiteTabs};
+  if(mode==="client"&&clientConnectionTabs.some(x=>x.href===active))return {label:"Conexões",items:clientConnectionTabs};
   if(mode==="admin"&&["/admin/financeiro","/admin/planos"].includes(active))return {label:"Financeiro",items:[{href:"/admin/financeiro",label:"Visão geral"},{href:"/admin/planos",label:"Planos"},{href:"/admin/automacoes#financeiro",label:"Cobrança e renovação"}]};
   return null;
 }

@@ -37,7 +37,10 @@ describe("panel navigation", () => {
     expect(sidebarNavigation(conta,"client").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/dashboard/empresa","/dashboard/integracoes","/dashboard/meus-produtos"]);
     expect(panelContextLinks("/dashboard/creditos","client")?.items.map(i=>i.label)).toEqual(["Dados e cobrança","Saldo e créditos","Planos"]);
     expect(panelContextLinks("/dashboard/meus-produtos","client")).toBeNull();
-    expect(panelContextLinks("/dashboard/integracoes","client")).toBeNull();
+    expect(panelContextLinks("/dashboard/integracoes","client")?.items.map(i=>i.label)).toEqual(["Todas as conexões","Google"]);
+    expect(panelContextLinks("/dashboard/seo","client")?.items.map(i=>i.href)).toEqual(["/dashboard/analytics","/dashboard/seo"]);
+    const growth=[{label:"Anúncios e resultados",items:["/dashboard/google","/dashboard/analytics","/dashboard/seo","/dashboard/redes-sociais/publicacoes","/dashboard/redes-sociais/whatsapp"].map(href=>({href,label:href}))}];
+    expect(sidebarNavigation(growth,"client").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/dashboard/analytics","/dashboard/redes-sociais/publicacoes"]);
     expect(sidebarNavigation([{label:"Conta",items:[{href:"/dashboard/meus-produtos",label:"Compras"}]}],"admin")).toEqual([]);
   });
   it("keeps restricted navigation restricted and merges only the existing maintenance alias", () => {

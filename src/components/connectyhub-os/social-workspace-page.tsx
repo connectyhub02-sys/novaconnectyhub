@@ -1,6 +1,7 @@
 import {assertOrganicPublishingAccess} from "@/lib/meta/organic-publishing-access";
 import {hasPublishingService} from "@/lib/billing/publishing-service-access";
 import Link from "next/link";
+import { CalendarRange, Images, Link2, MessageCircle, Share2, type LucideIcon } from "lucide-react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { ConnectyShell } from "./connecty-shell";
@@ -31,6 +32,8 @@ import {
   listClientSalesCatalogSettings,
   listClientSalesCatalogWhatsappInstances,
 } from "@/lib/client-os/sales-catalog";
+
+const socialTabIcons: Record<string, LucideIcon> = { publicacoes: Share2, whatsapp: MessageCircle, calendario: CalendarRange, biblioteca: Images, contas: Link2 };
 
 export async function SocialWorkspacePage({ shell, area, outcome, initialCompose = false, initialMediaId }: { shell: SocialShell; area: string; outcome?: string; initialCompose?: boolean; initialMediaId?: string }) {
   await connection();
@@ -149,7 +152,7 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
   }
   const navItems = (isMetaReview||publishingOnly) ? socialNavigation(shell).filter((item) => item.key !== "whatsapp") : socialNavigation(shell);
   return <ConnectyShell mode={shell} activeHref={socialPath(shell, area as SocialArea)} isPlatformAdmin={workspace.profile.isPlatformAdmin} userAvatarUrl={workspace.profile.avatarUrl} userLabel={workspace.profile.email ?? undefined} workspaceName={company.name}>
-    <nav aria-label="Redes sociais" className="mb-3 flex gap-1.5 overflow-x-auto pb-1 sm:mb-5 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0">{navItems.map(item => <Link key={item.key} href={item.href} aria-current={area === item.key ? "page" : undefined} className={`shrink-0 rounded-xl border px-3 py-2.5 text-center text-xs font-medium sm:py-2 sm:text-sm ${area === item.key ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}><span className="sm:hidden">{({publicacoes:"Posts",whatsapp:"WhatsApp",calendario:"Agenda",biblioteca:"Mídias",contas:"Contas"} as Record<string,string>)[item.key]}</span><span className="hidden sm:inline">{item.label}</span></Link>)}</nav>
+    <nav aria-label="Redes sociais" className="mb-4 flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] sm:mb-6">{navItems.map(item => { const Icon = socialTabIcons[item.key]; return <Link key={item.key} href={item.href} aria-current={area === item.key ? "page" : undefined} className={`-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-3 pt-1 text-sm font-medium transition ${area === item.key ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600"}`}><Icon size={16} aria-hidden="true" /><span className="sm:hidden">{({publicacoes:"Posts",whatsapp:"WhatsApp",calendario:"Agenda",biblioteca:"Mídias",contas:"Contas"} as Record<string,string>)[item.key]}</span><span className="hidden sm:inline">{item.label}</span></Link>; })}</nav>
     {shell === "admin" && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
     {content}
   </ConnectyShell>;

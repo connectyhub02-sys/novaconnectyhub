@@ -378,6 +378,7 @@ function ConnectyShellRoot({
   const pathname  = usePathname();
   const active    = activeHref ?? pathname ?? "/";
   const [publishingService,setPublishingService]=useState(false);
+  const [hasProjects, setHasProjects] = useState(false);
   const [consultationCredits, setConsultationCredits] = useState<number | null>(null);
   const [billingAccess, setBillingAccess] = useState<BillingAccessClientStatus | null>(null);
   const [workspaceRequired, setWorkspaceRequired] = useState(false);
@@ -387,7 +388,8 @@ function ConnectyShellRoot({
   const accountSections = workspaceRequired
     ? [{ label: "Sua conta", items: [{ label: "Criar empresa", href: "/dashboard/empresa", icon: Building2 }, ...restrictedClientSections[0].items] }]
     : restrictedClientSections;
-  const sections = groupPanelNavigation(mode === "admin" ? adminSections : workspaceRequired ? accountSections : clientSections, mode);
+  const clientVisibleSections = clientSections.map(section => ({ ...section, items: section.items.filter(item => hasProjects || item.href !== "/dashboard/infraestrutura") }));
+  const sections = groupPanelNavigation(mode === "admin" ? adminSections : workspaceRequired ? accountSections : clientVisibleSections, mode);
   const activeItem = resolveActiveItem(sections, active);
   // Restricted (expired) accounts keep their few account links visible.
   const sidebarSections = restricted ? sections : sidebarNavigation(sections, mode);
@@ -544,11 +546,12 @@ function ConnectyShellRoot({
     async function loadBillingAccess() {
       try {
         const response = await fetch("/api/dashboard/billing/status", { cache: "no-store" });
-        const data = (await response.json().catch(() => null)) as { consultationCredits?:number|null; publishingService?:boolean; billingAccess?: BillingAccessClientStatus; workspaceRequired?: boolean } | null;
+        const data = (await response.json().catch(() => null)) as { consultationCredits?:number|null; hasProjects?: boolean; publishingService?:boolean; billingAccess?: BillingAccessClientStatus; workspaceRequired?: boolean } | null;
 
         if (!cancelled && response.ok && data?.billingAccess) {
           setBillingAccess(data.billingAccess);
           setPublishingService(data.publishingService===true);
+          setHasProjects(data.hasProjects === true);
           setConsultationCredits(typeof data.consultationCredits === "number" ? data.consultationCredits : null);
           setWorkspaceRequired(data.workspaceRequired === true);
         } else if (!cancelled) {
