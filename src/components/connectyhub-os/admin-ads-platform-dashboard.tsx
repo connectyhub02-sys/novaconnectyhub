@@ -56,7 +56,7 @@ type ConnectionGuidance = {
 const platformConfig = {
   meta: {
     activeHref: "/admin/trafego/meta-ads",
-    eyebrow: "Trafego IA / Meta",
+    eyebrow: "Tráfego IA / Meta",
     title: "Meta Ads",
     description: "Campanhas, pixel, leads e alcance orgânico da Meta.",
     platformName: "Meta" as const,
@@ -71,7 +71,7 @@ const platformConfig = {
   },
   google: {
     activeHref: "/admin/trafego/google-ads",
-    eyebrow: "Trafego IA / Google",
+    eyebrow: "Tráfego IA / Google",
     title: "Google Ads",
     description: "Campanhas, tags, conversões e alcance orgânico no Google.",
     platformName: "Google" as const,
@@ -89,7 +89,7 @@ const platformConfig = {
 export function AdminAdsPlatformDashboard({
   activeHref,
   credentialHref = "/admin/maintenance#credenciais-do-sistema",
-  credentialPrimaryLabel = "Abrir conexoes",
+  credentialPrimaryLabel = "Abrir conexões",
   credentialSecondaryLabel = "Salvar na manutencao",
   credentialSecondaryHref,
   accountPicker,
@@ -186,8 +186,8 @@ export function AdminAdsPlatformDashboard({
                 <LineChart className={cn("h-5 w-5", toneClass(config.tone).text)} />
               </span>
               <div className="min-w-0">
-                <p className="text-[15px] font-semibold text-white">{config.trackingTitle}</p>
-                <p className="mt-1 text-[12px] leading-5 text-slate-500">{config.trackingDescription}</p>
+                <p className="text-[15px] font-semibold text-slate-900">{config.trackingTitle}</p>
+                <p className="mt-1 text-sm leading-5 text-slate-500">{config.trackingDescription}</p>
               </div>
             </div>
 
@@ -200,9 +200,9 @@ export function AdminAdsPlatformDashboard({
 
           <div className="grid content-between gap-3 rounded-xl p-3" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">Ultima atualizacao</p>
-              <p className="mt-1 text-[13px] font-semibold text-white">{formatDateTime(overview.generatedAt)}</p>
-              <p className="mt-2 text-[11px] leading-4 text-slate-500">{paidProvider.detail}</p>
+              <p className="text-sm text-slate-500">Última atualizacao</p>
+              <p className="mt-1 text-sm font-semibold text-slate-900">{formatDateTime(overview.generatedAt)}</p>
+              <p className="mt-2 text-sm leading-4 text-slate-500">{paidProvider.detail}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <LinkButton href={credentialHref} icon={ExternalLink} label={credentialPrimaryLabel} tone={config.tone} />
@@ -226,14 +226,14 @@ export function AdminAdsPlatformDashboard({
       <div className="my-4 grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
         <NoticeCard
           icon={Clock3}
-          label={trafficManagerPlan.assessment ? "Próxima etapa" : "Proxima analise diaria"}
+          label={trafficManagerPlan.assessment ? "Próxima etapa" : "Próxima análise diária"}
           value={trafficManagerPlan.assessment ? trafficManagerPlan.statusLabel : "Hoje 23:00"}
           detail={`Janela atual: ${overview.range.label}`}
           tone="amber"
         />
         <NoticeCard
           icon={Bell}
-          label="Ultimo lead recebido"
+          label="Último lead recebido"
           value={latestLeadAt ? formatDateTime(latestLeadAt) : "Nenhum lead recente"}
           detail={`${formatNumber(internalLeads)} lead(s) atribuido(s) no banco`}
           tone="green"
@@ -243,19 +243,19 @@ export function AdminAdsPlatformDashboard({
       <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-9">
         <TrafficStat icon={CircleDollarSign} label="Gasto total" value={formatMoney(paidProvider.spend)} detail={overview.range.label} tone="green" />
         <TrafficStat icon={Eye} label="Impressoes" value={formatNumber(paidProvider.impressions)} detail="anuncios pagos" tone="violet" />
-        <TrafficStat icon={Users} label={platform === "google" ? "Impressões orgânicas" : "Alcance"} value={formatNumber(platform === "google" ? organicProvider.impressions : Math.max(paidProvider.impressions, organicProvider.impressions))} detail={platform === "google" ? "Google Search Console" : "pago + leitura organica"} tone="cyan" />
-        <TrafficStat icon={MousePointerClick} label="Cliques" value={formatNumber(paidProvider.clicks)} detail="trafego pago" tone="amber" />
-        <TrafficStat icon={LineChart} label="CTR medio" value={formatPercent(ctr)} detail="cliques / impressoes" tone="amber" />
+        <TrafficStat icon={Users} label={platform === "google" ? "Impressões orgânicas" : "Alcance"} value={formatNumber(platform === "google" ? organicProvider.impressions : Math.max(paidProvider.impressions, organicProvider.impressions))} detail={platform === "google" ? "Google Search Console" : "pago + leitura orgânica"} tone="cyan" />
+        <TrafficStat icon={MousePointerClick} label="Cliques" value={formatNumber(paidProvider.clicks)} detail="tráfego pago" tone="amber" />
+        <TrafficStat icon={LineChart} label="CTR médio" value={formatPercent(ctr)} detail="cliques / impressoes" tone="amber" />
         <TrafficStat icon={Plus} label="Leads reais (DB)" value={formatNumber(internalLeads)} detail="capturados internamente" tone="green" />
         <TrafficStat icon={CheckCircle2} label={config.leadsLabel} value={formatNumber(paidProvider.conversions)} detail="reportado pela plataforma" tone="violet" />
         <TrafficStat icon={Target} label={config.cpaLabel} value={paidProvider.conversions ? formatMoney(cpa) : "--"} detail="gasto / leads" tone="rose" />
-        <TrafficStat icon={Search} label="CPM medio" value={paidProvider.cpm ? formatMoney(paidProvider.cpm) : "--"} detail="custo por mil" tone="cyan" />
+        <TrafficStat icon={Search} label="CPM médio" value={paidProvider.cpm ? formatMoney(paidProvider.cpm) : "--"} detail="custo por mil" tone="cyan" />
       </div>
 
       <div className="mb-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Panel
-          title="Relatorio executivo"
-          eyebrow="Gestor de Trafego Pago IA"
+          title="Relatório executivo"
+          eyebrow="Gestor de Tráfego Pago IA"
           action={<NeonBadge tone={trafficManagerPlan.assessment ? "cyan" : risk.tone}>{trafficManagerPlan.assessment ? trafficManagerPlan.statusLabel : risk.label}</NeonBadge>}
           tone={risk.tone}
         >
@@ -263,13 +263,13 @@ export function AdminAdsPlatformDashboard({
             <ExecutiveCard
               label={trafficManagerPlan.assessment ? "Análise" : "Score"}
               value={trafficManagerPlan.assessment === "waiting_data" ? "Sem atividade" : trafficManagerPlan.assessment ? "Aguardando conexão" : paidProvider.status === "online" ? String(scoreProvider(paidProvider, trackingConfigured)) : "--"}
-              text={trafficManagerPlan.assessment === "waiting_data" ? "A conta respondeu, mas não há atividade de anúncios no período para calcular desempenho." : trafficManagerPlan.assessment ? "Conclua a conexão ou seleção da conta anunciante." : paidProvider.status === "online" ? "Conta respondendo e pronta para analise diaria." : "Aguardando leitura valida da plataforma."}
+              text={trafficManagerPlan.assessment === "waiting_data" ? "A conta respondeu, mas não há atividade de anúncios no período para calcular desempenho." : trafficManagerPlan.assessment ? "Conclua a conexão ou seleção da conta anunciante." : paidProvider.status === "online" ? "Conta respondendo e pronta para análise diária." : "Aguardando leitura válida da plataforma."}
               tone={risk.tone}
             />
             <ExecutiveCard
               label="Campanhas"
               value={formatNumber(campaigns.length)}
-              text={campaigns.length ? "Campanhas ordenadas por investimento no periodo." : "Sem campanhas retornadas nesta janela."}
+              text={campaigns.length ? "Campanhas ordenadas por investimento no período." : "Sem campanhas retornadas nesta janela."}
               tone={config.tone}
             />
             <ExecutiveCard
@@ -293,7 +293,7 @@ export function AdminAdsPlatformDashboard({
         id="gestor-ia"
         className="mb-4"
         title="Gestor IA"
-        eyebrow="trafego pago / recomendacoes / creditos"
+        eyebrow="tráfego pago / recomendacoes / créditos"
         action={<NeonBadge tone={trafficManagerPlan.assessment ? "cyan" : trafficManagerStatusTone(trafficManagerPlan.status)}>{trafficManagerPlan.assessment ? trafficManagerPlan.statusLabel : `${trafficManagerPlan.score}/100`}</NeonBadge>}
         tone={trafficManagerStatusTone(trafficManagerPlan.status)}
       >
@@ -337,22 +337,22 @@ export function AdminAdsPlatformDashboard({
         ) : (
           <EmptyState
             icon={Megaphone}
-            title={`Sem campanhas ${config.platformName} no periodo`}
+            title={`Sem campanhas ${config.platformName} no período`}
             text="Quando a API retornar dados, as campanhas aparecem aqui com gasto, cliques, CTR, leads e CPC."
           />
         )}
       </Panel>
 
       {platformWarnings.length ? (
-        <Panel className="mt-4" title="Avisos de leitura" eyebrow="permissoes / escopos / contas" tone="amber">
+        <Panel className="mt-4" title="Avisos de leitura" eyebrow="permissões / escopos / contas" tone="amber">
           <div className="grid gap-2">
             {platformWarnings.map((warning) => (
               <div
                 key={warning}
-                className="flex items-start gap-3 rounded-xl px-3 py-3 text-[12px] leading-5 text-amber-100"
+                className="flex items-start gap-3 rounded-xl px-3 py-3 text-sm leading-5 text-amber-100"
                 style={{ background: "rgba(251,191,36,0.08)", border: "1px solid rgba(251,191,36,0.22)" }}
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                 <span>{warning}</span>
               </div>
             ))}
@@ -366,8 +366,8 @@ export function AdminAdsPlatformDashboard({
 function TrackingField({ label, value }: { label: string; value: string | null }) {
   return (
     <div className="min-w-0 rounded-xl p-3" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
-      <p className="truncate font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">{label}</p>
-      <p className="mt-2 truncate font-mono text-[13px] font-semibold text-white">{value ?? "Nao configurado"}</p>
+      <p className="truncate text-sm tracking-[0.16em] text-slate-500">{label}</p>
+      <p className="mt-2 truncate text-sm font-semibold text-slate-900">{value ?? "Não configurado"}</p>
     </div>
   );
 }
@@ -387,7 +387,7 @@ function ToolbarButton({
 }) {
   const t = toneClass(tone);
   const className = cn(
-    "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-55",
+    "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-55",
     t.border,
     t.bg,
     t.text,
@@ -421,7 +421,7 @@ function LinkButton({ href, icon: Icon, label, tone }: { href: string; icon: Luc
     <Link
       href={href}
       prefetch={href.startsWith("/api/") ? false : undefined}
-      className={cn("inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 font-mono text-[11px] uppercase tracking-wide", t.border, t.bg, t.text)}
+      className={cn("inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-sm", t.border, t.bg, t.text)}
     >
       <Icon className="h-3.5 w-3.5" />
       {label}
@@ -454,9 +454,9 @@ function ConnectionGuidanceCard({
             {guidance.tone === "cyan" ? <CheckCircle2 className={cn("h-5 w-5", t.text)} /> : <AlertTriangle className={cn("h-5 w-5", t.text)} />}
           </span>
           <div className="min-w-0">
-            <p className={cn("font-mono text-[11px] uppercase tracking-[0.16em]", t.text)}>status da conexao</p>
-            <h2 className="mt-1 text-[15px] font-semibold text-white">{guidance.title}</h2>
-            <p className="mt-1 max-w-3xl text-[12px] leading-5 text-slate-500">{guidance.detail}</p>
+            <p className={cn("text-sm tracking-[0.16em]", t.text)}>status da conexão</p>
+            <h2 className="mt-1 text-[15px] font-semibold text-slate-900">{guidance.title}</h2>
+            <p className="mt-1 max-w-3xl text-sm leading-5 text-slate-500">{guidance.detail}</p>
           </div>
         </div>
 
@@ -468,7 +468,7 @@ function ConnectionGuidanceCard({
 
       <div className="mt-4 grid gap-2 md:grid-cols-3">
         {guidance.items.map((item) => (
-          <div key={item} className="rounded-xl px-3 py-2 text-[11px] leading-4 text-slate-300" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
+          <div key={item} className="rounded-xl px-3 py-2 text-sm leading-4 text-slate-600" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
             {item}
           </div>
         ))}
@@ -496,10 +496,10 @@ function NoticeCard({
     <div className="min-w-0 rounded-2xl p-4" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
       <div className="flex items-center gap-3">
         <Icon className={cn("h-4 w-4 shrink-0", t.text)} />
-        <p className="truncate font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">{label}</p>
+        <p className="truncate text-sm tracking-[0.14em] text-slate-500">{label}</p>
       </div>
-      <p className="mt-2 truncate text-[15px] font-semibold text-white">{value}</p>
-      <p className="mt-1 truncate text-[11px] text-slate-500">{detail}</p>
+      <p className="mt-2 truncate text-[15px] font-semibold text-slate-900">{value}</p>
+      <p className="mt-1 truncate text-sm text-slate-500">{detail}</p>
     </div>
   );
 }
@@ -525,9 +525,9 @@ function TrafficStat({
         <Icon className={cn("h-4 w-4 shrink-0", t.text)} />
         <span className={cn("h-2 w-2 shrink-0 rounded-full", t.dot)} />
       </div>
-      <p className="mt-4 truncate font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">{label}</p>
-      <p className={cn("mt-2 truncate font-mono text-[19px] font-bold leading-none", t.text)}>{value}</p>
-      <p className="mt-2 truncate text-[11px] text-slate-500">{detail}</p>
+      <p className="mt-4 truncate text-sm tracking-[0.12em] text-slate-500">{label}</p>
+      <p className={cn("mt-2 truncate text-[19px] font-semibold leading-none", t.text)}>{value}</p>
+      <p className="mt-2 truncate text-sm text-slate-500">{detail}</p>
     </div>
   );
 }
@@ -537,9 +537,9 @@ function ExecutiveCard({ label, text, tone, value }: { label: string; text: stri
 
   return (
     <div className="min-w-0 rounded-xl p-3" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">{label}</p>
-      <p className={cn("mt-2 truncate font-mono text-[20px] font-bold", t.text)}>{value}</p>
-      <p className="mt-2 text-[11px] leading-4 text-slate-500">{text}</p>
+      <p className="text-sm tracking-[0.16em] text-slate-500">{label}</p>
+      <p className={cn("mt-2 truncate text-[20px] font-semibold", t.text)}>{value}</p>
+      <p className="mt-2 text-sm leading-4 text-slate-500">{text}</p>
     </div>
   );
 }
@@ -549,8 +549,8 @@ function SourceStatusRow({ provider }: { provider: TrafficProviderSummary }) {
     <div className="rounded-xl p-3" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[12px] font-semibold text-white">{provider.name}</p>
-          <p className="mt-1 text-[11px] leading-4 text-slate-500">{provider.detail}</p>
+          <p className="truncate text-sm font-semibold text-slate-900">{provider.name}</p>
+          <p className="mt-1 text-sm leading-4 text-slate-500">{provider.detail}</p>
         </div>
         <StatusBadge status={provider.setupReason ? "idle" : statusToTone(provider.status)} label={provider.setupReason === "manager_account" ? "Conectado · escolher anunciante" : provider.setupReason ? "Concluir configuração" : statusLabel(provider.status)} />
       </div>
@@ -570,8 +570,8 @@ function EmptyState({
   return (
     <div className="rounded-xl border border-dashed px-4 py-8 text-center" style={{ borderColor: "var(--ch-border)" }}>
       <Icon className="mx-auto h-6 w-6 text-slate-500" />
-      <p className="mt-3 text-[13px] font-semibold text-white">{title}</p>
-      <p className="mx-auto mt-1 max-w-xl text-[12px] leading-5 text-slate-500">{text}</p>
+      <p className="mt-3 text-sm font-semibold text-slate-900">{title}</p>
+      <p className="mx-auto mt-1 max-w-xl text-sm leading-5 text-slate-500">{text}</p>
     </div>
   );
 }
@@ -590,7 +590,7 @@ function emptyProvider(platform: AdsDashboardPlatform, kind: "paid" | "organic")
   const config = platformConfig[platform];
   return {
     id: `${platform}-${kind}`,
-    name: `${config.platformName} ${kind === "paid" ? "Ads" : "organico"}`,
+    name: `${config.platformName} ${kind === "paid" ? "Ads" : "orgânico"}`,
     platform: config.platformName,
     kind,
     status: "warning",
@@ -603,7 +603,7 @@ function emptyProvider(platform: AdsDashboardPlatform, kind: "paid" | "organic")
     cpc: 0,
     cpm: 0,
     averagePosition: null,
-    detail: "Fonte aguardando configuracao.",
+    detail: "Fonte aguardando configuração.",
   };
 }
 
@@ -681,21 +681,21 @@ function buildConnectionGuidance({
   const requiredAccount = platform === "meta" ? "conta de anuncios Meta" : "conta Google Ads";
   const paidBlocked = paidProvider.status !== "online" || !trackingConfigured;
   const optionalOrganic = platform === "meta"
-    ? "Instagram Business ou pagina Facebook para trafego organico"
-    : "Search Console ou GA4 para leitura organica";
+    ? "Instagram Business ou página Facebook para tráfego orgânico"
+    : "Search Console ou GA4 para leitura orgânica";
   const detail = warnings[0] ?? paidProvider.detail;
 
   return {
     title: isClient
       ? paidBlocked
-        ? `${platformLabel} ainda nao esta pronto para os mostradores`
+        ? `${platformLabel} ainda não esta pronto para os mostradores`
         : `${platformLabel} com leitura parcial nos mostradores`
       : paidBlocked
-        ? platform === "google" ? `${platformLabel} ainda nao esta pronto para os mostradores` : `Credenciais ${platformLabel} precisam de revisao`
+        ? platform === "google" ? `${platformLabel} ainda não esta pronto para os mostradores` : `Credenciais ${platformLabel} precisam de revisão`
         : `${platformLabel} com aviso de leitura parcial`,
     detail: isClient
       ? paidBlocked
-        ? `Abra Conexoes, conecte ${platformLabel} e selecione a ${requiredAccount}. ${detail}`
+        ? `Abra Conexões, conecte ${platformLabel} e selecione a ${requiredAccount}. ${detail}`
         : `A leitura paga esta ativa, mas existe um aviso complementar. ${detail}`
       : paidBlocked
         // Admin Google now connects through OAuth, not maintenance credentials.
@@ -709,7 +709,7 @@ function buildConnectionGuidance({
         ? "Identificador de conversão informado; valide a coleta no site"
         : platform === "google" ? "Configure a tag Google Ads e os eventos de conversão" : "Configure o Meta Pixel e os eventos de conversão",
       organicProvider.status === "online"
-        ? "Leitura organica respondendo"
+        ? "Leitura orgânica respondendo"
         : `Opcional: ${optionalOrganic}`,
     ],
     tone,
@@ -721,7 +721,7 @@ function resolveRisk(provider: TrafficProviderSummary, trackingConfigured: boole
     return {
       label: "alto",
       tone: "rose",
-      detail: "A plataforma nao respondeu; confira credenciais, permissoes e conta vinculada.",
+      detail: "A plataforma não respondeu; confira credenciais, permissões e conta vinculada.",
     };
   }
 
@@ -729,7 +729,7 @@ function resolveRisk(provider: TrafficProviderSummary, trackingConfigured: boole
     return {
       label: "medio",
       tone: "amber",
-      detail: "Conexao parcial ou rastreamento incompleto; a analise fica limitada.",
+      detail: "Conexão parcial ou rastreamento incompleto; a análise fica limitada.",
     };
   }
 
@@ -737,14 +737,14 @@ function resolveRisk(provider: TrafficProviderSummary, trackingConfigured: boole
     return {
       label: "medio",
       tone: "amber",
-      detail: "Ha gasto no periodo sem leads reportados pela plataforma.",
+      detail: "Ha gasto no período sem leads reportados pela plataforma.",
     };
   }
 
   return {
     label: "baixo",
     tone: "green",
-    detail: "Fonte conectada e sem bloqueios criticos no periodo.",
+    detail: "Fonte conectada e sem bloqueios criticos no período.",
   };
 }
 
@@ -792,15 +792,15 @@ function campaignSpendSeries(campaigns: TrafficCampaign[]): TrafficSeriesPoint[]
 function campaignRow(campaign: TrafficCampaign) {
   return [
     <div key="campaign" className="min-w-0">
-      <div className="truncate text-[13px] font-medium text-white">{campaign.name}</div>
-      <div className="font-mono text-[11px] text-slate-600">{campaign.id}</div>
+      <div className="truncate text-sm font-medium text-slate-900">{campaign.name}</div>
+      <div className="text-sm text-slate-600">{campaign.id}</div>
     </div>,
-    <span key="status" className="font-mono text-[11px] text-slate-400">{campaign.status}</span>,
-    <span key="spend" className="font-mono text-[12px] text-emerald-400">{formatMoney(campaign.spend)}</span>,
-    <span key="clicks" className="font-mono text-[12px] text-cyan-400">{formatNumber(campaign.clicks)}</span>,
-    <span key="ctr" className="font-mono text-[12px] text-slate-300">{formatPercent(campaign.ctr)}</span>,
-    <span key="conv" className="font-mono text-[12px] text-amber-300">{formatNumber(campaign.conversions)}</span>,
-    <span key="cpc" className="font-mono text-[12px] text-slate-300">{formatMoney(campaign.cpc)}</span>,
+    <span key="status" className="text-sm text-slate-500">{campaign.status}</span>,
+    <span key="spend" className="text-sm text-emerald-400">{formatMoney(campaign.spend)}</span>,
+    <span key="clicks" className="text-sm text-cyan-400">{formatNumber(campaign.clicks)}</span>,
+    <span key="ctr" className="text-sm text-slate-600">{formatPercent(campaign.ctr)}</span>,
+    <span key="conv" className="text-sm text-amber-700">{formatNumber(campaign.conversions)}</span>,
+    <span key="cpc" className="text-sm text-slate-600">{formatMoney(campaign.cpc)}</span>,
   ];
 }
 

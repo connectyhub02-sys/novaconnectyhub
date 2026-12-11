@@ -7,7 +7,7 @@ type Preparation = {
   platformStatus?: { domainReady: boolean };
   ready?: boolean; customerRevenueShare?: number; signup?: string | null; prepared?: boolean; publisher?: string | null;
 };
-const button = "rounded-lg border border-[var(--ch-border)] px-3 py-2 text-sm disabled:opacity-50";
+const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50";
 export function GoogleStorePreparation({ service, companyId, onChange }: { service: "merchant" | "adsense"; companyId: string; onChange: () => Promise<void> }) {
   const endpoint = `/api/dashboard/integrations/google/${service === "merchant" ? "merchant-store" : "adsense-platform"}?companyId=${encodeURIComponent(companyId)}`;
   const [data, setData] = useState<Preparation | null>(null), [error, setError] = useState(""), [message, setMessage] = useState(""), [consent, setConsent] = useState(false), [busy, setBusy] = useState(false);

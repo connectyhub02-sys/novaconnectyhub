@@ -42,7 +42,7 @@ export function MetaReviewTestButton({
   defaultTitle = "Executa chamadas reais na Graph API para validar a conexao Meta.",
   endpoint = "/api/dashboard/integrations/meta/review-test",
   errorMessage = "Nao foi possivel testar a conexao Meta.",
-  label = "Testar conexao",
+  label = "Testar conexão",
   onResult,
   tone = "violet",
 }: {
@@ -121,7 +121,7 @@ export function MetaReviewTestButton({
 }
 
 export function GoogleReviewTestButton({
-  label = "Testar conexao",
+  label = "Testar conexão",
   onResult,
 }: {
   label?: string;

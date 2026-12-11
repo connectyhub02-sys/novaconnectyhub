@@ -52,14 +52,14 @@ export function PageHeader({
 }) {
   const label = readableEyebrow(eyebrow);
   return (
-    <div className="ch-page-header mb-5 flex flex-col gap-3 sm:mb-7 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+    <div className="ch-page-header mb-5 flex flex-col gap-3 sm:mb-7 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
       <div className="min-w-0">
         {label && <p className="ch-eyebrow mb-1">{label}</p>}
         <h1 className="ch-page-title">{title}</h1>
         {description && <p className="ch-page-description">{description}</p>}
       </div>
       {actions && (
-        <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:max-w-[60%] lg:shrink-0 lg:justify-end">
           {actions}
         </div>
       )}

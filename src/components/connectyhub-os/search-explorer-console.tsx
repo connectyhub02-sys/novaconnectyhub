@@ -44,7 +44,7 @@ export function SearchExplorerConsole({ endpoint, admin = false }: { endpoint: s
     } catch (error) { setSetupError(error instanceof Error ? error.message : "Falha ao selecionar a propriedade."); }
     finally { setSaving(false); }
   }
-  const field = "mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm";
+  const field = "mt-1 block min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
   const inspection = !busy && state.key === key ? state.inspection : undefined;
   return <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
     <div><h2 className="text-lg font-semibold">Google Search Console</h2><p className="text-sm text-slate-500">{setup?.site || "Conecte e selecione a propriedade verificada desta empresa."}</p></div>

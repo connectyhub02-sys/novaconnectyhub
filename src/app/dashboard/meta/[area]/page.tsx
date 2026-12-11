@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
@@ -7,7 +6,12 @@ import { MetaSocialInbox } from "@/components/connectyhub-os/meta-social-inbox";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { requireClientCompanyAccess } from "@/lib/client-os/companies";
 import { metaWorkspaceItems } from "@/lib/meta/workspace-navigation";
-export const metadata = { title: "Meta | ConnectyHub" };
+import { PageHeader } from "@/components/connectyhub-os/panel-primitives";
+
+export async function generateMetadata({ params }: { params: Promise<{ area: string }> }) {
+  const { area } = await params;
+  return { title: `${metaWorkspaceItems.find((item) => item.key === area)?.label ?? "Meta"} | ConnectyHub` };
+}
 export default async function MetaArea({
   params,
 }: {
@@ -43,19 +47,14 @@ export default async function MetaArea({
       userLabel={workspace.profile.email ?? undefined}
       workspaceName={company.name}
     >
-      <Link
-        href="/dashboard/meta"
-        className="mb-4 inline-block text-sm text-blue-600"
-      >
-        ← Central Meta
-      </Link>
-      <h1 className="mb-2 text-2xl font-semibold text-slate-900">{title}</h1>
+      <div className={area === "analise" ? "@container mx-auto w-full min-w-0 max-w-6xl p-4 sm:p-6" : undefined}>
+      <PageHeader
+        eyebrow={area === "analise" ? "Anúncios e resultados" : "Atendimento"}
+        title={title}
+        description={area === "analise" ? "Perfil e publicações do Instagram conectado. Métricas avançadas dependem das permissões da Meta." : undefined}
+      />
       {area === "analise" && (
         <>
-          <p className="mb-5 text-sm text-slate-500">
-            Perfil e publicações consultados na conta conectada. Métricas
-            avançadas dependem das permissões de insights.
-          </p>
           <MetaInstagramOverview
             userId={workspace.user.id}
             organizationId={company.id}
@@ -63,6 +62,7 @@ export default async function MetaArea({
         </>
       )}
       {area === "atendimento" && <MetaSocialInbox />}
+      </div>
     </ConnectyShell>
   );
 }

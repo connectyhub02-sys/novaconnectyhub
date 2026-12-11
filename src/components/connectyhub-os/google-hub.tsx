@@ -10,9 +10,9 @@ import type { GoogleWebStream } from "@/lib/google/service-discovery";
 type HubData = { siteUrl: string; platform: boolean; properties: { id: string; name: string }[]; sites: { siteUrl: string }[]; selection: { propertyId: string; streamId: string; siteUrl: string; customerId: string }; notices: string[]; services: { id: string; label: string; status: string; detail: string; accounts: { id: string; name: string }[] }[] };
 type Speed = { categories: { id: string; title: string; score: number | null }[]; audits: { id: string; title: string; value: string }[]; fieldData: string | null; generatedAt: string };
 type Catalog = { products: { id: string; title: string; prepared: boolean; issues: string[] }[]; detail: string; limited: boolean };
-const box = "rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)] p-5";
-const button = "inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
-const field = "mt-1 w-full rounded-lg border border-[var(--ch-border)] bg-[var(--ch-surface-2)] p-2 text-sm text-[var(--ch-text)]";
+const box = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
+const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50";
+const field = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
 async function read<T>(url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, { cache: "no-store", ...(body !== undefined ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}) });
   const d = await r.json(); if (!r.ok) throw new Error(d.error || "Não foi possível concluir a operação."); return d;

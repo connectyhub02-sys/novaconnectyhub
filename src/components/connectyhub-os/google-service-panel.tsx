@@ -11,8 +11,8 @@ type AdsenseDetails = { account: AdsenseAccount; sites: AdsenseSite[]; clients: 
 type ServiceData = { developerRegistration?: Part<Record<string, unknown>>; permissionRequired: boolean; connectionUnavailable?: boolean; registrationRequired?: boolean; reviewPending?: boolean; missing?: string[]; accounts: { id: string; name: string }[]; connection: ServiceConnection | null; details: MerchantDetails | AdsenseDetails | { containers: { name: string; publicId: string }[] } | null; notice?: string; siteUrl: string; platform: boolean; suggestedMeasurementId?: string };
 const titles = { merchant: "Merchant Center", adsense: "AdSense", tagmanager: "Tag Manager" };
 const descriptions = { merchant: "Envie seu catálogo, acompanhe aprovação e mantenha preço e estoque atualizados.", adsense: "Acompanhe aprovação do site, receita estimada, visualizações e cliques dos anúncios.", tagmanager: "Prepare e publique as tags Google da operação em um contêiner dedicado." };
-const field = "w-full rounded-lg border border-[var(--ch-border)] bg-[var(--ch-surface-2)] p-2 text-sm";
-const button = "rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50";
+const field = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
+const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50";
 const secondary = "rounded-lg border border-[var(--ch-border)] px-3 py-2 text-sm disabled:opacity-50";
 const card = "rounded-xl border border-[var(--ch-border)] p-3";
 const labels: Record<string, string> = { ESTIMATED_EARNINGS: "Receita estimada", PAGE_VIEWS: "Visualizações de página", IMPRESSIONS: "Impressões", CLICKS: "Cliques", PAGE_VIEWS_RPM: "Receita por mil páginas", PAGE_VIEWS_CTR: "Taxa de cliques", DATE: "Data" };
@@ -50,7 +50,7 @@ export function GoogleServicePanel({ service, companyId, onTrackingChange }: { s
   const merchantSiteReady = Boolean(merchant?.homepage?.data?.claimed && sameWebsite(merchant.homepage.data.uri || "", data?.siteUrl || ""));
   const adsense = service === "adsense" ? data?.details as AdsenseDetails | null : null;
   const ids = Array.isArray(config.ids) ? config.ids.filter((id): id is string => typeof id === "string") : [];
-  return <section id={`google-${service}`} className="rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)] p-5">
+  return <section id={`google-${service}`} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">{titles[service]}</h2><p className="mt-1 text-sm text-[var(--ch-text-muted)]">{descriptions[service]}</p></div><button type="button" className={secondary} disabled={busy} onClick={() => { setError(""); load().catch(e => setError(e.message)); }}>Atualizar {titles[service]}</button></div>
     {loading && <p className="mt-3 text-sm" role="status">Consultando serviço…</p>}
     {error && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="alert">{error}</p>}
