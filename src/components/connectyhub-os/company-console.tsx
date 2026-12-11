@@ -135,6 +135,11 @@ export function CompanyConsole() {
       setCompanies((current) => [company, ...current.filter((item) => item.id !== company.id)]);
       setNotice({ tone: "success", message: "Empresa cadastrada." });
       window.dispatchEvent(new Event("connectyhub:billing-refresh"));
+      // Veio do "Novo agente": volta para continuar a criação do agente.
+      if (new URLSearchParams(window.location.search).get("voltar") === "agentes") {
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the company lists include the new company.
+        window.location.href = `/dashboard/agentes?novo=1&empresa=${encodeURIComponent(company.id)}`;
+      }
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao cadastrar empresa." });
     } finally {

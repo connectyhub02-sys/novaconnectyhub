@@ -5,9 +5,9 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { loadMetaGuidedOAuthConfig } from "@/lib/client-os/guided-oauth";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 
-type InstagramProfile = { id: string; username: string; name?: string; biography?: string; media_count?: number };
-type InstagramMedia = { id: string; caption?: string; media_type?: string; permalink?: string; timestamp?: string };
-export type InstagramOverview = { profile: InstagramProfile | null; media: InstagramMedia[]; error: string | null };
+type InstagramProfile = { id: string; username: string; name?: string; biography?: string; media_count?: number; followers_count?: number; follows_count?: number; profile_picture_url?: string };
+type InstagramMedia = { id: string; caption?: string; media_type?: string; permalink?: string; timestamp?: string; like_count?: number; comments_count?: number; media_url?: string; thumbnail_url?: string };
+export type InstagramOverview = { profile: InstagramProfile | null; media: InstagramMedia[]; error: string | null; reach28d?: number | null };
 
 export async function getInstagramOverview(userId: string, organizationId: string): Promise<InstagramOverview> {
   const client = createServiceClient();
@@ -27,22 +27,33 @@ export async function getInstagramOverview(userId: string, organizationId: strin
     if (!token || !instagramId || !/^\d+$/.test(instagramId)) return empty;
     const config = await loadMetaGuidedOAuthConfig({ client });
     const proof = createHmac("sha256", config.appSecret).update(token).digest("hex");
-    const read = async (path: string, fields: string) => {
+    const read = async (path: string, fields: string, extra: Record<string, string> = {}) => {
       const url = new URL(`https://graph.facebook.com/${config.graphVersion}/${instagramId}${path}`);
-      url.searchParams.set("fields", fields);
+      if (fields) url.searchParams.set("fields", fields);
+      for (const [key, value] of Object.entries(extra)) url.searchParams.set(key, value);
       url.searchParams.set("appsecret_proof", proof);
-      if (path) url.searchParams.set("limit", "12");
+      if (path === "/media") url.searchParams.set("limit", "12");
       const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000),
         headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
       // Never return raw provider errors, URLs or credential material to the client.
       if (!response.ok) throw new Error("instagram_read_failed");
       return response.json();
     };
-    const [profile, media] = await Promise.all([
-      read("", "id,username,name,biography,media_count"),
-      read("/media", "id,caption,media_type,permalink,timestamp"),
+    // Reach needs instagram_manage_insights; without it the overview still loads.
+    const readReach = async (): Promise<number | null> => {
+      try {
+        const until = Math.floor(Date.now() / 1000);
+        const body = await read("/insights", "", { metric: "reach", period: "day", metric_type: "total_value", since: String(until - 28 * 86400), until: String(until) });
+        const value = Array.isArray(body?.data) ? body.data[0]?.total_value?.value : undefined;
+        return typeof value === "number" && Number.isFinite(value) ? value : null;
+      } catch { return null; }
+    };
+    const [profile, media, reach28d] = await Promise.all([
+      read("", "id,username,name,biography,media_count,followers_count,follows_count,profile_picture_url"),
+      read("/media", "id,caption,media_type,permalink,timestamp,like_count,comments_count,media_url,thumbnail_url"),
+      readReach(),
     ]);
-    return { profile, media: Array.isArray(media.data) ? media.data : [], error: null };
+    return { profile, media: Array.isArray(media.data) ? media.data : [], error: null, reach28d };
   } catch {
     return { ...empty, error: "A Meta não permitiu ler o Instagram agora. Confira a conexão e a permissão instagram_basic." };
   }

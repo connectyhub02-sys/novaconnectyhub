@@ -97,6 +97,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(true);
   const [step, setStep] = useState<OfferStep>("oque");
+  const [saving, setSaving] = useState(false);
   const stepIndex = offerSteps.findIndex(([id]) => id === step);
   useEffect(() => {
     let live = true;
@@ -128,6 +129,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
   };
   async function save(override?: Partial<CampaignConfig>) {
     const target = override ? { ...config, ...override } : config;
+    setSaving(true);
     setError("");
     setNotice("");
     setBusy(true);
@@ -159,6 +161,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
       setError(e instanceof Error ? e.message : "Não foi possível salvar.");
     } finally {
       setBusy(false);
+      setSaving(false);
     }
   }
   function publish() {
@@ -770,7 +773,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
             <button type="button" disabled={stepIndex === 0} onClick={() => setStep(offerSteps[stepIndex - 1][0])} className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-40">Voltar</button>
             <p className="hidden max-w-xs text-xs leading-5 text-slate-500 md:block">Alterações valem para novas adesões. Contratos já aceitos mantêm seus valores.</p>
             <div className="flex gap-2">
-              <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><Save size={15} />{busy ? "Salvando…" : config.status === "active" ? "Salvar" : "Salvar rascunho"}</button>
+              <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><Save size={15} />{saving ? "Salvando…" : config.status === "active" ? "Salvar" : "Salvar rascunho"}</button>
               {stepIndex < offerSteps.length - 1 ? (
                 <button type="button" onClick={() => setStep(offerSteps[stepIndex + 1][0])} className="h-10 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800">Continuar</button>
               ) : (

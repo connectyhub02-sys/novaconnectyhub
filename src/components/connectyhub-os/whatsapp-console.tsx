@@ -1729,6 +1729,22 @@ export function WhatsAppConsole({
     }
   }
 
+  const companyIdList = companies.map((company) => company.id).join(",");
+  // Volta de "Criar nova empresa" no Novo agente: reabre o formulário com a empresa nova.
+  useEffect(() => {
+    if (loading || variant.entityIdKey !== "companyId") return;
+    const params = new URLSearchParams(window.location.search);
+    const companyId = params.get("empresa");
+    if (params.get("novo") !== "1" || !companyId || !companyIdList.split(",").includes(companyId)) return;
+    const timer = window.setTimeout(() => {
+      setNewAgentCompanyId(companyId);
+      setEditingClientAgentId(null);
+      setShowAgentForm(true);
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [companyIdList, loading, variant.entityIdKey]);
+
   function startNewClientAgent() {
     setNewAgentChannels(normalizeAgentChannelConfig(undefined));
     if (running || knowledgeUploading || creatingAgent || updatingClientAgentId) return;
@@ -2855,13 +2871,21 @@ function ClientAgentsManager({
               <select
                 className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 value={newCompanyId}
-                onChange={(event) => onSelectCompany(event.target.value)}
+                onChange={(event) => {
+                  if (event.target.value === "__nova_empresa__") {
+                    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- leaves the agent form for the company form.
+                    window.location.href = "/dashboard/empresa?nova=1&voltar=agentes";
+                    return;
+                  }
+                  onSelectCompany(event.target.value);
+                }}
               >
                 {companies.map((company) => (
                   <option key={company.id} value={company.id}>
                     {company.name}
                   </option>
                 ))}
+                {variant.entityIdKey === "companyId" ? <option value="__nova_empresa__">+ Criar nova empresa</option> : null}
               </select>
             </label>
             <label className="block">

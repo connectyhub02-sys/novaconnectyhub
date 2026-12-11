@@ -682,6 +682,10 @@ export function mapStorefrontProduct(
     isFeatured: isStoreFeatured,
     canCheckout,
     actionLabel: item.salesDestination === "appointment" ? (input.agendaEnabled ? activityAppointmentLabel(getAgentPromptTemplate(item.activityProfile?.templateId).id) : "Ver detalhes") : undefined,
+    appointment: item.salesDestination === "appointment"
+      ? { enabled: Boolean(input.agendaEnabled), label: activityAppointmentLabel(getAgentPromptTemplate(item.activityProfile?.templateId).id) }
+      : undefined,
+    quote: item.salesDestination === "manual_handoff" ? true : undefined,
     productUrl: buildLeadAwareSalesCatalogStoreProductUrl({
       storeSlug: input.storeSlug,
       productId: item.id,

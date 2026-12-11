@@ -4,7 +4,7 @@ import { DialogFrame } from "@/components/ui/dialog-frame";
 import { DateCalendar } from "@/components/ui/date-calendar";
 import { calendarDate, shiftDate } from "@/lib/automations/calendar-view";
 
-export function ProductAppointment({ productId, enabled = false, label = "Agendar atendimento", contactHref }: { productId: string; enabled?: boolean; label?: string; contactHref?: string | null }) {
+export function ProductAppointment({ productId, enabled = false, label = "Agendar atendimento", contactHref, compact = false }: { productId: string; enabled?: boolean; label?: string; contactHref?: string | null; compact?: boolean }) {
   const [available, setAvailable] = useState(enabled), [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
   const [slots, setSlots] = useState<Array<{ starts_at: string; ends_at: string }>>([]);
@@ -38,8 +38,8 @@ export function ProductAppointment({ productId, enabled = false, label = "Agenda
     } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível agendar."); }
     finally { setBusy(false); }
   }
-  return <div className="mt-5">
-    {available ? <button className="min-h-12 w-full rounded-xl bg-blue-700 px-4 py-3 font-semibold text-white" onClick={() => { setOpen(true); if (!booked) void load(); }}>{label}</button> : <div className="rounded-xl bg-slate-100 p-4 text-sm text-slate-700"><p>Agendamento online indisponível no momento.</p>{contactHref ? <a href={contactHref} className="mt-2 inline-block font-semibold text-blue-700">Solicitar atendimento pelo WhatsApp</a> : null}</div>}
+  return <div className={compact ? "mt-2 w-full" : "mt-5"}>
+    {available ? <button type="button" className={compact ? "min-h-10 w-full rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800" : "min-h-12 w-full rounded-xl bg-blue-700 px-4 py-3 font-semibold text-white"} onClick={() => { setOpen(true); if (!booked) void load(); }}>{label}</button> : <div className="rounded-xl bg-slate-100 p-4 text-sm text-slate-700"><p>Agendamento online indisponível no momento.</p>{contactHref ? <a href={contactHref} className="mt-2 inline-block font-semibold text-blue-700">Solicitar atendimento pelo WhatsApp</a> : null}</div>}
     {open ? <DialogFrame onClose={() => setOpen(false)} aria-label={label} className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 text-slate-900"><div className="flex justify-between gap-4"><h2 className="text-lg font-semibold">{label}</h2><button onClick={() => setOpen(false)} aria-label="Fechar agenda">✕</button></div>
       {!booked && available && ready ? <>

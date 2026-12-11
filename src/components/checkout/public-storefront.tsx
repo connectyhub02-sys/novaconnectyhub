@@ -7,7 +7,8 @@ import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { ProductAppointment } from "@/components/checkout/product-appointment";
 import {
   Home,
   Loader2,
@@ -106,8 +107,14 @@ export type PublicStorefrontProduct = {
   isFeatured: boolean;
   canCheckout: boolean;
   actionLabel?: string;
+  /** Agendável: o botão abre os horários da Agenda dentro da própria loja. */
+  appointment?: { enabled: boolean; label: string };
+  /** Sob consulta: o botão abre a conversa com a loja. */
+  quote?: boolean;
   productUrl: string;
 };
+
+const StoreContactContext = createContext<string | null>(null);
 
 export type PublicStorefrontCartLine = {
   foodUnits?: FoodUnitSelection[];
@@ -619,6 +626,7 @@ export function PublicStorefront({
   }
 
   return (
+    <StoreContactContext.Provider value={branding.whatsappHref ?? null}>
     <main data-commerce-organization={tracking.organizationId} className="storefront-public min-h-screen bg-white pb-20 text-[color:var(--store-text)] lg:pb-0" style={publicLayoutStyle}>
       <StoreAnnouncement branding={branding} />
       <StoreNavbar
@@ -752,6 +760,7 @@ export function PublicStorefront({
       onUpdateFood={(productId, foodUnits) => setCart(current => current.map(line => line.product.id === productId ? { ...line, foodUnits } : line))}
       />
     </main>
+    </StoreContactContext.Provider>
   );
 }
 
@@ -1304,11 +1313,14 @@ function SectionHeading({ title }: { title: string }) {
 }
 
 function ProductCard({ product }: { product: PublicStorefrontProduct }) {
+  const contactHref = useContext(StoreContactContext);
+  const productHref = toRelativeStorefrontHref(product.productUrl);
   return (
+    <div className="flex min-w-0 flex-col items-start">
     <a
       data-commerce-product={product.id}
-      className="group flex min-w-0 flex-col items-start text-left"
-      href={toRelativeStorefrontHref(product.productUrl)}
+      className="group flex w-full min-w-0 flex-col items-start text-left"
+      href={productHref}
     >
       <span
         className="relative mb-2.5 block aspect-square w-full overflow-hidden rounded-[13px] bg-[#f0eeed] lg:mb-4 lg:rounded-[20px]"
@@ -1325,7 +1337,7 @@ function ProductCard({ product }: { product: PublicStorefrontProduct }) {
       <strong className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-[color:var(--store-card-text)] xl:text-lg">
         {product.title}
       </strong>
-      {product.actionLabel ? <span className="mt-2 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">{product.actionLabel}</span> : null}
+      {product.actionLabel && !product.appointment ? <span className="mt-2 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">{product.actionLabel}</span> : null}
       <span className="mt-1 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1">
         <span className="max-w-full break-words text-base font-semibold tracking-tight text-[color:var(--store-card-text)] sm:text-xl xl:text-2xl">{product.priceLabel}</span>
         {product.compareAtLabel ? (
@@ -1338,6 +1350,21 @@ function ProductCard({ product }: { product: PublicStorefrontProduct }) {
         ) : null}
       </span>
     </a>
+    {product.appointment ? (
+      <ProductAppointment compact productId={product.id} enabled={product.appointment.enabled} label={product.appointment.label} contactHref={contactHref} />
+    ) : product.quote ? (
+      <a
+        href={contactHref ?? productHref}
+        target={contactHref ? "_blank" : undefined}
+        rel={contactHref ? "noreferrer" : undefined}
+        data-track-event="sales_catalog_store_quote_opened"
+        data-track-label={product.title}
+        className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-blue-700 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50"
+      >
+        Pedir orçamento
+      </a>
+    ) : null}
+    </div>
   );
 }
 
