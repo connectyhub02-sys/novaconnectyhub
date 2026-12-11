@@ -74,6 +74,13 @@ const operationLabels = {
   reactivation: "Reativação",
   upgrade: "Upgrade",
 };
+type OfferStep = "oque" | "quem" | "preco" | "revisar";
+const offerSteps: Array<[OfferStep, string]> = [
+  ["oque", "O quê"],
+  ["quem", "Para quem"],
+  ["preco", "Preço e prazo"],
+  ["revisar", "Revisar e publicar"],
+];
 export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
   const endpoint =
     owner === "platform"
@@ -89,6 +96,8 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(true);
+  const [step, setStep] = useState<OfferStep>("oque");
+  const stepIndex = offerSteps.findIndex(([id]) => id === step);
   useEffect(() => {
     let live = true;
     fetch(endpoint)
@@ -117,12 +126,13 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
     setConfig((c) => ({ ...c, ...patch }));
     setNotice("");
   };
-  async function save() {
+  async function save(override?: Partial<CampaignConfig>) {
+    const target = override ? { ...config, ...override } : config;
     setError("");
     setNotice("");
     setBusy(true);
     try {
-      const validated = parseCampaign(config);
+      const validated = parseCampaign(target);
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -141,7 +151,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
         ...old.filter((r) => r.id !== data.campaign.id),
       ]);
       setNotice(
-        config.status === "active"
+        target.status === "active"
           ? "Oferta publicada. Nenhuma mensagem foi disparada."
           : "Oferta salva.",
       );
@@ -150,6 +160,9 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
     } finally {
       setBusy(false);
     }
+  }
+  function publish() {
+    void save({ status: "active" });
   }
   async function cancelSubscription(id: string) {
     try {
@@ -198,6 +211,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
           className="flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-bold text-white"
           onClick={() => {
             setEditing(null);
+            setStep("oque");
             setConfig(blank());
             setError("");
             setNotice("");
@@ -231,6 +245,7 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               key={row.id}
               onClick={() => {
                 setEditing(row);
+                setStep("oque");
                 setConfig(row.configuration);
                 setError("");
                 setNotice("");
@@ -258,13 +273,27 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
             </div>
           ) : null}
         </aside>
-        <div className="min-w-0 space-y-6 rounded-2xl border border-slate-200 bg-white p-4 text-slate-950 shadow-sm sm:p-6">
-          <div className="flex items-center gap-2">
-            <Tag size={20} className="text-blue-700" />
-            <h2 className="text-lg font-bold">
-              {editing ? "Editar oferta" : "Nova oferta"}
-            </h2>
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
+            <h2 className="flex items-center gap-2 font-semibold"><Tag size={18} className="text-blue-700" />{editing ? "Editar oferta" : "Nova oferta"}</h2>
+            <ol className="flex flex-wrap items-center gap-1" aria-label="Passos da oferta">
+              {offerSteps.map(([id, stepLabel], index) => {
+                const active = id === step;
+                const done = index < stepIndex;
+                return (
+                  <li key={id}>
+                    <button type="button" aria-current={active ? "step" : undefined} onClick={() => setStep(id)} className={`inline-flex h-9 items-center gap-2 rounded-xl px-2.5 text-sm transition ${active ? "bg-blue-50 font-semibold text-blue-800" : "text-slate-600 hover:bg-slate-50"}`}>
+                      <span className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${done ? "bg-emerald-500 text-white" : active ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-500"}`}>{done ? "✓" : index + 1}</span>
+                      {stepLabel}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
+          <div className={`grid gap-6 p-5 ${step === "preco" || step === "revisar" ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
+            <div className="min-w-0 space-y-6">
+              <div hidden={step !== "oque"} className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className={label}>
               Nome da oferta
@@ -301,36 +330,55 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               placeholder="Condições especiais para começar agora"
             />
           </label>
-          <fieldset className="space-y-3">
-            <legend className="mb-3 flex items-center gap-2 font-bold">
-              <CalendarDays size={18} />
-              Prazo para aderir
-            </legend>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {(["startsAt", "endsAt"] as const).map((key, i) => (
-                <label key={key} className={label}>
-                  {i ? "Até" : "A partir de"} — horário de Brasília
+          <fieldset>
+            <legend className="mb-3 font-bold">Quando oferecer</legend>
+            <div className="flex flex-wrap gap-4">
+              {(
+                Object.keys(operationLabels) as (keyof typeof operationLabels)[]
+              ).map((op) => (
+                <label key={op} className="flex items-center gap-2 text-sm">
                   <input
-                    type="datetime-local"
-                    className={field}
-                    value={dateInput(config[key])}
-                    onChange={(e) => {
-                      if (e.target.value)
-                        update({
-                          [key]: new Date(
-                            e.target.value + ":00-03:00",
-                          ).toISOString(),
-                        });
-                    }}
+                    type="checkbox"
+                    checked={config.operations.includes(op)}
+                    onChange={() =>
+                      update({
+                        operations: config.operations.includes(op)
+                          ? config.operations.filter((v) => v !== op)
+                          : [...config.operations, op],
+                      })
+                    }
                   />
+                  {operationLabels[op]}
                 </label>
               ))}
             </div>
-            <p className="text-xs leading-5 text-slate-500">
-              O encerramento da oferta não interrompe os descontos já
-              contratados.
-            </p>
           </fieldset>
+          {config.operations.includes("upgrade") ? (
+            <label className={label}>
+              Planos/produtos de origem (vazio permite todos)
+              <select
+                className={field + " h-28"}
+                multiple
+                value={config.originIds}
+                onChange={(e) =>
+                  update({
+                    originIds: Array.from(
+                      e.target.selectedOptions,
+                      (o) => o.value,
+                    ),
+                  })
+                }
+              >
+                {targets.map((t) => (
+                  <option value={t.id} key={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+              </div>
+              <div hidden={step !== "quem"} className="space-y-6">
           <fieldset>
             <legend className="mb-3 font-bold">
               {owner === "platform"
@@ -413,53 +461,8 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               </select>
             </label>
           ) : null}
-          <fieldset>
-            <legend className="mb-3 font-bold">Quando oferecer</legend>
-            <div className="flex flex-wrap gap-4">
-              {(
-                Object.keys(operationLabels) as (keyof typeof operationLabels)[]
-              ).map((op) => (
-                <label key={op} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={config.operations.includes(op)}
-                    onChange={() =>
-                      update({
-                        operations: config.operations.includes(op)
-                          ? config.operations.filter((v) => v !== op)
-                          : [...config.operations, op],
-                      })
-                    }
-                  />
-                  {operationLabels[op]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          {config.operations.includes("upgrade") ? (
-            <label className={label}>
-              Planos/produtos de origem (vazio permite todos)
-              <select
-                className={field + " h-28"}
-                multiple
-                value={config.originIds}
-                onChange={(e) =>
-                  update({
-                    originIds: Array.from(
-                      e.target.selectedOptions,
-                      (o) => o.value,
-                    ),
-                  })
-                }
-              >
-                {targets.map((t) => (
-                  <option value={t.id} key={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
+              </div>
+              <div hidden={step !== "preco"} className="space-y-6">
           <fieldset className="space-y-3">
             <legend className="mb-3 font-bold">Períodos e preços</legend>
             <p className="text-xs leading-5 text-slate-500">
@@ -671,6 +674,65 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               + Adicionar etapa
             </button>
           </fieldset>
+          <fieldset className="space-y-3">
+            <legend className="mb-3 flex items-center gap-2 font-bold">
+              <CalendarDays size={18} />
+              Prazo para aderir
+            </legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {(["startsAt", "endsAt"] as const).map((key, i) => (
+                <label key={key} className={label}>
+                  {i ? "Até" : "A partir de"} — horário de Brasília
+                  <input
+                    type="datetime-local"
+                    className={field}
+                    value={dateInput(config[key])}
+                    onChange={(e) => {
+                      if (e.target.value)
+                        update({
+                          [key]: new Date(
+                            e.target.value + ":00-03:00",
+                          ).toISOString(),
+                        });
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+            <p className="text-xs leading-5 text-slate-500">
+              O encerramento da oferta não interrompe os descontos já
+              contratados.
+            </p>
+          </fieldset>
+              </div>
+              <div hidden={step !== "revisar"} className="space-y-6">
+          <label className={label}>
+            Texto sugerido para divulgar
+            <textarea
+              className={field + " min-h-24"}
+              value={config.message}
+              maxLength={1000}
+              onChange={(e) => update({ message: e.target.value })}
+              placeholder="Conheça nossa oferta e confira as condições antes de contratar."
+            />
+            <span className="font-normal leading-5">
+              Salvar ou publicar a oferta não envia mensagens. A divulgação
+              pode ser preparada com este texto.
+            </span>
+          </label>
+          {editing?.configuration.status === "active" ? (
+            <AnnouncementPlanner
+              key={editing.id + editing.revision}
+              endpoint={endpoint}
+              campaignId={editing.id}
+              revision={editing.revision}
+              buyers={buyers}
+              channels={channels}
+            />
+          ) : null}
+              </div>
+            </div>
+            <aside hidden={step !== "preco" && step !== "revisar"} className="self-start">
           <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
             <h3 className="font-bold text-slate-900">Prévia de cobrança</h3>
             <div className="mt-3 space-y-3">
@@ -702,43 +764,19 @@ export function CampaignConsole({ owner }: { owner: "platform" | "store" }) {
               })}
             </div>
           </div>
-          <label className={label}>
-            Texto sugerido para divulgar
-            <textarea
-              className={field + " min-h-24"}
-              value={config.message}
-              maxLength={1000}
-              onChange={(e) => update({ message: e.target.value })}
-              placeholder="Conheça nossa oferta e confira as condições antes de contratar."
-            />
-            <span className="font-normal leading-5">
-              Salvar ou publicar a oferta não envia mensagens. A divulgação
-              pode ser preparada com este texto.
-            </span>
-          </label>
-          {editing?.configuration.status === "active" ? (
-            <AnnouncementPlanner
-              key={editing.id + editing.revision}
-              endpoint={endpoint}
-              campaignId={editing.id}
-              revision={editing.revision}
-              buyers={buyers}
-              channels={channels}
-            />
-          ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
-            <p className="max-w-sm text-xs leading-5 text-slate-500">
-              Alterações valem para novas adesões. Os contratos já aceitos
-              preservam seus valores e etapas.
-            </p>
-            <button
-              disabled={busy}
-              onClick={save}
-              className="flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-5 font-bold text-white disabled:opacity-50"
-            >
-              <Save size={16} />
-              {busy ? "Salvando…" : "Salvar oferta"}
-            </button>
+            </aside>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-3">
+            <button type="button" disabled={stepIndex === 0} onClick={() => setStep(offerSteps[stepIndex - 1][0])} className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-40">Voltar</button>
+            <p className="hidden max-w-xs text-xs leading-5 text-slate-500 md:block">Alterações valem para novas adesões. Contratos já aceitos mantêm seus valores.</p>
+            <div className="flex gap-2">
+              <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><Save size={15} />{busy ? "Salvando…" : config.status === "active" ? "Salvar" : "Salvar rascunho"}</button>
+              {stepIndex < offerSteps.length - 1 ? (
+                <button type="button" onClick={() => setStep(offerSteps[stepIndex + 1][0])} className="h-10 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800">Continuar</button>
+              ) : (
+                <button type="button" disabled={busy} onClick={publish} className="h-10 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{config.status === "active" ? "Salvar e manter publicada" : "Publicar oferta"}</button>
+              )}
+            </div>
           </div>
         </div>
       </div>
