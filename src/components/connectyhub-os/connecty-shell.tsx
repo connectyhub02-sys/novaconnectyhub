@@ -1,5 +1,5 @@
 "use client";
-import { panelTheme, panelAreas, panelAreaForHref } from "@/lib/ui/panel-theme";
+import { panelTheme, panelGroupToneForHref, toneTint } from "@/lib/ui/panel-theme";
 import { groupPanelNavigation, matchesMenuSearch, panelContextLinks, panelDockHrefs, sidebarActiveHref, sidebarNavigation } from "@/lib/ui/panel-navigation";
 import { AttendanceChannelIconMark } from "./attendance-channel-icon";
 import { CompanySwitcher } from "./company-switcher";
@@ -53,6 +53,24 @@ import {
   Wrench,
   X,
   Zap,
+  AudioLines,
+  BadgeCheck,
+  BadgePercent,
+  CalendarRange,
+  Clapperboard,
+  ClipboardList,
+  CodeXml,
+  FileSearch,
+  Globe,
+  Handshake,
+  Images,
+  LayoutDashboard,
+  MousePointerClick,
+  Receipt,
+  Share2,
+  Sparkles,
+  Store,
+  TrendingUp,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -2418,6 +2436,23 @@ function AccountAvatar({
   return <>{name.slice(0, 2).toUpperCase()}</>;
 }
 
+/** Um ícone próprio por destino, para nenhum item do menu repetir o desenho do vizinho. */
+const navIconByPath: Record<string, LucideIcon> = {
+  "/dashboard": LayoutDashboard, "/dashboard/empresa": Building2, "/dashboard/integracoes": PlugZap, "/dashboard/meus-produtos": Receipt,
+  "/dashboard/creditos": Coins, "/dashboard/planos": BadgeCheck, "/dashboard/minha-conta": CreditCard,
+  "/dashboard/whatsapp": Bot, "/dashboard/atendimento": MessageCircle, "/dashboard/agenda": CalendarDays,
+  "/dashboard/links": ClipboardList, "/dashboard/loja": Store, "/dashboard/campanhas-comerciais": BadgePercent, "/dashboard/produtos": Handshake,
+  "/dashboard/meus-videos": Clapperboard, "/dashboard/redes-sociais/publicacoes": Share2, "/dashboard/redes-sociais/calendario": CalendarRange, "/dashboard/redes-sociais/biblioteca": Images,
+  "/dashboard/trafego/meta-ads": Megaphone, "/dashboard/meta/analise": TrendingUp, "/dashboard/trafego/google-ads": MousePointerClick, "/dashboard/google": Globe,
+  "/dashboard/analytics": BarChart3, "/dashboard/seo": Search, "/dashboard/automacoes": Zap,
+  "/dashboard/infraestrutura": Server, "/dashboard/api-whatsapp": CodeXml, "/dashboard/api-ia": Sparkles, "/dashboard/voz": AudioLines, "/dashboard/consultas": FileSearch,
+};
+function NavIcon({ item, className }: { item: NavItem; className?: string }) {
+  if (item.href.endsWith("/api-oficial")) return <MetaLogo className={className} aria-hidden="true" />;
+  const Icon = navIconByPath[item.href.split(/[?#]/)[0]] ?? item.icon;
+  return <Icon className={className} aria-hidden="true" />;
+}
+
 function SidebarLink({
   item,
   isActive: active,
@@ -2427,8 +2462,7 @@ function SidebarLink({
   isActive: boolean;
   onComingSoonClick: (item: NavItem) => void;
 }) {
-  const Icon = item.href.endsWith("/api-oficial") ? MetaLogo : item.icon;
-  const area = panelAreas[panelAreaForHref(item.href)];
+  const tone = panelGroupToneForHref(item.href);
   const comingSoon = item.comingSoon || isMetaComingSoonClientHref(item.href);
   const badge = comingSoon ? item.badge ?? "Em breve" : item.badge;
 
@@ -2447,7 +2481,9 @@ function SidebarLink({
       className="ch-nav-link group"
       data-active={active || undefined}
     >
-      <Icon className="ch-nav-icon" style={{ color: area.color }} aria-hidden="true" />
+      <span className="ch-nav-icon-tile" style={{ color: tone.onDark, background: toneTint(tone.color, active ? 0.34 : 0.2) }}>
+        <NavIcon item={item} className="ch-nav-icon" />
+      </span>
       <span className="flex-1 truncate">{item.label}</span>
       {badge && (
         <span className="ch-nav-badge" data-tone={item.badgeTone ?? undefined}>
@@ -2552,11 +2588,10 @@ function CommandPalette({ active, sections, onClose, onComingSoonClick }: {
       </label>
       <ul id="ch-palette-results" role="listbox" aria-label="Resultados" className="ch-palette-results">
         {results.map(({ item, section }, index) => {
-          const Icon = item.href.endsWith("/api-oficial") ? MetaLogo : item.icon;
-          const area = panelAreas[panelAreaForHref(item.href)];
+          const tone = panelGroupToneForHref(item.href);
           return <li key={item.href} id={`ch-palette-${index}`} role="option" aria-selected={index === selected}>
             <button type="button" className="ch-palette-option" data-selected={index === selected || undefined} onMouseEnter={() => setCursor(index)} onClick={() => open(item)}>
-              <span className="ch-sheet-icon" style={{ background: area.soft, color: area.color }}><Icon className="h-4 w-4" aria-hidden="true" /></span>
+              <span className="ch-sheet-icon" style={{ background: tone.soft, color: tone.color }}><NavIcon item={item} className="h-4 w-4" /></span>
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               <span className="ch-meta shrink-0">{isActive(item.href, active) ? "Você está aqui" : section}</span>
             </button>
@@ -2579,8 +2614,7 @@ function MobileMenuLink({
   onComingSoonClick: (item: NavItem) => void;
   onClick: () => void;
 }) {
-  const Icon = item.href.endsWith("/api-oficial") ? MetaLogo : item.icon;
-  const area = panelAreas[panelAreaForHref(item.href)];
+  const tone = panelGroupToneForHref(item.href);
   const comingSoon = item.comingSoon || isMetaComingSoonClientHref(item.href);
   const badge = comingSoon ? item.badge ?? "Em breve" : item.badge;
 
@@ -2600,8 +2634,8 @@ function MobileMenuLink({
       className="ch-sheet-link"
       data-active={active || undefined}
     >
-      <span className="ch-sheet-icon" style={{ background: area.soft, color: area.color }}>
-        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+      <span className="ch-sheet-icon" style={active ? { background: tone.color, color: "#fff" } : { background: tone.soft, color: tone.color }}>
+        <NavIcon item={item} className="h-[18px] w-[18px]" />
       </span>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {badge ? <span className="ch-nav-badge" data-tone={item.badgeTone ?? undefined}>{badge}</span> : null}

@@ -5067,3 +5067,10 @@ html {
   .ch-page-title, [data-connecty-mode] .ch-page-title { font-size: 19px; line-height: 1.25; }
   .ch-page-description { margin-top: 4px; font-size: 13px; line-height: 1.45; }
 }
+
+/* ---------- Ícones do menu: uma cor por grupo, em quadradinho (computador e celular) ---------- */
+.ch-nav-icon-tile { display: inline-grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; transition: background-color .12s; }
+[data-connecty-mode] .ch-nav-icon-tile .ch-nav-icon { width: 16px; height: 16px; opacity: 1; }
+.ch-sheet-icon { width: 36px; height: 36px; border-radius: 10px; }
+.ch-sheet-icon svg { width: 18px; height: 18px; stroke-width: 2; }
+[data-connecty-mode] .ch-sheet-link[data-active] { background: var(--ch-brand-soft, #EFF6FF); }

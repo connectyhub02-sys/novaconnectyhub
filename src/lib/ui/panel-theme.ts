@@ -30,6 +30,33 @@ export function panelAreaForHref(href: string): PanelArea {
   if (["Sistema", "Conta", "Ferramentas"].includes(group)) return "system";
   return "overview";
 }
+/**
+ * Cor de cada grupo do menu. Um grupo = uma cor, para o ícone dizer onde a pessoa está.
+ * color: ícone no fundo claro; soft: quadradinho no fundo claro; onDark: ícone no menu escuro.
+ */
+export const panelGroupTones = {
+  "Início": { color: "#2563EB", soft: "#EFF6FF", onDark: "#93C5FD" },
+  "Conta": { color: "#475569", soft: "#F1F5F9", onDark: "#CBD5E1" },
+  "Atendimento": { color: "#0D9488", soft: "#F0FDFA", onDark: "#5EEAD4" },
+  "Vendas": { color: "#D97706", soft: "#FFFBEB", onDark: "#FCD34D" },
+  "Redes sociais": { color: "#DB2777", soft: "#FDF2F8", onDark: "#F9A8D4" },
+  "Anúncios e resultados": { color: "#7C3AED", soft: "#F5F3FF", onDark: "#C4B5FD" },
+  "Automações": { color: "#4F46E5", soft: "#EEF2FF", onDark: "#A5B4FC" },
+  "Para desenvolvedores": { color: "#0284C7", soft: "#F0F9FF", onDark: "#7DD3FC" },
+} as const;
+export type PanelGroupTone = (typeof panelGroupTones)[keyof typeof panelGroupTones];
+const adminGroupAlias: Record<string, keyof typeof panelGroupTones> = { Clientes: "Atendimento", "Operação": "Atendimento", Comercial: "Vendas", Financeiro: "Vendas", "Divulgação": "Anúncios e resultados", Sistema: "Para desenvolvedores" };
+export function panelGroupToneForHref(href: string): PanelGroupTone {
+  const path = href.split(/[?#]/)[0];
+  const group = panelNavigation[path]?.group ?? (path.startsWith("/admin") ? "Sistema" : "Para desenvolvedores");
+  const key = (group in panelGroupTones ? group : adminGroupAlias[group] ?? "Início") as keyof typeof panelGroupTones;
+  return panelGroupTones[key];
+}
+/** Fundo translúcido do quadradinho do ícone no menu escuro. */
+export function toneTint(hex: string, alpha: number) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
 export function panelAreaStyle(area: PanelArea): CSSProperties {
   return { "--ch-area": panelAreas[area].color, "--ch-area-soft": panelAreas[area].soft } as CSSProperties;
 }
