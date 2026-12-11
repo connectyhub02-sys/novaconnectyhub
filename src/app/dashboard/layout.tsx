@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { readLinkedinReviewAccess } from '@/lib/auth/linkedin-review-access';
 
 export const metadata: Metadata = {
   robots: {
@@ -24,6 +25,7 @@ export default async function DashboardLayout({
 
   const profile = workspace.profile;
   const organization = workspace.organization;
+  if (readLinkedinReviewAccess(workspace.user)) return <>{children}</>;
 
   if (profile.isPlatformAdmin) {
     redirect("/admin");
