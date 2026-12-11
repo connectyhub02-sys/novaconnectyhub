@@ -220,7 +220,7 @@ describe("WhatsApp standard behavior and company location", () => {
       "Turing benchmark",
     ].forEach((label) => expect(behaviorPanel).not.toContain(label));
 
-    expect(behaviorPanel).not.toContain("Localizacao da empresa");
+    expect(behaviorPanel).not.toContain("Localização da empresa");
     expect(behaviorPanel).not.toContain("CompanyLocationsEditor");
     expect(behaviorPanel).not.toContain("Intervencao humana");
     expect(behaviorPanel).not.toContain("Avisar humano");
@@ -249,11 +249,11 @@ describe("WhatsApp standard behavior and company location", () => {
     expect(salesCatalogPageSource).toContain("listOrganizationLocations");
     expect(salesCatalogPageSource).toContain("initialCompanyLocations");
     expect(salesCatalogConsoleSource).toContain("CompanyLocationPolicyEditor");
-    expect(salesCatalogConsoleSource).toContain("Localizacao da empresa");
+    expect(salesCatalogConsoleSource).toContain("Localização da empresa");
     expect(salesCatalogConsoleSource).toContain("Tipo de sede");
     expect(salesCatalogConsoleSource).toContain("Sem sede fixa");
-    expect(salesCatalogConsoleSource).toContain("Salvar entrega, frete e localizacao");
-    expect(salesCatalogConsoleSource).toContain("Localizacao da empresa obrigatoria");
+    expect(salesCatalogConsoleSource).toContain("Salvar entrega, frete e localização");
+    expect(salesCatalogConsoleSource).toContain("Localização da empresa obrigatória");
     expect(salesCatalogConsoleSource).toContain("Obrigatorio: informe uma sede/base ou marque Sem sede fixa.");
     expect(salesCatalogConsoleSource).toContain("normalizeCompanyLocationDraftsForSave(companyLocationDrafts)");
     expect(salesCatalogRouteSource).toContain("replaceOrganizationLocations");

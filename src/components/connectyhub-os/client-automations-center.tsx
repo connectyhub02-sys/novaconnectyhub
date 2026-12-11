@@ -57,7 +57,7 @@ const messageTemplateFields: Array<{
   { key: "paymentConfirmed", title: "Pagamento confirmado", event: "Pagamento aprovado", maxLength: 240 },
   { key: "paymentRejected", title: "Pagamento recusado", event: "Pagamento negado", maxLength: 300 },
   { key: "paymentRefunded", title: "Pagamento estornado", event: "Estorno confirmado", maxLength: 300 },
-  { key: "unavailableItem", title: "Item indisponivel", event: "Estoque indisponivel", maxLength: 240 },
+  { key: "unavailableItem", title: "Item indisponível", event: "Estoque indisponivel", maxLength: 240 },
   { key: "humanHandoff", title: "Transferencia humana", event: "Atendimento humano", maxLength: 240 },
 ];
 
@@ -138,9 +138,9 @@ export function ClientAutomationsCenter({
       setSettings((current) => [data.settings!, ...current.filter((item) => item.companyId !== data.settings!.companyId)]);
       setDraft(buildDraft(data.settings));
       setCompanyDrafts((current) => ({ ...current, [data.settings!.companyId]: buildDraft(data.settings!) }));
-      setNotice({ tone: "success", message: "Automacoes salvas." });
+      setNotice({ tone: "success", message: "Automações salvas." });
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao salvar automacoes." });
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao salvar automações." });
     } finally {
       setSaving(false);
     }
@@ -161,7 +161,7 @@ export function ClientAutomationsCenter({
     return (
       <div className="p-4 sm:p-6">
         <PageHeader
-          eyebrow="Workspace / automacoes"
+          eyebrow="Workspace / automações"
           title="Automações"
           description="Cadastre sua empresa antes de configurar mensagens automaticas."
         />
@@ -172,7 +172,7 @@ export function ClientAutomationsCenter({
   return (
     <div className="space-y-4 py-2 sm:py-3">
       <PageHeader
-        eyebrow="Workspace / automacoes"
+        eyebrow="Workspace / automações"
         title="Automações"
         description="Escolha o que você quer automatizar. Cada área mantém seus controles e seu próprio salvamento."
 

@@ -253,7 +253,7 @@ describe("PagBank gateway rollout", () => {
     expect(salesCatalogConsoleSource).not.toContain("PagBank Checkout");
     expect(salesCatalogConsoleSource).not.toContain("togglePagBankPaymentMethod");
     expect(salesCatalogConsoleSource).toContain("recurringEnabled: settingsDraft.asaas.recurringEnabled");
-    expect(salesCatalogConsoleSource).toContain("Integracoes / Asaas");
+    expect(salesCatalogConsoleSource).toContain("Integrações / Asaas");
   });
 
   it("separates recurring plans from one-time or recurring ConnectyHub products", () => {
@@ -275,8 +275,8 @@ describe("PagBank gateway rollout", () => {
     expect(salesCatalogSharedSource).toContain("Cobranca:");
     expect(dashboardSalesCatalogSource).toContain("billing_cycle: billingCycle");
     expect(dashboardSalesCatalogSource).toContain("billing_interval: billingInterval");
-    expect(salesCatalogConsoleSource).toContain("Modelo de cobranca");
-    expect(salesCatalogConsoleSource).toContain("Pagamento unico");
+    expect(salesCatalogConsoleSource).toContain("Modelo de cobrança");
+    expect(salesCatalogConsoleSource).toContain("Pagamento único");
     expect(salesCatalogConsoleSource).toContain("Recorrente");
     expect(commerceAgentSource).toContain("Metodos Asaas habilitados");
     expect(commerceAgentSource).toContain("O agente so pode oferecer formas de pagamento habilitadas");
@@ -313,10 +313,10 @@ describe("PagBank gateway rollout", () => {
     expect(dashboardSalesCatalogSource).toContain("deixe os dois vazios para atender o estado inteiro");
     expect(dashboardSalesCatalogSource).toContain("todo o estado");
     expect(dashboardSalesCatalogSource).toContain("Frete por entrega esta desativado para este catalogo");
-    expect(salesCatalogConsoleSource).toContain("Frete por entrega");
-    expect(salesCatalogConsoleSource).toContain("Nao entrego");
+    expect(salesCatalogConsoleSource).toContain("Sem entrega");
+    expect(salesCatalogConsoleSource).toContain("Não entrego");
     expect(salesCatalogConsoleSource).toContain("CEP de origem opc.");
-    expect(salesCatalogConsoleSource).toContain("CEP inicial e final sao opcionais");
+    expect(salesCatalogConsoleSource).toContain("CEP inicial e final são opcionais");
     expect(salesCatalogConsoleSource).toContain("disabled={!rule.active}");
     expect(salesCatalogConsoleSource).toContain("shippingDraft.shippingEnabled");
     expect(whatsappAgentRuntimeSource).toContain("buildSalesCatalogShippingPolicyLines");
@@ -340,7 +340,7 @@ describe("PagBank gateway rollout", () => {
     expect(dashboardSalesCatalogSource).toContain("local_delivery_enabled: localDeliveryEnabled");
     expect(dashboardSalesCatalogSource).toContain("normalizeLocalDeliveryZones");
     expect(dashboardSalesCatalogSource).toContain("Complete a area atendida das zonas locais");
-    expect(salesCatalogConsoleSource).toContain("Entrega local por area");
+    expect(salesCatalogConsoleSource).toContain("Entrega local por área");
     expect(salesCatalogConsoleSource).toContain("LocalDeliveryMapEditor");
     expect(salesCatalogConsoleSource).toContain("GOOGLE_MAPS_BROWSER_API_KEY");
     expect(whatsappAgentRuntimeSource).toContain("maybeAttachSalesCatalogLocalDeliveryToOrder");

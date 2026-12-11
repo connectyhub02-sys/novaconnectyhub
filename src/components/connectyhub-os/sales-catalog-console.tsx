@@ -251,7 +251,7 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
   {
     value: "auto",
     label: "Detectar automaticamente",
-    description: "Use quando nao souber a origem. A ConnectyHub tenta ler pelo tipo do arquivo e pelos campos encontrados.",
+    description: "Use quando não souber a origem. A ConnectyHub tenta ler pelo tipo do arquivo e pelos campos encontrados.",
     sourceKind: "mixed",
     acceptedSourceKinds: ["text", "csv", "excel", "pdf", "image"],
     accept: ".txt,.md,.csv,.tsv,.json,.pdf,.xls,.xlsx,.png,.jpg,.jpeg,.webp,image/*,application/pdf,text/plain,text/csv,application/json",
@@ -261,7 +261,7 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
   {
     value: "anota_ai",
     label: "Anota Ai",
-    description: "Prioridade para cardapios de delivery. Aceita exportacao, planilha, PDF ou foto do cardapio.",
+    description: "Prioridade para cardapios de delivery. Aceita exportação, planilha, PDF ou foto do cardápio.",
     sourceKind: "mixed",
     acceptedSourceKinds: ["csv", "excel", "pdf", "image"],
     accept: ".csv,.tsv,.xls,.xlsx,.pdf,.png,.jpg,.jpeg,.webp,image/*,application/pdf,text/csv,text/tab-separated-values",
@@ -272,7 +272,7 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
   {
     value: "woocommerce",
     label: "WooCommerce",
-    description: "CSV exportado do WooCommerce, incluindo preco regular, preco promocional, categorias, estoque e URLs de imagem.",
+    description: "CSV exportado do WooCommerce, incluindo preço regular, preço promocional, categorias, estoque e URLs de imagem.",
     sourceKind: "csv",
     acceptedSourceKinds: ["csv"],
     accept: ".csv,text/csv",
@@ -294,7 +294,7 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
   {
     value: "wix",
     label: "Wix Stores",
-    description: "Exportacao do Wix Stores com produtos, precos e links. Fotos entram se houver URL acessivel.",
+    description: "Exportação do Wix Stores com produtos, preços e links. Fotos entram se houver URL acessivel.",
     sourceKind: "csv",
     acceptedSourceKinds: ["csv"],
     accept: ".csv,text/csv",
@@ -305,7 +305,7 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
   {
     value: "nuvemshop",
     label: "Nuvemshop",
-    description: "Exportacao de produtos da Nuvemshop. A IA revisa nomes, variacoes e precos antes de publicar.",
+    description: "Exportação de produtos da Nuvemshop. A IA revisa nomes, variações e preços antes de publicar.",
     sourceKind: "csv",
     acceptedSourceKinds: ["csv"],
     accept: ".csv,text/csv",
@@ -338,7 +338,7 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
   {
     value: "ifood",
     label: "iFood / cardapio delivery",
-    description: "Use para cardapio de restaurante, pizzaria, hamburgueria e adicionais. Imagens podem precisar de upload manual.",
+    description: "Use para cardápio de restaurante, pizzaria, hamburgueria e adicionais. Imagens podem precisar de upload manual.",
     sourceKind: "mixed",
     acceptedSourceKinds: ["csv", "excel", "pdf", "image"],
     accept: ".csv,.tsv,.xls,.xlsx,.pdf,.png,.jpg,.jpeg,.webp,image/*,application/pdf,text/csv,text/tab-separated-values",
@@ -360,7 +360,7 @@ const catalogImportPlatformOptions: CatalogImportPlatformOption[] = [
   {
     value: "generic_sheet",
     label: "Planilha generica",
-    description: "CSV, XLSX ou TSV com nomes e precos. Ideal para catalogos simples enviados por fornecedores.",
+    description: "CSV, XLSX ou TSV com nomes e preços. Ideal para catalogos simples enviados por fornecedores.",
     sourceKind: "excel",
     acceptedSourceKinds: ["csv", "excel"],
     accept: ".csv,.tsv,.xls,.xlsx,text/csv,text/tab-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -595,7 +595,7 @@ const companyLocationModeOptions: Array<{
   {
     value: "private_headquarters",
     label: "Sede privada",
-    description: "Existe endereco, mas nao atende presencialmente.",
+    description: "Existe endereço, mas não atende presencialmente.",
   },
   {
     value: "warehouse_dispatch",
@@ -647,7 +647,7 @@ const fulfillmentStatusOptions: SalesCatalogFulfillmentStatus[] = [
 
 const commercialFlowFilterOptions: Array<{ value: CommercialFlowFilter; label: string }> = [
   { value: "all", label: "Todos" },
-  { value: "client_direct", label: "Venda propria" },
+  { value: "client_direct", label: "Venda própria" },
   { value: "connectyhub_resale", label: "Revenda CH" },
   { value: "connectyhub_direct", label: "Venda direta CH" },
   { value: "external_marketplace", label: "Marketplace externo" },
@@ -667,11 +667,11 @@ const salesCatalogHelpText: Record<string, string> = {
   Empresa: "Escolha em qual empresa esta configuracao, produto ou pedido sera aplicado.",
   "Tipo de venda": "Defina o modelo principal do catálogo. Ele serve como base, mas categorias e variações continuam livres para você criar.",
   Categorias: "Cadastre as familias de produtos que o agente usara para organizar e filtrar o catalogo.",
-  Variacoes: "Crie atributos como tamanho, cor, material, publico ou qualquer escolha que o cliente precisa confirmar.",
+  "Variações": "Crie atributos como tamanho, cor, material, publico ou qualquer escolha que o cliente precisa confirmar.",
   "Pagamentos no WhatsApp": "Ative somente os metodos que a empresa aceita e escreva como o agente deve orientar o pagamento.",
   "Horário de funcionamento": "Dias e horários em que a loja aceita pedidos. O agente conversa a qualquer hora, mas só fecha pedidos com a loja aberta.",
   "Regras do pedido": "Defina valor minimo, reserva, dados obrigatorios do cliente e quando uma pessoa precisa confirmar o pedido.",
-  "Pedido minimo": "Informe um valor minimo quando a empresa so aceitar pedidos acima de uma faixa.",
+  "Pedido mínimo": "Informe um valor minimo quando a empresa so aceitar pedidos acima de uma faixa.",
   Reserva: "Escolha em que momento o estoque fica reservado para evitar venda duplicada.",
   "Carrinho parado": "Tempo em minutos para o agente retomar um pedido iniciado e ainda nao concluido.",
   "Pos-venda": "Quantidade de dias para o agente acompanhar o cliente depois da compra.",
@@ -684,11 +684,11 @@ const salesCatalogHelpText: Record<string, string> = {
   "Item indisponivel": "Resposta para quando um produto, SKU ou variacao nao puder ser vendido.",
   "Transferencia humana": "Mensagem usada quando o atendimento precisa sair do agente e ir para uma pessoa.",
   "CEP de origem": "Opcional neste frete manual. Use quando quiser registrar a base de envio da loja.",
-  Separacao: "Prazo interno, em dias, antes do produto ficar pronto para envio ou retirada.",
-  "Servicos e faixas": "Configure transportadoras, tipos de entrega, prazos e faixas por peso.",
+  "Separação": "Prazo interno, em dias, antes do produto ficar pronto para envio ou retirada.",
+  "Serviços e faixas": "Configure transportadoras, tipos de entrega, prazos e faixas por peso.",
   "Calculo por CEP": "Teste um CEP real para conferir se as regras de frete retornam valor e prazo corretos.",
   "Produto do pedido": "Selecione o item que sera registrado como pedido vindo do WhatsApp.",
-  "SKU / variacao": "Escolha a combinacao vendavel quando o produto tiver estoque ou preco por variacao.",
+  "SKU / variação": "Escolha a combinacao vendavel quando o produto tiver estoque ou preco por variacao.",
   "Importar do WhatsApp": "Use apenas quando a empresa ja tem produtos no catalogo nativo do WhatsApp e quer trazer esses itens para a ConnectyHub.",
   "Vincular a agente": "Use apenas quando quiser restringir ou associar produtos a uma instancia/agente especifico.",
   "Lead no WhatsApp": "Dados do lead usados para localizar a conversa e continuar o atendimento.",
@@ -700,20 +700,20 @@ const salesCatalogHelpText: Record<string, string> = {
   Categoria: "Escolha uma categoria criada na configuracao ou digite uma nova quando ainda nao existir.",
   Valor: "Preco principal usado pelo agente para apresentar e fechar a venda.",
   "Valor promocional": "Preco de oferta exibido quando houver promocao ativa.",
-  "Descricao comercial": "Explique o que e, beneficios, condicoes, entrega, garantia e objeccoes comuns.",
+  "Descrição comercial": "Explique o que e, beneficios, condicoes, entrega, garantia e objeccoes comuns.",
   "Oferta e fechamento": "Configure preco promocional, cupom, validade e chamada de venda.",
-  "Modelo de cobranca": "Escolha pagamento unico para produtos avulsos ou recorrente para planos, clubes, assinaturas e servicos continuos.",
+  "Modelo de cobrança": "Escolha pagamento unico para produtos avulsos ou recorrente para planos, clubes, assinaturas e servicos continuos.",
   Periodicidade: "Defina de quanto em quanto tempo o produto recorrente deve ser cobrado.",
   Promocional: "Preco de oferta que pode substituir o valor principal durante uma campanha.",
   Cupom: "Codigo curto que o agente pode informar ao cliente.",
   Inicio: "Data em que a oferta passa a valer.",
   Fim: "Data final da oferta ou cupom.",
-  "Variacoes deste item": "Selecione as variacoes realmente disponiveis neste produto.",
+  "Variações deste item": "Selecione as variacoes realmente disponiveis neste produto.",
   "Estoque deste item": "Controle disponibilidade, quantidade, alerta e regra de encomenda.",
   Disponibilidade: "Status de estoque apresentado ao agente durante a venda.",
   Quantidade: "Quantidade disponivel para venda quando o estoque for controlado.",
   "Alerta baixo": "Quantidade minima para sinalizar reposicao.",
-  "SKUs e variacoes vendaveis": "Cadastre combinacoes vendaveis com preco, estoque e peso proprios.",
+  "SKUs e variações vendaveis": "Cadastre combinacoes vendaveis com preco, estoque e peso proprios.",
   "Entrega deste item": "Defina se o item e fisico, digital, servico ou assinatura e como sera entregue.",
   Tipo: "Escolha a natureza do item para orientar entrega, frete e mensagens do agente.",
   "Duracao ou prazo": "Informe prazo de servico, tempo de acesso ou duracao do atendimento.",
@@ -727,7 +727,7 @@ const salesCatalogHelpText: Record<string, string> = {
   Comprimento: "Comprimento do pacote usado para calcular frete.",
   Largura: "Largura do pacote usada para calcular frete.",
   Altura: "Altura do pacote usada para calcular frete.",
-  "Fotos, GIFs, videos ou arquivos": "Envie midias e materiais que o agente pode apresentar ao lead.",
+  "Fotos, GIFs, vídeos ou arquivos": "Envie midias e materiais que o agente pode apresentar ao lead.",
   Execucao: "Instrucoes para entrega digital, acesso, agendamento ou execucao do servico.",
   "Observacao de frete": "Detalhes que o agente deve considerar antes de prometer envio ou prazo.",
   Status: "Controle se o produto fica ativo, rascunho ou arquivado.",
@@ -1035,7 +1035,7 @@ export function SalesCatalogConsole({
       setActiveTab("payments");
 
       if (payment === "pagbank_connected") {
-        setNotice({ tone: "success", message: "PagBank conectado. O agente ja pode cobrar por Pix no checkout." });
+        setNotice({ tone: "success", message: "PagBank conectado. O agente já pode cobrar por Pix no checkout." });
       }
 
       if (payment === "pagbank_error") {
@@ -1043,7 +1043,7 @@ export function SalesCatalogConsole({
       }
 
       if (payment === "mercado_pago_connected") {
-        setNotice({ tone: "success", message: "Mercado Pago conectado. O fluxo esta preservado para reativacao futura." });
+        setNotice({ tone: "success", message: "Mercado Pago conectado. O fluxo está preservado para reativacao futura." });
       }
 
       if (payment === "mercado_pago_error") {
@@ -1612,7 +1612,7 @@ export function SalesCatalogConsole({
           ? { ...entry, latestPaymentSessionId: data.session!.id, paymentMethod: `Pix ${formatPaymentProviderLabel(data.session!.provider)}`, paymentStatus: "pending", status: "pending_payment" }
           : entry
       )));
-      setNotice({ tone: "success", message: "Pix gerado. O link de checkout ja pode ser enviado no WhatsApp." });
+      setNotice({ tone: "success", message: "Pix gerado. O link de checkout já pode ser enviado no WhatsApp." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao gerar Pix." });
     } finally {
@@ -1745,9 +1745,9 @@ export function SalesCatalogConsole({
       setSettings((current) => [data.settings!, ...current.filter((entry) => entry.companyId !== data.settings!.companyId)]);
       setSettingsDraft(buildSettingsDraft(data.settings));
       setActiveTab("products");
-      setNotice({ tone: "success", message: "Configuracao do catalogo salva." });
+      setNotice({ tone: "success", message: "Configuração do catálogo salva." });
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao salvar configuracao." });
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao salvar configuração." });
     } finally {
       setSavingSettings(false);
     }
@@ -2003,7 +2003,7 @@ export function SalesCatalogConsole({
 
     const normalizedCompanyLocations = normalizeCompanyLocationDraftsForSave(companyLocationDrafts);
     if (normalizedCompanyLocations.length === 0) {
-      setNotice({ tone: "error", message: "Localizacao da empresa obrigatoria. Informe uma sede/base ou marque Sem sede fixa." });
+      setNotice({ tone: "error", message: "Localização da empresa obrigatória. Informe uma sede/base ou marque Sem sede fixa." });
       return;
     }
 
@@ -2098,7 +2098,7 @@ export function SalesCatalogConsole({
       }
       setShippingDraft(buildShippingDraft(data.shippingSettings));
       setSelectedLocalDeliveryZoneId(resolveInitialLocalDeliveryZoneId(data.shippingSettings));
-      setNotice({ tone: "success", message: "Entrega, frete e localizacao salvos para este catalogo." });
+      setNotice({ tone: "success", message: "Entrega, frete e localização salvos para este catálogo." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao salvar frete." });
     } finally {
@@ -2437,7 +2437,7 @@ export function SalesCatalogConsole({
     }
 
     if (catalogImportSourceKind === "site") {
-      setNotice({ tone: "warning", message: "Importacao por link foi desativada. Anexe um arquivo do catalogo." });
+      setNotice({ tone: "warning", message: "Importação por link foi desativada. Anexe um arquivo do catálogo." });
       return;
     }
 
@@ -2462,7 +2462,7 @@ export function SalesCatalogConsole({
       sourcePlatform: catalogImportSourcePlatform,
       sourceKind: importSourceKind,
       status: "preparing",
-      message: "Lendo o arquivo e preparando a importacao.",
+      message: "Lendo o arquivo e preparando a importação.",
       previewItems: [],
       visiblePreviewCount: 0,
       errorMessage: null,
@@ -2588,7 +2588,7 @@ export function SalesCatalogConsole({
     if (patches.length === 0) {
       updateCatalogImportJobNotice(job.id, {
         tone: "warning",
-        message: "A revisao ja esta salva. Edite algum campo ou clique em Publicar para liberar os produtos prontos.",
+        message: "A revisão já está salva. Edite algum campo ou clique em Publicar para liberar os produtos prontos.",
       });
       setNotice(null);
       return;
@@ -2615,10 +2615,10 @@ export function SalesCatalogConsole({
 
       setCatalogImportJobs((current) => current.map((entry) => (entry.id === data.importJob!.id ? data.importJob! : entry)));
       clearCatalogImportPatches(patches);
-      updateCatalogImportJobNotice(job.id, { tone: "success", message: "Alteracoes da revisao salvas." });
-      setNotice({ tone: "success", message: "Revisao salva." });
+      updateCatalogImportJobNotice(job.id, { tone: "success", message: "Alteracoes da revisão salvas." });
+      setNotice({ tone: "success", message: "Revisão salva." });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Erro ao salvar revisao.";
+      const message = error instanceof Error ? error.message : "Erro ao salvar revisão.";
       updateCatalogImportJobNotice(job.id, { tone: "error", message });
       setNotice({ tone: "error", message });
     } finally {
@@ -2684,7 +2684,7 @@ export function SalesCatalogConsole({
         message: data.importJob.errorMessage ?? `Importacao publicada: ${data.importJob.items.filter((item) => item.status === "published").length} item(ns).`,
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Erro ao publicar importacao.";
+      const message = error instanceof Error ? error.message : "Erro ao publicar importação.";
       updateCatalogImportJobNotice(job.id, { tone: "error", message });
       setNotice({ tone: "error", message });
     } finally {
@@ -2720,10 +2720,10 @@ export function SalesCatalogConsole({
         errorMessage: data.importJob!.errorMessage,
         visiblePreviewCount: data.importJob!.items.length,
       } : current);
-      updateCatalogImportJobNotice(job.id, { tone: "success", message: "Importacao cancelada. Nenhum produto sera publicado." });
-      setNotice({ tone: "success", message: "Importacao cancelada. Nenhum produto sera publicado." });
+      updateCatalogImportJobNotice(job.id, { tone: "success", message: "Importação cancelada. Nenhum produto será publicado." });
+      setNotice({ tone: "success", message: "Importação cancelada. Nenhum produto será publicado." });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Erro ao cancelar importacao.";
+      const message = error instanceof Error ? error.message : "Erro ao cancelar importação.";
       updateCatalogImportJobNotice(job.id, { tone: "error", message });
       setNotice({ tone: "error", message });
     } finally {
@@ -2764,7 +2764,7 @@ export function SalesCatalogConsole({
         : "Importacao excluida da lista.";
       setNotice({ tone: data.storageReleaseError ? "warning" : "success", message });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Erro ao excluir importacao.";
+      const message = error instanceof Error ? error.message : "Erro ao excluir importação.";
       updateCatalogImportJobNotice(job.id, { tone: "error", message });
       setNotice({ tone: "error", message });
     } finally {
@@ -2804,7 +2804,7 @@ export function SalesCatalogConsole({
     if (!selectedCompanyId || !selectedCatalogImportInstance || importing) return;
 
     if (configuredCategoryOptions.length === 0) {
-      setNotice({ tone: "warning", message: "Cadastre e salve categorias antes de trazer produtos do catalogo WhatsApp." });
+      setNotice({ tone: "warning", message: "Cadastre e salve categorias antes de trazer produtos do catálogo WhatsApp." });
       return;
     }
 
@@ -2817,7 +2817,7 @@ export function SalesCatalogConsole({
       sourcePlatform: "whatsapp_catalog",
       sourceKind: "mixed",
       status: "preparing",
-      message: "Preparando a sincronizacao com o catalogo WhatsApp do agente.",
+      message: "Preparando a sincronização com o catálogo WhatsApp do agente.",
       previewItems: [],
       visiblePreviewCount: 0,
       errorMessage: null,
@@ -2863,7 +2863,7 @@ export function SalesCatalogConsole({
           : `Previa do WhatsApp criada: ${data.imported ?? data.importJob.items.length} produto(s) para revisar${data.skipped ? `, ${data.skipped} ignorado(s)` : ""}${data.hasMore ? ". Ainda ha mais paginas no provedor." : "."}`,
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Erro ao importar catalogo WhatsApp.";
+      const message = error instanceof Error ? error.message : "Erro ao importar catálogo WhatsApp.";
       setCatalogImportMonitor((current) => current?.open ? {
         ...current,
         status: "failed",
@@ -2918,7 +2918,7 @@ export function SalesCatalogConsole({
       if (data.collectionError) parts.push(`Os produtos foram enviados, mas as coleções (categorias) não foram atualizadas: ${data.collectionError}`);
       setNotice({ tone: failures.length || data.collectionError ? "warning" : "success", message: parts.join(" ") });
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao exportar catalogo WhatsApp." });
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao exportar catálogo WhatsApp." });
     } finally {
       setExportingWhatsappCatalog(false);
     }
@@ -3016,7 +3016,7 @@ export function SalesCatalogConsole({
       setItems((current) => current.filter((entry) => entry.id !== item.id));
       publishSalesCatalogItemDeleted({ companyId: item.companyId, itemId: item.id });
       setConfirmDeleteId(null);
-      setNotice({ tone: "success", message: "Item removido do catalogo." });
+      setNotice({ tone: "success", message: "Item removido do catálogo." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao excluir item." });
     } finally {
@@ -3222,10 +3222,10 @@ export function SalesCatalogConsole({
       <>
         <PageHeader
           eyebrow="Workspace / Vendas"
-          title="Catalogo de Vendas"
-          description="Cadastre uma empresa antes de montar o catalogo."
+          title="Catálogo de vendas"
+          description="Cadastre uma empresa antes de montar o catálogo."
         />
-        <Panel title="Empresa obrigatoria" eyebrow="catalogo">
+        <Panel title="Empresa obrigatória" eyebrow="catálogo">
           <Link
             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-cyan-200"
             href="/dashboard/empresa"
@@ -3242,7 +3242,7 @@ export function SalesCatalogConsole({
     <>
       <PageHeader
         eyebrow="Workspace / Vendas"
-        title="Catalogo de Vendas"
+        title="Catálogo de vendas"
         description="Itens que o agente pode apresentar e enviar no WhatsApp."
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -3273,14 +3273,14 @@ export function SalesCatalogConsole({
       </div>
 
       <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
-        <CommerceTile label="Venda propria" value={String(stats.clientDirectOrders)} tone="green" />
+        <CommerceTile label="Venda própria" value={String(stats.clientDirectOrders)} tone="green" />
         <CommerceTile label="Revenda CH" value={String(stats.connectyHubResaleOrders)} tone="cyan" />
         <CommerceTile label="Direta CH" value={String(stats.connectyHubDirectOrders)} tone="violet" />
-        <CommerceTile label="Comissao" value={String(stats.commissionOrders)} tone="amber" />
+        <CommerceTile label="Comissão" value={String(stats.commissionOrders)} tone="amber" />
       </div>
 
       <div id="sales-catalog-tour-tabs" className="mb-4 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
-        <TabButton active={activeTab === "setup"} icon={Settings2} label="Configuracao" mobileLabel="Config." onClick={() => setActiveTab("setup")} />
+        <TabButton active={activeTab === "setup"} icon={Settings2} label="Configuração" mobileLabel="Config." onClick={() => setActiveTab("setup")} />
         <TabButton active={activeTab === "shipping"} icon={Truck} label="Entrega e Frete" mobileLabel="Frete" onClick={() => setActiveTab("shipping")} />
         <TabButton active={activeTab === "products"} icon={PackagePlus} label="Produtos" onClick={() => setActiveTab("products")} />
         <TabButton active={activeTab === "checkout"} icon={CreditCard} label="Checkouts" mobileLabel="Checkouts" onClick={() => setActiveTab("checkout")} />
@@ -3289,10 +3289,10 @@ export function SalesCatalogConsole({
       </div>
 
       {activeTab === "setup" ? (
-        <Panel id="sales-catalog-tour-setup" title="Configuracao do Catalogo" eyebrow={selectedCompany?.name ?? "empresa"} tone="cyan" compact>
+        <Panel id="sales-catalog-tour-setup" title="Configuração do catálogo" eyebrow={selectedCompany?.name ?? "empresa"} tone="cyan" compact>
           <div className="grid gap-4 xl:grid-cols-[minmax(260px,0.42fr)_minmax(0,1fr)]">
             <div className="space-y-3">
-              <label className="block">
+              <label className={companies.length > 1 ? "block" : "hidden"}>
                 <FieldLabel>Empresa</FieldLabel>
                 <select
                   value={selectedCompanyId}
@@ -3458,8 +3458,8 @@ export function SalesCatalogConsole({
               <div className="grid gap-2">
                 <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
                   <span className="flex items-center gap-1.5 text-slate-300">
-                    Estoque por variacao
-                    <HelpHint title="Estoque por variacao">Ative quando cada tamanho, cor ou SKU precisa ter quantidade propria.</HelpHint>
+                    Estoque por variação
+                    <HelpHint title="Estoque por variação">Ative quando cada tamanho, cor ou SKU precisa ter quantidade própria.</HelpHint>
                   </span>
                   <input
                     checked={settingsDraft.trackInventory}
@@ -3469,8 +3469,8 @@ export function SalesCatalogConsole({
                 </label>
                 <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
                   <span className="flex items-center gap-1.5 text-slate-300">
-                    Fotos por variacao
-                    <HelpHint title="Fotos por variacao">Ative quando cada cor, modelo ou variacao deve ter midias diferentes.</HelpHint>
+                    Fotos por variação
+                    <HelpHint title="Fotos por variação">Ative quando cada cor, modelo ou variação deve ter mídias diferentes.</HelpHint>
                   </span>
                   <input
                     checked={settingsDraft.variationMedia}
@@ -3483,7 +3483,7 @@ export function SalesCatalogConsole({
 
             <div id="sales-catalog-tour-attributes" className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <FieldLabel>Variacoes</FieldLabel>
+                <FieldLabel>Variações</FieldLabel>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -3505,7 +3505,7 @@ export function SalesCatalogConsole({
                         value={attribute.name}
                         onChange={(event) => updateAttribute(attribute.id, { name: event.target.value.slice(0, 50) })}
                         className="h-10 min-w-0 flex-1 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                        placeholder="Nome da variacao"
+                        placeholder="Nome da variação"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
                       <button
@@ -3513,7 +3513,7 @@ export function SalesCatalogConsole({
                         onClick={() => removeAttribute(attribute.id)}
                         className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border text-slate-400 transition hover:bg-rose-400/10 hover:text-rose-100"
                         style={{ borderColor: "var(--ch-border)" }}
-                        title="Remover variacao"
+                        title="Remover variação"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -3522,7 +3522,7 @@ export function SalesCatalogConsole({
                       value={attribute.values.join("\n")}
                       onChange={(event) => updateAttribute(attribute.id, { values: parseLines(event.target.value).slice(0, 40) })}
                       className="mt-2 min-h-24 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
-                      placeholder="Uma opcao por linha"
+                      placeholder="Uma opção por linha"
                       style={{ borderColor: "var(--ch-border)" }}
                     />
                     <label className="mt-2 flex items-center gap-2 text-[11px] text-slate-400">
@@ -3544,7 +3544,7 @@ export function SalesCatalogConsole({
               <AccordionSection icon={ClipboardList} title="Regras do pedido" tone="violet">
                 <div className="grid gap-3 lg:grid-cols-2">
                   <label className="block">
-                    <FieldLabel>Pedido minimo</FieldLabel>
+                    <FieldLabel>Pedido mínimo</FieldLabel>
                     <input
                       value={settingsDraft.orderPolicy.minimumOrderValue ?? ""}
                       onChange={(event) => updateOrderPolicy({ minimumOrderValue: event.target.value.slice(0, 40) })}
@@ -3561,7 +3561,7 @@ export function SalesCatalogConsole({
                       className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
                       style={{ borderColor: "var(--ch-border)" }}
                     >
-                      <option value="after_payment">Apos pagamento</option>
+                      <option value="after_payment">Após pagamento</option>
                       <option value="before_payment">Antes do pagamento</option>
                       <option value="manual_approval">Aprovacao humana</option>
                     </select>
@@ -3604,7 +3604,7 @@ export function SalesCatalogConsole({
                   <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
                     <span className="flex items-center gap-1.5 text-slate-300">
                       Confirmacao humana
-                      <HelpHint title="Confirmacao humana">Exige revisao de uma pessoa antes do pedido avancar.</HelpHint>
+                      <HelpHint title="Confirmacao humana">Exige revisão de uma pessoa antes do pedido avancar.</HelpHint>
                     </span>
                     <input
                       checked={settingsDraft.orderPolicy.requireHumanConfirmation}
@@ -3688,7 +3688,7 @@ export function SalesCatalogConsole({
         <Panel id="sales-catalog-tour-shipping" title="Entrega e Frete" eyebrow={selectedCompany?.name ?? "empresa"} tone="green" compact>
           <div className="grid gap-4 xl:grid-cols-[minmax(260px,0.34fr)_minmax(0,1fr)]">
             <div className="space-y-3">
-              <label className="block">
+              <label className={companies.length > 1 ? "block" : "hidden"}>
                 <FieldLabel>Empresa</FieldLabel>
                 <select
                   value={selectedCompanyId}
@@ -3701,6 +3701,10 @@ export function SalesCatalogConsole({
                   ))}
                 </select>
               </label>
+
+              <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[12px] leading-5 text-blue-900">
+                É a mesma entrega da página <a href="/dashboard/loja" className="font-semibold underline-offset-2 hover:underline">Loja</a>: o que você salvar aqui aparece lá, e o que salvar lá aparece aqui. Vale só para {selectedCompany?.name ?? "esta empresa"}.
+              </p>
 
               <div className="rounded-lg border p-3 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
                 <p className="flex items-center gap-1.5 font-semibold text-slate-200">
@@ -3716,7 +3720,7 @@ export function SalesCatalogConsole({
                   ] as const).map(([mode, label, hint]) => {
                     const current = shippingDraft.shippingEnabled && shippingDraft.localDeliveryEnabled ? "ambos"
                       : shippingDraft.shippingEnabled ? "brasil" : shippingDraft.localDeliveryEnabled ? "regiao" : "nenhum";
-                    const recommended = catalogActivity.delivery === mode;
+                    const recommended = !selectedShippingSettings?.configured && catalogActivity.delivery === mode;
                     return (
                       <label key={mode} className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 ${current === mode ? "border-cyan-300 bg-cyan-300/10" : ""}`} style={current === mode ? undefined : { borderColor: "var(--ch-border)" }}>
                         <input
@@ -3732,7 +3736,7 @@ export function SalesCatalogConsole({
                           }}
                         />
                         <span>
-                          <span className="block font-semibold text-slate-200">{label}{recommended ? <span className="ml-1.5 rounded bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">Recomendado</span> : null}</span>
+                          <span className="block font-semibold text-slate-200">{label}{recommended ? <span className="ml-1.5 rounded bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">Sugestão</span> : null}</span>
                           <span className="block text-slate-500">{hint}</span>
                         </span>
                       </label>
@@ -3770,7 +3774,7 @@ export function SalesCatalogConsole({
                   </div>
 
                   <label className="block">
-                    <FieldLabel>Separacao</FieldLabel>
+                    <FieldLabel>Separação</FieldLabel>
                     <input
                       value={shippingDraft.defaultHandlingDays}
                       onChange={(event) => setShippingDraft((current) => ({ ...current, defaultHandlingDays: digitsOnly(event.target.value, 2) }))}
@@ -3782,33 +3786,28 @@ export function SalesCatalogConsole({
                   </label>
 
                   <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/10 p-3 text-[12px] leading-5 text-cyan-950 dark:text-cyan-100">
-                    CEP inicial e final sao opcionais. Vazios, a entrega vale para todo o estado.
+                    CEP inicial e final são opcionais. Vazios, a entrega vale para todo o estado.
                   </div>
                 </>
-              ) : (
+              ) : !shippingDraft.localDeliveryEnabled ? (
                 <div className="rounded-xl border border-dashed p-4" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-                  <p className="text-[13px] font-semibold text-slate-200">Frete por entrega desativado</p>
-                  <p className="mt-1 text-[12px] leading-5 text-slate-500">O agente nao vai pedir CEP nem oferecer entrega automatica.</p>
+                  <p className="text-[13px] font-semibold text-slate-200">Sem entrega</p>
+                  <p className="mt-1 text-[12px] leading-5 text-slate-500">O agente não pede CEP nem cobra frete ou taxa de entrega.{shippingDraft.localPickup ? " O cliente retira no local." : ""}</p>
                 </div>
-              )}
+              ) : null}
 
               {shippingDraft.localDeliveryEnabled ? (
                 <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                   <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Zonas locais</p>
                   <p className="mt-2 font-mono text-[24px] font-bold text-emerald-200">{shippingDraft.localDeliveryZones.filter((zone) => zone.active).length}</p>
-                  <p className="mt-1 text-[12px] leading-5 text-slate-500">O agente confere bairro, endereco ou localizacao antes de confirmar a entrega local.</p>
+                  <p className="mt-1 text-[12px] leading-5 text-slate-500">O agente confere bairro, endereço ou localização antes de confirmar a entrega local.</p>
                 </div>
-              ) : (
-                <div className="rounded-xl border border-dashed p-4" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
-                  <p className="text-[13px] font-semibold text-slate-200">Entrega local desativada</p>
-                  <p className="mt-1 text-[12px] leading-5 text-slate-500">O agente nao oferece taxa local, raio, bairro ou motoboy.</p>
-                </div>
-              )}
+              ) : null}
 
               <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[12px]" style={{ borderColor: "var(--ch-border)" }}>
                 <span className="flex items-center gap-1.5 text-slate-300">
                   Retirada local
-                  <HelpHint title="Retirada local">Ative quando o cliente puder retirar o pedido no endereco combinado.</HelpHint>
+                  <HelpHint title="Retirada local">Ative quando o cliente puder retirar o pedido no endereço combinado.</HelpHint>
                 </span>
                 <input
                   checked={shippingDraft.localPickup}
@@ -3824,7 +3823,7 @@ export function SalesCatalogConsole({
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 text-[12px] font-bold text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {savingShipping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                Salvar entrega, frete e localizacao
+                Salvar entrega, frete e localização
               </button>
             </div>
 
@@ -3865,9 +3864,9 @@ export function SalesCatalogConsole({
                       <span>CEP ini. opc.</span>
                       <span>CEP fim opc.</span>
                       <span>Valor</span>
-                      <span>Prazo min.</span>
-                      <span>Prazo max.</span>
-                      <span>Gratis acima</span>
+                      <span>Prazo mín.</span>
+                      <span>Prazo máx.</span>
+                      <span>Grátis acima</span>
                       <span>Faixas</span>
                     </div>
                     <div className="max-h-[620px] overflow-y-auto">
@@ -3906,7 +3905,7 @@ export function SalesCatalogConsole({
                                   !rule.active ? "bg-rose-400/15 text-rose-100" : "text-slate-400 hover:bg-rose-400/10 hover:text-rose-100",
                                 )}
                               >
-                                Nao entrego
+                                Não entrego
                               </button>
                             </div>
                             <input
@@ -3991,10 +3990,10 @@ export function SalesCatalogConsole({
               )}
             </div>
             {shippingDraft.shippingEnabled && selectedShippingRule?.active ? (
-              <AccordionSection icon={Truck} title="Servicos e faixas" tone="green" className="xl:col-span-2">
+              <AccordionSection icon={Truck} title="Serviços e faixas" tone="green" className="xl:col-span-2">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <FieldLabel>Servicos e faixas</FieldLabel>
+                    <FieldLabel>Serviços e faixas</FieldLabel>
                     <p className="text-[12px] font-semibold text-slate-200">{selectedShippingRule.uf} - {selectedShippingRule.state}</p>
                   </div>
                   <select
@@ -4028,7 +4027,7 @@ export function SalesCatalogConsole({
                         value={service.name}
                         onChange={(event) => updateShippingService(selectedShippingRule.uf, service.id, { name: event.target.value.slice(0, 80) })}
                         className="mt-3 h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                        placeholder="Nome do servico"
+                        placeholder="Nome do serviço"
                         style={{ borderColor: "var(--ch-border)" }}
                       />
 
@@ -4244,7 +4243,7 @@ export function SalesCatalogConsole({
         <div className="grid gap-4 xl:grid-cols-[minmax(320px,0.58fr)_minmax(0,1fr)]">
           <Panel id="sales-catalog-tour-orders" title="Novo pedido WhatsApp" eyebrow={selectedCompany?.name ?? "empresa"} tone="violet" compact>
             <div className="space-y-3">
-              <label className="block">
+              <label className={companies.length > 1 ? "block" : "hidden"}>
                 <FieldLabel>Empresa</FieldLabel>
                 <select
                   value={selectedCompanyId}
@@ -4266,7 +4265,7 @@ export function SalesCatalogConsole({
                   className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
                   style={{ borderColor: "var(--ch-border)" }}
                 >
-                  <option value="">Selecionar item do catalogo</option>
+                  <option value="">Selecionar item do catálogo</option>
                   {visibleItems.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.title}{item.offer.salePrice ? ` - ${item.offer.salePrice}` : item.price ? ` - ${item.price}` : ""}
@@ -4277,7 +4276,7 @@ export function SalesCatalogConsole({
 
               {selectedOrderItem?.skus.length ? (
                 <label className="block">
-                  <FieldLabel>SKU / variacao</FieldLabel>
+                  <FieldLabel>SKU / variação</FieldLabel>
                   <select
                     value={orderSkuId}
                     onChange={(event) => {
@@ -4390,7 +4389,7 @@ export function SalesCatalogConsole({
                   value={orderDestinationAddress}
                   onChange={(event) => setOrderDestinationAddress(event.target.value.slice(0, 300))}
                   className="mt-3 h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                  placeholder="Endereco de entrega"
+                  placeholder="Endereço de entrega"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
               </AccordionSection>
@@ -4441,7 +4440,7 @@ export function SalesCatalogConsole({
                 value={orderInternalNotes}
                 onChange={(event) => setOrderInternalNotes(event.target.value.slice(0, 1200))}
                 className="min-h-24 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
-                placeholder="Observacoes internas do pedido, combinado no WhatsApp, comprovante, restricoes ou proximo passo."
+                placeholder="Observações internas do pedido, combinado no WhatsApp, comprovante, restricoes ou próximo passo."
                 style={{ borderColor: "var(--ch-border)" }}
               />
 
@@ -4502,7 +4501,7 @@ export function SalesCatalogConsole({
                 <div className="flex min-w-0 items-start gap-3">
                   <Settings2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" />
                   <div className="min-w-0">
-                    <p className="font-semibold text-amber-100">Configuracao do catalogo pendente</p>
+                    <p className="font-semibold text-amber-100">Configuração do catálogo pendente</p>
                     <p className="mt-1 text-slate-300">Você já pode cadastrar produtos. Complete a configuração depois para regras de pagamento, pedidos e WhatsApp.</p>
                   </div>
                 </div>
@@ -4644,8 +4643,8 @@ export function SalesCatalogConsole({
                 <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">produto</p>
                 <p className="mt-1 truncate text-[14px] font-semibold text-slate-100">{title.trim() || "Novo produto"}</p>
               </div>
-              <MiniStat label="preco" value={price.trim() || "Sem preco"} />
-              <MiniStat label="cobranca" value={formatBillingCycleWithInterval(billingCycle, billingInterval)} />
+              <MiniStat label="preço" value={price.trim() || "Sem preco"} />
+              <MiniStat label="cobrança" value={formatBillingCycleWithInterval(billingCycle, billingInterval)} />
               <MiniStat label="status" value={status} />
               <button type="button" onClick={() => setProductFormTab("media")} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-cyan-100 transition hover:bg-cyan-400/10" style={{ borderColor: "var(--ch-border)" }}>
                 <Upload className="h-3.5 w-3.5" />
@@ -4659,7 +4658,7 @@ export function SalesCatalogConsole({
 
             {productFormTab === "essential" ? (
               <>
-            <label className="block">
+            <label className={companies.length > 1 ? "block" : "hidden"}>
               <FieldLabel>Empresa</FieldLabel>
               <select
                 value={selectedCompanyId}
@@ -4704,7 +4703,7 @@ export function SalesCatalogConsole({
                     value={category}
                     onChange={(event) => setCategory(event.target.value.slice(0, 80))}
                     className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                    placeholder="Produto, servico, plano"
+                    placeholder="Produto, serviço, plano"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                 )}
@@ -4778,7 +4777,7 @@ export function SalesCatalogConsole({
                     />
                   </label>
                   <label className="block">
-                    <FieldLabel>Texto do botao</FieldLabel>
+                    <FieldLabel>Texto do botão</FieldLabel>
                     <input
                       value={externalButtonLabel}
                       onChange={(event) => setExternalButtonLabel(event.target.value.slice(0, 48))}
@@ -4840,19 +4839,19 @@ export function SalesCatalogConsole({
                     value={storeFeaturedRank}
                   />
                   <span className="mt-1 block text-[11px] leading-4 text-slate-500">
-                    Produtos com numero menor aparecem primeiro. Se deixar igual, a loja usa a ordem mais recente.
+                    Produtos com número menor aparecem primeiro. Se deixar igual, a loja usa a ordem mais recente.
                   </span>
                 </label>
               ) : null}
             </div>
 
             <label className="block">
-              <FieldLabel>Descricao comercial</FieldLabel>
+              <FieldLabel>Descrição comercial</FieldLabel>
               <textarea
                 value={description}
                 onChange={(event) => setDescription(event.target.value.slice(0, 1800))}
                 className="min-h-28 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
-                placeholder="O que e, para quem serve, principais beneficios, entrega, garantias e condicoes."
+                placeholder="O que e, para quem serve, principais benefícios, entrega, garantias e condições."
                 style={{ borderColor: "var(--ch-border)" }}
               />
             </label>
@@ -4865,11 +4864,11 @@ export function SalesCatalogConsole({
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
               <div className="mb-3 flex items-center gap-2">
                 <BadgePercent className="h-4 w-4 text-cyan-300" />
-                <FieldLabel>Modelo de cobranca</FieldLabel>
+                <FieldLabel>Modelo de cobrança</FieldLabel>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block">
-                  <FieldLabel>Modelo de cobranca</FieldLabel>
+                  <FieldLabel>Modelo de cobrança</FieldLabel>
                   <select
                     value={billingCycle}
                     onChange={(event) => {
@@ -4883,7 +4882,7 @@ export function SalesCatalogConsole({
                     className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
-                    <option value="one_time">Pagamento unico</option>
+                    <option value="one_time">Pagamento único</option>
                     <option value="recurring">Recorrente</option>
                   </select>
                 </label>
@@ -4904,7 +4903,7 @@ export function SalesCatalogConsole({
                 </label>
               </div>
               <p className="mt-3 text-[11px] leading-4 text-slate-500">
-                A recorrencia tambem precisa estar habilitada em Integracoes / Asaas para o agente vender como assinatura.
+                A recorrencia também precisa estar habilitada em Integrações / Asaas para o agente vender como assinatura.
               </p>
             </div>
 
@@ -4976,7 +4975,7 @@ export function SalesCatalogConsole({
                   value={offerNotes}
                   onChange={(event) => setOfferNotes(event.target.value.slice(0, 240))}
                   className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                  placeholder="Condicoes: nao cumulativo, valido enquanto houver estoque, pagamento via Pix"
+                  placeholder="Condicoes: não cumulativo, válido enquanto houver estoque, pagamento via Pix"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
               </div>
@@ -5113,7 +5112,7 @@ export function SalesCatalogConsole({
               <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                 <div className="mb-3 flex items-center gap-2">
                   <SlidersHorizontal className="h-4 w-4 text-cyan-300" />
-                  <FieldLabel>Variacoes deste item</FieldLabel>
+                  <FieldLabel>Variações deste item</FieldLabel>
                 </div>
                 <div className="space-y-3">
                   {productAttributes.map((attribute) => (
@@ -5200,7 +5199,7 @@ export function SalesCatalogConsole({
                   value={inventoryNotes}
                   onChange={(event) => setInventoryNotes(event.target.value.slice(0, 240))}
                   className="h-10 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                  placeholder="Ex.: reposicao toda sexta, poucas unidades, lote sob pedido"
+                  placeholder="Ex.: reposição toda sexta, poucas unidades, lote sob pedido"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
               </div>
@@ -5210,7 +5209,7 @@ export function SalesCatalogConsole({
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Tags className="h-4 w-4 text-cyan-300" />
-                  <FieldLabel>SKUs e variacoes vendaveis</FieldLabel>
+                  <FieldLabel>SKUs e variações vendaveis</FieldLabel>
                 </div>
                 <button
                   type="button"
@@ -5246,7 +5245,7 @@ export function SalesCatalogConsole({
                           value={sku.attributesText}
                           onChange={(event) => updateSkuDraft(index, { attributesText: event.target.value.slice(0, 220) })}
                           className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                          placeholder="Atributo: opcao; atributo: opcao"
+                          placeholder="Atributo: opção; atributo: opção"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <button
@@ -5264,7 +5263,7 @@ export function SalesCatalogConsole({
                           value={sku.price}
                           onChange={(event) => updateSkuDraft(index, { price: event.target.value.slice(0, 60) })}
                           className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                          placeholder="Preco"
+                          placeholder="Preço"
                           style={{ borderColor: "var(--ch-border)" }}
                         />
                         <input
@@ -5337,9 +5336,9 @@ export function SalesCatalogConsole({
                     className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
                     style={{ borderColor: "var(--ch-border)" }}
                   >
-                    <option value="physical">Produto fisico</option>
+                    <option value="physical">Produto físico</option>
                     <option value="digital">Digital no WhatsApp</option>
-                    <option value="service">Servico / agendamento</option>
+                    <option value="service">Serviço / agendamento</option>
                     <option value="subscription">Assinatura / plano</option>
                   </select>
                 </label>
@@ -5399,7 +5398,7 @@ export function SalesCatalogConsole({
                     style={{ borderColor: "var(--ch-border)" }}
                   >
                     <option value="default">Tabela por estado</option>
-                    <option value="free">Frete gratis</option>
+                    <option value="free">Frete grátis</option>
                     <option value="custom">Combinar no atendimento</option>
                   </select>
                 </label>
@@ -5445,7 +5444,7 @@ export function SalesCatalogConsole({
                   value={shippingNotes}
                   onChange={(event) => setShippingNotes(event.target.value.slice(0, 240))}
                   className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                  placeholder="Ex.: produto fragil, entrega refrigerada, envio em ate 2 dias"
+                  placeholder="Ex.: produto fragil, entrega refrigerada, envio em até 2 dias"
                   style={{ borderColor: "var(--ch-border)" }}
                 />
               </label>
@@ -5456,7 +5455,7 @@ export function SalesCatalogConsole({
               <>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_150px]">
               <label className="block">
-                <FieldLabel>Fotos, GIFs, videos ou arquivos</FieldLabel>
+                <FieldLabel>Fotos, GIFs, vídeos ou arquivos</FieldLabel>
                 <label
                   className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 text-center text-[12px] text-slate-400 transition hover:border-cyan-300/60 hover:text-cyan-200"
                   style={{ borderColor: "var(--ch-border)" }}
@@ -5664,7 +5663,7 @@ export function SalesCatalogConsole({
             </div>
           ) : (
             <div className="rounded-xl border border-dashed px-4 py-10 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-              Nenhum item cadastrado para esta empresa.
+              Nenhum item cadastrado para está empresa.
             </div>
           )}
         </Panel>
@@ -5865,13 +5864,13 @@ function SalesCatalogCartIncreasePanel({
           <CartIncreaseSwitch
             checked={settings.checkoutEnabled}
             label="Checkout"
-            description="Reforco opcional na pagina."
+            description="Reforco opcional na página."
             onChange={(checked) => onPatchSettings({ checkoutEnabled: checked })}
           />
           <CartIncreaseSwitch
             checked={settings.autoSuggestionsEnabled}
             label="Sugestao IA"
-            description="Usa catalogo quando nao ha regra."
+            description="Usa catálogo quando não ha regra."
             onChange={(checked) => onPatchSettings({ autoSuggestionsEnabled: checked })}
           />
         </div>
@@ -5936,7 +5935,7 @@ function SalesCatalogCartIncreasePanel({
             </div>
           ) : (
             <div className="mt-2 rounded-lg border border-dashed px-3 py-6 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-              Cadastre produtos ativos com preco e checkout ConnectyHub.
+              Cadastre produtos ativos com preço e checkout ConnectyHub.
             </div>
           )}
         </div>
@@ -6134,15 +6133,15 @@ function WhatsAppCatalogBridgePanel({
     <Panel className={className} title="Sincronizar com WhatsApp" eyebrow={`${companyName} / opcional`} tone="violet" compact collapsible>
       <div className="space-y-3">
         <div className="rounded-xl border border-violet-300/25 bg-violet-400/10 px-3 py-2 text-[11px] leading-5 text-slate-600">
-          <p className="font-semibold text-slate-900">Esta area e somente para catalogo nativo do WhatsApp.</p>
+          <p className="font-semibold text-slate-900">Está área e somente para catálogo nativo do WhatsApp.</p>
           <p className="mt-1">
-            Produtos cadastrados no catalogo da empresa ja seguem a regra de agentes escolhida em cada item.
-            Use aqui apenas para trazer produtos que ja existem no WhatsApp do agente.
+            Produtos cadastrados no catálogo da empresa já seguem a regra de agentes escolhida em cada item.
+            Use aqui apenas para trazer produtos que já existem no WhatsApp do agente.
           </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block">
+          <label className={companies.length > 1 ? "block" : "hidden"}>
             <FieldLabel>Empresa</FieldLabel>
             <select
               value={selectedCompanyId}
@@ -6169,7 +6168,7 @@ function WhatsAppCatalogBridgePanel({
                   <option key={instance.id} value={instance.id}>{instance.label}</option>
                 ))
               ) : (
-                <option value="">Nenhuma instancia conectada</option>
+                <option value="">Nenhuma instância conectada</option>
               )}
             </select>
           </label>
@@ -6187,7 +6186,7 @@ function WhatsAppCatalogBridgePanel({
 
         {categoryOptions.length === 0 ? (
           <div className="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-[11px] leading-5 text-amber-900">
-            Cadastre e salve as categorias do catalogo antes de sincronizar. Depois da busca no WhatsApp, cada produto precisa receber uma categoria antes de publicar.
+            Cadastre e salve as categorias do catálogo antes de sincronizar. Depois da busca no WhatsApp, cada produto precisa receber uma categoria antes de publicar.
           </div>
         ) : (
           <div className="rounded-lg border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-[11px] leading-5 text-emerald-900">
@@ -6198,7 +6197,7 @@ function WhatsAppCatalogBridgePanel({
         <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">revisao whatsapp</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">revisão whatsapp</p>
               <p className="mt-1 text-[11px] text-slate-500">{importJobs.length} sincronizacao(oes) recentes</p>
             </div>
             <button
@@ -6258,7 +6257,7 @@ function WhatsAppCatalogBridgePanel({
                     <option key={instance.id} value={instance.id}>{instance.label}</option>
                   ))
                 ) : (
-                  <option value="">Nenhuma instancia conectada</option>
+                  <option value="">Nenhuma instância conectada</option>
                 )}
               </select>
             </label>
@@ -6415,7 +6414,7 @@ function SalesCatalogImportPanel({
                 <option key={company.id} value={company.id}>{company.name}</option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] leading-4 text-slate-500">Os produtos entram no catalogo desta empresa.</p>
+            <p className="mt-1 text-[11px] leading-4 text-slate-500">Os produtos entram no catálogo desta empresa.</p>
           </label>
 
           <label className="block">
@@ -6469,7 +6468,7 @@ function SalesCatalogImportPanel({
               value={title}
               onChange={(event) => onChangeTitle(event.target.value.slice(0, 140))}
               className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-              placeholder="Cardapio, catalogo ou lista de produtos"
+              placeholder="Cardápio, catálogo ou lista de produtos"
               style={{ borderColor: "var(--ch-border)" }}
             />
           </label>
@@ -6503,7 +6502,7 @@ function SalesCatalogImportPanel({
         </div>
 
         <label className="block">
-          <FieldLabel>Observacoes opcionais</FieldLabel>
+          <FieldLabel>Observações opcionais</FieldLabel>
           <textarea
             value={sourceText}
             onChange={(event) => onChangeSourceText(event.target.value.slice(0, 60000))}
@@ -6590,7 +6589,7 @@ function SalesCatalogImportPanel({
           </div>
         ) : (
           <div className="rounded-xl border border-dashed px-4 py-8 text-center text-[12px] text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-            Nenhuma importacao criada para esta empresa.
+            Nenhuma importação criada para está empresa.
           </div>
         )}
       </div>
@@ -6740,7 +6739,7 @@ function CatalogImportProgressModal({
               type="button"
               onClick={onClose}
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-950"
-              aria-label="Fechar acompanhamento da importacao"
+              aria-label="Fechar acompanhamento da importação"
             >
               <X className="h-4 w-4" />
             </button>
@@ -6834,9 +6833,9 @@ function CatalogImportProgressModal({
             <div className="p-3">
               {canceled ? (
                 <div className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center">
-                  <p className="text-sm font-semibold text-slate-900">Importacao cancelada</p>
+                  <p className="text-sm font-semibold text-slate-900">Importação cancelada</p>
                   <p className="mt-2 text-xs leading-5 text-slate-500">
-                    Os produtos encontrados ficaram ocultos da revisao e nao serao publicados.
+                    Os produtos encontrados ficaram ocultos da revisão e não serao publicados.
                   </p>
                 </div>
               ) : visibleItems.length > 0 ? (
@@ -6864,16 +6863,16 @@ function CatalogImportProgressModal({
                 <div className="grid gap-2">
                   {errorMessage ? (
                     <div className="rounded-xl border border-rose-100 bg-white px-4 py-5 text-center">
-                      <p className="text-sm font-semibold text-slate-900">Nenhuma pagina retornada pela WiseApp</p>
+                      <p className="text-sm font-semibold text-slate-900">Nenhuma página retornada pela WiseApp</p>
                       <p className="mt-2 text-xs leading-5 text-slate-500">
-                        A importacao parou antes de receber produtos. Veja o historico de atividade para confirmar o retorno do provedor.
+                        A importação parou antes de receber produtos. Veja o histórico de atividade para confirmar o retorno do provedor.
                       </p>
                     </div>
                   ) : whatsappImport ? (
                     <div className="rounded-xl border border-blue-100 bg-white px-4 py-5 text-center">
                       <p className="text-sm font-semibold text-slate-900">Aguardando produtos do WhatsApp</p>
                       <p className="mt-2 text-xs leading-5 text-slate-500">
-                        Assim que uma pagina retornar, o historico acima sera atualizado. Quando a busca terminar, os imoveis aparecem aqui para receber categoria.
+                        Assim que uma página retornar, o histórico acima será atualizado. Quando a busca terminar, os imoveis aparecem aqui para receber categoria.
                       </p>
                     </div>
                   ) : null}
@@ -7102,7 +7101,7 @@ function CatalogImportJobCard({
       ) : pendingItems.length > 0 ? (
         <div className="mt-3 grid gap-2">
           <div className="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-[11px] text-amber-900">
-            Mostrando somente itens pendentes de revisao. Os produtos ja publicados aparecem apenas em Itens cadastrados.
+            Mostrando somente itens pendentes de revisão. Os produtos já publicados aparecem apenas em Itens cadastrados.
           </div>
           {pendingItems.map((item) => (
             <CatalogImportItemEditor
@@ -7176,7 +7175,7 @@ function CatalogImportItemEditor({
         <div className="mb-2 rounded-lg border border-amber-400/30 bg-amber-400/10 p-2.5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-wide text-amber-800">possivel duplicidade</p>
+              <p className="font-mono text-[11px] font-bold uppercase tracking-wide text-amber-800">possível duplicidade</p>
               <p className="mt-1 text-[11px] text-slate-700">
                 Encontramos produto parecido no catálogo. Por segurança, a ação inicial é ignorar até você decidir.
               </p>
@@ -7237,7 +7236,7 @@ function CatalogImportItemEditor({
           value={item.price ?? ""}
           onChange={(event) => onChange({ price: event.target.value.slice(0, 60) })}
           className="h-10 rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-          placeholder="Preco"
+          placeholder="Preço"
           style={{ borderColor: "var(--ch-border)" }}
         />
       </div>
@@ -7355,7 +7354,7 @@ function CatalogImportItemEditor({
         value={item.description ?? ""}
         onChange={(event) => onChange({ description: event.target.value.slice(0, 1400) })}
         className="mt-2 min-h-16 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
-        placeholder="Descricao"
+        placeholder="Descrição"
         style={{ borderColor: "var(--ch-border)" }}
       />
 
@@ -7567,7 +7566,7 @@ function OrderCard({
         <div className="flex flex-wrap justify-end gap-1.5">
           <NeonBadge tone={commercialFlowTone(order.commercialFlowType)}>{formatCommercialFlowLabel(order.commercialFlowType)}</NeonBadge>
           <NeonBadge tone={revenueOwnerTone(order.revenueOwnerType)}>{formatRevenueOwnerLabel(order.revenueOwnerType)}</NeonBadge>
-          {order.commissionEligible ? <NeonBadge tone="amber">comissao</NeonBadge> : null}
+          {order.commissionEligible ? <NeonBadge tone="amber">comissão</NeonBadge> : null}
           <NeonBadge tone={orderStatusTone(order.status)}>{formatSalesCatalogOrderStatus(order.status)}</NeonBadge>
           <NeonBadge tone={paymentStatusTone(order.paymentStatus)}>{formatSalesCatalogPaymentStatus(order.paymentStatus)}</NeonBadge>
           <NeonBadge tone={fulfillmentStatusTone(order.fulfillmentStatus)}>{formatSalesCatalogFulfillmentStatus(order.fulfillmentStatus)}</NeonBadge>
@@ -7823,7 +7822,7 @@ function PaymentSessionCard({ session }: { session: ClientSalesCatalogPaymentSes
         <div className="flex flex-wrap justify-end gap-1.5">
           <NeonBadge tone={commercialFlowTone(session.commercialFlowType)}>{formatCommercialFlowLabel(session.commercialFlowType)}</NeonBadge>
           <NeonBadge tone={revenueOwnerTone(session.paymentOwnerType)}>{formatRevenueOwnerLabel(session.paymentOwnerType)}</NeonBadge>
-          {session.commissionEligible ? <NeonBadge tone="amber">comissao</NeonBadge> : null}
+          {session.commissionEligible ? <NeonBadge tone="amber">comissão</NeonBadge> : null}
           <NeonBadge tone={paymentSessionTone(session.status)}>{formatSalesCatalogPaymentSessionStatus(session.status)}</NeonBadge>
         </div>
       </div>
@@ -8193,7 +8192,7 @@ function CompanyLocationPolicyEditor({
             <Store className="h-3.5 w-3.5" />
           </span>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Localizacao da empresa</span>
+            <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Localização da empresa</span>
             <span className="block truncate text-[11px] text-slate-400">
               {configuredCount > 0 ? primaryLocationSummary : "Obrigatorio: informe uma sede/base ou marque Sem sede fixa."}
             </span>
@@ -8295,7 +8294,7 @@ function CompanyLocationPolicyEditor({
                     color: "#78350f",
                   }}
                 >
-                  O agente vai informar que a empresa nao tem atendimento fisico nem sede fixa aberta ao publico. Frete e entrega local continuam funcionando pelas regras cadastradas abaixo.
+                  O agente vai informar que a empresa não tem atendimento físico nem sede fixa aberta ao público. Frete e entrega local continuam funcionando pelas regras cadastradas abaixo.
                 </div>
               ) : (
                 <>
@@ -8384,7 +8383,7 @@ function CompanyLocationPolicyEditor({
                   value={location.notes}
                   onChange={(event) => onChange(index, { notes: event.target.value.slice(0, 300) })}
                   className="min-h-[82px] w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[12px] leading-5 outline-none"
-                  placeholder="Ex: nao atende presencialmente; retirada apenas combinada; galpao sem visita; empresa 100% online."
+                  placeholder="Ex: não atende presencialmente; retirada apenas combinada; galpão sem visita; empresa 100% online."
                   style={{ borderColor: "var(--ch-border)" }}
                 />
               </label>
@@ -8479,7 +8478,7 @@ function CompanyLocationAddressSearch({
 
   return (
     <label className="block">
-      <FieldLabel>Endereco da sede/base</FieldLabel>
+      <FieldLabel>Endereço da sede/base</FieldLabel>
       <div className="grid grid-cols-[40px_minmax(0,1fr)] rounded-lg border" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
         <span className="grid place-items-center text-slate-500">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
@@ -8489,7 +8488,7 @@ function CompanyLocationAddressSearch({
           value={location.address}
           onChange={(event) => onPatch({ address: event.target.value.slice(0, 240) })}
           className="h-11 min-w-0 bg-transparent pr-3 text-[12px] outline-none"
-          placeholder="Digite e selecione o endereco da empresa"
+          placeholder="Digite e selecione o endereço da empresa"
         />
       </div>
       {loadError ? <p className="mt-1.5 text-[11px] text-amber-200">{loadError}</p> : null}
@@ -8517,10 +8516,10 @@ export function LocalDeliveryZonesEditor({
         <div>
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-amber-300" />
-            <FieldLabel>Entrega local por area</FieldLabel>
+            <FieldLabel>Entrega local por área</FieldLabel>
           </div>
           <p className="text-[12px] leading-5 text-slate-400">
-            Use raio, bairro e cidade, faixa de CEP ou desenho no mapa. O agente so oferece entrega onde existir zona ativa.
+            Use raio, bairro e cidade, faixa de CEP ou desenho no mapa. O agente só oferece entrega onde existir zona ativa.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -8620,13 +8619,13 @@ export function LocalDeliveryZonesEditor({
                     value={selectedZone.name}
                     onChange={(event) => onUpdateZone(selectedZone.id, { name: event.target.value.slice(0, 80) })}
                     className="h-11 w-full rounded-lg border bg-transparent px-3 text-[12px] outline-none"
-                    placeholder="Ex: Ate 5 km, Zona leste, Centro"
+                    placeholder="Ex: Até 5 km, Zona leste, Centro"
                     style={{ borderColor: "var(--ch-border)" }}
                   />
                 </label>
 
                 <div>
-                  <FieldLabel>Tipo de area</FieldLabel>
+                  <FieldLabel>Tipo de área</FieldLabel>
                   <div className="grid grid-cols-2 gap-1 rounded-lg border p-1 sm:grid-cols-4" style={{ borderColor: "var(--ch-border)" }}>
                     {(["radius", "neighborhoods", "cep", "polygon"] as const).map((shape) => (
                       <button
@@ -8705,7 +8704,7 @@ export function LocalDeliveryZonesEditor({
                     />
                   </label>
                   <label className="block">
-                    <FieldLabel>Prazo min.</FieldLabel>
+                    <FieldLabel>Prazo mín.</FieldLabel>
                     <input
                       value={selectedZone.minDays ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { minDays: parseOptionalNumber(event.target.value) })}
@@ -8716,7 +8715,7 @@ export function LocalDeliveryZonesEditor({
                     />
                   </label>
                   <label className="block">
-                    <FieldLabel>Prazo max.</FieldLabel>
+                    <FieldLabel>Prazo máx.</FieldLabel>
                     <input
                       value={selectedZone.maxDays ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { maxDays: parseOptionalNumber(event.target.value) })}
@@ -8727,7 +8726,7 @@ export function LocalDeliveryZonesEditor({
                     />
                   </label>
                   <label className="block">
-                    <FieldLabel>Pedido min.</FieldLabel>
+                    <FieldLabel>Pedido mín.</FieldLabel>
                     <input
                       value={selectedZone.orderMinimum ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { orderMinimum: event.target.value.slice(0, 40) })}
@@ -8737,7 +8736,7 @@ export function LocalDeliveryZonesEditor({
                     />
                   </label>
                   <label className="block">
-                    <FieldLabel>Gratis acima</FieldLabel>
+                    <FieldLabel>Grátis acima</FieldLabel>
                     <input
                       value={selectedZone.freeDeliveryThreshold ?? ""}
                       onChange={(event) => onUpdateZone(selectedZone.id, { freeDeliveryThreshold: event.target.value.slice(0, 40) })}
@@ -8774,7 +8773,7 @@ export function LocalDeliveryZonesEditor({
                 ) : null}
 
                 <label className="block lg:col-span-2">
-                  <FieldLabel>Observacoes para o agente</FieldLabel>
+                  <FieldLabel>Observações para o agente</FieldLabel>
                   <textarea
                     value={selectedZone.notes ?? ""}
                     onChange={(event) => onUpdateZone(selectedZone.id, { notes: event.target.value.slice(0, 220) })}
@@ -8885,7 +8884,7 @@ function LocalDeliveryAddressSearch({
 
   return (
     <label className="block">
-      <FieldLabel>Endereco base</FieldLabel>
+      <FieldLabel>Endereço base</FieldLabel>
       <div className="grid grid-cols-[40px_minmax(0,1fr)] rounded-lg border" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel)" }}>
         <span className="grid place-items-center text-slate-500">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
@@ -8896,7 +8895,7 @@ function LocalDeliveryAddressSearch({
           value={zone.baseAddress ?? ""}
           onChange={(event) => onPatch({ baseAddress: event.target.value.slice(0, 220) })}
           className="h-11 min-w-0 bg-transparent pr-3 text-[12px] outline-none"
-          placeholder="Digite e selecione o endereco da loja"
+          placeholder="Digite e selecione o endereço da loja"
         />
       </div>
       {loadError ? <p className="mt-1.5 text-[11px] text-amber-200">{loadError}</p> : null}
@@ -9058,7 +9057,7 @@ function CommerceRevenueOverview({ summary }: { summary: CommerceSummary }) {
         <RevenueMetric label="Pedidos criados" value={formatCurrency(summary.orderAmount)} hint={`${summary.orderCount} pedido(s)`} tone="cyan" />
         <RevenueMetric label="Pagamentos aprovados" value={formatCurrency(summary.approvedAmount)} hint={`${summary.approvedPayments} checkout(s)`} tone="green" />
         <RevenueMetric label="Aguardando pagamento" value={formatCurrency(summary.pendingAmount)} hint={`${summary.pendingPayments} pendente(s)`} tone="amber" />
-        <RevenueMetric label="Base com comissao" value={formatCurrency(summary.commissionApprovedAmount)} hint={`${summary.commissionOrders} pedido(s)`} tone="violet" />
+        <RevenueMetric label="Base com comissão" value={formatCurrency(summary.commissionApprovedAmount)} hint={`${summary.commissionOrders} pedido(s)`} tone="violet" />
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -9071,7 +9070,7 @@ function CommerceRevenueOverview({ summary }: { summary: CommerceSummary }) {
         <RevenueSplitRow
           label="Valores aprovados do cliente"
           value={formatCurrency(summary.clientApprovedAmount)}
-          hint="Venda propria cai na conta conectada do cliente"
+          hint="Venda própria cai na conta conectada do cliente"
           tone="green"
         />
         <RevenueSplitRow
@@ -9133,7 +9132,7 @@ function CommerceFlowCard({ flow }: { flow: CommerceFlowSummary }) {
         <SummaryLine label="Pendentes" value={`${flow.pendingPayments} / ${formatCurrency(flow.pendingAmount)}`} />
         <SummaryLine label="Falhas" value={String(flow.failedPayments)} />
         <SummaryLine label="Recebedor" value={formatRevenueOwnerLabel(flow.paymentOwnerType)} />
-        {flow.commissionApprovedAmount > 0 ? <SummaryLine label="Base comissao" value={formatCurrency(flow.commissionApprovedAmount)} /> : null}
+        {flow.commissionApprovedAmount > 0 ? <SummaryLine label="Base comissão" value={formatCurrency(flow.commissionApprovedAmount)} /> : null}
       </div>
     </div>
   );
@@ -9528,7 +9527,7 @@ function LocalDeliveryMapEditor({
     <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <FieldLabel>Mapa da area</FieldLabel>
+          <FieldLabel>Mapa da área</FieldLabel>
           <p className="text-[12px] leading-5 text-slate-500">
             {zone.shape === "polygon"
               ? "Use endereco e raio para alcance rapido ou clique no mapa para desenhar uma area."
@@ -9890,27 +9889,27 @@ function getCatalogImportPlatformNotice(value: SalesCatalogImportPlatform, sourc
   if (value === "anota_ai") {
     return {
       title: "Anota Ai entra como origem prioritaria",
-      description: "Para clientes vindos do Anota Ai, envie exportacao, planilha, PDF ou foto do cardapio. A IA tenta separar categorias, sabores, tamanhos, adicionais e combos. Imagens so entram automaticamente quando o arquivo tiver URL publica acessivel; se vier foto/PDF, o lojista completa as fotos depois.",
+      description: "Para clientes vindos do Anota Ai, envie exportação, planilha, PDF ou foto do cardápio. A IA tenta separar categorias, sabores, tamanhos, adicionais e combos. Imagens só entram automaticamente quando o arquivo tiver URL publica acessivel; se vier foto/PDF, o lojista completa as fotos depois.",
     };
   }
 
   if (value === "ifood" || value === "generic_menu" || sourceKind === "pdf" || sourceKind === "image") {
     return {
-      title: "Cardapio por PDF ou foto",
-      description: "A IA pode extrair nome, descricao, preco, categorias e adicionais. Ela nao deve inventar fotos comerciais: depois da importacao, o cliente revisa e sobe imagens reais dos produtos quando necessario.",
+      title: "Cardápio por PDF ou foto",
+      description: "A IA pode extrair nome, descrição, preço, categorias e adicionais. Ela não deve inventar fotos comerciais: depois da importação, o cliente revisa e sobe imagens reais dos produtos quando necessario.",
     };
   }
 
   if (value === "woocommerce" || value === "shopify" || value === "wix" || value === "nuvemshop" || value === "loja_integrada" || value === "tray") {
     return {
-      title: "Exportacao de loja virtual",
-      description: "Se a planilha trouxer URLs de imagens, a ConnectyHub tenta trazer essas imagens para o armazenamento do usuario ao publicar produtos para checkout interno. URLs privadas, expiradas ou bloqueadas geram aviso para upload manual.",
+      title: "Exportação de loja virtual",
+      description: "Se a planilha trouxer URLs de imagens, a ConnectyHub tenta trazer essas imagens para o armazenamento do usuário ao publicar produtos para checkout interno. URLs privadas, expiradas ou bloqueadas geram aviso para upload manual.",
     };
   }
 
   return {
-    title: "Importacao assistida por IA",
-    description: "Selecione a plataforma quando souber a origem. Isso ajuda a IA a interpretar campos, variacoes, adicionais e imagens com menos revisao manual.",
+    title: "Importação assistida por IA",
+    description: "Selecione a plataforma quando souber a origem. Isso ajuda a IA a interpretar campos, variações, adicionais e imagens com menos revisão manual.",
   };
 }
 
@@ -9918,20 +9917,20 @@ function getImportDestinationNotice(targetMode: SalesCatalogImportTargetMode, de
   if (targetMode === "connectyhub_checkout") {
     return {
       title: "Venda fica dentro da ConnectyHub",
-      description: "Os produtos sao cadastrados para o agente vender no WhatsApp e gerar checkout ConnectyHub. Links externos do arquivo viram apenas evidencia, nao levam o lead para fora.",
+      description: "Os produtos são cadastrados para o agente vender no WhatsApp e gerar checkout ConnectyHub. Links externos do arquivo viram apenas evidencia, não levam o lead para fora.",
     };
   }
 
   if (targetMode === "external_site") {
     return {
       title: "Manter link externo",
-      description: "Use quando o cliente ainda quer mandar o lead para a loja antiga. O produto entra como botao rastreavel, mas a venda final acontece fora da ConnectyHub.",
+      description: "Use quando o cliente ainda quer mandar o lead para a loja antiga. O produto entra como botão rastreavel, mas a venda final acontece fora da ConnectyHub.",
     };
   }
 
   if (defaultDestination === "external_site") {
     return {
-      title: "Revisao com preferencia para links externos",
+      title: "Revisão com preferência para links externos",
       description: "A IA vai deixar itens com URL prontos para sair pelo link externo, mas você pode trocar cada item para checkout ConnectyHub antes de publicar.",
     };
   }
@@ -10847,7 +10846,7 @@ function buildInventoryOperationStep(order: ClientSalesCatalogOrder) {
   return {
     label: "Estoque",
     value: "Aguardando",
-    hint: "Baixa automatica apos pagamento confirmado",
+    hint: "Baixa automática após pagamento confirmado",
     tone: "zinc" as SalesCatalogTone,
   };
 }
@@ -10893,7 +10892,7 @@ function buildFulfillmentOperationStep(order: ClientSalesCatalogOrder) {
     return {
       label: "Execucao",
       value: formatSalesCatalogFulfillmentStatus(order.fulfillmentStatus),
-      hint: "Separacao, entrega ou atendimento em andamento",
+      hint: "Separação, entrega ou atendimento em andamento",
       tone: "cyan" as SalesCatalogTone,
     };
   }
@@ -11200,7 +11199,7 @@ function formatCommercialFlowLabel(flow: SalesCatalogCommercialFlowType) {
   if (flow === "connectyhub_resale") return "Revenda CH";
   if (flow === "connectyhub_direct") return "Venda direta CH";
   if (flow === "external_marketplace") return "Marketplace externo";
-  return "Venda propria";
+  return "Venda própria";
 }
 
 function formatCommercialFlowDescription(flow: SalesCatalogCommercialFlowType) {

@@ -256,7 +256,7 @@ export function ClientApiConsole({
 
   async function copyMigrationCredential(kind: MigrationCredentialKind) {
     if (!migrationInstance) {
-      setNotice({ tone: "warning", message: "Escolha uma instancia antes de copiar os dados de migracao." });
+      setNotice({ tone: "warning", message: "Escolha uma instância antes de copiar os dados de migração." });
       return;
     }
 
@@ -280,11 +280,11 @@ export function ClientApiConsole({
       }
 
       copyText(data.value);
-      setNotice(data.notice ?? { tone: "success", message: "Credencial copiada para a area de transferencia." });
+      setNotice(data.notice ?? { tone: "success", message: "Credencial copiada para a área de transferência." });
     } catch (error) {
       setNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Nao foi possivel copiar a credencial de migracao.",
+        message: error instanceof Error ? error.message : "Não foi possível copiar a credencial de migração.",
       });
     } finally {
       setMigrationCopying(null);
@@ -303,7 +303,7 @@ export function ClientApiConsole({
       <PageHeader
         eyebrow="ConnectyHub API / WhatsApp"
         title="API WhatsApp"
-        description="Chaves, webhooks, instancias e consumo da API deste workspace."
+        description="Chaves, webhooks, instâncias e consumo da API deste workspace."
         actions={
           <div className="flex flex-wrap gap-2">
             <NeonBadge tone={state.summary.activeKeys > 0 ? "green" : "amber"}>{state.summary.activeKeys} chaves ativas</NeonBadge>
@@ -334,10 +334,10 @@ export function ClientApiConsole({
       <div className="mb-5 grid grid-cols-3 gap-1.5 sm:gap-2 2xl:grid-cols-6 2xl:gap-4">
         <MetricTile icon={PlugZap} label="Cliente API" value={String(state.summary.clients)} detail={`${state.summary.activeClients} ativo(s)`} tone="cyan" />
         <MetricTile icon={KeyRound} label="Chaves" value={String(state.summary.keys)} detail={`${state.summary.activeKeys} ativas`} tone="green" />
-        <MetricTile icon={MessageCircle} label="Instancias API" value={String(state.summary.workspaceInstances)} detail={`${state.summary.connectedWorkspaceInstances} conectadas`} tone="green" />
+        <MetricTile icon={MessageCircle} label="Instâncias API" value={String(state.summary.workspaceInstances)} detail={`${state.summary.connectedWorkspaceInstances} conectadas`} tone="green" />
         <MetricTile icon={Webhook} label="Webhooks" value={String(state.summary.endpoints)} detail={`${state.summary.activeEndpoints} ativos`} tone="violet" />
-        <MetricTile icon={Activity} label="Mes atual" value={String(state.summary.requestsCurrentPeriod)} detail={`${state.summary.messagesUsed} mensagens`} tone="amber" />
-        <MetricTile icon={ShieldCheck} label="Saude API" value={healthLabel(activeHealth?.status)} detail={healthSummaryDetail(activeHealth)} tone={healthTone(activeHealth?.status)} />
+        <MetricTile icon={Activity} label="Mês atual" value={String(state.summary.requestsCurrentPeriod)} detail={`${state.summary.messagesUsed} mensagens`} tone="amber" />
+        <MetricTile icon={ShieldCheck} label="Saúde API" value={healthLabel(activeHealth?.status)} detail={healthSummaryDetail(activeHealth)} tone={healthTone(activeHealth?.status)} />
       </div>
 
       <ClientTrafficPanel state={state} />
@@ -369,7 +369,7 @@ export function ClientApiConsole({
           title="API WhatsApp"
           eyebrow="workspace"
         >
-          <EmptyCopy title="Cadastro API em preparacao" text="Todo workspace ConnectyHub recebe a API automaticamente. Recarregue a tela se este estado persistir." />
+          <EmptyCopy title="Cadastro API em preparação" text="Todo workspace ConnectyHub recebe a API automaticamente. Recarregue a tela se este estado persistir." />
         </Panel>
       )}
 
@@ -395,7 +395,7 @@ export function ClientApiConsole({
               )}
             </Panel>
 
-            <Panel title="Instancias da API" eyebrow="foto / status / consumo externo">
+            <Panel title="Instâncias da API" eyebrow="foto / status / consumo externo">
               {state.instances.length > 0 ? (
                 <DataTable
                   columns={["WhatsApp", "Status", "Saude", "Numero", "Ultimo sinal", "Acoes"]}
@@ -427,7 +427,7 @@ export function ClientApiConsole({
                   ])}
                 />
               ) : (
-                <EmptyCopy title="Sem instancias API" text="Instancias usadas por agentes ficam fora desta pagina e aparecem apenas na area de agentes." />
+                <EmptyCopy title="Sem instâncias API" text="Instâncias usadas por agentes ficam fora desta página e aparecem apenas na área de agentes." />
               )}
             </Panel>
           </div>
@@ -437,8 +437,8 @@ export function ClientApiConsole({
             <Panel title="Resumo de acesso" eyebrow="api / workspace">
               <div className="grid gap-3">
                 <InfoTile label="Cliente ativo" value={activeClient?.name ?? "Nao ativado"} />
-                <InfoTile label="Instancias API" value={`${apiInstances.length} liberada(s)`} />
-                <InfoTile label="Saude API" value={`${healthLabel(activeHealth?.status)} - ${healthSummaryDetail(activeHealth)}`} />
+                <InfoTile label="Instâncias API" value={`${apiInstances.length} liberada(s)`} />
+                <InfoTile label="Saúde API" value={`${healthLabel(activeHealth?.status)} - ${healthSummaryDetail(activeHealth)}`} />
                 <InfoTile label="Limite mensal" value={formatLimit(state.summary.monthlyMessageLimit)} />
               </div>
             </Panel>
@@ -517,7 +517,7 @@ export function ClientApiConsole({
                 ])}
               />
             ) : (
-              <EmptyCopy title="Nenhum webhook" text="Cadastre um endpoint para receber eventos de mensagens, conexao e contatos." />
+              <EmptyCopy title="Nenhum webhook" text="Cadastre um endpoint para receber eventos de mensagens, conexão e contatos." />
             )}
           </Panel>
 
@@ -528,7 +528,7 @@ export function ClientApiConsole({
               <Field label="Dominio ou URL publica">
                 <input className={inputClassName} name="url" placeholder="meuprojeto.com.br" required />
               </Field>
-              <Field label="Descricao">
+              <Field label="Descrição">
                 <input className={inputClassName} name="description" placeholder="Webhook principal" />
               </Field>
               <WebhookEventPicker />
@@ -610,7 +610,7 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
   const traffic = state.traffic;
 
   return (
-    <Panel className="mb-5" title="Telemetria da API" eyebrow="trafego / consumo / qualidade">
+    <Panel className="mb-5" title="Telemetria da API" eyebrow="tráfego / consumo / qualidade">
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2 xl:gap-4">
         <MetricTile
           icon={Activity}
@@ -628,7 +628,7 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
         />
         <MetricTile
           icon={MessageCircle}
-          label="Instancias"
+          label="Instâncias"
           value={String(traffic.instanceRequests24h)}
           detail="requests 24h"
           tone="violet"
@@ -642,7 +642,7 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
         />
         <MetricTile
           icon={RadioTower}
-          label="Latencia media"
+          label="Latência média"
           value={formatLatency(traffic.averageLatencyMs)}
           detail={`${traffic.providerProxyRequests24h} provider proxy`}
           tone="amber"
@@ -667,7 +667,7 @@ function ClientTrafficPanel({ state }: { state: ClientGatewayState }) {
             ])}
           />
         ) : (
-          <EmptyCopy title="Sem trafego em 24h" text="As chamadas feitas pela sua chave API aparecem aqui." />
+          <EmptyCopy title="Sem tráfego em 24h" text="As chamadas feitas pela sua chave API aparecem aqui." />
         )}
       </div>
     </Panel>
@@ -679,7 +679,7 @@ function DocsPanel({ baseUrl, docsUrl, openapiUrl }: { baseUrl: string; docsUrl:
   -H "Authorization: Bearer ch_live_SEU_TOKEN"`;
 
   return (
-    <Panel title="Documentacao" eyebrow="api v1">
+    <Panel title="Documentação" eyebrow="api v1">
       <div className="space-y-3">
         <InfoTile label="Base URL" value={baseUrl} copyValue={baseUrl} />
         <CodeBlock code={curl} />
@@ -739,7 +739,7 @@ function MigrationAssistModal({
         onClick={(event) => event.stopPropagation()}
       >
         <button
-          aria-label="Fechar migracao assistida"
+          aria-label="Fechar migração assistida"
           className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-white/5 text-slate-400 transition hover:bg-white/10 hover:text-white"
           onClick={onClose}
           type="button"
@@ -752,7 +752,7 @@ function MigrationAssistModal({
         </div>
 
         <h3 id="api-passkey-migration-title" className="mt-4 pr-8 text-lg font-semibold text-white">
-          Migracao assistida
+          Migração assistida
         </h3>
         <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-cyan-300">
           {getInstanceDisplayTitle(instance)}
@@ -762,10 +762,10 @@ function MigrationAssistModal({
         </p>
 
         <div className="mt-4 grid gap-2 text-[12px] leading-5 text-slate-400">
-          <p>1. Instale a extensao Session Migration Connector.</p>
-          <p>2. Entre no WhatsApp Web oficial e conclua a verificacao pelo celular.</p>
-          <p>3. Na extensao, use os botoes abaixo para copiar a Server URL e o Instance Token.</p>
-          <p>4. Clique em Migrar sessao e volte aqui para atualizar o status da instancia.</p>
+          <p>1. Instale a extensão Session Migration Connector.</p>
+          <p>2. Entre no WhatsApp Web oficial e conclua a verificação pelo celular.</p>
+          <p>3. Na extensão, use os botões abaixo para copiar a Server URL e o Instance Token.</p>
+          <p>4. Clique em Migrar sessão e volte aqui para atualizar o status da instância.</p>
         </div>
 
         <a
@@ -775,7 +775,7 @@ function MigrationAssistModal({
           target="_blank"
         >
           <ExternalLink className="h-4 w-4" />
-          Abrir extensao
+          Abrir extensão
         </a>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -787,7 +787,7 @@ function MigrationAssistModal({
             onClick={() => onCopyCredential("serverUrl")}
           />
           <MigrationCopyButton
-            description="Token sensivel desta instancia"
+            description="Token sensível desta instância"
             disabled={Boolean(loading)}
             label="Copiar Instance Token"
             loading={loading === "instanceToken"}
@@ -796,7 +796,7 @@ function MigrationAssistModal({
         </div>
 
         <div className="mt-4 rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[11px] leading-5 text-amber-100/90">
-          O token nao fica visivel no painel. Ele e copiado diretamente para uso na extensao indicada.
+          O token não fica visível no painel. Ele e copiado diretamente para uso na extensão indicada.
         </div>
       </div>
     </DialogFrame>

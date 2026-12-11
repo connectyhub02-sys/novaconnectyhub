@@ -56,13 +56,13 @@ describe("WhatsApp catalog import review flow", () => {
     expect(importerSource).toContain("Escolha uma categoria cadastrada para");
     expect(importerSource).toContain("requires_category_review");
     expect(salesCatalogConsoleSource).toContain("configuredCategoryOptions.length > 0");
-    expect(salesCatalogConsoleSource).toContain("Cadastre e salve as categorias do catalogo antes de sincronizar.");
+    expect(salesCatalogConsoleSource).toContain("Cadastre e salve as categorias do catálogo antes de sincronizar.");
     expect(salesCatalogConsoleSource).toContain("countWhatsappImportItemsMissingCategory");
     expect(salesCatalogConsoleSource).toContain("categoryRequired={requiresCategoryReview}");
     expect(salesCatalogConsoleSource).toContain("sincronizacao whatsapp");
     expect(salesCatalogConsoleSource).toContain("Enfileirando a busca no provedor WhatsApp.");
     expect(salesCatalogConsoleSource).toContain("Aguardando produtos do WhatsApp");
-    expect(salesCatalogConsoleSource).toContain("Nenhuma pagina retornada pela WiseApp");
+    expect(salesCatalogConsoleSource).toContain("Nenhuma página retornada pela WiseApp");
     expect(salesCatalogConsoleSource).toContain("Consulta encerrada com erro.");
     expect(importPatchRouteSource).toContain('currentImportJob.sourcePlatform !== "whatsapp_catalog"');
   });
