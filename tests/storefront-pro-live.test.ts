@@ -27,6 +27,13 @@ function product(overrides: Partial<PublicStorefrontProduct> = {}): PublicStoref
 }
 
 describe("Vitrine Pro ligada à loja real", () => {
+  it("mostra Agendar e Pedir orçamento nos cartões e leva à página do produto", () => {
+    const agenda = toStorefrontProProduct(product({ canCheckout: false, actionLabel: "Agendar visita", appointment: { enabled: true, label: "Agendar visita" } }));
+    expect(agenda).toMatchObject({ purchaseLabel: "Agendar visita", purchaseUrl: "/loja/minha-loja/produto/1111?lead_id=abc" });
+    const orcamento = toStorefrontProProduct(product({ canCheckout: false, quote: true }));
+    expect(orcamento).toMatchObject({ purchaseLabel: "Pedir orçamento", purchaseUrl: "/loja/minha-loja/produto/1111?lead_id=abc" });
+  });
+
   it("converte produto simples do catálogo para compra direta no carrinho", () => {
     const p = toStorefrontProProduct(product());
     expect(p).toMatchObject({ id: "11111111-1111-4111-8111-111111111111", name: "Produto real", priceCents: 9990, compareAtCents: 12990, live: true, purchaseUrl: null, priceLabel: null, rating: 0, reviews: 0 });

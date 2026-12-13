@@ -418,7 +418,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
             </p>
 
             {identity?.showPublic && identity.name ? <p className="mt-3 text-sm">{identity.name}{identity.registration && professionalRegisters[activityId] ? ` · ${professionalRegisters[activityId]} ${identity.registration}${identity.state ? ` / ${identity.state}` : ""}` : ""}</p> : null}
-            {appointment ? <ProductAppointment enabled={agendaEnabled} productId={item.id} label={activityAppointmentLabel(activityId)} contactHref={whatsappReturn?.href} /> : item.salesDestination === "external_site" ? <a className="mt-5 block rounded-xl bg-blue-700 p-3 text-center font-semibold text-white" href={item.productUrl ?? "#"} rel="noopener noreferrer">Ver no site externo</a> : <ProductPurchaseControls
+            {appointment ? <ProductAppointment enabled={agendaEnabled} productId={item.id} label={activityAppointmentLabel(activityId)} contactHref={whatsappReturn?.href} /> : item.salesDestination === "manual_handoff" && whatsappReturn ? <a className="mt-5 block rounded-xl bg-[color:var(--store-accent)] p-3 text-center font-semibold text-white" href={whatsappReturn.href} rel="noopener noreferrer" target="_blank">Pedir orçamento pelo WhatsApp</a> : item.salesDestination === "external_site" ? <a className="mt-5 block rounded-xl bg-blue-700 p-3 text-center font-semibold text-white" href={item.productUrl ?? "#"} rel="noopener noreferrer">Ver no site externo</a> : <ProductPurchaseControls
               cartUrl={storeCartUrl} disabled={!canCheckout} organizationId={organization.id} productId={item.id} className="mt-5 hidden sm:grid"
             />}
 

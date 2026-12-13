@@ -39,7 +39,7 @@ export function toStorefrontProProduct(product: PublicStorefrontProduct): Storef
     stockLabel: product.stockLabel || null,
     fulfillmentLabel: product.fulfillmentLabel || null,
     purchaseUrl: simple || food ? null : toRelativeStoreHref(product.productUrl),
-    purchaseLabel: food ? "Montar pedido" : simple ? null : product.actionLabel ?? (product.foodComposition?.enabled ? "Montar pedido" : product.canCheckout ? "Ver opções" : "Ver detalhes"),
+    purchaseLabel: food ? "Montar pedido" : simple ? null : product.actionLabel ?? (product.foodComposition?.enabled ? "Montar pedido" : product.canCheckout ? "Ver opções" : product.quote ? "Pedir orçamento" : "Ver detalhes"),
     foodComposition: food,
   };
 }
