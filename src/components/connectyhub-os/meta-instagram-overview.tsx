@@ -38,7 +38,7 @@ export async function MetaInstagramOverview({ userId, organizationId }: { userId
       <StatCard icon={Users} tone="pink" label="Seguidores" value={count(profile.followers_count)} />
       <StatCard icon={UserPlus} tone="blue" label="Seguindo" value={count(profile.follows_count)} />
       <StatCard icon={Images} tone="indigo" label="Publicações" value={count(profile.media_count)} />
-      <StatCard icon={Eye} tone="teal" label="Alcance em 28 dias" value={count(overview.reach28d)} hint={overview.reach28d == null ? "Requer permissão de métricas" : undefined} />
+      <StatCard icon={Eye} tone="teal" label="Alcance" value={count(overview.reach28d)} hint={overview.reach28d == null ? "Requer permissão de métricas" : "Últimos 28 dias"} />
     </div>
     <div>
       <h3 className="text-base font-semibold text-slate-900">Publicações recentes</h3>
