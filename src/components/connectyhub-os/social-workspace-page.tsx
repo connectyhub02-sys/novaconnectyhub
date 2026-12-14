@@ -154,9 +154,11 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
   }
   // Contas conectadas fica no menu lateral; a aba só aparece para quem não tem esse menu.
   const keepAccountsTab = isLinkedinReview || publishingOnly;
-  const navItems = socialNavigation(shell).filter((item) => (item.key !== "whatsapp" || !(isMetaReview||isLinkedinReview||publishingOnly)) && (item.key !== "contas" || keepAccountsTab || area === "contas"));
+  const navItems = socialNavigation(shell).filter((item) => (item.key !== "whatsapp" || !(isMetaReview||isLinkedinReview||publishingOnly)) && (item.key !== "contas" || keepAccountsTab || area === "contas") && (item.key !== "calendario" || isMetaReview));
+  // O calendário é uma forma de ver Publicações (Lista | Calendário); a aba Publicações fica marcada.
+  const activeTab = area === "calendario" && !isMetaReview ? "publicacoes" : area;
   const body = <>
-    <nav aria-label="Redes sociais" className="mb-4 flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] sm:mb-6">{navItems.map(item => { const Icon = socialTabIcons[item.key]; return <Link key={item.key} href={item.href} aria-current={area === item.key ? "page" : undefined} className={`-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-3 pt-1 text-sm font-medium transition ${area === item.key ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600"}`}><Icon size={16} aria-hidden="true" /><span className="sm:hidden">{({publicacoes:"Posts",whatsapp:"WhatsApp",calendario:"Agenda",biblioteca:"Mídias",contas:"Contas"} as Record<string,string>)[item.key]}</span><span className="hidden sm:inline">{item.label}</span></Link>; })}</nav>
+    <nav aria-label="Redes sociais" className="mb-4 flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] sm:mb-6">{navItems.map(item => { const Icon = socialTabIcons[item.key]; return <Link key={item.key} href={item.href} aria-current={activeTab === item.key ? "page" : undefined} className={`-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-3 pt-1 text-sm font-medium transition ${activeTab === item.key ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600"}`}><Icon size={16} aria-hidden="true" /><span className="sm:hidden">{({publicacoes:"Posts",whatsapp:"WhatsApp",calendario:"Agenda",biblioteca:"Mídias",contas:"Contas"} as Record<string,string>)[item.key]}</span><span className="hidden sm:inline">{item.label}</span></Link>; })}</nav>
     {shell === "admin" && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
     {content}
   </>;

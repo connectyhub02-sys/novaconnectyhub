@@ -16,7 +16,7 @@ export type PanelTabItem<T extends string> = {
  * Menu e submenu das telas do painel, no mesmo modelo do WhatsApp oficial.
  * - variant "menu": abas sublinhadas (primeiro nível da tela).
  * - variant "sub": pílulas (segundo nível, dentro de uma aba).
- * Rola na horizontal no celular, sem quebrar linha.
+ * O submenu quebra em linhas quando não cabe; o menu rola na horizontal.
  */
 export function PanelTabs<T extends string>({
   items,
