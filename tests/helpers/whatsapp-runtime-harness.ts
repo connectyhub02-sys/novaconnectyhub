@@ -30,6 +30,7 @@ import * as commerceConversation from "@/lib/whatsapp/commerce-conversation";
 import * as agentBehavior from "@/lib/whatsapp/agent-behavior";
 import * as humanHandoff from "@/lib/whatsapp/human-handoff";
 import * as humanization from "@/lib/whatsapp/clone-humanization";
+import * as cloneLessons from "@/lib/whatsapp/clone-lessons";
 import * as customer from "@/lib/sales-catalog/checkout-customer";
 import * as paymentEvidence from "@/lib/sales-catalog/payment-evidence";
 import * as orderRevisionIntent from "@/lib/whatsapp/order-revision-intent";
@@ -135,6 +136,8 @@ export function runtimeHarness(dependencies: Record<string, unknown> = {}, globa
     "./agent-behavior": agentBehavior,
     "./human-handoff": humanHandoff,
     "./clone-humanization": humanization,
+    "./clone-lessons": cloneLessons,
+    "@/lib/sales-catalog/store-intelligence": { loadStoreInsights: async () => null, buildStoreInsightLines: () => [] },
     "@/lib/billing/cost-optimizations": costOptimizations,
     ...dependencies,
     "@/lib/gemini/models": { ...geminiModels, ...(dependencies["@/lib/gemini/models"] as object | undefined) },
