@@ -3,12 +3,10 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
   BadgeCheck,
-  BadgePercent,
-  CalendarDays,
   Save,
   Smartphone,
 } from "lucide-react";
-import { EmptyState, SettingCard, StatusChip } from "./ui-kit";
+import { SettingCard, StatusChip } from "./ui-kit";
 import { TaskSections } from "./task-sections";
 import { PanelTabs } from "./panel-tabs";
 import { AgentPhoto } from "./agent-photo";
@@ -353,8 +351,6 @@ export function ClientAutomationsCenter({
       </div>
           </fieldset>
         </form> },
-        { id: "agenda", title: "Agenda e lembretes", description: "Horários, compromissos e avisos", content: <EmptyState icon={CalendarDays} tone="indigo" title="Lembretes ficam na Agenda" description="Horários disponíveis e lembretes de compromisso são configurados em um lugar só, usado pela loja e pelo atendimento." action={{ label: "Abrir Agenda", href: "/dashboard/agenda" }} /> },
-        { id: "ofertas", title: "Ofertas e benefícios", description: "Descontos e regras comerciais", content: <EmptyState icon={BadgePercent} tone="teal" title="Ofertas ficam em Vendas" description="Descontos e cupons que o agente pode oferecer são criados em Ofertas e benefícios." action={{ label: "Abrir Ofertas e benefícios", href: "/dashboard/campanhas-comerciais" }} /> },
       ]} />
     </div>
   );

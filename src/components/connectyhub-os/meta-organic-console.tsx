@@ -393,11 +393,11 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
               <input accept="image/jpeg,image/png,image/webp,video/mp4" disabled={uploadingMedia || draft.media.length>=10} type="file" onChange={event=>{void uploadMedia(event.target.files?.[0] ?? null);event.target.value="";}} />
               <span className="text-xs text-slate-500">Imagens até 8 MB, convertidas para JPEG. Vídeo MP4 até 100 MB.</span>
             </label>
-            <details className="rounded-xl border border-slate-200 p-3 text-sm"><summary className="cursor-pointer">Usar URL pública</summary>
+            <div className="rounded-xl border border-slate-200 p-3 text-sm"><div className="cursor-pointer">Usar URL pública</div>
               <input aria-label="URL pública da mídia" className="mt-2 w-full rounded-lg border p-2" placeholder="https://..." value={draft.mediaUrl} onChange={e=>setDraft(current=>({...current,mediaUrl:e.target.value}))}/>
               <div className="mt-2 flex gap-2"><select aria-label="Tipo da mídia" value={draft.mediaType} onChange={e=>setDraft(current=>({...current,mediaType:e.target.value as "image"|"video"}))}><option value="image">JPEG</option><option value="video">MP4</option></select><button type="button" disabled={!draft.mediaUrl || draft.media.length>=10} onClick={()=>setDraft(current=>({...current,media:[...current.media,{url:current.mediaUrl,type:current.mediaType}],mediaUrl:""}))}>Adicionar à publicação</button></div>
-            </details>
-            <details className="rounded-xl border border-slate-200 p-3 text-sm"><summary className="cursor-pointer">Escolher da biblioteca</summary><MediaLibrary media={overview.media} onUse={addAsset}/></details>
+            </div>
+            <div className="rounded-xl border border-slate-200 p-3 text-sm"><div className="cursor-pointer">Escolher da biblioteca</div><MediaLibrary media={overview.media} onUse={addAsset}/></div>
 
             <label className={draft.format === "feed" ? "grid gap-2" : "hidden"}>
               <span className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Link (Facebook)</span>

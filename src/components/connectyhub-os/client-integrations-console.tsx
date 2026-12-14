@@ -1490,7 +1490,7 @@ export function ClientIntegrationsConsole({
   return (
     <div>
       <PageHeader
-        title="Conexões"
+        title="Contas conectadas"
         description="Conecte suas contas uma vez e use em toda a ConnectyHub: Meta, Google, pagamentos e redes sociais."
       />
 
@@ -2253,8 +2253,8 @@ function AsaasGuidedCard({
         </p>
       </div>
 
-      <details className="mt-4 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)" }}>
-        <summary className="cursor-pointer text-sm font-semibold text-slate-700">Configurar pagamento</summary>
+      <div className="mt-4 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)" }}>
+        <div className="text-sm font-semibold text-slate-700">Configurar pagamento</div>
       <div className="mt-4 rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -2462,7 +2462,7 @@ function AsaasGuidedCard({
           Salvar preferências Asaas
         </button>
       </div>
-      </details>
+      </div>
     </section>
   );
 }
@@ -2764,8 +2764,8 @@ function GuidedOAuthCard({
         {kind === "meta" && connected ? <MetaPixelPanel key={`${selectedCompanyId}:${connection?.metadata?.selected_ad_account_id}`} companyId={selectedCompanyId} /> : null}
 
         {connected && assets.length > 0 ? (
-          <details className="mt-3 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)" }}>
-          <summary className="cursor-pointer text-sm font-semibold text-slate-600">Contas encontradas na {kind === "meta" ? "Meta" : "Google"}</summary>
+          <div className="mt-3 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)" }}>
+          <div className="text-sm font-semibold text-slate-600">Contas encontradas na {kind === "meta" ? "Meta" : "Google"}</div>
           <GrowthAssetsPanel
             assets={assets}
             kind={kind}
@@ -2773,7 +2773,7 @@ function GuidedOAuthCard({
             summary={assetSummary}
             onQueueSync={onQueueAssetSync}
           />
-          </details>
+          </div>
         ) : null}
 
         {kind === "meta" && showDiagnostics ? (

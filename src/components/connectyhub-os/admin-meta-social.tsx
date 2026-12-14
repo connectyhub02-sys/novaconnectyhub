@@ -56,7 +56,7 @@ export function AdminMetaSocial({ review = false }: { review?: boolean } = {}) {
       <button className="rounded-lg border px-3 py-2 text-sm" disabled={busy || !companyId} onClick={edit}>{agent ? "Editar agente" : "Criar agente"}</button>
     </div>
     {notice && <p role="status" className="rounded-xl border p-3 text-sm">{notice}</p>}
-    {!review && <details className="rounded-xl border p-3 text-sm"><summary className="cursor-pointer">Conexão e diagnóstico</summary>
+    {!review && <div className="rounded-xl border p-3 text-sm"><div className="cursor-pointer">Conexão e diagnóstico</div>
       <div className="mt-3 flex flex-wrap gap-3">
         <button disabled={busy} onClick={() => void action("/api/admin/meta/social-agent", { action: "webhooks" })}>Conferir e ativar eventos de mensagens</button>
         <button disabled={busy} onClick={() => void action("/api/dashboard/integrations/meta/review-test", {})}>Verificar permissões e ativos</button>
@@ -65,9 +65,9 @@ export function AdminMetaSocial({ review = false }: { review?: boolean } = {}) {
       </div>
       <p className="mt-3 text-xs text-slate-500">Diagnóstico técnico não equivale à aprovação da Meta para contas de clientes. O envio também depende da liberação operacional no servidor.</p>
       {diagnostics.length > 0 && <ul className="mt-3 space-y-2">{diagnostics.map((item) => <li key={item.label}><strong>{item.ok ? "✓" : "Pendente"} · {item.label}</strong><p className="text-xs text-slate-500">{item.detail}</p></li>)}</ul>}
-    </details>}
+    </div>}
     <MetaSocialInbox admin={!review} agentHref={review ? "/dashboard/meta/revisao" : undefined} />
-    {agent && <details id="automacoes-meta" className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-sm font-semibold">Automações de comentários</summary><div className="mt-4"><MetaCommentAutomations key={agent.id} companyId={companyId} agents={[{ id: agent.id, companyId, name: agent.name, personaName: agent.name, roleTitle: "Atendimento Meta", status: agent.status }]} /></div></details>}
+    {agent && <div id="automacoes-meta" className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4"><div className="text-sm font-semibold">Automações de comentários</div><div className="mt-4"><MetaCommentAutomations key={agent.id} companyId={companyId} agents={[{ id: agent.id, companyId, name: agent.name, personaName: agent.name, roleTitle: "Atendimento Meta", status: agent.status }]} /></div></div>}
     {editing && <DialogFrame aria-label="Configurar agente Meta interno" onClose={() => { if (!busy) setEditing(false); }} className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/30 p-4">
       <div className="w-full max-w-2xl space-y-4 rounded-2xl bg-white p-5">
         <h2 className="font-semibold">Agente da ConnectyHub</h2>

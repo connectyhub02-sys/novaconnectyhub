@@ -71,6 +71,7 @@ import {
   Sparkles,
   Store,
   TrendingUp,
+  Link2,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -293,7 +294,7 @@ const clientSections: NavSection[] = [
       { label: "Campanhas e benefícios", href: "/dashboard/campanhas-comerciais", icon: Coins, tone: "emerald" },
       { label: "Automações",      href: "/dashboard/automacoes",       icon: Zap, tone: "violet" },
       { label: "Produtos",        href: "/dashboard/produtos",         icon: ShoppingBag, tone: "amber" },
-      { label: "Integrações",     href: "/dashboard/integracoes",      icon: PlugZap, tone: "teal" },
+      { label: "Contas conectadas", href: "/dashboard/integracoes",      icon: Link2, tone: "teal" },
       { label: "Minha infraestrutura", href: "/dashboard/infraestrutura", icon: Server, tone: "teal" },
       { label: "API WhatsApp",     href: "/dashboard/api-whatsapp",     icon: PlugZap, tone: "emerald" },
       { label: "API oficial Meta", href: "/dashboard/api-oficial", icon: ShieldCheck, tone: "blue" },
@@ -2441,7 +2442,7 @@ function AccountAvatar({
 
 /** Um ícone próprio por destino, para nenhum item do menu repetir o desenho do vizinho. */
 const navIconByPath: Record<string, LucideIcon> = {
-  "/dashboard": LayoutDashboard, "/dashboard/empresa": Building2, "/dashboard/integracoes": PlugZap, "/dashboard/meus-produtos": Receipt,
+  "/dashboard": LayoutDashboard, "/dashboard/empresa": Building2, "/dashboard/integracoes": Link2, "/dashboard/meus-produtos": Receipt,
   "/dashboard/creditos": Coins, "/dashboard/planos": BadgeCheck, "/dashboard/minha-conta": CreditCard,
   "/dashboard/whatsapp": Bot, "/dashboard/atendimento": MessageCircle, "/dashboard/agenda": CalendarDays,
   "/dashboard/links": ClipboardList, "/dashboard/loja": Store, "/dashboard/campanhas-comerciais": BadgePercent, "/dashboard/produtos": Handshake,

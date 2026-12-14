@@ -271,8 +271,8 @@ export function CustomerAgendaPanel({
           <span className="mt-1 block text-xs text-slate-500">Itens sem agenda própria usam este calendário. Reservas feitas pelo painel, WhatsApp e página do item ocupam as mesmas vagas.</span>
         </label>
         {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-        <details className="rounded-lg border border-slate-200 p-3 text-sm">
-          <summary className="cursor-pointer">Fuso horário da empresa</summary>
+        <div className="rounded-lg border border-slate-200 p-3 text-sm">
+          <div className="cursor-pointer">Fuso horário da empresa</div>
           <div className="mt-3 space-y-3">
             <label>
               Horário utilizado na agenda
@@ -301,7 +301,7 @@ export function CustomerAgendaPanel({
               registrados devem ser remarcados individualmente.
             </p>
           </div>
-        </details>
+        </div>
         <div
           hidden={!editing}
           className="space-y-3 rounded-xl border border-slate-200 p-4"
@@ -699,8 +699,8 @@ export function CustomerAgendaPanel({
           ))}
         </div>
         </DialogFrame>}
-        <details className="rounded-lg border border-slate-200 p-3">
-          <summary className="cursor-pointer text-sm">Avisos da agenda</summary>
+        <div className="rounded-lg border border-slate-200 p-3">
+          <div className="text-sm">Avisos da agenda</div>
           <div className="mt-2 space-y-2">
             {!agenda?.notices?.length && (
               <p className="text-xs text-slate-500">
@@ -744,7 +744,7 @@ export function CustomerAgendaPanel({
               </div>
             ))}
           </div>
-        </details>
+        </div>
       </div>
     </Panel>
   );

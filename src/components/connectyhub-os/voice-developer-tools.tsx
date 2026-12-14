@@ -68,8 +68,8 @@ export function VoiceDeveloperTools({ project, onChanged }: { project: { id: str
 
   const code = examples[example][language];
   return (
-    <details className="mt-4 rounded-xl border border-slate-200 p-3">
-      <summary className="cursor-pointer text-sm font-semibold">Ferramentas de desenvolvedor</summary>
+    <div className="mt-4 rounded-xl border border-slate-200 p-3">
+      <div className="text-sm font-semibold">Ferramentas de desenvolvedor</div>
       <div className="mt-3 space-y-4">
         <div>
           <p className="flex items-center gap-1.5 text-sm font-medium"><Webhook size={14} />Webhook de operações</p>
@@ -95,6 +95,6 @@ export function VoiceDeveloperTools({ project, onChanged }: { project: { id: str
           <pre className="mt-3 max-h-56 overflow-auto rounded-lg bg-slate-900 p-3 text-xs leading-5 text-slate-100"><code>{verify}</code></pre>
         </div>
       </div>
-    </details>
+    </div>
   );
 }

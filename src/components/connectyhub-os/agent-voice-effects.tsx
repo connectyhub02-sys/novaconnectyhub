@@ -34,8 +34,8 @@ export function AgentVoiceEffects({ value, onChange, url, resolved, onSample, bu
   const label = (id: string) => effectLabels[id] ?? catalog?.environments.find(e => e.environment_id === id)?.name ?? catalog?.background_noises.find(e => e.background_noise_id === id)?.name ?? catalog?.filter_presets.find(e => e.filter_preset_id === id)?.name ?? id;
   const selected = resolved ? [resolved.filter_preset_id, resolved.environment_id, resolved.background_noise_id].filter((id): id is string => Boolean(id)).map(label) : [];
 
-  return <details className="rounded-lg border border-slate-200 bg-white p-3">
-    <summary className="cursor-pointer font-medium">Efeitos e ambiente · {config.enabled ? 'ativados no rascunho' : 'desligados'}</summary>
+  return <div className="rounded-lg border border-slate-200 bg-white p-3">
+    <div className="font-medium">Efeitos e ambiente · {config.enabled ? 'ativados no rascunho' : 'desligados'}</div>
     <div className="mt-3 space-y-4">
       <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={config.enabled} onChange={e => change({ enabled: e.target.checked })} />Usar efeitos nesta voz</label>
       <p className="text-xs leading-5">Os efeitos só entram no atendimento após salvar o comportamento. Desligar preserva suas escolhas. Mesmo custo do Estúdio, sem adicional por efeitos ou seleção automática.</p>
@@ -92,7 +92,7 @@ export function AgentVoiceEffects({ value, onChange, url, resolved, onSample, bu
         {automatic && <p className="text-xs">Sortear não gera áudio nem consome créditos. Use Ouvir teste para gerar a combinação exibida.</p>}
       </>}
     </div>
-  </details>;
+  </div>;
 }
 
 function EffectRange({ label, value, onChange, min = 0 }: { label: string; value: number; onChange: (v: number) => void; min?: number }) {

@@ -48,13 +48,13 @@ export function MetaAccountCapacity({accounts,error,onDetails}:{accounts:Account
      <p className="leading-relaxed text-slate-600"><strong>São 24 horas móveis, não um limite por dia.</strong> Não zera à meia-noite. As entregas saem da contagem gradualmente ao completar 24 horas. Conta destinatários únicos fora da janela de atendimento.</p>
      {a.identified&&!error&&a.nextObservedReleaseAt?<ReleaseCountdown at={a.nextObservedReleaseAt}/>:<p className="text-slate-500">Horário de liberação indisponível. A Meta não fornece um horário garantido.</p>}
      {error&&<p className="text-amber-800">{error}</p>}
-     <details className="border-t pt-2"><summary className="cursor-pointer font-medium text-blue-700">Motivos e informações da conta</summary><div className="mt-3 space-y-2">
+     <div className="border-t pt-2"><div className="font-medium text-blue-700">Motivos e informações da conta</div><div className="mt-3 space-y-2">
       {a.issues.map(i=><p key={`${i.entity}:${i.code}`}>{i.message} <span className="text-slate-500">Meta {i.code}</span></p>)}
       <p className="text-slate-500">Saldo estimado a partir das entregas e pendências observadas. Envios externos e recibos atrasados podem alterar o saldo real.{!a.identified?' Conta comercial ainda não identificada; saldo restante indisponível.':''}</p>
       {a.numbers.map(n=><button type="button" key={n.id} onClick={()=>onDetails?.(n.id)} className="block text-left text-blue-700 underline underline-offset-2">{n.label} · Qualidade: {quality[n.quality]||'Não informada'}</button>)}
       {a.errors.map((e,i)=><p key={i} className="text-amber-800">{e}</p>)}
       <p className="text-[11px] text-slate-500">{a.observedAt?`Meta: ${new Date(a.observedAt).toLocaleString('pt-BR')}. `:''}{a.usageAt?`Consumo: ${new Date(a.usageAt).toLocaleString('pt-BR')}.`:''}</p>
-     </div></details>
+     </div></div>
     </div>
    </LimitPopover>;
   })}

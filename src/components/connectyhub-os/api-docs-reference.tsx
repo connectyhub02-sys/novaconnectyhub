@@ -843,10 +843,10 @@ function ResponsePanel({ result }: { result: TryResult | null }) {
           <CodeBlock code={result.body || "{}"} />
         </div>
         {Object.keys(result.headers).length ? (
-          <details className="rounded-md border border-white/10 bg-white/[0.03] p-3">
-            <summary className="cursor-pointer text-xs font-bold text-slate-300">Headers</summary>
+          <div className="rounded-md border border-white/10 bg-white/[0.03] p-3">
+            <div className="text-xs font-bold text-slate-300">Headers</div>
             <CodeBlock code={JSON.stringify(result.headers, null, 2)} />
-          </details>
+          </div>
         ) : null}
       </div>
     </div>

@@ -5136,7 +5136,7 @@ export function SalesCatalogConsole({
             ) : null}
 
             {productFormTab === "venda" ? (
-            <details className="rounded-xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-sm font-semibold text-slate-700">Página do produto (opcional): descrição completa, modo de uso, perguntas frequentes</summary>
+            <div className="rounded-xl border border-slate-200 bg-white p-4"><div className="text-sm font-semibold text-slate-700">Página do produto (opcional): descrição completa, modo de uso, perguntas frequentes</div>
             <div className="mt-3 grid gap-3">
               <div className="rounded-xl border p-3" style={{ borderColor: "var(--ch-border)", background: "#ffffff" }}>
                 <div className="mb-3 flex items-center gap-2">
@@ -5256,7 +5256,7 @@ export function SalesCatalogConsole({
                   </p>
                 )}
               </div>
-            </div></details>
+            </div></div>
             ) : null}
 
             {productFormTab === "preco" || productFormTab === "estoque" ? (

@@ -4272,7 +4272,8 @@ function BehaviorSection({
     );
   }
 
-  if (flat) {
+  // Sem sanfona: fora de um submenu, a seção aparece sempre aberta.
+  if (flat || !onOpenChange) {
     return (
       <section className="rounded-xl border" style={{ background: "var(--ch-panel)", borderColor: "var(--ch-border-strong)" }}>
         <h3 className="flex items-center gap-1.5 px-3 pt-3 text-sm font-semibold sm:px-4" style={{ color: "var(--ch-text)" }}>

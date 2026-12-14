@@ -53,12 +53,12 @@ export function VoiceDirectionEditor({text,onChange,model,area,disabled,onPrevie
       onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();travel(e.key.toLowerCase()==='z'&&!e.shiftKey);}}}
       onChange={e=>change(e.target.value)} className="h-[clamp(16rem,36dvh,30rem)] min-h-48 w-full resize-y border-0 bg-transparent px-6 py-5 text-base leading-8 text-slate-900 placeholder:text-slate-400 focus:outline-none"
       placeholder="Digite ou cole seu roteiro. Use os botões para inserir pausas e interpretação no ponto desejado." />
-    {!!markers.length&&<details className="border-t border-slate-100 px-5 py-2 text-xs"><summary className="cursor-pointer text-slate-600">Editar marcações ({markers.length})</summary>
+    {!!markers.length&&<div className="border-t border-slate-100 px-5 py-2 text-xs"><div className="text-slate-600">Editar marcações ({markers.length})</div>
       <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto py-2">{markers.map((match,i)=><span key={`${match.index}-${i}`} className="flex items-center gap-1 rounded-lg bg-blue-50 p-1">
         <select aria-label={`Editar marcação ${i+1}`} value={match[1]} className="max-w-44 bg-transparent p-1" onChange={e=>change(text.slice(0,match.index)+markerText(e.target.value)+text.slice(match.index!+match[0].length))}>
           <option value={match[1]}>{match[1]}</option>{directionMarkers.filter(m=>m.label!==match[1]&&(m.kind==='timed'?capability?.timedPauses:capability?.emotions)).map(m=><option key={m.label}>{m.label}</option>)}
         </select><button type="button" aria-label={`Remover marcação ${i+1}`} className="p-2" onClick={()=>change(text.slice(0,match.index)+text.slice(match.index!+match[0].length))}>×</button>
       </span>)}</div>
-    </details>}
+    </div>}
   </>;
 }

@@ -140,8 +140,8 @@ function AccountContracts({ organizationId, onBusyChange, onChanged }: { organiz
         <p className="text-sm">{Number(contract.monthly_price_brl).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}/mês · {Number(contract.included_credits).toLocaleString("pt-BR")} créditos · base {contract.base_plan_code}</p>
         <p className="text-xs text-slate-500">Vigência: {new Date(contract.effective_at).toLocaleString("pt-BR")}. Este registro não confirma pagamento ou ativação.</p>
         <p className="text-sm font-semibold text-blue-800">{account?.activeContractId === contract.id ? (account.allowed ? "Ativa na assinatura" : "Vinculada à assinatura · acesso bloqueado") : account?.activatedIds.includes(contract.id) ? "Ativação anterior registrada" : "Condições cadastradas · não ativadas"}</p>
-        <details className="rounded-lg border border-slate-200 p-3">
-          <summary className="cursor-pointer text-sm font-semibold">Ver escopo, recursos e limites desta versão</summary>
+        <div className="rounded-lg border border-slate-200 p-3">
+          <div className="text-sm font-semibold">Ver escopo, recursos e limites desta versão</div>
           <div className="mt-3 space-y-4">
             <ContractDevelopmentSummary scope={contract.development_scope} title="Desenvolvimento previsto nesta versão" />
             {!contract.development_scope && <p className="text-sm text-slate-500">Sem desenvolvimento descrito nesta versão.</p>}
@@ -150,7 +150,7 @@ function AccountContracts({ organizationId, onBusyChange, onChanged }: { organiz
               {limits.map(([key, label]) => <div key={key}><dt className="font-medium">{label}</dt><dd>{contract.resource_limits[key] === undefined ? "Herdado do plano-base" : contract.resource_limits[key].toLocaleString("pt-BR")}</dd></div>)}
             </dl>
           </div>
-        </details>
+        </div>
         {account && !account.activatedIds.includes(contract.id) && account.activeContractId !== contract.id && contract.id === contracts.find(item => new Date(item.effective_at).getTime() <= checkedAt)?.id && <button type="button" disabled={busy} className="mr-3 min-h-11 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white disabled:opacity-50" onClick={() => setReview(review === contract.id ? null : contract.id)}>Ativar contrato</button>}
         {review === contract.id && <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
           <h4 className="font-bold">Revisar ativação da versão {contract.version}</h4>
@@ -223,8 +223,8 @@ function ContractForm({ template, busy, onSave }: { template: CustomContract | n
           <button type="button" disabled={additional.length >= maxDevelopmentAdditionalFields} className="min-h-11 rounded-lg border border-blue-200 bg-white px-4 text-sm font-semibold text-blue-800 disabled:opacity-50" onClick={() => setAdditional(current => [...current, { id: crypto.randomUUID(), label: "", value: "" }])}>Adicionar campo ao projeto</button>
         </fieldset>
       </section>
-      <details className="rounded-xl border border-slate-200 p-4">
-        <summary className="cursor-pointer font-semibold">Recursos e limites da ConnectyHub</summary>
+      <div className="rounded-xl border border-slate-200 p-4">
+        <div className="font-semibold">Recursos e limites da ConnectyHub</div>
         <p className="mt-3 text-xs leading-5 text-slate-600">Mantenha “Plano base” para herdar o recurso. Os limites preenchidos são totais, não adicionais; zero impede novas criações.</p>
         <p className="mt-2 text-xs leading-5 text-blue-700">O contrato personalizado inclui todos os recursos do plano-base. Você pode acrescentar recursos; exclusões antigas não retiram os recursos do plano. Autorizações das redes, permissões da equipe, limites e créditos continuam necessários.</p>
         {[{ title: "APIs para integrar à plataforma do cliente", api: true, description: "LLM, voz e WhatsApp fornecidos pela ConnectyHub. IA e voz usam os créditos contratados. A permissão de voz também permite o Estúdio ConnectyHub; não cria um Estúdio na plataforma do cliente." }, { title: "Ferramentas do painel ConnectyHub", api: false, description: "Estes seletores liberam ferramentas dentro da ConnectyHub. Meta Ads, Google Ads, Direct e outros módulos desenvolvidos no sistema do cliente devem ser descritos no escopo do projeto, não liberados aqui como APIs." }].map(group => <section key={group.title} className="mt-5 space-y-2">
@@ -232,7 +232,7 @@ function ContractForm({ template, busy, onSave }: { template: CustomContract | n
           <div className="grid gap-3 sm:grid-cols-2">{Object.values(planFeatureDefinitions).filter(item => ["voice_api", "llm_api", "connectyhub_api"].includes(item.code) === group.api).map(item => <label key={item.code} className="text-sm">{item.code === "llm_api" ? "API de LLM (IA)" : item.code === "voice_api" ? "Voz e API de voz" : item.name}<select name={`feature:${item.code}`} defaultValue={template?.features[item.code] === true ? "true" : ""} className={field}><option value="">Incluído conforme o plano-base</option><option value="true">Acrescentar ao contrato</option></select></label>)}</div>
         </section>)}
         <div className="mt-5 grid gap-3 sm:grid-cols-2">{limits.map(([key, label]) => <label className="text-sm" key={key}>{label}<input name={key} type="number" min={0} step={1} defaultValue={template?.resource_limits[key]} placeholder="Limite do plano base" className={field} /></label>)}</div>
-      </details>
+      </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <p className="text-sm text-slate-600">Salvar e ativar aplica estas condições ao cliente imediatamente. A franquia do ciclo não será duplicada; o pagamento fica pendente, sem débito automático. Vigência futura deve ser salva sem ativar.</p>
       <div className="flex flex-wrap gap-3">

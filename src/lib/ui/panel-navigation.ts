@@ -291,8 +291,8 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   },
   "/dashboard/integracoes": {
     "group": "Conta",
-    "label": "Conexões",
-    "aliases": "Integrações Crescimento"
+    "label": "Contas conectadas",
+    "aliases": "Conexões Integrações Crescimento Redes sociais"
   },
   "/dashboard/infraestrutura": {
     "group": "Para desenvolvedores",
@@ -388,7 +388,7 @@ export const clientSiteTabs: PanelContextLink[] = [
 ];
 /** A Central Google é a página do Google dentro de Conexões. */
 export const clientConnectionTabs: PanelContextLink[] = [
-  { href: "/dashboard/integracoes", label: "Todas as conexões" },
+  { href: "/dashboard/integracoes", label: "Todas as contas" },
   { href: "/dashboard/google", label: "Google" },
 ];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
@@ -425,7 +425,7 @@ export function panelContextLinks(active: string, mode: PanelMode): { label: str
   if(channels.some(x=>x.href===active))return {label:"Canais de atendimento",items:channels};
   if(mode==="client"&&clientAccountTabs.some(x=>x.href===active))return {label:"Minha conta",items:clientAccountTabs};
   if(mode==="client"&&clientSiteTabs.some(x=>x.href===active))return {label:"Site e buscas",items:clientSiteTabs};
-  if(mode==="client"&&clientConnectionTabs.some(x=>x.href===active))return {label:"Conexões",items:clientConnectionTabs};
+  if(mode==="client"&&clientConnectionTabs.some(x=>x.href===active))return {label:"Contas conectadas",items:clientConnectionTabs};
   if(mode==="admin"&&["/admin/financeiro","/admin/planos"].includes(active))return {label:"Financeiro",items:[{href:"/admin/financeiro",label:"Visão geral"},{href:"/admin/planos",label:"Planos"},{href:"/admin/automacoes#financeiro",label:"Cobrança e renovação"}]};
   return null;
 }

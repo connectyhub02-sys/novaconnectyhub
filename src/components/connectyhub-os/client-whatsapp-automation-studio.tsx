@@ -916,8 +916,8 @@ export function ClientWhatsappAutomationStudio({
         </div>
         </div>
         ) : (
-        <details className="rounded-xl border border-slate-200 p-3">
-        <summary className="cursor-pointer text-sm font-semibold text-slate-700">Mais opções (avançado): post avulso, enquete, resultados e regras de cada grupo</summary>
+        <div className="rounded-xl border border-slate-200 p-3">
+        <div className="text-sm font-semibold text-slate-700">Mais opções (avançado): post avulso, enquete, resultados e regras de cada grupo</div>
         <div className="mt-3 grid gap-4">
         <nav aria-label="Áreas de grupos, canais e status" className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
           {([['campaigns', 'Post avulso e enquete'], ['activity', 'Resultados e histórico'], ['settings', 'Regras de cada grupo']] as const).map(([id, label]) => (
@@ -1347,7 +1347,7 @@ export function ClientWhatsappAutomationStudio({
         {(operations?.history.length ?? 0) > historyLimit && <button type="button" onClick={() => setHistoryLimit((value) => value + 10)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">Mostrar mais</button>}
         </div>
         </div>
-        </details>
+        </div>
         )}
         <HistoryInsightDrawer
           item={selectedHistoryItem}
@@ -1390,7 +1390,7 @@ function FeatureGates({
     { label: "Interacoes", detail: "botoes e enquetes", active: behavior?.interactiveMessages, capability: "interactive" },
   ] as const;
 
-  return <details className="mt-3 rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-medium text-slate-700">Permissões e pausas</summary><p className="my-3 text-xs text-slate-500">Escolha os destinos de cada campanha. As pausas anteriores continuam valendo; descobrir um grupo não inicia atendimento nele.</p><div className="grid gap-2 sm:grid-cols-2">{gates.map(gate=><label key={gate.capability} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-2 text-sm"><span>{gate.label}</span><button type="button" role="switch" aria-checked={Boolean(gate.active)} aria-label={gate.label} disabled={disabled||loading} onClick={()=>onToggle(gate.capability,!gate.active)} className={cn("rounded-full px-3 py-1 text-xs",gate.active?"bg-emerald-50 text-emerald-800":"bg-slate-100 text-slate-600")}>{gate.active?"Permitido":"Pausado"}</button></label>)}</div></details>;
+  return <div className="mt-3 rounded-xl border border-slate-200 p-3"><div className="text-sm font-medium text-slate-700">Permissões e pausas</div><p className="my-3 text-xs text-slate-500">Escolha os destinos de cada campanha. As pausas anteriores continuam valendo; descobrir um grupo não inicia atendimento nele.</p><div className="grid gap-2 sm:grid-cols-2">{gates.map(gate=><label key={gate.capability} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-2 text-sm"><span>{gate.label}</span><button type="button" role="switch" aria-checked={Boolean(gate.active)} aria-label={gate.label} disabled={disabled||loading} onClick={()=>onToggle(gate.capability,!gate.active)} className={cn("rounded-full px-3 py-1 text-xs",gate.active?"bg-emerald-50 text-emerald-800":"bg-slate-100 text-slate-600")}>{gate.active?"Permitido":"Pausado"}</button></label>)}</div></div>;
 }
 
 function HistoryInsightDrawer({

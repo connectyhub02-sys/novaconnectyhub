@@ -595,10 +595,10 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                   {syncLabel(connection.history_sync_state)}
                 </p>
               ) : (
-              <details className="rounded-xl border p-3">
-                <summary className="cursor-pointer text-sm font-medium">
+              <div className="rounded-xl border p-3">
+                <div className="text-sm font-medium">
                   Finalizar ativação de um número novo
-                </summary>
+                </div>
                 <p className="my-3 text-xs text-slate-500">
                   Após verificar o número na Meta, informe seu PIN de duas
                   etapas para registrá-lo. Não é necessário para um número já
@@ -624,7 +624,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                 >
                   Registrar número na Cloud API
                 </button>
-              </details>
+              </div>
               )}
               {!disconnect ? (
                 <button
@@ -655,10 +655,10 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
             </div>
           )}
           {admin && (
-            <details className="rounded-xl border border-dashed p-4">
-              <summary className="cursor-pointer text-sm text-slate-500">
+            <div className="rounded-xl border border-dashed p-4">
+              <div className="text-sm text-slate-500">
                 Configuração administrativa
-              </summary>
+              </div>
               <div className="mt-3 flex flex-wrap gap-3">
                 <button
                   className={secondary}
@@ -680,7 +680,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
                 Um número já vinculado a outra empresa não será transferido por
                 esta ação.
               </p>
-            </details>
+            </div>
           )}
         </div>
       )}

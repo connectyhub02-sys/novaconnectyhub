@@ -8,7 +8,6 @@ import {
   Calendar,
   Check,
   CheckCircle2,
-  ChevronDown,
   Clock,
   Eye,
   Film,
@@ -1662,11 +1661,10 @@ export function SocialVideoStudioComposer({
                 </label>
 
                 {!showTitleProminent && (
-                  <details className="rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-2.5">
-                    <summary className="cursor-pointer list-none text-xs font-semibold text-slate-600 flex items-center justify-between">
+                  <div className="rounded-xl border border-slate-200/80 bg-[#F3F5F9]/50 px-3.5 py-2.5">
+                    <div className="text-xs font-semibold text-slate-600 flex items-center justify-between">
                       <span>Nome interno da publicação ({draft.title || 'automático'})</span>
-                      <ChevronDown size={15} aria-hidden="true" />
-                    </summary>
+                    </div>
                     <div className="mt-3">
                       <input
                         id="publication-title"
@@ -1677,7 +1675,7 @@ export function SocialVideoStudioComposer({
                         onChange={e => onChangeDraft({ title: e.target.value })}
                       />
                     </div>
-                  </details>
+                  </div>
                 )}
               </section>
 
@@ -1776,11 +1774,10 @@ export function SocialVideoStudioComposer({
                               />
                             </label>
 
-                            <details className="rounded-xl border border-slate-200/80 px-3.5 py-2.5" open={commercial || commercialIncomplete || undefined}>
-                              <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-[#101828] sm:text-sm">
+                            <div className="rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+                              <div className="flex items-center justify-between text-xs font-semibold text-[#101828] sm:text-sm">
                                 <span>Interações e conteúdo comercial</span>
-                                <ChevronDown size={15} className="text-slate-500" aria-hidden="true" />
-                              </summary>
+                              </div>
                               <div className="mt-3 space-y-3 border-t border-slate-100 pt-3 text-xs">
                                 <div className="space-y-1.5">
                                   <p className="font-semibold text-slate-600">Permitir interações no vídeo:</p>
@@ -1872,7 +1869,7 @@ export function SocialVideoStudioComposer({
                                   )}
                                 </div>
                               </div>
-                            </details>
+                            </div>
                           </>
                         )}
                       </section>
@@ -1951,11 +1948,10 @@ export function SocialVideoStudioComposer({
                           </label>
                         </div>
 
-                        <details open className="rounded-xl border border-slate-200/80 px-3.5 py-2.5">
-                          <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-[#101828] sm:text-sm">
+                        <div className="rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+                          <div className="flex items-center justify-between text-xs font-semibold text-[#101828] sm:text-sm">
                             <span>Categoria e tags</span>
-                            <ChevronDown size={15} className="text-slate-500" aria-hidden="true" />
-                          </summary>
+                          </div>
                           <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
                             <label className="block space-y-1 text-xs font-medium text-[#101828] sm:text-sm">
                               <span className="inline-flex items-center gap-1">
@@ -1986,7 +1982,7 @@ export function SocialVideoStudioComposer({
                               />
                             </label>
                           </div>
-                        </details>
+                        </div>
                       </section>
                     )}
 
@@ -2106,11 +2102,10 @@ export function SocialVideoStudioComposer({
 
                         {hasFacebookReel && draft.facebookFormat==='video'&&<p className="text-xs text-slate-500">O rótulo de IA desta integração está disponível em Reels. Para vídeos completos que exigem esse rótulo, use o Meta Business Suite.</p>}
                         {hasFacebookReel && (data?.facebookVideoEnabled || draft.facebookFormat === 'video') && (
-                          <details open className="rounded-xl border border-slate-200/80 px-3.5 py-2.5">
-                            <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-slate-700">
+                          <div className="rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+                            <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
                               <span>Formato na Página do Facebook</span>
-                              <ChevronDown size={15} aria-hidden="true" />
-                            </summary>
+                            </div>
                             <label className="mt-3 block space-y-1.5 text-sm font-medium text-[#101828]">
                               <span>Formato Facebook</span>
                               <select
@@ -2123,7 +2118,7 @@ export function SocialVideoStudioComposer({
                               </select>
                               <span className="block text-xs font-normal text-slate-500">{draft.facebookFormat==='video'?'Publica o vídeo completo, sem corte automático. Limite desta integração: 20 minutos e 250 MB.':'Para preservar vídeos com mais de 90 segundos, escolha Vídeo completo da Página.'}</span>
                             </label>
-                          </details>
+                          </div>
                         )}
                       </section>
                     )}
@@ -2136,14 +2131,13 @@ export function SocialVideoStudioComposer({
                 const captionTargets = draft.targets.filter(t => t !== 'instagram_story' && t !== 'facebook_story');
                 if (captionTargets.length <= 1) return null;
                 return (
-                <details className="rounded-2xl border border-slate-200/90 bg-white px-5 py-4 shadow-xs">
-                  <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-[#101828]">
+                <div className="rounded-2xl border border-slate-200/90 bg-white px-5 py-4 shadow-xs">
+                  <div className="flex items-center justify-between text-sm font-semibold text-[#101828]">
                     <span className="inline-flex items-center gap-1.5">
                       <span>Personalizar legenda por rede (opcional)</span>
                       <InfoHint text="Use apenas se quiser escrever um texto diferente para uma rede específica. Se deixar em branco, todas usam a Descrição + Hashtags acima." />
                     </span>
-                    <ChevronDown size={16} className="text-slate-500" aria-hidden="true" />
-                  </summary>
+                  </div>
                   <div className="mt-4 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-2">
                     {captionTargets.map(t => {
                       const text = composeNetworkCaption(draft, t);
@@ -2171,7 +2165,7 @@ export function SocialVideoStudioComposer({
                       );
                     })}
                   </div>
-                </details>
+                </div>
                 );
               })()}
 

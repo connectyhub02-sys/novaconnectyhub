@@ -1,11 +1,11 @@
 import { panelColors } from "@/lib/ui/panel-theme";
 import type { ReactNode } from "react";
 import { AgentPhoto } from "./agent-photo";
+import { SectionSlot } from "./section-tabs";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowUpRight,
   CheckCircle2,
-  ChevronDown,
   CircleAlert,
   CircleDot,
   TrendingDown,
@@ -82,7 +82,6 @@ export function Panel({
   className,
   compact = false,
   collapsible = false,
-  defaultOpen = false,
 }: {
   id?: string;
   title: string;
@@ -114,40 +113,8 @@ export function Panel({
     </>
   );
 
-  if (collapsible) {
-    return (
-      <details
-        id={id}
-        className={cn("ch-panel group overflow-hidden rounded-xl", className)}
-        style={chromeStyle}
-        {...(defaultOpen ? { open: true } : {})}
-      >
-        <summary
-          className="relative flex cursor-pointer list-none flex-col items-start justify-between gap-3 px-4 py-3.5 transition hover:bg-[var(--ch-hover)] marker:hidden sm:flex-row sm:items-center sm:px-5 [&::-webkit-details-marker]:hidden"
-          style={headerStyle}
-        >
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="min-w-0">
-              {label && <p className="ch-eyebrow">{label}</p>}
-              <p className="ch-panel-title truncate">{title}</p>
-            </div>
-          </div>
-          <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-auto">
-            {action ? <div className="min-w-0 flex-1 sm:flex-none">{action}</div> : null}
-            <span
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg transition group-open:rotate-180"
-              style={{ color: "var(--ch-muted)" }}
-            >
-              <ChevronDown className="h-4 w-4" />
-            </span>
-          </div>
-        </summary>
-        <div className={compact ? "p-3" : "p-4 sm:p-5"}>{children}</div>
-      </details>
-    );
-  }
 
-  return (
+  const panel = (
     <div id={id} className={cn("ch-panel overflow-hidden rounded-xl", className)} style={chromeStyle}>
       <div
         className="relative flex flex-col items-start justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
@@ -158,6 +125,8 @@ export function Panel({
       <div className={compact ? "p-3" : "p-4 sm:p-5"}>{children}</div>
     </div>
   );
+  // Sem sanfona: o painel fica aberto e, dentro de um SectionGroup, vira opção do submenu.
+  return collapsible ? <SectionSlot label={title}>{panel}</SectionSlot> : panel;
 }
 
 // ─── MetricCard ───────────────────────────────────────────────────────────────

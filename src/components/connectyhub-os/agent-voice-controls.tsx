@@ -107,8 +107,8 @@ export function AgentVoiceControls({ value, onChange, voiceId, endpoint, scopeId
         </label>}
       </div>}
       {expressive && <p className="text-xs leading-5">A interpretação também se aplica às vozes clonadas. Pausas e emoção são orientações, sem duração exata. Ouça a prévia para conferir a voz e a naturalidade.</p>}
-      <details className="rounded-lg border border-slate-200 bg-white p-3">
-        <summary className="cursor-pointer font-medium">Ajustes avançados</summary>
+      <div className="rounded-lg border border-slate-200 bg-white p-3">
+        <div className="font-medium">Ajustes avançados</div>
         <div className="mt-3 space-y-4">
           {!directional && (expressive ? <label className="block">Estabilidade
             <select aria-label="Estabilidade" className={inputClass} value={Number(value.settings.stability ?? .5) < .25 ? 0 : Number(value.settings.stability ?? .5) > .75 ? 1 : .5} onChange={event => settings({ stability: Number(event.target.value) })}>
@@ -122,7 +122,7 @@ export function AgentVoiceControls({ value, onChange, voiceId, endpoint, scopeId
           {controls?.speakerBoost && <label className="flex gap-2"><input type="checkbox" checked={value.settings.use_speaker_boost ?? true} onChange={event => settings({ use_speaker_boost: event.target.checked })} />Reforço da voz</label>}
           <p className="text-xs leading-5">Somente ajustes compatíveis com este modelo são aplicados. Semelhança não é uma medição de fidelidade. Valores extremos podem alterar a naturalidade.</p>
         </div>
-      </details>
+      </div>
       <AgentVoiceEffects value={value.effects} onChange={effects => onChange({ ...value, effects })} url={url} resolved={currentQuote?.audioEffects} busy={busy} onSample={() => setEffectSample(crypto.randomUUID())} />
       <label className="block">Frase para ouvir o teste
         <textarea className={inputClass} value={text} maxLength={600} rows={3} onChange={event => setText(event.target.value)} />

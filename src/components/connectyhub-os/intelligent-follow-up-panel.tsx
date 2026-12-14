@@ -247,14 +247,14 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
           onChange={() => void toggle()}
           disabled={loading || saving || Boolean(error)}
         />
-        <details className="-mt-2 px-1 text-sm text-slate-500">
-          <summary className="cursor-pointer font-medium text-blue-700 hover:text-blue-600">Como funciona</summary>
+        <div className="-mt-2 px-1 text-sm text-slate-500">
+          <div className="font-medium text-blue-700 hover:text-blue-600">Como funciona</div>
           <div className="mt-2 max-w-3xl space-y-2 leading-6">
             <p>Se o cliente recebeu o Pix e deixou a compra pendente, o agente pergunta se houve alguma dificuldade. Quem compra sempre o mesmo produto pode receber uma sugestão de recompra; uma visita registrada pode gerar um convite para voltar.</p>
             <p>Respostas, pagamentos e pausas interrompem a retomada. Sem dados suficientes, a IA espera.</p>
             {policy === null && !loading && !error ? <p>As configurações anteriores de cada agente continuam valendo. Ao ligar aqui, a empresa passa a usar o controle central.</p> : null}
           </div>
-        </details>
+        </div>
 
         <div className="grid gap-4 md:grid-cols-2">
           <SettingCard

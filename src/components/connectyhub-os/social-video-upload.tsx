@@ -92,16 +92,16 @@ export function SocialVideoUpload({ shell, companyId, canManage, onReady }: { sh
     <SocialVideoFilePicker disabled={Boolean(busy) || !canManage || !state?.enabled} onSelect={file => void upload(file)}/>
     <p className="text-xs text-slate-600">MP4 · até {state ? mb(state.maxBytes) : '…'} MB · até 60 min</p>
     <MediaRetentionChoice keep={keepFile} disabled={!state?.enabled||Boolean(busy)||!canManage} onChange={setKeepFile}/>
-    <details className="text-xs text-slate-600"><summary className="cursor-pointer py-1">Limites e retomada de envio</summary><p className="mt-2">O formato e os limites são conferidos para cada rede. Para retomar, selecione o mesmo arquivo. Envios incompletos expiram em 48 horas.</p></details>
+    <div className="text-xs text-slate-600"><div className="py-1">Limites e retomada de envio</div><p className="mt-2">O formato e os limites são conferidos para cada rede. Para retomar, selecione o mesmo arquivo. Envios incompletos expiram em 48 horas.</p></div>
     {!canManage && <p className="text-sm text-slate-600">Peça a um gestor desta empresa para carregar vídeos.</p>}
     {canManage && !state && !error && <p role="status" className="text-sm text-slate-600">Preparando o envio…</p>}
     {canManage && state && !state.enabled && <p className="text-sm text-amber-800">O envio de vídeos ainda não está disponível para esta empresa.</p>}
     {busy === 'upload' && <button type="button" className={button} onClick={() => controller.current?.abort()}>Pausar envio</button>}
     {message && <p role="status" className="text-sm text-blue-800">{message}</p>}
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    {!!state?.uploads.some(u => u.status !== 'cancelled') && <details open={state.uploads.some(u => !['ready','cancelled'].includes(u.status)) || undefined}><summary className="cursor-pointer py-2 text-sm font-medium">Envios recentes</summary><ul className="space-y-2">{state?.uploads.filter(u => u.status !== 'cancelled').slice(0, 6).map(u => <li key={u.id} className="rounded-xl border border-slate-200 p-3 text-sm">
+    {!!state?.uploads.some(u => u.status !== 'cancelled') && <div><div className="py-2 text-sm font-medium">Envios recentes</div><ul className="space-y-2">{state?.uploads.filter(u => u.status !== 'cancelled').slice(0, 6).map(u => <li key={u.id} className="rounded-xl border border-slate-200 p-3 text-sm">
       <p className="break-all font-medium">{u.name}</p><p>{labels[u.status] ?? u.status} · {size(u.received)} / {size(u.size)}</p>{u.error && <p className="text-red-700">{u.error}</p>}
       {u.status === 'ready' ? <button type="button" className={`${button} mt-2`} disabled={Boolean(busy) || !canManage} onClick={() => ready.current(u.id, u.name)}>Usar este vídeo</button> : <button type="button" className={`${button} mt-2`} disabled={Boolean(busy) || !canManage} onClick={() => void cancel(u.id)}>Remover envio</button>}
-    </li>)}</ul></details>}
+    </li>)}</ul></div>}
   </div>;
 }

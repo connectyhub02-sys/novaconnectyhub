@@ -769,14 +769,14 @@ export function CredentialVaultForm({ integrations }: { integrations: VaultInteg
                   {mainFields.map((field) => renderField(integration, field))}
                 </div>
                 {advancedFields.length > 0 && (
-                  <details className="mx-5 mb-5 rounded-xl" style={{ border: "1px solid var(--ch-border)" }}>
-                    <summary className="cursor-pointer px-4 py-3 text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>
+                  <div className="mx-5 mb-5 rounded-xl" style={{ border: "1px solid var(--ch-border)" }}>
+                    <div className="px-4 py-3 text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>
                       Avançado · {advancedFields.length} campo{advancedFields.length === 1 ? "" : "s"} opciona{advancedFields.length === 1 ? "l" : "is"}
-                    </summary>
+                    </div>
                     <div className={getFieldGridClass(advancedFields.length).replace("p-5", "px-4 pb-4")}>
                       {advancedFields.map((field) => renderField(integration, field))}
                     </div>
-                  </details>
+                  </div>
                 )}
 
                 <div className="flex flex-wrap items-center justify-end gap-2 px-5 pb-5">

@@ -353,7 +353,7 @@ export function VoiceStudioComposer({ project, voices, models, dictionaryId, res
               <option value="gentle">Suave</option><option value="balanced">Equilibrada</option><option value="strong">Marcante</option>
             </select><span className="mt-2 block text-xs text-slate-500">Orienta a interpretação, inclusive de clones. Ouça uma prévia para conferir semelhança e emoção.</span>
           </div>}
-          <details className="space-y-4"><summary className="cursor-pointer text-sm font-semibold">Ajustes da voz</summary>
+          <div className="space-y-4"><div className="text-sm font-semibold">Ajustes da voz</div>
             <button className="text-xs text-slate-500" type="button" onClick={()=>setSettings(defaults)}>Restaurar ajustes</button>
             <p className="text-xs leading-5 text-slate-500">{isV3?'No v3, a atuação é guiada por estabilidade, estilo e marcações no texto. Velocidade, semelhança, exagero de estilo e reforço da voz não são oferecidos neste modelo.':controls?.style?'Ajustes disponíveis para Voz Multilíngue v2. Exagero de estilo em zero é o ponto de partida recomendado.':'Este modelo oferece velocidade, estabilidade e semelhança, sem exagero de estilo ou reforço da voz.'}</p>
             {controls?.speed&&<Slider label="Velocidade" left="Mais lenta" right="Mais rápida" value={settings.speed} min={0.7} max={1.2} step={0.05} onChange={value=>setSettings(s=>({...s,speed:value}))} />}
@@ -363,13 +363,13 @@ export function VoiceStudioComposer({ project, voices, models, dictionaryId, res
             {controls?.style&&<Slider label="Exagero de estilo" left="Nenhum" right="Exagerado" value={settings.style} min={0} max={1} step={0.05} onChange={value=>setSettings(s=>({...s,style:value}))} />}
             {controls?.speakerBoost&&<div className="flex items-center justify-between text-sm"><VoiceHelpLabel title="Reforço da voz">Reforça a semelhança no Multilíngue v2, com possível aumento do tempo de geração. O efeito pode ser sutil. Não é volume nem ajuste de sotaque.</VoiceHelpLabel><input aria-label="Reforço da voz" type="checkbox" checked={settings.use_speaker_boost} onChange={e=>setSettings(s=>({...s,use_speaker_boost:e.target.checked}))} /></div>}
             {speechCapabilities[modelId as keyof typeof speechCapabilities]?.language&&<div className="text-sm"><VoiceHelpLabel title="Idioma">Orienta em qual idioma o texto deve ser falado. Automático deixa o modelo detectar pelo roteiro. Esta opção não traduz o texto.</VoiceHelpLabel><select aria-label="Idioma" className={`${field} mt-1`} value={language} onChange={e=>setLanguage(e.target.value)}><option value="">Detectar automaticamente</option><option value="pt">Português</option><option value="en">Inglês</option><option value="es">Espanhol</option></select></div>}
-          </details>
-          <details className="text-sm"><summary className="cursor-pointer font-semibold">Pronúncia</summary>
+          </div>
+          <div className="text-sm"><div className="font-semibold">Pronúncia</div>
             <VoiceHelpLabel title="Dicionários de pronúncia">Orientam a leitura de nomes, marcas e termos específicos. Vincule até três dicionários já criados em Mais ferramentas. Não mudam a emoção da voz.</VoiceHelpLabel>
             {dictionaryError&&<p role="alert" className="text-xs text-amber-800">{dictionaryError}</p>}
             {dictionaryOptions.map(d=><label key={d.id} className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={dictionaries.includes(d.id)} disabled={busy||!draft.ready||(!dictionaries.includes(d.id)&&dictionaries.length>=3)} onChange={e=>setRestoredDictionaries({base:dictionaryId,ids:e.target.checked?[...dictionaries,d.id]:dictionaries.filter(id=>id!==d.id)})} />{d.name}</label>)}
             {dictionaries.some(id=>!dictionaryOptions.some(d=>d.id===id))&&<button className="mt-2 text-xs text-amber-800" onClick={()=>setRestoredDictionaries({base:dictionaryId,ids:[]})}>Limpar vínculos de pronúncia indisponíveis</button>}
-            <p className="mt-2 text-xs text-slate-500">{dictionaries.length?`${dictionaries.length} dicionário(s) vinculado(s) ao roteiro.`:'Sem dicionário vinculado. Configure a pronúncia de nomes e marcas em Mais ferramentas → Dicionário de pronúncia.'}</p></details>
+            <p className="mt-2 text-xs text-slate-500">{dictionaries.length?`${dictionaries.length} dicionário(s) vinculado(s) ao roteiro.`:'Sem dicionário vinculado. Configure a pronúncia de nomes e marcas em Mais ferramentas → Dicionário de pronúncia.'}</p></div>
 
           <VoiceOutputOptions project={project} effects={effects} onEffects={setEffects} format={outputFormat} onFormat={setOutputFormat} long={long} />
           {balanceMinutes !== null && <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">Seu saldo rende cerca de <strong>{number(Math.floor(balanceMinutes))} min</strong> de áudio com este modelo.</p>}

@@ -25,8 +25,8 @@ export function MetaPixelPanel({companyId}:{companyId?:string}) {
       const fresh=await fetch(endpoint,{cache:"no-store"});if(fresh.ok)setData(await fresh.json());
     }catch(e){setMessage(e instanceof Error?e.message:"Não foi possível concluir.");}finally{setBusy(false);}
   }
-  return <details className="my-3 rounded-xl border border-blue-100 bg-white p-4 text-slate-900">
-    <summary className="cursor-pointer text-sm font-semibold">Pixel e API de Conversões {data?.config?.enabled?"· ativado":"· configurar"}</summary>
+  return <div className="my-3 rounded-xl border border-blue-100 bg-white p-4 text-slate-900">
+    <div className="text-sm font-semibold">Pixel e API de Conversões {data?.config?.enabled?"· ativado":"· configurar"}</div>
     <p className="my-3 text-sm text-slate-500">Meça visitas, produtos, carrinho, início de checkout e compras confirmadas nas lojas e páginas desta empresa. O visitante escolhe se autoriza a medição.</p>
     <p className="mb-3 text-xs text-slate-500">Conta de anúncios: {data?.adAccountId||"salve a conexão Meta primeiro"}</p>
     {data?.config&&data.config.ad_account_id!==data.adAccountId&&<p className="my-2 text-sm text-amber-700">A conta mudou. A medição está suspensa até salvar um Pixel da nova conta.</p>}
@@ -42,5 +42,5 @@ export function MetaPixelPanel({companyId}:{companyId?:string}) {
     {message&&<p role="status" className="my-3 text-sm">{message}</p>}
     <p className="my-3 text-xs text-slate-500">A conexão não cria anúncios nem altera orçamento. Eventos recebidos não comprovam atribuição de vendas. Para sites externos, a instalação será uma etapa separada.</p>
     {!!data?.events?.length&&<div className="mt-3 max-h-52 overflow-auto text-xs">{data.events.map(e=><div className="border-t py-2" key={e.id}>{e.event_name} · {e.test_event_code?"Teste":"Produção"} · {({sent:"Recebido pela Meta",pending:"Na fila",sending:"Enviando",failed:"Falha",cancelled:"Cancelado"} as Record<string,string>)[e.status]}{e.error_message&&<p className="text-red-700">{e.error_message}</p>}</div>)}</div>}
-  </details>;
+  </div>;
 }

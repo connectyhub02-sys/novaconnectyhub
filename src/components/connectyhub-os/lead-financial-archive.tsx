@@ -40,11 +40,11 @@ export function LeadFinancialArchive({ companyId, leadId }: { companyId: string;
           <button disabled={busy} className="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white disabled:opacity-50">Concluir conferência</button>
         </form> : null}
       </details>)}
-      {data.links?.length ? <details className="mt-3 rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer font-semibold">Links enviados e cliques</summary>
+      {data.links?.length ? <div className="mt-3 rounded-xl border border-slate-200 p-3"><div className="font-semibold">Links enviados e cliques</div>
         <p className="mt-2 text-slate-500">Até 50 links recentes. Prévias identificadas do WhatsApp não entram na contagem.</p>
         {data.links.map(link=><div key={link.id} className="mt-2 border-t border-slate-100 pt-2"><p className="font-semibold">{link.label} · {link.click_count} {link.click_count===1?"clique":"cliques"}</p><p className="text-slate-500">{link.last_clicked_at?`Último clique: ${new Date(link.last_clicked_at).toLocaleString("pt-BR")}`:"Nenhum clique registrado"}</p></div>)}
-      </details>:null}
-      <details className="mt-3"><summary className="cursor-pointer font-semibold">Mensagens e mídias preservadas</summary>
+      </div>:null}
+      <div className="mt-3"><div className="font-semibold">Mensagens e mídias preservadas</div>
         <p className="mt-2 text-slate-500">Versões recebidas, atualizações e arquivos, inclusive durante atendimento humano.</p>
         {data.archive.map(entry => <div key={entry.id} className="mt-2 border-t border-slate-100 pt-2">
           <p className="text-[11px] text-slate-500">{new Date(entry.created_at).toLocaleString("pt-BR")} · {entry.direction === "inbound" ? "Lead" : "Atendimento"} · {entry.deliveryStatus ? ({prepared:"Preparada",queued:"Agendada no WhatsApp",sending:"Confirmação pendente",sent:"Enviada",failed:"Não enviada",uncertain:"Entrega a confirmar"}[entry.deliveryStatus] ?? "Registrada") : entry.operation === "updated" ? "Atualizada" : entry.operation === "deleted" ? "Removida na origem" : "Recebida"}</p>
@@ -52,7 +52,7 @@ export function LeadFinancialArchive({ companyId, leadId }: { companyId: string;
           {entry.media_status === "stored" ? <a href={`/api/dashboard/lead-archive/${entry.id}/file`} className="mt-1 inline-block text-blue-700 underline">Abrir arquivo preservado</a> : entry.media_status === "retry" ? <p className="mt-1 text-amber-700">Gravação da mídia pendente. Recuperação automática em andamento.</p> : null}
         </div>)}
         {data.cursor ? <button className="mt-3 text-blue-700 underline" onClick={() => void load(data.cursor).catch(error => setError(error.message))}>Carregar versões anteriores</button> : null}
-      </details>
+      </div>
     </>}
   </section>;
 }

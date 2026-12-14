@@ -10,7 +10,7 @@ export function VoiceOutputOptions({project,effects,onEffects,format,onFormat,lo
  useEffect(()=>{let active=true;fetch(`/api/dashboard/voice/effects?project=${encodeURIComponent(project)}`,{cache:'no-store'}).then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.error?.message??'Efeitos indisponíveis.');return data;}).then(data=>{if(active){setCatalog(data);setError('');}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[project,revision]);
  function change(key:keyof SpeechEffects,value:string|number){const next={...effects};if(value==='')delete next[key];else Object.assign(next,{[key]:value});onEffects(Object.keys(next).length?next:undefined);}
  return <>
-  <details className="space-y-3 text-sm"><summary className="cursor-pointer font-semibold">Efeitos sobre a fala</summary>
+  <div className="space-y-3 text-sm"><div className="font-semibold">Efeitos sobre a fala</div>
    <p className="text-xs text-slate-500">Altere o som e o ambiente do áudio gerado. Estes efeitos não recuperam nem escolhem sotaques. A interpretação é escolhida separadamente.</p>
    {error&&<p role="alert" className="text-xs text-amber-800">{error} <button type="button" className="underline" onClick={()=>setRevision(v=>v+1)}>Tentar novamente</button></p>}
    {!catalog&&!error&&<p className="text-xs">Carregando efeitos…</p>}
@@ -20,7 +20,7 @@ export function VoiceOutputOptions({project,effects,onEffects,format,onFormat,lo
    <div><VoiceHelpLabel title="Posição estéreo">Move a voz entre os canais esquerdo e direito. Centro distribui a voz entre os dois. Ouça com fones estéreo para perceber a diferença.</VoiceHelpLabel> <span className="text-xs text-slate-500">{(effects?.pan??0)===0?'Centro':(effects?.pan??0)<0?'Esquerda':'Direita'}</span><input aria-label="Posição estéreo" className="mt-2 w-full" type="range" min={-1} max={1} step={0.1} value={effects?.pan??0} onChange={e=>change('pan',Number(e.target.value))}/></div>
    {effects&&<button type="button" onClick={()=>onEffects(undefined)} className="text-xs text-blue-700 underline">Remover todos os efeitos</button>}
    {long&&effects?.environment_id&&<p className="text-xs text-slate-500">Em textos longos, a reverberação é aplicada a cada parte e pode prolongar a transição entre elas. Ouça uma prévia.</p>}
-  </details>
+  </div>
   <div className="text-sm font-semibold"><VoiceHelpLabel title="Formato de saída">Escolhe a qualidade e o tamanho do MP3. 32 kbps produz arquivos menores; 64 kbps é intermediário; 128 kbps preserva mais detalhes e ocupa mais espaço. Automático usa 128 para textos curtos e 64 para longos. Isso não muda o estilo de interpretação.</VoiceHelpLabel><select aria-label="Formato de saída" className={field} value={format} onChange={e=>onFormat(e.target.value)}><option value="">Automático · {long?'MP3 64 kbps':'MP3 128 kbps'}</option>{format&&!studioFormats.some(f=>f.id===format)&&<option value={format}>{format} · formato salvo</option>}{studioFormats.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select><span className="mt-1 block text-xs font-normal text-slate-500">128 kbps: maior qualidade e arquivo maior. Em textos longos, até 120 mil caracteres por volume.</span></div>
  </>;
 }

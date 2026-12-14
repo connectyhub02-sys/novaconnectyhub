@@ -15,8 +15,8 @@ export function MetaTrendResearch({companyId,onUse}:{companyId?:string;onUse:(te
     catch(e){setError(e instanceof Error?e.message:"Pesquisa indisponível.");await load().catch(()=>undefined);}
     finally{setBusy(false);}
   }
-  return <details className="rounded-xl border border-slate-200 p-3" onToggle={e=>{if(e.target===e.currentTarget && e.currentTarget.open)load().catch(e=>setError(e.message));}}>
-    <summary className="cursor-pointer text-sm font-medium">Pesquisar tendências e ideias</summary>
+  return <div className="rounded-xl border border-slate-200 p-3">
+    <div className="text-sm font-medium">Pesquisar tendências e ideias</div>
     <div className="mt-3 space-y-3">
       <p className="text-xs text-slate-500">Pesquisa atual na internet com fontes. Usa créditos de IA, incluindo as consultas de busca. Sem publicação automática.</p>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -38,5 +38,5 @@ export function MetaTrendResearch({companyId,onUse}:{companyId?:string;onUse:(te
         <button className="rounded-xl border border-blue-200 px-3 py-2 text-sm text-blue-700" onClick={()=>onUse(`Use esta pesquisa como contexto para avaliar a adequação do criativo enviado ao meu negócio. Não crie roteiros nem apresente hipóteses como fatos.\nPesquisa de ${current.created_at}:\n${current.result!.text}\nFontes:\n${current.result!.sources.map(s=>s.url).join("\n")}`.slice(0,6000))}>Usar como contexto da análise</button>
       </>}
     </div>
-  </details>;
+  </div>;
 }

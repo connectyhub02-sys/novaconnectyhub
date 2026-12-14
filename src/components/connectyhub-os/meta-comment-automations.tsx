@@ -404,10 +404,10 @@ export function MetaCommentAutomations({
                       .
                     </p>
                   )}
-                  <details className="rounded-lg bg-slate-50 p-3 text-sm">
-                    <summary className="cursor-pointer font-medium">
+                  <div className="rounded-lg bg-slate-50 p-3 text-sm">
+                    <div className="font-medium">
                       Simular comentário · sem enviar
-                    </summary>
+                    </div>
                     <input
                       aria-label="Comentário de simulação"
                       className={inputClass}
@@ -426,7 +426,7 @@ export function MetaCommentAutomations({
                         {rule.buttonTitle}
                       </span>
                     )}
-                  </details>
+                  </div>
                   <button
                     className="text-xs text-red-600"
                     onClick={() => {

@@ -127,10 +127,10 @@ export function LeadReturnsPanel({
   const input =
     "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800";
   return (
-    <details className="rounded-xl border border-slate-200 bg-white p-3">
-      <summary className="cursor-pointer text-sm font-semibold text-slate-800">
+    <div className="rounded-xl border border-slate-200 bg-white p-3">
+      <div className="text-sm font-semibold text-slate-800">
         Visitas, compras e retornos
-      </summary>
+      </div>
       <div className="mt-3 space-y-3">
         <p className="text-sm text-slate-600">
           Registre o atendimento e, se fizer sentido, quando convidar este
@@ -149,10 +149,10 @@ export function LeadReturnsPanel({
             {error}
           </p>
         )}
-        <details className="rounded-lg border border-slate-100 p-2 text-sm">
-          <summary className="cursor-pointer">
+        <div className="rounded-lg border border-slate-100 p-2 text-sm">
+          <div className="cursor-pointer">
             Preferências de follow-up deste contato
-          </summary>
+          </div>
           <div className="mt-2 space-y-2">
             <label className="flex items-center gap-2">
               <input
@@ -202,7 +202,7 @@ export function LeadReturnsPanel({
               Salvar preferências
             </button>
           </div>
-        </details>
+        </div>
         <button
           type="button"
           className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
@@ -354,6 +354,6 @@ export function LeadReturnsPanel({
           ))
         )}
       </div>
-    </details>
+    </div>
   );
 }

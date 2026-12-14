@@ -222,7 +222,7 @@ export function PlatformAutomationsCenter({
         </Panel>
       )}
 
-      <details className="mb-4 rounded-xl border border-slate-200 bg-white p-3"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-slate-700">Resumo · {catalog.stats.activeFlows} automações habilitadas · {catalog.stats.pendingNotifications} pendentes</summary>
+      <div className="mb-4 rounded-xl border border-slate-200 bg-white p-3"><div className="flex min-h-11 items-center text-sm font-semibold text-slate-700">Resumo · {catalog.stats.activeFlows} automações habilitadas · {catalog.stats.pendingNotifications} pendentes</div>
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         <AutomationMetric icon={Zap} label="Fluxos" value={formatNumber(catalog.stats.totalFlows)} detail="templates comerciais" tone="cyan" />
         <AutomationMetric icon={PlayCircle} label="Ativas" value={formatNumber(catalog.stats.activeFlows)} detail="habilitadas" tone="green" />
@@ -231,7 +231,7 @@ export function PlatformAutomationsCenter({
         <AutomationMetric icon={Send} label="24h" value={formatNumber(catalog.stats.sent24h)} detail="mensagens enviadas" tone="green" />
         <AutomationMetric icon={Activity} label="Fila" value={formatNumber(catalog.stats.pendingNotifications)} detail="pendentes" tone="amber" />
       </div>
-      </details>
+      </div>
 
       <TaskSections label="Automações da plataforma" sections={[
         { id: "fluxos", title: "Relacionamento", description: "Mensagens por etapa do cliente", content: <>
@@ -306,9 +306,9 @@ export function PlatformAutomationsCenter({
                 </div>
               )}
 
-              <details className="rounded-xl border border-slate-200 p-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-slate-700">Como este fluxo funciona</summary>
+              <div className="rounded-xl border border-slate-200 p-3"><div className="min-h-11 py-2 text-sm font-medium text-slate-700">Como este fluxo funciona</div>
                 <FlowJourneyCanvas draft={draft} selectedEvent={selectedEvent} selectedAgent={selectedAgent} />
-              </details>
+              </div>
 
               <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
                 <Field label="Nome">

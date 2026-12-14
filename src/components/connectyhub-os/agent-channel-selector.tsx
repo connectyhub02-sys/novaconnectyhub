@@ -91,10 +91,10 @@ export function AgentChannelSelector({
           {choice("facebook_messenger", "Messenger")}
         </fieldset>
       </div>
-      <details className="mt-2 text-xs">
-        <summary className="cursor-pointer text-slate-500">
+      <div className="mt-2 text-xs">
+        <div className="text-slate-500">
           Comentários e opções{commentCount ? ` · ${commentCount} selecionado(s)` : ""}
-        </summary>
+        </div>
         <div className="mt-3 space-y-3 border-t pt-3">
           <p className="text-slate-500">Direct e Messenger usam as instruções deste agente. Comentários só geram respostas quando uma regra ativa em Automações corresponde ao comentário.</p>
           <fieldset disabled={disabled} className="flex flex-wrap gap-2">
@@ -120,7 +120,7 @@ export function AgentChannelSelector({
             <button type="button" disabled={disabled} className="disabled:opacity-40" onClick={() => setRevision((value) => value + 1)}>Atualizar conexões</button>
           </div>}
         </div>
-      </details>
+      </div>
     </section>
   );
 }

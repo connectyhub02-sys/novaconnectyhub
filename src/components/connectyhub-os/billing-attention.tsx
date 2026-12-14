@@ -20,11 +20,11 @@ export function BillingAttentionDetails({ data }: { data: BillingAttention | nul
       <ul className="mt-2 space-y-2">{data.pending.map(row => <AttentionItem key={`${row.category}:${row.id}`} row={row} />)}</ul>
       {data.pendingCount > data.pending.length && <p className="mt-2 text-sm">Exibindo as {data.pending.length} mais antigas de {data.pendingCount} pendências. As demais continuam registradas para conferência administrativa.</p>}
     </div>}
-    {data.closedCount > 0 && <details className="mt-4 rounded-lg border border-slate-200 p-3">
-      <summary className="cursor-pointer font-semibold">Histórico: encerrados sem cobrança ou reenvio ({data.closedCount})</summary>
+    {data.closedCount > 0 && <div className="mt-4 rounded-lg border border-slate-200 p-3">
+      <div className="font-semibold">Histórico: encerrados sem cobrança ou reenvio ({data.closedCount})</div>
       <p className="mt-2 text-sm">A decisão administrativa preserva os registros originais. Encerramento de aviso não confirma entrega; uso sem tarifa não significa custo de IA gratuito.</p>
       <ul className="mt-3 space-y-2">{data.closed.map(row => <AttentionItem key={`${row.category}:${row.id}`} row={row} closed />)}</ul>
       {data.closedCount > data.closed.length && <p className="mt-2 text-sm">Exibindo os {data.closed.length} encerramentos mais recentes de {data.closedCount}.</p>}
-    </details>}
+    </div>}
   </>;
 }

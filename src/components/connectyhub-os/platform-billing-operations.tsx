@@ -1360,11 +1360,11 @@ function MessageTemplatesEditor({
   onReset: (eventType: PlatformBillingMessageTemplateKey) => void;
 }) {
   return (
-    <details
+    <div
       className="rounded-xl"
       style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3 marker:hidden [&::-webkit-details-marker]:hidden">
+      <div className="flex items-center justify-between gap-3 px-3 py-3">
         <span className="min-w-0">
           <span className="block text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>
             Mensagens automaticas
@@ -1374,7 +1374,7 @@ function MessageTemplatesEditor({
           </span>
         </span>
         <StatusBadge status="online" label={`${PLATFORM_BILLING_MESSAGE_TEMPLATE_DEFINITIONS.length} eventos`} />
-      </summary>
+      </div>
 
       <div className="grid gap-2 border-t border-white/10 p-3">
         <div
@@ -1431,7 +1431,7 @@ function MessageTemplatesEditor({
           </details>
         ))}
       </div>
-    </details>
+    </div>
   );
 }
 
@@ -1447,11 +1447,11 @@ function OrderBumpProductsEditor({
   const selectedCount = products.filter((product) => selectedProductIds.includes(product.id) && product.available).length;
 
   return (
-    <details
+    <div
       className="rounded-xl"
       style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3 marker:hidden [&::-webkit-details-marker]:hidden">
+      <div className="flex items-center justify-between gap-3 px-3 py-3">
         <span className="min-w-0">
           <span className="flex items-center gap-2 text-[12px] font-semibold" style={{ color: "var(--ch-text)" }}>
             <PackagePlus className="h-4 w-4 text-emerald-300" />
@@ -1462,7 +1462,7 @@ function OrderBumpProductsEditor({
           </span>
         </span>
         <StatusBadge status={selectedCount > 0 ? "online" : "warning"} label={`${selectedCount} ativos`} />
-      </summary>
+      </div>
 
       <div className="grid gap-2 border-t border-white/10 p-3">
         {products.length > 0 ? (
@@ -1512,7 +1512,7 @@ function OrderBumpProductsEditor({
           />
         )}
       </div>
-    </details>
+    </div>
   );
 }
 
