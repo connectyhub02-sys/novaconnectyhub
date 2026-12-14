@@ -2,7 +2,7 @@
 
 ## 14/12/2026 — Inteligência de mercado por loja, push da loja para os leads, promoções avisadas e aprendizados com origem
 
-Release **`__SHA__`** (ver bloco de publicação abaixo). Branch `claude/atendimento-humano-20261214`, juntada com a produção `7bc66988`. Migrations **0284** (`store_push_consents`), **0285** (`store_market_insights`) e **0286** (`store_promotion_announcements`).
+Release **`5e2d233a50144eed4e395438027dece1b1962d9e`** ativa em **b/3131** desde 14/12 por volta de 15h (Brasília), confirmada em `/api/health`; fallback **`7bc66988`** em **a/3130**. Backup do schema em `config/before-0284-0286-schema.sql`, ensaio com rollback antes de aplicar. Smoke da candidata: home, login e loja 200, painel 307, service worker e `/api/push/config` 200, `/api/store-push` recusa GET (405) e corpo vazio (400), automações sem login 401. `PUT /api/inngest` registrou a função `connectyhub-store-market-insights`. Bateria completa: as 22 falhas restantes ficam em áreas não alteradas (cobrança, Meta, frete, provedores) e já existiam; os 2 testes que quebraram com os módulos novos foram corrigidos. Branch `claude/atendimento-humano-20261214`, juntada com a produção `7bc66988`. Migrations **0284** (`store_push_consents`), **0285** (`store_market_insights`) e **0286** (`store_promotion_announcements`).
 
 - **Status dos leads:** textos deixam claro que tudo acontece no **Status do WhatsApp** (ver, reagir com emoji, responder). Stories de Instagram/Facebook de terceiros não são possíveis: nenhuma API da Meta permite ver, reagir ou comentar Stories de outras contas; só chegam ao Direct as respostas e menções aos Stories da própria loja.
 - **CRM:** botão "Detalhes" virou **Arquivo do lead**.
