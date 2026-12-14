@@ -271,8 +271,8 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   },
   "/dashboard/loja": {
     "group": "Vendas",
-    "label": "Loja",
-    "aliases": "Loja online landing page site vitrine editor da loja Crescimento"
+    "label": "Página da loja",
+    "aliases": "Loja Loja online landing page site vitrine editor da loja Crescimento"
   },
   "/dashboard/campanhas-comerciais": {
     "group": "Vendas",

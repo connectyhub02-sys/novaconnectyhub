@@ -3819,7 +3819,7 @@ export function SalesCatalogConsole({
               </label>
 
               <p className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm leading-5 text-blue-900">
-                É a mesma entrega da página <a href="/dashboard/loja" className="font-semibold underline-offset-2 hover:underline">Loja</a>: o que você salvar aqui aparece lá, e o que salvar lá aparece aqui. Vale só para {selectedCompany?.name ?? "esta empresa"}.
+                A entrega é definida só aqui. A <a href="/dashboard/loja" className="font-semibold underline-offset-2 hover:underline">Página da loja</a> e o agente usam esta mesma configuração. Vale só para {selectedCompany?.name ?? "esta empresa"}.
               </p>
 
               <div className="text-sm">

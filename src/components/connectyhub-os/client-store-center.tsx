@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import { PageHeader } from "./panel-primitives";
-import { StoreDeliveryWizard, summarizeStoreDelivery, type StoreDeliveryInfo } from "./store-delivery-wizard";
+import { summarizeStoreDelivery, type StoreDeliveryInfo } from "./store-delivery-wizard";
 
 const EDITOR_HREF = "/dashboard/loja-editor";
 const PREVIEW_SRC = "/editor-loja/preview?fonte=empresa";
@@ -26,7 +26,6 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
   const [uploading, setUploading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const [wizard, setWizard] = useState<null | "activate" | "edit">(null);
 
   async function setStore(next: boolean): Promise<boolean> {
     setSaving(true);
@@ -85,7 +84,7 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
 
   return (
     <div className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 sm:p-6">
-      <PageHeader eyebrow="Vendas" title="Loja" description="Sua loja online com os produtos do catálogo, carrinho e checkout." />
+      <PageHeader eyebrow="Vendas" title="Página da loja" description="Sua página de vendas com os produtos do catálogo, carrinho e checkout. A entrega segue o que está em Catálogo e pedidos › Entrega e frete." />
 
       {loadFailed ? (
         <section className="rounded-2xl border border-red-200 bg-white p-8 text-center text-sm text-red-700" role="alert">Não foi possível carregar a situação da loja. Recarregue a página.</section>
@@ -107,7 +106,7 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
                   return <li key={text as string} className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-lg bg-blue-50 text-blue-700"><I className="size-4" /></span>{text as string}</li>;
                 })}
               </ul>
-              <button type="button" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue-700 px-6 text-[15px] font-semibold text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-600 disabled:opacity-50" disabled={saving} onClick={() => setWizard("activate")}>
+              <button type="button" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue-700 px-6 text-[15px] font-semibold text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-600 disabled:opacity-50" disabled={saving} onClick={() => void setStore(true)}>
                 {saving ? <Loader2 className="size-4 animate-spin" /> : <Power className="size-4" />}{saving ? "Ativando…" : "Ativar loja"}
               </button>
               {noticeBox && <div className="mt-4">{noticeBox}</div>}
@@ -201,7 +200,8 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
                     <span className="block text-sm font-semibold text-slate-900">Entrega</span>
                     <span className="block truncate text-xs text-slate-500">{summarizeStoreDelivery(delivery)}</span>
                   </span>
-                  <button type="button" onClick={() => setWizard("edit")} className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">{delivery.configured ? "Alterar" : "Configurar"}</button>
+                  {/* A entrega é definida só em Catálogo e pedidos › Entrega e frete; a página da loja usa a mesma configuração. */}
+                  <Link href="/dashboard/links?aba=entrega&sub=entrega" className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">{delivery.configured ? "Ajustar em Entrega e frete" : "Configurar em Entrega e frete"}</Link>
                 </div>
                 {noticeBox}
               </div>
@@ -222,19 +222,6 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
           </section>
         </>
       )}
-      {wizard ? (
-        <StoreDeliveryWizard
-          info={delivery}
-          companyId={company.id}
-          activating={wizard === "activate"}
-          onClose={() => setWizard(null)}
-          onSaved={async () => {
-            // A entrega já foi gravada; se ligar a loja falhar, o aviso fica na tela.
-            if (wizard === "activate" && !(await setStore(true))) { setWizard(null); return; }
-            window.location.reload();
-          }}
-        />
-      ) : null}
     </div>
   );
 }
