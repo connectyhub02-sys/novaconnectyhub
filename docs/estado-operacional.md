@@ -5182,3 +5182,9 @@ Release `5d33f9bb51142449df544fbe975154b8716e462d` publicada no slot a/3130, bas
 GBP: projeto 87966178425 citado como aprovado no caso Google 5-4392000041883 localizado como Vision Business Group, ID thinking-window-512520-v0. APIs GBP não ativadas, cotas não confirmadas, clientes OAuth existentes pertencem à Vision. Projeto atual da ConnectyHub: gen-lang-client-0089240657/989076448907. Pendente esclarecer associação com Google e preparar conector GBP isolado; não substituir as credenciais atuais nem considerar GBP operacional. Nenhuma configuração Vision ou solicitação externa alterada.
 
 Evidências, limites e minuta não enviada: [relatório da correção e GBP](google-manutencao-correcao-gbp-2026-12-08.md).
+
+### 14/12/2026 — Submenus no lugar das sanfonas, Contas conectadas, Página da loja e Calendário (982325f8, slot b)
+- Releases 1f7b6208 (editor de agentes e ficha do lead com submenus), 0971b61b (sanfonas removidas em todas as telas; Automações sem Agenda/Ofertas; "Conexões" vira "Contas conectadas" com ícone de link e sai a aba repetida de Publicações) e 982325f8 (Página da loja usa só a entrega de Catálogo e pedidos › Entrega e frete; Comportamento do agente com submenus em várias linhas e Resumo abaixo; Calendário vira a visão "Lista | Calendário" de Publicações).
+- Conferido no ar (painel da Pizzaria via Admin, só leitura): menu lateral com "Contas conectadas" e "Página da loja"; Publicações com Lista | Calendário; Página da loja com link "Ajustar em Entrega e frete"; Comportamento com 8 submenus visíveis em 2 linhas.
+- Calendário verificado: publicador roda a cada minuto; 17 publicações de 3 empresas, entregas publicadas e o único post agendado (YouTube) foi entregue.
+- Pendente: o título da aba do navegador em /dashboard/loja ainda diz "Loja".
