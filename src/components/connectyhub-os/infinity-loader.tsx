@@ -1,3 +1,4 @@
+import { ConnectyLogo } from "@/components/brand/connecty-logo";
 import { cn } from "@/lib/utils";
 
 type InfinityLoaderProps = {
@@ -36,15 +37,15 @@ export function InfinityLoader({
     <div className={cn("connecty-infinity-loader text-center sm:text-left", className)} role="status" aria-live="polite">
       <InfinityMark size={size} className="mx-auto sm:mx-0" />
       {eyebrow ? (
-        <p className="mt-5 font-mono text-[11px] font-semibold uppercase tracking-widest text-cyan-200">
+        <p className="mt-5 text-[11px] font-semibold uppercase tracking-widest text-blue-600">
           {eyebrow}
         </p>
       ) : null}
-      <p className="mt-2 text-xl font-semibold text-white">
+      <p className="mt-2 text-xl font-semibold text-[var(--ch-text,#0f172a)]">
         {label}
       </p>
       {description ? (
-        <p className="mt-2 text-sm leading-6 text-slate-400">
+        <p className="mt-2 text-sm leading-6 text-[var(--ch-muted,#64748b)]">
           {description}
         </p>
       ) : null}
@@ -53,19 +54,19 @@ export function InfinityLoader({
   );
 }
 
+/** Full-page loading: light, with the ConnectyHub logo above the moving infinity. */
 export function InfinityLoadingScreen({
   label,
   description,
-  eyebrow,
 }: Pick<InfinityLoaderProps, "label" | "description" | "eyebrow">) {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-slate-950 px-4 text-slate-100">
-      <InfinityLoader
-        eyebrow={eyebrow}
-        label={label}
-        description={description}
-        className="w-full max-w-md"
-      />
+    <main className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-white to-slate-50 px-6 text-slate-900">
+      <div className="flex w-full max-w-sm flex-col items-center text-center" role="status" aria-live="polite">
+        <ConnectyLogo className="w-56 sm:w-64" alt="ConnectyHub" />
+        <InfinityMark size="md" className="mt-8" />
+        {label ? <p className="mt-5 text-base font-medium text-slate-800">{label}</p> : null}
+        {description ? <p className="mt-1 text-sm text-slate-500">{description}</p> : null}
+      </div>
     </main>
   );
 }
@@ -80,9 +81,9 @@ export function InfinityLoadingPanel({
     <section
       className={cn("grid min-h-[360px] place-items-center rounded-xl border px-4 py-12", className)}
       style={{
-        background: "var(--ch-panel, rgba(10,17,29,0.95))",
-        borderColor: "var(--ch-border-strong, rgba(255,255,255,0.10))",
-        color: "var(--ch-text, #f8fafc)",
+        background: "var(--ch-panel, #ffffff)",
+        borderColor: "var(--ch-border-strong, #e2e8f0)",
+        color: "var(--ch-text, #0f172a)",
       }}
     >
       <InfinityLoader

@@ -204,8 +204,7 @@ textarea {
 
 .connecty-infinity-mark {
   display: inline-flex;
-  color: #67e8f9;
-  filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.22));
+  color: #2563eb;
 }
 
 .connecty-infinity-track,
@@ -216,21 +215,20 @@ textarea {
 }
 
 .connecty-infinity-track {
-  stroke: rgba(148, 163, 184, 0.22);
+  stroke: #e2e8f0;
   stroke-width: 6.5;
 }
 
 .connecty-infinity-trace {
-  stroke: #22d3ee;
+  stroke: #2563eb;
   stroke-width: 7;
   stroke-dasharray: 18 82;
   stroke-dashoffset: 0;
   animation: connecty-infinity-orbit 1.7s linear infinite;
-  filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.7));
 }
 
 .connecty-infinity-trace-alt {
-  stroke: #a78bfa;
+  stroke: #93c5fd;
   stroke-dasharray: 8 92;
   animation-delay: -0.7s;
   animation-duration: 2.35s;
@@ -239,8 +237,7 @@ textarea {
 
 .connecty-infinity-core {
   animation: connecty-infinity-core-pulse 1.5s ease-in-out infinite;
-  fill: #f8fafc;
-  filter: drop-shadow(0 0 10px rgba(248, 250, 252, 0.8));
+  fill: #1e3a8a;
 }
 
 @keyframes connecty-infinity-orbit {
