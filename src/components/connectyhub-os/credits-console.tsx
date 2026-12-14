@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, type FormEvent } from "react";
+import { LabelIcon } from "@/components/connectyhub-os/panel-tabs";
 import { CreditExplainer, formatBalanceCredits, formatPreciseCredits } from "./credit-explainer";
 
 type Pack = { id: string; name: string; amount: number; credits: number };
@@ -74,7 +75,7 @@ export function CreditsConsole({ embedded = false }: { embedded?: boolean }) {
       {!embedded ? <><section className={panel}><p className="text-sm text-slate-600">Disponível agora</p><p className="mt-2 text-4xl font-bold text-blue-800">{formatBalanceCredits(Math.max(0, Number(data.wallet?.balance_credits ?? 0) - Number(data.wallet?.reserved_credits ?? 0)))}</p><p className="mt-2 text-xs text-slate-500">{formatPreciseCredits(Number(data.wallet?.reserved_credits ?? 0))} reservados em chamadas</p><a href="/dashboard/minha-conta#metodos-pagamento" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-blue-700 underline">Gerenciar cartões em Minha Conta</a></section><CreditExplainer /></> : null}
       <div role="tablist" aria-label="Créditos de IA" className="flex gap-6 overflow-x-auto border-b border-slate-200">
         {([["recarga", "Recarga automática"], ["comprar", "Comprar créditos"], ["avisos", "Avisos de saldo"], ...(data.runs.length ? [["historico", "Histórico"]] : [])] as Array<[typeof tab, string]>).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`-mb-px whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition ${tab === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>{label}</button>
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition ${tab === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}><LabelIcon label={label} />{label}</button>
         ))}
       </div>
       <section hidden={tab !== "recarga"} className={panel} aria-labelledby="automatic-topup-title">

@@ -1,19 +1,17 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, Check, Copy, ExternalLink, LayoutTemplate, Loader2, MessageCircle, PencilLine, Power, ShoppingCart, Smartphone, Store, Truck, Upload } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, ExternalLink, LayoutTemplate, Loader2, MessageCircle, PencilLine, Power, ShoppingCart, Smartphone, Store, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import { PageHeader } from "./panel-primitives";
-import { summarizeStoreDelivery, type StoreDeliveryInfo } from "./store-delivery-wizard";
 
 const EDITOR_HREF = "/dashboard/loja-editor";
 const PREVIEW_SRC = "/editor-loja/preview?fonte=empresa";
 
 /** Página Loja do painel: liga a loja e leva ao editor ao vivo. Toda a aparência fica no editor. */
-export function ClientStoreCenter({ company: initialCompany, initialEnabled, loadFailed, storePath, contractAvailable, delivery }: {
+export function ClientStoreCenter({ company: initialCompany, initialEnabled, loadFailed, storePath, contractAvailable }: {
   company: ClientCompany;
-  delivery: StoreDeliveryInfo;
   initialEnabled: boolean;
   loadFailed: boolean;
   storePath: string | null;
@@ -193,15 +191,6 @@ export function ClientStoreCenter({ company: initialCompany, initialEnabled, loa
                     {company.brandLogoUrl ? "Trocar" : "Enviar"}
                     <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploading} onChange={(event) => { const file = event.currentTarget.files?.[0] ?? null; event.currentTarget.value = ""; void uploadLogo(file); }} />
                   </label>
-                </div>
-                <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600"><Truck className="size-5" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-slate-900">Entrega</span>
-                    <span className="block truncate text-xs text-slate-500">{summarizeStoreDelivery(delivery)}</span>
-                  </span>
-                  {/* A entrega é definida só em Catálogo e pedidos › Entrega e frete; a página da loja usa a mesma configuração. */}
-                  <Link href="/dashboard/links?aba=entrega&sub=entrega" className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">{delivery.configured ? "Ajustar em Entrega e frete" : "Configurar em Entrega e frete"}</Link>
                 </div>
                 {noticeBox}
               </div>

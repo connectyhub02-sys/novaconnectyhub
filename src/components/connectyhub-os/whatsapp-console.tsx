@@ -1,5 +1,5 @@
 "use client";
-import { IntelligenceAgentSettings } from "./intelligence-agent-settings";
+import { QuestionVerificationPicker, UnlinkedVerifications, useAgentVerifications, type AgentVerificationsState } from "./agent-question-verifications";
 import { AgentVoiceControls } from "./agent-voice-controls";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -9,11 +9,28 @@ import { applyActivityCloneProfile, applyActivityQualification, applyActivitySet
 
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PanelTabs } from "./panel-tabs";
+import { iconTones, type IconTone } from "@/lib/ui/icon-tones";
 import Image from "next/image";
 import Link from "next/link";
 import {
   AudioLines,
   Bell,
+  ListChecks,
+  Target,
+  CheckCheck,
+  Headset,
+  HeartHandshake,
+  MessagesSquare,
+  MessageSquareText,
+  Mic,
+  Palette,
+  Pause,
+  Play,
+  Quote,
+  Radio,
+  SmilePlus,
+  Sparkles,
+  Store,
   Bot,
   Brain,
   Building2,
@@ -312,6 +329,7 @@ type WhatsappState = {
   companyLocations?: OrganizationLocation[];
   salesCatalog: ClientSalesCatalogItem[];
   cloneTest?: CloneRealTestSummary;
+  learningHistory?: Array<{ day: string; count: number }>;
   runtimeAlerts: RuntimeAlert[];
   capability: {
     canConnect: boolean;
@@ -914,7 +932,8 @@ export function WhatsAppConsole({
   const channelConfigChanged = state?.agent
     ? !isAgentChannelConfigEqual(channelConfigDraft, normalizeAgentChannelConfig(state.agent.channelConfig))
     : false;
-  const settingsChanged = promptChanged || promptTemplateChanged || behaviorChanged || cloneProfileChanged || qualificationChanged || channelConfigChanged;
+  const verifications = useAgentVerifications(state?.agent?.id ?? null);
+  const settingsChanged = promptChanged || promptTemplateChanged || behaviorChanged || cloneProfileChanged || qualificationChanged || channelConfigChanged || verifications.changed;
   const companies = state?.companies ?? [];
   const agents = state?.agents ?? [];
   const selectedCompany = companies.find((company) => company.id === selectedCompanyId) ?? companies[0] ?? null;
@@ -974,7 +993,7 @@ export function WhatsAppConsole({
     // Preserve spaces, line breaks and empty fields while typing; normalize when saving.
     const next: AgentPromptBuilderConfig = {
       ...(templateChanged ? switchActivityPromptConfig(promptTemplateDraft, patch.templateId) : promptTemplateDraft),
-      ...patch, mode: promptTemplateDraft.mode, updatedAt: new Date().toISOString(),
+      ...patch, mode: templateChanged ? "automatic" : promptTemplateDraft.mode, updatedAt: new Date().toISOString(),
     };
     if (templateChanged) applyProfileToDrafts(next);
     else setPromptTemplateDraft(next);
@@ -1242,6 +1261,7 @@ export function WhatsAppConsole({
 
       const editedWhileSaving = latestDraftSnapshotRef.current !== draftSnapshot;
       applyWhatsappState(data, { preserveDrafts: editedWhileSaving });
+      await verifications.save();
       setNotice({ tone: "success", message: editedWhileSaving
         ? "Configuração enviada salva. As edições feitas durante o salvamento continuam pendentes."
         : "Configuração do agente salva." });
@@ -1249,6 +1269,29 @@ export function WhatsAppConsole({
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao salvar configuração." });
       return false;
+    } finally {
+      setRunning(null);
+    }
+  }
+
+  /** Liga ou desliga o agente na hora, salvando só esse campo sobre a configuração já salva. */
+  async function toggleAgentPower(next: boolean) {
+    if (!state?.agent || running) return;
+    setRunning("toggle_agent");
+    setNotice(null);
+    try {
+      const response = await fetch(variant.endpoints.action, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...whatsappActionPayload, behavior: { ...state.behavior, agentEnabled: next } }),
+      });
+      const data = (await response.json().catch(() => null)) as (WhatsappState & { error?: string }) | null;
+      if (!response.ok || !data) throw new Error(data?.error ?? "Não foi possível alterar o agente.");
+      applyWhatsappState(data, { preserveDrafts: true });
+      setBehaviorDraft((current) => ({ ...current, agentEnabled: data.behavior.agentEnabled }));
+      setNotice({ tone: "success", message: data.behavior.agentEnabled ? "Agente ligado. Ele volta a responder automaticamente." : "Agente desligado. As configurações ficam guardadas." });
+    } catch (error) {
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao alterar o agente." });
     } finally {
       setRunning(null);
     }
@@ -1832,6 +1875,13 @@ export function WhatsAppConsole({
         {!canManageInternalAgents ? (
           <ClientAgentsManager
             setupSteps={setupSteps}
+            agentPower={state?.agent ? {
+              agentId: state.agent.id,
+              enabled: state.behavior.agentEnabled,
+              busy: running === "toggle_agent",
+              disabled: Boolean(running) || !state.capability.schemaReady,
+              onToggle: (next: boolean) => void toggleAgentPower(next),
+            } : null}
             newChannels={<AgentChannelSelector companyId={newAgentCompanyId || selectedCompanyId} config={newAgentChannels} onChange={setNewAgentChannels} disabled={creatingAgent} />}
             editChannels={<AgentChannelSelector companyId={selectedCompanyId} config={channelConfigDraft} onChange={setChannelConfigDraft} whatsappConnected={isConnected} disabled={Boolean(updatingClientAgentId)} />}
             agentName={agentName}
@@ -1941,6 +1991,7 @@ export function WhatsAppConsole({
                 promptTemplateChanged ? "Modelo" : null,
                 cloneProfileChanged ? "Personalidade" : null,
                 qualificationChanged ? "CRM" : null,
+                verifications.changed ? "Verificações" : null,
                 channelConfigChanged ? "Canais" : null,
                 behaviorChanged ? "Comportamento" : null,
               ].filter((area): area is string => Boolean(area))}
@@ -1948,7 +1999,7 @@ export function WhatsAppConsole({
               saving={running === "save_settings"}
               disabled={!state.capability.schemaReady || !settingsChanged || promptTooLong}
               onSave={saveAgentSettings}
-              onRestore={() => applyWhatsappState(state)}
+              onRestore={() => { applyWhatsappState(state); verifications.reset(); }}
             />
           }
         />
@@ -1967,7 +2018,6 @@ export function WhatsAppConsole({
                   config={promptTemplateDraft}
                   improving={promptAssistantRunning}
                   onChange={updatePromptTemplateDraft}
-                  onGeneratePrompt={generatePromptFromTemplate}
                   onImproveComplement={improveCompanyComplementWithAi}
                   knowledgeFiles={variant.hiddenTabs?.includes("files") ? null : (
                     <KnowledgeFilesPanel
@@ -1978,35 +2028,37 @@ export function WhatsAppConsole({
                   )}
                 />
 
-                <BehaviorSection
-                  title="Editar instruções avançadas"
-                  tabLabel="Instruções avançadas"
-                  description="Texto final que o agente segue, já preenchido pela atividade. Edite só se quiser mudar algo."
-                >
+                <BehaviorSection title="Prompt do agente" icon={Bot} tone="aprendizado" description="Texto final que o agente segue. Ele já vem pronto pela atividade; edite só se quiser mudar algo.">
+                  {promptTemplateDraft.mode === "automatic" ? (
+                    <p className="rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2 text-sm text-slate-700">
+                      Gerado pela atividade <strong>{selectedActivity.label}</strong>. Se você editar o texto, ele passa a ser personalizado.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                      <span>Prompt personalizado por você. Mudanças na atividade não alteram este texto.</span>
+                      <button type="button" onClick={generatePromptFromTemplate} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 font-semibold text-blue-700 hover:bg-white">
+                        <RefreshCcw className="h-4 w-4" />Voltar ao padrão da atividade
+                      </button>
+                    </div>
+                  )}
                   <PromptBox
-                    label="Prompt final usado pelo agente"
+                    label="Prompt usado pelo agente"
                     description="Texto final enviado ao agente. Produtos e links cadastrados entram automaticamente no contexto do atendimento."
                     value={effectivePrompt}
                     maxLength={agentPromptMaxLength}
                     onChange={updatePromptDraft}
                     helper={promptHelper}
                   />
-                </BehaviorSection>
-
-                <CloneProfileEditor
-                  profile={cloneProfileDraft.useAgentName ? { ...cloneProfileDraft, displayName: selectedAgentNameNormalized } : cloneProfileDraft}
-                  importStatus={state.agent.cloneProfileImport}
-                  importing={running === "generate_clone_profile_from_history"}
-                  canImport={Boolean(state.instance?.tokenReady)}
-                  onGenerateFromHistory={generateCloneProfileFromHistory}
-                  onChange={updateCloneProfileDraft}
-                />
-
-                <BehaviorSection title="Evolução do agente" tabLabel="Evolução" description="Aprendizados e indicadores baseados nas conversas reais.">
-                  <ToggleTile icon={Brain} label="Aprender com as conversas" description="Registra padrões de atendimento. A análise usa IA e consome créditos conforme o uso." checked={behaviorDraft.cloneMemory} onChange={() => updateBehavior("cloneMemory", !behaviorDraft.cloneMemory)} />
-                  <CloneMemoryPanel memory={state.agent.cloneMemory} enabled={behaviorDraft.cloneMemory} />
-                  <ToggleTile icon={CheckCircle2} label="Avaliar qualidade" description="Registra indicadores automáticos após as respostas, sem precisar ativar um modo de teste." checked={behaviorDraft.qualityMetrics} onChange={() => updateBehavior("qualityMetrics", !behaviorDraft.qualityMetrics)} />
-                  <CloneRealTestPanel summary={state.cloneTest} enabled={behaviorDraft.qualityMetrics} />
+                  {promptTemplateDraft.mode === "automatic" ? (
+                    <TextAreaField
+                      label="O que o agente nunca deve fazer"
+                      description="Limites específicos do seu negócio, além dos limites automáticos da ConnectyHub. Entra no prompt acima."
+                      minHeight="72px"
+                      placeholder="Ex.: não prometer prazo de entrega; não dar desconto sem falar comigo."
+                      value={promptTemplateDraft.neverRules}
+                      onChange={(neverRules) => updatePromptTemplateDraft({ neverRules })}
+                    />
+                  ) : null}
                 </BehaviorSection>
                 </SectionGroup>
 
@@ -2033,11 +2085,13 @@ export function WhatsAppConsole({
               onAddQuestion={addQualificationQuestion}
               onChange={updateQualificationDraft}
               onQuestionChange={updateQualificationQuestion}
-              onRemoveQuestion={removeQualificationQuestion}
+              onRemoveQuestion={(id) => {
+                removeQualificationQuestion(id);
+                const linked = verifications.config.rules.filter((rule) => rule.questionId === id);
+                if (linked.length) verifications.setConfig({ ...verifications.config, rules: verifications.config.rules.filter((rule) => !linked.includes(rule)) });
+              }}
+              verifications={verifications}
             />
-            <BehaviorSection title="Verificações automáticas" description="Consultas opcionais que o agente pode fazer durante a qualificação, usando Créditos de Consulta.">
-              <IntelligenceAgentSettings key={state.agent.id} agentId={state.agent.id}/>
-            </BehaviorSection>
             </SectionGroup>
           </div>
         </Panel>
@@ -2053,13 +2107,17 @@ export function WhatsAppConsole({
         >
           <div className="grid gap-3 sm:gap-4">
             <SectionGroup label="Partes do comportamento">
-              <BehaviorSection title="Atendimento" description="Como o agente aparece e quando ele pode responder.">
+              <BehaviorSection title="Atendimento" icon={Headset} tone="atendimento" description="Como o agente aparece e quando ele pode responder.">
                 <div className="flex flex-wrap gap-2">
-                  <ToggleTile compact icon={Power} label="Agente ativo" description="Liga ou pausa o atendimento automático. Ao pausar, suas configurações ficam guardadas para a próxima ativação." checked={behaviorDraft.agentEnabled} onChange={() => updateBehavior("agentEnabled", !behaviorDraft.agentEnabled)} />
-                  <ToggleTile compact icon={Eye} label="Marcar como lido" description="Marca mensagens como lidas depois que o sistema processa a conversa." checked={behaviorDraft.markAsRead} onChange={() => updateBehavior("markAsRead", !behaviorDraft.markAsRead)} />
-                  <ToggleTile compact icon={Globe2} label="Atender na loja e nos produtos" description="Leva este agente às páginas públicas vinculadas. Ao pausar o agente, o atendimento na loja também pausa." checked={behaviorDraft.storefrontEnabled ?? false} onChange={() => updateBehavior("storefrontEnabled", !behaviorDraft.storefrontEnabled)} />
+                  {canManageInternalAgents ? <ToggleTile compact icon={Power} tone="atendimento" label="Agente ativo" description="Liga ou pausa o atendimento automático. Ao pausar, suas configurações ficam guardadas para a próxima ativação." checked={behaviorDraft.agentEnabled} onChange={() => updateBehavior("agentEnabled", !behaviorDraft.agentEnabled)} /> : null}
+                  <ToggleTile compact icon={CheckCheck} tone="atendimento" label="Marcar como lido" description="Marca mensagens como lidas depois que o sistema processa a conversa." checked={behaviorDraft.markAsRead} onChange={() => updateBehavior("markAsRead", !behaviorDraft.markAsRead)} />
+                  <ToggleTile compact icon={Store} tone="vendas" label="Atender na loja e nos produtos" description="Leva este agente às páginas públicas vinculadas. Ao pausar o agente, o atendimento na loja também pausa." checked={behaviorDraft.storefrontEnabled ?? false} onChange={() => updateBehavior("storefrontEnabled", !behaviorDraft.storefrontEnabled)} />
                 </div>
+                <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
                 <ModeSelector<WhatsappPresenceMode>
+                  card
+                  icon={Radio}
+                  tone="atendimento"
                   title="Presença no WhatsApp"
                   help="Define como o agente aparece online antes, durante e depois do atendimento."
                   value={behaviorDraft.presenceMode}
@@ -2072,6 +2130,9 @@ export function WhatsAppConsole({
                 />
                 {behaviorDraft.storefrontEnabled ? (
                   <ModeSelector<NonNullable<WhatsappBehaviorConfig["storefrontMode"]>>
+                    card
+                    icon={Store}
+                    tone="vendas"
                     title="Atuação na loja"
                     help="Usa a identidade, a profissão e as regras deste agente na loja e nas páginas dos produtos."
                     value={behaviorDraft.storefrontMode ?? "assistant"}
@@ -2083,13 +2144,9 @@ export function WhatsAppConsole({
                     onChange={(value) => updateBehavior("storefrontMode", value)}
                   />
                 ) : null}
-                <div className="grid gap-2 md:grid-cols-[200px_minmax(0,1fr)] md:items-center">
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-                    Horário de atendimento
-                    <InfoHint text="Quando ligado, o agente responde apenas dentro deste horário." />
-                  </span>
+                <FieldCard icon={Clock3} tone="tempo" title="Horário de atendimento" help="Quando ligado, o agente responde apenas dentro deste horário.">
                   <div className="flex flex-wrap items-center gap-2">
-                    <ToggleTile compact icon={Clock3} label={behaviorDraft.aiScheduleEnabled ? "Só neste horário" : "Qualquer horário"} checked={behaviorDraft.aiScheduleEnabled} onChange={() => updateBehavior("aiScheduleEnabled", !behaviorDraft.aiScheduleEnabled)} />
+                    <ToggleTile compact icon={Clock3} tone="tempo" label={behaviorDraft.aiScheduleEnabled ? "Só neste horário" : "Qualquer horário"} checked={behaviorDraft.aiScheduleEnabled} onChange={() => updateBehavior("aiScheduleEnabled", !behaviorDraft.aiScheduleEnabled)} />
                     {behaviorDraft.aiScheduleEnabled ? (
                       <>
                         <label className="flex items-center gap-1.5 text-sm text-slate-600">
@@ -2107,10 +2164,11 @@ export function WhatsAppConsole({
                       </>
                     ) : null}
                   </div>
+                </FieldCard>
                 </div>
               </BehaviorSection>
 
-              <BehaviorSection title="Voz do agente" tabLabel="Voz" description="Escolhe a voz usada quando o agente responder em áudio.">
+              <BehaviorSection title="Voz do agente" tabLabel="Voz" icon={Mic} tone="voz" description="Escolhe a voz usada quando o agente responder em áudio.">
                 <VoiceSelector
                   behavior={behaviorDraft}
                   companyId={selectedCompanyId}
@@ -2126,8 +2184,20 @@ export function WhatsAppConsole({
                 />
               </BehaviorSection>
 
-              <BehaviorSection title="Conversa" description="Formato, tom e estilo das respostas.">
+              <BehaviorSection title="Conversa" icon={MessagesSquare} tone="conversa" description="Formato, tom e estilo das respostas.">
+                <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+                <CloneProfileEditor
+                  profile={cloneProfileDraft.useAgentName ? { ...cloneProfileDraft, displayName: selectedAgentNameNormalized } : cloneProfileDraft}
+                  importStatus={state.agent.cloneProfileImport}
+                  importing={running === "generate_clone_profile_from_history"}
+                  canImport={Boolean(state.instance?.tokenReady)}
+                  onGenerateFromHistory={generateCloneProfileFromHistory}
+                  onChange={updateCloneProfileDraft}
+                />
                 <ModeSelector<WhatsappResponseMode>
+                  card
+                  icon={MessageSquareText}
+                  tone="conversa"
                   title="Responder em"
                   help="Define se o agente responde por texto, áudio ou segue o formato usado pelo lead."
                   value={behaviorDraft.responseMode}
@@ -2139,6 +2209,9 @@ export function WhatsAppConsole({
                   onChange={(value) => updateBehavior("responseMode", value)}
                 />
                 <ModeSelector<WhatsappBehaviorConfig["conversationStyle"]>
+                  card
+                  icon={Palette}
+                  tone="estilo"
                   title="Estilo"
                   help="Nível de formalidade da conversa."
                   value={behaviorDraft.conversationStyle}
@@ -2150,6 +2223,9 @@ export function WhatsAppConsole({
                   onChange={(value) => updateBehavior("conversationStyle", value)}
                 />
                 <ModeSelector<WhatsappRapportMode>
+                  card
+                  icon={HeartHandshake}
+                  tone="estilo"
                   title="Adaptar ao jeito do lead"
                   help="Controla quanto o agente adapta linguagem, formalidade e tom ao perfil do lead."
                   value={behaviorDraft.adaptiveRapportMode}
@@ -2161,6 +2237,9 @@ export function WhatsAppConsole({
                   onChange={(value) => updateBehavior("adaptiveRapportMode", value)}
                 />
                 <ModeSelector<WhatsappQuoteReplyMode>
+                  card
+                  icon={Quote}
+                  tone="conversa"
                   title="Citar mensagens"
                   help="Controla quando a resposta sai citando uma mensagem específica do lead."
                   value={behaviorDraft.quoteReplyMode}
@@ -2171,14 +2250,9 @@ export function WhatsAppConsole({
                   ]}
                   onChange={updateQuoteReplyMode}
                 />
-                <ModeSelector<WhatsappAiDisclosureMode>
-                  title="Se perguntarem se é IA"
-                  help="Escolha se o agente atende em nome do titular/empresa ou se informa que é um assistente de IA quando perguntado diretamente."
+                </div>
+                <AiDisclosureChoice
                   value={behaviorDraft.aiDisclosureMode}
-                  options={[
-                    { value: "clone_persona", label: "Atender como a empresa", description: "Não declara ser IA", help: "Atende naturalmente em nome do titular ou empresa sem se apresentar como IA." },
-                    { value: "disclose_when_asked", label: "Dizer que é IA", description: "Transparente se perguntado", help: "Conversa com naturalidade e, se o cliente perguntar diretamente, informa que é o assistente de IA." },
-                  ]}
                   onChange={(value) => {
                     updateBehavior("aiDisclosureMode", value);
                     updateBehavior("identityGuard", value === "clone_persona");
@@ -2186,19 +2260,19 @@ export function WhatsAppConsole({
                 />
               </BehaviorSection>
 
-              <BehaviorSection title="Detalhes" description="Pequenos toques que deixam a conversa mais natural. Emojis no texto, reações e figurinhas são recursos diferentes.">
+              <BehaviorSection title="Detalhes" icon={Sparkles} tone="emoji" description="Pequenos toques que deixam a conversa mais natural. Emojis no texto, reações e figurinhas são recursos diferentes.">
                 <div className="flex flex-wrap gap-2">
-                  <ToggleTile compact icon={Smile} label="Reagir com emoji" description="Reage a mensagens do lead com emoji contextual antes de responder." checked={behaviorDraft.emojiReactions} onChange={() => updateBehavior("emojiReactions", !behaviorDraft.emojiReactions)} />
-                  <ToggleTile compact icon={Smile} label="Emojis no texto" description="Permite emojis no texto. Não altera as reações presas às mensagens." checked={behaviorDraft.textEmojis} onChange={() => updateBehavior("textEmojis", !behaviorDraft.textEmojis)} />
-                  <ToggleTile compact icon={Sticker} label="Figurinhas" description="Envia figurinhas contextuais de vez em quando, como uma pessoa faria no WhatsApp." checked={behaviorDraft.sendStickers} onChange={() => updateBehavior("sendStickers", !behaviorDraft.sendStickers)} />
-                  <ToggleTile compact icon={Forward} label="Mídia proativa" description="Permite que o agente envie imagens, catálogos ou mídias relevantes de forma espontânea." checked={behaviorDraft.proactiveMedia} onChange={() => updateBehavior("proactiveMedia", !behaviorDraft.proactiveMedia)} />
-                  <ToggleTile compact icon={Coffee} label="Conversa leve" description="Permite um breve papo informal quando o cliente der abertura." checked={behaviorDraft.smallTalk} onChange={() => updateBehavior("smallTalk", !behaviorDraft.smallTalk)} />
+                  <ToggleTile compact icon={SmilePlus} tone="emoji" label="Reagir com emoji" description="Reage a mensagens do lead com emoji contextual antes de responder." checked={behaviorDraft.emojiReactions} onChange={() => updateBehavior("emojiReactions", !behaviorDraft.emojiReactions)} />
+                  <ToggleTile compact icon={Smile} tone="estilo" label="Emojis no texto" description="Permite emojis no texto. Não altera as reações presas às mensagens." checked={behaviorDraft.textEmojis} onChange={() => updateBehavior("textEmojis", !behaviorDraft.textEmojis)} />
+                  <ToggleTile compact icon={Sticker} tone="voz" label="Figurinhas" description="Envia figurinhas contextuais de vez em quando, como uma pessoa faria no WhatsApp." checked={behaviorDraft.sendStickers} onChange={() => updateBehavior("sendStickers", !behaviorDraft.sendStickers)} />
+                  <ToggleTile compact icon={Forward} tone="midia" label="Mídia proativa" description="Permite que o agente envie imagens, catálogos ou mídias relevantes de forma espontânea." checked={behaviorDraft.proactiveMedia} onChange={() => updateBehavior("proactiveMedia", !behaviorDraft.proactiveMedia)} />
+                  <ToggleTile compact icon={Coffee} tone="vendas" label="Conversa leve" description="Permite um breve papo informal quando o cliente der abertura." checked={behaviorDraft.smallTalk} onChange={() => updateBehavior("smallTalk", !behaviorDraft.smallTalk)} />
                 </div>
               </BehaviorSection>
 
-              <BehaviorSection title="Mídias" description="Fotos, vídeos e documentos que a IA pode olhar antes de responder.">
+              <BehaviorSection title="Mídias" icon={ImageIcon} tone="midia" description="Fotos, vídeos e documentos que a IA pode olhar antes de responder.">
                 <div className="flex flex-wrap gap-2">
-                  <ToggleTile compact icon={ImageIcon} label="Analisar mídias" description="O agente olha fotos, vídeos e documentos enviados pelo lead. Desligado, ele pede ao lead que descreva o que enviou. Áudios continuam sendo transcritos." checked={behaviorDraft.mediaAnalysis} onChange={() => updateBehavior("mediaAnalysis", !behaviorDraft.mediaAnalysis)} />
+                  <ToggleTile compact icon={ImageIcon} tone="midia" label="Analisar mídias" description="O agente olha fotos, vídeos e documentos enviados pelo lead. Desligado, ele pede ao lead que descreva o que enviou. Áudios continuam sendo transcritos." checked={behaviorDraft.mediaAnalysis} onChange={() => updateBehavior("mediaAnalysis", !behaviorDraft.mediaAnalysis)} />
                 </div>
                 {behaviorDraft.mediaAnalysis ? (
                   <div className="grid max-w-2xl gap-2 sm:grid-cols-3">
@@ -2206,6 +2280,21 @@ export function WhatsAppConsole({
                     <NumberField label="Vídeos" description="Máximo de vídeos analisados em um mesmo lote de mensagens." value={behaviorDraft.mediaBatchVideoLimit} min={1} max={5} onChange={(value) => updateBehavior("mediaBatchVideoLimit", value)} />
                     <NumberField label="Documentos" description="Máximo de documentos analisados em um mesmo lote de mensagens." value={behaviorDraft.mediaBatchDocumentLimit} min={1} max={8} onChange={(value) => updateBehavior("mediaBatchDocumentLimit", value)} />
                   </div>
+                ) : null}
+              </BehaviorSection>
+
+              <BehaviorSection title="Aprendizados" icon={Brain} tone="aprendizado" description="O agente registra o que funciona nas conversas reais e melhora com o tempo.">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ToggleTile compact icon={Brain} tone="aprendizado" label="Aprender com as conversas" description="Registra padrões de atendimento. A análise usa IA e consome créditos conforme o uso." checked={behaviorDraft.cloneMemory} onChange={() => updateBehavior("cloneMemory", !behaviorDraft.cloneMemory)} />
+                  <span className="text-xs text-slate-500">Usa IA e consome créditos conforme o uso.</span>
+                </div>
+                <LearningCurve history={state.learningHistory} enabled={behaviorDraft.cloneMemory} />
+                <CloneMemoryPanel memory={state.agent.cloneMemory} enabled={behaviorDraft.cloneMemory} />
+                {canManageInternalAgents ? (
+                  <>
+                    <ToggleTile icon={CheckCircle2} tone="aprendizado" label="Avaliar qualidade" description="Registra indicadores automáticos após as respostas, sem precisar ativar um modo de teste." checked={behaviorDraft.qualityMetrics} onChange={() => updateBehavior("qualityMetrics", !behaviorDraft.qualityMetrics)} />
+                    <CloneRealTestPanel summary={state.cloneTest} enabled={behaviorDraft.qualityMetrics} />
+                  </>
                 ) : null}
               </BehaviorSection>
             </SectionGroup>
@@ -2590,6 +2679,62 @@ function getAgentConnectionIndicator(status: string | null | undefined) {
   return { label: "Offline", className: "bg-rose-500/10 text-rose-700" };
 }
 
+type AgentPowerState = { agentId: string; enabled: boolean; busy: boolean; disabled: boolean; onToggle: (next: boolean) => void };
+
+/** Botão redondo de ligar/desligar: verde ligado, vermelho desligado. Desligar pede confirmação na própria tela. */
+function AgentPowerButton({ power, agentName, size = "card" }: { power: AgentPowerState; agentName: string; size?: "card" | "panel" }) {
+  const [confirming, setConfirming] = useState(false);
+  const { enabled, busy, disabled } = power;
+  const label = enabled ? "Ligado" : "Desligado";
+  const toggle = () => {
+    if (enabled && !confirming) { setConfirming(true); return; }
+    setConfirming(false);
+    power.onToggle(!enabled);
+  };
+  const round = (
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={disabled || busy}
+      aria-pressed={enabled}
+      aria-label={enabled ? `Desligar o agente ${agentName}` : `Ligar o agente ${agentName}`}
+      title={enabled ? "Agente ligado. Clique para desligar." : "Agente desligado. Clique para ligar."}
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full border-2 text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60",
+        size === "panel" ? "size-12" : "size-8",
+        enabled ? "border-emerald-700 bg-emerald-500 shadow-emerald-500/40" : "border-rose-700 bg-rose-500 shadow-rose-500/40",
+      )}
+    >
+      {busy ? <Loader2 className={cn("animate-spin", size === "panel" ? "size-5" : "size-4")} /> : <Power className={size === "panel" ? "size-6" : "size-4"} strokeWidth={2.6} />}
+    </button>
+  );
+  const confirm = confirming ? (
+    <span role="alert" className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 text-xs font-semibold text-rose-700 shadow-sm">
+      Desligar?
+      <button type="button" className="rounded-md bg-rose-600 px-2 py-0.5 text-white hover:bg-rose-700" onClick={toggle}>Sim</button>
+      <button type="button" className="rounded-md px-2 py-0.5 text-slate-600 hover:bg-slate-100" onClick={() => setConfirming(false)}>Não</button>
+    </span>
+  ) : null;
+
+  if (size === "panel") {
+    return (
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
+        {round}
+        <span className="min-w-0 flex-1">
+          <span className={cn("block text-sm font-semibold", enabled ? "text-emerald-700" : "text-rose-700")}>Agente {label.toLowerCase()}</span>
+          <span className="block text-xs text-slate-500">{enabled ? "Responde automaticamente as conversas." : "Não responde sozinho. As configurações ficam guardadas."}</span>
+        </span>
+        {confirm}
+      </div>
+    );
+  }
+  return (
+    <span className="flex items-center gap-1">
+      {confirm ?? round}
+    </span>
+  );
+}
+
 type SetupStep = { label: string; done: boolean; hint: string; disabled?: boolean; onClick?: () => void };
 
 /** Passos da configuração inicial em uma faixa estreita: número (ou ✓) e nome, com a explicação na dica. */
@@ -2624,6 +2769,7 @@ function SetupStepsStrip({ steps }: { steps: SetupStep[] }) {
 
 function ClientAgentsManager({
   setupSteps,
+  agentPower,
   newChannels, editChannels,
   agentName,
   agentRoleTitle,
@@ -2663,6 +2809,7 @@ function ClientAgentsManager({
   variant,
 }: {
   setupSteps?: ReactNode;
+  agentPower?: AgentPowerState | null;
   newChannels: ReactNode; editChannels: ReactNode;
   agentName: string;
   agentRoleTitle: string;
@@ -2792,6 +2939,11 @@ function ClientAgentsManager({
                     <span aria-label={`WhatsApp ${connectionIndicator.label}`} className={cn("inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[9px]", connectionIndicator.className)}>
                       <span className="size-1.5 rounded-full bg-current" />{connectionIndicator.label}
                     </span>
+                    {agentPower && agentPower.agentId === agent.id ? (
+                      <span className="pointer-events-auto relative">
+                        <AgentPowerButton power={agentPower} agentName={agent.name} />
+                      </span>
+                    ) : null}
                   </div>
                   <div className="relative mt-1.5 grid grid-cols-4 gap-1">
                     <SecondaryAction
@@ -2927,7 +3079,7 @@ function ClientAgentsManager({
       {editingAgent && editingAgent.id === selectedAgentId ? (
         <ClientAgentSetupModal key={editingAgent.id} agent={editingAgent} companies={companies}
           busy={busy || creating} testing={testingAgentId === editingAgent.id} notice={notice}
-          channels={editChannels} connection={connection} onClose={onEditClose} onSave={onUpdate} onTest={onTestResponsibles} />
+          channels={editChannels} connection={<>{agentPower && agentPower.agentId === editingAgent.id ? <AgentPowerButton power={agentPower} agentName={editingAgent.name} size="panel" /> : null}{connection}</>} onClose={onEditClose} onSave={onUpdate} onTest={onTestResponsibles} />
       ) : null}
 
       {cloneSource ? (
@@ -3585,14 +3737,12 @@ function GuidedPromptBuilder({
   config,
   improving,
   onChange,
-  onGeneratePrompt,
   onImproveComplement,
   knowledgeFiles,
 }: {
   config: AgentPromptBuilderConfig;
   improving: boolean;
   onChange: (patch: Partial<AgentPromptBuilderConfig>) => void;
-  onGeneratePrompt: () => void;
   onImproveComplement: () => void;
   knowledgeFiles: ReactNode;
 }) {
@@ -3603,6 +3753,8 @@ function GuidedPromptBuilder({
     <BehaviorSection
       title="Atividade e atendimento"
       tabLabel="Atividade"
+      icon={Building2}
+      tone="vendas"
       description="Escolha sua atividade. As instruções, a personalidade e as perguntas já vêm preparadas para esse atendimento."
     >
       <div className="grid gap-3">
@@ -3635,21 +3787,10 @@ function GuidedPromptBuilder({
 
 
 
-        <p className="text-xs leading-5 text-slate-500">
-          {config.mode === "automatic" ? "Perfil ativo: as instruções acompanham suas alterações automaticamente. Salve para aplicar ao atendimento."
-            : "Suas instruções personalizadas estão preservadas. A personalidade acompanha a atividade escolhida, mantendo seus ajustes. Salve para aplicar. O botão abaixo substitui o texto do prompt pelas regras da atividade."}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <ActionButton
-            icon={PenLine}
-            label={config.mode === "automatic" ? "Reaplicar perfil da atividade" : "Aplicar perfil da atividade"}
-            description="Prepara instruções, personalidade e qualificação. Substitui o texto do prompt por estas regras e preserva personalizações da personalidade e do CRM. Não usa créditos de IA."
-            onClick={onGeneratePrompt}
-          />
-        </div>
+        <p className="text-xs leading-5 text-slate-500">Ao trocar a atividade, o prompt, a personalidade e as perguntas do CRM são preparados de novo. Salve para aplicar.</p>
       </div>
     </BehaviorSection>
-        <BehaviorSection title="Informações extras do seu negócio (opcional)" tabLabel="Informações extras" description="Escreva informações, anexe arquivos ou combine os dois. Não é preciso repetir no texto o conteúdo dos arquivos.">
+        <BehaviorSection title="Informações extras do seu negócio (opcional)" tabLabel="Informações extras" icon={FileText} tone="midia" description="Escreva informações, anexe arquivos ou combine os dois. Não é preciso repetir no texto o conteúdo dos arquivos.">
           <TextAreaField
             label="Complemento em texto"
             description="Acrescente detalhes que ajudem no atendimento. Produtos, preços e links cadastrados já entram no contexto do agente."
@@ -3670,65 +3811,6 @@ function GuidedPromptBuilder({
           </div>
           {knowledgeFiles}
           <p className="text-xs leading-5 text-slate-500">Os arquivos são adicionados ao enviar. Para aplicar alterações no texto, salve as configurações do agente.</p>
-        </BehaviorSection>
-        <BehaviorSection
-          title="Regras do atendimento" tabLabel="Regras"
-          description="Opcional. O modelo do nicho já preenche estes campos; ajuste somente quando precisar de uma regra específica."
-        >
-          <div className="grid gap-3 xl:grid-cols-2">
-            <TextAreaField
-              label="Tom de voz"
-              description="Como o agente deve soar no WhatsApp."
-              minHeight="84px"
-              value={config.tone}
-              onChange={(tone) => onChange({ tone })}
-            />
-            <TextAreaField
-              label="Objetivo do atendimento"
-              description="Resultado principal esperado em cada conversa."
-              minHeight="84px"
-              value={config.objective}
-              onChange={(objective) => onChange({ objective })}
-            />
-            <TextAreaField
-              label="Público e qualificação"
-              description="Quem compra e quais dados o agente precisa levantar."
-              minHeight="84px"
-              value={config.audience}
-              onChange={(audience) => onChange({ audience })}
-            />
-            <TextAreaField
-              label="Regras de venda"
-              description="Como recomendar, comparar, oferecer combos e fechar."
-              minHeight="84px"
-              value={config.salesRules}
-              onChange={(salesRules) => onChange({ salesRules })}
-            />
-            <TextAreaField
-              label="Entrega, pagamento e pós-venda"
-              description="Frete, retirada, agenda, reserva, garantias e próximos passos."
-              minHeight="84px"
-              placeholder="Ex: confirmar endereço antes do checkout; retirada na loja; prazo informado somente quando cadastrado."
-              value={config.fulfillmentRules}
-              onChange={(fulfillmentRules) => onChange({ fulfillmentRules })}
-            />
-            <TextAreaField
-              label="Quando chamar humano"
-              description="Situações que exigem atendimento manual."
-              minHeight="84px"
-              value={config.humanHandoffRules}
-              onChange={(humanHandoffRules) => onChange({ humanHandoffRules })}
-            />
-            <div className="xl:col-span-2">
-              <TextAreaField
-                label="O que nunca fazer"
-                description="Limites específicos deste cliente além dos limites automáticos da ConnectyHub."
-                minHeight="84px"
-                value={config.neverRules}
-                onChange={(neverRules) => onChange({ neverRules })}
-              />
-            </div>
-          </div>
         </BehaviorSection>
     </>
   );
@@ -3767,6 +3849,36 @@ function PromptBox({
   );
 }
 
+/** Escolha rara: fica numa linha discreta e só abre as opções ao clicar em "mudar". */
+function AiDisclosureChoice({ value, onChange }: { value: WhatsappAiDisclosureMode; onChange: (value: WhatsappAiDisclosureMode) => void }) {
+  const [open, setOpen] = useState(false);
+  if (open) {
+    return (
+      <ModeSelector<WhatsappAiDisclosureMode>
+        title="Se perguntarem se é IA"
+        help="Escolha se o agente atende em nome do titular/empresa ou se informa que é um assistente de IA quando perguntado diretamente."
+        value={value}
+        options={[
+          { value: "clone_persona", label: "Atender como a empresa", description: "Não declara ser IA", help: "Atende naturalmente em nome do titular ou empresa sem se apresentar como IA." },
+          { value: "disclose_when_asked", label: "Dizer que é IA", description: "Transparente se perguntado", help: "Conversa com naturalidade e, se o cliente perguntar diretamente, informa que é o assistente de IA." },
+        ]}
+        onChange={(next) => { onChange(next); setOpen(false); }}
+      />
+    );
+  }
+  return (
+    <p className="flex flex-wrap items-center gap-1.5 text-sm text-slate-600">
+      <span className="grid h-6 w-6 place-items-center rounded-full" style={{ background: iconTones.identidade.soft, color: iconTones.identidade.color }}><Bot className="h-3.5 w-3.5" /></span>
+      {value === "disclose_when_asked" ? "Se perguntarem, o agente diz que é um assistente virtual." : "Se perguntarem, o agente responde em nome da empresa, sem dizer que é IA."}
+      <button type="button" onClick={() => setOpen(true)} className="font-semibold text-blue-700 underline-offset-2 hover:underline">mudar</button>
+    </p>
+  );
+}
+
+/**
+ * A personalidade completa vem da atividade e fica no código. Na tela sobram só a assinatura
+ * e a leitura do histórico do WhatsApp, que é o recurso exclusivo dela.
+ */
 function CloneProfileEditor({
   profile,
   importStatus,
@@ -3786,144 +3898,40 @@ function CloneProfileEditor({
   const importBusy = importing || status?.status === "queued" || status?.status === "running";
 
   return (
-    <BehaviorSection
-      title="Personalidade do agente"
-      tabLabel="Personalidade"
-      description="Identidade, vocabulário e abordagem da atividade escolhida. Você pode personalizar ou desativar."
-    >
-      <div className="grid gap-3">
-        <div className="grid gap-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start">
-          <ToggleTile
-            icon={UserRound}
-            label="Usar personalidade"
-            description="Quando ligado, estas regras entram no contexto de toda resposta deste agente."
-            checked={profile.enabled}
-            onChange={() => onChange({ enabled: !profile.enabled, source: "manual" })}
-          />
-          <div className="rounded-xl border px-3 py-2" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-sm text-slate-500">Histórico</p>
-                <p className="mt-1 text-sm leading-4 text-slate-500">
-                  {formatCloneProfileImportStatus(status)}
-                </p>
-              </div>
-              <SecondaryAction
-                icon={Wand2}
-                label={importBusy ? "Gerando" : "Gerar pelo histórico"}
-                description="Analisa uma amostra recente de mensagens humanas enviadas pelo WhatsApp conectado e preenche este DNA."
-                disabled={!canImport || importBusy}
-                loading={importBusy}
-                onClick={onGenerateFromHistory}
-              />
-            </div>
-            {status?.status === "succeeded" ? (
-              <p className="mt-2 text-sm leading-4 text-emerald-700">
-                {status.outboundSamples} saidas usadas em {status.sampledChats} chats.
-              </p>
-            ) : null}
-            {status?.status === "failed" && status.error ? (
-              <p className="mt-2 text-sm leading-4 text-rose-700">{status.error}</p>
-            ) : null}
-            {!canImport ? (
-              <p className="mt-2 text-sm leading-4 text-amber-700">Conecte o WhatsApp para liberar a leitura do histórico.</p>
-            ) : null}
-          </div>
+    <>
+      <FieldCard icon={PenLine} tone="identidade" title="Assinatura" help="Nome que o agente usa para se apresentar.">
+        <div className="flex flex-wrap items-center gap-2">
+          <ToggleTile compact icon={UserRound} tone="identidade" label="Usar o nome do agente" checked={profile.useAgentName === true} onChange={() => onChange({ useAgentName: !profile.useAgentName })} />
+          {profile.useAgentName ? null : (
+            <input
+              aria-label="Nome de assinatura"
+              className="h-9 w-56 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500"
+              value={profile.displayName}
+              maxLength={80}
+              onChange={(event) => onChange({ displayName: event.target.value, useAgentName: false, source: "manual" })}
+            />
+          )}
         </div>
-
-        <div className="grid gap-3 xl:grid-cols-2">
-          <div className="xl:col-span-2">
-            <ToggleTile icon={UserRound} label="Usar o nome do agente na assinatura" description="A assinatura acompanha as mudanças no nome do agente. Desative para escolher outro nome." checked={profile.useAgentName === true} onChange={() => onChange({ useAgentName: !profile.useAgentName })} />
-          </div>
-          <TextField
-            label="Nome de assinatura"
-            description="Nome que representa a pessoa ou estilo que este agente deve assumir."
-            value={profile.displayName}
-            onChange={(displayName) => onChange({ displayName, useAgentName: false, source: "manual" })}
+      </FieldCard>
+      <FieldCard icon={Wand2} tone="estilo" title="Jeito de escrever" help="O agente já fala do jeito da sua atividade. Se quiser que ele escreva como você, ele pode ler uma amostra das mensagens que você enviou pelo WhatsApp conectado.">
+        <div className="flex flex-wrap items-center gap-2">
+          <SecondaryAction
+            icon={Wand2}
+            label={importBusy ? "Lendo o histórico" : "Aprender com meu histórico"}
+            description="Analisa uma amostra recente das mensagens que você enviou pelo WhatsApp conectado e ajusta o jeito de escrever do agente."
+            disabled={!canImport || importBusy}
+            loading={importBusy}
+            onClick={onGenerateFromHistory}
           />
-          <TextAreaField
-            label="Identidade"
-            description="Quem essa pessoa e no atendimento, cargo, postura e papel comercial."
-            minHeight="96px"
-            placeholder="Ex.: consultor direto, experiente, passa segurança e entende do produto na prática."
-            value={profile.roleIdentity}
-            onChange={(roleIdentity) => onChange({ roleIdentity, source: "manual" })}
-          />
-          <TextAreaField
-            label="Tom e energia"
-            description="Como fala quando o lead esta frio, quente, inseguro ou decidido."
-            placeholder="Ex.: casual, confiante, sem parecer vendedor empurrando."
-            value={profile.tone}
-            onChange={(tone) => onChange({ tone, source: "manual" })}
-          />
-          <TextAreaField
-            label="Vocabulário"
-            description="Palavras, gírias e expressões que combinam com a pessoa, sem abreviações de chat."
-            placeholder="Ex.: show, boa, fechado, me diz uma coisa, top demais, combinado."
-            value={profile.vocabulary}
-            onChange={(vocabulary) => onChange({ vocabulary, source: "manual" })}
-          />
-          <TextAreaField
-            label="Ritmo de resposta"
-            description="Tamanho dos blocos, quando perguntar, quando responder curto e quando detalhar."
-            placeholder="Ex.: responde em blocos curtos, faz uma pergunta por vez, não manda textão."
-            value={profile.responseRhythm}
-            onChange={(responseRhythm) => onChange({ responseRhythm, source: "manual" })}
-          />
-          <TextAreaField
-            label="Estilo de venda"
-            description="Como recomenda, compara opções, conduz para link, agenda ou humano."
-            placeholder="Ex.: recomenda 1 ou 2 opções, explica o motivo e manda o botão certo."
-            value={profile.salesStyle}
-            onChange={(salesStyle) => onChange({ salesStyle, source: "manual" })}
-          />
-          <TextAreaField
-            label="Objeções"
-            description="Como responde preço, medo, dúvida, atraso, comparação e lead indeciso."
-            placeholder="Ex.: acolhe a dúvida, explica simples, não briga e chama para o próximo passo."
-            value={profile.objectionStyle}
-            onChange={(objectionStyle) => onChange({ objectionStyle, source: "manual" })}
-          />
-          <TextAreaField
-            label="Fechamento"
-            description="Como chama para ação sem parecer robo ou vendedor insistente."
-            placeholder="Ex.: pergunta se quer que envie o link, confirma cidade, ou chama o humano quando precisa."
-            value={profile.closingStyle}
-            onChange={(closingStyle) => onChange({ closingStyle, source: "manual" })}
-          />
-          <TextAreaField
-            label="Emoji"
-            description="Quando usa emoji, quando evita e quais combinam com a pessoa."
-            placeholder="Ex.: emoji com moderação; usa fogo ou joinha quando o lead está animado."
-            value={profile.emojiStyle}
-            onChange={(emojiStyle) => onChange({ emojiStyle, source: "manual" })}
-          />
-          <TextAreaField
-            label="Áudio"
-            description="Quando prefere áudio e como deve soar quando responde por voz."
-            placeholder="Ex.: áudio só para explicar algo mais longo, tom tranquilo e direto."
-            value={profile.audioStyle}
-            onChange={(audioStyle) => onChange({ audioStyle, source: "manual" })}
-          />
-          <TextAreaField
-            label="Não fazer"
-            description="Padrões que quebram o clone ou não combinam com a pessoa."
-            placeholder="Ex.: não chamar cliente pelo nome da empresa, não prometer link sem enviar, não ser formal."
-            value={profile.forbiddenPatterns}
-            onChange={(forbiddenPatterns) => onChange({ forbiddenPatterns, source: "manual" })}
-          />
+          <span className={cn("text-sm", status?.status === "failed" ? "text-rose-700" : "text-slate-500")}>
+            {!canImport ? "Conecte o WhatsApp para liberar."
+              : status?.status === "succeeded" ? `Feito com ${status.outboundSamples} mensagens de ${status.sampledChats} conversas.`
+                : status?.status === "failed" && status.error ? status.error
+                  : formatCloneProfileImportStatus(status)}
+          </span>
         </div>
-
-        <TextAreaField
-          label="Notas livres"
-          description="Regras extras que não cabem nos campos acima."
-          minHeight="96px"
-          placeholder="Detalhes de personalidade, contexto comercial e cuidados do atendimento."
-          value={profile.notes}
-          onChange={(notes) => onChange({ notes, source: "manual" })}
-        />
-      </div>
-    </BehaviorSection>
+      </FieldCard>
+    </>
   );
 }
 
@@ -4167,7 +4175,7 @@ function NoAgentState() {
 
 type SectionGroupValue = {
   active: string | null;
-  register: (title: string, label: string, marker: HTMLElement) => () => void;
+  register: (title: string, label: string, marker: HTMLElement, icon?: LucideIcon, tone?: IconTone) => () => void;
 };
 // Seções dentro de um SectionGroup viram opções de um submenu horizontal: uma aparece por vez.
 const SectionGroupContext = createContext<SectionGroupValue | null>(null);
@@ -4175,10 +4183,10 @@ const SectionGroupContext = createContext<SectionGroupValue | null>(null);
 const SectionFlatContext = createContext(false);
 
 function SectionGroup({ label, children }: { label: string; children: ReactNode }) {
-  const [items, setItems] = useState<Array<{ title: string; label: string; marker: HTMLElement }>>([]);
+  const [items, setItems] = useState<Array<{ title: string; label: string; marker: HTMLElement; icon?: LucideIcon; tone?: IconTone }>>([]);
   const [active, setActive] = useState<string | null>(null);
-  const register = useCallback((title: string, tabLabel: string, marker: HTMLElement) => {
-    setItems((current) => [...current.filter((item) => item.marker !== marker && item.title !== title), { title, label: tabLabel, marker }]
+  const register = useCallback((title: string, tabLabel: string, marker: HTMLElement, icon?: LucideIcon, tone?: IconTone) => {
+    setItems((current) => [...current.filter((item) => item.marker !== marker && item.title !== title), { title, label: tabLabel, marker, icon, tone }]
       // Mantém a ordem em que as seções aparecem na tela.
       .sort((a, b) => (a.marker.compareDocumentPosition(b.marker) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)));
     return () => setItems((current) => current.filter((item) => item.marker !== marker));
@@ -4188,7 +4196,7 @@ function SectionGroup({ label, children }: { label: string; children: ReactNode 
   return (
     <SectionGroupContext.Provider value={value}>
       <div className="grid min-w-0 content-start gap-4">
-        <PanelTabs variant="sub" label={label} value={current ?? ""} onChange={setActive} items={items.map((item) => ({ id: item.title, label: item.label }))} />
+        <PanelTabs variant="sub" label={label} value={current ?? ""} onChange={setActive} items={items.map((item) => ({ id: item.title, label: item.label, icon: item.icon, iconColor: item.tone ? iconTones[item.tone].color : undefined }))} />
         {children}
       </div>
     </SectionGroupContext.Provider>
@@ -4199,11 +4207,16 @@ function BehaviorSection({
   title,
   tabLabel,
   description,
+  icon,
+  tone,
   open,
   onOpenChange,
   children,
 }: {
   title: string;
+  /** Ícone e cor da opção no submenu. */
+  icon?: LucideIcon;
+  tone?: IconTone;
   /** Nome curto no submenu, quando a seção está num SectionGroup. */
   tabLabel?: string;
   description?: string;
@@ -4218,8 +4231,8 @@ function BehaviorSection({
   const label = tabLabel ?? title;
   useLayoutEffect(() => {
     if (!register || !marker.current) return;
-    return register(title, label, marker.current);
-  }, [register, title, label]);
+    return register(title, label, marker.current, icon, tone);
+  }, [register, title, label, icon, tone]);
 
   if (group) {
     return (
@@ -4323,6 +4336,11 @@ function resolveControlTone(label: string, description?: string): ControlTone {
   return "slate";
 }
 
+const controlToneToIconTone: Record<ControlTone, IconTone> = {
+  cyan: "conversa", emerald: "vendas", sky: "midia", violet: "aprendizado",
+  amber: "tempo", rose: "alerta", fuchsia: "voz", slate: "neutro",
+};
+
 function resolveNumberFieldMeta(label: string, description?: string): { icon: LucideIcon; tone: ControlTone } {
   const text = normalizeControlText(`${label} ${description ?? ""}`);
 
@@ -4356,6 +4374,7 @@ function ToggleSwitch({ checked, small = false }: { checked: boolean; small?: bo
 /** Interruptor padrão do editor: azul quando ligado, cinza quando desligado. `compact` vira um chip. */
 function ToggleTile({
   icon: Icon,
+  tone = "neutro",
   label,
   description,
   checked,
@@ -4364,6 +4383,8 @@ function ToggleTile({
   onChange,
 }: {
   icon: LucideIcon;
+  /** Cor do ícone pela função; o estado fica no interruptor. */
+  tone?: IconTone;
   label: string;
   description?: string;
   checked: boolean;
@@ -4379,11 +4400,13 @@ function ToggleTile({
         onClick={onChange}
         aria-pressed={checked}
         className={cn(
-          "inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-55",
+          "inline-flex min-h-9 items-center gap-2 rounded-full border py-1 pl-1.5 pr-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-55",
           checked ? "border-blue-300 bg-blue-50 text-blue-800" : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50/60",
         )}
       >
-        <Icon className={cn("h-4 w-4 shrink-0", checked ? "text-blue-700" : "text-slate-400")} />
+        <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full transition", checked ? "" : "opacity-60")} style={{ background: iconTones[tone].soft, color: iconTones[tone].color }}>
+          <Icon className="h-3.5 w-3.5" />
+        </span>
         <span>{label}</span>
         {description ? <InfoHint text={description} /> : null}
         <ToggleSwitch checked={checked} small />
@@ -4403,7 +4426,7 @@ function ToggleTile({
       )}
     >
       <span className="flex min-w-0 items-center gap-2">
-        <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-lg transition", checked ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-500")}>
+        <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-lg transition", checked ? "" : "opacity-60")} style={{ background: iconTones[tone].soft, color: iconTones[tone].color }}>
           <Icon className="h-4 w-4" />
         </span>
         <span className="min-w-0 text-sm font-semibold leading-4 text-slate-900">{label}</span>
@@ -4415,28 +4438,56 @@ function ToggleTile({
 }
 
 /** Escolha única em botões lado a lado. O título fica à esquerda; as explicações vão para a dica (?). */
+/** Cartão de um ajuste: ícone colorido pela função, título e o controle embaixo. */
+function FieldCard({ icon: Icon, tone = "neutro", title, help, className, children }: {
+  icon?: LucideIcon;
+  tone?: IconTone;
+  title: string;
+  help?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const color = iconTones[tone];
+  return (
+    <div className={cn("grid content-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3", className)}>
+      <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+        {Icon ? (
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg" style={{ background: color.soft, color: color.color }}>
+            <Icon className="h-4 w-4" />
+          </span>
+        ) : null}
+        {title}
+        {help ? <InfoHint text={help} /> : null}
+      </span>
+      {children}
+    </div>
+  );
+}
+
 function ModeSelector<T extends string>({
   title,
   help,
+  icon,
+  tone,
+  card = false,
+  className,
   value,
   options,
   onChange,
 }: {
   title?: string;
   help?: string;
+  icon?: LucideIcon;
+  tone?: IconTone;
+  /** Mostra como cartão (título em cima), para montar grades lado a lado. */
+  card?: boolean;
+  className?: string;
   value: T;
   options: Array<{ value: T; label: string; description: string; help?: string }>;
   onChange: (value: T) => void;
 }) {
-  return (
-    <div className={cn("grid gap-2", title ? "md:grid-cols-[200px_minmax(0,1fr)] md:items-center" : "")}>
-      {title ? (
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-          {title}
-          {help ? <InfoHint text={help} /> : null}
-        </span>
-      ) : null}
-      <div role="radiogroup" aria-label={title} className="flex flex-wrap gap-2">
+  const buttons = (
+      <div role="radiogroup" aria-label={title} className={cn("flex flex-wrap", card ? "gap-1.5" : "gap-2")}>
         {options.map((option) => {
           const active = option.value === value;
           return (
@@ -4448,7 +4499,8 @@ function ModeSelector<T extends string>({
               onClick={() => onChange(option.value)}
               data-connecty-contrast={active ? "dark" : undefined}
               className={cn(
-                "inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold transition",
+                "inline-flex items-center gap-1.5 rounded-xl border text-sm font-semibold transition",
+                card ? "min-h-9 px-3" : "min-h-10 px-3.5",
                 active
                   ? "connecty-dark-action border-blue-700 text-white shadow-sm"
                   : "border-slate-300 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700",
@@ -4462,7 +4514,205 @@ function ModeSelector<T extends string>({
           );
         })}
       </div>
+  );
+  if (card && title) {
+    return <FieldCard icon={icon} tone={tone} title={title} help={help} className={className}>{buttons}</FieldCard>;
+  }
+  return (
+    <div className={cn("grid gap-2", title ? "md:grid-cols-[200px_minmax(0,1fr)] md:items-center" : "", className)}>
+      {title ? (
+        <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+          {title}
+          {help ? <InfoHint text={help} /> : null}
+        </span>
+      ) : null}
+      {buttons}
     </div>
+  );
+}
+
+/** Player no estilo do áudio do WhatsApp: botão redondo, ondas que enchem com o progresso e velocidade. */
+function VoiceNotePlayer({ src, label }: { src: string; label: string }) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [current, setCurrent] = useState(0);
+  const [rate, setRate] = useState(1);
+  // Ondas fixas por voz: a mesma voz sempre desenha o mesmo formato.
+  const bars = useMemo(() => {
+    let seed = 0;
+    for (const char of src) seed = (seed * 31 + char.charCodeAt(0)) >>> 0;
+    const heights: number[] = [];
+    for (let index = 0; index < 32; index += 1) {
+      seed = (seed * 1103515245 + 12345) >>> 0;
+      const wave = Math.sin((index / 32) * Math.PI) * 0.55 + 0.25;
+      heights.push(Math.max(0.18, Math.min(1, wave + ((seed % 100) / 100 - 0.5) * 0.5)));
+    }
+    return heights;
+  }, [src]);
+  const color = iconTones.voz.color;
+  const format = (value: number) => (Number.isFinite(value) && value > 0
+    ? `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, "0")}` : "0:00");
+
+  function toggle() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) void audio.play().catch(() => setPlaying(false));
+    else audio.pause();
+  }
+  function seek(event: React.MouseEvent<HTMLDivElement>) {
+    const audio = audioRef.current;
+    if (!audio || !audio.duration) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    audio.currentTime = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) * audio.duration;
+  }
+  function cycleRate() {
+    const next = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1;
+    setRate(next);
+    if (audioRef.current) audioRef.current.playbackRate = next;
+  }
+
+  return (
+    <div className="inline-flex h-11 w-full max-w-xs items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2 shadow-sm">
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="metadata"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => { setPlaying(false); setProgress(0); setCurrent(0); }}
+        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+        onTimeUpdate={(event) => {
+          const audio = event.currentTarget;
+          setCurrent(audio.currentTime);
+          setProgress(audio.duration ? audio.currentTime / audio.duration : 0);
+        }}
+      />
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={playing ? `Pausar ${label}` : `Ouvir ${label}`}
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white transition hover:brightness-110"
+        style={{ background: color }}
+      >
+        {playing ? <Pause className="h-4 w-4" fill="currentColor" /> : <Play className="ml-0.5 h-4 w-4" fill="currentColor" />}
+      </button>
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label="Posição do áudio"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress * 100)}
+        onClick={seek}
+        onKeyDown={(event) => {
+          const audio = audioRef.current;
+          if (!audio || !audio.duration) return;
+          if (event.key === "ArrowRight") audio.currentTime = Math.min(audio.duration, audio.currentTime + 2);
+          if (event.key === "ArrowLeft") audio.currentTime = Math.max(0, audio.currentTime - 2);
+        }}
+        className="flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-[2px]"
+      >
+        {bars.map((height, index) => (
+          <span
+            key={index}
+            className="w-[3px] shrink-0 rounded-full transition-colors"
+            style={{ height: `${Math.round(height * 100)}%`, background: (index + 0.5) / bars.length <= progress ? color : "#CBD5E1" }}
+          />
+        ))}
+      </div>
+      <span className="w-9 shrink-0 text-right text-xs tabular-nums text-slate-500">{format(playing || current ? current : duration)}</span>
+      <button
+        type="button"
+        onClick={cycleRate}
+        aria-label="Velocidade do áudio"
+        className="h-6 shrink-0 rounded-full bg-slate-100 px-2 text-xs font-semibold text-slate-600 hover:bg-slate-200"
+      >
+        {rate === 1 ? "1x" : rate === 1.5 ? "1,5x" : "2x"}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Curva de aprendizado: total acumulado de conversas que o agente analisou para aprender, dia a dia.
+ * Os números vêm do registro de consumo de cada análise; nada é estimado.
+ */
+function LearningCurve({ history, enabled }: { history?: Array<{ day: string; count: number }>; enabled: boolean }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const days = useMemo(() => {
+    // O servidor já manda os 30 dias seguidos, inclusive os sem conversa.
+    const list: Array<{ day: string; count: number; total: number }> = [];
+    let total = 0;
+    for (const item of history ?? []) {
+      total += item.count;
+      list.push({ ...item, total });
+    }
+    return list;
+  }, [history]);
+  if (!history || days.length < 2) return null;
+  const total = days[days.length - 1]?.total ?? 0;
+  const lastWeek = days.slice(-7).reduce((sum, item) => sum + item.count, 0);
+  const color = iconTones.aprendizado.color;
+  const width = 600;
+  const height = 140;
+  const pad = { top: 10, right: 8, bottom: 22, left: 8 };
+  const max = Math.max(1, total);
+  const x = (index: number) => pad.left + (index / (days.length - 1)) * (width - pad.left - pad.right);
+  const y = (value: number) => pad.top + (1 - value / max) * (height - pad.top - pad.bottom);
+  const line = days.map((item, index) => `${index ? "L" : "M"}${x(index).toFixed(1)},${y(item.total).toFixed(1)}`).join(" ");
+  const area = `${line} L${x(days.length - 1).toFixed(1)},${y(0)} L${x(0).toFixed(1)},${y(0)} Z`;
+  const point = hover === null ? null : days[hover];
+  const formatDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+
+  return (
+    <FieldCard icon={Sparkles} tone="aprendizado" title="Curva de aprendizado" help="Cada ponto soma as conversas que o agente analisou para aprender até aquele dia. Últimos 30 dias.">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
+        <p className="text-2xl font-semibold tabular-nums text-slate-900">{total.toLocaleString("pt-BR")}<span className="ml-1.5 text-sm font-normal text-slate-500">conversas analisadas em 30 dias</span></p>
+        <p className="text-sm text-slate-500">{lastWeek.toLocaleString("pt-BR")} nos últimos 7 dias</p>
+      </div>
+      {total === 0 ? (
+        <p className="rounded-lg bg-slate-50 px-3 py-4 text-center text-sm text-slate-500">
+          {enabled ? "Ainda não há conversas analisadas neste período. A curva começa a subir com os próximos atendimentos." : "Ligue \"Aprender com as conversas\" para o agente começar a aprender com os atendimentos."}
+        </p>
+      ) : (
+        <div className="relative">
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-36 w-full" role="img" aria-label={`Curva de aprendizado: ${total} conversas analisadas em 30 dias`}
+            onMouseLeave={() => setHover(null)}
+            onMouseMove={(event) => {
+              const box = event.currentTarget.getBoundingClientRect();
+              const ratio = (event.clientX - box.left) / box.width;
+              setHover(Math.max(0, Math.min(days.length - 1, Math.round(((ratio * width) - pad.left) / (width - pad.left - pad.right) * (days.length - 1)))));
+            }}>
+            <defs>
+              <linearGradient id="learning-fill" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity="0.18" />
+                <stop offset="100%" stopColor={color} stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <line x1={pad.left} x2={width - pad.right} y1={y(0)} y2={y(0)} stroke="#E2E8F0" strokeWidth="1" />
+            <path d={area} fill="url(#learning-fill)" />
+            <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            {point && hover !== null ? (
+              <>
+                <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={y(0)} stroke="#94A3B8" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+                <circle cx={x(hover)} cy={y(point.total)} r="4" fill={color} stroke="#fff" strokeWidth="2" />
+              </>
+            ) : null}
+            <text x={pad.left} y={height - 6} fontSize="11" fill="#64748B">{formatDay(days[0].day)}</text>
+            <text x={width - pad.right} y={height - 6} fontSize="11" fill="#64748B" textAnchor="end">hoje</text>
+          </svg>
+          {point && hover !== null ? (
+            <div className="pointer-events-none absolute top-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-md"
+              style={{ left: `${Math.min(78, Math.max(0, (x(hover) / width) * 100 - 10))}%` }}>
+              <p className="font-semibold text-slate-900">{formatDay(point.day)}</p>
+              <p className="text-slate-600">{point.count} no dia · {point.total} no total</p>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </FieldCard>
   );
 }
 
@@ -4620,9 +4870,7 @@ function VoiceSelector({
             {selectedVoice ? formatVoiceName(selectedVoice.name) : "Nenhuma voz disponível"}
           </p>
         </div>
-        <NeonBadge tone={behavior.responseMode === "audio" ? "green" : behavior.responseMode === "mirror" ? "cyan" : "amber"}>
-          {formatResponseMode(behavior.responseMode)}
-        </NeonBadge>
+        {selectedPreviewUrl && selectedVoice ? <VoiceNotePlayer key={selectedPreviewUrl} src={selectedPreviewUrl} label={`a voz ${formatVoiceName(selectedVoice.name)}`} /> : null}
       </div>
 
       {selectedVoice?.source === "customer" ? (
@@ -4862,12 +5110,6 @@ function VoiceSelector({
             </div>
           ) : null}
 
-          {selectedPreviewUrl ? (
-            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)" }}>
-              <span className="text-sm font-semibold text-slate-700">Ouvir a voz escolhida</span>
-              <audio className="h-9 min-w-0 flex-1" controls preload="none" src={selectedPreviewUrl} />
-            </div>
-          ) : null}
         </>
       ) : (
         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-5 text-amber-800">
@@ -4955,13 +5197,15 @@ function NumberField({
   onChange: (value: number) => void;
 }) {
   const nextValue = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)));
-  const FieldIcon = resolveNumberFieldMeta(label, description).icon;
+  const fieldMeta = resolveNumberFieldMeta(label, description);
+  const FieldIcon = fieldMeta.icon;
+  const fieldColor = iconTones[controlToneToIconTone[fieldMeta.tone]];
   const stepClass = "h-8 rounded-lg border border-slate-200 bg-white text-blue-700 transition hover:bg-blue-50";
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white px-2 py-2">
       <span className="flex items-center gap-1.5 text-sm font-semibold leading-4 text-slate-900">
-        <FieldIcon className="h-4 w-4 shrink-0 text-blue-700" />
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md" style={{ background: fieldColor.soft, color: fieldColor.color }}><FieldIcon className="h-3.5 w-3.5" /></span>
         <span className="min-w-0 truncate">{label}</span>
         {description ? <InfoHint text={description} /> : null}
       </span>
@@ -4982,31 +5226,7 @@ function NumberField({
   );
 }
 
-function TextField({
-  label,
-  description,
-  value,
-  onChange,
-}: {
-  label: string;
-  description?: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 flex items-center gap-1.5 text-sm text-slate-500">
-        {label}
-        {description ? <InfoHint text={description} /> : null}
-      </span>
-      <input
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-      />
-    </label>
-  );
-}
+
 
 function TextAreaField({
   label,
@@ -5047,9 +5267,11 @@ function LeadQualificationEditor({
   onChange,
   onQuestionChange,
   onRemoveQuestion,
+  verifications,
 }: {
   config: LeadQualificationConfig;
   entityLabel: string;
+  verifications: AgentVerificationsState;
   onAddQuestion: () => void;
   onChange: (value: Partial<LeadQualificationConfig>) => void;
   onQuestionChange: (id: string, value: Partial<LeadQualificationQuestion>) => void;
@@ -5063,6 +5285,8 @@ function LeadQualificationEditor({
     <div className="grid content-start gap-4">
       <BehaviorSection
         title="Playbook comercial"
+        icon={Target}
+        tone="vendas"
         description={`As perguntas seguem a atividade escolhida e podem ser editadas para o atendimento ${entity === "empresa" ? "desta empresa" : `deste ${entity}`}.`}
       >
         <div className="grid gap-3">
@@ -5070,6 +5294,7 @@ function LeadQualificationEditor({
             <ToggleTile
               compact
               icon={ShieldCheck}
+              tone="vendas"
               label="Qualificação ativa"
               description="Quando ligado, o agente usa as perguntas da atividade escolhida, com os ajustes salvos aqui, para qualificar o lead e alimentar o CRM."
               checked={normalized.enabled}
@@ -5078,6 +5303,7 @@ function LeadQualificationEditor({
             <ToggleTile
               compact
               icon={MessageSquare}
+              tone="conversa"
               label="Uma pergunta por vez"
               description="Mantém a conversa natural e evita parecer formulário."
               checked={normalized.askOneQuestionAtATime}
@@ -5114,6 +5340,8 @@ function LeadQualificationEditor({
 
       <BehaviorSection
         title="Perguntas do CRM"
+        icon={ListChecks}
+        tone="conversa"
         description="Todas as perguntas listadas entram no atendimento, inclusive objeções. Cada resposta soma pontos; marque Desqualifica para zerar o lead com aquela resposta. Resposta não esclarecida fica pendente."
       >
         <div className="grid gap-2">
@@ -5164,6 +5392,7 @@ function LeadQualificationEditor({
                 </button>
               </div>
               <QualificationAnswersEditor question={question} index={index} onChange={onQuestionChange} />
+              <QuestionVerificationPicker verifications={verifications} question={question} questionIndex={index} questions={normalized.questions} />
             </div>
           ))}
 
@@ -5176,23 +5405,13 @@ function LeadQualificationEditor({
             <Plus className="h-4 w-4" />
             Nova pergunta
           </button>
+          <p className="text-xs text-slate-500">Em qualquer pergunta você pode ligar uma verificação (CPF, CNPJ, CEP e outras). Ela usa créditos de consulta só quando o agente consulta.</p>
+          <UnlinkedVerifications verifications={verifications} questions={normalized.questions} />
         </div>
       </BehaviorSection>
 
-      <div className="grid content-start gap-4">
-        <LeadQualificationListEditor
-          label="Sinais de baixa qualificação"
-          description="Use uma linha por sinal que reduz a prioridade do lead."
-          values={normalized.disqualifiers}
-          onChange={(disqualifiers) => onChange({ disqualifiers })}
-        />
-        <LeadQualificationListEditor
-          label="Regras de próximo passo"
-          description="Use uma linha por situação que pede proposta, demonstração ou atendimento humano."
-          values={normalized.handoffRules}
-          onChange={(handoffRules) => onChange({ handoffRules })}
-        />
-      </div>
+      {/* Sinais de baixa qualificação e regras de próximo passo saíram da tela: a marca Desqualifica nas respostas
+          e o "Quando chamar humano" do prompt cobrem o mesmo. Os valores já salvos continuam sendo lidos. */}
     </div>
   );
 }
@@ -5231,41 +5450,6 @@ function QualificationAnswersEditor({ question, index, onChange }: {
       <Plus className="size-3.5" />Adicionar resposta
     </button>
   </div>;
-}
-
-function LeadQualificationListEditor({
-  label,
-  description,
-  values,
-  onChange,
-}: {
-  label: string;
-  description: string;
-  values: string[];
-  onChange: (values: string[]) => void;
-}) {
-  return (
-    <BehaviorSection title={label} description={description}>
-      <textarea
-        aria-label={label}
-        className="min-h-28 w-full resize-y rounded-xl border px-3 py-2 text-sm leading-5 outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-        value={values.join("\n")}
-        onChange={(event) => onChange(event.target.value.split("\n"))}
-      />
-    </BehaviorSection>
-  );
-}
-
-
-
-
-
-
-
-function formatResponseMode(value: WhatsappResponseMode) {
-  if (value === "audio") return "Sempre áudio";
-  if (value === "mirror") return "Espelho";
-  return "Sempre texto";
 }
 
 

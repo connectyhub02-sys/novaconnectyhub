@@ -225,6 +225,8 @@ export type ClientCloneRealTestSummary = {
 
 export type ClientWhatsappState = {
   defaultResponsible?: { name: string; phone: string };
+  /** Conversas que o agente usou para aprender, por dia (últimos 30 dias). Vem do registro de consumo. */
+  learningHistory?: Array<{ day: string; count: number }>;
   instance: {
     id: string;
     provider: "uazapi";
@@ -360,7 +362,7 @@ export async function getClientWhatsappState(input: {
   const ownBehavior = normalizeWhatsappBehaviorSettings(readRecord(agent?.metadata)?.whatsapp_behavior_config);
   behavior.storefrontEnabled = ownBehavior.storefrontEnabled ?? storeSettings?.commerceAgent.enabled ?? false;
   behavior.storefrontMode = ownBehavior.storefrontMode ?? storeSettings?.commerceAgent.mode ?? "assistant";
-  const [audio, runtimeAlerts, accountProfile] = await Promise.all([
+  const [audio, runtimeAlerts, accountProfile, learningHistory] = await Promise.all([
     listWhatsappAudioVoices({ organizationId: input.organization.id, ownerUserId: input.userId, client }),
     listWhatsappRuntimeAlerts(client, {
       organizationId: input.organization.id,
@@ -368,10 +370,12 @@ export async function getClientWhatsappState(input: {
       instanceId: instance?.id ?? null,
     }),
     client.from("profiles").select("full_name, phone_normalized").eq("id", input.userId).maybeSingle<{ full_name: string | null; phone_normalized: string | null }>(),
+    agent ? listAgentLearningHistory(client, input.organization.id, agent.id) : Promise.resolve([]),
   ]);
 
   return {
     ...buildState(input.organization, instance, agent, globalAgent, behavior, audio, knowledgeFiles, linkButtons, companyLocations, salesCatalog, cloneTest, runtimeAlerts),
+    learningHistory,
     ...(accountProfile.data?.full_name && accountProfile.data.phone_normalized
       ? { defaultResponsible: { name: accountProfile.data.full_name, phone: accountProfile.data.phone_normalized } } : {}),
   };
@@ -2275,6 +2279,34 @@ type CloneRealTestEventRow = {
   payload: JsonRecord | null;
   created_at: string | null;
 };
+
+/** Cada análise de aprendizado gera um registro de consumo "clone_memory"; contamos por dia. */
+async function listAgentLearningHistory(client: SupabaseClient, organizationId: string, agentId: string) {
+  const brasilia = (time: number) => new Date(time - 3 * 3_600_000).toISOString().slice(0, 10);
+  const now = Date.now();
+  const since = new Date(now - 31 * 86_400_000).toISOString();
+  const { data, error } = await client
+    .from("usage_events")
+    .select("occurred_at")
+    .eq("organization_id", organizationId)
+    .eq("agent_id", agentId)
+    .eq("feature_code", "clone_memory")
+    .gte("occurred_at", since)
+    .order("occurred_at", { ascending: true })
+    .limit(5000);
+  if (error || !data) return [];
+  const byDay = new Map<string, number>();
+  for (const row of data as Array<{ occurred_at: string }>) {
+    // Dia no horário de Brasília.
+    const day = brasilia(new Date(row.occurred_at).getTime());
+    byDay.set(day, (byDay.get(day) ?? 0) + 1);
+  }
+  // 30 dias seguidos, terminando hoje (Brasília), com zero nos dias sem análise.
+  return Array.from({ length: 30 }, (_, index) => {
+    const day = brasilia(now - (29 - index) * 86_400_000);
+    return { day, count: byDay.get(day) ?? 0 };
+  });
+}
 
 async function listOrganizationCloneRealTests(
   client: SupabaseClient,

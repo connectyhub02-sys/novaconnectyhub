@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useState } from 'react';
+import { LabelIcon } from "@/components/connectyhub-os/panel-tabs";
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { RefreshCw, ExternalLink, Heart, MessageCircle, Share2, Bookmark, Repeat2 } from 'lucide-react';
 import { validSocialId, aggregateInsights, compareObservationSeries, formatInsightValue, metricNames, type InsightKey, type SocialInsight } from '@/lib/social/insights-model';
@@ -54,7 +55,7 @@ export function SocialPostInsights({ companyId, shell, destinations }: { company
       </div>
       <button type="button" className={button} disabled={loading} onClick={() => setRefresh(v => v + 1)}><RefreshCw size={15} className={loading ? 'animate-spin' : ''}/>{loading ? 'Consultando' : 'Recarregar'}</button>
     </div>
-    <nav aria-label="Tipo de análise" className="flex gap-2 border-b">{([{id:'overview',label:'Visão geral'},{id:'engagement',label:'Engajamento'},{id:'audience',label:'Público'}] as const).map(item=><button key={item.id} aria-current={section===item.id?'page':undefined} className={`min-h-11 border-b-2 px-3 text-sm font-medium ${section===item.id?'border-blue-600 text-blue-700':'border-transparent text-slate-500'}`} onClick={()=>setSection(item.id)}>{item.label}</button>)}</nav>
+    <nav aria-label="Tipo de análise" className="flex gap-2 border-b">{([{id:'overview',label:'Visão geral'},{id:'engagement',label:'Engajamento'},{id:'audience',label:'Público'}] as const).map(item=><button key={item.id} aria-current={section===item.id?'page':undefined} className={`inline-flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm font-medium ${section===item.id?'border-blue-600 text-blue-700':'border-transparent text-slate-500'}`} onClick={()=>setSection(item.id)}><LabelIcon label={item.label} />{item.label}</button>)}</nav>
     <div role="tabpanel" id={panelId} className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-5">
         <div><h3 className="font-semibold">{tab === 'total' ? 'Desempenho das redes selecionadas' : `Desempenho no ${names[tab]}`}</h3><p className="mt-1 text-xs text-slate-500">Contadores desde a publicação e relatórios com o período indicado em cada rede. As visualizações não representam pessoas únicas entre plataformas.</p></div>
