@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SearchCheck, X } from "lucide-react";
+import { iconTones } from "@/lib/ui/icon-tones";
 import type { CustomerConsultationService } from "@/lib/intelligence/catalog-presentation";
 import { DEFAULT_AGENT_VERIFICATION_CONFIG, type AgentVerificationConfig, type AgentVerificationRule } from "@/lib/intelligence/agent-config";
 
@@ -137,7 +138,7 @@ export function QuestionVerificationPicker({
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
-      <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700"><SearchCheck className="h-4 w-4 text-blue-700" />Verificar a resposta</span>
+      <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span className="grid h-6 w-6 place-items-center rounded-md" style={{ background: iconTones.identidade.soft, color: iconTones.identidade.color }}><SearchCheck className="h-3.5 w-3.5" /></span>Verificar a resposta</span>
       <select
         aria-label={`Verificação da pergunta ${questionIndex + 1}`}
         className="h-9 max-w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900 outline-none focus:border-blue-500"

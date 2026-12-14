@@ -2,6 +2,8 @@
 
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { iconTones } from "@/lib/ui/icon-tones";
+import { resolveLabelIcon } from "@/lib/ui/label-icons";
 
 export type PanelTabItem<T extends string> = {
   id: T;
@@ -37,7 +39,15 @@ export function PanelTabs<T extends string>({
   className?: string;
   id?: string;
 }) {
-  const visible = items.filter((item) => !item.hidden);
+  // Ícone e cor seguem o padrão do painel: quem não informa recebe pelo nome da aba.
+  const visible = items.filter((item) => !item.hidden).map((item) => {
+    const resolved = resolveLabelIcon(item.label);
+    return {
+      ...item,
+      icon: item.icon ?? resolved?.icon,
+      iconColor: item.iconColor ?? (resolved ? iconTones[resolved.tone].color : item.icon ? iconTones.neutro.color : undefined),
+    };
+  });
   if (variant === "sub") {
     // Um submenu com uma opção só não ajuda a escolher nada.
     if (visible.length < 2) return null;
@@ -83,7 +93,7 @@ export function PanelTabs<T extends string>({
               active ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600",
             )}
           >
-            {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+            {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" style={item.iconColor ? { color: item.iconColor } : undefined} /> : null}
             {item.shortLabel ? (
               <>
                 <span className="sm:hidden">{item.shortLabel}</span>
@@ -113,4 +123,12 @@ export function writePanelTabParams(values: Record<string, string | null>) {
   }
   const search = params.toString();
   window.history.replaceState(window.history.state, "", `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`);
+}
+
+/** Ícone colorido de uma aba pelo nome dela, para abas que não usam o PanelTabs. */
+export function LabelIcon({ label, className = "h-4 w-4" }: { label: string; className?: string }) {
+  const resolved = resolveLabelIcon(label);
+  if (!resolved) return null;
+  const Icon = resolved.icon;
+  return <Icon className={cn("shrink-0", className)} aria-hidden="true" style={{ color: iconTones[resolved.tone].color }} />;
 }

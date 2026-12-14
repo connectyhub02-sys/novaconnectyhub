@@ -18,6 +18,8 @@ export const iconTones = {
   estilo: { color: "#DB2777", soft: "#FDF2F8" },
   /** Emojis, reações e figurinhas. */
   emoji: { color: "#CA8A04", soft: "#FEFCE8" },
+  /** Entrega, frete e endereços. */
+  logistica: { color: "#0891B2", soft: "#ECFEFF" },
   /** Fotos, vídeos e documentos. */
   midia: { color: "#0284C7", soft: "#F0F9FF" },
   /** IA, aprendizado e memória. */

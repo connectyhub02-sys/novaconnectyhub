@@ -15,6 +15,8 @@ import Link from "next/link";
 import {
   AudioLines,
   Bell,
+  ListChecks,
+  Target,
   CheckCheck,
   Headset,
   HeartHandshake,
@@ -2026,7 +2028,7 @@ export function WhatsAppConsole({
                   )}
                 />
 
-                <BehaviorSection title="Prompt do agente" description="Texto final que o agente segue. Ele já vem pronto pela atividade; edite só se quiser mudar algo.">
+                <BehaviorSection title="Prompt do agente" icon={Bot} tone="aprendizado" description="Texto final que o agente segue. Ele já vem pronto pela atividade; edite só se quiser mudar algo.">
                   {promptTemplateDraft.mode === "automatic" ? (
                     <p className="rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2 text-sm text-slate-700">
                       Gerado pela atividade <strong>{selectedActivity.label}</strong>. Se você editar o texto, ele passa a ser personalizado.
@@ -3751,6 +3753,8 @@ function GuidedPromptBuilder({
     <BehaviorSection
       title="Atividade e atendimento"
       tabLabel="Atividade"
+      icon={Building2}
+      tone="vendas"
       description="Escolha sua atividade. As instruções, a personalidade e as perguntas já vêm preparadas para esse atendimento."
     >
       <div className="grid gap-3">
@@ -3786,7 +3790,7 @@ function GuidedPromptBuilder({
         <p className="text-xs leading-5 text-slate-500">Ao trocar a atividade, o prompt, a personalidade e as perguntas do CRM são preparados de novo. Salve para aplicar.</p>
       </div>
     </BehaviorSection>
-        <BehaviorSection title="Informações extras do seu negócio (opcional)" tabLabel="Informações extras" description="Escreva informações, anexe arquivos ou combine os dois. Não é preciso repetir no texto o conteúdo dos arquivos.">
+        <BehaviorSection title="Informações extras do seu negócio (opcional)" tabLabel="Informações extras" icon={FileText} tone="midia" description="Escreva informações, anexe arquivos ou combine os dois. Não é preciso repetir no texto o conteúdo dos arquivos.">
           <TextAreaField
             label="Complemento em texto"
             description="Acrescente detalhes que ajudem no atendimento. Produtos, preços e links cadastrados já entram no contexto do agente."
@@ -4331,6 +4335,11 @@ function resolveControlTone(label: string, description?: string): ControlTone {
 
   return "slate";
 }
+
+const controlToneToIconTone: Record<ControlTone, IconTone> = {
+  cyan: "conversa", emerald: "vendas", sky: "midia", violet: "aprendizado",
+  amber: "tempo", rose: "alerta", fuchsia: "voz", slate: "neutro",
+};
 
 function resolveNumberFieldMeta(label: string, description?: string): { icon: LucideIcon; tone: ControlTone } {
   const text = normalizeControlText(`${label} ${description ?? ""}`);
@@ -5188,13 +5197,15 @@ function NumberField({
   onChange: (value: number) => void;
 }) {
   const nextValue = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)));
-  const FieldIcon = resolveNumberFieldMeta(label, description).icon;
+  const fieldMeta = resolveNumberFieldMeta(label, description);
+  const FieldIcon = fieldMeta.icon;
+  const fieldColor = iconTones[controlToneToIconTone[fieldMeta.tone]];
   const stepClass = "h-8 rounded-lg border border-slate-200 bg-white text-blue-700 transition hover:bg-blue-50";
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white px-2 py-2">
       <span className="flex items-center gap-1.5 text-sm font-semibold leading-4 text-slate-900">
-        <FieldIcon className="h-4 w-4 shrink-0 text-blue-700" />
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md" style={{ background: fieldColor.soft, color: fieldColor.color }}><FieldIcon className="h-3.5 w-3.5" /></span>
         <span className="min-w-0 truncate">{label}</span>
         {description ? <InfoHint text={description} /> : null}
       </span>
@@ -5274,6 +5285,8 @@ function LeadQualificationEditor({
     <div className="grid content-start gap-4">
       <BehaviorSection
         title="Playbook comercial"
+        icon={Target}
+        tone="vendas"
         description={`As perguntas seguem a atividade escolhida e podem ser editadas para o atendimento ${entity === "empresa" ? "desta empresa" : `deste ${entity}`}.`}
       >
         <div className="grid gap-3">
@@ -5281,6 +5294,7 @@ function LeadQualificationEditor({
             <ToggleTile
               compact
               icon={ShieldCheck}
+              tone="vendas"
               label="Qualificação ativa"
               description="Quando ligado, o agente usa as perguntas da atividade escolhida, com os ajustes salvos aqui, para qualificar o lead e alimentar o CRM."
               checked={normalized.enabled}
@@ -5289,6 +5303,7 @@ function LeadQualificationEditor({
             <ToggleTile
               compact
               icon={MessageSquare}
+              tone="conversa"
               label="Uma pergunta por vez"
               description="Mantém a conversa natural e evita parecer formulário."
               checked={normalized.askOneQuestionAtATime}
@@ -5325,6 +5340,8 @@ function LeadQualificationEditor({
 
       <BehaviorSection
         title="Perguntas do CRM"
+        icon={ListChecks}
+        tone="conversa"
         description="Todas as perguntas listadas entram no atendimento, inclusive objeções. Cada resposta soma pontos; marque Desqualifica para zerar o lead com aquela resposta. Resposta não esclarecida fica pendente."
       >
         <div className="grid gap-2">

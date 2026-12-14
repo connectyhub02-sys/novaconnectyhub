@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LabelIcon } from "@/components/connectyhub-os/panel-tabs";
 import { MessageCircle, Sparkles } from "lucide-react";
 import { formatBalanceCredits } from "./credit-explainer";
 import { MetaPaymentNotice } from "./meta-payment-notice";
@@ -91,7 +92,7 @@ export function MessageBalanceConsole() {
       </div>
       {!data ? <p role="status">Carregando saldo…</p> : <>
         <div role="tablist" aria-label="Saldo WhatsApp oficial" className="flex gap-6 border-b border-slate-200">
-          {([["resumo", "Resumo e recarga"], ["precos", "Preços"], ["extrato", "Extrato"]] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => setSection(id)} className={`-mb-px border-b-2 pb-3 text-sm font-medium transition ${section === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>{label}</button>)}
+          {([["resumo", "Resumo e recarga"], ["precos", "Preços"], ["extrato", "Extrato"]] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => setSection(id)} className={`-mb-px inline-flex items-center gap-1.5 border-b-2 pb-3 text-sm font-medium transition ${section === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}><LabelIcon label={label} />{label}</button>)}
         </div>
         <div hidden={section !== "resumo"} className="space-y-5">
         <dl className="grid gap-3 sm:grid-cols-3">

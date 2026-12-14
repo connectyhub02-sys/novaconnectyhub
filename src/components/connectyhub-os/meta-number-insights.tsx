@@ -1,4 +1,5 @@
 "use client";
+import { LabelIcon } from "@/components/connectyhub-os/panel-tabs";
 import Image from "next/image";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {RefreshCw,ExternalLink,ShieldCheck,Gauge,UserRound,ChartNoAxesCombined,Link2,ListChecks} from "lucide-react";
@@ -26,7 +27,7 @@ export function MetaNumberInsights({endpoint,sender}:{endpoint:string;sender:str
  const manager='https://business.facebook.com/latest/whatsapp_manager/phone_numbers';
  return <section className="space-y-4 rounded-2xl border border-blue-100 bg-white p-4 sm:p-5" aria-label="Informações do número na Meta">
   <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">Informações do número na Meta</h3><p className="mt-1 text-xs text-slate-500">Qualidade, limites e dados oficiais da sua conta.</p></div><button className={secondary} disabled={busy||section==='rules'} onClick={()=>void load()}><RefreshCw size={15} className={busy?'animate-spin':''}/>{busy?'Consultando…':'Atualizar'}</button></div>
-  <div className="flex flex-wrap gap-2" role="tablist" aria-label="Dados do número">{([{id:'overview',label:'Qualidade e limites',icon:ShieldCheck},{id:'profile',label:'Perfil',icon:UserRound},{id:'statistics',label:'Estatísticas',icon:ChartNoAxesCombined},{id:'links',label:'Links de mensagem',icon:Link2},{id:'rules',label:'Regras automáticas',icon:ListChecks}] as const).map(t=><button key={t.id} role="tab" aria-selected={section===t.id} onClick={()=>setSection(t.id)} className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${section===t.id?'border-blue-500 bg-blue-50 text-blue-700':'border-slate-200 text-slate-600'}`}><t.icon size={15}/>{t.label}</button>)}</div>
+  <div className="flex flex-wrap gap-2" role="tablist" aria-label="Dados do número">{([{id:'overview',label:'Qualidade e limites',icon:ShieldCheck},{id:'profile',label:'Perfil',icon:UserRound},{id:'statistics',label:'Estatísticas',icon:ChartNoAxesCombined},{id:'links',label:'Links de mensagem',icon:Link2},{id:'rules',label:'Regras automáticas',icon:ListChecks}] as const).map(t=><button key={t.id} role="tab" aria-selected={section===t.id} onClick={()=>setSection(t.id)} className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${section===t.id?'border-blue-500 bg-blue-50 text-blue-700':'border-slate-200 text-slate-600'}`}><LabelIcon label={t.label} className="h-[15px] w-[15px]" />{t.label}</button>)}</div>
   {error&&<p role="alert" className="text-sm text-amber-800">{error}</p>}
   {data?.refreshing&&<p role="status" className="text-sm text-blue-700">Uma atualização já está em andamento. Consulte novamente em alguns instantes.</p>}
   {Object.entries(data?.errors||{}).map(([key,message])=><p key={key} className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">{message}</p>)}
