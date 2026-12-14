@@ -7,7 +7,8 @@ import { AgentChannelSelector } from "./agent-channel-selector";
 import { ActivitySelect } from "./activity-select";
 import { applyActivityCloneProfile, applyActivityQualification, applyActivitySetup } from "@/lib/whatsapp/activity-setup";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PanelTabs } from "./panel-tabs";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -1952,8 +1953,7 @@ export function WhatsAppConsole({
           {state?.agent ? (
             <div className="grid gap-4">
               <div className="grid gap-4">
-
-
+                <SectionGroup label="Partes do prompt">
                 <GuidedPromptBuilder
                   config={promptTemplateDraft}
                   improving={promptAssistantRunning}
@@ -1971,6 +1971,7 @@ export function WhatsAppConsole({
 
                 <BehaviorSection
                   title="Editar instruções avançadas"
+                  tabLabel="Instruções avançadas"
                   description="Opcional. O agente usa o modelo do nicho e o complemento da empresa; abra apenas se precisar ajustar o texto final manualmente."
                 >
                   <PromptBox
@@ -1993,12 +1994,13 @@ export function WhatsAppConsole({
                   onChange={updateCloneProfileDraft}
                 />
 
-                <BehaviorSection title="Evolução do agente" description="Aprendizados e indicadores baseados nas conversas reais.">
+                <BehaviorSection title="Evolução do agente" tabLabel="Evolução" description="Aprendizados e indicadores baseados nas conversas reais.">
                   <ToggleTile icon={Brain} label="Aprender com as conversas" description="Registra padrões de atendimento. A análise usa IA e consome créditos conforme o uso." checked={behaviorDraft.cloneMemory} onChange={() => updateBehavior("cloneMemory", !behaviorDraft.cloneMemory)} />
                   <CloneMemoryPanel memory={state.agent.cloneMemory} enabled={behaviorDraft.cloneMemory} />
                   <ToggleTile icon={CheckCircle2} label="Avaliar qualidade" description="Registra indicadores automáticos após as respostas, sem precisar ativar um modo de teste." checked={behaviorDraft.qualityMetrics} onChange={() => updateBehavior("qualityMetrics", !behaviorDraft.qualityMetrics)} />
                   <CloneRealTestPanel summary={state.cloneTest} enabled={behaviorDraft.qualityMetrics} />
                 </BehaviorSection>
+                </SectionGroup>
 
                 <div className="flex flex-wrap gap-2">
                   <SecondaryAction
@@ -2034,6 +2036,7 @@ export function WhatsAppConsole({
           action={<NeonBadge tone={qualificationChanged ? "amber" : "green"}>{qualificationChanged ? "alterado" : "salvo"}</NeonBadge>}
         >
           <div className="grid content-start gap-4">
+            <SectionGroup label="Partes da qualificação">
             <LeadQualificationEditor
               config={qualificationDraft}
               entityLabel={variant.entityPromptLabel}
@@ -2043,7 +2046,10 @@ export function WhatsAppConsole({
               onRemoveQuestion={removeQualificationQuestion}
             />
             <LeadQualificationSummary config={qualificationDraft} changed={qualificationChanged} />
-            <IntelligenceAgentSettings key={state.agent.id} agentId={state.agent.id}/>
+            <BehaviorSection title="Verificações automáticas" description="Consultas opcionais que o agente pode fazer durante a qualificação, usando Créditos de Consulta.">
+              <IntelligenceAgentSettings key={state.agent.id} agentId={state.agent.id}/>
+            </BehaviorSection>
+            </SectionGroup>
             <div className="flex flex-wrap gap-2">
               <SecondaryAction
                 icon={RefreshCcw}
@@ -2075,7 +2081,7 @@ export function WhatsAppConsole({
           action={<NeonBadge tone={behaviorChanged ? "amber" : "green"}>{behaviorChanged ? "alterado" : "salvo"}</NeonBadge>}
         >
           <div className="grid gap-3 sm:gap-4 2xl:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="grid gap-3">
+            <SectionGroup label="Partes do comportamento">
               <BehaviorSection title="Base do agente" description="Controles principais que ligam ou pausam o atendimento automático deste agente.">
                 <div className="grid gap-3">
                   <div className="grid gap-2 md:grid-cols-2">
@@ -2229,7 +2235,7 @@ export function WhatsAppConsole({
                   <TextField label="Fuso horário" description="Fuso usado para calcular a janela de atendimento." value={behaviorDraft.aiScheduleTimezone} onChange={(value) => updateBehavior("aiScheduleTimezone", value)} />
                 </div>
               </BehaviorSection>
-            </div>
+            </SectionGroup>
 
               <BehaviorSummary behavior={behaviorDraft} promptChanged={promptChanged} behaviorChanged={behaviorChanged} />
 
@@ -3613,8 +3619,10 @@ function GuidedPromptBuilder({
   const template = agentPromptTemplates.find((item) => item.id === config.templateId) ?? agentPromptTemplates[0];
 
   return (
+    <>
     <BehaviorSection
       title="Atividade e atendimento"
+      tabLabel="Atividade"
       description="Escolha sua atividade. As instruções, a personalidade e as perguntas já vêm preparadas para esse atendimento."
     >
       <div className="grid gap-3">
@@ -3645,7 +3653,31 @@ function GuidedPromptBuilder({
             onChange={event => onChange({ professionalIdentity: { ...(config.professionalIdentity ?? { name: "", registration: "", state: "", showPublic: false }), showPublic: event.target.checked } })} />Exibir identificação nas páginas públicas vinculadas</label>
         : null}
 
-        <BehaviorSection title="Informações extras do seu negócio (opcional)" description="Combine observações e arquivos para complementar o atendimento.">
+
+
+        <p className="text-xs leading-5 text-slate-500">
+          {config.mode === "automatic" ? "Perfil ativo: as instruções acompanham suas alterações automaticamente. Salve para aplicar ao atendimento."
+            : "Suas instruções personalizadas estão preservadas. A personalidade acompanha a atividade escolhida, mantendo seus ajustes. Salve para aplicar. O botão abaixo também substitui o texto avançado pelas regras da atividade."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <SecondaryAction
+            icon={Wand2}
+            label={improving ? "Melhorando" : "Melhorar complemento IA"}
+            description="Usa IA para organizar o complemento da empresa. Essa ação consome créditos da conta."
+            disabled={improving || config.companyComplement.trim().length < 12}
+            loading={improving}
+            onClick={onImproveComplement}
+          />
+          <ActionButton
+            icon={PenLine}
+            label={config.mode === "automatic" ? "Reaplicar perfil da atividade" : "Aplicar perfil da atividade"}
+            description="Prepara instruções, personalidade e qualificação. Substitui o texto avançado por estas regras e preserva personalizações do DNA e CRM. Não usa créditos de IA."
+            onClick={onGeneratePrompt}
+          />
+        </div>
+      </div>
+    </BehaviorSection>
+        <BehaviorSection title="Informações extras do seu negócio (opcional)" tabLabel="Informações extras" description="Combine observações e arquivos para complementar o atendimento.">
             <p className="mt-1 text-xs leading-5 text-slate-500">
               Escreva informações, anexe arquivos ou combine os dois. Não é preciso repetir no texto o conteúdo dos arquivos.
             </p>
@@ -3660,9 +3692,8 @@ function GuidedPromptBuilder({
           {knowledgeFiles}
           <p className="text-xs leading-5 text-slate-500">Os arquivos são adicionados ao enviar. Para aplicar alterações no texto, salve as configurações do agente.</p>
         </BehaviorSection>
-
         <BehaviorSection
-          title="Regras do atendimento"
+          title="Regras do atendimento" tabLabel="Regras"
           description="Opcional. O modelo do nicho já preenche estes campos; ajuste somente quando precisar de uma regra especifica."
         >
           <div className="grid gap-3 xl:grid-cols-2">
@@ -3720,29 +3751,7 @@ function GuidedPromptBuilder({
             </div>
           </div>
         </BehaviorSection>
-
-        <p className="text-xs leading-5 text-slate-500">
-          {config.mode === "automatic" ? "Perfil ativo: as instruções acompanham suas alterações automaticamente. Salve para aplicar ao atendimento."
-            : "Suas instruções personalizadas estão preservadas. A personalidade acompanha a atividade escolhida, mantendo seus ajustes. Salve para aplicar. O botão abaixo também substitui o texto avançado pelas regras da atividade."}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <SecondaryAction
-            icon={Wand2}
-            label={improving ? "Melhorando" : "Melhorar complemento IA"}
-            description="Usa IA para organizar o complemento da empresa. Essa ação consome créditos da conta."
-            disabled={improving || config.companyComplement.trim().length < 12}
-            loading={improving}
-            onClick={onImproveComplement}
-          />
-          <ActionButton
-            icon={PenLine}
-            label={config.mode === "automatic" ? "Reaplicar perfil da atividade" : "Aplicar perfil da atividade"}
-            description="Prepara instruções, personalidade e qualificação. Substitui o texto avançado por estas regras e preserva personalizações do DNA e CRM. Não usa créditos de IA."
-            onClick={onGeneratePrompt}
-          />
-        </div>
-      </div>
-    </BehaviorSection>
+    </>
   );
 }
 
@@ -3803,6 +3812,7 @@ function CloneProfileEditor({
   return (
     <BehaviorSection
       title="Personalidade do agente"
+      tabLabel="Personalidade"
       description="Identidade, vocabulário e abordagem da atividade escolhida. Você pode personalizar ou desativar."
     >
       <div className="grid gap-3">
@@ -4188,19 +4198,92 @@ function NoAgentState() {
   );
 }
 
+type SectionGroupValue = {
+  active: string | null;
+  register: (title: string, label: string, marker: HTMLElement) => () => void;
+};
+// Seções dentro de um SectionGroup viram opções de um submenu horizontal: uma aparece por vez.
+const SectionGroupContext = createContext<SectionGroupValue | null>(null);
+// Seções dentro de uma opção já aberta aparecem abertas, sem sanfona.
+const SectionFlatContext = createContext(false);
+
+function SectionGroup({ label, children }: { label: string; children: ReactNode }) {
+  const [items, setItems] = useState<Array<{ title: string; label: string; marker: HTMLElement }>>([]);
+  const [active, setActive] = useState<string | null>(null);
+  const register = useCallback((title: string, tabLabel: string, marker: HTMLElement) => {
+    setItems((current) => [...current.filter((item) => item.marker !== marker && item.title !== title), { title, label: tabLabel, marker }]
+      // Mantém a ordem em que as seções aparecem na tela.
+      .sort((a, b) => (a.marker.compareDocumentPosition(b.marker) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)));
+    return () => setItems((current) => current.filter((item) => item.marker !== marker));
+  }, []);
+  const current = items.some((item) => item.title === active) ? active : items[0]?.title ?? null;
+  const value = useMemo(() => ({ active: current, register }), [current, register]);
+  return (
+    <SectionGroupContext.Provider value={value}>
+      <div className="grid min-w-0 content-start gap-4">
+        <PanelTabs variant="sub" label={label} value={current ?? ""} onChange={setActive} items={items.map((item) => ({ id: item.title, label: item.label }))} />
+        {children}
+      </div>
+    </SectionGroupContext.Provider>
+  );
+}
+
 function BehaviorSection({
   title,
+  tabLabel,
   description,
   open,
   onOpenChange,
   children,
 }: {
   title: string;
+  /** Nome curto no submenu, quando a seção está num SectionGroup. */
+  tabLabel?: string;
   description?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
+  const group = useContext(SectionGroupContext);
+  const flat = useContext(SectionFlatContext);
+  const marker = useRef<HTMLSpanElement>(null);
+  const register = group?.register;
+  const label = tabLabel ?? title;
+  useLayoutEffect(() => {
+    if (!register || !marker.current) return;
+    return register(title, label, marker.current);
+  }, [register, title, label]);
+
+  if (group) {
+    return (
+      <>
+        <span ref={marker} hidden />
+        {group.active === title ? (
+          <SectionGroupContext.Provider value={null}>
+            <SectionFlatContext.Provider value>
+              <div className="grid min-w-0 content-start gap-3">
+                {description ? <p className="text-sm leading-5 text-slate-500">{description}</p> : null}
+                {children}
+              </div>
+            </SectionFlatContext.Provider>
+          </SectionGroupContext.Provider>
+        ) : null}
+      </>
+    );
+  }
+
+  if (flat) {
+    return (
+      <section className="rounded-xl border" style={{ background: "var(--ch-panel)", borderColor: "var(--ch-border-strong)" }}>
+        <h3 className="flex items-center gap-1.5 px-3 pt-3 text-sm font-semibold sm:px-4" style={{ color: "var(--ch-text)" }}>
+          {title}
+          {description ? <InfoHint text={description} /> : null}
+        </h3>
+        <div className="grid gap-3 px-3 py-3 sm:px-4">{children}</div>
+      </section>
+    );
+  }
+
   return (
     <details
       className="self-start rounded-xl border [&[open]>summary>.section-closed]:hidden [&[open]>summary>.section-open]:inline"

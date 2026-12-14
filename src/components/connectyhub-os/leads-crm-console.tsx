@@ -1,4 +1,5 @@
 "use client";
+import { PanelTabs } from "./panel-tabs";
 import { WhatsAppFormatted } from "./meta-whatsapp-message";
 import { attendanceDraftKey, acknowledgeAttendanceDraft } from "@/lib/client-os/attendance-drafts";
 import { readHumanMessageText } from '@/lib/whatsapp/message-text';
@@ -3737,6 +3738,8 @@ function LeadDetailsModal({
   view?: "details" | "crm";
 }) {
   const [mobileTab, setMobileTab] = useState<"details" | "messages">("details");
+  // A ficha abre no resumo; no CRM, abre direto na origem do lead.
+  const [fileSection, setFileSection] = useState<"resumo" | "qualificacao" | "origem" | "financeiro" | "historico">(view === "crm" ? "origem" : "resumo");
   const history = useAttendanceHistory(liveLead.id, null, "events");
   const activities = mergeLeadActivities(history.activities, liveLead.activities);
   const trackingEvents = mergeLeadActivities(history.trackingEvents, liveLead.leadFile.trackingEvents);
@@ -3797,14 +3800,28 @@ function LeadDetailsModal({
         <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[370px_minmax(0,1fr)] lg:overflow-hidden">
           <aside id="lead-file-details" aria-labelledby="lead-file-tab-details" className={cn("min-h-0 border-b border-slate-200 bg-slate-50 p-3 sm:p-4 lg:block lg:overflow-y-auto lg:border-b-0 lg:border-r", mobileTab !== "details" && "hidden")}>
             <div className="space-y-3">
-              <InfoPanel title="Resumo inteligente" text={lead.summary} />
-              <details className="ch-lead-disclosure"><summary>Qualificação</summary><QualificationGrid lead={lead} /></details>
-              <details className="ch-lead-disclosure" open={view === "crm"}><summary>Origem, localização e dispositivo</summary><LeadTechnicalFile lead={lead} /></details>
-              <details className="ch-lead-disclosure"><summary>Financeiro e pedidos</summary>
-              <LeadFinancialArchive key={lead.id} leadId={lead.id} companyId={lead.companyId} />
-              <LeadReturnsPanel key={`returns:${lead.id}`} leadId={lead.id} companyId={lead.companyId} />
-              <LeadCheckoutSnapshot records={checkoutRecords} /></details>
-              <details className="ch-lead-disclosure" open={view === "crm"}><summary>Histórico e rastreamento</summary><TrackingArchive events={lead.leadFile.trackingEvents} /><LeadFileSnapshot lead={lead} /><ActivityTimeline activities={lead.activities} /><HistoryPageControl history={history} label="Consultar eventos anteriores" /></details>
+              <PanelTabs
+                variant="sub"
+                label="Partes da ficha do lead"
+                value={fileSection}
+                onChange={setFileSection}
+                items={[
+                  { id: "resumo", label: "Resumo" },
+                  { id: "qualificacao", label: "Qualificação" },
+                  { id: "origem", label: "Origem" },
+                  { id: "financeiro", label: "Financeiro" },
+                  { id: "historico", label: "Histórico" },
+                ]}
+              />
+              {fileSection === "resumo" ? <InfoPanel title="Resumo inteligente" text={lead.summary} /> : null}
+              {fileSection === "qualificacao" ? <QualificationGrid lead={lead} /> : null}
+              {fileSection === "origem" ? <LeadTechnicalFile lead={lead} /> : null}
+              {fileSection === "financeiro" ? <>
+                <LeadFinancialArchive key={lead.id} leadId={lead.id} companyId={lead.companyId} />
+                <LeadReturnsPanel key={`returns:${lead.id}`} leadId={lead.id} companyId={lead.companyId} />
+                <LeadCheckoutSnapshot records={checkoutRecords} />
+              </> : null}
+              {fileSection === "historico" ? <><TrackingArchive events={lead.leadFile.trackingEvents} /><LeadFileSnapshot lead={lead} /><ActivityTimeline activities={lead.activities} /><HistoryPageControl history={history} label="Consultar eventos anteriores" /></> : null}
             </div>
           </aside>
           <main id="lead-file-messages" aria-labelledby="lead-file-tab-messages" className={cn("min-h-0 bg-white p-3 sm:p-4 lg:block lg:overflow-hidden", mobileTab !== "messages" && "hidden")}>
