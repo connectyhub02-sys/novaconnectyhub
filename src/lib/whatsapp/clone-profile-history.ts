@@ -191,8 +191,11 @@ export async function processWhatsappCloneProfileImport(input: {
       maxMessagesPerChat: input.data.maxMessagesPerChat,
     });
 
+    if (sample.sampledChats === 0) {
+      throw new Error("Não encontrei conversas no histórico deste WhatsApp. Converse alguns dias pelo celular e tente de novo.");
+    }
     if (sample.outboundTexts.length < 8) {
-      throw new Error("Historico insuficiente. Encontrei poucas mensagens humanas de saida para montar um DNA confiavel.");
+      throw new Error(`Encontrei só ${sample.outboundTexts.length} mensagens escritas por você (preciso de 8). Converse mais alguns dias pelo celular e tente de novo.`);
     }
 
     const generatedProfile = await generateCloneProfileFromSamples({
@@ -435,6 +438,7 @@ function buildCloneProfileAnalysisPrompt(agentName: string, samples: string[]) {
     "Nao copie dados pessoais, nomes de clientes, telefones, links, enderecos, promessas ou conteudo sensivel.",
     "Generalize o jeito da pessoa atender: tom, ritmo, palavras comuns, como vende, como responde objecoes e como fecha.",
     "Se perceber vicios ruins ou coisas que quebram naturalidade, coloque em forbiddenPatterns.",
+    "Aprenda o jeito, nao os erros: nunca copie erros de ortografia, falta de acento, abreviacoes de digitacao (vc, tb, blz, q, pq) ou pontuacao descuidada. Descreva o estilo ja em portugues correto e liste esses vicios em forbiddenPatterns.",
     "",
     "Retorne JSON com exatamente estas chaves string:",
     "displayName, roleIdentity, tone, vocabulary, responseRhythm, salesStyle, objectionStyle, closingStyle, emojiStyle, audioStyle, forbiddenPatterns, notes",

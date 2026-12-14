@@ -5,7 +5,8 @@ import { DialogFrame } from "@/components/ui/dialog-frame";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AgentChannelSelector } from "./agent-channel-selector";
 import { ActivitySelect } from "./activity-select";
-import { applyActivityCloneProfile, applyActivityQualification, applyActivitySetup } from "@/lib/whatsapp/activity-setup";
+import { cloneLessonKindLabels, cloneLessonTriggerLabels } from "@/lib/whatsapp/clone-lessons";
+import { applyActivityCloneProfile, applyActivityQualification, applyActivitySetup, createActivityCloneProfile } from "@/lib/whatsapp/activity-setup";
 
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PanelTabs } from "./panel-tabs";
@@ -2192,6 +2193,12 @@ export function WhatsAppConsole({
                   importing={running === "generate_clone_profile_from_history"}
                   canImport={Boolean(state.instance?.tokenReady)}
                   onGenerateFromHistory={generateCloneProfileFromHistory}
+                  onDisableHistory={() => {
+                    // Back to the activity's own way of writing; the owner's name choice is kept.
+                    setCloneProfileDraft((current) => ({ ...createActivityCloneProfile(promptTemplateDraft.templateId, selectedAgentNameNormalized),
+                      useAgentName: current.useAgentName, displayName: current.useAgentName ? selectedAgentNameNormalized : current.displayName }));
+                    setNotice({ tone: "success", message: "O agente volta a escrever no jeito da atividade. Clique em Salvar tudo para aplicar." });
+                  }}
                   onChange={updateCloneProfileDraft}
                 />
                 <ModeSelector<WhatsappResponseMode>
@@ -2289,7 +2296,13 @@ export function WhatsAppConsole({
                   <span className="text-xs text-slate-500">Usa IA e consome créditos conforme o uso.</span>
                 </div>
                 <LearningCurve history={state.learningHistory} enabled={behaviorDraft.cloneMemory} />
-                <CloneMemoryPanel memory={state.agent.cloneMemory} enabled={behaviorDraft.cloneMemory} />
+                <CloneMemoryPanel
+                  memory={state.agent.cloneMemory}
+                  enabled={behaviorDraft.cloneMemory}
+                  busy={running === "discard_clone_lesson" || running === "clear_legacy_clone_memory"}
+                  onDiscardLesson={(lessonId) => void runAction("discard_clone_lesson", { lessonId })}
+                  onClearLegacy={() => { if (window.confirm("Apagar os aprendizados antigos sem origem? Os aprendizados novos continuam.")) void runAction("clear_legacy_clone_memory"); }}
+                />
                 {canManageInternalAgents ? (
                   <>
                     <ToggleTile icon={CheckCircle2} tone="aprendizado" label="Avaliar qualidade" description="Registra indicadores automáticos após as respostas, sem precisar ativar um modo de teste." checked={behaviorDraft.qualityMetrics} onChange={() => updateBehavior("qualityMetrics", !behaviorDraft.qualityMetrics)} />
@@ -2368,26 +2381,6 @@ function isCloneProfileEqual(left: WhatsappCloneProfile, right: WhatsappClonePro
 }
 
 
-
-function formatCloneProfileImportStatus(status?: CloneProfileImportStatus | null) {
-  if (!status || status.status === "idle") {
-    return "Ainda não gerado pelo histórico.";
-  }
-
-  if (status.status === "queued") {
-    return "Na fila do Inngest.";
-  }
-
-  if (status.status === "running") {
-    return "Analisando histórico agora.";
-  }
-
-  if (status.status === "succeeded") {
-    return `Concluído em ${formatDate(status.completedAt)}.`;
-  }
-
-  return "Falhou. Ajuste a conexão ou tente novamente.";
-}
 
 function NoticeBar({ notice }: { notice: Notice }) {
   const colors = {
@@ -3885,6 +3878,7 @@ function CloneProfileEditor({
   importing,
   canImport,
   onGenerateFromHistory,
+  onDisableHistory,
   onChange,
 }: {
   profile: WhatsappCloneProfile;
@@ -3892,6 +3886,7 @@ function CloneProfileEditor({
   importing: boolean;
   canImport: boolean;
   onGenerateFromHistory: () => void;
+  onDisableHistory: () => void;
   onChange: (value: Partial<WhatsappCloneProfile>) => void;
 }) {
   const status = importStatus ?? null;
@@ -3913,23 +3908,33 @@ function CloneProfileEditor({
           )}
         </div>
       </FieldCard>
-      <FieldCard icon={Wand2} tone="estilo" title="Jeito de escrever" help="O agente já fala do jeito da sua atividade. Se quiser que ele escreva como você, ele pode ler uma amostra das mensagens que você enviou pelo WhatsApp conectado.">
+      <FieldCard icon={Wand2} tone="estilo" title="Jeito de escrever" help="Desligado, o agente escreve no jeito da sua atividade, com português correto. Ligado, ele lê uma amostra das mensagens que você mesmo enviou pelo WhatsApp conectado e passa a escrever parecido com você. Os erros de digitação e as abreviações (vc, blz) ficam de fora.">
         <div className="flex flex-wrap items-center gap-2">
-          <SecondaryAction
+          <ToggleTile
+            compact
             icon={Wand2}
-            label={importBusy ? "Lendo o histórico" : "Aprender com meu histórico"}
-            description="Analisa uma amostra recente das mensagens que você enviou pelo WhatsApp conectado e ajusta o jeito de escrever do agente."
-            disabled={!canImport || importBusy}
-            loading={importBusy}
-            onClick={onGenerateFromHistory}
+            tone="estilo"
+            label="Escrever como eu"
+            description="Liga a leitura das suas mensagens e ajusta o jeito de escrever do agente. Desligue para voltar ao jeito da atividade."
+            checked={profile.source === "history" || importBusy}
+            disabled={importBusy || (!canImport && profile.source !== "history")}
+            onChange={() => (profile.source === "history" ? onDisableHistory() : onGenerateFromHistory())}
           />
           <span className={cn("text-sm", status?.status === "failed" ? "text-rose-700" : "text-slate-500")}>
-            {!canImport ? "Conecte o WhatsApp para liberar."
-              : status?.status === "succeeded" ? `Feito com ${status.outboundSamples} mensagens de ${status.sampledChats} conversas.`
-                : status?.status === "failed" && status.error ? status.error
-                  : formatCloneProfileImportStatus(status)}
+            {importBusy ? "Lendo suas mensagens…"
+              : profile.source === "history" ? (status?.status === "succeeded" ? `Escrevendo como você (aprendido de ${status.outboundSamples} mensagens de ${status.sampledChats} conversas).` : "Escrevendo como você.")
+                : !canImport ? "Conecte o WhatsApp para liberar."
+                  : status?.status === "failed" && status.error ? status.error
+                    : "Desligado: escreve no jeito da atividade."}
           </span>
         </div>
+        {profile.source === "history" && (profile.tone || profile.vocabulary) ? (
+          <div className="mt-2 grid gap-1 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+            {profile.tone ? <p><span className="font-semibold text-slate-700">Tom aprendido:</span> {profile.tone}</p> : null}
+            {profile.vocabulary ? <p><span className="font-semibold text-slate-700">Palavras que você usa:</span> {profile.vocabulary}</p> : null}
+            {profile.forbiddenPatterns ? <p><span className="font-semibold text-slate-700">O que ele evita:</span> {profile.forbiddenPatterns}</p> : null}
+          </div>
+        ) : null}
       </FieldCard>
     </>
   );
@@ -4032,57 +4037,83 @@ function CloneRealTestPanel({
 function CloneMemoryPanel({
   memory,
   enabled,
+  busy = false,
+  onDiscardLesson,
+  onClearLegacy,
 }: {
   memory?: WhatsappCloneMemory;
   enabled: boolean;
+  busy?: boolean;
+  onDiscardLesson?: (lessonId: string) => void;
+  onClearLegacy?: () => void;
 }) {
   const data = normalizeWhatsappCloneMemory(memory ?? defaultWhatsappCloneMemory);
-  const groups = [
-    { label: "Estilo", values: data.stylePatterns },
-    { label: "Frases", values: data.phrasePatterns },
-    { label: "Venda", values: data.salesPatterns },
-    { label: "Correções", values: data.correctionNotes },
-    { label: "Evitar", values: data.avoidPatterns },
-  ].filter((group) => group.values.length > 0);
-  const hasMemory = Boolean(data.summary || groups.length);
+  const outcomes = new Map((memory?.lessons ?? []).map((lesson) => [lesson.id, lesson.outcome ?? null]));
+  const lessons = data.lessons.filter((lesson) => lesson.status === "active");
+  const legacy = [...data.stylePatterns, ...data.phrasePatterns, ...data.salesPatterns, ...data.correctionNotes, ...data.avoidPatterns];
+  const hasLegacy = Boolean(data.summary || legacy.length);
 
   return (
     <BehaviorSection
       title="Aprendizados do agente"
-      description="Aprendizados vivos de estilo deste agente. Não guarda lead, produto, preço, link ou dado de outra empresa."
+      description="Cada aprendizado mostra o que o agente aprendeu, em qual conversa, por quê e o que aconteceu depois. Descarte o que não fizer sentido. Conversas de leads resetados (testes) são esquecidas."
     >
       <div className="grid gap-3">
         <div className="grid gap-2 md:grid-cols-3">
-          <InfoTile label="Modo" value={enabled ? "Ativa" : "Pausada"} />
-          <InfoTile label="Aprendizados" value={String(groups.reduce((total, group) => total + group.values.length, 0))} />
-          <InfoTile label="Atualizada" value={data.updatedAt ? formatDate(data.updatedAt) : "Ainda não"} />
+          <InfoTile label="Modo" value={enabled ? "Aprendendo" : "Pausado"} />
+          <InfoTile label="Aprendizados em uso" value={String(lessons.length)} />
+          <InfoTile label="Último" value={lessons[0]?.at ? formatDate(lessons[0].at) : data.updatedAt ? formatDate(data.updatedAt) : "Ainda não"} />
         </div>
 
-        {hasMemory ? (
+        {lessons.length ? (
           <div className="grid gap-2">
-            {data.summary ? (
-              <div className="rounded-xl border px-3 py-2 text-sm leading-5 text-slate-600" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel-2)" }}>
-                {data.summary}
-              </div>
-            ) : null}
-            {groups.map((group) => (
-              <div key={group.label} className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel-2)" }}>
-                <p className="text-sm text-slate-500">{group.label}</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {group.values.map((value) => (
-                    <span key={`${group.label}-${value}`} className="rounded-xl border border-indigo-200 bg-indigo-50 px-2 py-1 text-sm leading-4 text-indigo-700">
-                      {value}
-                    </span>
-                  ))}
+            {lessons.map((lesson) => {
+              const outcome = outcomes.get(lesson.id);
+              return (
+                <div key={lesson.id} className="grid gap-1.5 rounded-xl border px-3 py-2.5 text-sm" style={{ borderColor: "var(--ch-border)", background: "var(--ch-panel-2)" }}>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className="font-semibold text-slate-800">
+                      <span className="mr-2 rounded-md bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700">{cloneLessonKindLabels[lesson.kind]}</span>
+                      {lesson.text}
+                    </p>
+                    {onDiscardLesson ? (
+                      <button type="button" disabled={busy} onClick={() => onDiscardLesson(lesson.id)} className="rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-60">Descartar</button>
+                    ) : null}
+                  </div>
+                  <p className="text-xs leading-5 text-slate-600"><span className="font-semibold text-slate-700">Onde:</span> {cloneLessonTriggerLabels[lesson.trigger]}{lesson.leadLabel ? ` com ${lesson.leadLabel}` : ""}, em {formatDate(lesson.at)}{lesson.seen > 1 ? ` · visto em ${lesson.seen} conversas` : ""}{lesson.excerpt ? <> · cliente: “{lesson.excerpt}”</> : null}</p>
+                  {lesson.why ? <p className="text-xs leading-5 text-slate-600"><span className="font-semibold text-slate-700">Por quê:</span> {lesson.why}</p> : null}
+                  <p className="text-xs leading-5 text-slate-600">
+                    <span className="font-semibold text-slate-700">Resultado:</span>{" "}
+                    {outcome?.bought ? <span className="text-emerald-700">o cliente comprou depois{outcome.total ? ` (${outcome.total})` : ""}.</span>
+                      : outcome ? "esse cliente ainda não comprou."
+                        : "o agente já usa essa regra nas próximas conversas."}
+                  </p>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <div className="rounded-xl border px-3 py-6 text-center text-sm leading-5 text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-            A memória do agente ainda está vazia. Ela vai aprender estilo e correções nas próximas conversas reais quando o controle estiver ativo.
+            {enabled ? "Nenhum aprendizado novo ainda. O agente registra quando um cliente aponta um erro, quando uma conversa vira venda ou quando um jeito de falar funciona muito bem." : "Ligue “Aprender com as conversas” para o agente registrar aprendizados."}
           </div>
         )}
+
+        {hasLegacy ? (
+          <details className="rounded-xl border px-3 py-2 text-sm" style={{ borderColor: "var(--ch-border)" }}>
+            <summary className="cursor-pointer text-slate-600">Aprendizados antigos, sem origem registrada ({legacy.length})</summary>
+            <div className="mt-2 grid gap-2">
+              {data.summary ? <p className="text-xs leading-5 text-slate-600">{data.summary}</p> : null}
+              <ul className="list-disc space-y-1 pl-5 text-xs leading-5 text-slate-600">
+                {legacy.map((value, index) => <li key={`${index}-${value}`}>{value}</li>)}
+              </ul>
+              {onClearLegacy ? (
+                <div>
+                  <button type="button" disabled={busy} onClick={onClearLegacy} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-60">Apagar aprendizados antigos</button>
+                </div>
+              ) : null}
+            </div>
+          </details>
+        ) : null}
       </div>
     </BehaviorSection>
   );

@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { deleteR2Object, loadR2Config } from "@/lib/storage/r2";
 import type { AssistedAccess } from "@/lib/admin-assisted-access";
+import { forgetCloneLessonsFromLead } from "@/lib/whatsapp/clone-lessons-server";
 
 type ResetAsset = { key?: string; bucket?: string; done?: boolean };
 export type LeadResetResult = { jobId: string; deleted: boolean; complete: boolean; counts: Record<string, number>; leadIds?: string[] };
@@ -15,6 +16,8 @@ export async function resetLead(client: SupabaseClient, organizationId: string, 
   const reset = result.data as LeadResetResult;
   if (!reset?.deleted || !reset.jobId) throw new Error("RESET_RESULT_INVALID");
   if (!reset.complete) reset.complete = await finishLeadResetAssets(client, organizationId, reset.jobId);
+  // A reset conversation was a test: the agents must not keep what they learned from it.
+  for (const id of new Set([leadId, ...(reset.leadIds ?? [])])) await forgetCloneLessonsFromLead(client, organizationId, id).catch(() => undefined);
   return reset;
 }
 

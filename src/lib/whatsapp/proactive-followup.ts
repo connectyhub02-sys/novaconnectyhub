@@ -14,6 +14,7 @@ import { claimsMissingFollowUpCheckout, loadFollowUpCheckout } from "./follow-up
 import { checkContactPreferences } from "@/lib/automations/contact-preferences";
 import { planRecoveryDiscount, type RecoveryDiscount } from "@/lib/automations/recovery-discount";
 import { leadHabitSendTime, loadLeadActiveHour } from "@/lib/automations/lead-habit";
+import { pushFallbackReasons, pushFirstJourney, trySendPushFollowUp } from "@/lib/automations/push-follow-up";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { meterGeminiGenerationUsage } from "@/lib/billing/gemini-metering";
@@ -152,7 +153,17 @@ export async function processWhatsappProactiveFollowUp(input: {
     // A later recovery step is created a day before it is due: its lifetime starts when it is due.
     const opportunityStart=Math.max(Date.parse(claimed.data.created_at),Date.parse(claimed.data.scheduled_for ?? claimed.data.created_at) || 0);
     if(opportunityStart<Date.now()-lifetime){await updateDispatch(client,taskId,{status:"skipped",reason:"opportunity_expired",lease_until:null},data.claimToken);return {status:"skipped",reason:"opportunity_expired"};}
+    // A store visit is a web nudge: the store's own notice goes first when the lead accepted it.
+    if (pushFirstJourney(data)) {
+      const pushed = await trySendPushFollowUp(client, data).catch(() => null);
+      if (pushed) return await recordPushFollowUp(client, taskId, data, pushed.message);
+    }
     const result = await executeWhatsappProactiveFollowUp({ client, data });
+    // WhatsApp could not carry it (number disconnected, no token): the store notice still reaches the lead.
+    if (result.status === "skipped" && result.reason && pushFallbackReasons.has(result.reason)) {
+      const pushed = await trySendPushFollowUp(client, data).catch(() => null);
+      if (pushed) return await recordPushFollowUp(client, taskId, data, pushed.message);
+    }
     if (result.status === "skipped") {
       await updateDispatch(client, taskId, { status: "skipped", reason: result.reason, lease_until: null }, data.claimToken);
       const transientReturnSkipReasons = new Set([
@@ -715,6 +726,13 @@ function isRelationshipJourney(event: WhatsappFollowUpEventData) {
 }
 
 /** A repeating return comes back after its interval, a limited number of times; otherwise it is done. */
+async function recordPushFollowUp(client: SupabaseClient, taskId: string, data: WhatsappFollowUpEventData, message: { title: string; body: string; url: string }) {
+  await updateDispatch(client, taskId, { status: "sent", sent_at: new Date().toISOString(), reason: "sent_by_store_push", lease_until: null,
+    provider_response: { channel: "push", title: message.title, body: message.body, url: message.url } }, data.claimToken);
+  if (data.returnId) await completeOrRepeatReturn(client, data.organizationId, data.returnId);
+  return { status: "sent", channel: "push", text: message.body };
+}
+
 async function completeOrRepeatReturn(client: SupabaseClient, organizationId: string, returnId: string) {
   const { data: visit } = await client.from("customer_lead_visits").select("return_at,repeat_every_days,repeat_remaining")
     .eq("organization_id", organizationId).eq("id", returnId).maybeSingle();

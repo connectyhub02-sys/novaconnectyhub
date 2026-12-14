@@ -1886,7 +1886,7 @@ function AttendanceCenterView({
                       type="button"
                     >
                       <FileText className="h-4 w-4" />
-                      Detalhes
+                      Arquivo do lead
                     </button>
                     {canResetLead && <button type="button" onClick={() => setResetTarget({ id: activeLead.id, name: activeLead.name })}
                       className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px] !text-red-700">

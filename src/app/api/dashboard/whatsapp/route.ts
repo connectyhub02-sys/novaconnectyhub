@@ -10,6 +10,7 @@ import {
   connectClientWhatsapp,
   disconnectClientWhatsapp,
   generateClientWhatsappCloneProfileFromHistory,
+  updateClientWhatsappCloneMemory,
   getClientWhatsappMigrationCredential,
   getClientWhatsappState,
   refreshClientWhatsappStatus,
@@ -37,6 +38,7 @@ type ActionBody = {
   credential?: unknown;
   maxChats?: unknown;
   maxMessagesPerChat?: unknown;
+  lessonId?: unknown;
 };
 
 type WorkspaceContext = {
@@ -183,6 +185,18 @@ export async function POST(request: NextRequest) {
         responsibleHumans: body?.responsibleHumans,
       });
 
+      return NextResponse.json(attachWorkspaceToResult(context, result));
+    }
+
+    if (action === "discard_clone_lesson" || action === "clear_legacy_clone_memory") {
+      const lessonId = typeof body?.lessonId === "string" ? body.lessonId : "";
+      if (action === "discard_clone_lesson" && !lessonId) return NextResponse.json({ error: "Aprendizado inválido." }, { status: 400 });
+      const result = await updateClientWhatsappCloneMemory({
+        organization: context.organization,
+        userId: context.userId,
+        agentId: context.selectedAgentId,
+        operation: action === "discard_clone_lesson" ? { kind: "discard_lesson", lessonId } : { kind: "clear_legacy" },
+      });
       return NextResponse.json(attachWorkspaceToResult(context, result));
     }
 

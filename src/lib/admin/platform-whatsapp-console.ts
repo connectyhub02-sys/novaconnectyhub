@@ -1,3 +1,4 @@
+import { applyCloneMemoryOperation, type CloneMemoryOperation } from "@/lib/whatsapp/clone-lessons-server";
 import { validateAgentChannelSelection } from "@/lib/agents/channel-availability-server";
 import { internalAgentBehavior, internalAgentResponsiblePatch } from "@/lib/agents/internal-agent-settings";
 import { fetchWhatsappOutbound, type WhatsappOutboundScope } from "@/lib/whatsapp/outbound-delivery";
@@ -1309,6 +1310,26 @@ async function persistPlatformHandoffNotificationSettings(
   if (error) {
     throw new Error(`Nao foi possivel salvar o aviso humano interno: ${error.message}`);
   }
+}
+
+export async function updatePlatformWhatsappCloneMemory(input: {
+  sectorId: string;
+  userId: string;
+  operation: CloneMemoryOperation;
+  client?: SupabaseClient;
+}): Promise<ClientWhatsappActionResult> {
+  const client = input.client ?? createServiceClient();
+  const sector = await requirePlatformWhatsappSector(client, input.sectorId);
+  const agent = await requireSectorWhatsappAgent(client, sector.id);
+  await applyCloneMemoryOperation(client, { agentId: agent.id, organizationId: null, operation: input.operation });
+  revalidateWhatsappAdmin();
+  const state = await getPlatformWhatsappConsoleState({ sectorId: sector.id, userId: input.userId, client });
+  return {
+    state,
+    notice: { tone: "success", message: input.operation.kind === "discard_lesson" ? "Aprendizado descartado. O agente não usa mais essa regra." : "Aprendizados antigos apagados." },
+    qrCode: null,
+    pairCode: null,
+  };
 }
 
 export async function generatePlatformWhatsappCloneProfileFromHistory(input: {

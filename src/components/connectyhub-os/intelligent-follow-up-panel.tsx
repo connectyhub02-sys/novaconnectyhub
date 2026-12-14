@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Panel, NeonBadge } from "./panel-primitives";
 import { LeadStatusInteractionPanel } from "./lead-status-interaction";
+import { PromotionAnnouncementsCard, type PromotionSuggestionView } from "./promotion-announcements-card";
 import { PanelTabs } from "./panel-tabs";
 import { CalendarClock, Clock, Gift, MessageCircle, Percent, RefreshCw, Send, ShoppingBag } from "lucide-react";
 import { SettingCard, StatCard, StatusChip } from "./ui-kit";
@@ -63,6 +64,7 @@ const reasonLabels: Record<string, string> = {
   lead_active_hour: "Aguardando o horário em que o lead costuma usar o WhatsApp",
   weekly_contact_limit: "Limite de 2 contatos por semana para este lead",
   recovery_discount_unavailable: "O desconto não pôde ser aplicado; a última retomada não foi enviada",
+  sent_by_store_push: "O cliente aceitou os avisos da loja e recebeu a mensagem no navegador",
   delivery_confirmation_missing:
     "A confirmação de entrega precisa ser verificada",
 };
@@ -82,6 +84,7 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
   const [discountOpen, setDiscountOpen] = useState(false);
   const discountOn = discountOpen || Boolean(discount.trim());
   const [results, setResults] = useState<Results | null>(null);
+  const [promotions, setPromotions] = useState<PromotionSuggestionView[]>([]);
   const [giftKind, setGiftKind] = useState("none"),
     [giftPercent, setGiftPercent] = useState("10"),
     [giftProductId, setGiftProductId] = useState(""),
@@ -106,6 +109,7 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
           }
           setActivity(data.activity);
           setResults(data.results ?? null);
+          setPromotions(Array.isArray(data.promotions) ? data.promotions : []);
           setDiscount(data.recoveryDiscountPercent == null ? "" : String(data.recoveryDiscountPercent));
           setGiftProducts(data.giftProducts ?? []);
           setGiftKind(data.birthdayGift?.kind ?? "none");
@@ -241,7 +245,7 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
           icon={RefreshCw}
           tone="blue"
           title="Follow-up inteligente"
-          description="O agente retoma conversas paradas e compras pendentes, com o mesmo agente e WhatsApp do atendimento."
+          description="O agente retoma conversas paradas e compras pendentes pelo WhatsApp do atendimento. Para quem aceitou os avisos da loja, visitas sem compra, convites de retorno e novidades também chegam como aviso no navegador. Os dois canais somam no mesmo limite de 2 contatos por semana."
           badge={loading ? <StatusChip tone="idle">Carregando</StatusChip> : error ? <StatusChip tone="warn">Verificar</StatusChip> : policy === null ? <StatusChip tone="idle">Configuração por agente</StatusChip> : null}
           checked={Boolean(policy?.follow_up_enabled)}
           onChange={() => void toggle()}
@@ -331,6 +335,7 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
             </button>
           </p>
         )}
+        {companyId ? <PromotionAnnouncementsCard companyId={companyId} promotions={promotions} onUpdated={setPromotions} /> : null}
         {companyId ? <LeadStatusInteractionPanel companyId={companyId} /> : null}
       </div>
       <div hidden={followUpSub !== "resultados"}>
@@ -416,7 +421,7 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
                       } as Record<string, string>
                     )[item.journey]
                   }{" "}
-                  · {statusLabels[item.status] ?? item.status}
+                  · {item.status === "sent" && item.reason === "sent_by_store_push" ? "Enviado como aviso da loja" : statusLabels[item.status] ?? item.status}
                 </p>
                 <p className="text-xs text-slate-600">
                   {item.leads?.display_name ?? "Contato cadastrado"}

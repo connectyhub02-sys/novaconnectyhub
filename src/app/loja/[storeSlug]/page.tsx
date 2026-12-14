@@ -8,6 +8,7 @@ import { liveConfigFromPageData } from "@/lib/storefront-pro/live-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { JsonLd } from "@/components/seo/json-ld";
 import { PublicTrackingContextBridge } from "@/components/tracking/public-tracking-context-bridge";
+import { StorePushOptIn } from "@/components/storefront-pro/store-push-opt-in";
 import {
   loadPublicStorefrontOrganization,
   loadPublicStorefrontPageData,
@@ -119,6 +120,7 @@ export default async function StorePage({ params, searchParams }: StorePageProps
         }}
       />
       <PublicTrackingContextBridge context={data.publicTrackingContext} />
+      <StorePushOptIn storeSlug={data.storeSlug} storeName={data.branding.displayName} logoUrl={data.branding.logoUrl} />
       {proConfig ? (
         <PublicStorefrontPro config={proConfig} products={data.products} storeSlug={data.storeSlug} tracking={data.tracking} initialHref={proHref} />
       ) : (

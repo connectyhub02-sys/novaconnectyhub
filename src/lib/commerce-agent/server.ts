@@ -1,4 +1,5 @@
 import { geminiLowThinkingConfig } from "@/lib/gemini/models";
+import { buildStoreInsightLines, loadStoreInsights, type StoreInsights } from "@/lib/sales-catalog/store-intelligence";
 import { isPublicCommerceAvailable, storeUnavailableMessage } from "@/lib/sales-catalog/public-commerce-access";
 import { readAgendaActivation, agendaUnavailableCustomerReply } from "@/lib/automations/agenda-activation";
 import { loadCommerceOffers } from "@/lib/sales-catalog/commerce-offers";
@@ -212,6 +213,7 @@ type CommerceAgentPromptContext = {
   catalogProducts: OfferProduct[];
   persistentMemory: string | null;
   returningVisitor: boolean;
+  storeInsights?: StoreInsights | null;
 };
 
 const geminiSafetySettings = [
@@ -1160,6 +1162,7 @@ async function loadCommerceAgentPromptContext(
   ]);
   const recentProductViews = await loadRecentProductViews(context, recentEvents, currentProduct).catch(() => []);
   const agendaEnabled = (await readAgendaActivation(context.client, context.organization.id).catch(() => ({ enabled: false }))).enabled;
+  const storeInsights = await loadStoreInsights(context.client, context.organization.id).catch(() => null);
   const applyAgendaState = (product: OfferProduct | null) => product && product.salesDestination === "appointment" && !agendaEnabled
     ? { ...product, actionLabel: "Agendamento online indisponível; solicitar atendimento" } : product;
 
@@ -1175,6 +1178,7 @@ async function loadCommerceAgentPromptContext(
     catalogProducts: catalogProducts.map(product => applyAgendaState(product)!),
     persistentMemory,
     returningVisitor: context.returningVisitor,
+    storeInsights,
   };
 }
 
@@ -2135,6 +2139,7 @@ function buildCommerceAgentSystemInstruction(
     "A ação do item atual prevalece sobre orientações genéricas de varejo. Agendamento não permite carrinho, pedido nem Pix. O chat não executa reservas: nunca afirme ter agendado ou confirmado. Site externo encaminha para o destino cadastrado. Somente itens de venda na loja participam de checkout e aumento de carrinho.",
     promptContext.agendaEnabled ? "Agenda da empresa ativa. Oriente abrir Agendar na página e consultar horários; só a confirmação gravada pela agenda comprova uma reserva." : "AGENDA DESATIVADA pela empresa. Esta regra prevalece sobre o histórico, o catálogo e a atividade: não ofereça agendamento, horários, seleção de datas ou link para agendar, nem prometa reserva. Informe indisponibilidade do agendamento online quando solicitado e ofereça atendimento para combinar os próximos passos. Continue esclarecendo os demais detalhes do produto.",
     "",
+    ...buildStoreInsightLines(promptContext.storeInsights ?? null),
     "CANAL ATUAL: LOJA CONNECTYHUB",
     `- Voce e ${context.agentName}, o mesmo agente que atendeu este lead no WhatsApp.`,
     "- A conversa atual esta dentro da loja, produto, carrinho ou checkout. Continue o atendimento como continuidade real do WhatsApp.",

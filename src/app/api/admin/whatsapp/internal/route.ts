@@ -6,6 +6,7 @@ import {
   createPlatformWhatsappConsoleSectorAgent,
   disconnectPlatformWhatsappConsole,
   generatePlatformWhatsappCloneProfileFromHistory,
+  updatePlatformWhatsappCloneMemory,
   getPlatformWhatsappMigrationCredential,
   getPlatformWhatsappConsoleState,
   refreshPlatformWhatsappConsoleStatus,
@@ -41,6 +42,7 @@ type ActionBody = {
   channelConfig?: unknown;
   maxChats?: unknown;
   maxMessagesPerChat?: unknown;
+  lessonId?: unknown;
   connectPhone?: unknown;
   phone?: unknown;
   text?: unknown;
@@ -221,6 +223,18 @@ export async function POST(request: NextRequest) {
         client: createServiceClient(),
       });
 
+      return NextResponse.json(result);
+    }
+
+    if (action === "discard_clone_lesson" || action === "clear_legacy_clone_memory") {
+      const lessonId = asString(body?.lessonId) ?? "";
+      if (action === "discard_clone_lesson" && !lessonId) return NextResponse.json({ error: "Aprendizado inválido." }, { status: 422 });
+      const result = await updatePlatformWhatsappCloneMemory({
+        sectorId: asString(body?.sectorId) ?? "",
+        userId: auth.userId,
+        operation: action === "discard_clone_lesson" ? { kind: "discard_lesson", lessonId } : { kind: "clear_legacy" },
+        client: createServiceClient(),
+      });
       return NextResponse.json(result);
     }
 

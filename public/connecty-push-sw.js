@@ -5,6 +5,7 @@ self.addEventListener("push", (event) => {
     body: payload.body || "Um lead respondeu no atendimento. Abra o painel para continuar.",
     icon: payload.icon || "/brand/connectyhub-mark-blue.png",
     badge: payload.badge || "/brand/connectyhub-mark-white.png",
+    ...(payload.tag ? { tag: payload.tag, renotify: true } : {}),
     data: {
       url: payload.url || "/dashboard/atendimento",
       trackingId: payload.trackingId || null,

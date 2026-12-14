@@ -1,3 +1,4 @@
+import { applyCloneMemoryOperation, attachCloneLessonOutcomes, type CloneMemoryOperation } from "./clone-lessons-server";
 import { validateAgentChannelSelection } from "@/lib/agents/channel-availability-server";
 import { fetchWhatsappOutbound, type WhatsappOutboundScope } from "@/lib/whatsapp/outbound-delivery";
 import "server-only";
@@ -373,8 +374,10 @@ export async function getClientWhatsappState(input: {
     agent ? listAgentLearningHistory(client, input.organization.id, agent.id) : Promise.resolve([]),
   ]);
 
+  const built = buildState(input.organization, instance, agent, globalAgent, behavior, audio, knowledgeFiles, linkButtons, companyLocations, salesCatalog, cloneTest, runtimeAlerts);
+  if (built.agent?.cloneMemory) built.agent.cloneMemory = await attachCloneLessonOutcomes(client, input.organization.id, built.agent.cloneMemory).catch(() => built.agent!.cloneMemory);
   return {
-    ...buildState(input.organization, instance, agent, globalAgent, behavior, audio, knowledgeFiles, linkButtons, companyLocations, salesCatalog, cloneTest, runtimeAlerts),
+    ...built,
     learningHistory,
     ...(accountProfile.data?.full_name && accountProfile.data.phone_normalized
       ? { defaultResponsible: { name: accountProfile.data.full_name, phone: accountProfile.data.phone_normalized } } : {}),
@@ -1149,6 +1152,25 @@ export async function generateClientWhatsappCloneProfileFromHistory(input: {
       tone: "success",
       message: "Analise do historico enviada para o Inngest. O DNA sera preenchido quando terminar.",
     },
+    qrCode: null,
+    pairCode: null,
+  };
+}
+
+export async function updateClientWhatsappCloneMemory(input: {
+  organization: CurrentOrganization;
+  userId: string;
+  agentId?: string | null;
+  operation: CloneMemoryOperation;
+  client?: SupabaseClient;
+}): Promise<ClientWhatsappActionResult> {
+  const client = input.client ?? createServiceClient();
+  const agent = await requireWorkspaceWhatsappAgent(client, input.organization.id, input.agentId);
+  await applyCloneMemoryOperation(client, { agentId: agent.id, organizationId: input.organization.id, operation: input.operation });
+  const state = await getClientWhatsappState({ organization: input.organization, userId: input.userId, agentId: agent.id, client });
+  return {
+    state,
+    notice: { tone: "success", message: input.operation.kind === "discard_lesson" ? "Aprendizado descartado. O agente não usa mais essa regra." : "Aprendizados antigos apagados." },
     qrCode: null,
     pairCode: null,
   };

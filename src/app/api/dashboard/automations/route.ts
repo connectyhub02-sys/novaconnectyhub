@@ -10,6 +10,7 @@ import { loadRecoveryDiscountPercent } from "@/lib/automations/recovery-discount
 import { loadBirthdayGift } from "@/lib/automations/birthday-gift";
 import { loadFollowUpResults } from "@/lib/automations/follow-up-results";
 import { listOrganizationSalesCatalog } from "@/lib/client-os/sales-catalog";
+import { dismissPromotionAnnouncement, listPromotionSuggestions, sendPromotionAnnouncement, type PromotionSegment } from "@/lib/automations/promotion-announcements";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,7 +41,8 @@ export async function GET(request: NextRequest) {
       recoveryDiscountPercent: await loadRecoveryDiscountPercent(client, organizationId),
       birthdayGift: await loadBirthdayGift(client, organizationId).catch(() => null),
       giftProducts: catalog.filter(product => product.status === "active").map(product => ({ id: product.id, title: product.title })),
-      results: await loadFollowUpResults(client, organizationId).catch(() => null) });
+      results: await loadFollowUpResults(client, organizationId).catch(() => null),
+      promotions: await listPromotionSuggestions(client, organizationId).catch(() => []) });
   } catch (error) {
     return NextResponse.json(
       {
@@ -154,6 +156,17 @@ export async function POST(request: NextRequest) {
         .eq("organization_id", organizationId);
       if (result.error) throw new Error("Não foi possível salvar o desconto.");
       return NextResponse.json({ recoveryDiscountPercent: await loadRecoveryDiscountPercent(client, organizationId) });
+    }
+    if (body.action === "send_promotion") {
+      if (typeof body.announcementId !== "string" || !Array.isArray(body.segments)) throw new Error("Escolha a promoção e o público.");
+      const result = await sendPromotionAnnouncement(client, { organizationId, announcementId: body.announcementId,
+        segments: body.segments.filter((segment: unknown): segment is PromotionSegment => typeof segment === "string") as PromotionSegment[], actorId: workspace.user.id });
+      return NextResponse.json({ promotionResult: result, promotions: await listPromotionSuggestions(client, organizationId).catch(() => []) });
+    }
+    if (body.action === "dismiss_promotion") {
+      if (typeof body.announcementId !== "string") throw new Error("Promoção inválida.");
+      await dismissPromotionAnnouncement(client, organizationId, body.announcementId);
+      return NextResponse.json({ promotions: await listPromotionSuggestions(client, organizationId).catch(() => []) });
     }
     if (body.action === "close_uncertain") {
       if (typeof body.dispatchId !== "string")

@@ -932,6 +932,7 @@ export const functions = [
     const reactivations=await step.run("plan-reactivations",async()=>{const {planReactivations}=await import("@/lib/automations/engagement-planner");return planReactivations(createServiceClient());});
     return {returns,relationships,postSale,birthdays,browse,reactivations};
   }),
+  inngest.createFunction({id:"connectyhub-store-market-insights",name:"Inteligência de vendas das lojas",retries:1,concurrency:{limit:1},triggers:[{cron:"20 */6 * * *"}]},async({step})=>step.run("refresh-store-insights",async()=>{const {refreshAllStoreInsights}=await import("@/lib/sales-catalog/store-intelligence");return refreshAllStoreInsights(createServiceClient());})),
   connectyhubIntelligentAutomationSweep,
   connectyhubCustomerAgendaSweep,
   inngest.createFunction({id:"connectyhub-store-subscription-renewals",name:"Renovações das assinaturas das lojas",retries:2,concurrency:{limit:1},triggers:[{cron:"*/5 * * * *"}]},async({step})=>step.run("prepare-store-renewals",()=>processStoreRenewals(createServiceClient()))),

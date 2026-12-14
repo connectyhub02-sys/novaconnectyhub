@@ -1,4 +1,6 @@
 import { geminiLowThinkingConfig } from "@/lib/gemini/models";
+import { activeLessonLists, appendCloneLesson, readLessonCandidate } from "./clone-lessons";
+import { buildStoreInsightLines, loadStoreInsights, type StoreInsights } from "@/lib/sales-catalog/store-intelligence";
 import { correctFreeShippingClaim, readFreeShippingThresholds } from "./shipping-claims";
 import { hashPromptSections, joinPromptSections, measurePromptSections, orderPromptSectionsForCache, volatilePromptSectionKeys, type PromptSection } from "./prompt-sections";
 import { rejectExplicitCache, requestInstructionsWereCounted, stablePrefixCache } from "@/lib/gemini/explicit-cache";
@@ -1371,7 +1373,7 @@ async function processWhatsappAgentRunWithScope(input: {
       knowledge: context.knowledge, linkButtons: context.linkButtons, companyLocations: context.companyLocations,
       salesCatalog: context.salesCatalog, salesCatalogSettings: context.salesCatalogSettings,
       salesCatalogShippingSettings: context.salesCatalogShippingSettings, salesCatalogShippingQuotes,
-      salesCatalogOrders: context.salesCatalogOrders, learnings: context.learnings,
+      salesCatalogOrders: context.salesCatalogOrders, storeInsights: context.storeInsights, learnings: context.learnings,
       crossAgentContext: context.crossAgentContext, commerceStoreContext: context.commerceStoreContext,
       registeredClientContext, messages: context.messages, latestInbound,
       userText: agentClosing ? `${userText}\n${agentClosing.agentClosingNote}` : userText,
@@ -1817,6 +1819,8 @@ async function loadRunContext(client: SupabaseClient, runId: string) {
 
   const contextCountry = resolveComplianceCountryCode(instance.phone_number);
   const complianceRules = await loadActiveProductComplianceRules(client, contextCountry).catch(() => []);
+  // The store's own sales memory (what its customers buy and combine); none for the platform's sectors.
+  const storeInsights = isPlatformWhatsapp ? null : await loadStoreInsights(client, run.organization_id).catch(() => null);
 
   if (isPlatformWhatsapp && leadId) {
     const financial = await loadPlatformCustomerContext(client, leadId).catch(() => "O financeiro está temporariamente indisponível. Não confirme recebimento, não afirme recusa nem reenvie nova cobrança incerta. Oriente a consultar o painel ou solicite conferência humana.");
@@ -1951,6 +1955,7 @@ async function loadRunContext(client: SupabaseClient, runId: string) {
     salesCatalogSettings,
     salesCatalogShippingSettings,
     salesCatalogOrders,
+    storeInsights,
     learnings,
     crossAgentContext,
     commerceStoreContext,
@@ -5412,6 +5417,7 @@ function buildSystemInstructionSections(input: {
   salesCatalogShippingSettings: ClientSalesCatalogShippingSettings | null;
   salesCatalogShippingQuotes: RuntimeSalesCatalogShippingQuote[];
   salesCatalogOrders: RuntimeSalesCatalogOrder[];
+  storeInsights?: StoreInsights | null;
   learnings: KnowledgeMemoryRow[];
   crossAgentContext: CrossAgentConversationContext | null;
   commerceStoreContext: CommerceStoreContext | null;
@@ -5508,6 +5514,7 @@ function buildSystemInstructionSections(input: {
     ] },
     { key: "catalog", lines: [
       ...buildSalesCatalogLines(input.salesCatalog.map(item => ({ ...item, salesDestination: effectiveRuntimeDestination(item, input.agent) })), checkoutAllowed ? "checkout" : commerceJourney),
+      ...(input.salesCatalog.length ? buildStoreInsightLines(input.storeInsights ?? null) : []),
     ] },
     { key: "activity_profile", lines: [
       ...buildActivityProfileInstruction(normalizeAgentPromptBuilderConfig(readRecord(input.agent.metadata)?.[promptBuilderMetadataKey]).templateId, normalizeAgentPromptBuilderConfig(readRecord(input.agent.metadata)?.[promptBuilderMetadataKey]).professionalIdentity),
@@ -5726,12 +5733,13 @@ function buildCloneMemoryLines(agent: AgentRow, behavior: WhatsappBehaviorConfig
     "- Nunca mencione memoria, aprendizado, treinamento, historico, IA, sistema ou bastidores para o lead.",
   ];
 
+  const learned = activeLessonLists(memory.lessons);
   if (memory.summary) lines.push(`- Resumo do estilo aprendido: ${memory.summary}`);
-  appendCloneMemoryList(lines, "Padroes de estilo", memory.stylePatterns);
-  appendCloneMemoryList(lines, "Frases e jeito de falar", memory.phrasePatterns);
-  appendCloneMemoryList(lines, "Padroes comerciais", memory.salesPatterns);
-  appendCloneMemoryList(lines, "Correcoes aprendidas", memory.correctionNotes);
-  appendCloneMemoryList(lines, "Evitar", memory.avoidPatterns);
+  appendCloneMemoryList(lines, "Padroes de estilo", [...learned.style, ...memory.stylePatterns]);
+  appendCloneMemoryList(lines, "Frases e jeito de falar", [...learned.phrase, ...memory.phrasePatterns]);
+  appendCloneMemoryList(lines, "Padroes comerciais", [...learned.sales, ...memory.salesPatterns]);
+  appendCloneMemoryList(lines, "Correcoes aprendidas", [...learned.correction, ...memory.correctionNotes]);
+  appendCloneMemoryList(lines, "Evitar", [...learned.avoid, ...memory.avoidPatterns]);
 
   return lines;
 }
@@ -19970,22 +19978,27 @@ async function extractCloneMemory(
   const currentMemory = normalizeWhatsappCloneMemory(readRecord(currentMetadata.whatsapp_clone_memory));
   const profile = normalizeWhatsappCloneProfile(readRecord(currentMetadata.whatsapp_clone_profile));
   const conversationText = buildConversationText(context.messages);
+  const learned = activeLessonLists(currentMemory.lessons);
   const prompt = [
-    "Atualize a memoria viva de estilo de um agente comercial de WhatsApp.",
+    "Voce observa um atendimento de WhatsApp e decide se ele ensinou ALGO NOVO sobre como este agente deve atender.",
     "Responda somente JSON valido, sem markdown e sem texto fora do JSON.",
     "",
-    "Objetivo: guardar aprendizados sobre COMO este agente deve falar, vender, corrigir rota e evitar erros.",
-    "Nao salve dados do lead, telefone, nomes de clientes, produtos especificos, precos, URLs, links, nomes de marcas ou informacoes que pertencem a um negocio especifico.",
-    "Se houver produto, marca ou preco na conversa, transforme em regra generica de comportamento. Exemplo: em vez de salvar 'Durateston', salve 'quando citar duas opcoes, enviar os dois links aprovados'.",
-    "Esta memoria pertence somente ao agente atual. Nao crie regra para outra empresa.",
+    "Na maioria das conversas nada novo foi aprendido: responda {\"lesson\":null}.",
+    "Registre um aprendizado apenas quando:",
+    "- o cliente apontou um erro, confusao ou algo que nao gostou (trigger correction, kind correction ou avoid);",
+    "- a conversa terminou em compra e houve uma conducao clara que ajudou (trigger sale, kind sales);",
+    "- o cliente reagiu muito bem a um jeito de falar (trigger conversation, kind style ou phrase).",
+    "Nao aprenda com cancelamentos, trocas de forma de pagamento ou pedidos de teste: isso e operacao normal, nao erro do agente.",
+    "Nao salve dados do cliente, telefone, nome, endereco, precos, links, nomes de produtos ou marcas. Escreva uma regra generica de comportamento, curta, em portugues correto.",
+    "Nao repita algo que ja esta na memoria.",
     "",
-    "DNA manual atual:",
+    "DNA atual do agente:",
     JSON.stringify(profile),
     "",
-    "Memoria viva atual:",
-    JSON.stringify(currentMemory),
+    "Ja aprendido (nao repetir):",
+    JSON.stringify({ ...learned, legado: [...currentMemory.stylePatterns, ...currentMemory.salesPatterns, ...currentMemory.correctionNotes, ...currentMemory.avoidPatterns] }),
     "",
-    "Mensagem mais recente do lead:",
+    "Mensagem mais recente do cliente:",
     userText || "Mensagem sem texto transcrito.",
     "",
     "Resposta enviada pelo agente:",
@@ -19994,14 +20007,15 @@ async function extractCloneMemory(
     "Conversa recente:",
     conversationText,
     "",
-    "JSON esperado:",
+    "JSON esperado quando houver aprendizado:",
     JSON.stringify({
-      summary: "resumo curto do jeito aprendido do agente",
-      stylePatterns: ["padrao de tom, ritmo ou energia"],
-      phrasePatterns: ["frase curta ou expressao recorrente que combina com o agente"],
-      salesPatterns: ["regra comercial generica de conducao"],
-      correctionNotes: ["correcao aprendida quando o lead apontou erro ou confusao"],
-      avoidPatterns: ["padrao que quebra o estilo do agente"],
+      lesson: {
+        kind: "correction | avoid | sales | style | phrase",
+        text: "regra curta do que fazer daqui para frente",
+        why: "por que isso foi aprendido, citando o que aconteceu sem dados pessoais",
+        trigger: "correction | sale | conversation",
+        excerpt: "trecho curto da fala do cliente que motivou o aprendizado, sem dados pessoais",
+      },
     }),
   ].join("\n");
 
@@ -20052,9 +20066,20 @@ async function extractCloneMemory(
     },
   }).catch((error: unknown) => appendRunMeteringError(client, context.run.id, "clone_memory", error instanceof Error ? error.message : "Falha ao medir memoria do agente."));
 
-  const nextMemory = normalizeWhatsappCloneMemory(parseJsonObject(outputText));
-
-  if (!hasCloneMemoryContent(nextMemory)) return;
+  const candidate = readLessonCandidate(parseJsonObject(outputText));
+  if (!candidate) return;
+  const leadName = resolveLeadPersonalName({ displayName: context.lead?.display_name, metadata: context.lead?.metadata })?.split(/\s+/)[0] ?? "";
+  const nextMemory = {
+    ...currentMemory,
+    lessons: appendCloneLesson(currentMemory.lessons, {
+      ...candidate,
+      id: randomUUID(),
+      conversationId: context.conversationId ?? null,
+      leadId: context.lead?.id ?? null,
+      leadLabel: leadName || null,
+      at: new Date().toISOString(),
+    }),
+  };
 
   let update = client
     .from("agent_registry")
@@ -22893,7 +22918,8 @@ function hasCloneMemoryContent(memory: CloneMemorySnapshot) {
       memory.phrasePatterns.length ||
       memory.salesPatterns.length ||
       memory.correctionNotes.length ||
-      memory.avoidPatterns.length,
+      memory.avoidPatterns.length ||
+      (memory.lessons ?? []).some((lesson) => lesson.status === "active"),
   );
 }
 

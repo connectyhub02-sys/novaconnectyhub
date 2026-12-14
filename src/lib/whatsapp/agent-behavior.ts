@@ -1,5 +1,6 @@
 import { normalizeAgentVoiceSettings, type AgentVoiceSettings } from "@/lib/voice/agent-settings";
 import { outboundLanguageQualityPromptLines } from "./outbound-language";
+import { normalizeCloneLessons, type CloneLesson } from "./clone-lessons";
 
 export type WhatsappResponseMode = "text" | "audio" | "mirror";
 export type WhatsappRapportMode = "off" | "soft" | "strong";
@@ -35,6 +36,8 @@ export type WhatsappCloneMemory = {
   salesPatterns: string[];
   correctionNotes: string[];
   avoidPatterns: string[];
+  /** Learnings with origin (what, where, why). The lists above are older learnings without origin. */
+  lessons: CloneLesson[];
   updatedAt: string | null;
 };
 
@@ -275,6 +278,7 @@ export const defaultWhatsappCloneMemory: WhatsappCloneMemory = {
   salesPatterns: [],
   correctionNotes: [],
   avoidPatterns: [],
+  lessons: [],
   updatedAt: null,
 };
 
@@ -675,6 +679,7 @@ export function normalizeWhatsappCloneMemory(value: unknown): WhatsappCloneMemor
     salesPatterns: readLimitedStringList(input.salesPatterns ?? input.sales_patterns, 8, 180),
     correctionNotes: readLimitedStringList(input.correctionNotes ?? input.correction_notes, 8, 180),
     avoidPatterns: readLimitedStringList(input.avoidPatterns ?? input.avoid_patterns, 8, 180),
+    lessons: normalizeCloneLessons(input.lessons),
     updatedAt: readLimitedString(input.updatedAt ?? input.updated_at, 80) || null,
   };
 }
