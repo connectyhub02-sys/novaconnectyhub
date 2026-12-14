@@ -40,7 +40,7 @@ export function PanelTabs<T extends string>({
     // Um submenu com uma opção só não ajuda a escolher nada.
     if (visible.length < 2) return null;
     return (
-      <nav id={id} aria-label={label} className={cn("-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]", className)}>
+      <nav id={id} aria-label={label} className={cn("flex flex-wrap gap-1.5 pb-1", className)}>
         {visible.map((item) => {
           const active = item.id === value;
           const Icon = item.icon;

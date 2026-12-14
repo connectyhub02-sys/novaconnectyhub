@@ -2080,7 +2080,7 @@ export function WhatsAppConsole({
           eyebrow="controles do atendimento"
           action={<NeonBadge tone={behaviorChanged ? "amber" : "green"}>{behaviorChanged ? "alterado" : "salvo"}</NeonBadge>}
         >
-          <div className="grid gap-3 sm:gap-4 2xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid gap-3 sm:gap-4">
             <SectionGroup label="Partes do comportamento">
               <BehaviorSection title="Base do agente" description="Controles principais que ligam ou pausam o atendimento automático deste agente.">
                 <div className="grid gap-3">
@@ -2239,7 +2239,7 @@ export function WhatsAppConsole({
 
               <BehaviorSummary behavior={behaviorDraft} promptChanged={promptChanged} behaviorChanged={behaviorChanged} />
 
-            <div className="flex flex-wrap gap-2 2xl:col-start-2">
+            <div className="flex flex-wrap gap-2">
               <SecondaryAction
                 icon={RefreshCcw}
                 label="Restaurar salvo"
@@ -5346,12 +5346,12 @@ function BehaviorSummary({
   return (
     <div className="rounded-xl border p-4" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
       <p className="text-sm text-slate-500">Resumo</p>
-      <div className="mt-4 space-y-3">
+      <div className="mt-3 grid gap-2 sm:grid-cols-3">
         <PromptCheck label="Agente ativo" active={behavior.agentEnabled} />
         <PromptCheck label={`${activeHuman}/12 simulacao humana`} active={activeHuman >= 6} />
         <PromptCheck label="Citacao inteligente" active={behavior.quoteReplyMode !== "off"} />
       </div>
-      <div className="mt-4 grid gap-2">
+      <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <InfoTile label="Conversa" value={formatResponseMode(behavior.responseMode)} />
         <InfoTile label="Presenca" value={formatPresenceMode(behavior.presenceMode)} />
         <InfoTile label="Rapport" value={formatRapportMode(behavior.adaptiveRapportMode)} />
