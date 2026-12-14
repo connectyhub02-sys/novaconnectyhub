@@ -43,7 +43,7 @@ export async function prepareFoodCheckoutRevision(client: SupabaseClient, snapsh
       return { ...row, unit_price: unitPrice, sale_price: salePrice || null };
     }
     const composition = quoteFoodComposition(edit.policy, [edit.selection], 1)!;
-    composition.summary = foodUnitSummary(composition.units[0], edit.unitNumber - 1);
+    composition.summary = foodUnitSummary(composition.units[0], edit.unitNumber - 1, edit.policy.groups);
     return { ...row, quantity: 1, unit_price: String(composition.totalCents / 100), sale_price: null, total: String(composition.totalCents / 100),
       metadata: { ...record(row.metadata), food_composition: composition } };
   });

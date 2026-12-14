@@ -78,7 +78,7 @@ export function quoteFoodComposition(value: unknown, selections: unknown, quanti
   });
   const totalCents = units.reduce((sum, unit) => sum + unit.totalCents, 0);
   if (!Number.isSafeInteger(totalCents)) throw new FoodCompositionError("Confira o total da montagem com a loja.");
-  const summary = units.map(foodUnitSummary).join("\n");
+  const summary = units.map((unit, index) => foodUnitSummary(unit, index, policy.groups)).join("\n");
   return { version: 1, pricing: policy.pricing, units, totalCents, summary };
 }
 
@@ -105,12 +105,45 @@ export function foodCompositionStartingCents(value: unknown): number | null {
   return prices.length ? Math.min(...prices) : null;
 }
 
-export function foodUnitSummary(unit: FoodUnitSnapshot, index = 0) {
-  return `${index + 1}. ${unit.size}${unit.flavors.length ? `: ${unit.flavors.map(flavor => `${flavor.portions}/${unit.portions} ${flavor.name}`).join(" + ")}` : ""}${unit.options.length ? `; ${unit.options.map(option => `${option.quantity}x ${option.name}${option.flavorId ? ` em ${unit.flavors.find(flavor => flavor.id === option.flavorId)!.name}` : ""}`).join(", ")}` : ""}${unit.note ? `; observação: ${unit.note}` : ""} — R$ ${(unit.totalCents / 100).toFixed(2).replace(".", ",")}`;
+const joinWords = (parts: string[]) => parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} e ${parts.at(-1)}`;
+// "Tradicional" -> "tradicional", but "Coca-Cola" and "Borda de Catupiry" keep their capitals.
+const lowerFirst = (value: string) => /[A-ZÀ-Ý]/.test(value.slice(1)) ? value : value.charAt(0).toLocaleLowerCase("pt-BR") + value.slice(1);
+const plain = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const gcd = (a: number, b: number): number => b ? gcd(b, a % b) : a;
+
+/** Flavors the way an attendant says them: "Calabresa", "meia Calabresa e meia Frango", "1/2 A, 1/4 B e 1/4 C". */
+function foodFlavorsText(unit: FoodUnitSnapshot) {
+  const { flavors, portions } = unit;
+  if (!flavors.length) return "";
+  if (flavors.length === 1 && flavors[0].portions === portions) return flavors[0].name;
+  if (flavors.every(flavor => flavor.portions === flavors[0].portions)) {
+    return flavors.length === 2 ? `meia ${flavors[0].name} e meia ${flavors[1].name}` : `${joinWords(flavors.map(flavor => flavor.name))} em partes iguais`;
+  }
+  return joinWords(flavors.map(flavor => { const divisor = gcd(flavor.portions, portions); return `${flavor.portions / divisor}/${portions / divisor} ${flavor.name}`; }));
+}
+
+/** An option the way an attendant says it: "sem borda", "massa tradicional", "com Bacon". */
+function foodOptionText(unit: FoodUnitSnapshot, option: FoodUnitSnapshot["options"][number], groups?: FoodOptionGroup[]) {
+  const group = groups?.find(row => row.id === option.groupId);
+  const name = option.quantity > 1 ? `${option.quantity}x ${option.name}` : option.name;
+  let label = lowerFirst(name);
+  if (group && !plain(option.name).includes(plain(group.name))) {
+    if (group.min >= 1 && group.max === 1) label = /\s/.test(group.name.trim()) ? `${group.name}: ${name}` : `${lowerFirst(group.name)} ${lowerFirst(name)}`;
+    else label = `com ${name}`;
+  }
+  const flavor = option.flavorId ? unit.flavors.find(row => row.id === option.flavorId) : null;
+  return flavor ? `${label} (na parte ${flavor.name})` : label;
+}
+
+/** Customer-facing line of one unit. Pass the store's groups to name required choices ("massa tradicional"). */
+export function foodUnitSummary(unit: FoodUnitSnapshot, index = 0, groups?: FoodOptionGroup[]) {
+  const details = [unit.size, foodFlavorsText(unit), ...unit.options.map(option => foodOptionText(unit, option, groups))].filter(Boolean).join(", ");
+  return `${index + 1}. ${details}${unit.note ? ` (observação: ${unit.note})` : ""} — R$ ${(unit.totalCents / 100).toFixed(2).replace(".", ",")}`;
 }
 export function foodSnapshotForUnit(snapshot: FoodCompositionSnapshot, index: number): FoodCompositionSnapshot {
   const unit = snapshot.units[index];
-  return { ...snapshot, units: [unit], totalCents: unit.totalCents, summary: foodUnitSummary(unit, index) };
+  // The quoted summary already names the store's groups ("massa tradicional"); keep that line.
+  return { ...snapshot, units: [unit], totalCents: unit.totalCents, summary: snapshot.summary.split("\n")[index] ?? foodUnitSummary(unit, index) };
 }
 function stableFoodValue(value: unknown): string { return Array.isArray(value) ? `[${value.map(stableFoodValue).join(",")}]` : value && typeof value === "object" ? `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${JSON.stringify(key)}:${stableFoodValue(item)}`).join(",")}}` : JSON.stringify(value); }
 /** JSONB reorders object keys. Compare fulfillment facts and prices, not key order or display numbering. */

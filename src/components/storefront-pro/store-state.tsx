@@ -20,11 +20,11 @@ export function cartLineCents(line: StoreCartLine) {
   return foodLineQuote({ foodComposition: line.product.foodComposition ?? undefined, priceCents: null }, line.quantity, line.foodUnits).totalCents ?? 0;
 }
 
-/** Resumo de cada unidade montada ("1. Grande: 1/2 Calabresa + 1/2 Mussarela; 1x Borda — R$ 59,90"). */
+/** Resumo de cada unidade montada ("Grande, meia Calabresa e meia Mussarela, borda recheada — R$ 59,90"). */
 export function cartLineSummary(line: StoreCartLine): string[] {
   if (!isFood(line.product)) return [];
   const quote = foodLineQuote({ foodComposition: line.product.foodComposition ?? undefined, priceCents: null }, line.quantity, line.foodUnits);
-  return quote.snapshot?.units.map((unit, index) => foodUnitSummary(unit, index).replace(/^\d+\.\s*/, "")) ?? [];
+  return quote.snapshot?.units.map((unit, index) => foodUnitSummary(unit, index, line.product.foodComposition?.groups).replace(/^\d+\.\s*/, "")) ?? [];
 }
 
 /** Loja real: carrinho salvo no navegador e pedido criado no checkout da ConnectyHub. */

@@ -7,6 +7,21 @@ const policy = (): FoodCompositionPolicy => ({ enabled: true, pricing: "highest"
 });
 const half = (): FoodUnitSelection => ({ sizeId: "large", flavors: [{ flavorId: "cheese", portions: 2 }, { flavorId: "chicken", portions: 2 }], options: [], note: "" });
 describe("food composition pricing and fulfillment snapshot", () => {
+  it("writes the summary the way an attendant says it (Pizzaria Macedo&Dias, 13/12)", () => {
+    const data = policy(); data.sizes = [{ id: "g", name: "Grande (8 fatias)", active: true, portions: 8, maxFlavors: 3, price: "50" }];
+    data.flavors = data.flavors.map(flavor => ({ ...flavor, prices: { g: flavor.prices.large } }));
+    data.flavors.push({ id: "corn", name: "Milho", active: true, prices: { g: "55" }, incompatibleWith: [] });
+    data.groups = [{ id: "borda", name: "Borda", min: 1, max: 1, scope: "unit", options: [{ id: "none", name: "Sem borda", active: true, price: "0", maxQuantity: 1 }] },
+      { id: "massa", name: "Massa", min: 1, max: 1, scope: "unit", options: [{ id: "trad", name: "Tradicional", active: true, price: "0", maxQuantity: 1 }, { id: "fina", name: "Fina e crocante", active: true, price: "0", maxQuantity: 1 }] }];
+    const options = [{ groupId: "borda", optionId: "none", quantity: 1 }, { groupId: "massa", optionId: "trad", quantity: 1 }];
+    const halves = quoteFoodComposition(data, [{ sizeId: "g", flavors: [{ flavorId: "cheese", portions: 4 }, { flavorId: "chicken", portions: 4 }], options, note: "" }], 1)!;
+    expect(halves.summary).toBe("1. Grande (8 fatias), meia Queijo e meia Frango, sem borda, massa tradicional — R$ 80,00");
+    const whole = quoteFoodComposition(data, [{ sizeId: "g", flavors: [{ flavorId: "cheese", portions: 8 }], options, note: "" }], 1)!;
+    expect(whole.summary).toBe("1. Grande (8 fatias), Queijo, sem borda, massa tradicional — R$ 60,00");
+    const uneven = quoteFoodComposition(data, [{ sizeId: "g", flavors: [{ flavorId: "cheese", portions: 4 }, { flavorId: "chicken", portions: 2 }, { flavorId: "corn", portions: 2 }], options, note: "" }], 1)!;
+    expect(uneven.summary).toContain("1/2 Queijo, 1/4 Frango e 1/4 Milho");
+    expect(uneven.summary).not.toMatch(/\b\d+x\b|\d\/8/);
+  });
   it("uses highest or weighted whole-flavor prices only as configured", () => {
     expect(quoteFoodComposition(policy(), [half()], 1)?.totalCents).toBe(8000);
     expect(quoteFoodComposition({ ...policy(), pricing: "weighted" }, [half()], 1)?.totalCents).toBe(7000);
@@ -17,7 +32,7 @@ describe("food composition pricing and fulfillment snapshot", () => {
     const result = quoteFoodComposition(policy(), [unit], 1)!;
     expect(result.totalCents).toBe(10200);
     expect(result.units[0].options.map(option => option.totalCents)).toEqual([1200, 1000]);
-    expect(result.summary).toContain("2/4 Queijo + 2/4 Frango"); expect(result.summary).toContain("Bacon em Queijo"); expect(result.units[0].note).toBe(unit.note);
+    expect(result.summary).toBe("1. Grande, meia Queijo e meia Frango, borda recheada, com 2x Bacon (na parte Queijo) (observação: Sem cebola; cortar em oito) — R$ 102,00"); expect(result.units[0].note).toBe(unit.note);
   });
   it("preserves two different units of the same product and reproduces the exact total", () => {
     const second = half(); second.flavors = [{ flavorId: "cheese", portions: 4 }]; second.note = "Sem orégano";

@@ -11673,7 +11673,8 @@ function buildRecentSalesCatalogPaymentMethodMemoryText(
 function buildSalesCatalogOrderPreviewItem(selection: RuntimeSalesCatalogOrderSelection) {
   if (selection.item.foodComposition?.enabled) {
     try { const food = quoteFoodComposition(selection.item.foodComposition, selection.foodUnits, selection.quantity)!;
-      return { line: `- ${selection.quantity}x ${cleanSalesCatalogCustomerTitle(selection.item.title)}\n${food.summary}`, total: formatRuntimeOrderMoney(food.totalCents / 100) };
+      // One unit reads as a sentence ("Grande, meia Calabresa e meia Frango, sem borda"); several keep their numbers.
+      return { line: `- ${selection.quantity}x ${cleanSalesCatalogCustomerTitle(selection.item.title)}\n${food.units.length === 1 ? food.summary.replace(/^\d+\.\s*/, "") : food.summary}`, total: formatRuntimeOrderMoney(food.totalCents / 100) };
     } catch { return { line: `- ${selection.quantity}x ${cleanSalesCatalogCustomerTitle(selection.item.title)}: confira a montagem de cada unidade.`, total: null }; }
   }
   const mentionText = selection.mentionText ?? "";
@@ -14865,6 +14866,7 @@ const orderToolInstructionLinesV2 = [
   "Nunca envie o pagamento de um pedido diferente do último resumo que o cliente confirmou. Se houver dúvida sobre qual pedido ele quer pagar, pergunte.",
   "Ao trocar a forma de pagamento, escreva uma frase curta e natural confirmando a troca e respondendo ao que o cliente disse (por exemplo, que está sem saldo). O botão ou o código chega logo depois da sua mensagem.",
   "Se o cliente só desabafar (sem saldo, sem limite), adiar, agradecer ou se despedir, apenas converse com empatia: não reenvie pagamento e não proponha alteração. Diga que o pedido fica guardado, se fizer sentido.",
+  "Quando o cliente agradecer ou disser que já vai pagar, responda como um atendente da loja: curto, caloroso, chamando o cliente pelo nome quando souber, e dizendo o próximo passo real (por exemplo, que assim que o pagamento for confirmado o pedido segue para o preparo). Não comece com 'Entendi perfeitamente', 'Entendido' ou 'Perfeito'; não repita que ele pode alterar o pedido.",
 ];
 
 // Owner decision (12/10): every store keeps asking name, e-mail and CPF; the customer who asks why hears the real reason.
@@ -14875,6 +14877,8 @@ const cartToolInstructionLines = [
   "Valores, taxa de entrega, frete e total vêm sempre das ferramentas; não calcule nem prometa um total por conta própria.",
   "Quando o cliente escolher o que quer comprar, chame montar_pedido com a lista completa de itens usando o produto_id exato (do catálogo ou de buscar_produtos). Em produtos com versões informe versao_id; em produtos com montagem (pizza) informe tamanho, sabores e opções de cada unidade. Se houver dois produtos ou versões parecidos, pergunte qual antes de montar.",
   "Se montar_pedido disser que falta endereço ou dados, peça ao cliente tudo o que falta em UMA mensagem, incluindo a forma de pagamento (Pix ou cartão) quando ainda não foi escolhida.",
+  "Em produtos com montagem, uma opção obrigatória com mais de uma escolha (por exemplo massa ou borda) que o cliente não informou é perguntada a ele, junto com o que mais faltar e na mesma mensagem: não escolha por ele. Só preencha sozinho quando o grupo tiver uma única opção disponível.",
+  "Se quiser oferecer bebida, sobremesa ou acompanhamento, ofereça antes de chamar montar_pedido. Depois que o resumo for enviado, não faça outra pergunta além da que o resumo já faz.",
   billingDataReasonInstruction,
   "Quando o cliente aceitar o resumo já enviado ('pode', 'sim', 'fechado', 'pode fechar'), chame fechar_pedido direto com o codigo_resumo (consulte ver_carrinho se precisar). Não chame montar_pedido de novo para o mesmo pedido.",
   "Se uma ferramenta recusar, leia o motivo: corrija o produto ou a versão uma vez (usando buscar_produtos) ou pergunte ao cliente. Não repita a mesma chamada sem mudar nada.",
