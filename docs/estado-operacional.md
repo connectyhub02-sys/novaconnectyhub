@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 14/12/2026 (noite) — Visitantes do site (leads frios), link da loja no Direct/Messenger, junção de arquivos e carregamento claro
+
+Releases **`75a379c3`** (visitantes e junção) e **`6cabe870`** (tela de carregamento clara com logotipo), ativa em **a/3130**; fallback `75a379c3` em **b/3131**. Migration **0288** (`site_visitors`, `touch_site_visitor`, `merge_leads_into`; backup `config/before-0288-schema.sql`, ensaio com rollback) e índice concorrente `intelligence_events_source_occurred_idx` (0289).
+
+- **Leads frios:** toda visita a site/loja (e site/painel da ConnectyHub, na empresa da plataforma) gera arquivo de visitante: frio (só navegou), morno (avisos, GPS, carrinho ou 3 visitas), quente (virou lead). Aba "Visitantes do site" no Atendimento e no admin. Teste no slot candidato: visita virou visitante frio com cidade; teste apagado.
+- **Direct/Messenger:** em conversa privada o agente recebe o link da loja com a identificação do lead.
+- **Junção:** no código do WhatsApp, se o navegador já era de outro lead da empresa, esse lead é unido ao do WhatsApp (linhas movidas; o antigo fica `archived` com `merged_into`).
+- **Pendente:** teste ao vivo do titular.
+
 ## 14/12/2026 (tarde) — Convite da loja com push e GPS, WhatsApp ligado à navegação e localização no arquivo do lead
 
 Release **`25154e9f067588c7118b1a4c1c4c66eec9a4194e`** ativa em **a/3130** (14/12, ~16h30 Brasília); fallback **`5e2d233a`** em **b/3131**. Backup `config/before-0287-schema.sql`, ensaio com rollback antes. Migration **0287** (`store_whatsapp_handoffs`, `store_visitor_locations`).
