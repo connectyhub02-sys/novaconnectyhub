@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { createServiceClient } from "@/lib/supabase/service";
 import { loadPublicStorefrontOrganization } from "@/lib/sales-catalog/public-storefront-loader";
+import { touchSiteVisitor } from "@/lib/tracking/site-visitors";
 import { loadPlatformWhatsappOrganizationId, recordStoreWhatsappHandoff, saveStoreVisitorLocation } from "@/lib/push/store-visitor";
 import { createClient } from "@/lib/supabase/server";
 
@@ -60,6 +61,8 @@ export async function POST(request: NextRequest) {
       organizationId: organization.id, visitorId, sessionId, latitude, longitude,
       accuracy: Number.isFinite(accuracy) && accuracy >= 0 ? Math.min(accuracy, 100_000) : null,
     });
+    await touchSiteVisitor(client, { organizationId: organization.id, visitorId, eventType: "gps_location_granted",
+      payload: { session_cookie_id: sessionId, lead_id: leadId, precise_location: { latitude, longitude } } }).catch(() => undefined);
     return NextResponse.json({ ok: true, linked_to_lead: Boolean(leadId) });
   }
 

@@ -13,6 +13,7 @@ import {
   verifyOrganizationTrackingToken,
 } from "@/lib/tracking/organization-attribution";
 import { resolveLeadTrackingContext } from "@/lib/tracking/lead-context";
+import { touchSiteVisitor } from "@/lib/tracking/site-visitors";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -218,6 +219,12 @@ export async function POST(request: NextRequest) {
 
     if (error && error.code !== "23505") {
       return NextResponse.json({ visitor_id: visitorId, error: "tracking_write_failed" }, { status: 500 });
+    }
+
+    // Every landing becomes a visitor file (cold lead), even without a contact.
+    if (!error) {
+      await touchSiteVisitor(client, { organizationId: organizationAttribution.organizationId, visitorId, eventType, payload })
+        .catch((touchError) => console.warn("site_visitor_touch_failed", touchError instanceof Error ? touchError.message : touchError));
     }
 
     await syncCommerceTrackingContext({

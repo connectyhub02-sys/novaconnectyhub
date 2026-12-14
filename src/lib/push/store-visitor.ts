@@ -68,6 +68,12 @@ export async function claimStoreWhatsappHandoff(client: SupabaseClient, input: {
     .select("visitor_cookie_id,session_cookie_id,page_path,product_id,user_id").maybeSingle();
   if (!handoff) return null;
   const now = new Date().toISOString();
+  // Proof of one person: this browser was already another file of this company (e.g. the Instagram
+  // conversation whose store link it opened). That file joins the WhatsApp one.
+  await mergeEarlierLeadsOfBrowser(client, {
+    organizationId: input.organizationId, keepLeadId: input.leadId,
+    identities: [["visitor_cookie", handoff.visitor_cookie_id], ["session_cookie", handoff.session_cookie_id]],
+  });
   for (const [type, value] of [["visitor_cookie", handoff.visitor_cookie_id], ["session_cookie", handoff.session_cookie_id]] as const) {
     if (!value) continue;
     const { data: existing } = await client.from("lead_web_identities").select("id,metadata")
@@ -80,6 +86,9 @@ export async function claimStoreWhatsappHandoff(client: SupabaseClient, input: {
         identity_type: type, identity_value: value, confidence: 0.95, first_seen_at: now, last_seen_at: now, metadata });
     }
   }
+  // The visitor file (cold lead) is now this lead: hot.
+  await client.from("site_visitors").update({ lead_id: input.leadId, temperature: "quente", updated_at: now })
+    .eq("organization_id", input.organizationId).eq("visitor_cookie_id", handoff.visitor_cookie_id);
   await client.from("commerce_sessions").update({ lead_id: input.leadId })
     .eq("organization_id", input.organizationId).eq("visitor_cookie_id", handoff.visitor_cookie_id).is("lead_id", null);
   // The lead file finds this browser's visits by these ids.
@@ -119,4 +128,35 @@ export async function loadPlatformWhatsappOrganizationId(client: SupabaseClient)
 
 async function isPlatformOrganization(client: SupabaseClient, organizationId: string) {
   return (await loadPlatformWhatsappOrganizationId(client)) === organizationId;
+}
+
+/** Lead files this browser already belonged to, other than keepLeadId, merged into it. */
+async function mergeEarlierLeadsOfBrowser(client: SupabaseClient, input: {
+  organizationId: string; keepLeadId: string; identities: ReadonlyArray<readonly [string, string | null]>;
+}) {
+  const others = new Set<string>();
+  for (const [type, value] of input.identities) {
+    if (!value) continue;
+    const { data } = await client.from("lead_web_identities").select("lead_id")
+      .eq("organization_id", input.organizationId).eq("identity_type", type).eq("identity_value", value);
+    for (const row of (data ?? []) as Array<{ lead_id: string | null }>) {
+      if (row.lead_id && row.lead_id !== input.keepLeadId) others.add(row.lead_id);
+    }
+  }
+  const merged: string[] = [];
+  for (const dropLeadId of others) {
+    const { data, error } = await client.rpc("merge_leads_into", { p_org: input.organizationId, p_keep: input.keepLeadId, p_drop: dropLeadId });
+    if (error) { console.warn("lead_merge_failed", error.message); continue; }
+    if ((data as { merged?: boolean } | null)?.merged) merged.push(dropLeadId);
+  }
+  if (merged.length) {
+    await client.from("intelligence_events").insert({
+      scope: "organization", organization_id: input.organizationId, source_type: "client_marketing_tracking",
+      source_id: input.keepLeadId, event_type: "lead_files_merged", title: "Arquivos do mesmo cliente unidos",
+      summary: "O navegador que mandou a mensagem no WhatsApp já tinha outro arquivo nesta empresa (ex.: veio de um link do Instagram). Tudo ficou em um arquivo só.",
+      confidence: 0.95, visibility: "organization", tags: ["lead_merge", "store_whatsapp_handoff"],
+      payload: { lead_id: input.keepLeadId, merged_lead_ids: merged },
+    });
+  }
+  return merged;
 }

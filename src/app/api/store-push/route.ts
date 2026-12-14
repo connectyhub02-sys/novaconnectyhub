@@ -4,6 +4,7 @@ import { validatePublicWriteRequest } from "@/lib/security/public-request-guard"
 import { createServiceClient } from "@/lib/supabase/service";
 import { loadPublicStorefrontOrganization } from "@/lib/sales-catalog/public-storefront-loader";
 import { resolveStoreVisitorLead } from "@/lib/push/store-push";
+import { touchSiteVisitor } from "@/lib/tracking/site-visitors";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -90,6 +91,9 @@ export async function POST(request: NextRequest) {
     tags: ["store_push", leadId ? "lead_tracking" : "visitor_tracking"],
     payload: { visitor_cookie_id: visitorId, session_cookie_id: sessionId, lead_id: leadId, subscription_id: subscriptionId, store_slug: storeSlug },
   });
+
+  await touchSiteVisitor(client, { organizationId: organization.id, visitorId, eventType: "push_subscription_status",
+    payload: { status: "saved", session_cookie_id: sessionId, lead_id: leadId } }).catch(() => undefined);
 
   return NextResponse.json({ ok: true, linked_to_lead: Boolean(leadId) });
 }

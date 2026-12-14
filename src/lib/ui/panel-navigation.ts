@@ -22,6 +22,11 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Agentes internos",
     "aliases": "Agentes Operação"
   },
+  "/admin/whatsapp/atendimento/visitantes": {
+    "group": "Atendimento",
+    "label": "Visitantes do site",
+    "aliases": "Leads frios visitantes site painel acessos"
+  },
   "/admin/whatsapp/atendimento": {
     "group": "Operação",
     "label": "Atendimento",
@@ -259,6 +264,11 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Análise orgânica",
     "aliases": "Análise orgânica Meta"
   },
+  "/dashboard/atendimento/visitantes": {
+    "group": "Atendimento",
+    "label": "Visitantes do site",
+    "aliases": "Leads frios visitantes site loja acessos"
+  },
   "/dashboard/meta/atendimento": {
     "group": "Atendimento",
     "label": "Direct e Messenger",
@@ -364,7 +374,7 @@ export function panelDockHrefs(mode: PanelMode) {
   return mode === "admin" ? ["/admin", "/admin/clientes", "/admin/whatsapp/atendimento", "/admin/infrastructure"] : ["/dashboard", "/dashboard/atendimento", "/dashboard/links", "/dashboard/whatsapp"];
 }
 
-export type AttendanceChannelIcon = "whatsapp" | "whatsapp-official" | "meta-direct";
+export type AttendanceChannelIcon = "whatsapp" | "whatsapp-official" | "meta-direct" | "visitors";
 export type PanelContextLink = { href: string; label: string; icon?: AttendanceChannelIcon };
 /** Attendance channels live as tabs inside Atendimento; the first one is the sidebar entry. */
 export function attendanceChannels(mode: PanelMode): PanelContextLink[] {
@@ -373,6 +383,7 @@ export function attendanceChannels(mode: PanelMode): PanelContextLink[] {
     { href: base[0], label: "WhatsApp", icon: "whatsapp" },
     { href: base[1], label: "WhatsApp oficial", icon: "whatsapp-official" },
     { href: base[2], label: "Direct e Messenger", icon: "meta-direct" },
+    { href: `${base[0]}/visitantes`, label: "Visitantes do site", icon: "visitors" },
   ];
 }
 /** Account pages open from Minha conta (identity menu, credits chip) and its tabs, not the sidebar. */

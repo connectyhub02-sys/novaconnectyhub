@@ -5,6 +5,7 @@ import {
   type PublicWriteGuardResult,
 } from "@/lib/security/public-request-guard";
 import { createServiceClient } from "@/lib/supabase/service";
+import { touchSiteVisitor } from "@/lib/tracking/site-visitors";
 import { createClient } from "@/lib/supabase/server";
 import {
   decideOrganizationAttribution,
@@ -194,6 +195,12 @@ export async function POST(request: NextRequest) {
         tracked_at: now,
       },
     });
+
+    if (permission === "granted") {
+      await touchSiteVisitor(client, { organizationId, visitorId, eventType: "push_subscription_status",
+        payload: { status: "saved", session_cookie_id: sessionId, user_id: authUser?.id ?? null, lead_id: leadContext.leadId } })
+        .catch(() => undefined);
+    }
 
     return NextResponse.json({
       ok: true,
