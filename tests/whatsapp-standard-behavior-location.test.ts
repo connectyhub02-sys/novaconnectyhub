@@ -228,8 +228,8 @@ describe("WhatsApp standard behavior and company location", () => {
     expect(behaviorPanel).not.toContain("Numeros responsaveis");
     expect(behaviorPanel).not.toContain("O agente nao responde esses numeros como lead.");
     expect(behaviorPanel).not.toContain("Enviar teste");
-    expect(behaviorPanel).toContain("Janela da IA ativa");
-    expect(behaviorPanel).toContain("Reacoes emoji");
+    expect(behaviorPanel).toContain("Horário de atendimento");
+    expect(behaviorPanel).toContain("Reagir com emoji");
     expect(behaviorPanel).not.toContain("Erros intencionais");
     expect(behaviorPanel).toContain("Figurinhas");
     expect(behaviorPanel).toContain("Mídia proativa");
@@ -237,12 +237,12 @@ describe("WhatsApp standard behavior and company location", () => {
 
     const aiWindowSection = sourceBetween(
       behaviorPanel,
-      '<BehaviorSection title="Janela da IA"',
+      '<BehaviorSection title="Atendimento"',
       "</BehaviorSection>",
     );
 
     expect(behaviorPanel).not.toContain('<BehaviorSection title="Seguranca e testes"');
-    expect(aiWindowSection).toContain("Janela da IA ativa");
+    expect(aiWindowSection).toContain("aiScheduleEnabled");
   });
 
   it("keeps company location maintenance inside the sales catalog delivery panel", () => {

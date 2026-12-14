@@ -11,12 +11,12 @@ export type CloneHumanizationMetric = {
 const metricLabels: Record<string, string> = {
   completeness: "Completude",
   naturalness: "Naturalidade",
-  variation: "Variacao",
+  variation: "Variação",
   context: "Contexto",
   linkDelivery: "Links",
   promiseDelivery: "Promessa",
   cloneStyle: "Estilo",
-  humanHandoff: "Handoff humano",
+  humanHandoff: "Chamar humano",
 };
 
 export function getCloneHumanizationMetricLabel(key: string) {

@@ -256,7 +256,6 @@ async function listRemoteVoices(apiKey: string) {
       voicePages += 1;
     }
 
-    const accountHasMore = hasMore;
     let page = 1;
     hasMore = true;
 
@@ -273,14 +272,11 @@ async function listRemoteVoices(apiKey: string) {
       page += 1;
     }
 
-    const libraryHasMore = hasMore;
-
+    // A lista parcial é normal (paginação): não é erro para mostrar ao cliente.
     return {
       voices,
       libraryVoices,
-      errorMessage: accountHasMore || libraryHasMore
-        ? "Mostrando uma selecao inicial de vozes para manter o painel rapido."
-        : null,
+      errorMessage: null as string | null,
     };
   } catch (error) {
     return {

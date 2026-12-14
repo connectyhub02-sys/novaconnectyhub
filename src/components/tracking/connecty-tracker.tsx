@@ -482,7 +482,7 @@ export function ConnectyTracker() {
       }}
       className={
         isDashboard
-          ? "fixed inset-x-3 z-[9990] mx-auto max-w-md rounded-2xl border border-slate-200 bg-white/95 px-3.5 py-2.5 text-slate-900 shadow-lg backdrop-blur-md"
+          ? "fixed inset-x-3 z-[9990] mx-auto max-w-md rounded-2xl border border-slate-200 bg-white/95 sm:left-auto sm:right-4 sm:mx-0 sm:w-[22rem] px-3.5 py-2.5 text-slate-900 shadow-lg backdrop-blur-md"
           : "fixed inset-x-3 z-[9990] mx-auto max-w-md rounded-2xl border border-white/15 bg-[#0c1013]/92 px-3.5 py-2.5 text-white shadow-2xl shadow-black/60 backdrop-blur-md"
       }
     >
@@ -490,7 +490,7 @@ export function ConnectyTracker() {
         <span
           className={
             isDashboard
-              ? "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"
+              ? "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"
               : "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#00ff88]/30 bg-[#00ff88]/10 text-[#00ff88]"
           }
         >
@@ -516,7 +516,7 @@ export function ConnectyTracker() {
           type="button"
           className={
             isDashboard
-              ? "inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 px-3.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              ? "inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-blue-700 px-3.5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:opacity-60"
               : "inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-[#00ff88] px-3.5 text-xs font-bold text-black transition hover:opacity-90 disabled:opacity-60"
           }
           data-track-event={needPush ? "tracking_prompt_push_clicked" : "tracking_prompt_gps_clicked"}
