@@ -2,7 +2,8 @@ import "server-only";
 import { readHumanMessageText, readProviderMessageText, readSerializedMediaRecord } from '@/lib/whatsapp/message-text';
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { resolveLeadTechnicalTracking } from "./lead-technical-profile";
+import { resolveLeadTechnicalTracking, type LeadTechnicalTracking } from "./lead-technical-profile";
+import { lookupIpLocation } from "@/lib/tracking/ip-geo";
 import { createServiceClient } from "@/lib/supabase/service";
 import {
   readLeadProfileImageUrl,
@@ -283,6 +284,7 @@ export type ClientLeadRecord = {
     browser: string | null;
     os: string | null;
     location: string | null;
+    preciseLocation?: LeadTechnicalTracking["preciseLocation"];
     ipAddress: string | null;
     lastClick: string | null;
     deliveryAddress: string | null;
@@ -413,7 +415,7 @@ export async function getAttendanceHistory(input: {
       position = rows.length > 500 && last?.occurred_at ? { at: last.occurred_at, id: last.id } : null;
     }
     const activities = buildActivities(lead, visibleConversations, matched);
-    return { messages: [], activities, trackingEvents: activities.filter(isTrackingActivity), technical: resolveLeadTechnicalTracking(readRecord(lead.metadata) ?? {}, matched), cursor: position ? { events: position } : null };
+    return { messages: [], activities, trackingEvents: activities.filter(isTrackingActivity), technical: withIpLocation(resolveLeadTechnicalTracking(readRecord(lead.metadata) ?? {}, matched)), cursor: position ? { events: position } : null };
   }
 
   const conversation = visibleConversations.find((item) => item.id === input.conversationId);
@@ -1339,7 +1341,7 @@ function mapLeadRecord(input: {
     updatedAt: readString(leadQualification.updated_at) ?? readString(metadata.last_qualification_updated_at),
     fields: mapQualificationFields(qualificationMetadata),
   };
-  const technicalTracking = resolveLeadTechnicalTracking(metadata, input.events);
+  const technicalTracking = withIpLocation(resolveLeadTechnicalTracking(metadata, input.events));
   const deliveryAddress = readString(metadata.delivery_address)
     ?? readString(metadata.destination_address)
     ?? readString(metadata.address);
@@ -2561,4 +2563,11 @@ async function attachTemplateButtonLabels(client: SupabaseClient, rows: MessageR
   } catch {
     // Labels are a nicety: the message still shows without them.
   }
+}
+
+/** Visits recorded without edge geo headers still have the IP: the approximate place comes from the local IP database. */
+function withIpLocation(technical: LeadTechnicalTracking): LeadTechnicalTracking {
+  if (technical.location || !technical.ipAddress) return technical;
+  const found = lookupIpLocation(technical.ipAddress);
+  return found ? { ...technical, location: [found.city, found.region, found.country].filter(Boolean).join(" / ") } : technical;
 }

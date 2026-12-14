@@ -1,5 +1,16 @@
 # Estado operacional da ConnectyHub
 
+## 14/12/2026 (tarde) — Convite da loja com push e GPS, WhatsApp ligado à navegação e localização no arquivo do lead
+
+Release **`__SHA2__`**. Migration **0287** (`store_whatsapp_handoffs`, `store_visitor_locations`).
+
+- **Convite da loja:** "Acompanhe seus pedidos da {loja} por aqui": aviso quando o pedido for confirmado/sair para entrega e localização para calcular a entrega. Um toque pede push e depois GPS; enquanto o navegador pergunta, uma seta aponta onde tocar em "Permitir" (topo à esquerda no computador, embaixo no celular). GPS já permitido é atualizado em silêncio no máximo 1x/dia por loja.
+- **Avisos reais do pedido:** pagamento confirmado e cada etapa (preparo, saiu para entrega, pronto, entregue, rastreio) vão também como push para quem aceitou os avisos daquela loja.
+- **Loja → WhatsApp no mesmo lead:** botões de WhatsApp da loja (e links rastreados `/r/...` que levam ao WhatsApp) levam "(atendimento CÓDIGO)". Ao chegar a mensagem, o código liga navegação, push, GPS e sessões ao lead e sai do texto antes de o agente ler. Vale para os leads do WhatsApp da ConnectyHub (painel admin): as visitas do site da ConnectyHub passam para a empresa da plataforma, os aparelhos de push da plataforma ganham o lead e o usuário logado fica em `platform_user_id`.
+- **Arquivo do lead:** "Localização exata (GPS)" com link do mapa, precisão e data; "Localização aproximada (IP)" calculada por base local (o IP não sai do servidor), inclusive para leads antigos que só têm o IP.
+- **Auditoria (30 dias, antes desta release):** nenhum evento tinha cidade (geolocalização pelo IP parou na saída da Vercel); site da ConnectyHub com 229 visitantes, 64 com GPS e 0 ligados a lead; 11 aparelhos de push da plataforma, 0 ligados a lead.
+- **Pendente:** baixar a base DB-IP Lite (CC BY 4.0) para `/opt/connectyhub/geoip/city.mmdb` e montar em `/app/data/geoip` no `compose.yaml` (aguarda autorização do titular). Sem ela a localização aproximada continua "Não identificada".
+
 ## 14/12/2026 — Inteligência de mercado por loja, push da loja para os leads, promoções avisadas e aprendizados com origem
 
 Release **`5e2d233a50144eed4e395438027dece1b1962d9e`** ativa em **b/3131** desde 14/12 por volta de 15h (Brasília), confirmada em `/api/health`; fallback **`7bc66988`** em **a/3130**. Backup do schema em `config/before-0284-0286-schema.sql`, ensaio com rollback antes de aplicar. Smoke da candidata: home, login e loja 200, painel 307, service worker e `/api/push/config` 200, `/api/store-push` recusa GET (405) e corpo vazio (400), automações sem login 401. `PUT /api/inngest` registrou a função `connectyhub-store-market-insights`. Bateria completa: as 22 falhas restantes ficam em áreas não alteradas (cobrança, Meta, frete, provedores) e já existiam; os 2 testes que quebraram com os módulos novos foram corrigidos. Branch `claude/atendimento-humano-20261214`, juntada com a produção `7bc66988`. Migrations **0284** (`store_push_consents`), **0285** (`store_market_insights`) e **0286** (`store_promotion_announcements`).

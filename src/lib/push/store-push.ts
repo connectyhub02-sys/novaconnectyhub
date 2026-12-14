@@ -49,3 +49,17 @@ export async function pushToStoreLead(input: { client: SupabaseClient; organizat
 function escapeOrValue(value: string) {
   return `"${value.replace(/["\\]/g, "")}"`;
 }
+
+/** Order stage notice (confirmed, out for delivery, ready) for a customer who accepted this store's notices. */
+export async function pushOrderUpdateToLead(client: SupabaseClient, input: { organizationId: string; leadId: string; orderId: string; body: string }) {
+  if (!(await leadAcceptsStorePush(client, input.organizationId, input.leadId).catch(() => false))) return { sent: false };
+  const { data: organization } = await client.from("organizations").select("id,name,slug,metadata").eq("id", input.organizationId).maybeSingle();
+  if (!organization) return { sent: false };
+  const metadata = (organization.metadata && typeof organization.metadata === "object" ? organization.metadata : {}) as Record<string, unknown>;
+  const name = (typeof metadata.public_display_name === "string" && metadata.public_display_name.trim()) || organization.name || "Loja";
+  const logo = typeof metadata.brand_logo_url === "string" ? metadata.brand_logo_url : null;
+  return pushToStoreLead({ client, organizationId: input.organizationId, leadId: input.leadId, message: {
+    title: name, body: input.body, icon: logo, tag: `order-${input.orderId.slice(0, 8)}`,
+    url: `/loja/${encodeURIComponent((organization.slug as string | null) ?? organization.id)}?utm_source=push&utm_medium=order_status`,
+  } });
+}

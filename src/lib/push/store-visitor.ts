@@ -1,0 +1,122 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { linkPendingStorePushConsents, resolveStoreVisitorLead } from "./store-push";
+import { readStoreHandoffCode } from "./store-handoff-code";
+import { platformWhatsappOrganizationSlug } from "@/lib/whatsapp/conversation-panel-scope";
+
+type Json = Record<string, unknown>;
+const record = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {});
+
+/** Saves the exact location a store visitor shared; goes straight to the lead file when the store knows them. */
+export async function saveStoreVisitorLocation(client: SupabaseClient, input: {
+  organizationId: string; visitorId: string; sessionId: string | null; latitude: number; longitude: number; accuracy: number | null;
+}) {
+  const leadId = await resolveStoreVisitorLead(client, input.organizationId, { visitorId: input.visitorId, sessionId: input.sessionId });
+  const now = new Date().toISOString();
+  await client.from("store_visitor_locations").upsert({
+    organization_id: input.organizationId, visitor_cookie_id: input.visitorId, lead_id: leadId,
+    latitude: input.latitude, longitude: input.longitude, accuracy_m: input.accuracy, captured_at: now,
+  }, { onConflict: "organization_id,visitor_cookie_id" });
+  if (leadId) await copyLocationToLead(client, input.organizationId, leadId);
+  return { leadId };
+}
+
+/** The newest exact location of the lead's browsers becomes the lead's `precise_location`. */
+export async function copyLocationToLead(client: SupabaseClient, organizationId: string, leadId: string) {
+  const { data: identities } = await client.from("lead_web_identities").select("identity_value")
+    .eq("organization_id", organizationId).eq("lead_id", leadId).eq("identity_type", "visitor_cookie").limit(20);
+  const visitors = (identities ?? []).map(row => row.identity_value as string).filter(Boolean);
+  if (visitors.length) {
+    await client.from("store_visitor_locations").update({ lead_id: leadId })
+      .eq("organization_id", organizationId).in("visitor_cookie_id", visitors).is("lead_id", null);
+  }
+  const { data: location } = await client.from("store_visitor_locations").select("latitude,longitude,accuracy_m,captured_at")
+    .eq("organization_id", organizationId).eq("lead_id", leadId).order("captured_at", { ascending: false }).limit(1).maybeSingle();
+  if (!location) return;
+  const { data: lead } = await client.from("leads").select("metadata").eq("organization_id", organizationId).eq("id", leadId).maybeSingle();
+  if (!lead) return;
+  const metadata = record(lead.metadata);
+  const current = record(metadata.precise_location);
+  if (current.captured_at === location.captured_at) return;
+  await client.from("leads").update({ metadata: { ...metadata, precise_location: {
+    latitude: location.latitude, longitude: location.longitude, accuracy_m: location.accuracy_m, captured_at: location.captured_at, source: "store_gps",
+  } } }).eq("organization_id", organizationId).eq("id", leadId);
+}
+
+/** Visitor tapped the store's WhatsApp button; the code goes in the message text. */
+export async function recordStoreWhatsappHandoff(client: SupabaseClient, input: {
+  organizationId: string; code: string; visitorId: string; sessionId: string | null; pagePath: string | null; productId: string | null; userId?: string | null;
+}) {
+  await client.from("store_whatsapp_handoffs").upsert({
+    organization_id: input.organizationId, code: input.code, visitor_cookie_id: input.visitorId,
+    session_cookie_id: input.sessionId, page_path: input.pagePath, product_id: input.productId, user_id: input.userId ?? null,
+  }, { onConflict: "organization_id,code", ignoreDuplicates: true });
+}
+
+/**
+ * The WhatsApp message arrived with the code: that browser (pages, notices, GPS) is this lead.
+ * Codes are valid for 7 days and claimed once.
+ */
+export async function claimStoreWhatsappHandoff(client: SupabaseClient, input: { organizationId: string; leadId: string; conversationId: string | null; text: string | null }) {
+  const code = readStoreHandoffCode(input.text);
+  if (!code) return null;
+  const since = new Date(Date.now() - 7 * 86400000).toISOString();
+  const { data: handoff } = await client.from("store_whatsapp_handoffs")
+    .update({ lead_id: input.leadId, claimed_at: new Date().toISOString() })
+    .eq("organization_id", input.organizationId).eq("code", code).is("claimed_at", null).gte("created_at", since)
+    .select("visitor_cookie_id,session_cookie_id,page_path,product_id,user_id").maybeSingle();
+  if (!handoff) return null;
+  const now = new Date().toISOString();
+  for (const [type, value] of [["visitor_cookie", handoff.visitor_cookie_id], ["session_cookie", handoff.session_cookie_id]] as const) {
+    if (!value) continue;
+    const { data: existing } = await client.from("lead_web_identities").select("id,metadata")
+      .eq("organization_id", input.organizationId).eq("identity_type", type).eq("identity_value", value).limit(1).maybeSingle();
+    const metadata = { ...record(existing?.metadata), linked_by: "store_whatsapp_handoff" };
+    if (existing) {
+      await client.from("lead_web_identities").update({ lead_id: input.leadId, conversation_id: input.conversationId, confidence: 0.95, last_seen_at: now, metadata }).eq("id", existing.id);
+    } else {
+      await client.from("lead_web_identities").insert({ organization_id: input.organizationId, lead_id: input.leadId, conversation_id: input.conversationId,
+        identity_type: type, identity_value: value, confidence: 0.95, first_seen_at: now, last_seen_at: now, metadata });
+    }
+  }
+  await client.from("commerce_sessions").update({ lead_id: input.leadId })
+    .eq("organization_id", input.organizationId).eq("visitor_cookie_id", handoff.visitor_cookie_id).is("lead_id", null);
+  // The lead file finds this browser's visits by these ids.
+  const { data: lead } = await client.from("leads").select("metadata").eq("organization_id", input.organizationId).eq("id", input.leadId).maybeSingle();
+  if (lead) {
+    const metadata = record(lead.metadata);
+    await client.from("leads").update({ metadata: { ...metadata,
+      web_identity: { visitor_cookie_id: handoff.visitor_cookie_id, session_cookie_id: handoff.session_cookie_id, linked_at: now },
+      ...(handoff.user_id ? { platform_user_id: handoff.user_id } : {}),
+    } }).eq("organization_id", input.organizationId).eq("id", input.leadId);
+  }
+  if (await isPlatformOrganization(client, input.organizationId)) {
+    // ConnectyHub's own site and panel: those visits were recorded without a company. They belong to
+    // ConnectyHub's WhatsApp lead now, with the browser's notices.
+    await client.from("intelligence_events").update({ organization_id: input.organizationId })
+      .is("organization_id", null).in("source_type", ["platform_marketing_tracking", "platform_user_activity"])
+      .eq("payload->>visitor_cookie_id", handoff.visitor_cookie_id);
+    await client.from("push_subscriptions").update({ lead_id: input.leadId })
+      .eq("visitor_cookie_id", handoff.visitor_cookie_id).eq("subscription_scope", "platform").is("lead_id", null);
+  }
+  await linkPendingStorePushConsents(client, input.organizationId, input.leadId).catch(() => 0);
+  await copyLocationToLead(client, input.organizationId, input.leadId).catch(() => undefined);
+  await client.from("intelligence_events").insert({
+    scope: "organization", organization_id: input.organizationId, source_type: "client_marketing_tracking", source_id: handoff.visitor_cookie_id,
+    event_type: "store_whatsapp_handoff", title: "Cliente veio da loja para o WhatsApp",
+    summary: `O cliente navegou na loja${handoff.page_path ? ` (${handoff.page_path})` : ""} e chamou no WhatsApp pelo botão.`,
+    confidence: 1, visibility: "organization", tags: ["store_handoff", "lead_tracking"],
+    payload: { visitor_cookie_id: handoff.visitor_cookie_id, session_cookie_id: handoff.session_cookie_id, lead_id: input.leadId, page_path: handoff.page_path, product_id: handoff.product_id, code },
+  }).then(() => undefined, () => undefined);
+  return { code, pagePath: handoff.page_path as string | null };
+}
+
+export async function loadPlatformWhatsappOrganizationId(client: SupabaseClient) {
+  const { data } = await client.from("organizations").select("id").eq("slug", platformWhatsappOrganizationSlug).limit(1).maybeSingle();
+  return (data?.id as string | undefined) ?? null;
+}
+
+async function isPlatformOrganization(client: SupabaseClient, organizationId: string) {
+  return (await loadPlatformWhatsappOrganizationId(client)) === organizationId;
+}

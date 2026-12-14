@@ -4431,7 +4431,8 @@ function LeadTechnicalFile({ lead }: { lead: ClientLeadRecord }) {
     { label: "Campanha / mídia", value: [lead.technical.campaign, lead.technical.medium].filter(Boolean).join(" / ") || "Não registrada", icon: Globe2 },
     { label: "Dispositivo", value: lead.technical.device ?? "Não identificado", icon: Laptop },
     { label: "Sistema / nav.", value: [lead.technical.os, lead.technical.browser].filter(Boolean).join(" / ") || "Não identificado", icon: Laptop },
-    { label: "Localizacao", value: lead.technical.location ?? "Não identificada", icon: MapPin },
+    { label: "Localização exata (GPS)", value: lead.technical.preciseLocation ? <a className="text-blue-700 underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${lead.technical.preciseLocation.latitude},${lead.technical.preciseLocation.longitude}`}>Ver no mapa{lead.technical.preciseLocation.accuracy ? ` (±${Math.round(lead.technical.preciseLocation.accuracy)} m)` : ""}{lead.technical.preciseLocation.capturedAt ? ` · ${formatDateTime(lead.technical.preciseLocation.capturedAt)}` : ""}</a> : "Não compartilhada", icon: MapPin },
+    { label: "Localização aproximada (IP)", value: lead.technical.location ?? "Não identificada", icon: MapPin },
     { label: "IP", value: lead.technical.ipAddress ?? "Não identificado", icon: Activity },
     { label: "Último clique", value: formatDateTime(lead.technical.lastClick), icon: Clock },
     { label: "Endereço de entrega", value: lead.technical.deliveryAddress ?? "Não informado", icon: MapPin },
@@ -4454,7 +4455,7 @@ function LeadTechnicalFile({ lead }: { lead: ClientLeadRecord }) {
                 <Icon className="h-3.5 w-3.5 text-blue-600" />
                 {row.label}
               </span>
-              <span className="min-w-0 max-w-[170px] break-words text-right text-[11px] font-semibold text-slate-950">{redactInternalProviderNames(row.value)}</span>
+              <span className="min-w-0 max-w-[170px] break-words text-right text-[11px] font-semibold text-slate-950">{typeof row.value === "string" ? redactInternalProviderNames(row.value) : row.value}</span>
             </div>
           );
         })}

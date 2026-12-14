@@ -1,3 +1,4 @@
+import { lookupIpLocation } from "@/lib/tracking/ip-geo";
 import { randomUUID } from "node:crypto";
 import { sanitizePaymentAuditPayload } from "@/lib/security/payment-audit";
 import { NextResponse, type NextRequest } from "next/server";
@@ -365,12 +366,19 @@ function extractTrackingData(request: NextRequest) {
   const userAgent = request.headers.get("user-agent") ?? "";
   const parsed = parseUserAgent(userAgent);
 
+  const ipAddress = getIpAddress(request);
+  const city = getDecodedHeader(request, ["x-vercel-ip-city", "cf-ipcity"]);
+  const region = getDecodedHeader(request, ["x-vercel-ip-country-region", "cf-region"]);
+  const country = getDecodedHeader(request, ["x-vercel-ip-country", "cf-ipcountry"]);
+  // On the VPS there are no edge geo headers: the approximate location comes from the local IP database.
+  const fromIp = city || region || country ? null : lookupIpLocation(ipAddress);
+
   return {
-    ip_address: getIpAddress(request),
+    ip_address: ipAddress,
     user_agent: userAgent,
-    city: getDecodedHeader(request, ["x-vercel-ip-city", "cf-ipcity"]),
-    region: getDecodedHeader(request, ["x-vercel-ip-country-region", "cf-region"]),
-    country: getDecodedHeader(request, ["x-vercel-ip-country", "cf-ipcountry"]),
+    city: city ?? fromIp?.city ?? null,
+    region: region ?? fromIp?.region ?? null,
+    country: country ?? fromIp?.country ?? null,
     device_type: parsed.deviceType,
     browser: parsed.browser,
     os: parsed.os,

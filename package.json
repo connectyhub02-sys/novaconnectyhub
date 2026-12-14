@@ -28,6 +28,7 @@
     "inngest": "4.13.0",
     "lucide-react": "^1.17.0",
     "mercadopago": "^3.2.0",
+    "mmdb-lib": "3.0.5",
     "next": "16.3.2",
     "next-themes": "^0.4.6",
     "pg": "^8.23.0",

@@ -1,3 +1,4 @@
+import { pushOrderUpdateToLead } from "@/lib/push/store-push";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchWhatsappOutbound } from "@/lib/whatsapp/outbound-delivery";
@@ -106,8 +107,13 @@ async function notifyLeadAboutOrderStatus(client: SupabaseClient, input: {
   order: OrderRow; stage: OrderStatusStage; trackingCode: string | null; credentials: UazapiCredentials; trackingOnly?: boolean;
 }): Promise<{ sent: boolean; leadName: string | null }> {
   const { order } = input;
-  if (!order.conversation_id || !order.lead_id) return { sent: false, leadName: null };
   if (!(await getContractAccess(order.organization_id, client)).allowed) return { sent: false, leadName: null };
+  // Customers who accepted this store's notices also get the stage on their device.
+  if (order.lead_id) {
+    const pushText = input.trackingOnly && input.trackingCode ? `Código de rastreio do seu pedido: ${input.trackingCode}.` : capitalize(fallbackOrderStatusLeadText(input.stage, null, input.trackingCode));
+    await pushOrderUpdateToLead(client, { organizationId: order.organization_id, leadId: order.lead_id, orderId: order.id, body: pushText }).catch(() => null);
+  }
+  if (!order.conversation_id || !order.lead_id) return { sent: false, leadName: null };
   const [conversation, lead] = await Promise.all([
     client.from("conversations").select("id, whatsapp_instance_id, provider_chat_id").eq("organization_id", order.organization_id).eq("id", order.conversation_id).maybeSingle(),
     client.from("leads").select("id, display_name, phone_number, metadata").eq("organization_id", order.organization_id).eq("id", order.lead_id).maybeSingle(),
@@ -221,4 +227,8 @@ async function sendText(client: SupabaseClient, credentials: UazapiCredentials, 
 function findMessageId(value: unknown): string | null {
   const root = record(value);
   return text(root.messageid) ?? text(root.messageId) ?? text(root.id) ?? text(record(root.message).id) ?? null;
+}
+
+function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }

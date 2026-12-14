@@ -1,3 +1,5 @@
+import { readStoreHandoffCode, stripStoreHandoffCode } from "@/lib/push/store-handoff-code";
+import { claimStoreWhatsappHandoff } from "@/lib/push/store-visitor";
 import "server-only";
 import { historicalWhatsappPayload, whatsappInboundBlockReason } from "./inbound-freshness";
 import { readHumanMessageText, readProviderMessageText, readSerializedMediaRecord } from './message-text';
@@ -286,6 +288,11 @@ export async function ingestUazapiWebhook(input: {
       };
     }
 
+    // A store visitor who tapped the WhatsApp button carries "(atendimento CODE)": the code links the
+    // browsing to this lead and never reaches the agent or the conversation history.
+    const storeHandoffText = message.direction === "inbound" && !message.isGroupChat ? message.textContent : null;
+    const storeHandoffCode = readStoreHandoffCode(storeHandoffText);
+    if (storeHandoffCode && storeHandoffText) message = { ...message, textContent: stripStoreHandoffCode(storeHandoffText) };
     const behavior = normalizeWhatsappBehaviorConfig(readRecord(instance.metadata)?.behavior_config);
     const isHandoffNotificationReply = message.direction === "inbound"
       && !message.isGroupChat
@@ -328,6 +335,10 @@ export async function ingestUazapiWebhook(input: {
       lastMessagePreview: message.textContent,
       lastMessageAt: message.occurredAt,
     });
+    if (storeHandoffCode && lead && !archiveOnlyReason) {
+      await claimStoreWhatsappHandoff(client, { organizationId: instance.organization_id, leadId: lead.id, conversationId: conversation?.id ?? null, text: storeHandoffText })
+        .catch((error: unknown) => console.error("store_handoff_claim_failed", { message: error instanceof Error ? error.message : "unknown" }));
+    }
     const savedMessage = await insertConversationMessage(client, {
       organizationId: instance.organization_id,
       conversationId: conversation.id,

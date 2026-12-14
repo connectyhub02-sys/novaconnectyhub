@@ -1,3 +1,4 @@
+import { pushOrderUpdateToLead } from "@/lib/push/store-push";
 import { fetchWhatsappOutbound, type WhatsappOutboundScope } from "@/lib/whatsapp/outbound-delivery";
 import { campaignPriceNotice, type CampaignPricing } from "@/lib/commerce/campaigns";
 import "server-only";
@@ -182,6 +183,10 @@ export async function handleSalesCatalogApprovedPayment(input: {
     paymentMethodLabel: input.paymentMethodLabel,
     source: input.source,
   });
+  if (order.lead_id) {
+    await pushOrderUpdateToLead(input.client, { organizationId: input.organizationId, leadId: order.lead_id, orderId: order.id,
+      body: "Pagamento confirmado! Seu pedido foi recebido pela loja." }).catch(() => null);
+  }
   const responsibleNotified = await maybeNotifyResponsiblePaymentApproved({
     client: input.client,
     order,

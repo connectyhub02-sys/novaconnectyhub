@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { randomInt } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/service";
+import { appendStoreHandoffCode, createStoreHandoffCode } from "@/lib/push/store-handoff-code";
+import { loadPlatformWhatsappOrganizationId, recordStoreWhatsappHandoff } from "@/lib/push/store-visitor";
 import { createOrganizationTrackingToken } from "@/lib/tracking/organization-attribution";
 import { appendLeadTrackingParams, applyTrackedLinkUtm, getPublicAppUrl } from "@/lib/tracking/tracked-links";
 
@@ -72,9 +75,15 @@ export async function GET(
         trackingSource: "tracked_link_button",
       })
     : utmUrl;
-  const finalCheckoutUrl = appendCheckoutPaymentMethod(finalUrl, paymentMethod);
-  const tracking = extractTrackingData(request);
   const cookieTracking = extractCookieTracking(request);
+  const isPreviewBotEarly = isLinkPreviewBotRequest(request);
+  // A visitor going from a page to WhatsApp carries a short code; when the message arrives, the
+  // conversation joins the same lead file as this browsing (pages, notices, GPS).
+  const handoffUrl = !isPreviewBotEarly && !leadId && cookieTracking.visitor_cookie_id
+    ? await tagWhatsappHandoff(client, finalUrl, { linkOrganizationId: link.organization_id, visitorId: cookieTracking.visitor_cookie_id, sessionId: cookieTracking.session_cookie_id, pagePath: `/r/${link.id}` }).catch(() => finalUrl)
+    : finalUrl;
+  const finalCheckoutUrl = appendCheckoutPaymentMethod(handoffUrl, paymentMethod);
+  const tracking = extractTrackingData(request);
   const currentClicks = readNumber(metadata.click_count) ?? 0;
   const isPreviewBot = isLinkPreviewBotRequest(request);
   const eventScope = link.organization_id ? "organization" : "platform";
@@ -296,4 +305,16 @@ function readString(value: unknown) {
 
 function readNumber(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+async function tagWhatsappHandoff(client: ReturnType<typeof createServiceClient>, url: string, input: { linkOrganizationId: string | null; visitorId: string; sessionId: string | null; pagePath: string }) {
+  let target: URL;
+  try { target = new URL(url); } catch { return url; }
+  if (!/^(wa\.me|api\.whatsapp\.com)$/i.test(target.hostname)) return url;
+  const organizationId = input.linkOrganizationId ?? await loadPlatformWhatsappOrganizationId(client);
+  if (!organizationId) return url;
+  const code = createStoreHandoffCode(max => randomInt(max));
+  await recordStoreWhatsappHandoff(client, { organizationId, code, visitorId: input.visitorId, sessionId: input.sessionId, pagePath: input.pagePath, productId: null });
+  target.searchParams.set("text", appendStoreHandoffCode(target.searchParams.get("text") || "Olá!", code));
+  return target.toString();
 }
