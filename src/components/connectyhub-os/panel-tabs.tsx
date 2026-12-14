@@ -9,6 +9,8 @@ export type PanelTabItem<T extends string> = {
   /** Rótulo curto para telas estreitas. */
   shortLabel?: string;
   icon?: LucideIcon;
+  /** Cor do ícone (pela função do assunto). Sem ela, o ícone acompanha o texto. */
+  iconColor?: string;
   hidden?: boolean;
 };
 
@@ -57,7 +59,7 @@ export function PanelTabs<T extends string>({
                   : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900",
               )}
             >
-              {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+              {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" style={item.iconColor ? { color: item.iconColor } : undefined} /> : null}
               {item.label}
             </button>
           );

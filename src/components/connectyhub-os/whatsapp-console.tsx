@@ -9,11 +9,26 @@ import { applyActivityCloneProfile, applyActivityQualification, applyActivitySet
 
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PanelTabs } from "./panel-tabs";
+import { iconTones, type IconTone } from "@/lib/ui/icon-tones";
 import Image from "next/image";
 import Link from "next/link";
 import {
   AudioLines,
   Bell,
+  CheckCheck,
+  Headset,
+  HeartHandshake,
+  MessagesSquare,
+  MessageSquareText,
+  Mic,
+  Palette,
+  Pause,
+  Play,
+  Quote,
+  Radio,
+  SmilePlus,
+  Sparkles,
+  Store,
   Bot,
   Brain,
   Building2,
@@ -312,6 +327,7 @@ type WhatsappState = {
   companyLocations?: OrganizationLocation[];
   salesCatalog: ClientSalesCatalogItem[];
   cloneTest?: CloneRealTestSummary;
+  learningHistory?: Array<{ day: string; count: number }>;
   runtimeAlerts: RuntimeAlert[];
   capability: {
     canConnect: boolean;
@@ -2089,13 +2105,17 @@ export function WhatsAppConsole({
         >
           <div className="grid gap-3 sm:gap-4">
             <SectionGroup label="Partes do comportamento">
-              <BehaviorSection title="Atendimento" description="Como o agente aparece e quando ele pode responder.">
+              <BehaviorSection title="Atendimento" icon={Headset} tone="atendimento" description="Como o agente aparece e quando ele pode responder.">
                 <div className="flex flex-wrap gap-2">
-                  {canManageInternalAgents ? <ToggleTile compact icon={Power} label="Agente ativo" description="Liga ou pausa o atendimento automático. Ao pausar, suas configurações ficam guardadas para a próxima ativação." checked={behaviorDraft.agentEnabled} onChange={() => updateBehavior("agentEnabled", !behaviorDraft.agentEnabled)} /> : null}
-                  <ToggleTile compact icon={Eye} label="Marcar como lido" description="Marca mensagens como lidas depois que o sistema processa a conversa." checked={behaviorDraft.markAsRead} onChange={() => updateBehavior("markAsRead", !behaviorDraft.markAsRead)} />
-                  <ToggleTile compact icon={Globe2} label="Atender na loja e nos produtos" description="Leva este agente às páginas públicas vinculadas. Ao pausar o agente, o atendimento na loja também pausa." checked={behaviorDraft.storefrontEnabled ?? false} onChange={() => updateBehavior("storefrontEnabled", !behaviorDraft.storefrontEnabled)} />
+                  {canManageInternalAgents ? <ToggleTile compact icon={Power} tone="atendimento" label="Agente ativo" description="Liga ou pausa o atendimento automático. Ao pausar, suas configurações ficam guardadas para a próxima ativação." checked={behaviorDraft.agentEnabled} onChange={() => updateBehavior("agentEnabled", !behaviorDraft.agentEnabled)} /> : null}
+                  <ToggleTile compact icon={CheckCheck} tone="atendimento" label="Marcar como lido" description="Marca mensagens como lidas depois que o sistema processa a conversa." checked={behaviorDraft.markAsRead} onChange={() => updateBehavior("markAsRead", !behaviorDraft.markAsRead)} />
+                  <ToggleTile compact icon={Store} tone="vendas" label="Atender na loja e nos produtos" description="Leva este agente às páginas públicas vinculadas. Ao pausar o agente, o atendimento na loja também pausa." checked={behaviorDraft.storefrontEnabled ?? false} onChange={() => updateBehavior("storefrontEnabled", !behaviorDraft.storefrontEnabled)} />
                 </div>
+                <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
                 <ModeSelector<WhatsappPresenceMode>
+                  card
+                  icon={Radio}
+                  tone="atendimento"
                   title="Presença no WhatsApp"
                   help="Define como o agente aparece online antes, durante e depois do atendimento."
                   value={behaviorDraft.presenceMode}
@@ -2108,6 +2128,9 @@ export function WhatsAppConsole({
                 />
                 {behaviorDraft.storefrontEnabled ? (
                   <ModeSelector<NonNullable<WhatsappBehaviorConfig["storefrontMode"]>>
+                    card
+                    icon={Store}
+                    tone="vendas"
                     title="Atuação na loja"
                     help="Usa a identidade, a profissão e as regras deste agente na loja e nas páginas dos produtos."
                     value={behaviorDraft.storefrontMode ?? "assistant"}
@@ -2119,13 +2142,9 @@ export function WhatsAppConsole({
                     onChange={(value) => updateBehavior("storefrontMode", value)}
                   />
                 ) : null}
-                <div className="grid gap-2 md:grid-cols-[200px_minmax(0,1fr)] md:items-center">
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-                    Horário de atendimento
-                    <InfoHint text="Quando ligado, o agente responde apenas dentro deste horário." />
-                  </span>
+                <FieldCard icon={Clock3} tone="tempo" title="Horário de atendimento" help="Quando ligado, o agente responde apenas dentro deste horário.">
                   <div className="flex flex-wrap items-center gap-2">
-                    <ToggleTile compact icon={Clock3} label={behaviorDraft.aiScheduleEnabled ? "Só neste horário" : "Qualquer horário"} checked={behaviorDraft.aiScheduleEnabled} onChange={() => updateBehavior("aiScheduleEnabled", !behaviorDraft.aiScheduleEnabled)} />
+                    <ToggleTile compact icon={Clock3} tone="tempo" label={behaviorDraft.aiScheduleEnabled ? "Só neste horário" : "Qualquer horário"} checked={behaviorDraft.aiScheduleEnabled} onChange={() => updateBehavior("aiScheduleEnabled", !behaviorDraft.aiScheduleEnabled)} />
                     {behaviorDraft.aiScheduleEnabled ? (
                       <>
                         <label className="flex items-center gap-1.5 text-sm text-slate-600">
@@ -2143,10 +2162,11 @@ export function WhatsAppConsole({
                       </>
                     ) : null}
                   </div>
+                </FieldCard>
                 </div>
               </BehaviorSection>
 
-              <BehaviorSection title="Voz do agente" tabLabel="Voz" description="Escolhe a voz usada quando o agente responder em áudio.">
+              <BehaviorSection title="Voz do agente" tabLabel="Voz" icon={Mic} tone="voz" description="Escolhe a voz usada quando o agente responder em áudio.">
                 <VoiceSelector
                   behavior={behaviorDraft}
                   companyId={selectedCompanyId}
@@ -2162,7 +2182,8 @@ export function WhatsAppConsole({
                 />
               </BehaviorSection>
 
-              <BehaviorSection title="Conversa" description="Formato, tom e estilo das respostas.">
+              <BehaviorSection title="Conversa" icon={MessagesSquare} tone="conversa" description="Formato, tom e estilo das respostas.">
+                <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
                 <CloneProfileEditor
                   profile={cloneProfileDraft.useAgentName ? { ...cloneProfileDraft, displayName: selectedAgentNameNormalized } : cloneProfileDraft}
                   importStatus={state.agent.cloneProfileImport}
@@ -2172,6 +2193,9 @@ export function WhatsAppConsole({
                   onChange={updateCloneProfileDraft}
                 />
                 <ModeSelector<WhatsappResponseMode>
+                  card
+                  icon={MessageSquareText}
+                  tone="conversa"
                   title="Responder em"
                   help="Define se o agente responde por texto, áudio ou segue o formato usado pelo lead."
                   value={behaviorDraft.responseMode}
@@ -2183,6 +2207,9 @@ export function WhatsAppConsole({
                   onChange={(value) => updateBehavior("responseMode", value)}
                 />
                 <ModeSelector<WhatsappBehaviorConfig["conversationStyle"]>
+                  card
+                  icon={Palette}
+                  tone="estilo"
                   title="Estilo"
                   help="Nível de formalidade da conversa."
                   value={behaviorDraft.conversationStyle}
@@ -2194,6 +2221,9 @@ export function WhatsAppConsole({
                   onChange={(value) => updateBehavior("conversationStyle", value)}
                 />
                 <ModeSelector<WhatsappRapportMode>
+                  card
+                  icon={HeartHandshake}
+                  tone="estilo"
                   title="Adaptar ao jeito do lead"
                   help="Controla quanto o agente adapta linguagem, formalidade e tom ao perfil do lead."
                   value={behaviorDraft.adaptiveRapportMode}
@@ -2205,6 +2235,9 @@ export function WhatsAppConsole({
                   onChange={(value) => updateBehavior("adaptiveRapportMode", value)}
                 />
                 <ModeSelector<WhatsappQuoteReplyMode>
+                  card
+                  icon={Quote}
+                  tone="conversa"
                   title="Citar mensagens"
                   help="Controla quando a resposta sai citando uma mensagem específica do lead."
                   value={behaviorDraft.quoteReplyMode}
@@ -2215,6 +2248,7 @@ export function WhatsAppConsole({
                   ]}
                   onChange={updateQuoteReplyMode}
                 />
+                </div>
                 <AiDisclosureChoice
                   value={behaviorDraft.aiDisclosureMode}
                   onChange={(value) => {
@@ -2224,19 +2258,19 @@ export function WhatsAppConsole({
                 />
               </BehaviorSection>
 
-              <BehaviorSection title="Detalhes" description="Pequenos toques que deixam a conversa mais natural. Emojis no texto, reações e figurinhas são recursos diferentes.">
+              <BehaviorSection title="Detalhes" icon={Sparkles} tone="emoji" description="Pequenos toques que deixam a conversa mais natural. Emojis no texto, reações e figurinhas são recursos diferentes.">
                 <div className="flex flex-wrap gap-2">
-                  <ToggleTile compact icon={Smile} label="Reagir com emoji" description="Reage a mensagens do lead com emoji contextual antes de responder." checked={behaviorDraft.emojiReactions} onChange={() => updateBehavior("emojiReactions", !behaviorDraft.emojiReactions)} />
-                  <ToggleTile compact icon={Smile} label="Emojis no texto" description="Permite emojis no texto. Não altera as reações presas às mensagens." checked={behaviorDraft.textEmojis} onChange={() => updateBehavior("textEmojis", !behaviorDraft.textEmojis)} />
-                  <ToggleTile compact icon={Sticker} label="Figurinhas" description="Envia figurinhas contextuais de vez em quando, como uma pessoa faria no WhatsApp." checked={behaviorDraft.sendStickers} onChange={() => updateBehavior("sendStickers", !behaviorDraft.sendStickers)} />
-                  <ToggleTile compact icon={Forward} label="Mídia proativa" description="Permite que o agente envie imagens, catálogos ou mídias relevantes de forma espontânea." checked={behaviorDraft.proactiveMedia} onChange={() => updateBehavior("proactiveMedia", !behaviorDraft.proactiveMedia)} />
-                  <ToggleTile compact icon={Coffee} label="Conversa leve" description="Permite um breve papo informal quando o cliente der abertura." checked={behaviorDraft.smallTalk} onChange={() => updateBehavior("smallTalk", !behaviorDraft.smallTalk)} />
+                  <ToggleTile compact icon={SmilePlus} tone="emoji" label="Reagir com emoji" description="Reage a mensagens do lead com emoji contextual antes de responder." checked={behaviorDraft.emojiReactions} onChange={() => updateBehavior("emojiReactions", !behaviorDraft.emojiReactions)} />
+                  <ToggleTile compact icon={Smile} tone="estilo" label="Emojis no texto" description="Permite emojis no texto. Não altera as reações presas às mensagens." checked={behaviorDraft.textEmojis} onChange={() => updateBehavior("textEmojis", !behaviorDraft.textEmojis)} />
+                  <ToggleTile compact icon={Sticker} tone="voz" label="Figurinhas" description="Envia figurinhas contextuais de vez em quando, como uma pessoa faria no WhatsApp." checked={behaviorDraft.sendStickers} onChange={() => updateBehavior("sendStickers", !behaviorDraft.sendStickers)} />
+                  <ToggleTile compact icon={Forward} tone="midia" label="Mídia proativa" description="Permite que o agente envie imagens, catálogos ou mídias relevantes de forma espontânea." checked={behaviorDraft.proactiveMedia} onChange={() => updateBehavior("proactiveMedia", !behaviorDraft.proactiveMedia)} />
+                  <ToggleTile compact icon={Coffee} tone="vendas" label="Conversa leve" description="Permite um breve papo informal quando o cliente der abertura." checked={behaviorDraft.smallTalk} onChange={() => updateBehavior("smallTalk", !behaviorDraft.smallTalk)} />
                 </div>
               </BehaviorSection>
 
-              <BehaviorSection title="Mídias" description="Fotos, vídeos e documentos que a IA pode olhar antes de responder.">
+              <BehaviorSection title="Mídias" icon={ImageIcon} tone="midia" description="Fotos, vídeos e documentos que a IA pode olhar antes de responder.">
                 <div className="flex flex-wrap gap-2">
-                  <ToggleTile compact icon={ImageIcon} label="Analisar mídias" description="O agente olha fotos, vídeos e documentos enviados pelo lead. Desligado, ele pede ao lead que descreva o que enviou. Áudios continuam sendo transcritos." checked={behaviorDraft.mediaAnalysis} onChange={() => updateBehavior("mediaAnalysis", !behaviorDraft.mediaAnalysis)} />
+                  <ToggleTile compact icon={ImageIcon} tone="midia" label="Analisar mídias" description="O agente olha fotos, vídeos e documentos enviados pelo lead. Desligado, ele pede ao lead que descreva o que enviou. Áudios continuam sendo transcritos." checked={behaviorDraft.mediaAnalysis} onChange={() => updateBehavior("mediaAnalysis", !behaviorDraft.mediaAnalysis)} />
                 </div>
                 {behaviorDraft.mediaAnalysis ? (
                   <div className="grid max-w-2xl gap-2 sm:grid-cols-3">
@@ -2247,15 +2281,16 @@ export function WhatsAppConsole({
                 ) : null}
               </BehaviorSection>
 
-              <BehaviorSection title="Aprendizados" description="O agente registra o que funciona nas conversas reais e melhora com o tempo.">
+              <BehaviorSection title="Aprendizados" icon={Brain} tone="aprendizado" description="O agente registra o que funciona nas conversas reais e melhora com o tempo.">
                 <div className="flex flex-wrap items-center gap-2">
-                  <ToggleTile compact icon={Brain} label="Aprender com as conversas" description="Registra padrões de atendimento. A análise usa IA e consome créditos conforme o uso." checked={behaviorDraft.cloneMemory} onChange={() => updateBehavior("cloneMemory", !behaviorDraft.cloneMemory)} />
+                  <ToggleTile compact icon={Brain} tone="aprendizado" label="Aprender com as conversas" description="Registra padrões de atendimento. A análise usa IA e consome créditos conforme o uso." checked={behaviorDraft.cloneMemory} onChange={() => updateBehavior("cloneMemory", !behaviorDraft.cloneMemory)} />
                   <span className="text-xs text-slate-500">Usa IA e consome créditos conforme o uso.</span>
                 </div>
+                <LearningCurve history={state.learningHistory} enabled={behaviorDraft.cloneMemory} />
                 <CloneMemoryPanel memory={state.agent.cloneMemory} enabled={behaviorDraft.cloneMemory} />
                 {canManageInternalAgents ? (
                   <>
-                    <ToggleTile icon={CheckCircle2} label="Avaliar qualidade" description="Registra indicadores automáticos após as respostas, sem precisar ativar um modo de teste." checked={behaviorDraft.qualityMetrics} onChange={() => updateBehavior("qualityMetrics", !behaviorDraft.qualityMetrics)} />
+                    <ToggleTile icon={CheckCircle2} tone="aprendizado" label="Avaliar qualidade" description="Registra indicadores automáticos após as respostas, sem precisar ativar um modo de teste." checked={behaviorDraft.qualityMetrics} onChange={() => updateBehavior("qualityMetrics", !behaviorDraft.qualityMetrics)} />
                     <CloneRealTestPanel summary={state.cloneTest} enabled={behaviorDraft.qualityMetrics} />
                   </>
                 ) : null}
@@ -3829,6 +3864,7 @@ function AiDisclosureChoice({ value, onChange }: { value: WhatsappAiDisclosureMo
   }
   return (
     <p className="flex flex-wrap items-center gap-1.5 text-sm text-slate-600">
+      <span className="grid h-6 w-6 place-items-center rounded-full" style={{ background: iconTones.identidade.soft, color: iconTones.identidade.color }}><Bot className="h-3.5 w-3.5" /></span>
       {value === "disclose_when_asked" ? "Se perguntarem, o agente diz que é um assistente virtual." : "Se perguntarem, o agente responde em nome da empresa, sem dizer que é IA."}
       <button type="button" onClick={() => setOpen(true)} className="font-semibold text-blue-700 underline-offset-2 hover:underline">mudar</button>
     </p>
@@ -3858,14 +3894,10 @@ function CloneProfileEditor({
   const importBusy = importing || status?.status === "queued" || status?.status === "running";
 
   return (
-    <div className="grid gap-3">
-      <div className="grid gap-2 md:grid-cols-[200px_minmax(0,1fr)] md:items-center">
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-          Assinatura
-          <InfoHint text="Nome que o agente usa para se apresentar." />
-        </span>
+    <>
+      <FieldCard icon={PenLine} tone="identidade" title="Assinatura" help="Nome que o agente usa para se apresentar.">
         <div className="flex flex-wrap items-center gap-2">
-          <ToggleTile compact icon={UserRound} label="Usar o nome do agente" checked={profile.useAgentName === true} onChange={() => onChange({ useAgentName: !profile.useAgentName })} />
+          <ToggleTile compact icon={UserRound} tone="identidade" label="Usar o nome do agente" checked={profile.useAgentName === true} onChange={() => onChange({ useAgentName: !profile.useAgentName })} />
           {profile.useAgentName ? null : (
             <input
               aria-label="Nome de assinatura"
@@ -3876,12 +3908,8 @@ function CloneProfileEditor({
             />
           )}
         </div>
-      </div>
-      <div className="grid gap-2 md:grid-cols-[200px_minmax(0,1fr)] md:items-center">
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-          Jeito de escrever
-          <InfoHint text="O agente já fala do jeito da sua atividade. Se quiser que ele escreva como você, ele pode ler uma amostra das mensagens que você enviou pelo WhatsApp conectado." />
-        </span>
+      </FieldCard>
+      <FieldCard icon={Wand2} tone="estilo" title="Jeito de escrever" help="O agente já fala do jeito da sua atividade. Se quiser que ele escreva como você, ele pode ler uma amostra das mensagens que você enviou pelo WhatsApp conectado.">
         <div className="flex flex-wrap items-center gap-2">
           <SecondaryAction
             icon={Wand2}
@@ -3898,8 +3926,8 @@ function CloneProfileEditor({
                   : formatCloneProfileImportStatus(status)}
           </span>
         </div>
-      </div>
-    </div>
+      </FieldCard>
+    </>
   );
 }
 
@@ -4143,7 +4171,7 @@ function NoAgentState() {
 
 type SectionGroupValue = {
   active: string | null;
-  register: (title: string, label: string, marker: HTMLElement) => () => void;
+  register: (title: string, label: string, marker: HTMLElement, icon?: LucideIcon, tone?: IconTone) => () => void;
 };
 // Seções dentro de um SectionGroup viram opções de um submenu horizontal: uma aparece por vez.
 const SectionGroupContext = createContext<SectionGroupValue | null>(null);
@@ -4151,10 +4179,10 @@ const SectionGroupContext = createContext<SectionGroupValue | null>(null);
 const SectionFlatContext = createContext(false);
 
 function SectionGroup({ label, children }: { label: string; children: ReactNode }) {
-  const [items, setItems] = useState<Array<{ title: string; label: string; marker: HTMLElement }>>([]);
+  const [items, setItems] = useState<Array<{ title: string; label: string; marker: HTMLElement; icon?: LucideIcon; tone?: IconTone }>>([]);
   const [active, setActive] = useState<string | null>(null);
-  const register = useCallback((title: string, tabLabel: string, marker: HTMLElement) => {
-    setItems((current) => [...current.filter((item) => item.marker !== marker && item.title !== title), { title, label: tabLabel, marker }]
+  const register = useCallback((title: string, tabLabel: string, marker: HTMLElement, icon?: LucideIcon, tone?: IconTone) => {
+    setItems((current) => [...current.filter((item) => item.marker !== marker && item.title !== title), { title, label: tabLabel, marker, icon, tone }]
       // Mantém a ordem em que as seções aparecem na tela.
       .sort((a, b) => (a.marker.compareDocumentPosition(b.marker) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)));
     return () => setItems((current) => current.filter((item) => item.marker !== marker));
@@ -4164,7 +4192,7 @@ function SectionGroup({ label, children }: { label: string; children: ReactNode 
   return (
     <SectionGroupContext.Provider value={value}>
       <div className="grid min-w-0 content-start gap-4">
-        <PanelTabs variant="sub" label={label} value={current ?? ""} onChange={setActive} items={items.map((item) => ({ id: item.title, label: item.label }))} />
+        <PanelTabs variant="sub" label={label} value={current ?? ""} onChange={setActive} items={items.map((item) => ({ id: item.title, label: item.label, icon: item.icon, iconColor: item.tone ? iconTones[item.tone].color : undefined }))} />
         {children}
       </div>
     </SectionGroupContext.Provider>
@@ -4175,11 +4203,16 @@ function BehaviorSection({
   title,
   tabLabel,
   description,
+  icon,
+  tone,
   open,
   onOpenChange,
   children,
 }: {
   title: string;
+  /** Ícone e cor da opção no submenu. */
+  icon?: LucideIcon;
+  tone?: IconTone;
   /** Nome curto no submenu, quando a seção está num SectionGroup. */
   tabLabel?: string;
   description?: string;
@@ -4194,8 +4227,8 @@ function BehaviorSection({
   const label = tabLabel ?? title;
   useLayoutEffect(() => {
     if (!register || !marker.current) return;
-    return register(title, label, marker.current);
-  }, [register, title, label]);
+    return register(title, label, marker.current, icon, tone);
+  }, [register, title, label, icon, tone]);
 
   if (group) {
     return (
@@ -4332,6 +4365,7 @@ function ToggleSwitch({ checked, small = false }: { checked: boolean; small?: bo
 /** Interruptor padrão do editor: azul quando ligado, cinza quando desligado. `compact` vira um chip. */
 function ToggleTile({
   icon: Icon,
+  tone = "neutro",
   label,
   description,
   checked,
@@ -4340,6 +4374,8 @@ function ToggleTile({
   onChange,
 }: {
   icon: LucideIcon;
+  /** Cor do ícone pela função; o estado fica no interruptor. */
+  tone?: IconTone;
   label: string;
   description?: string;
   checked: boolean;
@@ -4355,11 +4391,13 @@ function ToggleTile({
         onClick={onChange}
         aria-pressed={checked}
         className={cn(
-          "inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-55",
+          "inline-flex min-h-9 items-center gap-2 rounded-full border py-1 pl-1.5 pr-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-55",
           checked ? "border-blue-300 bg-blue-50 text-blue-800" : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50/60",
         )}
       >
-        <Icon className={cn("h-4 w-4 shrink-0", checked ? "text-blue-700" : "text-slate-400")} />
+        <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full transition", checked ? "" : "opacity-60")} style={{ background: iconTones[tone].soft, color: iconTones[tone].color }}>
+          <Icon className="h-3.5 w-3.5" />
+        </span>
         <span>{label}</span>
         {description ? <InfoHint text={description} /> : null}
         <ToggleSwitch checked={checked} small />
@@ -4379,7 +4417,7 @@ function ToggleTile({
       )}
     >
       <span className="flex min-w-0 items-center gap-2">
-        <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-lg transition", checked ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-500")}>
+        <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-lg transition", checked ? "" : "opacity-60")} style={{ background: iconTones[tone].soft, color: iconTones[tone].color }}>
           <Icon className="h-4 w-4" />
         </span>
         <span className="min-w-0 text-sm font-semibold leading-4 text-slate-900">{label}</span>
@@ -4391,28 +4429,56 @@ function ToggleTile({
 }
 
 /** Escolha única em botões lado a lado. O título fica à esquerda; as explicações vão para a dica (?). */
+/** Cartão de um ajuste: ícone colorido pela função, título e o controle embaixo. */
+function FieldCard({ icon: Icon, tone = "neutro", title, help, className, children }: {
+  icon?: LucideIcon;
+  tone?: IconTone;
+  title: string;
+  help?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const color = iconTones[tone];
+  return (
+    <div className={cn("grid content-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3", className)}>
+      <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+        {Icon ? (
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg" style={{ background: color.soft, color: color.color }}>
+            <Icon className="h-4 w-4" />
+          </span>
+        ) : null}
+        {title}
+        {help ? <InfoHint text={help} /> : null}
+      </span>
+      {children}
+    </div>
+  );
+}
+
 function ModeSelector<T extends string>({
   title,
   help,
+  icon,
+  tone,
+  card = false,
+  className,
   value,
   options,
   onChange,
 }: {
   title?: string;
   help?: string;
+  icon?: LucideIcon;
+  tone?: IconTone;
+  /** Mostra como cartão (título em cima), para montar grades lado a lado. */
+  card?: boolean;
+  className?: string;
   value: T;
   options: Array<{ value: T; label: string; description: string; help?: string }>;
   onChange: (value: T) => void;
 }) {
-  return (
-    <div className={cn("grid gap-2", title ? "md:grid-cols-[200px_minmax(0,1fr)] md:items-center" : "")}>
-      {title ? (
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-          {title}
-          {help ? <InfoHint text={help} /> : null}
-        </span>
-      ) : null}
-      <div role="radiogroup" aria-label={title} className="flex flex-wrap gap-2">
+  const buttons = (
+      <div role="radiogroup" aria-label={title} className={cn("flex flex-wrap", card ? "gap-1.5" : "gap-2")}>
         {options.map((option) => {
           const active = option.value === value;
           return (
@@ -4424,7 +4490,8 @@ function ModeSelector<T extends string>({
               onClick={() => onChange(option.value)}
               data-connecty-contrast={active ? "dark" : undefined}
               className={cn(
-                "inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold transition",
+                "inline-flex items-center gap-1.5 rounded-xl border text-sm font-semibold transition",
+                card ? "min-h-9 px-3" : "min-h-10 px-3.5",
                 active
                   ? "connecty-dark-action border-blue-700 text-white shadow-sm"
                   : "border-slate-300 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700",
@@ -4438,7 +4505,205 @@ function ModeSelector<T extends string>({
           );
         })}
       </div>
+  );
+  if (card && title) {
+    return <FieldCard icon={icon} tone={tone} title={title} help={help} className={className}>{buttons}</FieldCard>;
+  }
+  return (
+    <div className={cn("grid gap-2", title ? "md:grid-cols-[200px_minmax(0,1fr)] md:items-center" : "", className)}>
+      {title ? (
+        <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+          {title}
+          {help ? <InfoHint text={help} /> : null}
+        </span>
+      ) : null}
+      {buttons}
     </div>
+  );
+}
+
+/** Player no estilo do áudio do WhatsApp: botão redondo, ondas que enchem com o progresso e velocidade. */
+function VoiceNotePlayer({ src, label }: { src: string; label: string }) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [current, setCurrent] = useState(0);
+  const [rate, setRate] = useState(1);
+  // Ondas fixas por voz: a mesma voz sempre desenha o mesmo formato.
+  const bars = useMemo(() => {
+    let seed = 0;
+    for (const char of src) seed = (seed * 31 + char.charCodeAt(0)) >>> 0;
+    const heights: number[] = [];
+    for (let index = 0; index < 32; index += 1) {
+      seed = (seed * 1103515245 + 12345) >>> 0;
+      const wave = Math.sin((index / 32) * Math.PI) * 0.55 + 0.25;
+      heights.push(Math.max(0.18, Math.min(1, wave + ((seed % 100) / 100 - 0.5) * 0.5)));
+    }
+    return heights;
+  }, [src]);
+  const color = iconTones.voz.color;
+  const format = (value: number) => (Number.isFinite(value) && value > 0
+    ? `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, "0")}` : "0:00");
+
+  function toggle() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) void audio.play().catch(() => setPlaying(false));
+    else audio.pause();
+  }
+  function seek(event: React.MouseEvent<HTMLDivElement>) {
+    const audio = audioRef.current;
+    if (!audio || !audio.duration) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    audio.currentTime = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) * audio.duration;
+  }
+  function cycleRate() {
+    const next = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1;
+    setRate(next);
+    if (audioRef.current) audioRef.current.playbackRate = next;
+  }
+
+  return (
+    <div className="inline-flex h-11 w-full max-w-xs items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2 shadow-sm">
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="metadata"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => { setPlaying(false); setProgress(0); setCurrent(0); }}
+        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+        onTimeUpdate={(event) => {
+          const audio = event.currentTarget;
+          setCurrent(audio.currentTime);
+          setProgress(audio.duration ? audio.currentTime / audio.duration : 0);
+        }}
+      />
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={playing ? `Pausar ${label}` : `Ouvir ${label}`}
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white transition hover:brightness-110"
+        style={{ background: color }}
+      >
+        {playing ? <Pause className="h-4 w-4" fill="currentColor" /> : <Play className="ml-0.5 h-4 w-4" fill="currentColor" />}
+      </button>
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label="Posição do áudio"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress * 100)}
+        onClick={seek}
+        onKeyDown={(event) => {
+          const audio = audioRef.current;
+          if (!audio || !audio.duration) return;
+          if (event.key === "ArrowRight") audio.currentTime = Math.min(audio.duration, audio.currentTime + 2);
+          if (event.key === "ArrowLeft") audio.currentTime = Math.max(0, audio.currentTime - 2);
+        }}
+        className="flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-[2px]"
+      >
+        {bars.map((height, index) => (
+          <span
+            key={index}
+            className="w-[3px] shrink-0 rounded-full transition-colors"
+            style={{ height: `${Math.round(height * 100)}%`, background: (index + 0.5) / bars.length <= progress ? color : "#CBD5E1" }}
+          />
+        ))}
+      </div>
+      <span className="w-9 shrink-0 text-right text-xs tabular-nums text-slate-500">{format(playing || current ? current : duration)}</span>
+      <button
+        type="button"
+        onClick={cycleRate}
+        aria-label="Velocidade do áudio"
+        className="h-6 shrink-0 rounded-full bg-slate-100 px-2 text-xs font-semibold text-slate-600 hover:bg-slate-200"
+      >
+        {rate === 1 ? "1x" : rate === 1.5 ? "1,5x" : "2x"}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Curva de aprendizado: total acumulado de conversas que o agente analisou para aprender, dia a dia.
+ * Os números vêm do registro de consumo de cada análise; nada é estimado.
+ */
+function LearningCurve({ history, enabled }: { history?: Array<{ day: string; count: number }>; enabled: boolean }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const days = useMemo(() => {
+    // O servidor já manda os 30 dias seguidos, inclusive os sem conversa.
+    const list: Array<{ day: string; count: number; total: number }> = [];
+    let total = 0;
+    for (const item of history ?? []) {
+      total += item.count;
+      list.push({ ...item, total });
+    }
+    return list;
+  }, [history]);
+  if (!history || days.length < 2) return null;
+  const total = days[days.length - 1]?.total ?? 0;
+  const lastWeek = days.slice(-7).reduce((sum, item) => sum + item.count, 0);
+  const color = iconTones.aprendizado.color;
+  const width = 600;
+  const height = 140;
+  const pad = { top: 10, right: 8, bottom: 22, left: 8 };
+  const max = Math.max(1, total);
+  const x = (index: number) => pad.left + (index / (days.length - 1)) * (width - pad.left - pad.right);
+  const y = (value: number) => pad.top + (1 - value / max) * (height - pad.top - pad.bottom);
+  const line = days.map((item, index) => `${index ? "L" : "M"}${x(index).toFixed(1)},${y(item.total).toFixed(1)}`).join(" ");
+  const area = `${line} L${x(days.length - 1).toFixed(1)},${y(0)} L${x(0).toFixed(1)},${y(0)} Z`;
+  const point = hover === null ? null : days[hover];
+  const formatDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+
+  return (
+    <FieldCard icon={Sparkles} tone="aprendizado" title="Curva de aprendizado" help="Cada ponto soma as conversas que o agente analisou para aprender até aquele dia. Últimos 30 dias.">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
+        <p className="text-2xl font-semibold tabular-nums text-slate-900">{total.toLocaleString("pt-BR")}<span className="ml-1.5 text-sm font-normal text-slate-500">conversas analisadas em 30 dias</span></p>
+        <p className="text-sm text-slate-500">{lastWeek.toLocaleString("pt-BR")} nos últimos 7 dias</p>
+      </div>
+      {total === 0 ? (
+        <p className="rounded-lg bg-slate-50 px-3 py-4 text-center text-sm text-slate-500">
+          {enabled ? "Ainda não há conversas analisadas neste período. A curva começa a subir com os próximos atendimentos." : "Ligue \"Aprender com as conversas\" para o agente começar a aprender com os atendimentos."}
+        </p>
+      ) : (
+        <div className="relative">
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-36 w-full" role="img" aria-label={`Curva de aprendizado: ${total} conversas analisadas em 30 dias`}
+            onMouseLeave={() => setHover(null)}
+            onMouseMove={(event) => {
+              const box = event.currentTarget.getBoundingClientRect();
+              const ratio = (event.clientX - box.left) / box.width;
+              setHover(Math.max(0, Math.min(days.length - 1, Math.round(((ratio * width) - pad.left) / (width - pad.left - pad.right) * (days.length - 1)))));
+            }}>
+            <defs>
+              <linearGradient id="learning-fill" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity="0.18" />
+                <stop offset="100%" stopColor={color} stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <line x1={pad.left} x2={width - pad.right} y1={y(0)} y2={y(0)} stroke="#E2E8F0" strokeWidth="1" />
+            <path d={area} fill="url(#learning-fill)" />
+            <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            {point && hover !== null ? (
+              <>
+                <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={y(0)} stroke="#94A3B8" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+                <circle cx={x(hover)} cy={y(point.total)} r="4" fill={color} stroke="#fff" strokeWidth="2" />
+              </>
+            ) : null}
+            <text x={pad.left} y={height - 6} fontSize="11" fill="#64748B">{formatDay(days[0].day)}</text>
+            <text x={width - pad.right} y={height - 6} fontSize="11" fill="#64748B" textAnchor="end">hoje</text>
+          </svg>
+          {point && hover !== null ? (
+            <div className="pointer-events-none absolute top-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-md"
+              style={{ left: `${Math.min(78, Math.max(0, (x(hover) / width) * 100 - 10))}%` }}>
+              <p className="font-semibold text-slate-900">{formatDay(point.day)}</p>
+              <p className="text-slate-600">{point.count} no dia · {point.total} no total</p>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </FieldCard>
   );
 }
 
@@ -4596,9 +4861,7 @@ function VoiceSelector({
             {selectedVoice ? formatVoiceName(selectedVoice.name) : "Nenhuma voz disponível"}
           </p>
         </div>
-        <NeonBadge tone={behavior.responseMode === "audio" ? "green" : behavior.responseMode === "mirror" ? "cyan" : "amber"}>
-          {formatResponseMode(behavior.responseMode)}
-        </NeonBadge>
+        {selectedPreviewUrl && selectedVoice ? <VoiceNotePlayer key={selectedPreviewUrl} src={selectedPreviewUrl} label={`a voz ${formatVoiceName(selectedVoice.name)}`} /> : null}
       </div>
 
       {selectedVoice?.source === "customer" ? (
@@ -4838,12 +5101,6 @@ function VoiceSelector({
             </div>
           ) : null}
 
-          {selectedPreviewUrl ? (
-            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border px-3 py-2" style={{ borderColor: "var(--ch-border)" }}>
-              <span className="text-sm font-semibold text-slate-700">Ouvir a voz escolhida</span>
-              <audio className="h-9 min-w-0 flex-1" controls preload="none" src={selectedPreviewUrl} />
-            </div>
-          ) : null}
         </>
       ) : (
         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-5 text-amber-800">
@@ -5176,14 +5433,6 @@ function QualificationAnswersEditor({ question, index, onChange }: {
       <Plus className="size-3.5" />Adicionar resposta
     </button>
   </div>;
-}
-
-
-
-function formatResponseMode(value: WhatsappResponseMode) {
-  if (value === "audio") return "Sempre áudio";
-  if (value === "mirror") return "Espelho";
-  return "Sempre texto";
 }
 
 
