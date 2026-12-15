@@ -217,6 +217,11 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Agentes",
     "aliases": "Agentes Vendas"
   },
+  "/dashboard/whatsapp-business": {
+    "group": "Atendimento",
+    "label": "WhatsApp Business",
+    "aliases": "Perfil comercial respostas rápidas bloqueados bloquear contato proteção proxy limites WhatsApp Business"
+  },
   "/dashboard/atendimento": {
     "group": "Atendimento",
     "label": "Atendimento",
