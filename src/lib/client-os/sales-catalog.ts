@@ -298,11 +298,18 @@ export async function listClientSalesCatalog(input: {
     throw new Error(`Nao foi possivel carregar o catalogo de vendas: ${error.message}`);
   }
 
+  const items = ((data ?? []) as SalesCatalogMemoryRow[])
+    .map(mapSalesCatalogItem)
+    .filter(isSalesCatalogDisplayableProduct);
+  // The owner sees why a product is out of the store and the checkout (platform rules).
+  const { judgeProductsForCompliance } = await import("@/lib/compliance/product-compliance");
+  const verdicts = await judgeProductsForCompliance(client, items).catch(() => null);
   return attachSalesCatalogSkus(
     client,
-    ((data ?? []) as SalesCatalogMemoryRow[])
-      .map(mapSalesCatalogItem)
-      .filter(isSalesCatalogDisplayableProduct),
+    items.map((item) => {
+      const verdict = verdicts?.get(item.id);
+      return verdict ? { ...item, complianceBlock: { action: verdict.action, message: verdict.message } } : item;
+    }),
   );
 }
 

@@ -7934,13 +7934,15 @@ function CatalogItemCard({
   const cover = item.media.find((media) => media.kind === "image");
   const tagLabel = item.salesDestination === "external_site" && item.externalLinkButtonTag ? item.externalLinkButtonTag : item.tag;
   const status: { tone: "ok" | "warn" | "error" | "idle"; label: string } =
-    item.status === "draft" ? { tone: "idle", label: "Rascunho" }
+    item.complianceBlock ? { tone: "error", label: item.complianceBlock.action === "block_all" ? "Não aceito pela plataforma" : "Venda bloqueada pela plataforma" }
+    : item.status === "draft" ? { tone: "idle", label: "Rascunho" }
       : item.status === "archived" ? { tone: "idle", label: "Arquivado" }
         : item.inventory.status === "out_of_stock" ? { tone: "error", label: "Esgotado" }
           : item.salesDestination === "appointment" && !agendaEnabled ? { tone: "warn", label: "Agenda desligada" }
             : item.readiness !== "ready" ? { tone: "warn", label: item.readiness === "needs_media" ? "Sem foto" : "Sem descrição" }
               : { tone: "ok", label: "À venda" };
   const meta = [
+    item.complianceBlock?.message || null,
     item.skus.length > 1 ? `${item.skus.length} opções` : item.attributes.length ? `${item.attributes.length} variação(ões)` : null,
     item.billingCycle === "recurring" ? formatBillingCycleWithInterval(item.billingCycle, item.billingInterval) : null,
     item.whatsappCatalogId

@@ -382,6 +382,8 @@ export type ClientSalesCatalogItem = {
   whatsappCatalogStatus: string | null;
   /** WhatsApp review of the exported product (APPROVED, REJECTED, PENDING...). */
   whatsappCatalogReview?: string | null;
+  /** Set when a platform rule (Revisão de produtos) hides this product or blocks its sale. */
+  complianceBlock?: { action: "block_all" | "block_checkout"; message: string } | null;
   whatsappCatalogSyncedAt: string | null;
   readiness: "ready" | "needs_media" | "needs_description";
   createdAt: string | null;
