@@ -246,6 +246,7 @@ const adminSections: NavSection[] = [
       { label: "Infraestrutura", href: "/admin/infrastructure", icon: GitBranch, tone: "blue" },
       { label: "Manutenção",    href: "/admin/maintenance",  icon: Wrench, tone: "rose" },
       { label: "Auditoria",     href: "/admin/auditoria",    icon: FileCode2, tone: "slate" },
+      { label: "Segurança",     href: "/admin/seguranca",    icon: ShieldCheck, tone: "rose" },
       { label: "Financeiro",    href: "/admin/financeiro",   icon: CircleDollarSign, tone: "amber" },
       { label: "Configurações", href: "/admin/configuracoes",icon: SlidersHorizontal, tone: "blue" },
     ],

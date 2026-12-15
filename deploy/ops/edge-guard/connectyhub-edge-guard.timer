@@ -1,0 +1,11 @@
+[Unit]
+Description=Apply ConnectyHub IP blocks every 15 seconds
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=15s
+AccuracySec=1s
+Unit=connectyhub-edge-guard.service
+
+[Install]
+WantedBy=timers.target

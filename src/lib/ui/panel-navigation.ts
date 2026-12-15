@@ -187,6 +187,11 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Auditoria",
     "aliases": "Auditoria Sistema"
   },
+  "/admin/seguranca": {
+    "group": "Sistema",
+    "label": "Segurança do tráfego",
+    "aliases": "Segurança Firewall Bloqueio IP Ataques Robôs Tráfego Compliance"
+  },
   "/admin/financeiro": {
     "group": "Financeiro",
     "label": "Financeiro",

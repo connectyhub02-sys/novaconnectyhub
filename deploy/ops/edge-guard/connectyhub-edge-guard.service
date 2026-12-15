@@ -1,0 +1,8 @@
+[Unit]
+Description=ConnectyHub traffic guard: apply IP blocks to the firewall
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/connectyhub/edge-guard/edge-guard-sync.sh
+TimeoutStartSec=20

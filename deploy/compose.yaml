@@ -20,6 +20,14 @@ services:
         source: /opt/connectyhub/hosting/socket
         target: /var/run/connectyhub-hosting
         read_only: true
+      - type: bind
+        source: /opt/connectyhub/geoip
+        target: /app/data/geoip
+        read_only: true
+      - type: bind
+        source: /opt/connectyhub/edge-logs
+        target: /app/data/edge
+        read_only: true
     init: true
     restart: unless-stopped
     stop_grace_period: 360s
