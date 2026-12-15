@@ -5071,3 +5071,8 @@ html {
 .ch-sheet-icon { width: 36px; height: 36px; border-radius: 10px; }
 .ch-sheet-icon svg { width: 18px; height: 18px; stroke-width: 2; }
 [data-connecty-mode] .ch-sheet-link[data-active] { background: var(--ch-brand-soft, #EFF6FF); }
+
+/* Emojis in chat bubbles: text keeps the inherited font; only emoji glyphs fall back to Noto Color Emoji. */
+.ch-emoji {
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif, var(--font-emoji);
+}

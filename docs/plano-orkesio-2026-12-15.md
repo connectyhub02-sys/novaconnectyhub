@@ -220,6 +220,25 @@ Disparo em massa no painel continua só pelo oficial da Meta (regra registrada).
    - **conexão:** para os clientes ligarem Claude, ChatGPT, n8n ou Cursor na nossa API.
 7. **Não usar o Orkesio Web embutido para clientes.** Ele mostra `app.orkesio.com` e o provedor; o nosso Atendimento já cumpre esse papel.
 
+### Resultado da fase 5 (15/12/2026, local, ainda não publicado)
+
+- **Rotas novas:**
+  - o proxy `/api/v1/provider/*` manda o `inboxid` e aceita as rotas do formato Orkesio (limites, proteção, perfil, respostas, bloqueios, agenda, números, etiquetas);
+  - ficam bloqueados `/inboxes`, `/inbox/delete`, `/inbox/token`, `/access/tokens` e `/webhooks` (o nosso webhook assinado mora lá);
+  - `POST /messages` e `/campaigns` no formato novo também ficam bloqueados (403 `send_route_not_allowed`), porque pulariam o nosso registro de envio.
+- **Pausa de campanha:** quando o número é restringido, as campanhas em andamento ou agendadas são pausadas, nunca apagadas.
+- **Webhooks:**
+  - cabeçalhos Standard Webhooks (`webhook-id`, igual nas novas tentativas; `webhook-timestamp`; `webhook-signature`);
+  - campo `type` com os nomes novos. O `event` e o `x-connectyhub-signature` continuam.
+- **Níveis de chave:** leitura, envio, gestão e completa.
+- **Especificação:** 206 rotas, contra 177. As rotas novas vêm de `docs/orkesio-v2-supplement.yaml`, escrito a partir do que conferimos no servidor. A OpenAPI nova do Orkesio não foi baixada: falta a permissão do titular para o download.
+- **Guia:** `/docs/api/whatsapp/guide.md` cobre erros, como evitar bloqueio, campanhas, assinatura, migração e MCP. O guia e o MCP entraram no `llms.txt`.
+- **MCP:**
+  - endereço `POST /api/mcp`: HTTP sem estado, chave da ConnectyHub;
+  - ferramentas: números, conversas, mensagens, contatos, catálogo, limites e envio de texto;
+  - a chave só vê as ferramentas do nível dela.
+- **Orkesio Web embutido:** não usamos, como decidido.
+
 ## Fase 6 — Emojis
 
 O que encontramos:
@@ -235,6 +254,15 @@ Plano:
    - lista curta de emojis permitidos, comuns e compatíveis com celulares antigos;
    - acrescentar o marcador de cor (`FE0F`) automaticamente;
    - instrução no prompt para usar no máximo um emoji por mensagem.
+
+### Resultado da fase 6 (15/12/2026, local, ainda não publicado)
+
+- **Painel:** as bolhas de conversa (Atendimento e WhatsApp oficial) desenham os emojis com a Noto Color Emoji, por `next/font`, carregando só os pedaços usados. O texto continua na Geist.
+- **Agentes:**
+  - emojis de 2021 para cá viram equivalentes antigos (🫶 → ❤️, 🥹 → 😊...);
+  - o marcador de cor `FE0F` entra onde faltava (☺ ❤ ✔). © ® ™ ficam como texto;
+  - a instrução manda usar no máximo um emoji comum por mensagem, e nenhum em reclamação ou cobrança.
+- **Pendente:** o print para confirmar onde o emoji aparecia estranho, se no painel ou no celular. As duas frentes foram tratadas.
 
 ## Fase 7 — Compliance de produtos em toda a plataforma
 

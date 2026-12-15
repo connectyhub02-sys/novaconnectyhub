@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Audiowide, Geist, Geist_Mono } from "next/font/google";
+import { Audiowide, Geist, Geist_Mono, Noto_Color_Emoji } from "next/font/google";
 import { MagicLinkFragmentRedirect } from "@/components/auth/magic-link-fragment-redirect";
 import { CommerceAgentDock } from "@/components/commerce-agent/commerce-agent-dock";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -29,6 +29,15 @@ const audiowide = Audiowide({
   variable: "--font-audiowide",
   subsets: ["latin"],
   weight: "400",
+});
+
+// Chat bubbles draw emojis like Android phones (open-licence Noto), not the Windows style.
+// Loaded only where .ch-emoji is used, by unicode-range chunks.
+const notoEmoji = Noto_Color_Emoji({
+  variable: "--font-emoji",
+  subsets: ["emoji"],
+  weight: "400",
+  preload: false,
 });
 
 const siteUrl = getConnectyhubSiteUrl();
@@ -125,7 +134,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable} ${audiowide.variable} dark h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${audiowide.variable} ${notoEmoji.variable} dark h-full antialiased`}
       data-scroll-behavior="smooth"
     >
       <head>

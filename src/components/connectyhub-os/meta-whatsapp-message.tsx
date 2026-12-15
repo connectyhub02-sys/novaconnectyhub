@@ -20,7 +20,7 @@ export function WhatsAppText({ text, className = "" }: { text: string; className
 /** Inline WhatsApp formatting, for use inside an existing paragraph. */
 export function WhatsAppFormatted({ text }: { text: string }) {
   return (
-    <>
+    <span className="ch-emoji">
       {whatsappFormat(text).map((s, i) => {
         let node: ReactNode = s.text;
         if (s.mono) node = <code className="rounded bg-black/5 px-1 font-mono text-[0.92em]">{node}</code>;
@@ -29,7 +29,7 @@ export function WhatsAppFormatted({ text }: { text: string }) {
         if (s.bold) node = <strong className="font-semibold">{node}</strong>;
         return <Fragment key={i}>{node}</Fragment>;
       })}
-    </>
+    </span>
   );
 }
 
