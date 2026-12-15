@@ -937,7 +937,7 @@ export function WhatsAppConsole({
     ? !isLeadQualificationConfigEqual(qualificationDraft, normalizeLeadQualificationConfig(state.agent.qualification))
     : false;
   const channelConfigChanged = state?.agent
-    ? !isAgentChannelConfigEqual(channelConfigDraft, normalizeAgentChannelConfig(state.agent.channelConfig))
+    ? Boolean(channelConfigDraft.authorizeOnSave) || !isAgentChannelConfigEqual(channelConfigDraft, normalizeAgentChannelConfig(state.agent.channelConfig))
     : false;
   const verifications = useAgentVerifications(state?.agent?.id ?? null);
   const settingsChanged = promptChanged || promptTemplateChanged || behaviorChanged || cloneProfileChanged || qualificationChanged || channelConfigChanged || verifications.changed;
@@ -1260,7 +1260,7 @@ export function WhatsAppConsole({
           ...(channelConfigChanged ? { channelConfig: channelConfigDraft } : {}),
         }),
       });
-      const data = (await response.json().catch(() => null)) as (WhatsappState & { error?: string }) | null;
+      const data = (await response.json().catch(() => null)) as (WhatsappState & { channelWarning?: string; error?: string }) | null;
 
       if (!response.ok || !data) {
         throw new Error(data?.error ?? "Não foi possível salvar a configuração.");
@@ -1269,7 +1269,7 @@ export function WhatsAppConsole({
       const editedWhileSaving = latestDraftSnapshotRef.current !== draftSnapshot;
       applyWhatsappState(data, { preserveDrafts: editedWhileSaving });
       await verifications.save();
-      setNotice({ tone: "success", message: editedWhileSaving
+      setNotice(data.channelWarning ? {tone:"warning",message:data.channelWarning} : { tone: "success", message: editedWhileSaving
         ? "Configuração enviada salva. As edições feitas durante o salvamento continuam pendentes."
         : "Configuração do agente salva." });
       return true;
@@ -1370,7 +1370,7 @@ export function WhatsAppConsole({
           channelConfig: newAgentChannels,
         }),
       });
-      const data = (await response.json().catch(() => null)) as { agent?: ClientWhatsappAgent; error?: string } | null;
+      const data = (await response.json().catch(() => null)) as { agent?: ClientWhatsappAgent; channelWarning?: string; error?: string } | null;
 
       if (!response.ok || !data?.agent?.id) {
         throw new Error(data?.error ?? "Não foi possível criar o agente.");
@@ -1390,7 +1390,7 @@ export function WhatsAppConsole({
       setConnectPhone("");
       setConnectMode("qr");
       setActiveTab("prompt");
-      setNotice({ tone: "success", message: "Agente criado desligado. Conecte o WhatsApp, termine as configurações e ative em Comportamento quando estiver pronto." });
+      setNotice(data.channelWarning ? {tone:"warning",message:data.channelWarning} : { tone: "success", message: "Agente criado desligado. Conecte o WhatsApp, termine as configurações e ative em Comportamento quando estiver pronto." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao criar agente." });
     } finally {
@@ -1467,13 +1467,13 @@ export function WhatsAppConsole({
           sectorName: input.sectorName.trim(),
           roleTitle: input.roleTitle.trim(),
           prompt: input.prompt,
-          channelConfig: channelConfigDraft,
+          ...(input.companyId === selectedCompanyId ? { channelConfig: channelConfigDraft } : {}),
           responsibleHumans: responsiblePayload,
           responsibleHumanName: firstResponsible.name,
           responsibleHumanPhone: firstResponsible.phone,
         }),
       });
-      const data = (await response.json().catch(() => null)) as { agent?: ClientWhatsappAgent; error?: string } | null;
+      const data = (await response.json().catch(() => null)) as { agent?: ClientWhatsappAgent; channelWarning?: string; error?: string } | null;
 
       if (!response.ok || !data?.agent) {
         throw new Error(data?.error ?? "Não foi possível editar o agente.");
@@ -1482,7 +1482,7 @@ export function WhatsAppConsole({
       const nextState = await fetchWhatsappState(variant, data.agent.id);
       applyWhatsappState(nextState, { preserveDrafts: settingsChanged && agentId === selectedAgentId });
       setChannelConfigDraft(normalizeAgentChannelConfig(nextState.agent?.channelConfig));
-      setNotice({ tone: "success", message: "Agente atualizado." });
+      setNotice(data.channelWarning ? {tone:"warning",message:data.channelWarning} : { tone: "success", message: "Agente atualizado." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao editar agente." });
     } finally {
@@ -1889,8 +1889,8 @@ export function WhatsAppConsole({
               disabled: Boolean(running) || !state.capability.schemaReady,
               onToggle: (next: boolean) => void toggleAgentPower(next),
             } : null}
-            newChannels={<AgentChannelSelector companyId={newAgentCompanyId || selectedCompanyId} companyName={companies.find(company => company.id === (newAgentCompanyId || selectedCompanyId))?.name} config={newAgentChannels} onChange={setNewAgentChannels} disabled={creatingAgent} />}
-            editChannels={<AgentChannelSelector companyId={selectedCompanyId} companyName={companies.find(company => company.id === selectedCompanyId)?.name} config={channelConfigDraft} onChange={setChannelConfigDraft} whatsappConnected={isConnected} disabled={Boolean(updatingClientAgentId)} />}
+            newChannels={<AgentChannelSelector companyId={newAgentCompanyId || selectedCompanyId} config={newAgentChannels} onChange={setNewAgentChannels} disabled={creatingAgent} />}
+            editChannels={<AgentChannelSelector companyId={selectedCompanyId} config={channelConfigDraft} onChange={setChannelConfigDraft} whatsappConnected={isConnected} disabled={Boolean(updatingClientAgentId)} />}
             agentName={agentName}
             agentRoleTitle={agentRoleTitle}
             newCompanyId={newAgentCompanyId || selectedCompanyId}
@@ -1922,7 +1922,7 @@ export function WhatsAppConsole({
             onSectorNameChange={setAgentSectorName}
             onResponsibleHumansChange={setAgentResponsibles}
             onSelectAgent={switchWhatsappAgent}
-            onSelectCompany={setNewAgentCompanyId}
+            onSelectCompany={id => { if (id !== newAgentCompanyId) setNewAgentChannels(normalizeAgentChannelConfig(undefined)); setNewAgentCompanyId(id); }}
             onStart={startNewClientAgent}
             onTestResponsibles={testWhatsappAgentResponsibles}
             onUpdate={updateWhatsappAgent}
@@ -1938,7 +1938,7 @@ export function WhatsAppConsole({
             onResponsiblesChange={setInternalResponsibles}
             editResponsibles={internalEditResponsibles}
             onEditResponsiblesChange={setInternalEditResponsibles}
-            editChannels={<AgentChannelSelector internal companyId={selectedCompanyId} companyName="ConnectyHub" config={internalEditChannels} onChange={setInternalEditChannels} whatsappConnected={isConnected} disabled={editingInternalAgent} />}
+            editChannels={<AgentChannelSelector internal companyId={selectedCompanyId} config={internalEditChannels} onChange={setInternalEditChannels} whatsappConnected={isConnected} disabled={editingInternalAgent} />}
             agent={state?.agent ?? null}
             agentName={internalAgentName}
             agentRoleTitle={internalAgentRoleTitle}

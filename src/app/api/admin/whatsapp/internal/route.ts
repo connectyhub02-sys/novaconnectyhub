@@ -1,3 +1,4 @@
+import { preparePrivateSend } from "@/lib/agents/private-send-on-save";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   archivePlatformWhatsappConsoleAgent,
@@ -112,6 +113,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "update_agent_profile") {
+      const activate = await preparePrivateSend({userId:auth.userId, companyId:null, channelConfig:body?.channelConfig});
       const state = await updatePlatformWhatsappConsoleAgentProfile({
         sectorId: asString(body?.sectorId) ?? "",
         name: asString(body?.name) ?? "",
@@ -125,9 +127,10 @@ export async function POST(request: NextRequest) {
         client: createServiceClient(),
       });
 
+      const channelWarning = await activate?.(state.agent?.id);
       return NextResponse.json({
         state,
-        notice: { tone: "success", message: "Agente interno atualizado." },
+        notice: channelWarning ? {tone:"warning",message:channelWarning} : { tone: "success", message: "Agente interno atualizado." },
       });
     }
 
@@ -266,6 +269,7 @@ export async function PATCH(request: NextRequest) {
   const body = await readJson<ActionBody>(request);
 
   try {
+    const activate = await preparePrivateSend({userId:auth.userId, companyId:null, channelConfig:body?.channelConfig});
     const state = await updatePlatformWhatsappConsoleSettings({
       sectorId: asString(body?.sectorId) ?? "",
       userId: auth.userId,
@@ -282,7 +286,8 @@ export async function PATCH(request: NextRequest) {
       client: createServiceClient(),
     });
 
-    return NextResponse.json(state);
+    const channelWarning = await activate?.(state.agent?.id);
+    return NextResponse.json({ ...state, channelWarning });
   } catch (error) {
     return NextResponse.json(formatError(error), { status: 400 });
   }

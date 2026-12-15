@@ -1,18 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChannelName, SocialSendAuthorization } from "./social-send-authorization";
+import { ChannelName } from "./social-send-authorization";
 import {
   normalizeAgentChannelConfig,
   type AgentChannelConfig,
   type AgentChannelConfigItem,
-  type AgentChannelId,
 } from "@/lib/agents/multichannel";
 import type { AgentChannelAvailability } from "@/lib/agents/channel-availability";
 
 export function AgentChannelSelector({
   companyId,
-  companyName,
   config,
   onChange,
   whatsappConnected = false,
@@ -21,7 +19,6 @@ export function AgentChannelSelector({
   reviewOnly = false,
 }: {
   companyId: string;
-  companyName?: string;
   config: AgentChannelConfig;
   onChange: (config: AgentChannelConfig) => void;
   whatsappConnected?: boolean;
@@ -36,7 +33,7 @@ export function AgentChannelSelector({
   } | null>(null);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
-    if (!internal && !companyId) return;
+    if (disabled || (!internal && !companyId)) return;
     const refresh=()=>setRevision(value=>value+1);
     window.addEventListener("focus",refresh);
     const controller = new AbortController();
@@ -55,22 +52,27 @@ export function AgentChannelSelector({
           setResult({ companyId, channels: null, error: error.message });
       });
     return () => {controller.abort();window.removeEventListener("focus",refresh);};
-  }, [companyId, internal, revision]);
+  }, [companyId, internal, revision, disabled]);
   const availability = result?.companyId === companyId ? result.channels : null;
   const current = normalizeAgentChannelConfig(config);
+  const scope = internal ? "internal" : companyId;
+  const pending = config.authorizeOnSave?.companyId === scope ? config.authorizeOnSave.channels : [];
   const update = (
-    channel: AgentChannelId,
+    channel: "instagram_direct" | "facebook_messenger",
     patch: Partial<AgentChannelConfigItem>,
-  ) =>
+  ) => {
+    const channels = pending.filter(id => id !== channel);
+    if (patch.privateReplyConsent && availability?.[channel]?.dispatchReady === false) channels.push(channel);
     onChange({
       ...current,
+      ...(channels.length ? { authorizeOnSave: { companyId: scope, channels } } : {}),
       channels: {
         ...current.channels,
         [channel]: { ...current.channels[channel], ...patch },
       },
     });
+  };
   const reasonFor = (id: keyof AgentChannelAvailability) =>
-
     availability?.[id]?.reason ||
     (result?.companyId === companyId ? result.error : null) || "Verificando conexão…";
   const choice = (id: "instagram_direct" | "facebook_messenger") => {
@@ -82,7 +84,7 @@ export function AgentChannelSelector({
     return <label key={id} title={available?hint:reasonFor(id)}
       className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 has-[:disabled]:cursor-default has-[:disabled]:text-slate-400 has-[:checked]:border-blue-300 has-[:checked]:bg-blue-50">
       <input type="checkbox" className="size-4 accent-blue-600" checked={item.enabled}
-        disabled={disabled || authorizing || (!available && !item.enabled)}
+        disabled={disabled || activating || (!available && !item.enabled)}
         onChange={event=>{
           const enabled=event.target.checked;
           const automatic=enabled && !reviewOnly;
@@ -96,26 +98,8 @@ export function AgentChannelSelector({
   };
   const [activating, setActivating] = useState(false);
   const [notice,setNotice] = useState("");
-  const [authorizing,setAuthorizing] = useState(false);
-  const needsSending = (["instagram_direct","facebook_messenger"] as const).filter(id =>
-    availability?.[id]?.available && availability[id].dispatchReady === false && current.channels[id].enabled);
-  async function enableSending() {
-    const channels = Object.fromEntries(needsSending.map(id=>[id,true]));
-    setAuthorizing(true);
-    setNotice("");
-    try {
-      const response = await fetch("/api/dashboard/integrations/meta/live-dispatch",{
-        method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({companyId:internal ? undefined : companyId,appLiveModeConfirmed:true,channels}),
-      });
-      const data = await response.json();
-      if(!response.ok) throw new Error(data.error || "Não foi possível confirmar o envio.");
-      const blocked=needsSending.find(id => data.activation?.channels?.[id]?.status !== "ready");
-      setNotice(blocked ? data.activation?.channels?.[blocked]?.detail || "Verifique as permissões em Contas conectadas." : "Envio liberado. Salve as escolhas do agente.");
-      setRevision(value=>value+1);
-    } catch(error) {setNotice(error instanceof Error ? error.message : "Falha na ativação.");}
-    finally {setAuthorizing(false);}
-  }
+  const waiting = (["instagram_direct", "facebook_messenger"] as const).filter(id =>
+    current.channels[id].privateReplyConsent && availability?.[id]?.dispatchReady === false && !pending.includes(id));
   async function activateEvents() {
     setActivating(true);
     setNotice("");
@@ -150,18 +134,9 @@ export function AgentChannelSelector({
         </fieldset>
       </div>
       <div className="space-y-2 text-xs empty:hidden [&:not(:empty)]:mt-2">
-        {!reviewOnly && needsSending.length > 0 &&
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3">
-            <div className="min-w-0 flex-1 basis-56">
-              <p className="text-sm font-semibold text-slate-900">Autorização pendente</p>
-              <p className="mt-0.5 leading-relaxed text-slate-600">
-                Libere o envio de respostas {needsSending.map(id => id === "instagram_direct" ? "no Instagram Direct" : "no Messenger").join(" e ")}.
-              </p>
-            </div>
-            <SocialSendAuthorization key={companyId + ":" + needsSending.join(",")}
-              channels={needsSending} companyName={companyName} busy={authorizing}
-              disabled={disabled || activating} onConfirm={enableSending} />
-          </div>}
+        {!disabled && !reviewOnly && waiting.length > 0 && <p className="text-amber-800">
+          Envio pendente em {waiting.map(id => id === "instagram_direct" ? "Instagram Direct" : "Messenger").join(" e ")}. Desmarque e marque novamente para liberar ao salvar.
+        </p>}
         {notice && <p role="status">{notice}</p>}
         {error ? <button type="button" className="font-medium text-blue-700" onClick={()=>setRevision(value=>value+1)}>Conexão indisponível · Tentar novamente</button>
           : !reviewOnly && needsEvents ?

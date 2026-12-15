@@ -18,6 +18,8 @@ export type AgentChannelConfigItem = {
 };
 
 export type AgentChannelConfig = {
+  // Editor-only intent, deliberately discarded by normalizeAgentChannelConfig.
+  authorizeOnSave?: { companyId: string; channels: ("instagram_direct" | "facebook_messenger")[] };
   version: 1;
   primaryChannel: "whatsapp";
   channels: Record<AgentChannelId, AgentChannelConfigItem>;
