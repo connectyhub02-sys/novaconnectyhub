@@ -448,6 +448,9 @@ export async function connectClientWhatsapp(input: {
   const connectPayload: JsonRecord = {
     browser: "auto",
     systemName: "ConnectyHub",
+    // New pairings ask the phone for a full year of history (more material for "Aprender com meu histórico").
+    // An already paired number reconnects without a history request.
+    history_days: 365,
     ...(connectPhone ? { phone: connectPhone } : {}),
   };
   let instance = existing?.instance_token_encrypted

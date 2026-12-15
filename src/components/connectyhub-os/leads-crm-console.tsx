@@ -7,6 +7,7 @@ import { whatsappConversationBackgroundUrl } from "@/lib/whatsapp/chat-appearanc
 import { LeadFinancialArchive } from "./lead-financial-archive";
 import { LeadReturnsPanel } from "./lead-returns-panel";
 import { ResetLeadDialog } from "./reset-lead-dialog";
+import { BlockLeadDialog } from "./block-lead-dialog";
 import { useAssistedLeadReset } from "@/hooks/use-assisted-lead-reset";
 
 import { useAvailablePaneHeight } from "@/hooks/use-available-pane-height";
@@ -54,6 +55,7 @@ import {
   Users,
   X,
   XCircle,
+  Ban,
 } from "lucide-react";
 import { KpiStat, NeonBadge, PageHeader, Panel, ProgressBar } from "@/components/connectyhub-os/panel-primitives";
 import { cn } from "@/lib/utils";
@@ -1033,6 +1035,7 @@ function AttendanceCenterView({
   const paneRef = useAvailablePaneHeight(conversationPane);
   const [mobileBagOpen, setMobileBagOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<{ id: string; name: string } | null>(null);
+  const [blockTarget, setBlockTarget] = useState<{ id: string; name: string } | null>(null);
   const canResetLead = useAssistedLeadReset(!conversationPanelScope);
   const [resetLeadIds, setResetLeadIds] = useState<Set<string>>(() => new Set());
   const [inboxTab, setInboxTab] = useState<AttendanceInboxTab>("all");
@@ -1761,6 +1764,7 @@ function AttendanceCenterView({
 
   return (
     <div className="ch-attendance space-y-3" data-pane={conversationPane} onPointerDown={primeAttendanceSoundFromUserGesture}>
+      {blockTarget && <BlockLeadDialog leadId={blockTarget.id} name={blockTarget.name} onClose={() => setBlockTarget(null)} onBlocked={() => {}} />}
       {canResetLead && resetTarget && <ResetLeadDialog leadId={resetTarget.id} name={resetTarget.name} panelScope={conversationPanelScope}
         onClose={() => setResetTarget(null)} onDeleted={(leadIds) => {
           setResetLeadIds((current) => new Set([...current, ...leadIds]));
@@ -1888,6 +1892,10 @@ function AttendanceCenterView({
                       <FileText className="h-4 w-4" />
                       Arquivo do lead
                     </button>
+                    {conversationPanelScope !== "platform_internal" && activeConversation?.channel === "whatsapp" && activeConversation.whatsappInstanceId && <button type="button" onClick={() => setBlockTarget({ id: activeLead.id, name: activeLead.name })}
+                      className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px] !text-red-700" title="Bloquear golpe, spam ou abuso">
+                      <Ban className="h-4 w-4" /> Bloquear
+                    </button>}
                     {canResetLead && <button type="button" onClick={() => setResetTarget({ id: activeLead.id, name: activeLead.name })}
                       className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px] !text-red-700">
                       <RotateCcw className="h-4 w-4" /> Resetar lead
