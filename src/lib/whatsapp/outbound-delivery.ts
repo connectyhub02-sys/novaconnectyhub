@@ -6,6 +6,8 @@ import { getAppBaseUrl } from "@/lib/sales-catalog/mercado-pago";
 import { whatsappTrackingOrigin } from "./tracking-origin";
 import { collectOutboundLinks, rewriteOutboundBody, planOutboundMessages } from "./outbound-links";
 import { normalizeOutboundLanguageText } from "./outbound-language";
+import { describeOrkesioRestriction } from "@/lib/orkesio/errors";
+import { detectRestriction, recordInstanceRestriction, shouldHoldNewConversation } from "@/lib/orkesio/restriction";
 
 export type WhatsappOutboundScope = { instanceId: string; client?: SupabaseClient; source?: string; sensitive?: boolean; apiOrganizationId?: string };
 type Body = Record<string, unknown>;
@@ -74,8 +76,9 @@ async function markSending(client:SupabaseClient,messages:Prepared[]){
   const r=await client.from("whatsapp_outbound_deliveries").update({status:"sending",updated_at:new Date().toISOString()}).in("id",messages.map(m=>m.id));
   if(r.error)throw new Error("Não foi possível registrar o início do envio.");
 }
-async function receipt(client:SupabaseClient,messages:Prepared[],response:Response,batch=false){
+async function receipt(client:SupabaseClient,messages:Prepared[],response:Response,batch=false,instanceId?:string){
   const data=await response.clone().json().catch(()=>null);
+  if(instanceId&&!response.ok)await observeRestriction(client,instanceId,response.status,data);
   const ok=response.ok && data && !data.error && data.success!==false && data.status!=="error";
   const status=ok?(batch?"queued":"sent"):response.status===408||response.status>=500||response.ok?"uncertain":"failed";
   const providerId=batch?null:[data?.messageid,data?.id,data?.key?.id].find(v=>typeof v==="string")??null;
@@ -85,6 +88,13 @@ async function receipt(client:SupabaseClient,messages:Prepared[],response:Respon
 }
 async function uncertain(client:SupabaseClient,messages:Prepared[]){
   await client.from("whatsapp_outbound_deliveries").update({status:"uncertain",updated_at:new Date().toISOString()}).in("id",messages.map(m=>m.id)).eq("status","sending");
+}
+/** Never changes the send result: a WhatsApp restriction in the answer is only remembered on the number. */
+async function observeRestriction(client:SupabaseClient,instanceId:string,status:number,data:unknown){
+  try{
+    const found=detectRestriction(status,data);
+    if(found)await recordInstanceRestriction(client,instanceId,{...found,at:new Date().toISOString(),source:"send"});
+  }catch{/* observation only */}
 }
 const batchPath=(type:unknown)=>type==="text"?"/send/text":["button","list","poll","carousel"].includes(String(type))?"/send/menu":["contact","location"].includes(String(type))?`/send/${type}`:"/send/media";
 
@@ -114,6 +124,14 @@ export async function fetchWhatsappOutbound(input: RequestInfo | URL, init: Requ
   // carry a text URL; it cannot carry interactive menus. Origin and idempotency
   // checks below still apply before the provider sees the payload.
   if (path === "/send/status" && (original.choices || original.carousel || original.buttons || (!nativeOrigin && collectOutboundLinks(original).length))) throw new Error("Status do WhatsApp não aceita botões de link. Envie esse conteúdo por mensagem para manter o link com botão e o registro por destinatário.");
+  if (!batch && !scope.sensitive) {
+    const target = String(original.number ?? original.to ?? "");
+    const held = target ? await shouldHoldNewConversation(client, scope.instanceId, target).catch(() => null) : null;
+    if (held) {
+      return Response.json({ error: "new_chat_restricted", retryable: false,
+        message: `${describeOrkesioRestriction(held.code, held.until)} A mensagem para um contato novo não foi enviada.` }, { status: 409 });
+    }
+  }
   const urlFor = (next: string) => { const url = new URL(endpoint); url.pathname = endpoint.pathname.slice(0, -path.length) + next; return url; };
   const claimToken = randomUUID();
   let operation: Operation | null = null;
@@ -201,7 +219,7 @@ export async function fetchWhatsappOutbound(input: RequestInfo | URL, init: Requ
       try {
         firstResponse = await fetch(urlFor("/sender/advanced"), { ...init, body: JSON.stringify({ ...original, numbers: undefined,
           messages: pending.map(m => ({ ...m.body, type: m.path === "/send/text" ? "text" : m.body.type ?? m.path.split("/").at(-1) })) }) });
-        const ok = await receipt(client, pending, firstResponse, true);
+        const ok = await receipt(client, pending, firstResponse, true, scope.instanceId);
         if (!ok) {
           await checkpoint({ status: firstResponse.status >= 400 && firstResponse.status < 500 && firstResponse.status !== 408 ? "failed" : "uncertain" });
           return firstResponse;
@@ -213,7 +231,7 @@ export async function fetchWhatsappOutbound(input: RequestInfo | URL, init: Requ
       try { response = await fetch(urlFor(message.path), { ...init, body: JSON.stringify(message.body) }); }
       catch (error) { await uncertain(client, [message]); throw error; }
       firstResponse ??= response;
-      if (!await receipt(client, [message], response)) {
+      if (!await receipt(client, [message], response, false, scope.instanceId)) {
         const definitive = response.status >= 400 && response.status < 500 && response.status !== 408;
         await checkpoint({ status: definitive ? "failed" : "uncertain" });
         return completed.size || firstResponse !== response

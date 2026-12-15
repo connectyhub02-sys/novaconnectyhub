@@ -93,6 +93,13 @@ export function WhatsappBusinessConsole(props: {
             <p role="status" className={`rounded-xl px-4 py-3 text-sm font-medium ${props.notice.tone === "success" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{props.notice.text}</p>
           ) : null}
 
+          {selected?.ban ? (
+            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+              O WhatsApp baniu este número{selected.ban.until ? ` até ${dateTime(selected.ban.until)}` : ""}. Os agentes estão parados nele.
+              {selected.ban.until ? " Depois do prazo, conecte de novo pelo QR Code em Agentes." : " Para recorrer, use o app WhatsApp Business no celular."}
+            </p>
+          ) : null}
+
           {overview?.limits?.restriction ? (
             <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
               {describeOrkesioRestriction(overview.limits.restriction.code, overview.limits.restriction.until)} Os agentes não iniciam conversas novas enquanto isso.

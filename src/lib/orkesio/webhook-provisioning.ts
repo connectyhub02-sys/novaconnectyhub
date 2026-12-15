@@ -5,6 +5,8 @@ import { encryptCredentialValue, decryptCredentialValue } from "@/lib/security/c
 import { loadUazapiCredentials } from "@/lib/whatsapp/uazapi-credentials";
 import { callOrkesio, inboxFromToken, OrkesioError, type OrkesioInbox } from "./client";
 import { orkesioWebhookEvents } from "./webhook-events";
+import { readLimits } from "./business";
+import { recordInstanceRestriction } from "./restriction";
 
 type ProviderWebhook = {
   id: string;
@@ -60,6 +62,7 @@ export async function ensureOrkesioWebhooks(client: SupabaseClient, options: { l
     try {
       const token = decryptCredentialValue(instance.instance_token_encrypted!);
       const inbox = await inboxFromToken(credentials.baseUrl, token, instance.provider_instance_id);
+      await refreshInstanceLimits(client, inbox, instance.id).catch(() => null);
       const result = await ensureOne(client, inbox, instance, known.get(instance.id) ?? null);
       checked += 1;
       if (result === "created") created += 1;
@@ -127,4 +130,16 @@ async function saveHook(client: SupabaseClient, instance: InstanceRow, providerI
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error(error.message);
+}
+
+/** Keeps the WhatsApp new-conversation restriction of a number current (used to hold sends to new contacts). */
+export async function refreshInstanceLimits(client: SupabaseClient, inbox: OrkesioInbox, instanceId: string) {
+  const limits = readLimits(await callOrkesio(inbox, { path: "/inbox/limits" }));
+  const restriction = limits.restriction
+    ? { code: limits.restriction.code, until: limits.restriction.until, at: new Date().toISOString(), source: "limits" as const }
+    : limits.canStartChats === false
+      ? { code: "new_chat_limit", until: limits.quota?.resetsAt ?? null, at: new Date().toISOString(), source: "limits" as const }
+      : null;
+  await recordInstanceRestriction(client, instanceId, restriction);
+  return limits;
 }

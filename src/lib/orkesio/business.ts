@@ -2,8 +2,9 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { callOrkesio, loadOrkesioInbox, OrkesioError, type OrkesioInbox } from "./client";
+import { readActiveRestriction } from "./restriction";
 
-export type OrgNumber = { id: string; name: string; phone: string | null; connected: boolean };
+export type OrgNumber = { id: string; name: string; phone: string | null; connected: boolean; ban: { until: string | null } | null; restriction: { code: string; until: string | null } | null };
 
 export type BusinessProfile = {
   description: string | null;
@@ -47,7 +48,7 @@ const str = (value: unknown) => (typeof value === "string" && value.trim() ? val
 export async function listOrganizationNumbers(client: SupabaseClient, organizationId: string): Promise<OrgNumber[]> {
   const { data } = await client
     .from("whatsapp_instances")
-    .select("id, display_name, phone_number, status")
+    .select("id, display_name, phone_number, status, metadata")
     .eq("organization_id", organizationId)
     .not("instance_token_encrypted", "is", null)
     .neq("status", "deleted")
@@ -57,7 +58,20 @@ export async function listOrganizationNumbers(client: SupabaseClient, organizati
     name: (row.display_name as string | null) ?? "WhatsApp",
     phone: (row.phone_number as string | null) ?? null,
     connected: row.status === "connected",
+    ban: readBan(row.metadata),
+    restriction: (() => {
+      const active = readActiveRestriction(row.metadata);
+      return active ? { code: active.code, until: active.until } : null;
+    })(),
   }));
+}
+
+function readBan(metadata: unknown) {
+  const status = rec(rec(metadata)?.orkesio_inbox_status);
+  if (status?.reason !== "banned") return null;
+  const until = str(status.bannedUntil);
+  if (until && Date.parse(until) < Date.now()) return null;
+  return { until };
 }
 
 export function readBusinessProfile(value: unknown): BusinessProfile {
