@@ -509,6 +509,7 @@ export function ClientApiConsole({
               />
             )}
           </Panel>
+          <McpPanel baseUrl={state.docs.baseUrl} token={generatedApiCredential?.token ?? null} />
         </div>
       )}
 
@@ -668,6 +669,36 @@ function DocsPanel({ baseUrl, docsUrl, openapiUrl }: { baseUrl: string; docsUrl:
           <LinkButton href={openapiUrl} icon={LinkIcon} label="OpenAPI" />
         </div>
       </div>
+    </Panel>
+  );
+}
+
+/** Same API key, used by AI tools (Claude, Cursor, ChatGPT) through the ConnectyHub MCP. */
+function McpPanel({ baseUrl, token }: { baseUrl: string; token: string | null }) {
+  const mcpUrl = baseUrl.replace(/\/api\/v1\/?$/, "") + "/api/mcp";
+  const key = token ?? "SUA_CHAVE_DA_API";
+  const config = JSON.stringify({ mcpServers: { connectyhub: { type: "http", url: mcpUrl, headers: { Authorization: `Bearer ${key}` } } } }, null, 2);
+  return (
+    <Panel title="Usar com IA (MCP)" className="xl:col-span-2">
+      <p className="text-sm leading-6 text-slate-500">
+        Conecte o Claude, o Cursor ou outra IA compatível com MCP aos seus números. A IA usa a mesma chave da API:
+        gere uma chave acima e cole a configuração abaixo na ferramenta.
+      </p>
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <CopyBox label="Endereço do MCP" value={mcpUrl} />
+        <div className="rounded-xl p-3" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-slate-500">Configuração pronta{token ? " (com a chave que você acabou de gerar)" : ""}</p>
+            <IconButton icon={Copy} label="Copiar configuração" onClick={() => copyText(config)} tone="cyan" />
+          </div>
+          <pre className="mt-2 overflow-x-auto whitespace-pre text-xs text-slate-700">{config}</pre>
+        </div>
+      </div>
+      <ul className="mt-3 space-y-1 text-sm text-slate-500">
+        <li><b className="text-slate-700">O que a IA consegue fazer:</b> listar números, conversas, mensagens, contatos e produtos, conferir os limites do número e enviar texto.</li>
+        <li><b className="text-slate-700">Nível da chave:</b> com uma chave de Leitura a IA só consulta; para enviar mensagens use Envio, Gestão ou Completa.</li>
+        <li><b className="text-slate-700">Segurança:</b> trate a chave como senha. Se ela vazar, revogue-a na lista acima e gere outra.</li>
+      </ul>
     </Panel>
   );
 }
