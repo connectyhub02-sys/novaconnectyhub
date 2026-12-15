@@ -11,6 +11,8 @@ export type UazapiCallInput = {
   payload?: unknown;
   query?: Record<string, string | number | boolean | null | undefined>;
   instanceTokenOverride?: string;
+  /** Orkesio inbox id, sent as the `inboxid` header on routes that need it. */
+  inboxId?: string;
   outbound?: WhatsappOutboundScope;
 };
 
@@ -63,6 +65,10 @@ export async function callUazapiOperation(input: UazapiCallInput) {
     Accept: "application/json",
     [operation.auth === "admin" ? "admintoken" : "token"]: token,
   };
+
+  if ("inbox" in operation && operation.inbox && input.inboxId) {
+    headers.inboxid = input.inboxId;
+  }
 
   const canSendBody = operation.method !== "GET";
   const body = canSendBody && input.payload !== undefined ? JSON.stringify(input.payload) : undefined;

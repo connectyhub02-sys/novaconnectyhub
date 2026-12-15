@@ -11,6 +11,7 @@ type ExecuteBody = {
   payload?: unknown;
   query?: unknown;
   instanceTokenOverride?: unknown;
+  inboxId?: unknown;
   whatsappInstanceId?: unknown;
 };
 
@@ -43,7 +44,8 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: false, error: "Operacao Uazapi nao encontrada" }, { status: 404 });
   }
 
-  const sendsMessage = operation.path.startsWith("/send/") || ["/sender/simple", "/sender/advanced"].includes(operation.path);
+  const sendsMessage = operation.path.startsWith("/send/") || ["/sender/simple", "/sender/advanced"].includes(operation.path)
+    || (operation.path === "/messages" && operation.method === "POST");
   if ((sendsMessage || requiresInternalKey(operation.auth)) && !isAuthorizedInternalRequest(request)) {
     return Response.json(
       {
@@ -81,6 +83,7 @@ export async function POST(request: NextRequest) {
       payload: body.payload,
       query: isPlainRecord(body.query) ? normalizeQuery(body.query) : undefined,
       instanceTokenOverride,
+      inboxId: typeof body.inboxId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(body.inboxId) ? body.inboxId : undefined,
       outbound,
     });
 
