@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
+import * as privateTurn from "../src/lib/meta/private-turn";
 import * as privateConversation from "../src/lib/meta/private-conversation";
 import { normalizeMetaSocialApprovalText } from "../src/lib/meta/social-approval-policy";
 function fixture(
@@ -18,7 +19,7 @@ function fixture(
             {
               finishReason: "STOP",
               content: {
-                parts: [{ text: options.greeting ? "Oi, Maria! Tudo bem sim.\n\nComo posso ajudar?" : "Posso ajudar com os produtos da sua loja." }],
+                parts: [{ text: JSON.stringify({reply:options.greeting ? "Oi, Maria! Tudo bem sim.\n\nComo posso ajudar?" : "Posso ajudar com os produtos da sua loja."}) }],
               },
             },
           ],
@@ -95,6 +96,9 @@ function fixture(
   >(
     "src/lib/meta/social-agent-generation.ts",
     {
+    "./private-turn":privateTurn,
+    "./private-behavior":{privateAgentInstructions:()=>""},
+    "@/lib/leads/qualification":{buildLeadQualificationInstruction:()=>[],normalizeLeadQualificationConfig:()=>({})},
     "./private-conversation": privateConversation,
     "./social-scope": { isInternalSocialCompany: async () => false },
       "@/lib/whatsapp/agent-prompt-templates": {normalizeAgentPromptBuilderConfig:()=>({templateId:"sales"})},
@@ -111,6 +115,7 @@ function fixture(
         assertContractAccess: async () => ({}),
       },
       "@/lib/whatsapp/agent-behavior": {
+        normalizeWhatsappCloneProfile:()=>null,
         normalizeWhatsappBehaviorSettings: () => ({ agentEnabled: true, splitMessages: true }),
       },
       "./social-approval-policy": { normalizeMetaSocialApprovalText },

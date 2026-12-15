@@ -274,14 +274,15 @@ export const connectyhubMetaSocialMessageQueue = inngest.createFunction(
     triggers: [{ event: metaSocialMessageReceivedEventName }],
   },
   async ({ event, step }) => {
-    const data = event.data as { runId?: string; messageId?: string } | undefined;
+    const data = event.data as { runId?: string; messageId?: string; waitSeconds?:number } | undefined;
     const runId = data?.runId;
 
     if (!runId) {
       return { status: "skipped", reason: "missing_run_id" };
     }
 
-    if (data?.messageId) await step.sleep("wait-for-consecutive-private-messages", "5s");
+    const seconds=Math.max(0,Math.min(55,Math.round(data?.waitSeconds??5)));
+    if (data?.messageId && seconds) await step.sleep("wait-for-consecutive-private-messages", seconds*1000);
     return step.run("prepare-meta-social-agent-run", () =>
       processMetaSocialAgentRun({ runId, expectedMessageId: data?.messageId }),
     );

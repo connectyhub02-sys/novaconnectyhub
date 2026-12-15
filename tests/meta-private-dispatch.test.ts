@@ -1,6 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import * as crypto from "node:crypto";
 import { serverModuleHarness } from "./helpers/server-module-harness";
+import * as delivery from "../src/lib/meta/private-delivery";
+import {defaultWhatsappBehaviorConfig} from "../src/lib/whatsapp/agent-behavior";
+vi.mock("server-only",()=>({}));
+vi.mock("@/lib/voice/tts",()=>({generateConnectyVoiceAudio:vi.fn(async()=>({audioUrl:"https://media.example.com/test.mp3",mediaId:"media",objectKey:"file"}))}));
+import {generateConnectyVoiceAudio} from "../src/lib/voice/tts";
 import * as conversation from "../src/lib/meta/private-conversation";
 import * as policy from "../src/lib/meta/social-dispatch-policy";
 import * as agentPolicy from "../src/lib/meta/social-agent-policy";
@@ -9,13 +14,20 @@ import * as audit from "../src/lib/meta/social-dispatch-audit";
 type Dispatcher = typeof import("../src/lib/meta/social-dispatcher");
 type Row = Record<string, unknown>;
 
-function simulate(channel: string, interrupt?: "inbound" | "human" | "indicator" | "second") {
+function simulate(channel: string, interrupt?: "inbound" | "human" | "indicator" | "second" | "audio" | "buttons" | "mirror" | "voice-error") {
   const requests: string[] = [];
+  const bodies: Record<string,unknown>[]=[];
+  const advanced=["audio","buttons","mirror","voice-error"].includes(interrupt??"");
+  const behavior = {...defaultWhatsappBehaviorConfig,audioVoiceId:"configured",splitMessages:true,
+    responseMode:interrupt==="audio" || interrupt==="voice-error"?"audio":interrupt==="mirror"?"mirror":"text",markAsRead:advanced,
+    quoteReplyMode:advanced?"always":"off",interactiveMessages:advanced,spontaneousAudio:false,
+    mirrorTextFallbackProbability:0,emojiReactions:true,reactionProbability:100,qualityMetrics:true};
   const delays: number[] = [];
   const saved: Row[] = [];
   const run = {
     id: "run", organization_id: "org", agent_id: "agent", run_status: "completed",
     metadata: {
+      ...(interrupt==="buttons"?{social_reaction:"😊",social_choices:["Preços","Ver outros"],social_store_url:"https://shop.example/"}:{}),
       channel, messageId: "original", conversationId: "chat", externalUserId: "123",
       social_approved_reply_text: "Oi! Tudo bem?\n\nComo posso ajudar?",
       ready_for_meta_dispatch: true, meta_dispatch_status: "pending_adapter",
@@ -25,7 +37,8 @@ function simulate(channel: string, interrupt?: "inbound" | "human" | "indicator"
   const client = {
     from(table: string) {
       return {
-        select() { return this; }, eq() { return this; }, order() { return this; }, limit() { return this; },
+        select() { return this; }, eq() { return this; }, order() { return this; }, limit(n:number) { return n===16?{data:[{id:"original",direction:"inbound",provider_message_id:channel+":external-msg",
+          text_content:"Oi!",message_type:interrupt==="mirror"?"audio":"text"}]}:this; },
         update(patch: Row) {
           if (table === "agent_runs") Object.assign(run,patch);
           return this;
@@ -48,10 +61,11 @@ function simulate(channel: string, interrupt?: "inbound" | "human" | "indicator"
     "./social-dispatch-policy": {...policy, evaluateMetaSocialDispatchReadiness: () => ({ok:true})},
     "./social-dispatch-audit":audit,
     "./private-conversation": conversation,
+    "./private-delivery":delivery,
     "./comment-automations": {storedCommentAutomation: () => null},
     "./social-auto-send-guard": {assertMetaAutomaticSendAllowed: () => {
       if (interrupt === "human" && saved.length) throw Error("paused");
-      return {};
+      return {behavior};
     }},
     "@/lib/billing/trial": {getOrganizationBillingAccess: () => ({})},
     "@/lib/billing/publishing-service-access": {assertPublishingContract: () => undefined},
@@ -65,13 +79,14 @@ function simulate(channel: string, interrupt?: "inbound" | "human" | "indicator"
       const payload = JSON.parse(body);
       expect(new URL(url).pathname).toBe("/v25.0/455/messages");
       expect(payload.recipient.id).toBe("123");
-      requests.push(payload.sender_action || payload.message.text);
+      bodies.push(payload);
+      requests.push(payload.sender_action || payload.message.attachment?.type || payload.message.text);
       if (payload.sender_action && interrupt === "indicator") throw Error("unsupported");
       if (!payload.sender_action && interrupt === "second" && saved.length) return Response.json({}, {status:400});
       return Response.json({message_id:"mid"+(saved.length+1)});
     },
   });
-  return {requests, delays, saved, run, send: () => dispatch.processApprovedMetaSocialDispatch({runId:run.id, client})};
+  return {requests,bodies, delays, saved, run, send: () => dispatch.processApprovedMetaSocialDispatch({runId:run.id, client})};
 }
 
 describe("Private Meta messages sent by the agent", () => {
@@ -96,6 +111,32 @@ describe("Private Meta messages sent by the agent", () => {
       expect(test.saved).toHaveLength(1);
     });
   }
+  for(const kind of ["audio","mirror"] as const){
+    it("uses configured voice, records media and honors the lead format "+kind,async()=>{
+      const test=simulate("instagram_direct",kind);
+      expect(await test.send()).toMatchObject({status:"sent"});
+      expect(test.requests).toEqual(["mark_seen","audio"]);
+      expect(test.bodies.at(-1)).toMatchObject({reply_to:{mid:"external-msg"},message:{attachment:{type:"audio",payload:{url:"https://media.example.com/test.mp3"}}}});
+      expect(test.saved[0]).toMatchObject({message_type:"audio",payload:{generated_audio_media_id:"media"}});
+      expect(generateConnectyVoiceAudio).toHaveBeenCalledWith(expect.objectContaining({organizationId:"org",voiceId:"configured",source:"meta_social_agent"}));
+    });
+  }
+  it("reserves buttons for the last bubble and reacts separately",async()=>{
+    const test=simulate("facebook_messenger","buttons");
+    expect(await test.send()).toMatchObject({status:"sent"});
+    expect(test.requests).toEqual(["mark_seen","react","typing_on","Oi! Tudo bem?","typing_off","typing_on","template","typing_off"]);
+    expect(test.bodies[1]).toMatchObject({payload:{message_id:"external-msg",reaction:"😊"}});
+    expect(test.bodies.at(-2)).toMatchObject({message:{attachment:{payload:{buttons:[
+      {type:"web_url",title:"Ver catálogo"},{type:"postback",title:"Preços"},{type:"postback",title:"Ver outros"},
+    ]}}}});
+  });
+  it("sends text once on speech failure",async()=>{
+    vi.mocked(generateConnectyVoiceAudio).mockRejectedValueOnce(Error("unavailable"));
+    const test=simulate("instagram_direct","voice-error");
+    expect(await test.send()).toMatchObject({status:"sent"});
+    expect(test.saved).toHaveLength(1);
+    expect(test.saved[0]).toMatchObject({payload:{delivery_fallback:"text"}});
+  });
   it("does not lose messages if typing is unavailable", async () => {
     const test = simulate("facebook_messenger","indicator");
     expect(await test.send()).toMatchObject({status:"sent"});

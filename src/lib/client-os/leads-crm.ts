@@ -1370,6 +1370,7 @@ function mapLeadRecord(input: {
     ?? readString(metadata.cpf)
     ?? readString(metadata.cnpj);
   const summary = readString(metadata.ai_summary)
+    ?? (socialName ? readString(readRecord(metadata.lead_memory)?.summary) : null)
     ?? readString(metadata.summary)
     ?? readHumanMessageText(input.lead.last_event_summary)
     ?? readHumanMessageText(activeConversation?.last_message_preview)
@@ -1579,6 +1580,7 @@ function mapMessage(row: MessageRow, conversationMessages: MessageRow[] = [], ch
     type: reaction ? "reaction" : contact ? "contact" : location ? "location" : media.kind === "unknown" ? "text" : media.kind,
     text: row.provider === "meta" ? [
       row.text_content || "[Mídia ou conteúdo da Meta]",
+      readStringList(payload.button_labels).join("  ·  "),
       payload.manual_inbox_reply && payload.delivery_status !== "sent"
         ? (payload.delivery_status === "failed" ? "Envio recusado" : "Envio sem confirmação") : null,
     ].filter(Boolean).join(" · ") : reaction?.emoji ?? readDisplayText(row, payload, media.url ?? media.directUrl, media.kind),

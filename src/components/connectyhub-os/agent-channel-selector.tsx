@@ -165,6 +165,7 @@ export function AgentChannelSelector({
             </select>
           </label>;
         })}
+        {!reviewOnly && <p className="text-xs leading-relaxed text-slate-600">Nas respostas automáticas, Direct e Messenger seguem o modo de texto, áudio ou espelho e a voz do agente. Os canais confirmados no Arquivo do lead podem compartilhar contexto.</p>}
         {reasons.map(reason => <p className="text-slate-600" key={reason}>
           {reasons.length > 1 ? (reason === reasonFor("instagram_direct") ? "Instagram Direct · " : "Messenger · ") : ""}{reason}
         </p>)}

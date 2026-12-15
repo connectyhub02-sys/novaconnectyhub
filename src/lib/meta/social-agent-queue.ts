@@ -1,3 +1,4 @@
+import { normalizeWhatsappBehaviorSettings } from "@/lib/whatsapp/agent-behavior";
 import { isInternalSocialCompany, internalAgentMetadata } from "./social-scope";
 import "server-only";
 import { createHash } from "node:crypto";
@@ -165,9 +166,12 @@ export async function enqueueMetaSocialAgentRun(input: {
     };
   }
 
+  const behavior=normalizeWhatsappBehaviorSettings(agent.metadata?.whatsapp_behavior_config);
   const inputSummary = buildMetaSocialInputSummary(input.snapshot);
   const metadata = {
     ...buildMetaSocialRunMetadata(input, decision),
+    private_wait_seconds:behavior.smartTiming ? input.snapshot.messageType==="audio"?behavior.timingAudioSeconds:
+      input.snapshot.messageType==="postback"?behavior.timingButtonDelaySeconds:behavior.timingTextSeconds : 0,
     ...(automation ? { comment_automation: automation } : {}),
   };
   const recentRun = input.snapshot.channel.endsWith("comments")
@@ -184,6 +188,8 @@ export async function enqueueMetaSocialAgentRun(input: {
       ...(recentRun.metadata ?? {}),
       ...metadata,
       debounced: true,
+      private_wait_seconds:behavior.smartTiming ? (input.snapshot.messageType==="audio"||recentRun.metadata?.messageType==="audio"
+        ? behavior.timingAudioThenTextSeconds:behavior.timingTextBurstSeconds):0,
       debounced_at: new Date().toISOString(),
       debounced_count: readNumber(recentRun.metadata?.debounced_count) + 1,
     };
@@ -660,6 +666,7 @@ async function dispatchMetaSocialAgentRun(
         organizationId: input.organizationId,
         conversationId: input.conversationId,
         messageId: input.messageId,
+        waitSeconds:input.metadata.private_wait_seconds,
         channel: input.channel,
       },
     })

@@ -3,6 +3,8 @@ import { QuestionVerificationPicker, UnlinkedVerifications, useAgentVerification
 import { AgentVoiceControls } from "./agent-voice-controls";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AttendanceChannelIconMark } from "./attendance-channel-icon";
+import { ChannelName } from "./social-send-authorization";
 import { AgentChannelSelector } from "./agent-channel-selector";
 import { ActivitySelect } from "./activity-select";
 import { cloneLessonKindLabels, cloneLessonTriggerLabels } from "@/lib/whatsapp/clone-lessons";
@@ -545,7 +547,7 @@ const clientWhatsappConsoleVariant = {
   headerDescriptions: {
     missingEntity: "Cadastre uma empresa antes de configurar WhatsApp e agentes.",
     needsAgent: "Escolha uma empresa cadastrada e crie o agente que vai atender os leads.",
-    ready: "Conecte o número da empresa, ajuste o prompt e escolha como o agente deve atender no WhatsApp.",
+    ready: "Defina como o agente atende no WhatsApp, no Instagram Direct e no Messenger. Escolha os canais em Editar agente.",
   },
   endpoints: {
     state: "/api/dashboard/whatsapp",
@@ -584,7 +586,7 @@ export const adminWhatsappConsoleVariant = {
   headerDescriptions: {
     missingEntity: "Cadastre um setor antes de configurar os agentes WhatsApp internos.",
     needsAgent: "Escolha um setor cadastrado e crie o agente que vai atender os leads da ConnectyHub.",
-    ready: "Ajuste prompt, arquivos, links, voz e comportamento do agente WhatsApp interno por setor.",
+    ready: "Configure os agentes internos por setor e escolha os canais de atendimento em Editar agente.",
   },
   endpoints: {
     state: "/api/admin/whatsapp/internal",
@@ -1255,7 +1257,7 @@ export function WhatsAppConsole({
           behavior: behaviorDraft,
           cloneProfile: cloneProfileDraft.useAgentName ? { ...cloneProfileDraft, displayName: selectedAgentNameNormalized } : cloneProfileDraft,
           ...(qualificationChanged ? { qualificationConfig: qualificationDraft } : {}),
-          channelConfig: channelConfigDraft,
+          ...(channelConfigChanged ? { channelConfig: channelConfigDraft } : {}),
         }),
       });
       const data = (await response.json().catch(() => null)) as (WhatsappState & { error?: string }) | null;
@@ -2111,6 +2113,14 @@ export function WhatsAppConsole({
           action={<NeonBadge tone={behaviorChanged ? "amber" : "green"}>{behaviorChanged ? "alterado" : "salvo"}</NeonBadge>}
         >
           <div className="grid gap-3 sm:gap-4">
+            <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-900">
+                <ChannelName channel="whatsapp" />
+                <ChannelName channel="instagram_direct" />
+                <ChannelName channel="facebook_messenger" />
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-slate-700">Estas preferências valem nos canais habilitados, conforme os recursos de cada rede. Para escolher onde o agente atende, abra <strong>Editar agente</strong>.</p>
+            </div>
             <SectionGroup label="Partes do comportamento">
               <BehaviorSection title="Atendimento" icon={Headset} tone="atendimento" description="Como o agente aparece e quando ele pode responder.">
                 <div className="flex flex-wrap gap-2">
@@ -2527,7 +2537,7 @@ const whatsappConsoleTabs: Array<{
 }> = [
   { id: "prompt", label: "Prompt", description: "Texto do agente", icon: PenLine },
   { id: "qualification", label: "Qualificação", description: "CRM e score", icon: CheckCircle2 },
-  { id: "behavior", label: "Comportamento", description: "Modos e timers", icon: Shuffle },
+  { id: "behavior", label: "Comportamento", description: "WhatsApp, Instagram Direct e Messenger", icon: Shuffle },
 ];
 
 /** Save button that sits on the tab row; shows a short note only when something is pending. */
@@ -2574,7 +2584,7 @@ function WhatsappSaveAction({
           compact
           icon={Wand2}
           label="Salvar tudo"
-          description="Salva as alterações feitas nas abas do WhatsApp."
+          description="Salva as alterações deste agente nos canais habilitados."
           disabled={disabled}
           loading={saving}
           onClick={onSave}
@@ -2600,7 +2610,7 @@ function WhatsappConsoleTabs({
       className="sticky top-[68px] z-20 mb-3 flex items-center gap-1 rounded-xl border p-1 sm:top-3 sm:mb-4"
       style={{ background: "var(--ch-panel)", borderColor: "var(--ch-border-strong)" }}
     >
-      <div role="tablist" aria-label="Seções do painel WhatsApp" className="flex min-w-0 flex-1 gap-1 sm:grid sm:grid-cols-3 lg:max-w-[720px]">
+      <div role="tablist" aria-label="Configurações do agente" className="grid min-w-0 flex-1 grid-cols-[0.8fr_1fr_1.2fr] gap-1 sm:grid-cols-3 lg:max-w-[720px]">
         {tabs.map((tab) => {
           const active = tab.id === activeTab;
           const comingSoon = tab.comingSoon && metaFeatureLaunchPaused;
@@ -2616,7 +2626,7 @@ function WhatsappConsoleTabs({
               aria-current={active ? "page" : undefined}
               data-connecty-contrast={active ? "dark" : undefined}
               className={cn(
-                "flex min-h-10 min-w-0 flex-auto items-center justify-center rounded-lg px-2 text-center transition sm:grid sm:min-h-[58px] sm:grid-cols-[18px_minmax(0,1fr)] sm:justify-stretch sm:gap-2 sm:px-3 sm:text-left",
+                "flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 py-1 text-center transition sm:flex-row sm:justify-start sm:gap-2 sm:px-2 sm:text-left lg:px-3",
                 active
                   ? "connecty-dark-action text-white ring-1 ring-white/25"
                   : comingSoon
@@ -2626,17 +2636,28 @@ function WhatsappConsoleTabs({
               style={active ? activeStyle : comingSoon ? { border: "1px solid rgba(var(--ch-brand-primary-rgb),0.24)" } : undefined}
               onClick={() => onChange(tab.id)}
             >
-              <Icon className={cn("hidden h-4 w-4 sm:block", active ? "text-white" : comingSoon ? "text-blue-600" : "text-slate-500")} />
-              <span className="min-w-0">
+              <span aria-hidden="true" className={cn("grid shrink-0 place-items-center rounded-lg size-6 sm:size-8",
+                active ? "bg-white" : tab.id==="prompt"?"bg-violet-50":tab.id==="qualification"?"bg-emerald-50":"bg-blue-50",
+                tab.id==="behavior" && "max-sm:hidden")}>
+                <Icon className="size-4 sm:size-[18px]" style={{stroke:tab.id==="prompt"?"#7c3aed":tab.id==="qualification"?"#047857":"#2563eb"}} strokeWidth={2.25} />
+              </span>
+              <span className="flex min-w-0 flex-col">
                 <span className="flex min-w-0 items-center justify-center gap-1.5 sm:justify-start">
-                  <span className={cn("block truncate text-sm font-semibold leading-4", active ? "text-white" : "text-slate-800")}>{tab.label}</span>
+                  <span className={cn("block truncate text-[11px] min-[380px]:text-xs sm:text-sm font-semibold leading-4", active ? "text-white" : "text-slate-800")}>{tab.label}</span>
                   {comingSoon ? (
                     <span className="shrink-0 rounded-xl bg-amber-100 px-1.5 py-0.5 text-sm font-semibold leading-none text-amber-700">
                       Em breve
                     </span>
                   ) : null}
                 </span>
-                <span className={cn("mt-0.5 hidden truncate text-sm sm:block", active ? "text-white/75" : "text-slate-500")}>{tab.description}</span>
+                {tab.id === "behavior" ? (
+                  <span className="order-first mb-1 flex items-center justify-center sm:order-last sm:mb-0 sm:mt-0.5 sm:justify-start">
+                    <span className="inline-flex rounded-full bg-white px-1.5 py-0.5" title="WhatsApp, Instagram Direct e Messenger">
+                      <AttendanceChannelIconMark icon="whatsapp" />
+                      <span className="sr-only">WhatsApp, Instagram Direct e Messenger</span>
+                    </span>
+                  </span>
+                ) : <span className={cn("mt-0.5 hidden truncate text-sm sm:block", active ? "text-white/75" : "text-slate-500")}>{tab.description}</span>}
               </span>
             </button>
           );

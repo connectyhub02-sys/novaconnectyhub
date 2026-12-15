@@ -1,4 +1,5 @@
 import "server-only";
+import { audioAttachment } from "./private-turn";
 import { isSocialOptOut } from "./comment-automations";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -167,7 +168,7 @@ async function ensureMetaLead(
 ) {
   const existingIdentity = await findLeadChannelIdentity(client, input);
   const existingLead = existingIdentity?.lead_id
-    ? await findLeadById(client, existingIdentity.lead_id)
+    ? await findLeadById(client, input.organizationId, existingIdentity.lead_id)
     : null;
   const {snapshot} = input;
   const privateChat = snapshot.channel === "instagram_direct" || snapshot.channel === "facebook_messenger";
@@ -198,6 +199,7 @@ async function ensureMetaLead(
         metadata,
       })
       .eq("id", existingLead.id)
+      .eq("organization_id",input.organizationId)
       .select("id, display_name, metadata")
       .single<LeadRow>();
 
@@ -255,10 +257,11 @@ async function findLeadChannelIdentity(
   return data ?? null;
 }
 
-async function findLeadById(client: SupabaseClient, leadId: string) {
+async function findLeadById(client: SupabaseClient, organizationId:string, leadId: string) {
   const { data, error } = await client
     .from("leads")
     .select("id, display_name, metadata")
+    .eq("organization_id",organizationId)
     .eq("id", leadId)
     .maybeSingle<LeadRow>();
 
@@ -419,6 +422,7 @@ async function insertMetaConversationMessage(
     text_content: input.snapshot.textContent,
     payload: {
       ...input.snapshot.metadata,
+      ...(input.snapshot.messageType==="audio"?{audioUrl:audioAttachment(input.snapshot.metadata)}:{}),
       raw_event_type: input.event.eventType,
       source_event_id: input.event.sourceEventId,
     },
@@ -518,7 +522,8 @@ function buildMessagingSnapshot(input: {
   ].filter(Boolean).join(":");
   const occurredAt = parseMetaTimestamp(input.messaging.timestamp) ?? new Date().toISOString();
   const messageType = message
-    ? readArray(message.attachments).length ? "attachment" : "text"
+    ? readArray(message.attachments).some(a=>readRecord(a)?.type==="audio") ? "audio"
+      : readArray(message.attachments).length ? "attachment" : "text"
     : postback ? "postback" : "message";
 
   return {

@@ -561,6 +561,7 @@ export function LeadCrmConsole({
         <LeadDetailsModal
           key={detailsLead.id}
           checkoutRecords={checkoutRecordsByLead.get(detailsLead.id) ?? []}
+          contacts={workspace.leads}
           lead={detailsLead}
           view={detailsView}
           onClose={() => setDetailsLeadId(null)}
@@ -3802,7 +3803,75 @@ function MetaDispatchStatusPill({
   return <NeonBadge tone={getDispatchStatusTone(status)}>{label}</NeonBadge>;
 }
 
+type LinkedChannel = {id:string; conversationId:string; channel:string; name:string|null; summary:string|null};
+function LeadChannels({lead, contacts, select}:{
+  lead: ClientLeadRecord; contacts: ClientLeadRecord[]; select:(item:LinkedChannel|null)=>void;
+}) {
+  const [state,setState]=useState<{canEdit:boolean;channels:LinkedChannel[]}|null>(null);
+  const [edit,setEdit]=useState(false);
+  const [pending,setPending]=useState<{item:LinkedChannel;action:"link"|"unlink"}|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const {companyId,id:leadId}=lead;
+  const conversationId=lead.conversation.id;
+  const request=useMemo(()=>async(action:string,otherId?:string)=>{
+    const response=await fetch("/api/dashboard/attendance/channels",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({companyId,leadId,conversationId,action,otherId,confirmed:action!=="list"})});
+    const result=await response.json();
+    if(!response.ok) throw Error(result.error || "Não foi possível consultar os canais.");
+    return result;
+  },[companyId,leadId,conversationId]);
+  useEffect(()=>{
+    let active=true;
+    if(conversationId) void request("list").then(result=>{if(active)setState(result);}).catch(()=>{if(active)setError("Vínculos indisponíveis nesta conversa.");});
+    return ()=>{active=false;};
+  },[request,conversationId]);
+  async function confirm(){
+    if(!pending || busy)return;
+    setBusy(true);setError("");
+    try{setState(await request(pending.action,pending.item.conversationId));select(null);setPending(null);setEdit(false);}
+    catch(e){setError(e instanceof Error?e.message:"Falha ao salvar.");}
+    finally{setBusy(false);}
+  }
+  if(!state)return error?<p className="text-xs text-slate-500">{error}</p>:null;
+  const channels=state.channels;
+  const available=edit?contacts.filter(c=>c.companyId===companyId && c.id!==leadId && c.channel!==lead.channel &&
+    !channels.some(x=>x.channel===c.channel) && ["whatsapp","instagram_direct","facebook_messenger"].includes(c.channel))
+    .flatMap(c=>c.leadFile.conversations.filter(t=>t.channel===c.channel && !/@g\.us/i.test(t.providerChatId??"")).map(t=>({
+      id:c.id,conversationId:t.id,channel:t.channel,name:[c.name,c.phone,t.agentName].filter(Boolean).join(" · "),summary:t.preview,
+    }))):[];
+  if(!state.canEdit&&!channels.length)return null;
+  return <section className="space-y-3 rounded-2xl border bg-white p-4 text-xs text-slate-700">
+    <h3 className="text-sm font-semibold text-slate-950">Canais do mesmo cliente</h3>
+    {channels.map(item=><div key={item.id} className="space-y-1 border-t pt-2">
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" className="text-left font-semibold text-blue-700" onClick={()=>select(item)}>
+          <InboxChannelMark channel={item.channel}/>{attendanceLabel(item.channel)} · {item.name || "Abrir conversa"}
+        </button>
+        {state.canEdit && <button type="button" className="text-red-700" onClick={()=>setPending({item,action:"unlink"})}>Desvincular</button>}
+      </div>
+      <p className="line-clamp-3 break-words">{item.summary}</p>
+    </div>)}
+    {state.canEdit && channels.length<2 && !pending && <button type="button" className="ch-btn ch-btn-secondary w-full" onClick={()=>setEdit(!edit)}>{edit?"Fechar seleção":"Vincular outro canal"}</button>}
+    {edit&&!pending&&<><p>Selecione uma conversa privada desta empresa.</p>
+      <div className="max-h-48 divide-y overflow-y-auto">
+        {available.map(item=><button type="button" key={item.conversationId} className="block w-full rounded-lg p-2 text-left hover:bg-blue-50" onClick={()=>setPending({item,action:"link"})}>
+          <InboxChannelMark channel={item.channel}/>{attendanceLabel(item.channel)} · {item.name}<span className="block truncate text-slate-500">{item.summary}</span>
+        </button>)}
+        {!available.length&&<p>Nenhum outro canal disponível nesta lista.</p>}
+      </div></>}
+    {pending&&<div className="space-y-2 rounded-xl bg-blue-50 p-3">
+      <p className="font-semibold">{attendanceLabel(pending.item.channel)} · {pending.item.name}</p>
+      <p>{pending.action==="link"?"Confirme que os dois perfis pertencem à mesma pessoa. O agente poderá usar o contexto dos dois canais. Confira a identidade além do nome.":"O agente deixará de consultar esse canal. O histórico original será mantido."}</p>
+      <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} className="ch-btn ch-btn-secondary" onClick={()=>setPending(null)}>Cancelar</button>
+      <button type="button" disabled={busy} onClick={()=>void confirm()} className="ch-btn ch-btn-primary">{busy?"Salvando…":pending.action==="link"?"Confirmar vínculo":"Desvincular"}</button></div>
+    </div>}
+    {error&&<p role="alert" className="text-red-700">{error}</p>}
+  </section>;
+}
+
 function LeadDetailsModal({
+  contacts,
   checkoutRecords,
   lead: liveLead,
   onClose,
@@ -3810,12 +3879,14 @@ function LeadDetailsModal({
 }: {
   checkoutRecords: LeadCheckoutRecord[];
   lead: ClientLeadRecord;
+  contacts: ClientLeadRecord[];
   onClose: () => void;
   view?: "details" | "crm";
 }) {
   const [mobileTab, setMobileTab] = useState<"details" | "messages">("details");
   // A ficha abre no resumo; no CRM, abre direto na origem do lead.
   const [fileSection, setFileSection] = useState<"resumo" | "qualificacao" | "origem" | "financeiro" | "historico">(view === "crm" ? "origem" : "resumo");
+  const [linked,setLinked]=useState<LinkedChannel|null>(null);
   const history = useAttendanceHistory(liveLead.id, null, "events");
   const activities = mergeLeadActivities(history.activities, liveLead.activities);
   const trackingEvents = mergeLeadActivities(history.trackingEvents, liveLead.leadFile.trackingEvents);
@@ -3890,6 +3961,7 @@ function LeadDetailsModal({
                 ]}
               />
               {fileSection === "resumo" ? <InfoPanel title="Resumo inteligente" text={lead.summary} /> : null}
+              <div hidden={fileSection!=="resumo"}><LeadChannels lead={lead} contacts={contacts} select={item=>{setLinked(item);if(item)setMobileTab("messages");}} /></div>
               {fileSection === "qualificacao" ? <QualificationGrid lead={lead} /> : null}
               {fileSection === "origem" ? <LeadTechnicalFile lead={lead} /> : null}
               {fileSection === "financeiro" ? <>
@@ -3902,7 +3974,10 @@ function LeadDetailsModal({
           </aside>
           <main id="lead-file-messages" aria-labelledby="lead-file-tab-messages" className={cn("min-h-0 bg-white p-3 sm:p-4 lg:block lg:overflow-hidden", mobileTab !== "messages" && "hidden")}>
             <div className="flex min-h-[360px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:h-full lg:min-h-[420px]">
-              <ConversationHeader lead={lead} conversation={selectedConversation} />
+              {linked?<div className="flex items-center justify-between border-b p-3 text-sm">
+                <span><InboxChannelMark channel={linked.channel}/>{attendanceLabel(linked.channel)} · {linked.name}</span>
+                <button type="button" className="ch-btn ch-btn-secondary" onClick={()=>setLinked(null)}>Voltar</button>
+              </div>:<ConversationHeader lead={lead} conversation={selectedConversation} />}
               <div
                 className="min-h-0 flex-1 overflow-y-auto border-t border-slate-200 p-3 sm:p-5"
                 style={{
@@ -3914,13 +3989,13 @@ function LeadDetailsModal({
                   backgroundSize: "420px auto",
                 }}
               >
-                <ChatMessages key={selectedConversation?.id} leadId={lead.id} conversationId={selectedConversation?.id} leadName={lead.name} messages={selectedConversation?.messages ?? []} />
+                {linked?<ChatMessages key={linked.conversationId} leadId={linked.id} conversationId={linked.conversationId} leadName={linked.name??lead.name} messages={[]} />:<ChatMessages key={selectedConversation?.id} leadId={lead.id} conversationId={selectedConversation?.id} leadName={lead.name} messages={selectedConversation?.messages ?? []} />}
               </div>
-              <ConversationSelector
+              {!linked&&<ConversationSelector
                 conversations={lead.leadFile.conversations}
                 onSelect={(conversationId) => setConversationSelection({ leadId: lead.id, conversationId })}
                 selectedId={selectedConversation?.id ?? null}
-              />
+              />}
             </div>
           </main>
         </div>

@@ -31,7 +31,8 @@ export async function assertMetaAutomaticSendAllowed(input: {
     .from("agent_registry")
     .select("status,metadata,requires_human_approval")
     .eq("id", agentId);
-  const agent = await (await isInternalSocialCompany(client, organizationId)
+  const internal=await isInternalSocialCompany(client, organizationId);
+  const agent = await (internal
     ? agentQuery.eq("scope", "platform").is("organization_id", null).contains("metadata", internalAgentMetadata)
     : agentQuery.eq("organization_id", organizationId).eq("scope", "organization"))
     .maybeSingle();
@@ -126,5 +127,7 @@ export async function assertMetaAutomaticSendAllowed(input: {
     )
       throw new Error("Contato com opt-out: envio automático bloqueado.");
   }
-  return automationConfig ?? decision.channelConfig;
+  return {...(automationConfig ?? decision.channelConfig),internal,
+    behavior:normalizeWhatsappBehaviorSettings(agent.data.metadata?.whatsapp_behavior_config)};
+
 }
