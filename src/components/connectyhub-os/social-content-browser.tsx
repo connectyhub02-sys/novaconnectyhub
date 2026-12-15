@@ -194,7 +194,7 @@ function RowMenu({row,shell,onOpen,onManage,onGroup,onUngroup,onEdit,selected}:{
    {onEdit&&<DropdownMenuItem onSelect={onEdit}>Editar grupo / adicionar conteúdo</DropdownMenuItem>}
    {onUngroup&&<DropdownMenuItem onSelect={onUngroup}>Desfazer agrupamento</DropdownMenuItem>}
    {row.group.filter(p=>p.permalink).map(p=><DropdownMenuItem key={`${p.network}:${p.id}`} asChild><a href={p.permalink ?? undefined} target="_blank" rel="noreferrer">Abrir no {names[p.network]}</a></DropdownMenuItem>)}
-   {row.group.some(p=>p.network==='facebook'||p.network==='instagram')&&<DropdownMenuItem asChild><Link href={shell==='admin'?'/admin/automacoes#comentarios':'/dashboard/automacoes#comentarios'}>Comentários e automações</Link></DropdownMenuItem>}
+   {row.group.some(p=>p.network==='facebook'||p.network==='instagram')&&<DropdownMenuItem asChild><Link href={shell==='admin'?'/admin/automacoes#comentarios':'/dashboard/automacoes#redes-sociais'}>Comentários e automações</Link></DropdownMenuItem>}
   </DropdownMenuContent></DropdownMenu>;
 }
 function ColumnPicker({columns,onChange}:{columns:MetricKey[];onChange:(c:MetricKey[])=>void}){

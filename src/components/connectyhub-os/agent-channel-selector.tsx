@@ -179,7 +179,7 @@ export function AgentChannelSelector({
           {!reviewOnly && <button type="button" disabled={disabled || activating || authorizing} onClick={()=>void verifyAccess()}>Verificar permissões</button>}
           {!reviewOnly && <Link href={internal ? "/admin/meta/social" : "/dashboard/integracoes#meta-ads-guiado"}>Contas conectadas</Link>}
           <button type="button" onClick={() => setRevision(value=>value+1)}>Atualizar conexão</button>
-          {!reviewOnly && <Link href={internal ? "/admin/automacoes#comentarios" : "/dashboard/automacoes#comentarios"}>Configurar comentários em Automações</Link>}
+          {!reviewOnly && <Link href={internal ? "/admin/automacoes#comentarios" : "/dashboard/automacoes#redes-sociais"}>Configurar comentários em Automações</Link>}
         </div>
       </div>
     </section>

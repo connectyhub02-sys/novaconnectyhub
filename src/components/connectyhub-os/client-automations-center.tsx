@@ -228,7 +228,7 @@ export function ClientAutomationsCenter({
       <IntelligentFollowUpPanel key={selectedCompanyId} companyId={selectedCompanyId} />
 
         </> },
-        { id: "redes-sociais", title: "Comentários e Direct", description: "Instagram e Facebook", content: <>
+        { id: "redes-sociais", aliases: ["comentarios"], title: "Comentários", description: "Instagram e Facebook", content: <>
       <SocialAutomationArea key={`meta-${selectedCompanyId}`} companyId={selectedCompanyId} agents={agents} />
 
         </> },

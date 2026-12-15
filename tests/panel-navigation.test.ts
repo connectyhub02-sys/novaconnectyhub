@@ -19,6 +19,11 @@ describe("panel navigation", () => {
     expect(panelContextLinks("/dashboard/chat-meta", "client")?.items).toHaveLength(3);
   });
   it("shows one Atendimento entry in the sidebar, with the channels as tabs, for client and admin", () => {
+    for (const href of ["/dashboard/atendimento", "/admin/whatsapp/atendimento"]) {
+      for (const channel of ["WhatsApp", "Direct", "Messenger"]) {
+        expect(matchesMenuSearch("Atendimento", {href, label:"Atendimento"}, channel)).toBe(true);
+      }
+    }
     const client=[{label:"Atendimento",items:[{href:"/dashboard/whatsapp",label:"Agentes"},{href:"/dashboard/atendimento",label:"Atendimento"},{href:"/dashboard/chat-meta",label:"WhatsApp oficial"},{href:"/dashboard/meta/atendimento",label:"Direct"}]}];
     expect(sidebarNavigation(client,"client").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/dashboard/whatsapp","/dashboard/atendimento"]);
     const admin=[{label:"Operação",items:[{href:"/admin/whatsapp/atendimento",label:"Atendimento"},{href:"/admin/meta",label:"WhatsApp oficial"},{href:"/admin/meta/atendimento",label:"Direct"},{href:"/admin/setores",label:"Setores"}]}];

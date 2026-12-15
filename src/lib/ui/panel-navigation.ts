@@ -30,7 +30,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   "/admin/whatsapp/atendimento": {
     "group": "Operação",
     "label": "Atendimento",
-    "aliases": "WhatsApp Interno Operação"
+    "aliases": "WhatsApp Interno Operação Instagram Direct Facebook Messenger"
   },
   "/admin/inteligencia": {
     "group": "Operação",
@@ -225,7 +225,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   "/dashboard/atendimento": {
     "group": "Atendimento",
     "label": "Atendimento",
-    "aliases": "Atendimento Vendas"
+    "aliases": "Atendimento Vendas WhatsApp Instagram Direct Facebook Messenger"
   },
   "/dashboard/agenda": {
     "group": "Atendimento",
