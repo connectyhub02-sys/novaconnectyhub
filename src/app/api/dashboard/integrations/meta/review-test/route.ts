@@ -45,7 +45,7 @@ const metaCredentialEnvNames = [
   "INSTAGRAM_BUSINESS_ACCOUNT_ID",
 ];
 
-export async function POST(request?: Request) {
+export async function POST(request: Request) {
   const workspace = await getCurrentWorkspace();
 
   if (!workspace) {
@@ -54,7 +54,7 @@ export async function POST(request?: Request) {
 
   const organizationId = workspace.organization?.id;
 
-  const body = await request?.json().catch(()=>null);
+  const body = await request.json().catch(()=>null);
   if (body?.companyId && body.companyId !== organizationId)
     return NextResponse.json({error:"Selecione a empresa do agente antes de verificar as permissões."},{status:403});
   if (!organizationId) {
