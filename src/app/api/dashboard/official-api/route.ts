@@ -27,16 +27,23 @@ async function handle(request:Request) {
   const list=clients.data ?? [], ids=list.map(c=>c.id);
   if(request.method==="GET") {
    if(!ids.length) return Response.json({clients:[],projects:[],connections:[],grants:[],keys:[],operations:[],webhooks:[],deliveries:[],admin});
-   const results=await Promise.all([
-    db.from("connectyhub_official_api_projects").select("*").in("client_id",ids),
-    db.from("meta_whatsapp_connections").select("organization_id,phone_number_id,display_phone,verified_name,status,webhook_subscribed,billing_mode").in("organization_id",[...new Set(list.map(c=>c.organization_id))]),
-    db.from("connectyhub_official_api_grants").select("*").in("client_id",ids),
-    db.from("connectyhub_api_keys").select("id,client_id,name,key_prefix,status,scopes,created_at").in("client_id",ids).contains("scopes",["whatsapp:read"]),
-    db.from("connectyhub_official_api_operations").select("id,client_id,phone_number_id,operation,status,created_at").in("client_id",ids).order("created_at",{ascending:false}).limit(100),
-    db.from("connectyhub_webhook_endpoints").select("id,client_id,url,status").in("client_id",ids).contains("events",["whatsapp.*"]),
-    db.from("connectyhub_webhook_deliveries").select("id,client_id,event_type,status,attempt_count,created_at").in("client_id",ids).like("event_type","whatsapp.%").order("created_at",{ascending:false}).limit(100),
-   ]);
-   if(results.some(r=>r.error)) throw new GatewayHttpError(503,"migration_required","API oficial indisponível. Confira a aplicação da migration 0254 no servidor.");
+   // Admin sees every client (one per company, hundreds of them): an id list that long overflows the
+   // request URL, so the admin view reads the tables whole; a company still reads only its own rows.
+   const orgIds=[...new Set(list.map(c=>c.organization_id))];
+   let projectsQ=db.from("connectyhub_official_api_projects").select("*");
+   let connectionsQ=db.from("meta_whatsapp_connections").select("organization_id,phone_number_id,display_phone,verified_name,status,webhook_subscribed,billing_mode");
+   let grantsQ=db.from("connectyhub_official_api_grants").select("*");
+   let keysQ=db.from("connectyhub_api_keys").select("id,client_id,name,key_prefix,status,scopes,created_at").contains("scopes",["whatsapp:read"]);
+   let operationsQ=db.from("connectyhub_official_api_operations").select("id,client_id,phone_number_id,operation,status,created_at");
+   let webhooksQ=db.from("connectyhub_webhook_endpoints").select("id,client_id,url,status").contains("events",["whatsapp.*"]);
+   let deliveriesQ=db.from("connectyhub_webhook_deliveries").select("id,client_id,event_type,status,attempt_count,created_at").like("event_type","whatsapp.%");
+   if(!admin){
+    projectsQ=projectsQ.in("client_id",ids);connectionsQ=connectionsQ.in("organization_id",orgIds);grantsQ=grantsQ.in("client_id",ids);keysQ=keysQ.in("client_id",ids);
+    operationsQ=operationsQ.in("client_id",ids);webhooksQ=webhooksQ.in("client_id",ids);deliveriesQ=deliveriesQ.in("client_id",ids);
+   }
+   const results=await Promise.all([projectsQ,connectionsQ.limit(1000),grantsQ,keysQ,operationsQ.order("created_at",{ascending:false}).limit(100),webhooksQ,deliveriesQ.order("created_at",{ascending:false}).limit(100)]);
+   const failed=results.find(r=>r.error)?.error;
+   if(failed){console.error("official_api_load_failed",{admin,message:failed.message});throw new GatewayHttpError(503,"official_api_unavailable","Não foi possível carregar a API oficial agora. Tente de novo em instantes.");}
    const [projects,connections,grants,keys,operations,webhooks,deliveries]=results.map(r=>r.data);
    return Response.json({clients:list,projects,connections,grants,keys,operations,webhooks,deliveries,admin});
   }

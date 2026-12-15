@@ -301,7 +301,7 @@ function Overview({ catalog }: { catalog: ApiDocsCatalog }) {
       <div className="grid gap-4 md:grid-cols-3">
         <Feature title="Chave ConnectyHub" text="O cliente nunca usa credencial interna de instancia. Toda chamada entra por Authorization ou x-connectyhub-api-key." icon={KeyRound} />
         <Feature title="Instancia controlada" text="O instanceId publico define qual WhatsApp sera usado, respeitando empresa, scopes e status no painel admin." icon={ShieldCheck} />
-        <Feature title="Eventos assinados" text="Webhooks entregues ao cliente recebem headers ConnectyHub e assinatura HMAC quando houver secret." icon={Webhook} />
+        <Feature title="Eventos assinados" text="Webhooks seguem o padrão Standard Webhooks (webhook-id, webhook-timestamp, webhook-signature) e mantêm o x-connectyhub-signature antigo." icon={Webhook} />
       </div>
 
       <section className="rounded-lg border border-amber-300/20 bg-amber-300/10 p-5">
@@ -342,6 +342,8 @@ function Overview({ catalog }: { catalog: ApiDocsCatalog }) {
         </div>
       </section>
 
+      <WhatsappApiUpdates />
+
       <section className="rounded-lg border border-white/10 bg-white/[0.03] p-5">
         <div className="flex items-center gap-2">
           <Webhook className="h-4 w-4 text-cyan-300" />
@@ -356,6 +358,109 @@ function Overview({ catalog }: { catalog: ApiDocsCatalog }) {
         </div>
       </section>
     </div>
+  );
+}
+
+const standardWebhookVerify = `import { createHmac, timingSafeEqual } from "node:crypto";
+
+// secret = token do webhook exibido no painel (whsec_...)
+export function verificarWebhook(headers, rawBody, secret) {
+  const id = headers["webhook-id"];
+  const timestamp = headers["webhook-timestamp"];
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+  const key = Buffer.from(secret.slice("whsec_".length), "base64");
+  const expected = createHmac("sha256", key)
+    .update(\`\${id}.\${timestamp}.\${rawBody}\`)
+    .digest("base64");
+  return headers["webhook-signature"].split(" ").some((part) => {
+    const [, signature = ""] = part.split(",");
+    const a = Buffer.from(signature), b = Buffer.from(expected);
+    return a.length === b.length && timingSafeEqual(a, b);
+  });
+}`;
+
+const mcpConfig = `{
+  "mcpServers": {
+    "connectyhub": {
+      "type": "http",
+      "url": "https://www.connectyhub.com.br/api/mcp",
+      "headers": { "Authorization": "Bearer SUA_CHAVE_DA_API" }
+    }
+  }
+}`;
+
+/** What changed in the WhatsApp API (Orkesio, 15/12/2026): signing, event names, key levels, MCP and send errors. */
+function WhatsappApiUpdates() {
+  return (
+    <section className="grid gap-4">
+      <div className="rounded-lg border border-cyan-300/20 bg-cyan-300/[0.06] p-5">
+        <div className="flex items-center gap-2">
+          <Webhook className="h-4 w-4 text-cyan-300" />
+          <h3 className="text-lg font-black text-white">Webhooks assinados (Standard Webhooks)</h3>
+        </div>
+        <p className="mt-3 text-sm leading-7 text-slate-300">
+          Cada entrega traz <InlineCode>webhook-id</InlineCode>, <InlineCode>webhook-timestamp</InlineCode> e{" "}
+          <InlineCode>webhook-signature</InlineCode> (<InlineCode>v1,&lt;base64&gt;</InlineCode>): HMAC-SHA256 de{" "}
+          <InlineCode>id.timestamp.corpo</InlineCode> com a chave do token do webhook (a parte depois de{" "}
+          <InlineCode>whsec_</InlineCode>, em base64). O <InlineCode>webhook-id</InlineCode> se repete nas novas
+          tentativas: use-o para ignorar entregas duplicadas. O cabeçalho antigo <InlineCode>x-connectyhub-signature</InlineCode>{" "}
+          continua sendo enviado.
+        </p>
+        <p className="mt-3 text-sm leading-7 text-slate-300">
+          O corpo ganhou o campo <InlineCode>type</InlineCode> ao lado do <InlineCode>event</InlineCode> antigo:{" "}
+          <InlineCode>message.received</InlineCode>, <InlineCode>message.sent</InlineCode>, <InlineCode>message.status</InlineCode>,{" "}
+          <InlineCode>inbox.status</InlineCode>, <InlineCode>call.log</InlineCode>, <InlineCode>chat.update</InlineCode>,{" "}
+          <InlineCode>contact.update</InlineCode>, <InlineCode>group.update</InlineCode>, <InlineCode>label.update</InlineCode>,{" "}
+          <InlineCode>presence.update</InlineCode>, <InlineCode>history.sync</InlineCode> e <InlineCode>campaign.update</InlineCode>.
+        </p>
+        <div className="mt-4"><CodeBlock code={standardWebhookVerify} /></div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-lg border border-white/10 bg-slate-950/70 p-5">
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-4 w-4 text-amber-200" />
+            <h3 className="text-lg font-black text-white">Níveis de chave</h3>
+          </div>
+          <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-300">
+            <li><b className="text-white">Leitura:</b> consulta números e webhooks.</li>
+            <li><b className="text-white">Envio:</b> leitura e envio de mensagens.</li>
+            <li><b className="text-white">Gestão:</b> envio, criar e editar números e webhooks.</li>
+            <li><b className="text-white">Completa:</b> tudo, inclusive as rotas avançadas do WhatsApp (<InlineCode>/provider/*</InlineCode>).</li>
+          </ul>
+          <p className="mt-3 text-sm leading-6 text-slate-400">Escolha o nível ao gerar a chave no painel. Uma rota fora do nível responde 403.</p>
+        </div>
+
+        <div className="rounded-lg border border-white/10 bg-slate-950/70 p-5">
+          <div className="flex items-center gap-2">
+            <XCircle className="h-4 w-4 text-rose-300" />
+            <h3 className="text-lg font-black text-white">Envios recusados</h3>
+          </div>
+          <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-300">
+            <li><InlineCode>422 not_on_whatsapp</InlineCode>: o número de um contato novo não tem WhatsApp. Nada foi enviado.</li>
+            <li><InlineCode>409 new_chat_restricted</InlineCode>: o WhatsApp restringiu o número para conversas novas. Contatos que já conversaram continuam recebendo.</li>
+            <li><InlineCode>403 send_route_not_allowed</InlineCode>: envio pelas rotas avançadas; use <InlineCode>POST /instances/{"{id}"}/messages</InlineCode>.</li>
+          </ul>
+          <p className="mt-3 text-sm leading-6 text-slate-400">Os três vêm com <InlineCode>retryable: false</InlineCode>: não repita o envio.</p>
+        </div>
+      </div>
+
+      <div className="rounded-lg border border-violet-300/20 bg-violet-300/[0.06] p-5">
+        <div className="flex items-center gap-2">
+          <Cpu className="h-4 w-4 text-violet-200" />
+          <h3 className="text-lg font-black text-white">Usar com IA (MCP)</h3>
+        </div>
+        <p className="mt-3 text-sm leading-7 text-slate-300">
+          Claude, Cursor e outras IAs compatíveis com MCP acessam os seus números pelo endereço{" "}
+          <InlineCode>https://www.connectyhub.com.br/api/mcp</InlineCode>, com a mesma chave da API. Ferramentas:{" "}
+          <InlineCode>list_instances</InlineCode>, <InlineCode>list_chats</InlineCode>, <InlineCode>list_messages</InlineCode>,{" "}
+          <InlineCode>list_contacts</InlineCode>, <InlineCode>list_products</InlineCode>, <InlineCode>check_number_limits</InlineCode> e{" "}
+          <InlineCode>send_text</InlineCode>. A IA só vê as ferramentas que o nível da chave permite. Guia para IAs:{" "}
+          <a className="text-cyan-300 underline" href="/docs/api/whatsapp/guide.md">/docs/api/whatsapp/guide.md</a>.
+        </p>
+        <div className="mt-4"><CodeBlock code={mcpConfig} /></div>
+      </div>
+    </section>
   );
 }
 
