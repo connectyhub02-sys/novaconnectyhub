@@ -1,0 +1,183 @@
+# Orkesio-format routes verified against the live server on 15/12/2026 (Phase 0).
+# Merged into the public spec by scripts/generate-connectyhub-openapi.mjs and served under /api/v1/provider.
+# ConnectyHub sends the number's inbox id for you: inform only instanceId.
+paths:
+  /access/me:
+    get:
+      tags: [Conta]
+      summary: Quem é esta chave
+      description: Mostra o número (inbox) ligado à instância e o que a conexão pode fazer.
+  /inbox/limits:
+    get:
+      tags: [Protecao do numero]
+      summary: Limites e restrições do número
+      description: |
+        `can_start_chats` diz se o número pode começar conversas novas agora. `restriction` traz `code`
+        (`account_restricted`, `new_chat_limit`, `reachout_timelock`), `message` e `until`. `quota` mostra a cota
+        de conversas novas. Consulte antes de campanhas e follow-ups; enquanto houver restrição, a ConnectyHub
+        recusa mensagens para contatos que nunca escreveram (409 `new_chat_restricted`).
+  /inbox/proxy:
+    get:
+      tags: [Protecao do numero]
+      summary: Ver a proteção de conexão
+    patch:
+      tags: [Protecao do numero]
+      summary: Escolher a região da proteção de conexão
+      description: O número reconecta sozinho em alguns segundos. Use os valores de /proxy-regions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [internal], example: internal }
+                country: { type: string, example: br }
+                state: { type: string, example: sc }
+                city: { type: string, example: brusque }
+  /proxy-regions/countries:
+    get:
+      tags: [Protecao do numero]
+      summary: Países disponíveis para a proteção
+  /proxy-regions/cities:
+    get:
+      tags: [Protecao do numero]
+      summary: Cidades disponíveis para a proteção
+      parameters:
+        - { name: country, in: query, required: true, schema: { type: string, example: br } }
+        - { name: state, in: query, required: false, schema: { type: string, example: sc } }
+  /business-profiles/me:
+    get:
+      tags: [WhatsApp Business]
+      summary: Ver o perfil comercial
+    patch:
+      tags: [WhatsApp Business]
+      summary: Alterar um campo do perfil comercial
+      description: Um campo por pedido.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                description: { type: string, maxLength: 512 }
+                address: { type: string, maxLength: 256 }
+                email: { type: string, maxLength: 128 }
+  /business-categories:
+    get:
+      tags: [WhatsApp Business]
+      summary: Categorias de negócio
+  /replies:
+    get:
+      tags: [WhatsApp Business]
+      summary: Respostas rápidas
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, example: 50 } }
+    post:
+      tags: [WhatsApp Business]
+      summary: Criar resposta rápida
+      description: Com `on_whatsapp`, a resposta aparece também no WhatsApp Business do celular (só texto).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shortcut, message]
+              properties:
+                shortcut: { type: string, example: horario }
+                on_whatsapp: { type: boolean, example: true }
+                message:
+                  type: object
+                  properties:
+                    type: { type: string, enum: [text] }
+                    text: { type: string, example: "Atendemos de segunda a sábado, das 9h às 18h." }
+    patch:
+      tags: [WhatsApp Business]
+      summary: Alterar resposta rápida
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reply_id]
+              properties:
+                reply_id: { type: string }
+                shortcut: { type: string }
+                message: { type: object }
+  /replies/{replyId}:
+    delete:
+      tags: [WhatsApp Business]
+      summary: Apagar resposta rápida
+      parameters:
+        - { name: replyId, in: path, required: true, schema: { type: string } }
+  /blocks:
+    get:
+      tags: [Contatos]
+      summary: Contatos bloqueados
+    put:
+      tags: [Contatos]
+      summary: Bloquear contato
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contact_id]
+              properties:
+                contact_id: { type: string, example: 5511999999999@s.whatsapp.net }
+  /blocks/{contactId}:
+    delete:
+      tags: [Contatos]
+      summary: Desbloquear contato
+      parameters:
+        - { name: contactId, in: path, required: true, schema: { type: string } }
+  /contacts:
+    put:
+      tags: [Contatos]
+      summary: Salvar contato na agenda do celular
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contact_id, name]
+              properties:
+                contact_id: { type: string, example: 5511999999999@s.whatsapp.net }
+                name: { type: string, example: Maria Souza }
+  /numbers/check:
+    post:
+      tags: [Contatos]
+      summary: Verificar se números têm WhatsApp
+      description: Verifique em lotes só os números que vai usar. Varrer listas grandes pode restringir a conta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [numbers]
+              properties:
+                numbers: { type: array, items: { type: string }, example: ["5511999999999"] }
+  /labels/sync:
+    post:
+      tags: [Etiquetas]
+      summary: Sincronizar etiquetas com o celular
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full: { type: boolean, example: false }
+  /messages:
+    get:
+      tags: [Mensagens]
+      summary: Listar mensagens (formato novo)
+      description: Leitura com cursor. Para enviar, use /api/v1/messages/text, /api/v1/messages/media ou /provider/send/*.

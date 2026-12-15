@@ -28,6 +28,8 @@ export async function GET() {
     `- AI / LLM OpenAPI JSON: ${buildCanonicalUrl("/docs/api/ia/openapi.json")}`,
     `- Voice and Audio Studio OpenAPI: ${buildCanonicalUrl("/docs/api/voz/openapi.json")}`,
     `- Voice and Audio Studio integration guide: ${buildCanonicalUrl("/docs/api/voz/guide.md")}`,
+    `- WhatsApp API guide (errors, anti-ban, campaigns, webhook signature, migration, MCP): ${buildCanonicalUrl("/docs/api/whatsapp/guide.md")}`,
+    `- MCP server for AI agents (Streamable HTTP, ConnectyHub API key): ${buildCanonicalUrl("/api/mcp")}`,
     `- Estúdio de Voz e Áudio AI: ${buildCanonicalUrl("/#estudio-voz")} — Private project voices and audio tools, charged in ConnectyHub credits.`,
     `- Terms: ${buildCanonicalUrl("/termos")}`,
     `- Privacy: ${buildCanonicalUrl("/privacidade")}`,

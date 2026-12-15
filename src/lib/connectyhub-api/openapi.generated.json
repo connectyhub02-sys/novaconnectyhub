@@ -3,7 +3,7 @@
   "info": {
     "title": "ConnectyHub WhatsApp API",
     "version": "1.0.0",
-    "description": "API publica da ConnectyHub para instancias WhatsApp, envio de mensagens, consultas, webhooks assinados e recursos avancados controlados.\n\n## Cobertura Uazapi\n\nA ConnectyHub usa a documentacao Uazapi 3.1.2 como uma das bases do gateway WhatsApp, mas entrega uma fronteira propria de produto: autenticacao por chave ConnectyHub, isolamento por cliente, auditoria de uso, webhooks por tenant e sanitizacao de dados sensiveis.\n\nCobertura atual: 150 paths Uazapi analisados, 141 paths expostos em /provider/*, 23 paths nativos ConnectyHub e 9 paths bloqueados por seguranca/administracao.\n\nUse as rotas nativas sempre que existirem. Use /provider/* para recursos avancados ainda nao promovidos para contrato ConnectyHub estavel. Rotas de admintoken, webhook global e controle de processo do provedor nao sao expostas a clientes."
+    "description": "API publica da ConnectyHub para instancias WhatsApp, envio de mensagens, consultas, webhooks assinados e recursos avancados controlados.\n\n## Cobertura Uazapi\n\nA ConnectyHub usa a documentacao Uazapi 3.1.2 como uma das bases do gateway WhatsApp, mas entrega uma fronteira propria de produto: autenticacao por chave ConnectyHub, isolamento por cliente, auditoria de uso, webhooks por tenant e sanitizacao de dados sensiveis.\n\nCobertura atual: 164 paths Uazapi analisados, 155 paths expostos em /provider/*, 23 paths nativos ConnectyHub e 9 paths bloqueados por seguranca/administracao.\n\nUse as rotas nativas sempre que existirem. Use /provider/* para recursos avancados ainda nao promovidos para contrato ConnectyHub estavel. Rotas de admintoken, webhook global e controle de processo do provedor nao sao expostas a clientes."
   },
   "servers": [
     {
@@ -91,6 +91,22 @@
     {
       "name": "Respostas Rapidas",
       "description": "Respostas rapidas salvas na conta."
+    },
+    {
+      "name": "Conta",
+      "description": "Operacoes de Conta."
+    },
+    {
+      "name": "Protecao do numero",
+      "description": "Operacoes de Protecao do numero."
+    },
+    {
+      "name": "WhatsApp Business",
+      "description": "Operacoes de WhatsApp Business."
+    },
+    {
+      "name": "Mensagens",
+      "description": "Operacoes de Mensagens."
     }
   ],
   "security": [
@@ -24362,6 +24378,77 @@
           }
         },
         "operationId": "providerGetContacts"
+      },
+      "put": {
+        "tags": [
+          "Contatos"
+        ],
+        "summary": "Salvar contato na agenda do celular",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "instanceId",
+                  "payload"
+                ],
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "description": "ID publico da instancia ConnectyHub.",
+                    "example": "ch-api-atendimento-01"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "required": [
+                      "contact_id",
+                      "name"
+                    ],
+                    "properties": {
+                      "contact_id": {
+                        "type": "string",
+                        "example": "5511999999999@s.whatsapp.net"
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "Maria Souza"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId no corpo ou query string e coloque os campos especificos da operacao dentro de payload.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Em metodos com body, tambem pode ser enviado no corpo.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerPutContacts"
       }
     },
     "/provider/contacts/list": {
@@ -28730,6 +28817,1031 @@
         },
         "operationId": "providerDeleteQuickRepliesId"
       }
+    },
+    "/provider/access/me": {
+      "get": {
+        "tags": [
+          "Conta"
+        ],
+        "summary": "Quem e esta chave",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId como query string.\n\nMostra o numero (inbox) ligado a instancia e o que a conexao pode fazer.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Obrigatorio em chamadas GET.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerGetAccessMe"
+      }
+    },
+    "/provider/inbox/limits": {
+      "get": {
+        "tags": [
+          "Protecao do numero"
+        ],
+        "summary": "Limites e restricoes do numero",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId como query string.\n\n`can_start_chats` diz se o numero pode comecar conversas novas agora. `restriction` traz `code`\n(`account_restricted`, `new_chat_limit`, `reachout_timelock`), `message` e `until`. `quota` mostra a cota\nde conversas novas. Consulte antes de campanhas e follow-ups; enquanto houver restricao, a ConnectyHub\nrecusa mensagens para contatos que nunca escreveram (409 `new_chat_restricted`).\n",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Obrigatorio em chamadas GET.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerGetInboxLimits"
+      }
+    },
+    "/provider/inbox/proxy": {
+      "get": {
+        "tags": [
+          "Protecao do numero"
+        ],
+        "summary": "Ver a protecao de conexao",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId como query string.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Obrigatorio em chamadas GET.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerGetInboxProxy"
+      },
+      "patch": {
+        "tags": [
+          "Protecao do numero"
+        ],
+        "summary": "Escolher a regiao da protecao de conexao",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId no corpo ou query string e coloque os campos especificos da operacao dentro de payload.\n\nO numero reconecta sozinho em alguns segundos. Use os valores de /proxy-regions.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "instanceId",
+                  "payload"
+                ],
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "description": "ID publico da instancia ConnectyHub.",
+                    "example": "ch-api-atendimento-01"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "required": [
+                      "mode"
+                    ],
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "internal"
+                        ],
+                        "example": "internal"
+                      },
+                      "country": {
+                        "type": "string",
+                        "example": "br"
+                      },
+                      "state": {
+                        "type": "string",
+                        "example": "sc"
+                      },
+                      "city": {
+                        "type": "string",
+                        "example": "brusque"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Em metodos com body, tambem pode ser enviado no corpo.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerPatchInboxProxy"
+      }
+    },
+    "/provider/proxy-regions/countries": {
+      "get": {
+        "tags": [
+          "Protecao do numero"
+        ],
+        "summary": "Paises disponiveis para a protecao",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId como query string.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Obrigatorio em chamadas GET.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerGetProxyRegionsCountries"
+      }
+    },
+    "/provider/proxy-regions/cities": {
+      "get": {
+        "tags": [
+          "Protecao do numero"
+        ],
+        "summary": "Cidades disponiveis para a protecao",
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Obrigatorio em chamadas GET.",
+            "example": "ch-api-atendimento-01"
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "br"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "sc"
+            }
+          }
+        ],
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId como query string.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerGetProxyRegionsCities"
+      }
+    },
+    "/provider/business-profiles/me": {
+      "get": {
+        "tags": [
+          "WhatsApp Business"
+        ],
+        "summary": "Ver o perfil comercial",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId como query string.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Obrigatorio em chamadas GET.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerGetBusinessProfilesMe"
+      },
+      "patch": {
+        "tags": [
+          "WhatsApp Business"
+        ],
+        "summary": "Alterar um campo do perfil comercial",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId no corpo ou query string e coloque os campos especificos da operacao dentro de payload.\n\nUm campo por pedido.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "instanceId",
+                  "payload"
+                ],
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "description": "ID publico da instancia ConnectyHub.",
+                    "example": "ch-api-atendimento-01"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "properties": {
+                      "description": {
+                        "type": "string",
+                        "maxLength": 512
+                      },
+                      "address": {
+                        "type": "string",
+                        "maxLength": 256
+                      },
+                      "email": {
+                        "type": "string",
+                        "maxLength": 128
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Em metodos com body, tambem pode ser enviado no corpo.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerPatchBusinessProfilesMe"
+      }
+    },
+    "/provider/business-categories": {
+      "get": {
+        "tags": [
+          "WhatsApp Business"
+        ],
+        "summary": "Categorias de negocio",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId como query string.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Obrigatorio em chamadas GET.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerGetBusinessCategories"
+      }
+    },
+    "/provider/replies": {
+      "get": {
+        "tags": [
+          "WhatsApp Business"
+        ],
+        "summary": "Respostas rapidas",
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Obrigatorio em chamadas GET.",
+            "example": "ch-api-atendimento-01"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "example": 50
+            }
+          }
+        ],
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId como query string.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerGetReplies"
+      },
+      "post": {
+        "tags": [
+          "WhatsApp Business"
+        ],
+        "summary": "Criar resposta rapida",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId no corpo ou query string e coloque os campos especificos da operacao dentro de payload.\n\nCom `on_whatsapp`, a resposta aparece tambem no WhatsApp Business do celular (so texto).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "instanceId",
+                  "payload"
+                ],
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "description": "ID publico da instancia ConnectyHub.",
+                    "example": "ch-api-atendimento-01"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "required": [
+                      "shortcut",
+                      "message"
+                    ],
+                    "properties": {
+                      "shortcut": {
+                        "type": "string",
+                        "example": "horario"
+                      },
+                      "on_whatsapp": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "message": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "text"
+                            ]
+                          },
+                          "text": {
+                            "type": "string",
+                            "example": "Atendemos de segunda a sabado, das 9h as 18h."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Em metodos com body, tambem pode ser enviado no corpo.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerPostReplies"
+      },
+      "patch": {
+        "tags": [
+          "WhatsApp Business"
+        ],
+        "summary": "Alterar resposta rapida",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "instanceId",
+                  "payload"
+                ],
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "description": "ID publico da instancia ConnectyHub.",
+                    "example": "ch-api-atendimento-01"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "required": [
+                      "reply_id"
+                    ],
+                    "properties": {
+                      "reply_id": {
+                        "type": "string"
+                      },
+                      "shortcut": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId no corpo ou query string e coloque os campos especificos da operacao dentro de payload.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Em metodos com body, tambem pode ser enviado no corpo.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerPatchReplies"
+      }
+    },
+    "/provider/replies/{replyId}": {
+      "delete": {
+        "tags": [
+          "WhatsApp Business"
+        ],
+        "summary": "Apagar resposta rapida",
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Em metodos com body, tambem pode ser enviado no corpo.",
+            "example": "ch-api-atendimento-01"
+          },
+          {
+            "name": "replyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId no corpo ou query string. Esta operacao nao exige payload especifico.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "instanceId"
+                ],
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "description": "ID publico da instancia ConnectyHub.",
+                    "example": "ch-api-atendimento-01"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Payload especifico da operacao, quando aplicavel."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "providerDeleteRepliesReplyId"
+      }
+    },
+    "/provider/blocks": {
+      "get": {
+        "tags": [
+          "Contatos"
+        ],
+        "summary": "Contatos bloqueados",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId como query string.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Obrigatorio em chamadas GET.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerGetBlocks"
+      },
+      "put": {
+        "tags": [
+          "Contatos"
+        ],
+        "summary": "Bloquear contato",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "instanceId",
+                  "payload"
+                ],
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "description": "ID publico da instancia ConnectyHub.",
+                    "example": "ch-api-atendimento-01"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "required": [
+                      "contact_id"
+                    ],
+                    "properties": {
+                      "contact_id": {
+                        "type": "string",
+                        "example": "5511999999999@s.whatsapp.net"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId no corpo ou query string e coloque os campos especificos da operacao dentro de payload.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Em metodos com body, tambem pode ser enviado no corpo.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerPutBlocks"
+      }
+    },
+    "/provider/blocks/{contactId}": {
+      "delete": {
+        "tags": [
+          "Contatos"
+        ],
+        "summary": "Desbloquear contato",
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Em metodos com body, tambem pode ser enviado no corpo.",
+            "example": "ch-api-atendimento-01"
+          },
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId no corpo ou query string. Esta operacao nao exige payload especifico.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "instanceId"
+                ],
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "description": "ID publico da instancia ConnectyHub.",
+                    "example": "ch-api-atendimento-01"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Payload especifico da operacao, quando aplicavel."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "providerDeleteBlocksContactId"
+      }
+    },
+    "/provider/numbers/check": {
+      "post": {
+        "tags": [
+          "Contatos"
+        ],
+        "summary": "Verificar se numeros tem WhatsApp",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId no corpo ou query string e coloque os campos especificos da operacao dentro de payload.\n\nVerifique em lotes so os numeros que vai usar. Varrer listas grandes pode restringir a conta.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "instanceId",
+                  "payload"
+                ],
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "description": "ID publico da instancia ConnectyHub.",
+                    "example": "ch-api-atendimento-01"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "required": [
+                      "numbers"
+                    ],
+                    "properties": {
+                      "numbers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "example": [
+                          "5511999999999"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Em metodos com body, tambem pode ser enviado no corpo.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerPostNumbersCheck"
+      }
+    },
+    "/provider/labels/sync": {
+      "post": {
+        "tags": [
+          "Etiquetas"
+        ],
+        "summary": "Sincronizar etiquetas com o celular",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "instanceId"
+                ],
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "description": "ID publico da instancia ConnectyHub.",
+                    "example": "ch-api-atendimento-01"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "properties": {
+                      "full": {
+                        "type": "boolean",
+                        "example": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId no corpo ou query string e coloque os campos especificos da operacao dentro de payload.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Em metodos com body, tambem pode ser enviado no corpo.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerPostLabelsSync"
+      }
+    },
+    "/provider/messages": {
+      "get": {
+        "tags": [
+          "Mensagens"
+        ],
+        "summary": "Listar mensagens (formato novo)",
+        "description": "Rota avancada exposta pela ConnectyHub. A autenticacao e feita pela chave ConnectyHub; a plataforma localiza a instancia pelo instanceId e aplica as permissoes do cliente antes de encaminhar a operacao.\n\nEnvie instanceId como query string.\n\nLeitura com cursor. Para enviar, use /api/v1/messages/text, /api/v1/messages/media ou /provider/send/*.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID publico da instancia ConnectyHub. Obrigatorio em chamadas GET.",
+            "example": "ch-api-atendimento-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          }
+        },
+        "operationId": "providerGetMessages"
+      }
     }
   },
   "x-connectyhub-webhook-events": [
@@ -28754,9 +29866,9 @@
       "version": "3.1.2"
     },
     "counts": {
-      "sourcePaths": 150,
+      "sourcePaths": 164,
       "nativePaths": 23,
-      "providerProxyPaths": 141,
+      "providerProxyPaths": 155,
       "intentionallyBlockedPaths": 9,
       "unexpectedMissingPaths": 0,
       "providerMethodGaps": 0

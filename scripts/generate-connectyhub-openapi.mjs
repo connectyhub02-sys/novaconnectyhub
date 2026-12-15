@@ -9,6 +9,16 @@ const outputPath = path.resolve("src/lib/connectyhub-api/openapi.generated.json"
 const yamlOutputPath = path.resolve("docs/connectyhub-openapi-spec.yaml");
 
 const rawSpec = yaml.load(fs.readFileSync(sourcePath, "utf8"));
+// Orkesio-format routes verified on the live server; the provider spec file predates them.
+const supplementPath = path.resolve("docs/orkesio-v2-supplement.yaml");
+if (fs.existsSync(supplementPath)) {
+  const supplement = yaml.load(fs.readFileSync(supplementPath, "utf8"));
+  rawSpec.paths = rawSpec.paths || {};
+  for (const [pathKey, item] of Object.entries(supplement?.paths || {})) {
+    // Method by method: a v1 route on the same path (GET /contacts) stays as it was.
+    rawSpec.paths[pathKey] = { ...item, ...(rawSpec.paths[pathKey] || {}) };
+  }
+}
 
 const HTTP_METHODS = ["get", "post", "put", "patch", "delete", "head"];
 const CONNECTYHUB_BASE_URL = "https://www.connectyhub.com.br/api/v1";
