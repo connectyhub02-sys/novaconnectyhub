@@ -1,4 +1,5 @@
 "use client";
+import { InboxChannelMark } from "./attendance-channel-icon";
 import { attendanceChannels, attendanceLabel, isSocialChat } from "@/lib/client-os/attendance-channels";
 import { PanelTabs } from "./panel-tabs";
 import { WhatsAppFormatted } from "./meta-whatsapp-message";
@@ -1890,7 +1891,7 @@ function AttendanceCenterView({
                       <p className="mt-0.5 truncate text-[13.5px] text-slate-600">
                         {latestMessage ? formatThreadMessagePreview(latestMessage) : thread.conversation?.preview ?? lead.conversation.preview ?? lead.summary}
                       </p>
-                      <div className="ch-thread-meta"><span className={cn("font-semibold",thread.conversation?.channel === "instagram_direct" ? "text-pink-700" : thread.conversation?.channel === "facebook_messenger" ? "text-blue-700" : "text-emerald-700")}>{attendanceLabel(thread.conversation?.channel ?? lead.channel)}</span>{queueLabel !== "Sem agente" && <span className="truncate">{queueLabel}</span>}<span>{humanIntervention.active ? "IA pausada" : statusOptions.find(item => item.value === lead.status)?.label}</span>{hasUnreadThreadSignal(thread) && <b aria-label="Não lida">●</b>}</div>
+                      <div className="ch-thread-meta"><span className={cn("font-semibold",thread.conversation?.channel === "instagram_direct" ? "text-pink-700" : thread.conversation?.channel === "facebook_messenger" ? "text-blue-700" : "text-emerald-700")}><InboxChannelMark channel={thread.conversation?.channel ?? lead.channel} />{attendanceLabel(thread.conversation?.channel ?? lead.channel)}</span>{queueLabel !== "Sem agente" && <span className="truncate">{queueLabel}</span>}<span>{humanIntervention.active ? "IA pausada" : statusOptions.find(item => item.value === lead.status)?.label}</span>{hasUnreadThreadSignal(thread) && <b aria-label="Não lida">●</b>}</div>
                     </div>
                   </button>
                 );
@@ -1921,7 +1922,8 @@ function AttendanceCenterView({
                     <div className="min-w-0">
                       <p className="truncate text-[15px] font-semibold text-slate-950">{activeLead.name}</p>
                       <p className="ch-meta truncate">
-                        {[attendanceLabel(activeConversation?.channel ?? activeLead.channel), social ? null : activeLead.phone, !social && activeAgentIdentity.name ? `Agente ${activeAgentIdentity.name}` : null].filter(Boolean).join(" · ") || activeLead.companyName}
+                        <InboxChannelMark channel={activeConversation?.channel ?? activeLead.channel} />
+                        {[attendanceLabel(activeConversation?.channel ?? activeLead.channel), social ? null : activeLead.phone, social ? (activeConversation?.agentName ? "Agente " + activeConversation.agentName : null) : activeAgentIdentity.name ? `Agente ${activeAgentIdentity.name}` : null].filter(Boolean).join(" · ") || activeLead.companyName}
                       </p>
                     </div>
                   </div>
@@ -4768,7 +4770,7 @@ function ChatMessages({ messages: liveMessages, leadId, conversationId, leadName
               <div className={cn("mb-0.5 flex items-center justify-between gap-3", isLead && !originLabel && "sr-only")}>
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className={cn("truncate text-[12px] font-semibold", isAi ? "text-[#6A42B0]" : isOutbound ? "text-[#2F4FBF]" : "opacity-70")}>
-                    {isAi ? `${label} · IA` : label}
+                    {isAi && label !== "Agente IA" ? `${label} · IA` : label}
                   </span>
                   {originLabel ? (
                     <span

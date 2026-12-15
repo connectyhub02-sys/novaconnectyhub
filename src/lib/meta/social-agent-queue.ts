@@ -268,6 +268,7 @@ export async function enqueueMetaSocialAgentRun(input: {
 
 export async function processMetaSocialAgentRun(input: {
   runId: string;
+  expectedMessageId?: string;
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
@@ -286,6 +287,9 @@ export async function processMetaSocialAgentRun(input: {
   }
 
   const metadata = readRecord(run.metadata) ?? {};
+  if (input.expectedMessageId && metadata.messageId !== input.expectedMessageId) {
+    return { status: "skipped", reason: "newer_message", runId: run.id };
+  }
   const channel = readMetaSocialChannel(metadata.channel);
 
   if (!channel) {
@@ -530,6 +534,7 @@ export async function processQueuedMetaSocialAgentRuns(
     .select("id")
     .in("trigger_source", metaSocialTriggerSources)
     .eq("run_status", "queued")
+    .lt("created_at", new Date(Date.now() - 60_000).toISOString())
     .order("created_at", { ascending: true })
     .limit(limit);
 

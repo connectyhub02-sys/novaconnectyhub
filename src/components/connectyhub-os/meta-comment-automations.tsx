@@ -1,4 +1,5 @@
 "use client";
+import { SocialSendAuthorization } from "./social-send-authorization";
 import { StatusChip } from "./ui-kit";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -100,7 +101,6 @@ export function MetaCommentAutomations({
     setDirty(true);
   }
   async function authorizeComments(channel: "instagram_comments" | "facebook_comments") {
-    if (!window.confirm("Confirma que o app está em produção e autoriza o envio por comentários nesta rede? As regras só entram em vigor quando ativadas e salvas.")) return;
     setBusy(true);
     try {
       const response = await fetch("/api/dashboard/integrations/meta/live-dispatch", {
@@ -413,14 +413,14 @@ export function MetaCommentAutomations({
                     Ativar esta automação
                   </label>
                   {commentChannel && availability?.[commentChannel].available && availability[commentChannel].dispatchReady === false &&
-                    <button type="button" disabled={busy} className="rounded-lg border px-3 py-2 text-sm text-blue-700"
-                      onClick={()=>void authorizeComments(commentChannel)}>Autorizar respostas no {rule.platform === "instagram" ? "Instagram" : "Facebook"}</button>}
+                    <SocialSendAuthorization key={companyId + ":" + commentChannel}
+                      channels={[commentChannel]} busy={busy} onConfirm={() => authorizeComments(commentChannel)} />}
                   {!ready && (
                     <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
                       Você pode salvar e simular a regra. {commentChannel && !availability?.[commentChannel]?.available
                         ? availability?.[commentChannel]?.reason
                         : commentChannel && availability?.[commentChannel]?.dispatchReady === false
-                        ? "Falta autorizar o envio de respostas aos comentários em Contas conectadas."
+                        ? "Autorize as respostas nesta rede para ativar a regra."
                         : !availability?.[directChannel]?.available ? availability?.[directChannel]?.reason
                         : "Para continuar a conversa, habilite o canal privado em Agentes."}{" "}
                       <Link href={internal ? "/admin/agentes" : "/dashboard/whatsapp"} className="underline">Ver canais</Link>

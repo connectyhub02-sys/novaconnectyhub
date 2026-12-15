@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ChannelName, SocialSendAuthorization } from "./social-send-authorization";
 import {
   normalizeAgentChannelConfig,
   type AgentChannelConfig,
@@ -11,6 +12,7 @@ import type { AgentChannelAvailability } from "@/lib/agents/channel-availability
 
 export function AgentChannelSelector({
   companyId,
+  companyName,
   config,
   onChange,
   whatsappConnected = false,
@@ -19,6 +21,7 @@ export function AgentChannelSelector({
   reviewOnly = false,
 }: {
   companyId: string;
+  companyName?: string;
   config: AgentChannelConfig;
   onChange: (config: AgentChannelConfig) => void;
   whatsappConnected?: boolean;
@@ -68,12 +71,12 @@ export function AgentChannelSelector({
 
     availability?.[id]?.reason ||
     (result?.companyId === companyId ? result.error : null) || "Verificando conexão…";
-  const choice = (id: keyof AgentChannelAvailability, label: string) => (
+  const choice = (id: "instagram_direct" | "facebook_messenger") => (
     <label key={id} title={reasonFor(id)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs has-[:disabled]:text-slate-400 has-[:checked]:border-blue-300 has-[:checked]:bg-blue-50">
       <input type="checkbox" checked={current.channels[id].enabled}
         disabled={disabled || (!availability?.[id]?.available && !current.channels[id].enabled)}
         onChange={(event) => update(id, { enabled: event.target.checked, requiresHumanApproval: true, privateReplyConsent:false })} />
-      {label}
+      <ChannelName channel={id} />
     </label>
   );
   const [activating, setActivating] = useState(false);
@@ -134,13 +137,13 @@ export function AgentChannelSelector({
     <section aria-label="Canais de atendimento" className="rounded-xl border px-3 py-2.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h3 className="text-xs font-semibold">Canais de atendimento</h3>
-        <fieldset disabled={disabled} className="flex flex-wrap items-center gap-2">
+        <fieldset disabled={disabled} className="flex min-w-0 flex-wrap items-center gap-2">
           <span title="Conexão por QR Code. Atendimento configurado em Comportamento."
-            className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            WhatsApp · {whatsappConnected ? "conectado" : "conectar por QR"}
+            className="inline-flex items-center gap-1 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <ChannelName channel="whatsapp" /> · {whatsappConnected ? "conectado" : "conectar por QR"}
           </span>
-          {choice("instagram_direct", "Instagram Direct")}
-          {choice("facebook_messenger", "Messenger")}
+          {choice("instagram_direct")}
+          {choice("facebook_messenger")}
         </fieldset>
       </div>
       <div className="mt-3 space-y-2 text-xs">
@@ -149,9 +152,9 @@ export function AgentChannelSelector({
           if (!item.enabled) return null;
           const automatic = item.autoReply && !item.requiresHumanApproval && item.privateReplyConsent === true;
           return <label className="flex flex-wrap items-center justify-between gap-2" key={id}>
-            {id === "instagram_direct" ? "Instagram Direct" : "Messenger"}
+            <ChannelName channel={id} />
             <select aria-label={id === "instagram_direct" ? "Respostas no Instagram" : "Respostas no Messenger"}
-              className="rounded-lg border bg-white px-2 py-2" value={automatic ? "auto" : "review"}
+              className="w-full min-w-0 rounded-lg border bg-white px-2 py-2 sm:w-auto" value={automatic ? "auto" : "review"}
               disabled={disabled || !availability?.[id]?.available || reviewOnly}
               onChange={event => {
                 const auto = event.target.value === "auto";
@@ -166,11 +169,16 @@ export function AgentChannelSelector({
           {reasons.length > 1 ? (reason === reasonFor("instagram_direct") ? "Instagram Direct · " : "Messenger · ") : ""}{reason}
         </p>)}
         {!reviewOnly && needsSending.length > 0 &&
-          <div className="rounded-lg bg-amber-50 p-3 text-amber-950">
-            O envio de respostas está pendente em {needsSending.map(id=>id==="instagram_direct"?"Instagram Direct":"Messenger").join(" e ")}.
-            <button type="button" className="ml-1 font-semibold underline" disabled={authorizing || disabled} onClick={()=>{
-              if(window.confirm("Confirma que o aplicativo está em produção e autoriza o envio pelos canais privados selecionados desta empresa?")) void enableSending();
-            }}>{authorizing ? "Verificando…" : "Autorizar envio"}</button>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3">
+            <div className="min-w-0 flex-1 basis-56">
+              <p className="text-sm font-semibold text-slate-900">Autorização pendente</p>
+              <p className="mt-0.5 leading-relaxed text-slate-600">
+                Libere o envio de respostas {needsSending.map(id => id === "instagram_direct" ? "no Instagram Direct" : "no Messenger").join(" e ")}.
+              </p>
+            </div>
+            <SocialSendAuthorization key={companyId + ":" + needsSending.join(",")}
+              channels={needsSending} companyName={companyName} busy={authorizing}
+              disabled={disabled || activating} onConfirm={enableSending} />
           </div>}
         {notice && <p role="status">{notice}</p>}
         <div className="flex flex-wrap items-center gap-3 text-blue-700">

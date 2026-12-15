@@ -218,7 +218,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Agentes Vendas"
   },
   "/dashboard/whatsapp-business": {
-    "group": "Atendimento",
+    "group": "Conta",
     "label": "WhatsApp Business",
     "aliases": "Perfil comercial respostas rápidas bloqueados bloquear contato proteção proxy limites WhatsApp Business"
   },
@@ -410,6 +410,7 @@ export const clientSiteTabs: PanelContextLink[] = [
 export const clientConnectionTabs: PanelContextLink[] = [
   { href: "/dashboard/integracoes", label: "Todas as contas" },
   { href: "/dashboard/google", label: "Google" },
+  { href: "/dashboard/whatsapp-business", label: "WhatsApp Business" },
 ];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
 export const adminSidebarHidden = ["/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/leads", "/dashboard/meus-produtos"];
@@ -422,7 +423,7 @@ export function socialAreaHrefs(mode: PanelMode) {
 export function sidebarNavigation<T extends { href: string }>(sections: { label: string; items: T[] }[], mode: PanelMode) {
   const [primary, ...secondary] = attendanceChannels(mode).map(c => c.href);
   // Admin: Início already summarizes executive view and approvals; sectors are created with internal agents.
-  const hidden = new Set<string>(mode === "client" ? [...clientAccountTabs.map(t => t.href), "/dashboard/seo", "/dashboard/google"] : adminSidebarHidden);
+  const hidden = new Set<string>(mode === "client" ? [...clientAccountTabs.map(t => t.href), "/dashboard/seo", "/dashboard/google", "/dashboard/whatsapp-business"] : adminSidebarHidden);
   hidden.add(`/${mode === "admin" ? "admin" : "dashboard"}/meta/atendimento`);
   if (sections.some(s => s.items.some(i => i.href === primary))) secondary.forEach(h => hidden.add(h));
   const [socialPrimary, ...socialSecondary] = socialAreaHrefs(mode);
@@ -435,7 +436,7 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
   const social = socialAreaHrefs(mode);
   if (social.includes(active)) return social[0];
   if (mode === "client" && active === "/dashboard/seo") return "/dashboard/analytics";
-  if (mode === "client" && active === "/dashboard/google") return "/dashboard/integracoes";
+  if (mode === "client" && (active === "/dashboard/google" || active === "/dashboard/whatsapp-business")) return "/dashboard/integracoes";
   const channels = attendanceChannels(mode).map(c => c.href);
   // Exact match only: /admin/meta/publicacoes is not an attendance channel.
   return channels.includes(active) || active === (mode === "admin" ? "/admin/meta/atendimento" : "/dashboard/meta/atendimento") ? channels[0] : active;

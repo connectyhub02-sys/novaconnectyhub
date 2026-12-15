@@ -18,6 +18,12 @@ describe("panel navigation", () => {
     expect(matchesMenuSearch("Vendas", {href:"/dashboard/produtos",label:"Afiliados"},"afiliados")).toBe(true);
     expect(panelContextLinks("/dashboard/chat-meta", "client")?.items).toHaveLength(3);
   });
+  it("keeps WhatsApp Business under connected accounts without a duplicate inbox entry", () => {
+    const href = "/dashboard/whatsapp-business";
+    expect(sidebarNavigation([{label:"Conta", items:[{href},{href:"/dashboard/integracoes"}]}], "client")[0].items).toEqual([{href:"/dashboard/integracoes"}]);
+    expect(panelContextLinks("/dashboard/integracoes","client")?.items.map(link => link.href)).toContain(href);
+    expect(sidebarActiveHref(href,"client")).toBe("/dashboard/integracoes");
+  });
   it("shows one Atendimento entry in the sidebar, with the channels as tabs, for client and admin", () => {
     for (const href of ["/dashboard/atendimento", "/admin/whatsapp/atendimento"]) {
       for (const channel of ["WhatsApp", "Direct", "Messenger"]) {
@@ -42,7 +48,7 @@ describe("panel navigation", () => {
     expect(sidebarNavigation(conta,"client").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/dashboard/empresa","/dashboard/integracoes","/dashboard/meus-produtos"]);
     expect(panelContextLinks("/dashboard/creditos","client")?.items.map(i=>i.label)).toEqual(["Dados e cobrança","Saldo e créditos","Planos"]);
     expect(panelContextLinks("/dashboard/meus-produtos","client")).toBeNull();
-    expect(panelContextLinks("/dashboard/integracoes","client")?.items.map(i=>i.label)).toEqual(["Todas as contas", "Google"]);
+    expect(panelContextLinks("/dashboard/integracoes","client")?.items.map(i=>i.label)).toEqual(["Todas as contas", "Google", "WhatsApp Business"]);
     expect(panelContextLinks("/dashboard/seo","client")?.items.map(i=>i.href)).toEqual(["/dashboard/analytics","/dashboard/seo"]);
     const growth=[{label:"Anúncios e resultados",items:["/dashboard/google","/dashboard/analytics","/dashboard/seo","/dashboard/redes-sociais/publicacoes","/dashboard/redes-sociais/whatsapp"].map(href=>({href,label:href}))}];
     expect(sidebarNavigation(growth,"client").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/dashboard/analytics","/dashboard/redes-sociais/publicacoes"]);

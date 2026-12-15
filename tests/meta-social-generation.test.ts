@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
+import * as privateConversation from "../src/lib/meta/private-conversation";
 import { normalizeMetaSocialApprovalText } from "../src/lib/meta/social-approval-policy";
 function fixture(
   options: { foreign?: boolean; billingFails?: boolean; paused?: boolean } = {},
@@ -90,6 +91,7 @@ function fixture(
   >(
     "src/lib/meta/social-agent-generation.ts",
     {
+    "./private-conversation": privateConversation,
     "./social-scope": { isInternalSocialCompany: async () => false },
       "@/lib/whatsapp/agent-prompt-templates": {normalizeAgentPromptBuilderConfig:()=>({templateId:"sales"})},
       "@/lib/whatsapp/activity-profile": {buildActivityProfileInstruction:()=>[]},

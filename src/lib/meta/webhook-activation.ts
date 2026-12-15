@@ -190,6 +190,7 @@ export async function simulateClientMetaWebhook(input: {
   const simulatedAt = new Date().toISOString();
   const ingest = await ingestMetaWebhook({
     client,
+    simulationIntegrationId: integration.id,
     headers: new Headers({
       "x-connectyhub-simulation": "meta-webhook",
       "x-connectyhub-scenario": input.scenario,

@@ -1887,8 +1887,8 @@ export function WhatsAppConsole({
               disabled: Boolean(running) || !state.capability.schemaReady,
               onToggle: (next: boolean) => void toggleAgentPower(next),
             } : null}
-            newChannels={<AgentChannelSelector companyId={newAgentCompanyId || selectedCompanyId} config={newAgentChannels} onChange={setNewAgentChannels} disabled={creatingAgent} />}
-            editChannels={<AgentChannelSelector companyId={selectedCompanyId} config={channelConfigDraft} onChange={setChannelConfigDraft} whatsappConnected={isConnected} disabled={Boolean(updatingClientAgentId)} />}
+            newChannels={<AgentChannelSelector companyId={newAgentCompanyId || selectedCompanyId} companyName={companies.find(company => company.id === (newAgentCompanyId || selectedCompanyId))?.name} config={newAgentChannels} onChange={setNewAgentChannels} disabled={creatingAgent} />}
+            editChannels={<AgentChannelSelector companyId={selectedCompanyId} companyName={companies.find(company => company.id === selectedCompanyId)?.name} config={channelConfigDraft} onChange={setChannelConfigDraft} whatsappConnected={isConnected} disabled={Boolean(updatingClientAgentId)} />}
             agentName={agentName}
             agentRoleTitle={agentRoleTitle}
             newCompanyId={newAgentCompanyId || selectedCompanyId}
@@ -1936,7 +1936,7 @@ export function WhatsAppConsole({
             onResponsiblesChange={setInternalResponsibles}
             editResponsibles={internalEditResponsibles}
             onEditResponsiblesChange={setInternalEditResponsibles}
-            editChannels={<AgentChannelSelector internal companyId={selectedCompanyId} config={internalEditChannels} onChange={setInternalEditChannels} whatsappConnected={isConnected} disabled={editingInternalAgent} />}
+            editChannels={<AgentChannelSelector internal companyId={selectedCompanyId} companyName="ConnectyHub" config={internalEditChannels} onChange={setInternalEditChannels} whatsappConnected={isConnected} disabled={editingInternalAgent} />}
             agent={state?.agent ?? null}
             agentName={internalAgentName}
             agentRoleTitle={internalAgentRoleTitle}

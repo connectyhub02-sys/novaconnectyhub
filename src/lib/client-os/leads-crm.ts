@@ -1311,7 +1311,11 @@ function mapLeadRecord(input: {
     ?? readLeadProfileImageUrl(input.conversations.map((conversation) => conversation.metadata));
   const formName = input.lead.channel === "meta_lead_ads" && input.lead.source === "meta_lead_ads"
     ? readString(input.lead.display_name) : null;
-  const name = formName ?? resolveAttendanceLeadName({
+  const socialName = isSocialChat(activeConversation?.channel ?? input.lead.channel)
+    ? readString(input.lead.display_name) ?? readString(metadata.external_username)
+      ?? (activeConversation?.channel === "instagram_direct" ? "Contato do Instagram" : "Contato do Messenger")
+    : null;
+  const name = formName ?? socialName ?? resolveAttendanceLeadName({
     displayName: input.lead.display_name,
     metadata,
     accountContactName: input.accountContactName,
@@ -1560,7 +1564,7 @@ function mapMessage(row: MessageRow, conversationMessages: MessageRow[] = [], ch
     id: row.id,
     direction: row.direction,
     author: author.type,
-    authorLabel: author.label,
+    authorLabel: isSocialChat(channel) && author.type === "ai" ? readString(payload.agent_name) ?? author.label : author.label,
     authorSource: author.source,
     channel: origin.channel,
     surface: origin.surface,
@@ -2148,9 +2152,14 @@ function buildConversationFiles(input: {
       ? input.whatsappInstanceById.get(conversation.whatsapp_instance_id) ?? null
       : null;
     const instanceMetadata = readRecord(instance?.metadata);
-    const agentId = readString(instanceMetadata?.agent_id);
+    const latestAgent = socialChat(conversation)
+      ? [...(input.messagesByConversation.get(conversation.id) ?? [])].reverse()
+        .find(row => row.direction === "outbound" && readString(readRecord(row.payload)?.agent_id))
+      : null;
+    const socialAgent = readRecord(latestAgent?.payload);
+    const agentId = readString(instanceMetadata?.agent_id) ?? readString(socialAgent?.agent_id);
     const agent = agentId ? input.agentById.get(agentId) ?? null : null;
-    const agentName = readString(instanceMetadata?.agent_name)
+    const agentName = readString(instanceMetadata?.agent_name) ?? readString(socialAgent?.agent_name)
       ?? readString(agent?.persona_name)
       ?? agent?.name
       ?? instance?.display_name
