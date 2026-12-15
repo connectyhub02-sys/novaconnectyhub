@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 15/12/2026 (fim da tarde) — MCP no painel, documentação da API, figurinhas e API oficial no admin (publicado `b4e1b1dd`, slot a)
+
+- **MCP no painel do cliente:** em API WhatsApp → Chaves, o quadro "Usar com IA (MCP)" mostra o endereço `/api/mcp` e a configuração pronta, com a chave recém-gerada. Usa a mesma chave da API; não existe usuário e senha.
+- **Documentação `/docs/api`:** novos blocos sobre Standard Webhooks (com código de verificação), o campo `type` dos eventos, os níveis de chave, os envios recusados (`not_on_whatsapp` 422, `new_chat_restricted` 409, `send_route_not_allowed` 403) e o MCP.
+- **Figurinhas desenhadas pela casa** (`public/whatsapp-stickers`): o agente não as envia mais (decisão do titular; o ✅ grande das 12:18 era uma delas). A opção "Figurinhas" saiu do editor do agente. Os emojis dentro do texto continuam; o WhatsApp os desenha no estilo dele.
+- **API oficial Meta no admin:** o aviso "Confira a aplicação da migration 0254" era falso. A 0254 está aplicada. Com 541 clientes de API (um por empresa), a lista de ids estourava o tamanho do endereço das consultas. O admin agora lê as tabelas sem a lista, e o aviso diz o motivo real.
+- **API oficial no painel do usuário:** o item fica no menu de todos e exige dono ou administrador da empresa e o recurso de API liberado. Hoje há 1 projeto, nenhum acesso concedido e 3 números Meta conectados.
+
 ## 15/12/2026 (tarde) — Conferência do atendimento após a Orkesio e três correções (publicado `e7b69c87`, slot b)
 
 - **Teste na Pizzaria Macedo Dias (12:06–12:51):** pedido montado, resumo, CPF, link do cartão, troca para Pix com o código, acompanhamento com botões. Tudo conferido no WhatsApp do cliente. Emoji: só a figurinha ✅, normal. O "・" antes dos itens é a lista nativa do WhatsApp (`- `).
