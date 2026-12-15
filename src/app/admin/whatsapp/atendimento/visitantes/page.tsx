@@ -6,21 +6,21 @@ import { SiteVisitorsConsole } from "@/components/connectyhub-os/site-visitors-c
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { resolvePlatformOrganizationId } from "@/lib/tracking/site-visitors";
-import { loadSiteVisitorFile, loadSiteVisitorsOverview, type SiteVisitorTemperature } from "@/lib/tracking/site-visitors-view";
+import { loadSiteVisitorFile, loadSiteVisitorsOverview, type SiteVisitorFilter } from "@/lib/tracking/site-visitors-view";
 
 export const metadata: Metadata = {
-  title: "Visitantes do site | ConnectyHub",
+  title: "Visitantes da loja | ConnectyHub",
   description: "Quem entrou no site e no painel da ConnectyHub, mesmo sem deixar contato.",
 };
 
-const temperatures = new Set(["frio", "morno", "quente"]);
+const temperatures = new Set(["frio", "morno", "quente", "robo"]);
 
 export default async function AdminSiteVisitorsPage({ searchParams }: { searchParams: Promise<{ t?: string; v?: string }> }) {
   await connection();
   const workspace = await getCurrentWorkspace();
   if (!workspace?.profile.isPlatformAdmin) return <AccessDenied />;
   const params = await searchParams;
-  const temperature = temperatures.has(params.t ?? "") ? params.t as SiteVisitorTemperature : null;
+  const temperature = temperatures.has(params.t ?? "") ? params.t as SiteVisitorFilter : null;
   const client = createServiceClient();
   const organizationId = await resolvePlatformOrganizationId(client);
   const [overview, file] = organizationId
@@ -28,7 +28,7 @@ export default async function AdminSiteVisitorsPage({ searchParams }: { searchPa
         loadSiteVisitorsOverview(client, { organizationId, temperature }),
         params.v ? loadSiteVisitorFile(client, { organizationId, visitorId: params.v.slice(0, 120), includePlatformEvents: true }).catch(() => null) : Promise.resolve(null),
       ])
-    : [{ counts: { frio: 0, morno: 0, quente: 0 }, visitors: [], unavailable: true }, null] as const;
+    : [{ counts: { frio: 0, morno: 0, quente: 0, robo: 0 }, visitors: [], unavailable: true }, null] as const;
   return (
     <ConnectyShell
       activeHref="/admin/whatsapp/atendimento/visitantes"

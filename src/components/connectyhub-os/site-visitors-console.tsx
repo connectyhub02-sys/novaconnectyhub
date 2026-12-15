@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { SiteVisitorJourneyStep, SiteVisitorRow, SiteVisitorTemperature } from "@/lib/tracking/site-visitors-view";
+import type { SiteVisitorFilter, SiteVisitorJourneyStep, SiteVisitorRow, SiteVisitorTemperature } from "@/lib/tracking/site-visitors-view";
 import { describeVisitorOrigin } from "@/lib/tracking/site-visitors-view";
 
 const temperatureLabel: Record<SiteVisitorTemperature, string> = { frio: "Frio", morno: "Morno", quente: "Quente" };
@@ -16,6 +16,12 @@ const temperatureClass: Record<SiteVisitorTemperature, string> = {
 
 const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 const formatDate = (value: string) => dateTime.format(new Date(value));
+
+function VisitorBadge({ row }: { row: SiteVisitorRow }) {
+  return row.is_bot
+    ? <span className="ch-badge bg-slate-100 text-slate-600">Robô</span>
+    : <span className={`ch-badge ${temperatureClass[row.temperature]}`}>{temperatureLabel[row.temperature]}</span>;
+}
 
 function visitorName(row: SiteVisitorRow) {
   return `Visitante ${row.visitor_cookie_id.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase()}`;
@@ -34,20 +40,20 @@ export function SiteVisitorsConsole(props: {
   basePath: string;
   attendanceHref: string;
   siteLabel: string;
-  counts: Record<SiteVisitorTemperature, number>;
+  counts: Record<SiteVisitorFilter, number>;
   visitors: SiteVisitorRow[];
-  temperature: SiteVisitorTemperature | null;
+  temperature: SiteVisitorFilter | null;
   unavailable: boolean;
   file: { visitor: SiteVisitorRow; journey: SiteVisitorJourneyStep[]; lead: { display_name: string | null; phone_number: string | null; channel: string | null } | null } | null;
 }) {
   const total = props.counts.frio + props.counts.morno + props.counts.quente;
-  const filterHref = (temperature: SiteVisitorTemperature | null) => temperature ? `${props.basePath}?t=${temperature}` : props.basePath;
+  const filterHref = (temperature: SiteVisitorFilter | null) => temperature ? `${props.basePath}?t=${temperature}` : props.basePath;
   const fileHref = (visitorId: string) => `${props.basePath}?${new URLSearchParams({ ...(props.temperature ? { t: props.temperature } : {}), v: visitorId })}`;
 
   return (
     <div className="grid gap-4">
       <section className="ch-panel rounded-xl border border-slate-200 p-4">
-        <h1 className="text-lg font-semibold text-slate-900">Visitantes do site</h1>
+        <h1 className="text-lg font-semibold text-slate-900">Visitantes da loja</h1>
         <p className="mt-1 text-sm text-slate-600">
           Todo mundo que entrou em {props.siteLabel} nos últimos 30 dias, mesmo sem deixar contato. Cada visitante tem um arquivo com o caminho que fez.
           Quando conversa no WhatsApp, Direct ou Messenger, ou deixa um contato, vira lead quente e tudo vai para o arquivo do lead.
@@ -63,6 +69,11 @@ export function SiteVisitorsConsole(props: {
               <span className="ml-1 hidden text-xs text-slate-500 md:inline">· {temperatureHint[temperature]}</span>
             </Link>
           ))}
+          <Link href={filterHref("robo")} title="Servidores de nuvem, robôs de busca e pré-visualizações de link. Ficam fora da contagem."
+            className={`rounded-lg border px-3 py-2 text-sm ${props.temperature === "robo" ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-500"}`}>
+            Robôs <strong>{props.counts.robo}</strong>
+            <span className="ml-1 hidden text-xs text-slate-500 md:inline">· Fora da contagem</span>
+          </Link>
         </div>
       </section>
 
@@ -79,10 +90,10 @@ export function SiteVisitorsConsole(props: {
                   <Link href={fileHref(row.visitor_cookie_id)} aria-current={props.file?.visitor.visitor_cookie_id === row.visitor_cookie_id ? "true" : undefined}
                     className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-slate-50 aria-[current=true]:bg-blue-50">
                     <span className="min-w-40 font-medium text-slate-900">{visitorName(row)}</span>
-                    <span className={`ch-badge ${temperatureClass[row.temperature]}`}>{temperatureLabel[row.temperature]}</span>
+                    <VisitorBadge row={row} />
                     <span className="text-sm text-slate-600">{place(row)}</span>
                     <span className="text-sm text-slate-600">{describeVisitorOrigin(row)}</span>
-                    <span className="text-sm text-slate-600">{row.page_views} páginas · {row.sessions_count} {row.sessions_count === 1 ? "visita" : "visitas"}</span>
+                    <span className="text-sm text-slate-600">{row.page_views} {row.page_views === 1 ? "página" : "páginas"} · {row.sessions_count} {row.sessions_count === 1 ? "visita" : "visitas"}</span>
                     <span className="text-xs text-slate-500">
                       {[row.push_granted && "Avisos", row.location_shared && "GPS", row.cart_activity && "Carrinho"].filter(Boolean).join(" · ")}
                     </span>
@@ -103,6 +114,7 @@ export function SiteVisitorsConsole(props: {
 function VisitorFile({ file, closeHref, attendanceHref }: { file: NonNullable<Parameters<typeof SiteVisitorsConsole>[0]["file"]>; closeHref: string; attendanceHref: string }) {
   const row = file.visitor;
   const rows: Array<[string, string]> = [
+    ...(row.is_bot ? [["Robô", row.bot_reason ?? "Acesso automático"] as [string, string]] : []),
     ["Primeira visita", formatDate(row.first_seen_at)],
     ["Última visita", formatDate(row.last_seen_at)],
     ["Veio de", describeVisitorOrigin(row)],
@@ -119,7 +131,7 @@ function VisitorFile({ file, closeHref, attendanceHref }: { file: NonNullable<Pa
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-slate-900">Arquivo do visitante</h2>
-          <p className="text-sm text-slate-600">{visitorName(row)} · <span className={`ch-badge ${temperatureClass[row.temperature]}`}>{temperatureLabel[row.temperature]}</span></p>
+          <p className="text-sm text-slate-600">{visitorName(row)} · <VisitorBadge row={row} /></p>
         </div>
         <Link href={closeHref} className="rounded-lg border border-slate-200 px-2 py-1 text-sm text-slate-700">Fechar</Link>
       </div>

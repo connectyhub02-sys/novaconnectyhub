@@ -2,6 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type SiteVisitorTemperature = "frio" | "morno" | "quente";
+/** "robo" lists the robots (cloud servers, crawlers), kept out of the people counts. */
+export type SiteVisitorFilter = SiteVisitorTemperature | "robo";
 
 export type SiteVisitorRow = {
   visitor_cookie_id: string;
@@ -27,25 +29,29 @@ export type SiteVisitorRow = {
   location_shared: boolean;
   cart_activity: boolean;
   temperature: SiteVisitorTemperature;
+  is_bot: boolean;
+  bot_reason: string | null;
 };
 
 export type SiteVisitorJourneyStep = { at: string; title: string; detail: string | null };
 
-const columns = "visitor_cookie_id,lead_id,first_seen_at,last_seen_at,sessions_count,page_views,events_count,landing_page,last_page_path,referrer,utm_source,utm_medium,utm_campaign,device_type,browser,os,city,region,country,push_granted,location_shared,cart_activity,temperature";
+const columns = "visitor_cookie_id,lead_id,first_seen_at,last_seen_at,sessions_count,page_views,events_count,landing_page,last_page_path,referrer,utm_source,utm_medium,utm_campaign,device_type,browser,os,city,region,country,push_granted,location_shared,cart_activity,temperature,is_bot,bot_reason";
 
-export async function loadSiteVisitorsOverview(client: SupabaseClient, input: { organizationId: string; temperature?: SiteVisitorTemperature | null; days?: number }) {
+export async function loadSiteVisitorsOverview(client: SupabaseClient, input: { organizationId: string; temperature?: SiteVisitorFilter | null; days?: number }) {
   const since = new Date(Date.now() - (input.days ?? 30) * 86_400_000).toISOString();
-  const counts = await Promise.all((["frio", "morno", "quente"] as const).map(async (temperature) => {
-    const { count } = await client.from("site_visitors").select("id", { count: "exact", head: true })
-      .eq("organization_id", input.organizationId).eq("temperature", temperature).gte("last_seen_at", since);
-    return [temperature, count ?? 0] as const;
+  const counts = await Promise.all((["frio", "morno", "quente", "robo"] as const).map(async (filter) => {
+    let count = client.from("site_visitors").select("id", { count: "exact", head: true })
+      .eq("organization_id", input.organizationId).gte("last_seen_at", since);
+    count = filter === "robo" ? count.eq("is_bot", true) : count.eq("is_bot", false).eq("temperature", filter);
+    return [filter, (await count).count ?? 0] as const;
   }));
   let query = client.from("site_visitors").select(columns).eq("organization_id", input.organizationId)
     .gte("last_seen_at", since).order("last_seen_at", { ascending: false }).limit(150);
-  if (input.temperature) query = query.eq("temperature", input.temperature);
+  query = query.eq("is_bot", input.temperature === "robo");
+  if (input.temperature && input.temperature !== "robo") query = query.eq("temperature", input.temperature);
   const { data, error } = await query;
   return {
-    counts: Object.fromEntries(counts) as Record<SiteVisitorTemperature, number>,
+    counts: Object.fromEntries(counts) as Record<SiteVisitorFilter, number>,
     visitors: (data ?? []) as SiteVisitorRow[],
     unavailable: Boolean(error),
   };

@@ -24,7 +24,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   },
   "/admin/whatsapp/atendimento/visitantes": {
     "group": "Atendimento",
-    "label": "Visitantes do site",
+    "label": "Visitantes da loja",
     "aliases": "Leads frios visitantes site painel acessos"
   },
   "/admin/whatsapp/atendimento": {
@@ -266,7 +266,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   },
   "/dashboard/atendimento/visitantes": {
     "group": "Atendimento",
-    "label": "Visitantes do site",
+    "label": "Visitantes da loja",
     "aliases": "Leads frios visitantes site loja acessos"
   },
   "/dashboard/meta/atendimento": {
@@ -383,7 +383,7 @@ export function attendanceChannels(mode: PanelMode): PanelContextLink[] {
     { href: base[0], label: "WhatsApp", icon: "whatsapp" },
     { href: base[1], label: "WhatsApp oficial", icon: "whatsapp-official" },
     { href: base[2], label: "Direct e Messenger", icon: "meta-direct" },
-    { href: `${base[0]}/visitantes`, label: "Visitantes do site", icon: "visitors" },
+    { href: `${base[0]}/visitantes`, label: "Visitantes da loja", icon: "visitors" },
   ];
 }
 /** Account pages open from Minha conta (identity menu, credits chip) and its tabs, not the sidebar. */

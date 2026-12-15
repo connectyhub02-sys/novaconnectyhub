@@ -1119,6 +1119,7 @@ function getPageMetadata() {
     page_path: window.location.pathname,
     page_url: window.location.href,
     page_title: document.title,
+    automated_browser: navigator.webdriver === true,
     commerce_surface: commerceSurface,
     commerce_context: commerceSurface
       ? {

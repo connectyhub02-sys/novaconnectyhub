@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { buildSiteVisitorTouch } from "@/lib/tracking/site-visitors";
+import { buildSiteVisitorTouch, detectSiteVisitorRobot } from "@/lib/tracking/site-visitors";
+import { isDatacenterNetwork } from "@/lib/tracking/ip-geo";
 import { describeJourneyStep, describeVisitorOrigin } from "@/lib/tracking/site-visitors-view";
 
 const base = { organizationId: "00000000-0000-4000-8000-000000000001", visitorId: "vis-1" };
@@ -27,5 +28,21 @@ describe("site visitor files (cold leads)", () => {
     expect(describeVisitorOrigin({ utm_source: null, utm_medium: null, referrer: "https://l.instagram.com/" })).toBe("Instagram");
     expect(describeVisitorOrigin({ utm_source: null, utm_medium: null, referrer: null })).toBe("Acesso direto");
     expect(describeVisitorOrigin({ utm_source: "meta_ads", utm_medium: "cpc", referrer: null })).toBe("meta_ads / cpc");
+  });
+  it("counts store page views and only real cart interest", () => {
+    expect(buildSiteVisitorTouch({ ...base, eventType: "public_page_view", payload: {} }).page_view).toBe(true);
+    expect(buildSiteVisitorTouch({ ...base, eventType: "commerce.product_viewed", payload: {} }).page_view).toBe(false);
+    expect(buildSiteVisitorTouch({ ...base, eventType: "commerce.cart_snapshot_updated", payload: { cart_lines: 0 } }).cart_activity).toBe(false);
+    expect(buildSiteVisitorTouch({ ...base, eventType: "commerce.cart_snapshot_updated", payload: { cart_lines: 2 } }).cart_activity).toBe(true);
+  });
+  it("sets robots apart without flagging real people", () => {
+    const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36";
+    expect(detectSiteVisitorRobot({ user_agent: chrome }, { asn: 132203, organization: "Tencent Building, Kejizhongyi Avenue", datacenter: isDatacenterNetwork("Tencent Building, Kejizhongyi Avenue") })).toMatch(/nuvem/);
+    expect(detectSiteVisitorRobot({ user_agent: "facebookexternalhit/1.1" }, null)).toBeTruthy();
+    expect(detectSiteVisitorRobot({ user_agent: chrome, automated_browser: true }, null)).toBeTruthy();
+    expect(detectSiteVisitorRobot({ user_agent: chrome }, { asn: 28573, organization: "Claro NXT Telecomunicacoes Ltda", datacenter: isDatacenterNetwork("Claro NXT Telecomunicacoes Ltda") })).toBeNull();
+    expect(detectSiteVisitorRobot({ user_agent: "Mozilla/5.0 (Linux; Android 13; CUBOT P80) Chrome/143.0 Mobile" }, null)).toBeNull();
+    expect(detectSiteVisitorRobot({}, null)).toBeNull();
+    expect(buildSiteVisitorTouch({ ...base, eventType: "page_view", payload: { user_agent: "Googlebot/2.1" } }).is_bot).toBe(true);
   });
 });

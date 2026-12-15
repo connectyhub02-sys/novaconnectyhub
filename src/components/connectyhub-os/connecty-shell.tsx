@@ -404,7 +404,7 @@ function ConnectyShellRoot({
   const pageLabel = activeItem?.label ?? "Dashboard";
   const mobileDockItems = getMobileDockItems(sections, mode);
   const contextNavigation = panelContextLinks(active, mode);
-  // A tab is shown only when its page is in the authorized menu; "Visitantes do site" lives under the
+  // A tab is shown only when its page is in the authorized menu; "Visitantes da loja" lives under the
   // Atendimento page itself, so it follows that page's access.
   const isAllowedHref = (href: string) => sections.some(section => section.items.some(allowed => allowed.href === href));
   const contextLinks = contextNavigation?.items.filter(item => {
