@@ -85,7 +85,7 @@ export function SocialSendAuthorization({
               </ul>
               <p className="text-xs leading-relaxed">{comments
                 ? "Para iniciar uma nova automação, ative e salve a regra."
-                : "O agente segue o modo de resposta salvo para cada canal. Salve as alterações do agente para aplicar novas escolhas."}</p>
+                : "Ao salvar, o agente responderá automaticamente nos canais marcados. Para parar, desmarque o canal e salve."}</p>
             </div>
           </div>
           <div className="flex flex-col-reverse gap-2 border-t p-4 sm:flex-row sm:justify-end sm:px-6">
