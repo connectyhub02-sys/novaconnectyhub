@@ -3,7 +3,7 @@ import { serverModuleHarness } from "./helpers/server-module-harness";
 import * as privateConversation from "../src/lib/meta/private-conversation";
 import { normalizeMetaSocialApprovalText } from "../src/lib/meta/social-approval-policy";
 function fixture(
-  options: { foreign?: boolean; billingFails?: boolean; paused?: boolean } = {},
+  options: { foreign?: boolean; billingFails?: boolean; paused?: boolean; greeting?: boolean } = {},
 ) {
   const scoped: Array<[string, string, unknown]> = [],
     saved: unknown[] = [];
@@ -18,7 +18,7 @@ function fixture(
             {
               finishReason: "STOP",
               content: {
-                parts: [{ text: "Posso ajudar com os produtos da sua loja." }],
+                parts: [{ text: options.greeting ? "Oi, Maria! Tudo bem sim.\n\nComo posso ajudar?" : "Posso ajudar com os produtos da sua loja." }],
               },
             },
           ],
@@ -59,7 +59,11 @@ function fixture(
                 ? [
                     {
                       direction: "inbound",
-                      text_content: "Quais produtos você tem?",
+                      text_content: options.greeting ? "Tudo bem?" : "Quais produtos você tem?",
+                    },
+                    {
+                      direction: "inbound",
+                      text_content: "Oi",
                     },
                   ]
                 : null;
@@ -107,7 +111,7 @@ function fixture(
         assertContractAccess: async () => ({}),
       },
       "@/lib/whatsapp/agent-behavior": {
-        normalizeWhatsappBehaviorSettings: () => ({ agentEnabled: true }),
+        normalizeWhatsappBehaviorSettings: () => ({ agentEnabled: true, splitMessages: true }),
       },
       "./social-approval-policy": { normalizeMetaSocialApprovalText },
     },
@@ -149,6 +153,21 @@ describe("social agent generation", () => {
         agentId: "agent",
       }),
     );
+  });
+  it("routes consecutive greetings into two private bubbles under the configured persona", async () => {
+    const f = fixture({greeting:true});
+    const reply = await f.run();
+    const [, init] = f.fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const request = JSON.parse(String(init.body));
+    expect(request.systemInstruction.parts[0].text).toContain("O CLIENTE SÓ CUMPRIMENTOU");
+    expect(JSON.parse(request.contents[0].parts[0].text).history).toEqual([
+      {role:"lead", text:"Oi"}, {role:"lead", text:"Tudo bem?"},
+    ]);
+    expect(reply.metadata).toMatchObject({
+      social_agent_name: "Ana", social_split_messages:true,
+      social_reply_bubbles: ["Oi, Maria! Tudo bem sim.", "Como posso ajudar?"],
+    });
+    expect(f.meter).toHaveBeenCalledTimes(1);
   });
   it("does not call the provider for a foreign or missing agent", async () => {
     const f = fixture({ foreign: true });

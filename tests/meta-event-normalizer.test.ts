@@ -5,6 +5,15 @@ import { extractMetaWebhookEvents, type MetaWebhookEvent } from "../src/lib/meta
 vi.mock("server-only", () => ({}));
 
 describe("Meta event normalizer", () => {
+  it.each(["read", "delivery"])("ignores %s receipts so the agent never replies to them", kind => {
+    expect(buildMetaCrmSnapshot({
+      assetId: "page", eventType: "meta.page.messaging", sourceEventId: "evt",
+      payload: {object: "page", messaging: {
+        sender: {id: "user"}, recipient: {id: "page"}, [kind]: {watermark: 1234},
+      }},
+    })).toBeNull();
+  });
+
   it("maps Instagram messaging events to private CRM conversations", () => {
     const snapshot = buildMetaCrmSnapshot({
       assetId: "17841400000000000",
