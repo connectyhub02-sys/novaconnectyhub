@@ -1,5 +1,37 @@
 # Estado operacional da ConnectyHub
 
+## 15/12/2026 — Orkesio (antiga Uazapi): fases 0 a 7 publicadas
+
+Plano e resultados de cada fase: [plano Orkesio](plano-orkesio-2026-12-15.md).
+
+- **Publicação:**
+  - versão `c69e3739` no slot **a** (antes `5ee1a26a` no slot b, mantido para voltar atrás);
+  - `PUT /api/inngest` registrado;
+  - a `master` tem 9 commits de outubro que também não estavam na versão anterior e continuam fora.
+- **Migração 0292:** cria `orkesio_webhooks`, `orkesio_webhook_receipts` e `record_orkesio_webhook_event`. Foi aplicada com backup do esquema em `/opt/connectyhub/backups/schema-before-0292-*`, ensaio e registro em `schema_migrations`.
+- **Cofre:**
+  - `UAZAPI_BASE_URL` = `https://connectyhub.orkesio.dev`. É o mesmo servidor (v3.1.5, 6 números) e o Admin Token não mudou;
+  - o endereço antigo `connectyhub.uazapi.com` vira reserva automática;
+  - backup do valor anterior em `/opt/connectyhub/backups/vault-uazapi-base-url-*`;
+  - nunca usar "Regenerar Admin Token".
+- **Webhook assinado:**
+  - a rotina de 30 min cria um webhook assinado por número, ao lado do webhook v1, que continua;
+  - para desligar: `ORKESIO_SIGNED_WEBHOOKS=off`;
+  - a saúde aparece na Sala de manutenção.
+- **Compliance:**
+  - nenhuma regra foi ligada (a única, "Anabolizantes", segue desligada);
+  - o código aplica as regras que o titular ligar na loja, na página do produto, no checkout, no catálogo do WhatsApp e nas publicações e anúncios da Meta.
+
+Verificado:
+- slot a antes da troca: páginas 200, `/docs/api/whatsapp/guide.md`, `llms.txt` com o guia, OpenAPI com `/provider/inbox/limits`, `/api/mcp` 401 sem chave (GET 405), webhook Orkesio recusa instância desconhecida, loja igual à de produção, sem erros no log;
+- domínio na versão nova.
+
+Pendente:
+- confirmar o primeiro evento assinado recebido por número;
+- chamada real do MCP com chave de cliente;
+- print do emoji estranho (painel ou celular);
+- permissão para baixar a OpenAPI nova do Orkesio (as rotas novas estão em `docs/orkesio-v2-supplement.yaml`).
+
 ## 14/12/2026 (noite) — Visitantes do site (leads frios), link da loja no Direct/Messenger, junção de arquivos e carregamento claro
 
 Releases **`75a379c3`** (visitantes e junção) e **`6cabe870`** (tela de carregamento clara com logotipo), ativa em **a/3130**; fallback `75a379c3` em **b/3131**. Migration **0288** (`site_visitors`, `touch_site_visitor`, `merge_leads_into`; backup `config/before-0288-schema.sql`, ensaio com rollback) e índice concorrente `intelligence_events_source_occurred_idx` (0289).
