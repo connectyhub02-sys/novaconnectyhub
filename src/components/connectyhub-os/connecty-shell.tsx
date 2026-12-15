@@ -237,7 +237,7 @@ const adminSections: NavSection[] = [
       { label: "API WhatsApp",      href: "/admin/api-whatsapp",      icon: PlugZap, tone: "emerald" },
       { label: "API oficial Meta", href: "/admin/api-oficial", icon: ShieldCheck, tone: "blue" },
       { label: "API de IA",         href: "/admin/api-ia",            icon: PlugZap, tone: "emerald" },
-      { label: "Estúdio de Voz e Áudio",               href: "/admin/voz",               icon: Megaphone, tone: "violet" },
+      { label: "API de Voz e Áudio",                   href: "/admin/voz",               icon: Megaphone, tone: "violet" },
     ],
   },
   {

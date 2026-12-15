@@ -899,6 +899,7 @@ export function SalesCatalogConsole({
   const [orderPaymentStatus, setOrderPaymentStatus] = useState<SalesCatalogPaymentStatus>("pending");
   const [orderFulfillmentStatus, setOrderFulfillmentStatus] = useState<SalesCatalogFulfillmentStatus>("pending");
   const [creating, setCreating] = useState(false);
+  const [rejectedProductTitle, setRejectedProductTitle] = useState<string | null>(null);
   const [creatingOrder, setCreatingOrder] = useState(false);
   const [creatingPaymentSessionId, setCreatingPaymentSessionId] = useState<string | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
@@ -2255,7 +2256,13 @@ export function SalesCatalogConsole({
       const data = await response.json().catch(() => null) as {
         item?: ClientSalesCatalogItem;
         error?: string;
+        code?: string;
       } | null;
+
+      if (data?.code === "product_not_accepted") {
+        setRejectedProductTitle(title.trim() || "Este produto");
+        return;
+      }
 
       if (!response.ok || !data?.item) {
         throw new Error(data?.error ?? (isEditing ? "Não foi possível atualizar o item." : "Não foi possível cadastrar o item."));
@@ -3307,6 +3314,9 @@ export function SalesCatalogConsole({
 
   return (
     <>
+      {rejectedProductTitle ? (
+        <ProductNotAcceptedDialog productTitle={rejectedProductTitle} onClose={() => setRejectedProductTitle(null)} />
+      ) : null}
       <PageHeader
         eyebrow="Vendas"
         title="Catálogo e pedidos"
@@ -11006,4 +11016,38 @@ function formatItemPrice(value: string, currency: string) {
   } catch {
     return `${text} ${currency}`;
   }
+}
+
+function ProductNotAcceptedDialog({ productTitle, onClose }: { productTitle: string; onClose: () => void }) {
+  return (
+    <DialogFrame onClose={onClose} className="fixed inset-0 z-50 grid place-items-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm" aria-labelledby="product-not-accepted-title" aria-describedby="product-not-accepted-text">
+      <button className="absolute inset-0 cursor-default" type="button" aria-label="Fechar aviso" onClick={onClose} />
+      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-rose-200 bg-white text-center shadow-2xl shadow-black/30">
+        <div className="bg-gradient-to-b from-rose-50 to-white px-6 pb-2 pt-8">
+          <span className="mx-auto grid size-16 place-items-center rounded-full bg-rose-100 text-rose-600 ring-8 ring-rose-50">
+            <ShieldCheck size={30} aria-hidden="true" />
+          </span>
+          <h2 id="product-not-accepted-title" className="mt-5 text-xl font-bold text-slate-900">
+            Produto não aceito pela plataforma
+          </h2>
+        </div>
+        <div className="space-y-3 px-6 pb-6 pt-2">
+          <p id="product-not-accepted-text" className="text-sm leading-6 text-slate-600">
+            <strong className="font-semibold text-slate-900">“{productTitle}”</strong> não pode ser cadastrado, porque não
+            está de acordo com as regras de produtos permitidos na ConnectyHub.
+          </p>
+          <p className="rounded-2xl bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-500">
+            Nenhuma informação foi salva. Se você acredita que houve um engano, fale com o suporte da ConnectyHub.
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-2 inline-flex h-11 w-full items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            Entendi
+          </button>
+        </div>
+      </div>
+    </DialogFrame>
+  );
 }

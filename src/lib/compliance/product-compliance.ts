@@ -489,3 +489,37 @@ function formatRuleRow(row: Record<string, unknown>): ProductComplianceRule {
     updated_by: row.updated_by ? String(row.updated_by) : null,
   };
 }
+
+export const PRODUCT_NOT_ACCEPTED_CODE = "product_not_accepted";
+
+export type ProductComplianceBlock = {
+  error: string;
+  code: typeof PRODUCT_NOT_ACCEPTED_CODE;
+  rule: string;
+};
+
+/**
+ * Checks a product being registered (name, description, category) against the
+ * platform rules the admin turned on. Only "block_all" rules stop the
+ * registration; other actions keep acting only in the sale and in the agent.
+ */
+export async function checkProductAgainstCompliance(
+  client: SupabaseClient,
+  texts: Array<string | null | undefined>,
+  countryCode?: string | null,
+): Promise<ProductComplianceBlock | null> {
+  const rules = (await loadActiveProductComplianceRules(client, countryCode))
+    .filter((rule) => rule.action === "block_all");
+  if (!rules.length) return null;
+  for (const text of texts) {
+    const rule = text ? findViolatedItemComplianceRule(text, rules) : null;
+    if (rule) {
+      return {
+        error: "Este produto não é aceito pela plataforma ConnectyHub.",
+        code: PRODUCT_NOT_ACCEPTED_CODE,
+        rule: rule.name,
+      };
+    }
+  }
+  return null;
+}

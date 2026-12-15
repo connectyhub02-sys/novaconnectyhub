@@ -1,4 +1,5 @@
 import { validateProductAgenda } from "./appointment-policy";
+import { checkProductAgainstCompliance } from "@/lib/compliance/product-compliance";
 import "server-only";
 
 import { Buffer } from "node:buffer";
@@ -2655,6 +2656,8 @@ async function publishImportItemAsCatalogItem(input: {
   assignmentScope: SalesCatalogImportAssignmentScope;
   targetCatalogItemId?: string | null;
 }) {
+  const complianceBlock = await checkProductAgainstCompliance(input.client, [input.item.title, input.item.description, input.item.category]);
+  if (complianceBlock) throw new Error(complianceBlock.error);
   const now = new Date().toISOString();
   const existingCatalogItem = input.targetCatalogItemId
     ? await loadImportTargetCatalogItem({

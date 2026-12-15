@@ -125,6 +125,7 @@ import {
 } from "@/lib/storage/quotas";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
+import { checkProductAgainstCompliance } from "@/lib/compliance/product-compliance";
 import { appendLeadTrackingParams, buildTrackedLinkUrl, createTrackedLinkSlug, createTrackedLinkTag, normalizeHttpUrl } from "@/lib/tracking/tracked-links";
 
 export const dynamic = "force-dynamic";
@@ -292,6 +293,10 @@ export async function POST(request: NextRequest) {
 
   try {
     const client = createServiceClient();
+    const complianceBlock = await checkProductAgainstCompliance(client, [title, description, category]);
+    if (complianceBlock) {
+      return NextResponse.json(complianceBlock, { status: 422 });
+    }
     const companyId = resolveDashboardCompanyId({
       workspace,
       requestedCompanyId,

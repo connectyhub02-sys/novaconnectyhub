@@ -10,6 +10,8 @@ import {
   type CatalogCollection,
   type CatalogProductInput,
 } from "@/lib/connectyhub-api/catalog-shape";
+import { checkProductAgainstCompliance } from "@/lib/compliance/product-compliance";
+import { createServiceClient } from "@/lib/supabase/service";
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
 const record = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null);
@@ -61,7 +63,15 @@ export async function getCatalogProduct(auth: GatewayAuthContext, instanceId: st
   return { ok: true, instanceId, product: await readProduct(auth, instanceId, productId) };
 }
 
+async function assertProductAccepted(input: CatalogProductInput) {
+  const texts = [input.name, input.description].map((value) => (typeof value === "string" ? value : null));
+  if (!texts.some(Boolean)) return;
+  const block = await checkProductAgainstCompliance(createServiceClient(), texts);
+  if (block) throw new GatewayHttpError(422, block.code, block.error);
+}
+
 export async function createCatalogProduct(auth: GatewayAuthContext, instanceId: string, input: CatalogProductInput) {
+  await assertProductAccepted(input);
   const body = asGatewayError(() => buildCatalogSaveBody(input, null));
   const product = normalizeCatalogProduct(await call(auth, { instanceId, endpoint: "/api/v1/catalog/products", providerPath: "/business/catalog/save", method: "POST", body }));
   if (!product) throw new GatewayHttpError(502, "catalog_save_unconfirmed", "O WhatsApp não confirmou o produto. Liste o catálogo antes de tentar de novo.");
@@ -70,6 +80,7 @@ export async function createCatalogProduct(auth: GatewayAuthContext, instanceId:
 
 /** Partial edit: fields left out keep their current value (WhatsApp itself replaces the whole product). */
 export async function updateCatalogProduct(auth: GatewayAuthContext, instanceId: string, productId: string, input: CatalogProductInput) {
+  await assertProductAccepted(input);
   const existing = await readProduct(auth, instanceId, productId);
   const body = asGatewayError(() => buildCatalogSaveBody(input, existing));
   const product = normalizeCatalogProduct(await call(auth, { instanceId, endpoint: "/api/v1/catalog/products/{productId}", providerPath: "/business/catalog/save", method: "POST", body }));

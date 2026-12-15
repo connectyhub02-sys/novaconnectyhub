@@ -143,9 +143,9 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Produtos CH Clientes"
   },
   "/admin/compliance-produtos": {
-    "group": "Sistema",
-    "label": "Compliance de produtos",
-    "aliases": "Compliance Produtos proibidos bloqueados Revisão de produtos Anvisa Clientes"
+    "group": "Comercial",
+    "label": "Revisão de produtos",
+    "aliases": "Compliance Produtos Clientes"
   },
   "/admin/clientes/whatsapp": {
     "group": "Clientes",
@@ -169,7 +169,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   },
   "/admin/voz": {
     "group": "Sistema",
-    "label": "Voz e áudio",
+    "label": "API de Voz e Áudio",
     "aliases": "Estúdio de Voz e Áudio APIs e serviços"
   },
   "/admin/infrastructure": {
