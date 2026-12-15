@@ -171,6 +171,27 @@ Plano:
    - acrescentar o marcador de cor (`FE0F`) automaticamente;
    - instrução no prompt para usar no máximo um emoji por mensagem.
 
+## Fase 7 — Compliance de produtos em toda a plataforma
+
+O Compliance existe (`/admin/compliance-produtos`, tabela `platform_product_compliance_rules`), mas:
+- **Menu:** estava no grupo Comercial com o nome "Revisão de produtos". Agora fica em **Sistema → Compliance de produtos**, ao lado de Segurança.
+- **Regra desligada:** a única regra cadastrada (Anabolizantes e Esteroides Controlados, Anvisa 344/98, 13 palavras) foi **desligada** por um administrador em 20/09/2026. Religar é um clique na tela, ou pedir aqui.
+- **Alcance limitado:** a regra só vale hoje para o **agente do WhatsApp** (não oferece, não monta pedido). Ela **não** impede o produto de aparecer:
+  - na loja;
+  - no catálogo do WhatsApp;
+  - nas publicações da Meta;
+  - no cadastro do produto.
+
+Plano:
+1. Aplicar as regras ativas também:
+   - no cadastro e na edição do produto (aviso ou bloqueio);
+   - na loja pública (produto bloqueado não aparece);
+   - no checkout (`block_checkout`);
+   - na sincronização com o catálogo do WhatsApp (não envia);
+   - na criação de publicações e anúncios da Meta.
+2. Mostrar no painel do cliente por que o produto foi bloqueado, com a mensagem da regra.
+3. Na tela de Compliance, mostrar quantos produtos cada regra pegou e quais.
+
 ## Ordem sugerida
 
 1. Fase 0 (verificação) → Fase 1 (Manutenção) → Fase 2 (base) → Fase 3 (webhook). Isso garante que nada pare se a uazapi mudar de um dia para o outro.
@@ -178,4 +199,4 @@ Plano:
 3. Fase 4, itens 4.1 a 4.3 primeiro (protegem os números), depois 4.4 a 4.8 (atendimento) e 4.9 a 4.17 (Business e extras).
 4. Fase 5 (API e documentação), por último, porque depende da base pronta.
 
-Cada fase sobe sozinha na VPS, com testes, backup e registro no estado operacional.
+**Publicação:** nada sobe para a VPS antes de todas as fases estarem prontas (pedido do titular em 15/12/2026). Tudo é feito e testado localmente e sobe de uma vez no final, com backup, ensaio das migrations e registro no estado operacional.

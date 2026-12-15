@@ -143,9 +143,9 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Produtos CH Clientes"
   },
   "/admin/compliance-produtos": {
-    "group": "Comercial",
-    "label": "Revisão de produtos",
-    "aliases": "Compliance Produtos Clientes"
+    "group": "Sistema",
+    "label": "Compliance de produtos",
+    "aliases": "Compliance Produtos proibidos bloqueados Revisão de produtos Anvisa Clientes"
   },
   "/admin/clientes/whatsapp": {
     "group": "Clientes",
