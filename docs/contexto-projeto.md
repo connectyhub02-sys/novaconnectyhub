@@ -1,5 +1,11 @@
 # Contexto da ConnectyHub
 
+## Atendimento unificado — 15/12/2026
+
+Atendimento reúne numa lista as conversas privadas de WhatsApp por aparelho, Instagram Direct e Facebook Messenger. O filtro de canal combina com Todas e Não lidas. Resposta, rascunho, intervenção e bloqueio social respeitam a conversa original. Não identificar pessoas pelo nome entre redes. WhatsApp oficial permanece separado para coexistência, modelos e campanhas.
+
+Agentes configura os canais privados e a escolha explícita entre revisão e resposta automática. O vínculo da empresa da plataforma é resolvido no servidor e limitado aos seus próprios agentes internos. Contas conectadas fornece os ativos e permissões. Eventos e autorização de envio por canal são etapas distintas. Automações controla regras públicas, palavra-chave, primeira mensagem privada, continuidade após retorno da pessoa e follow-up. Publicações permanece em Redes sociais. Preservar o acesso de avaliação isolado e a revisão humana nessa conta.
+
 ## Edição e relógio de campanhas oficiais — 11/12/2026
 
 Na pausa automática, cartão e modal separam **Próxima verificação** (`retry_after`, contagem local) de **Liberação estimada de capacidade** (`nextObservedReleaseAt` da conta do remetente). Nunca usar o prazo de retry como previsão de liberação. Mostrar data/hora em Brasília, incerteza e liberação parcial; previsão vencida aguarda atualização. Reutilizar o feed sem consultas extras.
