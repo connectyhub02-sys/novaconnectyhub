@@ -3,7 +3,9 @@ import { connection } from "next/server";
 import { AccessDenied } from "@/components/connectyhub-os/access-denied";
 import { ConnectyHubApiConsole } from "@/components/connectyhub-os/connectyhub-api-console";
 import { getAdminGatewayState } from "@/lib/connectyhub-api/gateway";
+import { getMcpAdminState } from "@/lib/connectyhub-api/mcp-control";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export const metadata: Metadata = {
   title: "API WhatsApp | ConnectyHub",
@@ -18,7 +20,7 @@ export default async function AdminApiWhatsappPage() {
     return <AccessDenied />;
   }
 
-  const state = await getAdminGatewayState();
+  const [state, mcp] = await Promise.all([getAdminGatewayState(), getMcpAdminState(createServiceClient()).catch(() => null)]);
 
-  return <ConnectyHubApiConsole state={state} userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"} />;
+  return <ConnectyHubApiConsole state={state} mcp={mcp} userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"} />;
 }

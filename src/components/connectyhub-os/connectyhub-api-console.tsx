@@ -6,6 +6,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
+  Bot,
   ChevronDown,
   Copy,
   ExternalLink,
@@ -22,6 +23,8 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { AdminGatewayState } from "@/lib/connectyhub-api/gateway";
+import type { McpAdminState } from "@/lib/connectyhub-api/mcp-control";
+import { McpAdminPanel } from "./mcp-admin-panel";
 import type { StatusTone, Tone } from "@/lib/connectyhub-os-data";
 import { normalizeWhatsappInstanceDisplayName } from "@/lib/whatsapp/instance-display-name";
 import { ConnectyShell } from "./connecty-shell";
@@ -99,7 +102,7 @@ const webhookEventGroups = [
   },
 ];
 
-type AdminApiTab = "overview" | "clients" | "instances" | "webhooks" | "provider" | "settings";
+type AdminApiTab = "overview" | "clients" | "instances" | "webhooks" | "provider" | "mcp" | "settings";
 type AdminDelivery = AdminGatewayState["deliveries"][number];
 type AdminGatewayClient = AdminGatewayState["clients"][number];
 type AdminGatewayInstance = AdminGatewayState["instances"][number];
@@ -130,6 +133,7 @@ const adminApiTabs: Array<{ id: AdminApiTab; label: string; icon: LucideIcon }> 
   { id: "instances", label: "Instancias", icon: MessageCircle },
   { id: "webhooks", label: "Webhooks", icon: Send },
   { id: "provider", label: "Provedor", icon: RadioTower },
+  { id: "mcp", label: "MCP (IA)", icon: Bot },
   { id: "settings", label: "Configuracao", icon: KeyRound },
 ];
 
@@ -180,9 +184,11 @@ const apiClientStatusOptions: FilterOption[] = [
 
 export function ConnectyHubApiConsole({
   state,
+  mcp = null,
   userLabel = "CEO_HUMAN_ADM",
 }: {
   state: AdminGatewayState;
+  mcp?: McpAdminState | null;
   userLabel?: string;
 }) {
   const router = useRouter();
@@ -1230,6 +1236,8 @@ export function ConnectyHubApiConsole({
             </Panel>
           )}
         </div>
+
+        {activeTab === "mcp" && <McpAdminPanel mcp={mcp} />}
 
         {activeTab === "settings" && (
           <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">

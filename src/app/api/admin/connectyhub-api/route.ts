@@ -12,6 +12,7 @@ import {
   retryAdminWebhookDelivery,
   testAdminWebhookEndpoint,
 } from "@/lib/connectyhub-api/gateway";
+import { setMcpClientEnabled, setMcpEnabled } from "@/lib/connectyhub-api/mcp-control";
 import { requirePlatformAdmin } from "@/lib/supabase/admin-auth";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -34,6 +35,7 @@ type ActionBody = {
   events?: unknown;
   scopes?: unknown;
   credential?: unknown;
+  enabled?: unknown;
 };
 
 export async function GET() {
@@ -64,6 +66,16 @@ export async function POST(request: NextRequest) {
   const client = createServiceClient();
 
   try {
+    if (action === "mcp_set_enabled") {
+      await setMcpEnabled(client, body?.enabled === true, auth.userId);
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "mcp_set_client") {
+      await setMcpClientEnabled(client, asString(body?.clientId) ?? "", body?.enabled === true, auth.userId);
+      return NextResponse.json({ ok: true });
+    }
+
     if (action === "create_client") {
       const apiClient = await createAdminApiClient({
         organizationId: asString(body?.organizationId) ?? "",
