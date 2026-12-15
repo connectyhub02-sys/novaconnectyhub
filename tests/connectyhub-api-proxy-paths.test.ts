@@ -6,3 +6,16 @@ it("keeps provider infrastructure and instance token rotation out of the custome
   for (const path of ["/instance/token/rotate", "/INSTANCE/TOKEN/ROTATE", "/status", "/status/", "/admin/restart", "/globalwebhook", "/instance/create", "/../admin"]) expect(isProxyPathAllowed(path)).toBe(false);
   for (const path of ["/quick-replies/abc", "/business/catalog/save", "/lead/tags", "/send/event", "/send/status", "/message/find"]) expect(isProxyPathAllowed(path)).toBe(true);
 });
+
+it("lets Orkesio-format routes through but keeps inbox lifecycle, tokens, provider webhooks and ledger-skipping sends out", async () => {
+  const { isProxySendBypass, standardWebhookEventType } = await import("../src/lib/connectyhub-api/gateway");
+  for (const path of ["/inboxes", "/inbox/delete", "/inbox/token", "/access/tokens/x", "/webhooks", "/webhooks/wh_1"]) expect(isProxyPathAllowed(path)).toBe(false);
+  for (const path of ["/inbox/limits", "/business-profiles/me", "/replies", "/blocks", "/numbers/check", "/labels/sync", "/access/me"]) expect(isProxyPathAllowed(path)).toBe(true);
+  expect(isProxySendBypass("/messages", "POST")).toBe(true);
+  expect(isProxySendBypass("/campaigns/c1/pause", "POST")).toBe(true);
+  expect(isProxySendBypass("/messages", "GET")).toBe(false);
+  expect(isProxySendBypass("/send/text", "POST")).toBe(false);
+  expect(standardWebhookEventType("messages", { message: { fromMe: false } })).toBe("message.received");
+  expect(standardWebhookEventType("messages", { fromMe: true })).toBe("message.sent");
+  expect(standardWebhookEventType("connection", {})).toBe("inbox.status");
+});

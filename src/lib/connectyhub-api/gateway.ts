@@ -4,6 +4,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { saveGatewayHealthMetadata } from "@/lib/connectyhub-api/health-metadata";
 import { createHash, createHmac, randomBytes } from "node:crypto";
+import { signStandardWebhook } from "@/lib/orkesio/webhook-signature";
 import {
   assertOrganizationFeatureAccess,
   formatAccessControlError,
@@ -1445,6 +1446,9 @@ export async function proxyGatewayProviderRequest(
   if (!isProxyPathAllowed(input.path)) {
     throw new GatewayHttpError(403, "proxy_path_not_allowed", "Este endpoint exige privilegio de provedor e nao pode ser exposto ao cliente API.");
   }
+  if (isProxySendBypass(input.path, input.method)) {
+    throw new GatewayHttpError(403, "send_route_not_allowed", "Envie por /api/v1/messages/text, /api/v1/messages/media ou pelas rotas /send/* e /sender/* do provedor, para o envio ficar registrado e protegido.");
+  }
 
   const instance = await requireGatewayInstance(auth, input.instanceId);
   const token = decryptInstanceToken(instance);
@@ -1460,6 +1464,7 @@ export async function proxyGatewayProviderRequest(
     outbound: { instanceId: instance.id, client: auth.client, apiOrganizationId: auth.apiClient.organization_id },
     method: input.method,
     token,
+    inboxId: instance.provider_instance_id ?? undefined,
     body: providerBody,
     query: input.query,
     tolerateError: true,
@@ -3220,7 +3225,7 @@ export async function testClientWebhookEndpoint(input: {
     await assertOrganizationFeatureAccess({ organizationId: endpoint.organization_id, featureCode: "connectyhub_api", client });
     const response = await fetch(endpoint.url, {
       method: "POST",
-      headers,
+      headers: { ...headers, ...standardWebhookHeaders(secret, `msg_${delivery.id}`, body) },
       body,
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
@@ -3792,7 +3797,8 @@ async function sendExistingGatewayWebhookDelivery(
     await assertOrganizationFeatureAccess({ organizationId: input.endpoint.organization_id, featureCode: "connectyhub_api", client });
     const response = await fetch(input.delivery.target_url, {
       method: "POST",
-      headers,
+      // Same webhook-id on every retry, so receivers can drop duplicates.
+      headers: { ...headers, ...standardWebhookHeaders(secret, `msg_${input.delivery.id}`, body) },
       body,
       cache: "no-store",
     });
@@ -4082,6 +4088,8 @@ async function callUazapi(
     admin?: boolean;
     query?: URLSearchParams;
     tolerateError?: boolean;
+    /** Orkesio-format routes identify the number by `inboxid`; v1 routes ignore it. */
+    inboxId?: string;
   },
 ) {
   const url = new URL(`${credentials.baseUrl}${path}`);
@@ -4099,6 +4107,7 @@ async function callUazapi(
       ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...(options.admin ? { admintoken: credentials.adminToken } : {}),
       ...(options.token ? { token: options.token } : {}),
+      ...(options.token && options.inboxId ? { inboxid: options.inboxId } : {}),
     },
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     cache: "no-store",
@@ -4134,6 +4143,7 @@ async function deliverGatewayWebhook(
   const now = new Date().toISOString();
   const requestPayload = {
     event: input.eventType,
+    type: standardWebhookEventType(input.eventType, input.payload),
     webhookEventId: input.webhookEventId,
     instanceId: input.publicInstanceId,
     provider: "connectyhub",
@@ -4179,7 +4189,7 @@ async function deliverGatewayWebhook(
     await assertOrganizationFeatureAccess({ organizationId: input.organizationId, featureCode: "connectyhub_api", client });
     const response = await fetch(input.endpoint.url, {
       method: "POST",
-      headers,
+      headers: { ...headers, ...standardWebhookHeaders(secret, `msg_${delivery.id}`, body) },
       body,
       cache: "no-store",
     });
@@ -5390,10 +5400,25 @@ function normalizeIdempotencyKey(value: string | null | undefined) {
   return key;
 }
 
+/**
+ * Orkesio-format sends (`POST /messages`, `/campaigns`) skip the ConnectyHub delivery ledger
+ * (CRM, tracked links, opt-out, restriction guard), so the public API sends only through
+ * /api/v1/messages/* and the /send/* and /sender/* provider routes.
+ */
+export function isProxySendBypass(path: string, method: string) {
+  const normalized = path.toLowerCase().replace(/\/+$/, "");
+  if (method === "GET") return false;
+  return normalized === "/messages" || normalized.startsWith("/messages/") || normalized.startsWith("/campaigns");
+}
+
 export function isProxyPathAllowed(path: string) {
   const normalized = path.toLowerCase();
   // Token rotation would leave ConnectyHub with a dead encrypted token; /status is provider infrastructure.
-  const blockedPrefixes = ["/admin", "/globalwebhook", "/instance/all", "/instance/create", "/instance/delete", "/instance/updateadminfields", "/instance/token/rotate"];
+  const blockedPrefixes = [
+    "/admin", "/globalwebhook", "/instance/all", "/instance/create", "/instance/delete", "/instance/updateadminfields", "/instance/token/rotate",
+    // Orkesio format: inbox lifecycle, tokens and provider webhooks belong to ConnectyHub (our signed webhook lives there).
+    "/inboxes", "/inbox/delete", "/inbox/token", "/access/tokens", "/webhooks",
+  ];
   const blockedExact = ["/status"];
   const trimmed = normalized.replace(/\/+$/, "");
   return normalized.startsWith("/") && !normalized.includes("..") && !blockedExact.includes(trimmed) && !blockedPrefixes.some((prefix) => normalized.startsWith(prefix));
@@ -5601,4 +5626,33 @@ function slugify(value: string) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+function standardWebhookHeaders(secret: string | null, id: string, body: string): Record<string, string> {
+  if (!secret?.startsWith("whsec_")) return {};
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  try {
+    return { "webhook-id": id, "webhook-timestamp": timestamp, "webhook-signature": signStandardWebhook(secret, id, timestamp, body) };
+  } catch {
+    return {};
+  }
+}
+
+/** New event names (Orkesio style), sent in `type` next to the legacy `event`. */
+export function standardWebhookEventType(event: string, payload: unknown) {
+  const name = event.toLowerCase();
+  const data = isRecord(payload) ? payload : {};
+  const message = isRecord(data.message) ? data.message : data;
+  if (name === "messages") return message.fromMe === true ? "message.sent" : "message.received";
+  if (name === "messages_update") return "message.status";
+  if (name === "connection") return "inbox.status";
+  if (name === "call") return "call.log";
+  if (name === "presence") return "presence.update";
+  if (name === "chats") return "chat.update";
+  if (name === "contacts") return "contact.update";
+  if (name === "groups") return "group.update";
+  if (name === "labels" || name === "chat_labels") return "label.update";
+  if (name === "history") return "history.sync";
+  if (name === "sender") return "campaign.update";
+  return name.includes(".") ? name : `${name}.event`;
 }
