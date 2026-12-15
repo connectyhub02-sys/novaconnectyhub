@@ -866,6 +866,7 @@ export const functions = [
   intelligenceBatchFunction,
   intelligenceRetention,
   inngest.createFunction({id:"connectyhub-orkesio-webhooks",name:"Orkesio: webhook assinado em cada número",retries:0,concurrency:{limit:1},triggers:[{cron:"*/30 * * * *"},{event:"connectyhub/orkesio.webhooks.ensure"}]},async({step})=>step.run("ensure-orkesio-webhooks",async()=>{const {ensureOrkesioWebhooks}=await import("@/lib/orkesio/webhook-provisioning");return ensureOrkesioWebhooks(createServiceClient());})),
+  inngest.createFunction({id:"connectyhub-whatsapp-catalog-review",name:"Catálogo do WhatsApp: status da revisão",retries:0,concurrency:{limit:1},triggers:[{cron:"15 */6 * * *"}]},async({step})=>step.run("sync-catalog-review",async()=>{const {syncWhatsappCatalogReviewStatus}=await import("@/lib/sales-catalog/whatsapp-sync");return syncWhatsappCatalogReviewStatus(createServiceClient());})),
   inngest.createFunction({id:"connectyhub-orkesio-message-check",name:"Orkesio: conferir mensagem recebida",retries:1,concurrency:{limit:5},triggers:[{event:"connectyhub/orkesio.message.check"}]},async({event,step})=>{
     await step.sleep("wait-legacy-webhook","90s");
     return step.run("check-and-recover",async()=>{const {runOrkesioMessageCheck}=await import("@/lib/orkesio/webhook-handler");return runOrkesioMessageCheck(createServiceClient(),event.data as import("@/lib/orkesio/webhook-handler").OrkesioMessageCheckData);});

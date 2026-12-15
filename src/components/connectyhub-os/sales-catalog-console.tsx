@@ -7943,7 +7943,11 @@ function CatalogItemCard({
   const meta = [
     item.skus.length > 1 ? `${item.skus.length} opções` : item.attributes.length ? `${item.attributes.length} variação(ões)` : null,
     item.billingCycle === "recurring" ? formatBillingCycleWithInterval(item.billingCycle, item.billingInterval) : null,
-    item.whatsappCatalogId ? (item.whatsappCatalogHidden ? "Oculto no WhatsApp" : "No WhatsApp") : null,
+    item.whatsappCatalogId
+      ? item.whatsappCatalogReview === "REJECTED" ? "Recusado pelo WhatsApp"
+        : item.whatsappCatalogReview === "PENDING" || item.whatsappCatalogReview === "IN_REVIEW" ? "Em análise no WhatsApp"
+          : item.whatsappCatalogHidden ? "Oculto no WhatsApp" : "No WhatsApp"
+      : null,
     item.storeFeatured ? "Destaque na loja" : null,
   ].filter(Boolean).join(" · ");
   const menuButton = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 disabled:opacity-50";

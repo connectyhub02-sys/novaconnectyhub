@@ -1880,3 +1880,67 @@ function readNumber(value: unknown) {
 function readBoolean(value: unknown) {
   return typeof value === "boolean" ? value : null;
 }
+
+/** WhatsApp review of one catalog product, as WhatsApp reports it (APPROVED, REJECTED, PENDING...). */
+export function readWhatsappCatalogReview(product: JsonRecord) {
+  const info = readRecord(product.status_info) ?? readRecord(product.StatusInfo) ?? readRecord(product.statusInfo);
+  const raw = readString(info?.status) ?? readString(info?.Status);
+  const sanctioned = product.is_sanctioned === true || product.IsSanctioned === true;
+  if (!raw && !sanctioned) return null;
+  const status = sanctioned ? "REJECTED" : String(raw).toUpperCase();
+  const canAppeal = info?.can_appeal === true || info?.CanAppeal === true;
+  return { status, canAppeal };
+}
+
+/**
+ * Copies WhatsApp's review status of exported products into each store item (whatsapp_catalog_review),
+ * so the client sees which products WhatsApp approved or refused. Read-only on WhatsApp; runs on the
+ * Orkesio maintenance cron.
+ */
+export async function syncWhatsappCatalogReviewStatus(client: SupabaseClient) {
+  const { data: items } = await client
+    .from("intelligence_memory")
+    .select("id, organization_id, title, content, metadata, created_at, updated_at")
+    .eq("memory_type", "sales_catalog_item")
+    .not("metadata->>whatsapp_catalog_id", "is", null)
+    .neq("metadata->>status", "archived")
+    .limit(2000);
+  const byInstance = new Map<string, SalesCatalogMemoryRow[]>();
+  for (const item of (items ?? []) as SalesCatalogMemoryRow[]) {
+    const metadata = readRecord(item.metadata) ?? {};
+    const instanceId = readString(metadata.whatsapp_catalog_instance_id) ?? readString(metadata.source_whatsapp_instance_id);
+    if (!instanceId) continue;
+    byInstance.set(instanceId, [...(byInstance.get(instanceId) ?? []), item]);
+  }
+  if (!byInstance.size) return { instances: 0, updated: 0 };
+  const credentials = await loadUazapiCredentials(client);
+  let updated = 0;
+  for (const [instanceId, rows] of byInstance) {
+    const { data: instance } = await client.from("whatsapp_instances")
+      .select("id, organization_id, provider_instance_id, phone_number, display_name, status, instance_token_encrypted, metadata, updated_at")
+      .eq("id", instanceId).maybeSingle<WhatsappInstanceRow>();
+    if (!instance || instance.status !== "connected" || !instance.instance_token_encrypted) continue;
+    const token = decryptCredentialValue(instance.instance_token_encrypted);
+    if (!token) continue;
+    const fetched = await fetchWhatsappCatalogPagesWithCandidates(credentials, token, resolveInstanceCatalogJidCandidates(instance), { maxPages: 10 }).catch(() => null);
+    if (!fetched) continue;
+    const reviews = new Map<string, ReturnType<typeof readWhatsappCatalogReview>>();
+    for (const product of fetched.products) {
+      const id = readString(product.ID) ?? readString(product.id) ?? readString(product.Id);
+      if (id) reviews.set(id, readWhatsappCatalogReview(product));
+    }
+    for (const row of rows) {
+      const metadata = readRecord(row.metadata) ?? {};
+      const productId = readString(metadata.whatsapp_catalog_id);
+      if (!productId || !reviews.has(productId)) continue;
+      const review = reviews.get(productId);
+      const previous = readRecord(metadata.whatsapp_catalog_review);
+      if (!review || (previous?.status === review.status && previous?.canAppeal === review.canAppeal)) continue;
+      await client.from("intelligence_memory").update({
+        metadata: { ...metadata, whatsapp_catalog_review: { ...review, checkedAt: new Date().toISOString() } },
+      }).eq("id", row.id).eq("organization_id", row.organization_id);
+      updated += 1;
+    }
+  }
+  return { instances: byInstance.size, updated };
+}

@@ -380,6 +380,8 @@ export type ClientSalesCatalogItem = {
   whatsappCatalogJid: string | null;
   whatsappCatalogHidden: boolean;
   whatsappCatalogStatus: string | null;
+  /** WhatsApp review of the exported product (APPROVED, REJECTED, PENDING...). */
+  whatsappCatalogReview?: string | null;
   whatsappCatalogSyncedAt: string | null;
   readiness: "ready" | "needs_media" | "needs_description";
   createdAt: string | null;

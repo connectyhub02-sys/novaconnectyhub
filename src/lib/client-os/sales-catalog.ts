@@ -1080,6 +1080,7 @@ export function mapSalesCatalogItem(row: SalesCatalogMemoryRow): ClientSalesCata
     whatsappCatalogJid: readString(metadata.whatsapp_catalog_jid),
     whatsappCatalogHidden: readBoolean(metadata.whatsapp_catalog_hidden),
     whatsappCatalogStatus: readString(metadata.whatsapp_catalog_status),
+    whatsappCatalogReview: readString(readRecord(metadata.whatsapp_catalog_review)?.status),
     whatsappCatalogSyncedAt: readString(metadata.whatsapp_catalog_synced_at),
     readiness: getSalesCatalogReadiness({ description, media }),
     createdAt: row.created_at,
