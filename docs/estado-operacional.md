@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 15/12/2026 — Perguntas abertas no Instagram Direct e Messenger
+
+- Às 20h55 BRT, versão `095c04e8334445b6b2c8d6f73bd96ee9d0394134` publicada no slot a. Slot b disponível para retorno em `01588d9df260285d52540659afc9aed6d98e75d5`. Compilação, ESLint, TypeScript e 396 testes focados passaram. Candidato e domínio verificados com 20 arquivos estáticos, 76 funções autenticadas do Inngest e proteção de rotas nos dois painéis.
+- As opções de resposta sugeridas vinham do campo `choices` da geração social. Removidos a instrução de gerar alternativas, o campo no esquema e os botões correspondentes no envio, inclusive para execuções anteriores. O agente foi orientado a responder primeiro à dúvida da pessoa e, se necessário, fazer uma pergunta aberta por vez. O botão Ver catálogo continua disponível com a loja habilitada e link gerado pelo servidor. Não anexar esse botão ao bloco final se houver pergunta.
+- Sem alteração no WhatsApp, comentário público, checkout ou cobrança. Os testes de despacho usaram provedor simulado nos dois canais privados. Pendente conferir uma nova conversa em aparelho. Nenhuma mensagem de cliente enviada pelo assistente.
+
 ## 15/12/2026 — Autorização de mensagens privadas na edição do agente
 
 - Às 19h17 BRT, versão `01588d9df260285d52540659afc9aed6d98e75d5` publicada no slot b. Retorno disponível no slot a (`b78b7988`). Candidato e domínio validados com 20 arquivos, 76 funções autenticadas no Inngest e proteção das rotas dos painéis e de salvamento. TypeScript, ESLint e 315 testes focados passaram. Os 13 cenários de autorização em `d692997f` usaram serviços simulados. O seletor foi exercitado em 320, 390 e 1380 px.
