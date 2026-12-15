@@ -100,7 +100,7 @@ function fixture(){
  const client={...db.client,rpc};
  const fetch=vi.fn(async(...args:[URL,RequestInit])=>{void args;return new Response('{"id":"receipt"}',{status:200});});
  const service=serverModuleHarness<typeof import("../src/lib/whatsapp/outbound-delivery")>("src/lib/whatsapp/outbound-delivery.ts",{
-  "node:crypto":{randomUUID,createHash},"@/lib/supabase/service":{createServiceClient:()=>client},"@/lib/sales-catalog/mercado-pago":{getAppBaseUrl:()=>"https://app.invalid"},"./outbound-links":links,"./tracking-origin":trackingOrigin,"./outbound-language":outboundLanguage,"@/lib/orkesio/errors":{describeOrkesioRestriction:()=>"Restrito."},"@/lib/orkesio/restriction":{detectRestriction:()=>null,recordInstanceRestriction:async()=>{},shouldHoldNewConversation:async(_c:unknown,_i:string,target:string)=>target==="5511900000099"?{code:"new_chat_limit",until:null,at:"x",source:"limits"}:null},
+  "node:crypto":{randomUUID,createHash},"@/lib/supabase/service":{createServiceClient:()=>client},"@/lib/sales-catalog/mercado-pago":{getAppBaseUrl:()=>"https://app.invalid"},"./outbound-links":links,"./tracking-origin":trackingOrigin,"./outbound-language":outboundLanguage,"@/lib/orkesio/errors":{describeOrkesioRestriction:()=>"Restrito."},"@/lib/orkesio/restriction":{isNewContactWithoutWhatsapp:async(_c:unknown,i:{target:string})=>i.target==="5511900000098",detectRestriction:()=>null,recordInstanceRestriction:async()=>{},shouldHoldNewConversation:async(_c:unknown,_i:string,target:string)=>target==="5511900000099"?{code:"new_chat_limit",until:null,at:"x",source:"limits"}:null},
  },[],{fetch});
  return{db,rpc,fetch,service,send:(path:string,body:unknown,extra={})=>service.fetchWhatsappOutbound(`https://provider.invalid/api${path}`,{method:"POST",body:JSON.stringify(body)},{instanceId:"instance",client:client as never,...extra})};
 }
@@ -114,6 +114,10 @@ it("holds a message to a new contact while WhatsApp restricts the number",async(
  const f=fixture();const response=await f.send("/send/text",{number:"5511900000099",text:"Oi"});
  expect(response.status).toBe(409);expect(await response.json()).toMatchObject({error:"new_chat_restricted",retryable:false});
  expect(f.fetch).not.toHaveBeenCalled();expect(f.db.tables.whatsapp_outbound_deliveries??[]).toHaveLength(0);
+});
+it("does not message a number without WhatsApp",async()=>{
+ const f=fixture();const response=await f.send("/send/text",{number:"5511900000098",text:"Oi"});
+ expect(response.status).toBe(422);expect(await response.json()).toMatchObject({error:"not_on_whatsapp",retryable:false});expect(f.fetch).not.toHaveBeenCalled();
 });
 it("does not send when archiving fails",async()=>{
  const f=fixture();f.rpc.mockResolvedValue({data:null,error:{code:"fail"}} as never);

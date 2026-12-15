@@ -7,7 +7,7 @@ import { whatsappTrackingOrigin } from "./tracking-origin";
 import { collectOutboundLinks, rewriteOutboundBody, planOutboundMessages } from "./outbound-links";
 import { normalizeOutboundLanguageText } from "./outbound-language";
 import { describeOrkesioRestriction } from "@/lib/orkesio/errors";
-import { detectRestriction, recordInstanceRestriction, shouldHoldNewConversation } from "@/lib/orkesio/restriction";
+import { detectRestriction, isNewContactWithoutWhatsapp, recordInstanceRestriction, shouldHoldNewConversation } from "@/lib/orkesio/restriction";
 
 export type WhatsappOutboundScope = { instanceId: string; client?: SupabaseClient; source?: string; sensitive?: boolean; apiOrganizationId?: string };
 type Body = Record<string, unknown>;
@@ -133,6 +133,14 @@ export async function fetchWhatsappOutbound(input: RequestInfo | URL, init: Requ
     }
   }
   const urlFor = (next: string) => { const url = new URL(endpoint); url.pathname = endpoint.pathname.slice(0, -path.length) + next; return url; };
+  if (!batch && !scope.sensitive && !nativeOrigin && path !== "/send/status") {
+    const target = String(original.number ?? original.to ?? "");
+    const missing = await isNewContactWithoutWhatsapp(client, { instanceId: scope.instanceId, target, checkUrl: String(urlFor("/chat/check")), headers: init.headers }).catch(() => false);
+    if (missing) {
+      return Response.json({ error: "not_on_whatsapp", retryable: false,
+        message: "Este número não tem WhatsApp. A mensagem não foi enviada." }, { status: 422 });
+    }
+  }
   const claimToken = randomUUID();
   let operation: Operation | null = null;
   if (typeof original.track_id === "string" && original.track_id.trim()) {
