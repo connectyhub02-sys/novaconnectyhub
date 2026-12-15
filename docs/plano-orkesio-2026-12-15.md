@@ -1,0 +1,181 @@
+# Plano: migrar da uazapi para o Orkesio e aproveitar os recursos novos (15/12/2026)
+
+Base: [orkesio-atualizacao-2026-12-15.md](orkesio-atualizacao-2026-12-15.md) (o que mudou) e duas leituras da documentação do Orkesio (índice `llms.txt`, referência de mensagens, Business, proxy, MCP, SDK, acessos, Orkesio Web, campanhas, webhooks e erros).
+
+## Onde estamos
+
+- **Servidor atual:** `***.uazapi.com`, versão 3.1.5 (14/12/2026), 6 números conectados. Já responde às rotas novas do Orkesio.
+- **Credenciais:** ficam na Sala de Manutenção (cofre, integração `uazapi`): `UAZAPI_BASE_URL`, `UAZAPI_ADMIN_TOKEN` e `UAZAPI_WEBHOOK_SECRET`.
+- **Token de cada número:** fica criptografado em `whatsapp_instances`.
+- **Painel, usa hoje:**
+  - perfil comercial (leitura);
+  - catálogo e coleções (sincronização da loja);
+  - etiquetas (etapas do funil);
+  - contatos, Status e canais;
+  - privacidade;
+  - verificação de número no cadastro;
+  - histórico (aprender com o histórico);
+  - presença (digitando/gravando);
+  - transcrição de áudio;
+  - limites de conversa;
+  - reações automáticas;
+  - registro de ligação recebida.
+- **Painel, não usa:**
+  - editar perfil comercial;
+  - respostas rápidas;
+  - bloqueios;
+  - proxy;
+  - fazer ligação;
+  - mensagem de evento (convite de agenda);
+  - botão Pix nativo;
+  - recibos de leitura;
+  - webhook assinado;
+  - tratamento de número banido.
+- **API pública:**
+  - rotas próprias: `/instances`, `/messages`, `/chats`, `/contacts`, `/webhooks`, `/catalog`, `/usage`;
+  - repasse das rotas antigas em `/provider/*`, gerado da especificação antiga da uazapi;
+  - eventos de webhook com os nomes antigos.
+
+## Fase 0 — Verificar antes de trocar (sem mudar nada)
+
+1. **Painel do Orkesio** (pelo Chrome que você deixou conectado; só leitura):
+   - qual é a URL nova do servidor (`{subdomínio}.orkesio.dev`);
+   - qual é o plano, e se inclui proxy e webhook assinado;
+   - se há data para desligar as rotas antigas.
+2. **Confirmar que a URL nova é o mesmo servidor.**
+   - Comparar `GET /status` nas duas URLs (versão, build e os mesmos 6 números).
+   - Testar o token de um número na URL nova com `GET /inbox/status` e o cabeçalho `inboxid`.
+   - **Se for o mesmo servidor:** os números continuam conectados e só trocamos a URL.
+   - **Se for um servidor novo:** cada cliente teria que ler o QR code de novo. Nesse caso paramos e decidimos juntos, cliente por cliente.
+3. **Ler o que faltou na documentação:**
+   - guias "Enviar mensagens" e "Como funciona" (contra bloqueio);
+   - páginas de conexão do MCP;
+   - preço do proxy;
+   - rotas de status, canais e grupos.
+
+> Gerar credencial nova ou mudar qualquer configuração no painel do Orkesio é ação na conta: eu peço sua confirmação em cada uma, na hora.
+
+## Fase 1 — Sala de Manutenção: URL e chaves do Orkesio
+
+1. **Renomear a integração** para "Orkesio (WhatsApp)", com os campos:
+   - URL do servidor (`ORKESIO_BASE_URL`);
+   - Admin Token (`ORKESIO_ADMIN_TOKEN`);
+   - segredo do webhook (`ORKESIO_WEBHOOK_SECRET`).
+
+   Os nomes antigos `UAZAPI_*` continuam aceitos como reserva. Assim nada para se um lado demorar.
+2. **Botão "Testar conexão":**
+   - chama `GET /status`, para versão e números;
+   - chama `GET /access/me` com o token de um número.
+3. **Trocar com volta garantida:** a URL antiga fica guardada. Se o teste falhar depois da troca, volta com um clique.
+4. **Saúde no painel:** versão do servidor, números conectados e data da última verificação.
+
+Cliente final: nada muda. A URL é só nossa, e os números seguem conectados se a Fase 0 confirmar que é o mesmo servidor.
+
+## Fase 2 — Base técnica (uma vez, serve para todo o resto)
+
+1. **Novo cliente Orkesio no código:**
+   - cabeçalhos `token` + `inboxid`;
+   - leitura do erro novo (`{error, message}`);
+   - regra de repetir ou não repetir por código: repetir `rate_limited` e `unavailable`; nunca repetir `account_restricted` e `new_chat_limit`.
+2. **Migração gradual:** as chamadas atuais seguem funcionando, e cada recurso novo já nasce no formato novo. As antigas vão sendo trocadas aos poucos.
+3. **Catálogo de operações da Manutenção** atualizado a partir da OpenAPI do Orkesio (`/docs/openapi.yaml`).
+
+## Fase 3 — Webhook novo (prioridade máxima)
+
+1. **Criar em cada número um webhook no formato Orkesio:**
+   - segredo próprio;
+   - 3 novas tentativas (10 s, 1 min e 5 min);
+   - só os eventos que usamos.
+2. **Nova rota nossa `/api/webhooks/orkesio`:**
+   - verifica a assinatura HMAC (`Webhook-Id`, `Webhook-Timestamp`, `Webhook-Signature`);
+   - descarta repetidos pelo `id` do evento;
+   - traduz para o mesmo processamento de hoje.
+3. **Período em paralelo:** os dois webhooks rodam juntos. Comparamos se nada se perde e depois desligamos o antigo.
+4. **Tela na Manutenção:** saúde do webhook e falhas, com botão de reenviar.
+
+Ganho: mensagem não se perde em deploy ou reinício, e a segurança é melhor que o segredo fixo de hoje.
+
+## Fase 4 — Agentes e painel (clientes que usam o painel da ConnectyHub)
+
+| # | Recurso | O que o cliente vê |
+|---|---|---|
+| 4.1 | Número banido, desconectado ou restringido (`inbox.status` com motivo; `account_restricted`, `new_chat_limit`) | O agente para de enviar e aparece um aviso no painel e no celular: "seu número foi restringido até X; não envie mensagens novas" |
+| 4.2 | Checar limite antes de follow-up e reativação (`GET /inbox/limits`) | O agente não insiste quando a cota de conversas novas acabou, o que evita bloqueio |
+| 4.3 | Proxy regional por número (`PATCH /inbox/proxy`, país `br`, estado e cidade da loja; confirmar com `effective_mode`) | Menos bloqueio. Na conexão do número aparece "Conexão protegida (Brasil / SC / Brusque)" |
+| 4.4 | Ligação perdida (`call.log`) | O agente responde: "vi que você ligou, posso ajudar por aqui?" |
+| 4.5 | Reação do cliente (`message.reaction`) | Um 👍 depois do resumo do pedido vale como confirmação |
+| 4.6 | Origem do anúncio (`referral`, `track_source`) | O arquivo do lead mostra qual anúncio trouxe a conversa |
+| 4.7 | Verificar número antes de enviar (`POST /numbers/check`) | Follow-up e aviso não vão para número sem WhatsApp |
+| 4.8 | Recibos (`GET /messages/{id}/receipts`) | No pedido aparece "cliente leu o aviso às 14:32" |
+| 4.9 | **WhatsApp Business:** editar perfil comercial pelo painel (descrição, endereço, e-mail, horário; um campo por vez), listar categorias | O cliente ajusta o perfil do WhatsApp sem abrir o celular |
+| 4.10 | **WhatsApp Business:** catálogo e coleções. Já funciona hoje pela sincronização da loja; revisar com as regras novas (preço em milésimos com moeda, até 10 fotos, status da revisão do WhatsApp) | O cliente vê se cada produto foi aprovado ou recusado pelo WhatsApp |
+| 4.11 | **WhatsApp Business:** respostas rápidas (`/replies`, espelhadas no Business com `on_whatsapp`) | As respostas rápidas do painel aparecem também no celular do cliente |
+| 4.12 | **WhatsApp Business:** etiquetas. Já usamos; acrescentar `POST /labels/sync` | Etiquetas do celular e do painel sempre iguais |
+| 4.13 | Agenda de contatos (`PUT /contacts`): quando o lead vira cliente, salvar o nome na agenda do celular | No celular, o cliente aparece com nome, não só com o número |
+| 4.14 | Bloqueios (`PUT /blocks`) pelo painel | Bloquear golpista ou spam com um clique no Atendimento |
+| 4.15 | Convite de agenda (`type: event` com lembrete) | Agendamentos chegam como evento do WhatsApp, com lembrete automático |
+| 4.16 | Botão Pix nativo (`type: payment` com `pix_key`) | Opção de cobrança direto na conversa, além do checkout |
+| 4.17 | Histórico de até 365 dias na conexão (`history_days`) | Mais material para "Aprender com meu histórico" |
+
+Disparo em massa no painel continua só pelo oficial da Meta (regra registrada). As campanhas do Orkesio entram só na API pública.
+
+## Fase 5 — API pública e documentação (clientes que usam a nossa API)
+
+1. **Formato novo ao lado do atual (`/api/v1`), sem quebrar ninguém:**
+   - rota única de envio com `type`;
+   - `GET /messages` com cursor e filtros, incluindo anúncio;
+   - recibos;
+   - `/campaigns` com pausa automática quando a conta é restringida;
+   - limites;
+   - verificação de números;
+   - perfil comercial;
+   - respostas rápidas;
+   - bloqueios;
+   - agenda;
+   - proxy, com o nosso nome.
+
+   Sempre com a nossa chave, as nossas regras e a nossa cobrança.
+2. **Webhooks da ConnectyHub no padrão Standard Webhooks:**
+   - assinatura HMAC;
+   - novas tentativas;
+   - eventos com os nomes novos (`message.received`, `message.status`...);
+   - os nomes antigos continuam como opção.
+3. **Níveis de chave** iguais aos do Orkesio (leitura, envio, gestão, admin), para o cliente dar a um parceiro uma chave que só faz o necessário.
+4. **Especificação regenerada** a partir da OpenAPI do Orkesio (`scripts/generate-connectyhub-openapi.mjs`), mantendo bloqueadas as rotas de administração e as globais.
+5. **Documentação nova:**
+   - códigos de erro (o que repetir e o que não repetir);
+   - guia contra bloqueio;
+   - campanhas;
+   - verificação de assinatura;
+   - migração do formato antigo;
+   - `llms.txt` para agentes de IA.
+6. **MCP da ConnectyHub:**
+   - **ferramentas:** conversas, mensagens, leads, catálogo, pedidos e envio;
+   - **segurança:** só leitura por padrão e escrita só com permissão;
+   - **conexão:** para os clientes ligarem Claude, ChatGPT, n8n ou Cursor na nossa API.
+7. **Não usar o Orkesio Web embutido para clientes.** Ele mostra `app.orkesio.com` e o provedor; o nosso Atendimento já cumpre esse papel.
+
+## Fase 6 — Emojis
+
+O que encontramos:
+- Os agentes mandam emojis comuns (👍 😊 😂 🫶). No celular, eles aparecem com o desenho do próprio WhatsApp.
+- O desenho de "figurinha" aparece no **nosso painel**. O Windows desenha os emojis no estilo dele, diferente do celular.
+- Alguns emojis saem sem o marcador de cor (ex.: ☺), e em alguns aparelhos ficam preto e branco.
+- Emojis muito novos (🫨 🫶 🥹) aparecem como quadradinho em celulares antigos.
+
+Plano:
+1. Confirmar com um print onde está o emoji esquisito (painel ou celular).
+2. **Painel:** desenhar os emojis das conversas com a fonte Noto Color Emoji (licença livre, a mesma família dos celulares Android). O desenho exato do WhatsApp é proprietário e não pode ser copiado.
+3. **Agentes:**
+   - lista curta de emojis permitidos, comuns e compatíveis com celulares antigos;
+   - acrescentar o marcador de cor (`FE0F`) automaticamente;
+   - instrução no prompt para usar no máximo um emoji por mensagem.
+
+## Ordem sugerida
+
+1. Fase 0 (verificação) → Fase 1 (Manutenção) → Fase 2 (base) → Fase 3 (webhook). Isso garante que nada pare se a uazapi mudar de um dia para o outro.
+2. Fase 6 (emojis), em paralelo, porque é pequena.
+3. Fase 4, itens 4.1 a 4.3 primeiro (protegem os números), depois 4.4 a 4.8 (atendimento) e 4.9 a 4.17 (Business e extras).
+4. Fase 5 (API e documentação), por último, porque depende da base pronta.
+
+Cada fase sobe sozinha na VPS, com testes, backup e registro no estado operacional.
