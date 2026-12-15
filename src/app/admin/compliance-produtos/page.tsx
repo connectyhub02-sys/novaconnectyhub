@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { AccessDenied } from "@/components/connectyhub-os/access-denied";
 import { AdminProductComplianceConsole } from "@/components/connectyhub-os/admin-product-compliance-console";
-import { listPlatformComplianceRules } from "@/lib/compliance/product-compliance";
+import { countProductsPerComplianceRule, listPlatformComplianceRules } from "@/lib/compliance/product-compliance";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -21,10 +21,12 @@ export default async function AdminProductCompliancePage() {
 
   const client = createServiceClient();
   const initialRules = await listPlatformComplianceRules(client);
+  const matches = await countProductsPerComplianceRule(client, initialRules).catch(() => ({}));
 
   return (
     <AdminProductComplianceConsole
       initialRules={initialRules}
+      matches={matches}
       userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"}
     />
   );

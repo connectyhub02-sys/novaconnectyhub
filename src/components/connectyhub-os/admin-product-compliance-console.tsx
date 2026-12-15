@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import type {
+  ComplianceRuleMatches,
   ProductComplianceAction,
   ProductComplianceCategory,
   ProductComplianceRule,
@@ -27,6 +28,7 @@ import { DialogFrame } from "@/components/ui/dialog-frame";
 type Props = {
   initialRules: ProductComplianceRule[];
   userLabel: string;
+  matches?: Record<string, ComplianceRuleMatches>;
 };
 
 const CATEGORY_LABELS: Record<ProductComplianceCategory, { label: string; color: string }> = {
@@ -48,7 +50,7 @@ const COUNTRY_OPTIONS = [
   { code: "GB", label: "🇬🇧 Reino Unido (GB)" },
 ];
 
-export function AdminProductComplianceConsole({ initialRules }: Props) {
+export function AdminProductComplianceConsole({ initialRules, matches = {} }: Props) {
   const [rules, setRules] = useState<ProductComplianceRule[]>(initialRules);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<string>("ALL_FILTER");
@@ -560,6 +562,28 @@ export function AdminProductComplianceConsole({ initialRules }: Props) {
                     </div>
                   </div>
                 )}
+
+                {/* Products this rule catches (counted as if on) */}
+                {(() => {
+                  const found = matches[rule.id];
+                  if (!found) return null;
+                  return (
+                    <div className="mt-3 rounded-xl border border-slate-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/40">
+                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        {found.count === 0
+                          ? "Nenhum produto cadastrado cai nesta regra."
+                          : `${found.count} produto${found.count === 1 ? "" : "s"} cadastrado${found.count === 1 ? "" : "s"} ${rule.is_enabled ? "bloqueado" : "seria bloqueado"}${found.count === 1 ? "" : "s"} por esta regra${rule.is_enabled ? "" : " se ela for ligada"}.`}
+                      </p>
+                      {found.samples.length ? (
+                        <ul className="mt-1 space-y-0.5 text-xs text-slate-600 dark:text-slate-400">
+                          {found.samples.map((sample) => (
+                            <li key={sample.id}>{sample.title}{sample.organizationName ? ` · ${sample.organizationName}` : ""}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  );
+                })()}
 
                 {/* Agent Response Preview */}
                 <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">

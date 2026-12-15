@@ -593,3 +593,50 @@ export async function findBlockedPublishingContent(client: SupabaseClient, texts
   }
   return null;
 }
+
+export type ComplianceRuleMatches = { count: number; samples: Array<{ id: string; title: string; organizationName: string | null }> };
+
+/**
+ * Admin view: how many active store products each rule catches, and which (up to 8).
+ * Disabled rules are counted as if on, so the owner sees the effect before turning one on.
+ * Read-only: rules and products are never changed here.
+ */
+export async function countProductsPerComplianceRule(client: SupabaseClient, rules: ProductComplianceRule[]) {
+  const result: Record<string, ComplianceRuleMatches> = {};
+  for (const rule of rules) result[rule.id] = { count: 0, samples: [] };
+  if (!rules.length) return result;
+  const rows: Array<{ id: string; organization_id: string; title: string | null; content: string | null; metadata: Record<string, unknown> | null }> = [];
+  for (let offset = 0; offset < 10000; offset += 1000) {
+    const { data, error } = await client.from("intelligence_memory")
+      .select("id, organization_id, title, content, metadata")
+      .eq("memory_type", "sales_catalog_item")
+      .neq("metadata->>status", "archived")
+      .order("id")
+      .range(offset, offset + 999);
+    if (error || !data?.length) break;
+    rows.push(...data);
+    if (data.length < 1000) break;
+  }
+  const orgIds = new Set<string>();
+  const hits: Array<{ ruleId: string; row: (typeof rows)[number] }> = [];
+  for (const row of rows) {
+    const metadata = row.metadata ?? {};
+    const texts = [row.title, typeof metadata.description === "string" ? metadata.description : row.content, typeof metadata.category === "string" ? metadata.category : null];
+    for (const rule of rules) {
+      const asOn = { ...rule, is_enabled: true };
+      if (texts.some((text) => text && findViolatedItemComplianceRule(text, [asOn]))) {
+        result[rule.id].count += 1;
+        if (result[rule.id].samples.length < 8) { hits.push({ ruleId: rule.id, row }); orgIds.add(row.organization_id); }
+      }
+    }
+  }
+  const { data: orgs } = orgIds.size
+    ? await client.from("organizations").select("id, name").in("id", [...orgIds])
+    : { data: [] as Array<{ id: string; name: string | null }> };
+  const orgName = new Map((orgs ?? []).map((org) => [org.id, org.name]));
+  for (const hit of hits) {
+    if (result[hit.ruleId].samples.length >= 8) continue;
+    result[hit.ruleId].samples.push({ id: hit.row.id, title: hit.row.title ?? "Produto", organizationName: orgName.get(hit.row.organization_id) ?? null });
+  }
+  return result;
+}

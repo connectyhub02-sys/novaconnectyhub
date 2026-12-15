@@ -285,6 +285,18 @@ Plano:
 2. Mostrar no painel do cliente por que o produto foi bloqueado, com a mensagem da regra.
 3. Na tela de Compliance, mostrar quantos produtos cada regra pegou e quais.
 
+### Resultado da fase 7 (15/12/2026, local, ainda não publicado)
+
+Nenhuma regra foi ligada nem criada. O código só aplica as regras que o titular ligar:
+- **Bloqueio total:**
+  - some da loja e da página do produto;
+  - não é cobrado;
+  - não vai para o catálogo do WhatsApp;
+  - não sai em publicação nem em anúncio da Meta (o texto é conferido ao criar e ao publicar).
+- **Bloqueio de checkout:** o produto aparece, mas sem compra.
+- **Painel do cliente:** o cartão do produto mostra "Não aceito pela plataforma" e a mensagem da regra.
+- **Revisão de produtos:** cada regra mostra quantos produtos cadastrados pega e quais. A regra desligada aparece como "seria bloqueado".
+
 ## Ordem sugerida
 
 1. Fase 0 (verificação) → Fase 1 (Manutenção) → Fase 2 (base) → Fase 3 (webhook). Isso garante que nada pare se a uazapi mudar de um dia para o outro.
