@@ -167,6 +167,23 @@ Ganho: mensagem não se perde em deploy ou reinício, e a segurança é melhor q
 
 Disparo em massa no painel continua só pelo oficial da Meta (regra registrada). As campanhas do Orkesio entram só na API pública.
 
+### Resultado da fase 4 (15/12/2026, local, ainda não publicado)
+
+- **4.1 e 4.2:** a restrição do número fica guardada em `metadata.orkesio_restriction`. Ela vem da resposta de envio (`account_restricted`, `new_chat_limit`, `reachout_timelock`), da conferência de `GET /inbox/limits` a cada 30 min e do evento `inbox.status`. Enquanto o número estiver restrito, mensagem para quem nunca escreveu não sai e volta 409 `new_chat_restricted`; conversa já iniciada continua normal. O banimento aparece em WhatsApp Business.
+- **4.3:** a aba "Proteção" em WhatsApp Business escolhe estado e cidade do proxy do Brasil.
+- **4.4:** já existia (resposta automática à ligação perdida, a cada 6 h).
+- **4.5:** a instrução do agente agora diz que uma reação positiva à última pergunta de confirmação vale como "sim".
+- **4.6:** a ficha técnica do lead mostra "Veio do anúncio", com o título e o link.
+- **4.7:** antes da primeira mensagem para quem nunca escreveu, o sistema pergunta ao WhatsApp se o número existe (`/chat/check`, com cache). Se não existir, volta 422 `not_on_whatsapp`. Se a consulta falhar, a mensagem sai.
+- **4.8:** não entra. Recibos só existem para grupos; o recibo de leitura de conversa individual já chega pelo webhook v1.
+- **4.9, 4.11 e 4.14:** tela nova WhatsApp Business (perfil, respostas rápidas, bloqueados, proteção) e botão "Bloquear" no Atendimento.
+- **4.10:** o status da revisão é lido a cada 6 h e aparece no cartão do produto ("Recusado pelo WhatsApp", "Em análise no WhatsApp").
+- **4.12:** `POST /labels/sync` roda antes de criar etiqueta de etapa, para não duplicar.
+- **4.13:** quando o pagamento é aprovado, o cliente é salvo na agenda do celular. Um contato que o dono já salvou nunca é renomeado.
+- **4.15:** agendamento marcado ou remarcado também chega ao cliente como convite de evento do WhatsApp, com lembrete 1 h antes.
+- **4.16:** não entra. O botão "Copiar Pix" que já usamos leva o código da cobrança e confirma o pagamento sozinho; o Pix nativo só manda a chave, sem ligação com o pedido.
+- **4.17:** conexão nova de número de cliente pede 365 dias de histórico.
+
 ## Fase 5 — API pública e documentação (clientes que usam a nossa API)
 
 1. **Formato novo ao lado do atual (`/api/v1`), sem quebrar ninguém:**

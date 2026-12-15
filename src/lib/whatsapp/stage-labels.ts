@@ -65,7 +65,7 @@ export async function syncWhatsappStageLabels(client: SupabaseClient, now = Date
   if (!conversations.length) return { instances: 0, labeled: 0, skipped: 0 };
 
   const instanceIds = [...new Set(conversations.map(row => row.whatsapp_instance_id as string))];
-  const { data: instances } = await client.from("whatsapp_instances").select("id, status, instance_token_encrypted, metadata")
+  const { data: instances } = await client.from("whatsapp_instances").select("id, status, provider_instance_id, instance_token_encrypted, metadata")
     .in("id", instanceIds).eq("status", "connected");
   const credentials = await loadUazapiCredentials(client);
   let labeled = 0;
@@ -75,7 +75,7 @@ export async function syncWhatsappStageLabels(client: SupabaseClient, now = Date
     if (((instance.metadata ?? {}) as JsonRecord).admin_whatsapp === true || !instance.instance_token_encrypted) continue;
     let token: string;
     try { token = decryptCredentialValue(instance.instance_token_encrypted); } catch { continue; }
-    const labelIds = await ensureStageLabelIds(credentials, token).catch(() => null);
+    const labelIds = await ensureStageLabelIds(credentials, token, instance.provider_instance_id as string | null).catch(() => null);
     if (!labelIds) { skipped += 1; continue; }
     const stageIds = Object.values(labelIds);
     for (const conversation of conversations.filter(row => row.whatsapp_instance_id === instance.id)) {
@@ -90,13 +90,25 @@ export async function syncWhatsappStageLabels(client: SupabaseClient, now = Date
   return { instances: (instances ?? []).length, labeled, skipped };
 }
 
-async function ensureStageLabelIds(credentials: UazapiCredentials, token: string) {
+async function ensureStageLabelIds(credentials: UazapiCredentials, token: string, inboxId: string | null) {
   const byName = async () => {
     const labels = await uazapi<Array<{ name?: string; labelid?: string }>>(credentials, token, "GET", "/labels");
     return new Map((labels ?? []).filter(label => label.name && label.labelid).map(label => [label.name!.trim().toLowerCase(), label.labelid!]));
   };
   let known = await byName();
-  const missing = stageLabels.filter(label => !known.has(label.name.toLowerCase()));
+  let missing = stageLabels.filter(label => !known.has(label.name.toLowerCase()));
+  if (missing.length && inboxId) {
+    // Orkesio: refresh the server's copy of the phone's labels before creating any, so a label
+    // made on the phone is reused instead of duplicated.
+    await fetch(`${credentials.baseUrl}/labels/sync`, {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json", token, inboxid: inboxId },
+      body: JSON.stringify({ full: false }),
+      signal: AbortSignal.timeout(15_000),
+    }).catch(() => null);
+    known = await byName();
+    missing = stageLabels.filter(label => !known.has(label.name.toLowerCase()));
+  }
   if (missing.length) {
     for (const label of missing) {
       await uazapi(credentials, token, "POST", "/label/edit", { labelid: "new", name: label.name, color: label.color, delete: false });
