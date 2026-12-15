@@ -508,7 +508,8 @@ export async function checkProductAgainstCompliance(
   texts: Array<string | null | undefined>,
   countryCode?: string | null,
 ): Promise<ProductComplianceBlock | null> {
-  const rules = (await loadActiveProductComplianceRules(client, countryCode))
+  // Same policy as the agent: an unreadable rule table never blocks the store.
+  const rules = (await loadActiveProductComplianceRules(client, countryCode).catch(() => []))
     .filter((rule) => rule.action === "block_all");
   if (!rules.length) return null;
   for (const text of texts) {

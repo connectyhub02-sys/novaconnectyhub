@@ -26,7 +26,7 @@ describe("explicit company activation", () => {
       "@/lib/sales-catalog/appointment-policy": policy,
       "@/lib/sales-catalog/shared": shared,
       "@/lib/supabase/profile": { getCurrentWorkspace: async () => ({ user: { id: "owner" }, profile: { isPlatformAdmin: false }, organization: { id: "company", role: "owner" } }) },
-      "@/lib/supabase/service": { createServiceClient: () => f.client },
+      "@/lib/compliance/product-compliance": { checkProductAgainstCompliance: async () => null }, "@/lib/supabase/service": { createServiceClient: () => f.client },
       "@/lib/client-os/companies": { requireClientCompanyAccess: async () => ({ id: "company" }) },
       "@/lib/billing/trial": { assertBillableAccess: async () => {}, BillingAccessError: class extends Error {} },
       "@/lib/client-os/dashboard-route-scope": scope,
@@ -91,7 +91,7 @@ describe("explicit company activation", () => {
     const f = fixture(), id = randomUUID();
     f.tables.sales_catalog_import_items = [{ id, import_job_id: "job", organization_id: "company", sales_destination: "connectyhub_checkout", fulfillment: {} }];
     const importer = serverModuleHarness<typeof Importer & { publishImportItemAsCatalogItem: (input: unknown) => Promise<unknown> }>("src/lib/sales-catalog/importer.ts", {
-      "./appointment-policy": policy, "@/lib/sales-catalog/shared": shared, "node:crypto": { randomUUID },
+      "./appointment-policy": policy, "@/lib/compliance/product-compliance": { checkProductAgainstCompliance: async () => null }, "@/lib/sales-catalog/shared": shared, "node:crypto": { randomUUID },
     }, ["publishImportItemAsCatalogItem"]);
     await expect(importer.updateSalesCatalogImportItems({ client: f.client as never, companyId: "company", jobId: "job", patches: [{ id, salesDestination: "appointment" }] })).rejects.toThrow("Ative a agenda");
     const item = { title: "Visita", salesDestination: "appointment", fulfillment: { agendaResourceId: resourceId } };

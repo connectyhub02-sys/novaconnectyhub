@@ -129,6 +129,11 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
     for (const e of (events.data ?? []).filter(
       (e) => e.booking_id === id && e.version === c.b.version,
     )) {
+      if ((e.event_type === "booked" || e.event_type === "rescheduled") && Date.parse(c.b.starts_at) > Date.now()) {
+        // WhatsApp calendar invite: the customer gets the appointment in the chat with WhatsApp's own reminder.
+        push("lead", c.lead.phone_number ?? "", "invite", new Date(),
+          `${c.b.appointment_context?.item_title || c.resource.service_name} · ${c.resource.name}`);
+      }
       if (e.event_type === "cancel") {
         push("lead", c.lead.phone_number ?? "", "event:cancel", new Date(),
           `Seu agendamento de ${c.b.appointment_context?.item_title || c.resource.service_name}, em ${when}, foi cancelado. Esse horário não está mais reservado.`);
@@ -265,7 +270,8 @@ export async function dispatchAgendaNotifications(
         (n.kind === "reminder" &&
           (c.b.status !== "booked" ||
             Date.parse(c.b.starts_at) <= Date.now())) ||
-        (n.kind === "outcome" && c.b.status !== "booked")
+        (n.kind === "outcome" && c.b.status !== "booked") ||
+        (n.kind === "invite" && (c.b.status !== "booked" || Date.parse(c.b.starts_at) <= Date.now()))
       ) {
         await client
           .from("customer_agenda_notices")
@@ -360,7 +366,19 @@ export async function dispatchAgendaNotifications(
         method: "POST", headers: { "Content-Type": "application/json", token },
         body: JSON.stringify(payload), signal: AbortSignal.timeout(25000),
       }, { instanceId: sender.whatsappInstanceId, client });
-      const response = unsubscribeUrl
+      const response = n.kind === "invite"
+        ? await deliver("/send/event", {
+          number: n.recipient_phone,
+          name: (c.b.appointment_context?.item_title || c.resource.service_name || "Agendamento").slice(0, 100),
+          description: n.message_text,
+          startTime: Date.parse(c.b.starts_at),
+          endTime: Date.parse(c.b.ends_at),
+          hasReminder: true,
+          reminderOffsetSec: 3600,
+          track_source: "connectyhub",
+          track_id: `agenda_${n.id}`,
+        })
+        : unsubscribeUrl
         ? await sendLeadContactMessage(deliver, body, async () => Boolean(await prepareLeadContact(client, n.organization_id, c.b.lead_id)))
         : await deliver(choices.length ? "/send/menu" : "/send/text", { ...body, ...(choices.length ? { type: "button" } : { linkPreview: false }) });
       const result = await response.json().catch(() => null);
