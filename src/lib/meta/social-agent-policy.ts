@@ -111,6 +111,7 @@ export function resolveMetaSocialQueueDecision(input: {
       : null,
     channelConfig.autoReply ? null : "channel_auto_reply_disabled",
     input.agentRequiresHumanApproval === true &&
+    !(baseConfig.mode === "private" && baseConfig.privateReplyConsent === true) &&
     !input.automation &&
     !input.followUp
       ? "agent_requires_human_approval"

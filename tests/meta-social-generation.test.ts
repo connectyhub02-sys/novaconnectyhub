@@ -69,6 +69,7 @@ function fixture(
           return q;
         },
         order: () => q,
+        contains: () => q,
         limit: () => q,
         update: (value: unknown) => {
           update = value;
@@ -89,6 +90,9 @@ function fixture(
   >(
     "src/lib/meta/social-agent-generation.ts",
     {
+    "./social-scope": { isInternalSocialCompany: async () => false },
+      "@/lib/whatsapp/agent-prompt-templates": {normalizeAgentPromptBuilderConfig:()=>({templateId:"sales"})},
+      "@/lib/whatsapp/activity-profile": {buildActivityProfileInstruction:()=>[]},
       "@/lib/gemini/credentials": {
         loadGeminiCredentials: async () => ({
           apiKey: "test-secret",

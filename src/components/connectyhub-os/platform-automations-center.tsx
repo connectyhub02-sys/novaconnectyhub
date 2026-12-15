@@ -73,10 +73,12 @@ type RenewalPolicyDraft = {
 };
 
 export function PlatformAutomationsCenter({
+  social,
   catalog,
   userLabel = "CEO_HUMAN_ADM",
 }: {
   catalog: PlatformAutomationsCatalog;
+  social?: React.ReactNode;
   userLabel?: string;
 }) {
   const router = useRouter();
@@ -210,6 +212,7 @@ export function PlatformAutomationsCenter({
         }
       />
 
+      {social}
       {!catalog.schemaReady && (
         <Panel className="mb-4" title="Migration pendente" eyebrow="supabase / sql" tone="amber">
           <div

@@ -390,9 +390,8 @@ export type PanelContextLink = { href: string; label: string; icon?: AttendanceC
 export function attendanceChannels(mode: PanelMode): PanelContextLink[] {
   const base = mode === "admin" ? ["/admin/whatsapp/atendimento", "/admin/meta", "/admin/meta/atendimento"] : ["/dashboard/atendimento", "/dashboard/chat-meta", "/dashboard/meta/atendimento"];
   return [
-    { href: base[0], label: "WhatsApp", icon: "whatsapp" },
+    { href: base[0], label: "WhatsApp, Direct e Messenger", icon: "whatsapp" },
     { href: base[1], label: "WhatsApp oficial", icon: "whatsapp-official" },
-    { href: base[2], label: "Direct e Messenger", icon: "meta-direct" },
     { href: `${base[0]}/visitantes`, label: "Visitantes da loja", icon: "visitors" },
   ];
 }
@@ -424,6 +423,7 @@ export function sidebarNavigation<T extends { href: string }>(sections: { label:
   const [primary, ...secondary] = attendanceChannels(mode).map(c => c.href);
   // Admin: Início already summarizes executive view and approvals; sectors are created with internal agents.
   const hidden = new Set<string>(mode === "client" ? [...clientAccountTabs.map(t => t.href), "/dashboard/seo", "/dashboard/google"] : adminSidebarHidden);
+  hidden.add(`/${mode === "admin" ? "admin" : "dashboard"}/meta/atendimento`);
   if (sections.some(s => s.items.some(i => i.href === primary))) secondary.forEach(h => hidden.add(h));
   const [socialPrimary, ...socialSecondary] = socialAreaHrefs(mode);
   if (sections.some(s => s.items.some(i => i.href === socialPrimary))) socialSecondary.forEach(h => hidden.add(h));
@@ -438,7 +438,7 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
   if (mode === "client" && active === "/dashboard/google") return "/dashboard/integracoes";
   const channels = attendanceChannels(mode).map(c => c.href);
   // Exact match only: /admin/meta/publicacoes is not an attendance channel.
-  return channels.includes(active) ? channels[0] : active;
+  return channels.includes(active) || active === (mode === "admin" ? "/admin/meta/atendimento" : "/dashboard/meta/atendimento") ? channels[0] : active;
 }
 
 export function panelContextLinks(active: string, mode: PanelMode): { label: string; items: PanelContextLink[] } | null {

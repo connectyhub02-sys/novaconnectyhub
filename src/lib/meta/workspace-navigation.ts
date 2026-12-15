@@ -26,8 +26,8 @@ export const metaWorkspaceItems = [
   },
   {
     key: "atendimento",
-    label: "Direct e Messenger",
-    href: "/dashboard/meta/atendimento",
+    label: "Atendimento",
+    href: "/dashboard/atendimento",
     description: "Conversas sociais, revisão de respostas e recibos.",
   },
 ] as const;

@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { MetaInstagramOverview } from "@/components/connectyhub-os/meta-instagram-overview";
-import { MetaSocialInbox } from "@/components/connectyhub-os/meta-social-inbox";
+
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { requireClientCompanyAccess } from "@/lib/client-os/companies";
 import { metaWorkspaceItems } from "@/lib/meta/workspace-navigation";
@@ -19,6 +19,7 @@ export default async function MetaArea({
 }) {
   await connection();
   const { area } = await params;
+  if (area === "atendimento") redirect("/dashboard/atendimento");
   if (area === "calendario") redirect("/dashboard/redes-sociais/calendario");
   if (area === "criativos") redirect("/dashboard/redes-sociais/biblioteca");
   if (area === "campanhas") redirect("/dashboard/chat-meta?tab=campaigns");
@@ -61,7 +62,7 @@ export default async function MetaArea({
           />
         </>
       )}
-      {area === "atendimento" && <MetaSocialInbox />}
+
       </div>
     </ConnectyShell>
   );

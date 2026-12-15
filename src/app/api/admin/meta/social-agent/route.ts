@@ -33,6 +33,10 @@ export async function POST(request: Request) {
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (!name || name.length > 96 || !prompt || prompt.length > 8000) throw new Error("Preencha nome e instruções do agente (até 8.000 caracteres).");
     const channelConfig = await validateAgentChannelSelection(client, organizationId, body.channelConfig, agent?.metadata?.multichannel_config);
+    for (const id of ["instagram_direct","facebook_messenger"] as const) {
+      delete channelConfig.channels[id].privateReplyConsent;
+      channelConfig.channels[id].requiresHumanApproval = true;
+    }
     const values = {
       name, persona_name: name, prompt, status: !agent || body.paused === true ? "paused" : "online",
       requires_human_approval: true,

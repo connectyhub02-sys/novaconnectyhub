@@ -73,7 +73,7 @@ export function AdminMetaSocial({ review = false }: { review?: boolean } = {}) {
         <h2 className="font-semibold">Agente da ConnectyHub</h2>
         <label className="block text-sm">Nome<input className="mt-1 w-full rounded-lg border p-2" value={name} maxLength={96} disabled={busy} onChange={(event) => setName(event.target.value)} /></label>
         <label className="block text-sm">Instruções do agente<textarea rows={5} maxLength={8000} className="mt-1 w-full rounded-lg border p-2" value={prompt} disabled={busy} onChange={(event) => setPrompt(event.target.value)} /></label>
-        <AgentChannelSelector companyId={companyId} config={channels} onChange={setChannels} disabled={busy} />
+        <AgentChannelSelector reviewOnly companyId={companyId} config={channels} onChange={setChannels} disabled={busy} />
         <label className="flex gap-2 text-sm"><input type="checkbox" checked={paused} disabled={busy} onChange={(event) => setPaused(event.target.checked)} />Pausar agente</label>
         <p className="text-xs text-slate-500">As conversas privadas deste agente interno passam por revisão. Para comentários, vale a revisão escolhida em cada automação.</p>
         <div className="flex justify-end gap-3"><button disabled={busy} onClick={() => setEditing(false)}>Fechar</button><button disabled={busy || !name.trim() || !prompt.trim()} className="rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-50" onClick={async () => { if (await action(agentEndpoint, { name, prompt, paused, channelConfig: channels })) setEditing(false); }}>Salvar agente</button></div>

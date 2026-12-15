@@ -895,7 +895,11 @@ export function WhatsAppConsole({
       pending = true;
       try {
         const snapshot = await fetchWhatsappState(variant, selectedAgentId);
-        if (!cancelled) setState(current => current ? { ...current, agents: current.agents?.map(agent => ({
+        if (!cancelled) setState(current => current && current.agent?.id === selectedAgentId && snapshot.agent?.id === selectedAgentId ? {
+          ...current,
+          instance: snapshot.instance,
+          selectedAgentId: snapshot.selectedAgentId,
+          agents: current.agents?.map(agent => ({
           ...agent, whatsappStatus: snapshot.agents?.find(item => item.id === agent.id)?.whatsappStatus ?? null,
         })) } : current);
       } catch {

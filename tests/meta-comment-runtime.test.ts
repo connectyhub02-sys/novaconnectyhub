@@ -73,6 +73,7 @@ function fixture(stale = false) {
   const subject = serverModuleHarness<
     typeof import("../src/lib/meta/social-agent-queue")
   >("src/lib/meta/social-agent-queue.ts", {
+    "./social-scope": { isInternalSocialCompany: async () => false },
     "./comment-automations": automations,
     "../agents/multichannel": channels,
     "./social-agent-policy": policy,

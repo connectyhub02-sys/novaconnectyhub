@@ -47,6 +47,7 @@ export async function sendInboxReply(input: { client: SupabaseClient; company: C
     const result = await client.from("conversations").select("id,lead_id,channel,provider_chat_id,metadata").eq("organization_id", company.id).eq("id", conversationId).eq("provider", "meta").single();
     if (result.error || !result.data) throw new Error("Conversa não encontrada.");
     const c = result.data, m = metaRecord(c.metadata);
+    if (metaRecord(m.human_intervention).reason === "social_blocked") throw new Error("Conversa bloqueada no Atendimento.");
     channel = c.channel;
     if (channel !== "instagram_direct" && channel !== "facebook_messenger") throw new Error("Selecione um comentário na publicação para responder publicamente.");
     if (m.external_account_id !== inboxAsset(ctx, inboxNetwork(channel))) throw new Error("Esta conversa pertence a outro perfil. Confira a conexão atual.");

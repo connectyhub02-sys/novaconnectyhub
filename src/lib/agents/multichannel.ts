@@ -8,6 +8,7 @@ export type AgentChannelId =
 export type AgentChannelMode = "primary" | "private" | "public";
 
 export type AgentChannelConfigItem = {
+  privateReplyConsent?: boolean;
   enabled: boolean;
   mode: AgentChannelMode;
   autoReply: boolean;
@@ -152,6 +153,8 @@ export function normalizeAgentChannelConfig(value: unknown): AgentChannelConfig 
     channels[definition.id] = {
       enabled: definition.id === "whatsapp" ? true : readBoolean(configured?.enabled, current.enabled),
       mode: definition.mode,
+      ...(definition.mode === "private" && configured?.privateReplyConsent === true && configured.enabled === true
+        && configured.autoReply === true && configured.requiresHumanApproval === false ? { privateReplyConsent: true } : {}),
       autoReply: readBoolean(configured?.autoReply ?? configured?.auto_reply, current.autoReply),
       allowPublicReplies: readBoolean(configured?.allowPublicReplies ?? configured?.allow_public_replies, current.allowPublicReplies),
       allowPrivateReplies: readBoolean(configured?.allowPrivateReplies ?? configured?.allow_private_replies, current.allowPrivateReplies),

@@ -191,7 +191,7 @@ const adminSections: NavSection[] = [
       { label: "Dashboard",   href: "/admin",              icon: BarChart3, tone: "blue" },
       { label: "Conexões", href: "/admin/conexoes", icon: PlugZap, tone: "teal" },
       { label: "Agentes",     href: "/admin/agentes",      icon: Bot, tone: "violet" },
-      { label: "Direct e comentários", href: "/admin/meta/atendimento", icon: MessageCircle, tone: "blue" },
+
       { label: "WhatsApp Interno", href: "/admin/whatsapp/atendimento", icon: MessageCircle, tone: "emerald" },
       { label: "Inteligencia",href: "/admin/inteligencia", icon: BrainCircuit, tone: "violet" },
       { label: "Criativos IA", href: "/admin/conteudo",     icon: Globe2, tone: "sky" },

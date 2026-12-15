@@ -1,3 +1,4 @@
+import { isInternalSocialCompany, internalAgentMetadata } from "./social-scope";
 import "server-only";
 import { createHash } from "node:crypto";
 import {
@@ -560,12 +561,12 @@ async function findOrganizationMultichannelAgent(
     postId?: string | null;
   },
 ) {
-  const { data, error } = await client
-    .from("agent_registry")
-    .select("id, status, requires_human_approval, metadata")
-    .eq("scope", "organization")
-    .eq("organization_id", input.organizationId)
-    .contains("metadata", { client_created: true, agent_kind: "whatsapp" })
+  const query = client.from("agent_registry").select("id, status, requires_human_approval, metadata");
+  const internal = await isInternalSocialCompany(client, input.organizationId);
+  const { data, error } = await (internal
+    ? query.eq("scope", "platform").is("organization_id", null).contains("metadata", internalAgentMetadata)
+    : query.eq("scope", "organization").eq("organization_id", input.organizationId)
+      .contains("metadata", { client_created: true, agent_kind: "whatsapp" }))
     .neq("status", "archived")
     .neq("status", "paused")
     .order("updated_at", { ascending: false })
@@ -577,7 +578,9 @@ async function findOrganizationMultichannelAgent(
     );
   }
 
-  const agents = (data ?? []) as AgentRow[];
+  const agents = ((data ?? []) as AgentRow[]).filter(agent =>
+    readRecord(agent.metadata?.whatsapp_behavior_config)?.agentEnabled !== false
+  );
   const matchingAgent = agents.find(
     (agent) =>
       normalizeAgentChannelConfig(agent.metadata?.multichannel_config).channels[
@@ -695,12 +698,13 @@ async function loadAgent(
   agentId: string,
   organizationId: string,
 ) {
-  const { data, error } = await client
+  const agentQuery = client
     .from("agent_registry")
     .select("id, status, requires_human_approval, metadata")
-    .eq("id", agentId)
-    .eq("organization_id", organizationId)
-    .eq("scope", "organization")
+    .eq("id", agentId);
+  const { data, error } = await (await isInternalSocialCompany(client, organizationId)
+    ? agentQuery.eq("scope", "platform").is("organization_id", null).contains("metadata", internalAgentMetadata)
+    : agentQuery.eq("organization_id", organizationId).eq("scope", "organization"))
     .maybeSingle<AgentRow>();
 
   if (error) {

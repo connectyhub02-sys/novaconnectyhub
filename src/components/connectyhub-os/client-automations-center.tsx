@@ -10,7 +10,7 @@ import { SettingCard, StatusChip } from "./ui-kit";
 import { TaskSections } from "./task-sections";
 import { PanelTabs } from "./panel-tabs";
 import { AgentPhoto } from "./agent-photo";
-import { MetaCommentAutomations } from "./meta-comment-automations";
+import { SocialAutomationArea } from "./social-automation-area";
 import type { ClientAutomationAgent } from "./client-whatsapp-automation-studio";
 import { PageHeader } from "./panel-primitives";
 import type { ClientCompany } from "@/lib/client-os/companies";
@@ -229,7 +229,7 @@ export function ClientAutomationsCenter({
 
         </> },
         { id: "redes-sociais", title: "Comentários e Direct", description: "Instagram e Facebook", content: <>
-      <MetaCommentAutomations key={`meta-${selectedCompanyId}`} companyId={selectedCompanyId} agents={agents} />
+      <SocialAutomationArea key={`meta-${selectedCompanyId}`} companyId={selectedCompanyId} agents={agents} />
 
         </> },
         { id: "pedidos", title: "Avisos de pedidos", description: "Remetente e mensagens de pagamento", content: <form onSubmit={saveAutomations}>

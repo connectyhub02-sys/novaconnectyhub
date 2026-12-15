@@ -16,7 +16,7 @@ describe("panel navigation", () => {
     const group = groupPanelNavigation([{label:"Meta",items:[{href:"/dashboard/chat-meta",label:"Chat Meta oficial"},{href:"/dashboard/meta/atendimento",label:"Direct"}]}], "client");
     expect(group).toHaveLength(1); expect(group[0].label).toBe("Atendimento");
     expect(matchesMenuSearch("Vendas", {href:"/dashboard/produtos",label:"Afiliados"},"afiliados")).toBe(true);
-    expect(panelContextLinks("/dashboard/chat-meta", "client")?.items).toHaveLength(4);
+    expect(panelContextLinks("/dashboard/chat-meta", "client")?.items).toHaveLength(3);
   });
   it("shows one Atendimento entry in the sidebar, with the channels as tabs, for client and admin", () => {
     const client=[{label:"Atendimento",items:[{href:"/dashboard/whatsapp",label:"Agentes"},{href:"/dashboard/atendimento",label:"Atendimento"},{href:"/dashboard/chat-meta",label:"WhatsApp oficial"},{href:"/dashboard/meta/atendimento",label:"Direct"}]}];
@@ -30,7 +30,7 @@ describe("panel navigation", () => {
     expect(sidebarActiveHref("/dashboard/chat-meta","client")).toBe("/dashboard/atendimento");
     expect(sidebarActiveHref("/admin/meta/atendimento","admin")).toBe("/admin/whatsapp/atendimento");
     expect(sidebarActiveHref("/admin/meta/publicacoes","admin")).toBe("/admin/meta/publicacoes");
-    expect(panelContextLinks("/admin/meta","admin")?.items.map(i=>i.icon)).toEqual(["whatsapp","whatsapp-official","meta-direct","visitors"]);
+    expect(panelContextLinks("/admin/meta","admin")?.items.map(i=>i.icon)).toEqual(["whatsapp","whatsapp-official","visitors"]);
   });
   it("keeps account pages out of the client sidebar, as tabs of Minha conta, with Minhas compras kept", () => {
     const conta=[{label:"Conta",items:["/dashboard/empresa","/dashboard/integracoes","/dashboard/creditos","/dashboard/planos","/dashboard/meus-produtos","/dashboard/minha-conta"].map(href=>({href,label:href}))}];

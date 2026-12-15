@@ -1,3 +1,4 @@
+import { isInternalSocialCompany, internalAgentMetadata } from "./social-scope";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadGeminiCredentials } from "@/lib/gemini/credentials";
@@ -28,12 +29,13 @@ export async function generateMetaAgentReply(input: {
   const { client, org, agentId, runId, metadata } = input;
   await assertBillableAccess({ client, organizationId: org });
   await assertContractAccess(org, client);
-  const agent = await client
+  const agentQuery = client
     .from("agent_registry")
     .select("id,prompt,name,persona_name,model_id,status,metadata")
-    .eq("organization_id", org)
-    .eq("id", agentId)
-    .eq("scope", "organization")
+    .eq("id", agentId);
+  const agent = await (await isInternalSocialCompany(client, org)
+    ? agentQuery.eq("scope", "platform").is("organization_id", null).contains("metadata", internalAgentMetadata)
+    : agentQuery.eq("organization_id", org).eq("scope", "organization"))
     .maybeSingle();
   const agentBehavior = agent.data
     ? normalizeWhatsappBehaviorSettings(agent.data.metadata?.whatsapp_behavior_config)
@@ -77,6 +79,7 @@ export async function generateMetaAgentReply(input: {
   );
   // Decouple WhatsApp-only opt-out from Instagram Direct / Facebook Messenger; honor explicit social/universal opt-out.
   if (
+    conversation.data.metadata?.human_intervention?.reason === "social_blocked" ||
     pausedUntil > Date.now() ||
     lead.data?.metadata?.social_opt_out === true ||
     lead.data?.metadata?.opt_out?.requested_at

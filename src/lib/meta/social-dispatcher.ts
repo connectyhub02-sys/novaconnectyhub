@@ -216,6 +216,13 @@ export async function processApprovedMetaSocialDispatch(input: {
       client,
       organizationId,
     );
+    if (channel === "instagram_direct" || channel === "facebook_messenger") {
+      const thread = await client.from("conversations").select("metadata")
+        .eq("organization_id", organizationId).eq("id",readString(metadata.conversationId) ?? "")
+        .eq("provider","meta").eq("channel",channel).maybeSingle();
+      if (thread.error || !thread.data || thread.data.metadata?.human_intervention?.reason === "social_blocked")
+        throw new Error("Conversa bloqueada ou indisponível no Atendimento.");
+    }
     const channelConfig: JsonRecord =
       metadata.social_approval_source === "agent_channel_configuration" || Boolean(metadata.comment_automation) || Boolean(metadata.social_follow_up)
         ? {
@@ -232,6 +239,9 @@ export async function processApprovedMetaSocialDispatch(input: {
           }
         : (readRecord(metadata.channel_config) ?? {});
     const fallbackExternalAccountId = readString(metadata.externalAccountId);
+    const currentAsset = channel.startsWith("facebook") ? credentials.pageId : credentials.instagramBusinessId;
+    if (fallbackExternalAccountId && currentAsset !== fallbackExternalAccountId)
+      throw new Error("O perfil conectado mudou. Confira a origem da conversa antes de responder.");
     const fallbackPageId = channel.startsWith("facebook")
       ? fallbackExternalAccountId
       : null;

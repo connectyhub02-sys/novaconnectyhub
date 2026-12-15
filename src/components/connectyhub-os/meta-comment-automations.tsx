@@ -16,9 +16,11 @@ import type { AgentChannelConfig } from "@/lib/agents/multichannel";
 export function MetaCommentAutomations({
   companyId,
   agents,
+  internal = false,
 }: {
   companyId: string;
   agents: ClientAutomationAgent[];
+  internal?: boolean;
 }) {
   const ownAgents = agents.filter(
     (agent) => agent.companyId === companyId && agent.status !== "archived",
@@ -97,6 +99,22 @@ export function MetaCommentAutomations({
     setSelected(id);
     setDirty(true);
   }
+  async function authorizeComments(channel: "instagram_comments" | "facebook_comments") {
+    if (!window.confirm("Confirma que o app está em produção e autoriza o envio por comentários nesta rede? As regras só entram em vigor quando ativadas e salvas.")) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/dashboard/integrations/meta/live-dispatch", {
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({companyId,channels:{[channel]:true},appLiveModeConfirmed:true}),
+      });
+      const result=await response.json();
+      const activation=result.activation?.channels?.[channel];
+      if(!response.ok || activation?.status!=="ready") throw new Error(result.error || activation?.detail || "Confira as permissões da rede.");
+      setAvailability(current=>current && ({...current,[channel]:{...current[channel],dispatchReady:true}}));
+      setNotice("Envio autorizado. Confira a regra antes de ativar e salvar.");
+    } catch(error){setNotice(error instanceof Error ? error.message : "Falha ao autorizar o envio.");}
+    finally {setBusy(false);}
+  }
   async function save() {
     setBusy(true);
     setNotice("");
@@ -109,6 +127,7 @@ export function MetaCommentAutomations({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       setConfig(data.config);
+      if(data.channelConfig) setChannels(data.channelConfig);
       setDirty(false);
       setNotice(
         "Automações salvas. Envios dependem das permissões e da ativação operacional Meta.",
@@ -124,8 +143,7 @@ export function MetaCommentAutomations({
     rule?.platform === "facebook" ? "facebook_messenger" : "instagram_direct";
   const ready = Boolean(
     commentChannel &&
-      availability?.[commentChannel].available &&
-      channels?.channels[commentChannel].enabled &&
+      availability?.[commentChannel].available && availability[commentChannel].dispatchReady !== false &&
       (rule?.action !== "private_message" ||
         (availability?.[directChannel].available &&
           (!rule.continueWithAgent ||
@@ -148,12 +166,12 @@ export function MetaCommentAutomations({
   } catch {}
   return (
     <Panel
-      title="Instagram e Facebook · automações de comentários"
+      title="Comentários do Instagram e do Facebook"
     >
       <div className="space-y-4">
         <p className="text-sm text-slate-600">
-          Transforme comentários em conversas ou deixe o agente responder na
-          publicação. Prepare e simule as regras antes de ativar.
+          Envie uma primeira mensagem privada ou responda publicamente com IA.
+          Se a pessoa responder no Direct ou Messenger, o agente pode continuar a conversa em Atendimento.
         </p>
         <label className="block max-w-md text-sm">
           Agente responsável
@@ -184,7 +202,7 @@ export function MetaCommentAutomations({
           </select>
         </label>
         {!ownAgents.length && (
-          <Link href="/dashboard/whatsapp" className="text-sm text-blue-600">
+          <Link href={internal ? "/admin/agentes" : "/dashboard/whatsapp"} className="text-sm text-blue-600">
             Crie seu agente para configurar automações →
           </Link>
         )}
@@ -204,14 +222,14 @@ export function MetaCommentAutomations({
                 className="inline-flex min-h-10 items-center rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-50"
                 onClick={() => add("private_message")}
               >
-                + Comentário → Direct
+                + Comentário → Mensagem privada
               </button>
               <button
                 disabled={busy || config.rules.length >= 20}
                 className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                 onClick={() => add("public_ai")}
               >
-                + Responder comentários com IA
+                + Resposta pública com IA
               </button>
             </div>
             <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
@@ -394,14 +412,18 @@ export function MetaCommentAutomations({
                     />
                     Ativar esta automação
                   </label>
+                  {commentChannel && availability?.[commentChannel].available && availability[commentChannel].dispatchReady === false &&
+                    <button type="button" disabled={busy} className="rounded-lg border px-3 py-2 text-sm text-blue-700"
+                      onClick={()=>void authorizeComments(commentChannel)}>Autorizar respostas no {rule.platform === "instagram" ? "Instagram" : "Facebook"}</button>}
                   {!ready && (
                     <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
-                      Você já pode salvar e simular. Para ativar, conclua a
-                      conexão, as permissões Meta e selecione os canais em{" "}
-                      <Link href="/dashboard/whatsapp" className="underline">
-                        Agentes
-                      </Link>
-                      .
+                      Você pode salvar e simular a regra. {commentChannel && !availability?.[commentChannel]?.available
+                        ? availability?.[commentChannel]?.reason
+                        : commentChannel && availability?.[commentChannel]?.dispatchReady === false
+                        ? "Falta autorizar o envio de respostas aos comentários em Contas conectadas."
+                        : !availability?.[directChannel]?.available ? availability?.[directChannel]?.reason
+                        : "Para continuar a conversa, habilite o canal privado em Agentes."}{" "}
+                      <Link href={internal ? "/admin/agentes" : "/dashboard/whatsapp"} className="underline">Ver canais</Link>
                     </p>
                   )}
                   <div className="rounded-lg bg-slate-50 p-3 text-sm">
@@ -592,31 +614,6 @@ export function MetaCommentAutomations({
             </button>
           </>
         )}
-        <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
-          <div>
-            <h4 className="text-sm font-semibold">
-              Direct, Messenger e respostas aos Stories
-            </h4>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
-              O agente atende mensagens recebidas nos canais selecionados. O
-              follow-up acima respeita a janela da Meta; não será enviado apenas
-              porque alguém comentou ou visitou o perfil.
-            </p>
-          </div>
-          <div>
-            <h4 className="text-sm font-semibold">
-              Publicações e canais do Instagram
-            </h4>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
-              <Link href="/dashboard/meta/calendario" className="text-blue-600">
-                Calendário de posts →
-              </Link>{" "}
-              Canais de transmissão do Instagram não estão habilitados:
-              precisamos confirmar suporte da API oficial. Essa função não usa a
-              conexão de grupos do WhatsApp.
-            </p>
-          </div>
-        </div>
       </div>
     </Panel>
   );

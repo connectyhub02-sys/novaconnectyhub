@@ -1,3 +1,4 @@
+import { isInternalSocialCompany, internalAgentMetadata } from "./social-scope";
 import "server-only";
 import { assertSocialFollowUpCurrent } from "./social-follow-up";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -26,12 +27,13 @@ export async function assertMetaAutomaticSendAllowed(input: {
   followUpMetadata?: Record<string, unknown>;
 }) {
   const { client, organizationId, agentId, conversationId, channel } = input;
-  const agent = await client
+  const agentQuery = client
     .from("agent_registry")
     .select("status,metadata,requires_human_approval")
-    .eq("id", agentId)
-    .eq("organization_id", organizationId)
-    .eq("scope", "organization")
+    .eq("id", agentId);
+  const agent = await (await isInternalSocialCompany(client, organizationId)
+    ? agentQuery.eq("scope", "platform").is("organization_id", null).contains("metadata", internalAgentMetadata)
+    : agentQuery.eq("organization_id", organizationId).eq("scope", "organization"))
     .maybeSingle();
   if (
     agent.error ||
@@ -103,6 +105,7 @@ export async function assertMetaAutomaticSendAllowed(input: {
   )
     throw new Error("Conversa inválida para envio automático.");
   if (
+    conversation.data.metadata?.human_intervention?.reason === "social_blocked" ||
     Date.parse(
       conversation.data.metadata?.human_intervention?.paused_until ?? "",
     ) > Date.now()

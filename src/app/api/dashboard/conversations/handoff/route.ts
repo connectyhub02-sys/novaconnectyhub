@@ -16,6 +16,8 @@ type JsonRecord = Record<string, unknown>;
 type ConversationRow = {
   id: string;
   organization_id: string;
+  channel: string;
+  provider: string;
   whatsapp_instance_id: string | null;
   metadata: JsonRecord | null;
 };
@@ -47,7 +49,7 @@ export async function POST(request: NextRequest) {
     minutes?: unknown;
     panelScope?: unknown;
   }>(request);
-  const action = body?.action === "pause" || body?.action === "resume" ? body.action : null;
+  const action = body?.action === "pause" || body?.action === "resume" || body?.action === "block" ? body.action : null;
   const conversationId = typeof body?.conversationId === "string" ? body.conversationId : "";
   const panelScope = parseConversationPanelScope(body?.panelScope);
 
@@ -58,7 +60,7 @@ export async function POST(request: NextRequest) {
   const client = createServiceClient();
   let conversationQuery = client
     .from("conversations")
-    .select("id, organization_id, whatsapp_instance_id, metadata")
+    .select("id, organization_id, whatsapp_instance_id, metadata, channel, provider")
     .eq("id", conversationId);
 
   if (!isPlatformAdmin) {
@@ -88,8 +90,12 @@ export async function POST(request: NextRequest) {
 
   const now = new Date().toISOString();
   const metadata = readRecord(conversation.metadata) ?? {};
+  const social = conversation.provider === "meta" && ["instagram_direct", "facebook_messenger"].includes(conversation.channel);
+  if (action === "block" && !social) return NextResponse.json({error:"Canal inválido."}, {status:400});
   const currentHuman = readRecord(metadata.human_intervention) ?? {};
-  const minutes = action === "pause"
+  if (currentHuman.reason === "social_blocked" && action === "pause")
+    return NextResponse.json({error:"Desbloqueie a conversa antes de responder."}, {status:409});
+  const minutes = action === "pause" && !social
       ? await resolveConversationHumanInterventionMinutes({
           client,
           organizationId,
@@ -99,11 +105,11 @@ export async function POST(request: NextRequest) {
   const pausedUntil = action === "pause"
     ? new Date(Date.now() + minutes * 60 * 1000).toISOString()
     : null;
-  const humanIntervention = action === "pause"
+  const humanIntervention = action !== "resume"
     ? {
         ...currentHuman,
         active: true,
-        reason: isPlatformAdmin ? "manual_admin_handoff" : "manual_dashboard_handoff",
+        reason: action === "block" ? "social_blocked" : isPlatformAdmin ? "manual_admin_handoff" : "manual_dashboard_handoff",
         source: isPlatformAdmin ? "connectyhub_admin" : "connectyhub_dashboard",
         configured_minutes: minutes,
         lead_waiting_since: null,
@@ -143,7 +149,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
 
-  if (action === "pause") {
+  if (action === "pause" && !social) {
     await cancelQueuedWhatsappRunsForConversation(
       client,
       conversationId,
@@ -154,7 +160,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({
     ok: true,
     humanIntervention: {
-      active: action === "pause",
+      active: action !== "resume",
       pausedUntil,
       reason: humanIntervention.reason,
       source: humanIntervention.source,

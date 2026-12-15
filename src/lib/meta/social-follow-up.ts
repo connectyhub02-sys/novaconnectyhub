@@ -1,3 +1,4 @@
+import { isInternalSocialCompany, internalAgentMetadata } from "./social-scope";
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -114,12 +115,13 @@ export async function queueDueSocialFollowUps(client: SupabaseClient) {
   let queued = 0;
   for (const source of sources.data ?? []) {
     if (!source.organization_id) continue;
-    const agent = await client
+    const agentQuery = client
       .from("agent_registry")
       .select("metadata,status")
-      .eq("id", source.agent_id)
-      .eq("organization_id", source.organization_id)
-      .eq("scope", "organization")
+      .eq("id", source.agent_id);
+    const agent = await (await isInternalSocialCompany(client, source.organization_id)
+      ? agentQuery.eq("scope", "platform").is("organization_id", null).contains("metadata", internalAgentMetadata)
+      : agentQuery.eq("organization_id", source.organization_id).eq("scope", "organization"))
       .maybeSingle();
     if (
       agent.error ||

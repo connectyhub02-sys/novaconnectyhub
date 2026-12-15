@@ -69,6 +69,7 @@ function fixture(
   const subject = serverModuleHarness<
     typeof import("../src/lib/meta/social-auto-send-guard")
   >("src/lib/meta/social-auto-send-guard.ts", {
+    "./social-scope": { isInternalSocialCompany: async () => false },
     "./social-agent-policy": { resolveMetaSocialQueueDecision },
     "./comment-automations": commentAutomations,
     "@/lib/agents/multichannel": multichannel,

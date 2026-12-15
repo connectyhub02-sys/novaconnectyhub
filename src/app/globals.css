@@ -4917,7 +4917,7 @@ html {
 [data-connecty-mode] .ch-composer { background: var(--ch-surface); }
 [data-connecty-mode] .ch-attendance .ch-reply-form button:not(:disabled) { border-radius: 999px; }
 @media (max-width: 1279px) {
-  [data-connecty-mode] .ch-attendance-frame { border-radius: 0; border-left: 0; border-right: 0; margin-left: -16px; margin-right: -16px; }
+  [data-connecty-mode] .ch-attendance-frame { border-radius: 0; border-left: 0; border-right: 0; margin-left: -8px; margin-right: -8px; }
   [data-attendance-page="true"] .connecty-shell-content { padding: 0 16px; }
   [data-connecty-mode] [data-attendance-page="true"] .ch-context-tabs, [data-attendance-page="true"] .ch-context-tabs { margin: 0 -16px; padding: 0 8px; }
 }

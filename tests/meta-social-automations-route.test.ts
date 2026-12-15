@@ -43,7 +43,7 @@ function fixture(
                 metadata: {
                   preserved: true,
                   multichannel_config: {
-                    channels: { instagram_comments: { enabled: true } },
+                    channels: { instagram_comments: { enabled: false } },
                   },
                 },
               },
@@ -130,7 +130,9 @@ describe("social automation authorization and persistence", () => {
     const blocked = fixture();
     expect((await blocked.save(true)).status).toBe(400);
     expect(blocked.update).not.toHaveBeenCalled();
-    expect((await fixture({ ready: true }).save(true)).status).toBe(200);
+    const ready = fixture({ ready: true });
+    expect((await ready.save(true)).status).toBe(200);
+    expect(ready.update.mock.calls[0][0]).toMatchObject({metadata:{multichannel_config:{channels:{instagram_comments:{enabled:true}}}}});
   });
   it("does not claim success on a concurrent agent edit", async () => {
     expect((await fixture({ conflict: true }).save()).status).toBe(400);

@@ -86,3 +86,15 @@ describe("Meta social agent queue policy", () => {
     expect(resolveMetaSocialTrigger("instagram_comments")).toBe(metaSocialCommentReceivedEventName);
   });
 });
+
+describe("private channel consent",()=>{
+  it.each(["instagram_direct","facebook_messenger"] as const)("requires an explicit choice for %s and honors later review",channel=>{
+    const decide=(privateReplyConsent:boolean,requiresHumanApproval=false)=>resolveMetaSocialQueueDecision({
+      channel,agentRequiresHumanApproval:true,
+      config:{channels:{[channel]:{enabled:true,autoReply:true,privateReplyConsent,requiresHumanApproval}}},
+    });
+    expect(decide(false)).toMatchObject({autoSendBlocked:true});
+    expect(decide(true)).toMatchObject({autoSendBlocked:false});
+    expect(decide(true,true)).toMatchObject({autoSendBlocked:true});
+  });
+});
