@@ -191,7 +191,7 @@ const adminSections: NavSection[] = [
       { label: "Dashboard",   href: "/admin",              icon: BarChart3, tone: "blue" },
       { label: "Conexões", href: "/admin/conexoes", icon: PlugZap, tone: "teal" },
       { label: "Agentes",     href: "/admin/agentes",      icon: Bot, tone: "violet" },
-      { label: "Direct e comentários", href: "/admin/meta/atendimento", icon: MessageCircle, tone: "blue" },
+
       { label: "WhatsApp Interno", href: "/admin/whatsapp/atendimento", icon: MessageCircle, tone: "emerald" },
       { label: "Inteligencia",href: "/admin/inteligencia", icon: BrainCircuit, tone: "violet" },
       { label: "Criativos IA", href: "/admin/conteudo",     icon: Globe2, tone: "sky" },
@@ -282,7 +282,7 @@ const clientSections: NavSection[] = [
   {
     label: "Meta",
     // The old Central Meta home now opens Conexões, so it is not listed.
-    items: metaWorkspaceItems.filter(item => item.key !== "overview").map(item => ({ label: item.label, href: item.href, icon: item.key === "ads" ? Megaphone : ["chat", "atendimento"].includes(item.key) ? MessageCircle : item.key === "analise" ? BarChart3 : Globe2, tone: "blue" })),
+    items: metaWorkspaceItems.filter(item => item.key !== "overview" && item.key !== "atendimento").map(item => ({ label: item.label, href: item.href, icon: item.key === "ads" ? Megaphone : item.key === "chat" ? MessageCircle : item.key === "analise" ? BarChart3 : Globe2, tone: "blue" })),
   },
   {
     label: "Crescimento",

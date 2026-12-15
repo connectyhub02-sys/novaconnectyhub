@@ -1,3 +1,4 @@
+import { preparePrivateSend } from "@/lib/agents/private-send-on-save";
 import { NextResponse, type NextRequest } from "next/server";
 import { getClientAgentsWorkspace, type ClientAgent } from "@/lib/client-os/agents";
 import { resolveMetaSocialChannelsEntitlement } from "@/lib/billing/plan-entitlements";
@@ -257,6 +258,7 @@ export async function PATCH(request: NextRequest) {
   try {
     await assertBillableAccess({ organizationId: context.organization.id });
 
+    const activate = await preparePrivateSend({userId:context.userId, companyId:context.organization.id, channelConfig:body?.channelConfig});
     const state = await updateClientWhatsappPrompt({
       organization: context.organization,
       userId: context.userId,
@@ -272,7 +274,8 @@ export async function PATCH(request: NextRequest) {
       companyLocations: body?.companyLocations,
     });
 
-    return NextResponse.json(attachWorkspace(context, state));
+    const channelWarning = await activate?.(state.agent?.id);
+    return NextResponse.json({ ...attachWorkspace(context, state), channelWarning });
   } catch (error) {
     return NextResponse.json(formatError(error), { status: statusForError(error, 400) });
   }

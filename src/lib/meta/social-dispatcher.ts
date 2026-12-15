@@ -13,6 +13,9 @@ import {
 import { inngest } from "@/lib/inngest/client";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { createServiceClient } from "@/lib/supabase/service";
+import type { WhatsappBehaviorConfig } from "@/lib/whatsapp/agent-behavior";
+import { type DeliveryPart,deliveryPlan, interactiveMessage, renderSocialVoice } from "./private-delivery";
+import { privateReplyParts, typingDelayMs } from "./private-conversation";
 import { assertMetaAutomaticSendAllowed } from "./social-auto-send-guard";
 import { appendMetaDispatchAudit } from "./social-dispatch-audit";
 import {
@@ -183,6 +186,7 @@ export async function processApprovedMetaSocialDispatch(input: {
   }
 
   const startedAt = new Date().toISOString();
+  const accepted: string[] = [];
   const workingMetadata = appendMetaDispatchAudit(
     {
       ...metadata,
@@ -216,6 +220,13 @@ export async function processApprovedMetaSocialDispatch(input: {
       client,
       organizationId,
     );
+    if (channel === "instagram_direct" || channel === "facebook_messenger") {
+      const thread = await client.from("conversations").select("metadata")
+        .eq("organization_id", organizationId).eq("id",readString(metadata.conversationId) ?? "")
+        .eq("provider","meta").eq("channel",channel).maybeSingle();
+      if (thread.error || !thread.data || thread.data.metadata?.human_intervention?.reason === "social_blocked")
+        throw new Error("Conversa bloqueada ou indisponível no Atendimento.");
+    }
     const channelConfig: JsonRecord =
       metadata.social_approval_source === "agent_channel_configuration" || Boolean(metadata.comment_automation) || Boolean(metadata.social_follow_up)
         ? {
@@ -232,6 +243,9 @@ export async function processApprovedMetaSocialDispatch(input: {
           }
         : (readRecord(metadata.channel_config) ?? {});
     const fallbackExternalAccountId = readString(metadata.externalAccountId);
+    const currentAsset = channel.startsWith("facebook") ? credentials.pageId : credentials.instagramBusinessId;
+    if (fallbackExternalAccountId && currentAsset !== fallbackExternalAccountId)
+      throw new Error("O perfil conectado mudou. Confira a origem da conversa antes de responder.");
     const fallbackPageId = channel.startsWith("facebook")
       ? fallbackExternalAccountId
       : null;
@@ -289,39 +303,90 @@ export async function processApprovedMetaSocialDispatch(input: {
     }
 
     await assertPublishingContract(organizationId, client);
-    const graph = await sendMetaGraphRequest({
-      credentials,
-      target,
-      token,
-    });
-
-    if (!graph.ok) {
-      throw new Error(
-        readGraphError(graph.data) ??
-          `Meta Graph API retornou HTTP ${graph.httpStatus}.`,
-      );
+    const direct = target.kind === "direct_message" && metadata.social_approval_source === "agent_channel_configuration"
+      && !metadata.comment_automation && !metadata.social_follow_up;
+    const conversationId = readString(metadata.conversationId);
+    const behavior=direct?channelConfig.behavior as WhatsappBehaviorConfig|undefined:undefined;
+    const {parts,buttons,mid,quote,reaction}=behavior && conversationId
+      ?await deliveryPlan(client,{org:organizationId,conversationId,runId:run.id,meta:metadata,text:approvedText,behavior})
+      :{parts:privateReplyParts(approvedText,direct && metadata.social_split_messages===true)
+        .map((text):DeliveryPart=>({text,buttons:false,delay:typingDelayMs(text),audio:false,spoken:""})),buttons:[],mid:null,quote:false,reaction:null};
+    const check=async()=>{
+      const current=await assertMetaAutomaticSendAllowed({client, organizationId, agentId:run.agent_id, conversationId, channel});
+      if(behavior && JSON.stringify(current.behavior)!==JSON.stringify(behavior))
+        throw Error("As preferências do agente mudaram.");
+      const latest=await client.from("conversation_messages").select("id")
+        .eq("organization_id",organizationId).eq("conversation_id",conversationId)
+        .eq("direction","inbound").order("occurred_at",{ascending:false})
+        .order("created_at",{ascending:false}).limit(1).maybeSingle();
+      if(latest.error || !latest.data || latest.data.id!==metadata.messageId)
+        throw Error("Uma mensagem mais recente interrompeu a sequência.");
+    };
+    const signal=async(action:"typing_on"|"typing_off"|"mark_seen")=>{
+      if(!direct || target.contentType!=="json")return;
+      await sendMetaGraphRequest({credentials,target,token,action}).catch(()=>null);
+    };
+    if(behavior?.markAsRead)await signal("mark_seen");
+    if(mid && reaction && target.contentType==="json"){
+      await check();
+      await sendMetaGraphRequest({credentials,target,token,action:"react",reaction:{message_id:mid,reaction:String(reaction)}}).catch(()=>null);
     }
-
-    const providerMessageId =
-      readProviderMessageId(graph.data) ?? `meta:${target.kind}:${run.id}`;
-    const outboundMessage = await insertOutboundMessage(client, {
-      organizationId,
-      conversationId: readString(metadata.conversationId),
-      leadId: readString(metadata.leadId),
-      providerChatId: readString(metadata.providerChatId),
-      providerMessageId,
-      text: approvedText,
-      runId: run.id,
-      target,
-      graph,
-    });
-
-    await updateConversationAfterDispatch(client, {
-      conversationId: readString(metadata.conversationId),
-      text: approvedText,
-      occurredAt: outboundMessage.occurredAt,
-    });
-
+    let fallbacks=0;
+    let audioSent=0;
+    let last: { graph: GraphSendResult; providerMessageId: string; outboundMessage: { id: string } } | undefined;
+    for (const [index, part] of parts.entries()) {
+      const {text}=part;
+      let audio:Awaited<ReturnType<typeof renderSocialVoice>>|null=null;
+      const started=Date.now();
+      if(part.audio && part.spoken && behavior && conversationId){
+        await check();
+        audio=await renderSocialVoice(client,behavior,{org:organizationId,agentId:run.agent_id,runId:run.id,conversationId,
+          leadId:readString(metadata.leadId),channel,index,total:parts.filter(p=>p.audio).length,spoken:part.spoken,
+          internal:channelConfig.internal===true,createdAt:run.created_at}).catch(()=>null);
+      }
+      const typing=direct && !audio && !part.photo;
+      const message=part.photo?{attachment:{type:"image",payload:{url:part.photo}}}:audio?{attachment:{type:"audio",payload:{url:audio.url}}}:
+        part.buttons?interactiveMessage(text,buttons):{text};
+      const partTarget=direct && target.contentType==="json"?{...target,body:{...target.body,message,...(quote && mid && !index?{reply_to:{mid}}:{})}}:target;
+      if(typing)await signal("typing_on");
+      let graph:GraphSendResult;
+      let fallback=part.audio&&!audio;
+      try {
+        if(direct){
+          await new Promise(resolve=>setTimeout(resolve,Math.max(0,part.delay-(audio?Date.now()-started:0))));
+          await check();
+        }
+        graph=await sendMetaGraphRequest({credentials,target:partTarget,token});
+        // Only fall back on explicit format rejection. Never retry a timeout or ambiguous result.
+        if((audio||part.buttons||quote&&mid&&!index) && graph.httpStatus===400 && readRecord(readRecord(graph.data)?.error)?.code===100 &&
+          !readProviderMessageId(graph.data) && target.contentType==="json"){
+          await check();
+          graph=await sendMetaGraphRequest({credentials,token,target:{...target,body:{...target.body,message:{text}}}});
+          fallback=true;
+          audio=null;
+        }
+      }finally{
+        if(typing)await signal("typing_off");
+      }
+      if (!graph.ok) throw new Error(readGraphError(graph.data) ?? `Meta Graph API retornou HTTP ${graph.httpStatus}.`);
+      const providerMessageId = readProviderMessageId(graph.data) ?? ["meta", target.kind, run.id, index].join(":");
+      accepted.push(providerMessageId);
+      if(audio)audioSent++;
+      if(fallback)fallbacks++;
+      const outboundMessage = await insertOutboundMessage(client, {
+        organizationId, conversationId, leadId: readString(metadata.leadId),
+        providerChatId: readString(metadata.providerChatId), providerMessageId, text,
+        runId: run.id, target: partTarget, graph, agentId: run.agent_id,
+        agentName: readString(metadata.social_agent_name),
+        audio, photo:part.photo,fallback, labels:part.buttons&&!fallback?buttons.map(button=>String(button.title)):[],
+      });
+      await updateConversationAfterDispatch(client, {
+        organizationId, conversationId, text, occurredAt: outboundMessage.occurredAt,
+      });
+      last = { graph, providerMessageId, outboundMessage };
+    }
+    if (!last) throw new Error("Resposta sem conteúdo.");
+    const { graph, providerMessageId, outboundMessage } = last;
     const sentAt = new Date().toISOString();
     await client
       .from("agent_runs")
@@ -331,6 +396,10 @@ export async function processApprovedMetaSocialDispatch(input: {
           {
             ...workingMetadata,
             meta_dispatch_status: "sent",
+            meta_dispatch_provider_message_ids: accepted,
+            ...(behavior?.qualityMetrics?{social_quality:{parts:accepted.length,audio:audioSent,
+              textFallbacks:fallbacks,buttons:buttons.length,elapsedMs:Date.now()-Date.parse(startedAt),
+              repeatedGreeting:/\b(oi|olá)[!. ,].*\b(oi|olá)[!. ,]/i.test(approvedText)}}:{}),
             meta_dispatched_at: sentAt,
             meta_dispatch_endpoint: graph.endpoint,
             meta_dispatch_target_kind: target.kind,
@@ -369,7 +438,7 @@ export async function processApprovedMetaSocialDispatch(input: {
       client,
       {
         ...run,
-        metadata: workingMetadata,
+        metadata: { ...workingMetadata, meta_dispatch_provider_message_ids: accepted },
       },
       message,
     );
@@ -552,6 +621,8 @@ async function sendMetaGraphRequest(input: {
   credentials: MetaDispatchCredentials;
   target: MetaSocialDispatchTarget;
   token: string;
+  action?: "typing_on" | "typing_off" | "mark_seen" | "react";
+  reaction?:{message_id:string;reaction:string};
 }): Promise<GraphSendResult> {
   const url = new URL(
     `https://graph.facebook.com/${input.credentials.graphVersion}${input.target.endpointPath}`,
@@ -569,13 +640,14 @@ async function sendMetaGraphRequest(input: {
 
   if (input.target.contentType === "json") {
     headers.set("Content-Type", "application/json");
-    body = JSON.stringify(input.target.body);
+    body = JSON.stringify(input.action ? { recipient: input.target.body.recipient, sender_action: input.action, payload:input.reaction } : input.target.body);
   } else {
     headers.set("Content-Type", "application/x-www-form-urlencoded");
     body = new URLSearchParams(input.target.body);
   }
 
   const response = await fetch(url.toString(), {
+    ...(input.action ? {signal: AbortSignal.timeout(1400)} : {}),
     body,
     cache: "no-store",
     headers,
@@ -602,6 +674,12 @@ async function insertOutboundMessage(
     providerMessageId: string;
     text: string;
     runId: string;
+    agentId: string;
+    agentName: string | null;
+    audio:Awaited<ReturnType<typeof renderSocialVoice>>|null;
+    photo?:string;
+    labels:string[];
+    fallback:boolean;
     target: MetaSocialDispatchTarget;
     graph: GraphSendResult;
   },
@@ -618,10 +696,17 @@ async function insertOutboundMessage(
       provider_message_id: input.providerMessageId,
       provider_chat_id: input.providerChatId,
       direction: "outbound",
-      message_type: input.target.kind,
+      message_type: input.audio?"audio":input.photo?"image":input.target.kind,
       text_content: input.text,
       payload: {
         agent_run_id: input.runId,
+        agent_id: input.agentId,
+        agent_name: input.agentName,
+        ...(input.photo?{mediaUrl:input.photo}:{}),
+        ...(input.audio?{generated_audio_media_id:input.audio.mediaId,generated_audio_object_key:input.audio.objectKey,
+          audioUrl:input.audio.url,transcription:input.text}:{}),
+        ...(input.labels.length?{button_labels:input.labels}:{}),
+        ...(input.fallback?{delivery_fallback:"text"}:{}),
         dispatch_target_kind: input.target.kind,
         dispatch_endpoint: input.graph.endpoint,
         graph_response: sanitizeGraphResponse(input.graph.data),
@@ -643,6 +728,8 @@ async function insertOutboundMessage(
       .from("conversation_messages")
       .select("id, occurred_at")
       .eq("provider", "meta")
+      .eq("organization_id", input.organizationId)
+      .eq("conversation_id", input.conversationId)
       .eq("provider_message_id", input.providerMessageId)
       .maybeSingle<{ id: string; occurred_at: string }>();
 
@@ -662,6 +749,7 @@ async function insertOutboundMessage(
 async function updateConversationAfterDispatch(
   client: SupabaseClient,
   input: {
+    organizationId: string;
     conversationId: string | null;
     text: string;
     occurredAt: string;
@@ -674,6 +762,7 @@ async function updateConversationAfterDispatch(
   const { data } = await client
     .from("conversations")
     .select("metadata")
+    .eq("organization_id", input.organizationId)
     .eq("id", input.conversationId)
     .maybeSingle<{ metadata: JsonRecord | null }>();
   const metadata = readRecord(data?.metadata) ?? {};
@@ -689,6 +778,7 @@ async function updateConversationAfterDispatch(
         last_meta_outbound_at: input.occurredAt,
       },
     })
+    .eq("organization_id", input.organizationId)
     .eq("id", input.conversationId);
 }
 
@@ -698,6 +788,7 @@ async function markDispatchFailed(
   message: string,
 ) {
   const metadata = readRecord(run.metadata) ?? {};
+  const partial = Array.isArray(metadata.meta_dispatch_provider_message_ids) && metadata.meta_dispatch_provider_message_ids.length > 0;
   const failedAt = new Date().toISOString();
 
   await client
@@ -707,10 +798,10 @@ async function markDispatchFailed(
       metadata: appendMetaDispatchAudit(
         {
           ...metadata,
-          meta_dispatch_status: "failed",
+          meta_dispatch_status: partial ? "partial" : "failed",
           meta_dispatch_error: message,
           meta_dispatch_failed_at: failedAt,
-          ready_for_meta_dispatch: true,
+          ready_for_meta_dispatch: !partial,
         },
         {
           at: failedAt,

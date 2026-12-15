@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ChannelName } from "./social-send-authorization";
 import {
-  agentChannelDefinitions,
   normalizeAgentChannelConfig,
   type AgentChannelConfig,
   type AgentChannelConfigItem,
-  type AgentChannelId,
 } from "@/lib/agents/multichannel";
 import type { AgentChannelAvailability } from "@/lib/agents/channel-availability";
 
@@ -17,6 +16,7 @@ export function AgentChannelSelector({
   whatsappConnected = false,
   disabled = false,
   internal = false,
+  reviewOnly = false,
 }: {
   companyId: string;
   config: AgentChannelConfig;
@@ -24,6 +24,7 @@ export function AgentChannelSelector({
   whatsappConnected?: boolean;
   disabled?: boolean;
   internal?: boolean;
+  reviewOnly?: boolean;
 }) {
   const [result, setResult] = useState<{
     companyId: string;
@@ -32,10 +33,12 @@ export function AgentChannelSelector({
   } | null>(null);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
-    if (internal || !companyId) return;
+    if (disabled || (!internal && !companyId)) return;
+    const refresh=()=>setRevision(value=>value+1);
+    window.addEventListener("focus",refresh);
     const controller = new AbortController();
     fetch(
-      `/api/dashboard/agents/channels?companyId=${encodeURIComponent(companyId)}`,
+      `/api/dashboard/agents/channels?companyId=${internal ? "" : encodeURIComponent(companyId)}`,
       { cache: "no-store", signal: controller.signal },
     )
       .then(async (response) => {
@@ -48,78 +51,99 @@ export function AgentChannelSelector({
         if (!controller.signal.aborted)
           setResult({ companyId, channels: null, error: error.message });
       });
-    return () => controller.abort();
-  }, [companyId, internal, revision]);
+    return () => {controller.abort();window.removeEventListener("focus",refresh);};
+  }, [companyId, internal, revision, disabled]);
   const availability = result?.companyId === companyId ? result.channels : null;
   const current = normalizeAgentChannelConfig(config);
+  const scope = internal ? "internal" : companyId;
+  const pending = config.authorizeOnSave?.companyId === scope ? config.authorizeOnSave.channels : [];
   const update = (
-    channel: AgentChannelId,
+    channel: "instagram_direct" | "facebook_messenger",
     patch: Partial<AgentChannelConfigItem>,
-  ) =>
+  ) => {
+    const channels = pending.filter(id => id !== channel);
+    if (patch.privateReplyConsent && availability?.[channel]?.dispatchReady === false) channels.push(channel);
     onChange({
       ...current,
+      ...(channels.length ? { authorizeOnSave: { companyId: scope, channels } } : {}),
       channels: {
         ...current.channels,
         [channel]: { ...current.channels[channel], ...patch },
       },
     });
+  };
   const reasonFor = (id: keyof AgentChannelAvailability) =>
-    internal ? "Configure os canais no agente da empresa." :
     availability?.[id]?.reason ||
     (result?.companyId === companyId ? result.error : null) || "Verificando conexão…";
-  const choice = (id: keyof AgentChannelAvailability, label: string) => (
-    <label key={id} title={reasonFor(id)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs has-[:disabled]:text-slate-400 has-[:checked]:border-blue-300 has-[:checked]:bg-blue-50">
-      <input type="checkbox" checked={current.channels[id].enabled}
-        disabled={disabled || (!availability?.[id]?.available && !current.channels[id].enabled)}
-        onChange={(event) => update(id, { enabled: event.target.checked })} />
-      {label}
-    </label>
-  );
-  const commentCount = ["instagram_comments", "facebook_comments"].filter(
-    (id) => current.channels[id as AgentChannelId].enabled,
-  ).length;
+  const choice = (id: "instagram_direct" | "facebook_messenger") => {
+    const item=current.channels[id];
+    const available=availability?.[id]?.available;
+    const legacy=item.enabled && (item.requiresHumanApproval || !item.autoReply);
+    const hint=legacy&&!reviewOnly?"Modo anterior em revisão. Desmarque e marque de novo para ativar as respostas automáticas.":
+      reviewOnly?"Revisão manual": "Marque e salve para atender automaticamente.";
+    return <label key={id} title={available?hint:reasonFor(id)}
+      className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 has-[:disabled]:cursor-default has-[:disabled]:text-slate-400 has-[:checked]:border-blue-300 has-[:checked]:bg-blue-50">
+      <input type="checkbox" className="size-4 accent-blue-600" checked={item.enabled}
+        disabled={disabled || activating || (!available && !item.enabled)}
+        onChange={event=>{
+          const enabled=event.target.checked;
+          const automatic=enabled && !reviewOnly;
+          update(id,{enabled, autoReply:automatic, allowPrivateReplies:enabled,
+            requiresHumanApproval:!automatic, privateReplyConsent:automatic});
+          setNotice("");
+        }} />
+      <ChannelName channel={id} />
+      {legacy&&!reviewOnly&&<span className="text-amber-800">Em revisão</span>}
+    </label>;
+  };
+  const [activating, setActivating] = useState(false);
+  const [notice,setNotice] = useState("");
+  const waiting = (["instagram_direct", "facebook_messenger"] as const).filter(id =>
+    current.channels[id].privateReplyConsent && availability?.[id]?.dispatchReady === false && !pending.includes(id));
+  async function activateEvents() {
+    setActivating(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/dashboard/integrations/meta/webhooks", {
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"subscribe_page", companyId: internal ? undefined : companyId, fields:["messages","messaging_postbacks","feed"]}),
+      });
+      const data=await response.json();
+      if (!response.ok || !data.activation?.ok) throw new Error(data.error || data.activation?.detail || "Confira as permissões em Contas conectadas.");
+      setNotice("Eventos confirmados. Selecione os canais e salve o agente.");
+      setRevision(value=>value+1);
+    } catch(error) {
+      setNotice(error instanceof Error ? error.message : "Falha ao ativar eventos.");
+    } finally {setActivating(false);}
+  }
+  const destinations = ["instagram_direct","facebook_messenger"] as const;
+  const unavailable = destinations.filter(id=>availability && !availability[id].available);
+  const needsEvents = unavailable.some(id=>reasonFor(id).includes("ativação dos eventos"));
+  const error=result?.companyId===companyId?result.error:null;
   return (
     <section aria-label="Canais de atendimento" className="rounded-xl border px-3 py-2.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h3 className="text-xs font-semibold">Canais de atendimento</h3>
-        <fieldset disabled={disabled} className="flex flex-wrap items-center gap-2">
+        <h3 className="text-xs font-semibold">{reviewOnly?"Canais em revisão":"Atendimento automático"}</h3>
+        <fieldset disabled={disabled} className="flex min-w-0 flex-wrap items-center gap-2">
           <span title="Conexão por QR Code. Atendimento configurado em Comportamento."
-            className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            WhatsApp · {whatsappConnected ? "conectado" : "conectar por QR"}
+            className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <ChannelName channel="whatsapp" /> · {whatsappConnected ? "conectado" : "conectar por QR"}
           </span>
-          {choice("instagram_direct", "Instagram Direct")}
-          {choice("facebook_messenger", "Messenger")}
+          {choice("instagram_direct")}
+          {choice("facebook_messenger")}
         </fieldset>
       </div>
-      <div className="mt-2 text-xs">
-        <div className="text-slate-500">
-          Comentários e opções{commentCount ? ` · ${commentCount} selecionado(s)` : ""}
-        </div>
-        <div className="mt-3 space-y-3 border-t pt-3">
-          <p className="text-slate-500">Direct e Messenger usam as instruções deste agente. Comentários só geram respostas quando uma regra ativa em Automações corresponde ao comentário.</p>
-          <fieldset disabled={disabled} className="flex flex-wrap gap-2">
-            {choice("instagram_comments", "Comentários do Instagram")}
-            {choice("facebook_comments", "Comentários do Facebook")}
-          </fieldset>
-          <p className="text-slate-500">Em Automações, escolha publicações, palavras-chave, mensagem no privado ou orientação para a IA responder em público, e se deseja revisar antes do envio.</p>
-          {agentChannelDefinitions.filter((item) => item.mode === "private" && current.channels[item.id].enabled).map((item) => (
-            <fieldset key={item.id} disabled={disabled || !availability?.[item.id as keyof AgentChannelAvailability]?.available} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="font-medium">{item.label}</span>
-              <label className="flex items-center gap-2"><input type="checkbox" checked={current.channels[item.id].autoReply} onChange={(event) => update(item.id, { autoReply: event.target.checked })} />Resposta automática</label>
-              <label className="flex items-center gap-2"><input type="checkbox" checked={current.channels[item.id].requiresHumanApproval} onChange={(event) => update(item.id, { requiresHumanApproval: event.target.checked })} />Revisar antes de enviar</label>
-            </fieldset>
-          ))}
-          <ul className="space-y-1 text-slate-500">
-            {agentChannelDefinitions.filter((item) => item.provider === "meta").map((item) => (
-              <li key={item.id}>{item.label}: {reasonFor(item.id as keyof AgentChannelAvailability)}</li>
-            ))}
-          </ul>
-          {!internal && <div className="flex flex-wrap gap-4 text-blue-600">
-            <Link href="/dashboard/integracoes">Integrações</Link>
-            <Link href="/dashboard/automacoes">Automações de comentários</Link>
-            <button type="button" disabled={disabled} className="disabled:opacity-40" onClick={() => setRevision((value) => value + 1)}>Atualizar conexões</button>
-          </div>}
-        </div>
+      <div className="space-y-2 text-xs empty:hidden [&:not(:empty)]:mt-2">
+        {!disabled && !reviewOnly && waiting.length > 0 && <p className="text-amber-800">
+          Envio pendente em {waiting.map(id => id === "instagram_direct" ? "Instagram Direct" : "Messenger").join(" e ")}. Desmarque e marque novamente para liberar ao salvar.
+        </p>}
+        {notice && <p role="status">{notice}</p>}
+        {error ? <button type="button" className="font-medium text-blue-700" onClick={()=>setRevision(value=>value+1)}>Conexão indisponível · Tentar novamente</button>
+          : !reviewOnly && needsEvents ?
+            <button className="ch-btn ch-btn-secondary" type="button" disabled={disabled || activating} onClick={()=>void activateEvents()}>{activating?"Ativando…":"Ativar recebimento"}</button>
+          : !reviewOnly && unavailable.length>0 ?
+            <Link className="font-medium text-blue-700" title={reasonFor(unavailable[0])} href={internal?"/admin/meta/social":"/dashboard/integracoes#meta-ads-guiado"}>Conferir conexão {unavailable.length===2?"da Meta":unavailable[0]==="instagram_direct"?"do Instagram":"do Messenger"}</Link>
+          : null}
       </div>
     </section>
   );

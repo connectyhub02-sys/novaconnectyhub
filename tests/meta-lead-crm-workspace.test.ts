@@ -1,3 +1,4 @@
+import * as attendanceChannels from "@/lib/client-os/attendance-channels";
 import { describe, expect, it } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 import { historyDatabase } from "./helpers/history-database";
@@ -9,6 +10,7 @@ const crm = serverModuleHarness<{
   getLeadCrmWorkspaceForCompanies(input: Record<string, unknown>): Promise<ClientLeadCrmWorkspace>;
   getAdminLeadCrmWorkspace(input: Record<string, unknown>): Promise<ClientLeadCrmWorkspace>;
 }>("src/lib/client-os/leads-crm.ts", {
+  "./attendance-channels": attendanceChannels,
   "./lead-technical-profile": technical,
   "@/lib/whatsapp/lead-names": names,
   "@/lib/whatsapp/lead-avatar-sync": { readLeadProfileImageUrl: () => null },

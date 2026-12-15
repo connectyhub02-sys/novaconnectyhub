@@ -58,6 +58,10 @@ export async function validateAgentChannelSelection(
 ) {
   const next = normalizeAgentChannelConfig(value);
   const before = normalizeAgentChannelConfig(previous);
+  // Only Automations can change public channel activation. Editing a stale
+  // agent form must not re-enable a paused rule or turn off a new one.
+  for (const channel of ["instagram_comments", "facebook_comments"] as const)
+    next.channels[channel] = before.channels[channel];
   if (
     !metaAgentChannelIds.some(
       (channel) =>
@@ -67,7 +71,10 @@ export async function validateAgentChannelSelection(
     )
   )
     return next;
-  // Platform agents are not selected by the organization-scoped social dispatcher.
+  if (organizationId === null) {
+    const {internalSocialCompany} = await import("../meta/social-scope");
+    organizationId = await internalSocialCompany(client) ?? null;
+  }
   if (!organizationId)
     throw new Error(
       "Atendimento Meta requer um agente da empresa. Configure-o no painel da empresa.",

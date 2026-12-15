@@ -32,10 +32,10 @@ export function selectTaskSection(id: string) {
 /** All editors stay mounted: switching objectives never discards an unsaved draft. */
 export function TaskSections({ label, sections }: {
   label: string;
-  sections: { id: string; title: string; description: string; content: ReactNode }[];
+  sections: { id: string; aliases?: string[]; title: string; description: string; content: ReactNode }[];
 }) {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1), () => "");
-  const active = sections.some(section => section.id === hash) ? hash : sections[0]?.id;
+  const active = sections.find(section => section.id === hash || section.aliases?.includes(hash))?.id ?? sections[0]?.id;
   return <div className="space-y-4">
     <nav aria-label={label} className="flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">
       {sections.map(section => { const objective = objectives[section.id] ?? { area: "automation" as const, icon: Zap }; const Icon = objective.icon; const isActive = active === section.id; return <button key={section.id} type="button" aria-current={isActive ? "true" : undefined}

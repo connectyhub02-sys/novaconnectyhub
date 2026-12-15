@@ -1,3 +1,4 @@
+import { socialChat, isSocialChat } from "./attendance-channels";
 import "server-only";
 import { readHumanMessageText, readProviderMessageText, readSerializedMediaRecord } from '@/lib/whatsapp/message-text';
 
@@ -386,14 +387,14 @@ export async function getAttendanceHistory(input: {
   if (conversationsResult.error) throw conversationsResult.error;
   const conversations = (conversationsResult.data ?? []) as ConversationRow[];
   const instanceIds = uniqueStrings(conversations.map((conversation) => conversation.whatsapp_instance_id));
-  if (!instanceIds.length) return null;
-  const instancesResult = await client.from("whatsapp_instances")
+  if (!instanceIds.length && !conversations.some(socialChat)) return null;
+  const instancesResult = !instanceIds.length ? {data: [], error: null} : await client.from("whatsapp_instances")
     .select("id, organization_id, connectyhub_api_client_id, connectyhub_api_visibility, phone_number, display_name, status, metadata")
     .eq("organization_id", organizationId).in("id", instanceIds);
   if (instancesResult.error) throw instancesResult.error;
   const instances = new Map(((instancesResult.data ?? []) as WhatsappInstanceQueueRow[])
     .filter(isLeadCrmWhatsappInstance).map((instance) => [instance.id, instance]));
-  const visibleConversations = conversations.filter((conversation) => instances.has(conversation.whatsapp_instance_id ?? "")
+  const visibleConversations = conversations.filter((conversation) => socialChat(conversation) || instances.has(conversation.whatsapp_instance_id ?? "")
     && !isSelfEchoConversation(conversation, instances));
   if (!visibleConversations.length) return null;
 
@@ -459,7 +460,7 @@ export async function getAttendanceHistory(input: {
   const rows = [...whatsapp, ...commerce.map((row) => mapCommerceAgentMessageToConversationMessage(row, fallback)).filter((row): row is MessageRow => Boolean(row))]
     .sort((a, b) => compareDateAsc(a.occurred_at, b.occurred_at) || a.id.localeCompare(b.id));
   await attachTemplateButtonLabels(client, rows);
-  return { messages: rows.map((row) => mapMessage(row, rows)), activities: [], trackingEvents: [], cursor: cursor.whatsapp || cursor.commerce ? cursor : null };
+  return { messages: rows.map((row) => mapMessage(row, rows, conversation.channel)), activities: [], trackingEvents: [], cursor: cursor.whatsapp || cursor.commerce ? cursor : null };
 }
 
 type LeadCrmLoadOptions = {
@@ -729,14 +730,17 @@ async function getLeadCrmWorkspaceForCompanies(input: {
   const whatsappInstanceById = new Map(leadCrmWhatsappInstanceRows.map((instance) => [instance.id, instance]));
 
   try {
-    if (leadCrmWhatsappInstanceIds.length) {
+    if (companyIds.length) {
       const leadLimit = input.leadLimit ?? 160;
       const conversationLimit = Math.max(leadLimit, leadLimit * 2);
       const conversationsResult = await input.client
         .from("conversations")
         .select("id, organization_id, lead_id, whatsapp_instance_id, channel, provider, provider_chat_id, status, last_message_preview, last_message_at, metadata, created_at, updated_at")
         .in("organization_id", companyIds)
-        .in("whatsapp_instance_id", leadCrmWhatsappInstanceIds)
+        .or([
+          ...(leadCrmWhatsappInstanceIds.length ? [`whatsapp_instance_id.in.(${leadCrmWhatsappInstanceIds.join(",")})`] : []),
+          "and(provider.eq.meta,whatsapp_instance_id.is.null,channel.in.(instagram_direct,facebook_messenger))",
+        ].join(","))
         .not("lead_id", "is", null)
         .order("updated_at", { ascending: false })
         .limit(conversationLimit);
@@ -751,7 +755,7 @@ async function getLeadCrmWorkspaceForCompanies(input: {
     warnings.push(toLoadWarning("conversas", error));
   }
 
-  conversationRows = conversationRows.filter((conversation) => !isSelfEchoConversation(conversation, whatsappInstanceById));
+  conversationRows = conversationRows.filter((conversation) => socialChat(conversation) || (whatsappInstanceById.has(conversation.whatsapp_instance_id ?? "") && !isSelfEchoConversation(conversation, whatsappInstanceById)));
 
   const leadIds = uniqueStrings(conversationRows.map((conversation) => conversation.lead_id));
 
@@ -1307,7 +1311,11 @@ function mapLeadRecord(input: {
     ?? readLeadProfileImageUrl(input.conversations.map((conversation) => conversation.metadata));
   const formName = input.lead.channel === "meta_lead_ads" && input.lead.source === "meta_lead_ads"
     ? readString(input.lead.display_name) : null;
-  const name = formName ?? resolveAttendanceLeadName({
+  const socialName = isSocialChat(activeConversation?.channel ?? input.lead.channel)
+    ? readString(input.lead.display_name) ?? readString(metadata.external_username)
+      ?? (activeConversation?.channel === "instagram_direct" ? "Contato do Instagram" : "Contato do Messenger")
+    : null;
+  const name = formName ?? socialName ?? resolveAttendanceLeadName({
     displayName: input.lead.display_name,
     metadata,
     accountContactName: input.accountContactName,
@@ -1362,6 +1370,7 @@ function mapLeadRecord(input: {
     ?? readString(metadata.cpf)
     ?? readString(metadata.cnpj);
   const summary = readString(metadata.ai_summary)
+    ?? (socialName ? readString(readRecord(metadata.lead_memory)?.summary) : null)
     ?? readString(metadata.summary)
     ?? readHumanMessageText(input.lead.last_event_summary)
     ?? readHumanMessageText(activeConversation?.last_message_preview)
@@ -1532,10 +1541,15 @@ function readWhatsappInstanceAvatarUrl(instance: WhatsappInstanceQueueRow | null
   return readWhatsappInstanceProfileImageUrl(instance?.metadata);
 }
 
-function mapMessage(row: MessageRow, conversationMessages: MessageRow[] = []): ClientLeadMessage {
+function mapMessage(row: MessageRow, conversationMessages: MessageRow[] = [], channel?: string): ClientLeadMessage {
   const payload = readRecord(row.payload) ?? {};
   const author = resolveMessageAuthor(row, payload);
   const origin = resolveMessageOrigin(row, payload, author);
+  if (row.provider === "meta" && isSocialChat(channel)) {
+    origin.channel = channel;
+    origin.surface = channel;
+    origin.source = "meta";
+  }
   const media = resolveConversationMessageMedia(row, {
     proxyBasePath: "/api/dashboard/attendance/media",
   });
@@ -1551,7 +1565,7 @@ function mapMessage(row: MessageRow, conversationMessages: MessageRow[] = []): C
     id: row.id,
     direction: row.direction,
     author: author.type,
-    authorLabel: author.label,
+    authorLabel: isSocialChat(channel) && author.type === "ai" ? readString(payload.agent_name) ?? author.label : author.label,
     authorSource: author.source,
     channel: origin.channel,
     surface: origin.surface,
@@ -1564,7 +1578,12 @@ function mapMessage(row: MessageRow, conversationMessages: MessageRow[] = []): C
     providerMessageId: row.provider_message_id,
     providerChatId: row.provider_chat_id,
     type: reaction ? "reaction" : contact ? "contact" : location ? "location" : media.kind === "unknown" ? "text" : media.kind,
-    text: reaction?.emoji ?? readDisplayText(row, payload, media.url ?? media.directUrl, media.kind),
+    text: row.provider === "meta" ? [
+      row.text_content || "[Mídia ou conteúdo da Meta]",
+      readStringList(payload.button_labels).join("  ·  "),
+      payload.manual_inbox_reply && payload.delivery_status !== "sent"
+        ? (payload.delivery_status === "failed" ? "Envio recusado" : "Envio sem confirmação") : null,
+    ].filter(Boolean).join(" · ") : reaction?.emoji ?? readDisplayText(row, payload, media.url ?? media.directUrl, media.kind),
     quotedMessage,
     mediaKind: media.kind,
     mediaMimeType: media.mimeType,
@@ -1909,6 +1928,8 @@ function resolveMessageAuthor(row: MessageRow, payload: JsonRecord): {
   label: string;
   source: string;
 } {
+  if (row.provider === "meta" && payload.manual_inbox_reply === true)
+    return {type:"human",label:"Humano",source:"dashboard"};
   const nestedAuthor = readRecord(payload.message_author);
   const rawType = readString(payload.author_type) ?? readString(nestedAuthor?.type);
   const type = normalizeMessageAuthor(rawType);
@@ -2133,9 +2154,14 @@ function buildConversationFiles(input: {
       ? input.whatsappInstanceById.get(conversation.whatsapp_instance_id) ?? null
       : null;
     const instanceMetadata = readRecord(instance?.metadata);
-    const agentId = readString(instanceMetadata?.agent_id);
+    const latestAgent = socialChat(conversation)
+      ? [...(input.messagesByConversation.get(conversation.id) ?? [])].reverse()
+        .find(row => row.direction === "outbound" && readString(readRecord(row.payload)?.agent_id))
+      : null;
+    const socialAgent = readRecord(latestAgent?.payload);
+    const agentId = readString(instanceMetadata?.agent_id) ?? readString(socialAgent?.agent_id);
     const agent = agentId ? input.agentById.get(agentId) ?? null : null;
-    const agentName = readString(instanceMetadata?.agent_name)
+    const agentName = readString(instanceMetadata?.agent_name) ?? readString(socialAgent?.agent_name)
       ?? readString(agent?.persona_name)
       ?? agent?.name
       ?? instance?.display_name
@@ -2152,7 +2178,7 @@ function buildConversationFiles(input: {
   return input.conversations
     .map((conversation) => {
       const conversationMessages = input.messagesByConversation.get(conversation.id) ?? [];
-      const messages = conversationMessages.map((message) => mapMessage(message, conversationMessages));
+      const messages = conversationMessages.map((message) => mapMessage(message, conversationMessages, conversation.channel));
       const latestMessage = messages.at(-1) ?? null;
       const humanIntervention = readConversationHumanIntervention(conversation.metadata);
       const { agent, agentId, agentName, instance } = resolveInstanceAgent(conversation);

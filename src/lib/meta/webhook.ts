@@ -15,6 +15,7 @@ type OrganizationIntegrationRow = {
   id: string;
   organization_id: string;
   metadata: JsonRecord | null;
+  workspace?: { status: string; purpose: string | null } | null;
 };
 
 export type MetaWebhookIngestResult = {
@@ -49,12 +50,16 @@ export async function ingestMetaWebhook(input: {
   payload: unknown;
   headers: Headers;
   client?: SupabaseClient;
+  simulationIntegrationId?: string;
 }): Promise<MetaWebhookIngestResult> {
   const payload = readRecord(input.payload) ?? {};
   const events = extractMetaWebhookEvents(payload);
   const assetIds = Array.from(new Set(events.map((event) => event.assetId).filter((id): id is string => Boolean(id))));
   const client = input.client ?? createServiceClient();
-  const integrations = assetIds.length ? await loadMetaIntegrations(client) : [];
+  const connected = assetIds.length ? await loadMetaIntegrations(client) : [];
+  const integrations = input.simulationIntegrationId === undefined
+    ? connected
+    : connected.filter(row => row.id === input.simulationIntegrationId);
   const headers = sanitizeHeaders(input.headers);
   const receivedAt = new Date().toISOString();
   let stored = 0;
@@ -64,7 +69,7 @@ export async function ingestMetaWebhook(input: {
   let unmapped = 0;
 
   for (const event of events) {
-    const integration = event.assetId ? findMetaWebhookIntegration(integrations, event.assetId) : null;
+    const integration = event.assetId ? findMetaWebhookIntegration(integrations, event.assetId, event.eventType) : null;
 
     if (!integration) {
       unmapped += 1;
@@ -133,15 +138,16 @@ export async function ingestMetaWebhook(input: {
 async function loadMetaIntegrations(client: SupabaseClient) {
   const { data, error } = await client
     .from("organization_integrations")
-    .select("id, organization_id, metadata")
+    .select("id, organization_id, metadata, workspace:organizations(status, purpose:metadata->>purpose)")
     .eq("provider_id", "meta-ads")
-    .eq("status", "connected");
+    .eq("status", "connected")
+    .overrideTypes<OrganizationIntegrationRow[], { merge: false }>();
 
   if (error) {
     throw new Error(`Nao foi possivel carregar integracoes Meta: ${error.message}`);
   }
 
-  return (data ?? []) as OrganizationIntegrationRow[];
+  return data ?? [];
 }
 
 function sanitizeHeaders(headers: Headers) {

@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
+import * as privateTurn from "../src/lib/meta/private-turn";
+import * as privateConversation from "../src/lib/meta/private-conversation";
 import { normalizeMetaSocialApprovalText } from "../src/lib/meta/social-approval-policy";
 function fixture(
-  options: { foreign?: boolean; billingFails?: boolean; paused?: boolean } = {},
+  options: { foreign?: boolean; billingFails?: boolean; paused?: boolean; greeting?: boolean } = {},
 ) {
   const scoped: Array<[string, string, unknown]> = [],
     saved: unknown[] = [];
@@ -17,7 +19,7 @@ function fixture(
             {
               finishReason: "STOP",
               content: {
-                parts: [{ text: "Posso ajudar com os produtos da sua loja." }],
+                parts: [{ text: JSON.stringify({choices:["A","B"],reply:options.greeting ? "Oi, Maria! Tudo bem sim.\n\nComo posso ajudar?" : "Posso ajudar com os produtos da sua loja."}) }],
               },
             },
           ],
@@ -58,7 +60,11 @@ function fixture(
                 ? [
                     {
                       direction: "inbound",
-                      text_content: "Quais produtos você tem?",
+                      text_content: options.greeting ? "Tudo bem?" : "Quais produtos você tem?",
+                    },
+                    {
+                      direction: "inbound",
+                      text_content: "Oi",
                     },
                   ]
                 : null;
@@ -69,6 +75,7 @@ function fixture(
           return q;
         },
         order: () => q,
+        contains: () => q,
         limit: () => q,
         update: (value: unknown) => {
           update = value;
@@ -89,6 +96,13 @@ function fixture(
   >(
     "src/lib/meta/social-agent-generation.ts",
     {
+    "./private-turn":privateTurn,
+    "./private-behavior":{privateAgentInstructions:()=>""},
+    "@/lib/leads/qualification":{buildLeadQualificationInstruction:()=>[],normalizeLeadQualificationConfig:()=>({})},
+    "./private-conversation": privateConversation,
+    "./social-scope": { isInternalSocialCompany: async () => false },
+      "@/lib/whatsapp/agent-prompt-templates": {normalizeAgentPromptBuilderConfig:()=>({templateId:"sales"})},
+      "@/lib/whatsapp/activity-profile": {buildActivityProfileInstruction:()=>[]},
       "@/lib/gemini/credentials": {
         loadGeminiCredentials: async () => ({
           apiKey: "test-secret",
@@ -101,7 +115,8 @@ function fixture(
         assertContractAccess: async () => ({}),
       },
       "@/lib/whatsapp/agent-behavior": {
-        normalizeWhatsappBehaviorSettings: () => ({ agentEnabled: true }),
+        normalizeWhatsappCloneProfile:()=>null,
+        normalizeWhatsappBehaviorSettings: () => ({ agentEnabled: true, splitMessages: true }),
       },
       "./social-approval-policy": { normalizeMetaSocialApprovalText },
     },
@@ -125,6 +140,10 @@ describe("social agent generation", () => {
     const reply = await f.run();
     expect(reply.text).toContain("produtos");
     const init = f.fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const request = JSON.parse(String(init[1].body));
+    expect(request.generationConfig.responseSchema.properties).not.toHaveProperty("choices");
+    expect(request.systemInstruction.parts[0].text).toContain("Deixe a pessoa responder com as próprias palavras");
+    expect(reply.metadata).not.toHaveProperty("social_choices");
     expect(String(init[1].body)).toContain("Ana");
     expect(String(init[1].body)).toContain("Quais produtos");
     for (const table of [
@@ -143,6 +162,21 @@ describe("social agent generation", () => {
         agentId: "agent",
       }),
     );
+  });
+  it("routes consecutive greetings into two private bubbles under the configured persona", async () => {
+    const f = fixture({greeting:true});
+    const reply = await f.run();
+    const [, init] = f.fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const request = JSON.parse(String(init.body));
+    expect(request.systemInstruction.parts[0].text).toContain("O CLIENTE SÓ CUMPRIMENTOU");
+    expect(JSON.parse(request.contents[0].parts[0].text).history).toEqual([
+      {role:"lead", text:"Oi"}, {role:"lead", text:"Tudo bem?"},
+    ]);
+    expect(reply.metadata).toMatchObject({
+      social_agent_name: "Ana", social_split_messages:true,
+      social_reply_bubbles: ["Oi, Maria! Tudo bem sim.", "Como posso ajudar?"],
+    });
+    expect(f.meter).toHaveBeenCalledTimes(1);
   });
   it("does not call the provider for a foreign or missing agent", async () => {
     const f = fixture({ foreign: true });

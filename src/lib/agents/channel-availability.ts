@@ -10,7 +10,7 @@ import {
 
 export type AgentChannelAvailability = Record<
   (typeof metaAgentChannelIds)[number],
-  { available: boolean; reason: string }
+  { available: boolean; reason: string; dispatchReady?:boolean }
 >;
 
 export function evaluateAgentChannelAvailability(input: {
@@ -21,6 +21,8 @@ export function evaluateAgentChannelAvailability(input: {
   scopes?: string[] | null;
 }): AgentChannelAvailability {
   const metadata = input.metadata ?? {};
+  const activation = metadata.meta_social_dispatch_activation as
+    {channels?: Record<string,{status?:string;enabled?:boolean}>} | undefined;
   const permissions = new Set(
     readMetaSocialGrantedPermissions({ metadata, scopes: input.scopes }),
   );
@@ -55,6 +57,9 @@ export function evaluateAgentChannelAvailability(input: {
         {
           available: reason === "Conectado · disponível para selecionar",
           reason,
+          ...(reason === "Conectado · disponível para selecionar" && {
+            dispatchReady: activation?.channels?.[channel]?.status === "ready" && activation.channels[channel].enabled === true,
+          }),
         },
       ];
     }),

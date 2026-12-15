@@ -1,3 +1,4 @@
+import { internalAgentMetadata, isInternalSocialCompany } from "@/lib/meta/social-scope";
 import { NextResponse } from "next/server";
 import { getMetaWorkspace as getCurrentWorkspace } from "@/lib/meta/company-access";
 import { requireMetaCompanyAccess as requireClientCompanyAccess } from "@/lib/meta/company-access";
@@ -19,17 +20,19 @@ async function context(request: Request) {
       url.searchParams.get("companyId") || workspace.organization?.id || "",
   });
   const client = createServiceClient();
-  const agent = await client
+  const internal = workspace.profile?.isPlatformAdmin === true && await isInternalSocialCompany(client, company.id);
+  const query = client
     .from("agent_registry")
-    .select("id,metadata,updated_at")
-    .eq("organization_id", company.id)
-    .eq("scope", "organization")
+    .select("id,metadata,updated_at");
+  const agent = await (internal
+    ? query.eq("scope","platform").is("organization_id", null).contains("metadata",internalAgentMetadata)
+    : query.eq("organization_id",company.id).eq("scope","organization"))
     .eq("id", url.searchParams.get("agentId") || "")
     .neq("status", "archived")
     .maybeSingle();
   if (agent.error || !agent.data)
     throw new Error("Agente não encontrado nesta empresa.");
-  return { client, company, agent: agent.data };
+  return { client, company, agent: agent.data, internal };
 }
 export async function GET(request: Request) {
   try {
@@ -53,7 +56,7 @@ export async function GET(request: Request) {
 }
 export async function PUT(request: Request) {
   try {
-    const { client, company, agent } = await context(request);
+    const { client, company, agent, internal } = await context(request);
     const body = await request.json();
     const config = normalizeSocialAutomations(body.config);
     const active = config.rules.filter((rule) => rule.enabled);
@@ -88,10 +91,9 @@ export async function PUT(request: Request) {
         const channel = commentAutomationChannel(rule);
         if (!availability[channel].available)
           throw new Error(availability[channel].reason);
-        if (!channels.channels[channel].enabled)
-          throw new Error(
-            "Selecione o canal de comentários em Agentes antes de ativar.",
-          );
+        if (availability[channel].dispatchReady === false)
+          throw new Error("Autorize o envio para comentários em Contas conectadas.");
+
         if (rule.action === "private_message") {
           const direct =
             rule.platform === "instagram"
@@ -106,12 +108,16 @@ export async function PUT(request: Request) {
         }
       }
     }
-    const result = await client
-      .from("agent_registry")
-      .update({ metadata: { ...agent.metadata, social_automations: config } })
-      .eq("id", agent.id)
-      .eq("organization_id", company.id)
-      .eq("scope", "organization")
+    const channelConfig = normalizeAgentChannelConfig(agent.metadata?.multichannel_config);
+    for (const channel of ["instagram_comments", "facebook_comments"] as const) {
+      channelConfig.channels[channel].enabled = active.some(rule => commentAutomationChannel(rule) === channel);
+    }
+    const update = client.from("agent_registry")
+      .update({metadata:{...agent.metadata,social_automations:config,multichannel_config:channelConfig}})
+      .eq("id",agent.id);
+    const result = await (internal
+      ? update.eq("scope","platform").is("organization_id",null).contains("metadata",internalAgentMetadata)
+      : update.eq("organization_id",company.id).eq("scope","organization"))
       .eq("updated_at", agent.updated_at)
       .select("id")
       .maybeSingle();
@@ -119,7 +125,7 @@ export async function PUT(request: Request) {
       throw new Error(
         "O agente foi alterado em outra tela. Atualize antes de salvar novamente.",
       );
-    return NextResponse.json({ config });
+    return NextResponse.json({ config, channelConfig });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Falha ao salvar." },

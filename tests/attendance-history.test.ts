@@ -1,3 +1,4 @@
+import * as attendanceChannels from "@/lib/client-os/attendance-channels";
 import { describe, expect, it } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 import { historyDatabase } from "./helpers/history-database";
@@ -10,6 +11,7 @@ import { mergeConversationMessages, mergeLiveLeadRecord } from "@/lib/client-os/
 
 const media = serverModuleHarness<typeof Media>("src/lib/whatsapp/message-media.ts");
 const crm = serverModuleHarness<typeof Crm>("src/lib/client-os/leads-crm.ts", {
+  "./attendance-channels": attendanceChannels,
   "./lead-technical-profile": technical,
   "./attendance-history-cursor": cursors, "@/lib/whatsapp/message-media": media, "@/lib/whatsapp/lead-names": names,
 });
@@ -36,12 +38,25 @@ function tables() {
 }
 
 describe("attendance history", () => {
+  it.each(["instagram_direct","facebook_messenger"])("keeps %s and its message origin without a WhatsApp instance", async channel => {
+    const data = tables();
+    data.whatsapp_instances.length = 0;
+    data.commerce_agent_messages.length = 0;
+    Object.assign(data.conversations[0], {provider:"meta",channel,whatsapp_instance_id:null});
+    Object.assign(data.conversation_messages[0], {provider:"meta",whatsapp_instance_id:null,direction:"inbound",text_content:"Mensagem privada",payload:{}});
+    data.conversation_messages.length=1;
+    const {client}=historyDatabase(data);
+    const page=await crm.getAttendanceHistory({...input,client:client as never});
+    expect(page?.messages[0]).toMatchObject({channel,author:"lead",text:"Mensagem privada"});
+    data.conversations[0]=Object.assign(data.conversations[0],{channel:"instagram_comments"});
+    expect(await crm.getAttendanceHistory({...input,client:client as never})).toBeNull();
+  });
   it("returns recorded device and location along with deferred CRM event history", async () => {
     const data = tables();
     data.intelligence_events = [{ id: uuid(1200), organization_id: organizationId, source_id: leadId, occurred_at: at, title: "Checkout", event_type: "tracked_link.clicked", payload: { lead_id: leadId, device_type: "mobile", browser: "chrome", os: "android", ip_address: "203.0.113.5", city: "Cidade Teste", region: "SC", country: "BR" } }];
     const { client } = historyDatabase(data);
     const result = await crm.getAttendanceHistory({ ...input, client: client as never, kind: "events" });
-    expect(result?.technical).toEqual({ device: "mobile", browser: "chrome", os: "android", ipAddress: "203.0.113.5", location: "Cidade Teste / SC / BR", lastClick: at });
+    expect(result?.technical).toEqual({ campaign:null, landingPage:null, medium:null, preciseLocation:null, pushPermission:null, referrer:null, device: "mobile", browser: "chrome", os: "android", ipAddress: "203.0.113.5", location: "Cidade Teste / SC / BR", lastClick: at });
     expect(result?.trackingEvents).toHaveLength(1);
   });
   it("pages every message from WhatsApp and storefront without dropping equal timestamps", async () => {

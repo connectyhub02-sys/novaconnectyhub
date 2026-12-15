@@ -30,7 +30,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   "/admin/whatsapp/atendimento": {
     "group": "Operação",
     "label": "Atendimento",
-    "aliases": "WhatsApp Interno Operação"
+    "aliases": "WhatsApp Interno Operação Instagram Direct Facebook Messenger"
   },
   "/admin/inteligencia": {
     "group": "Operação",
@@ -218,14 +218,14 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Agentes Vendas"
   },
   "/dashboard/whatsapp-business": {
-    "group": "Atendimento",
+    "group": "Conta",
     "label": "WhatsApp Business",
     "aliases": "Perfil comercial respostas rápidas bloqueados bloquear contato proteção proxy limites WhatsApp Business"
   },
   "/dashboard/atendimento": {
     "group": "Atendimento",
     "label": "Atendimento",
-    "aliases": "Atendimento Vendas"
+    "aliases": "Atendimento Vendas WhatsApp Instagram Direct Facebook Messenger"
   },
   "/dashboard/agenda": {
     "group": "Atendimento",
@@ -390,9 +390,8 @@ export type PanelContextLink = { href: string; label: string; icon?: AttendanceC
 export function attendanceChannels(mode: PanelMode): PanelContextLink[] {
   const base = mode === "admin" ? ["/admin/whatsapp/atendimento", "/admin/meta", "/admin/meta/atendimento"] : ["/dashboard/atendimento", "/dashboard/chat-meta", "/dashboard/meta/atendimento"];
   return [
-    { href: base[0], label: "WhatsApp", icon: "whatsapp" },
+    { href: base[0], label: "WhatsApp, Direct e Messenger", icon: "whatsapp" },
     { href: base[1], label: "WhatsApp oficial", icon: "whatsapp-official" },
-    { href: base[2], label: "Direct e Messenger", icon: "meta-direct" },
     { href: `${base[0]}/visitantes`, label: "Visitantes da loja", icon: "visitors" },
   ];
 }
@@ -411,6 +410,7 @@ export const clientSiteTabs: PanelContextLink[] = [
 export const clientConnectionTabs: PanelContextLink[] = [
   { href: "/dashboard/integracoes", label: "Todas as contas" },
   { href: "/dashboard/google", label: "Google" },
+  { href: "/dashboard/whatsapp-business", label: "WhatsApp Business" },
 ];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
 export const adminSidebarHidden = ["/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/leads", "/dashboard/meus-produtos"];
@@ -423,7 +423,8 @@ export function socialAreaHrefs(mode: PanelMode) {
 export function sidebarNavigation<T extends { href: string }>(sections: { label: string; items: T[] }[], mode: PanelMode) {
   const [primary, ...secondary] = attendanceChannels(mode).map(c => c.href);
   // Admin: Início already summarizes executive view and approvals; sectors are created with internal agents.
-  const hidden = new Set<string>(mode === "client" ? [...clientAccountTabs.map(t => t.href), "/dashboard/seo", "/dashboard/google"] : adminSidebarHidden);
+  const hidden = new Set<string>(mode === "client" ? [...clientAccountTabs.map(t => t.href), "/dashboard/seo", "/dashboard/google", "/dashboard/whatsapp-business"] : adminSidebarHidden);
+  hidden.add(`/${mode === "admin" ? "admin" : "dashboard"}/meta/atendimento`);
   if (sections.some(s => s.items.some(i => i.href === primary))) secondary.forEach(h => hidden.add(h));
   const [socialPrimary, ...socialSecondary] = socialAreaHrefs(mode);
   if (sections.some(s => s.items.some(i => i.href === socialPrimary))) socialSecondary.forEach(h => hidden.add(h));
@@ -435,10 +436,10 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
   const social = socialAreaHrefs(mode);
   if (social.includes(active)) return social[0];
   if (mode === "client" && active === "/dashboard/seo") return "/dashboard/analytics";
-  if (mode === "client" && active === "/dashboard/google") return "/dashboard/integracoes";
+  if (mode === "client" && (active === "/dashboard/google" || active === "/dashboard/whatsapp-business")) return "/dashboard/integracoes";
   const channels = attendanceChannels(mode).map(c => c.href);
   // Exact match only: /admin/meta/publicacoes is not an attendance channel.
-  return channels.includes(active) ? channels[0] : active;
+  return channels.includes(active) || active === (mode === "admin" ? "/admin/meta/atendimento" : "/dashboard/meta/atendimento") ? channels[0] : active;
 }
 
 export function panelContextLinks(active: string, mode: PanelMode): { label: string; items: PanelContextLink[] } | null {

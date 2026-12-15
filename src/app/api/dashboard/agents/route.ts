@@ -1,3 +1,4 @@
+import { preparePrivateSend } from "@/lib/agents/private-send-on-save";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   assertAccountComplete,
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ agent }, { status: 201 });
     }
 
+    const activate = await preparePrivateSend({userId:workspace.user.id, companyId, channelConfig:body?.channelConfig});
     const agent = await createClientAgent({
       userId: workspace.user.id,
       companyId,
@@ -95,7 +97,8 @@ export async function POST(request: NextRequest) {
       responsibleHumanPhone: typeof body?.responsibleHumanPhone === "string" ? body.responsibleHumanPhone : undefined,
     });
 
-    return NextResponse.json({ agent }, { status: 201 });
+    const channelWarning = await activate?.(agent.id);
+    return NextResponse.json({ agent, channelWarning }, { status: 201 });
   } catch (error) {
     return NextResponse.json(formatError(error), { status: statusForError(error, 400) });
   }
@@ -130,6 +133,7 @@ export async function PATCH(request: NextRequest) {
       missingMessage: "Cadastre uma empresa antes de editar agentes.",
     });
 
+    const activate = await preparePrivateSend({userId:workspace.user.id, companyId, channelConfig:body?.channelConfig});
     const agent = await updateClientAgent({
       userId: workspace.user.id,
       agentId: typeof body?.agentId === "string" ? body.agentId : "",
@@ -145,7 +149,8 @@ export async function PATCH(request: NextRequest) {
       responsibleHumanPhone: typeof body?.responsibleHumanPhone === "string" ? body.responsibleHumanPhone : undefined,
     });
 
-    return NextResponse.json({ agent });
+    const channelWarning = await activate?.(agent.id);
+    return NextResponse.json({ agent, channelWarning });
   } catch (error) {
     return NextResponse.json(formatError(error), { status: statusForError(error, 400) });
   }

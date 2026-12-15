@@ -175,7 +175,7 @@ export function isSocialOptOut(value: string | null) {
 }
 export function commentAutomationChannel(
   rule: CommentAutomation,
-): MetaSocialChannel {
+): "instagram_comments" | "facebook_comments" {
   return rule.platform === "instagram"
     ? "instagram_comments"
     : "facebook_comments";

@@ -1,4 +1,6 @@
 "use client";
+import { InboxChannelMark } from "./attendance-channel-icon";
+import { attendanceChannels, attendanceLabel, isSocialChat } from "@/lib/client-os/attendance-channels";
 import { PanelTabs } from "./panel-tabs";
 import { WhatsAppFormatted } from "./meta-whatsapp-message";
 import { attendanceDraftKey, acknowledgeAttendanceDraft } from "@/lib/client-os/attendance-drafts";
@@ -421,6 +423,7 @@ export function LeadCrmConsole({
         lead.companyName,
         lead.agentName,
         lead.source,
+        ...lead.leadFile.conversations.flatMap(conversation=>[attendanceLabel(conversation.channel),conversation.preview]),
         lead.technical.location,
         lead.qualification.mainPain,
         lead.qualification.nextBestAction,
@@ -558,6 +561,7 @@ export function LeadCrmConsole({
         <LeadDetailsModal
           key={detailsLead.id}
           checkoutRecords={checkoutRecordsByLead.get(detailsLead.id) ?? []}
+          contacts={workspace.leads}
           lead={detailsLead}
           view={detailsView}
           onClose={() => setDetailsLeadId(null)}
@@ -1040,6 +1044,7 @@ function AttendanceCenterView({
   const [resetLeadIds, setResetLeadIds] = useState<Set<string>>(() => new Set());
   const [inboxTab, setInboxTab] = useState<AttendanceInboxTab>("all");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [channelFilter, setChannelFilter] = useState("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [leadCarts, setLeadCarts] = useState<Record<string, AttendanceCartItem[]>>({});
   const [deletedCatalogItemIds, setDeletedCatalogItemIds] = useState<Set<string>>(() => new Set());
@@ -1047,6 +1052,7 @@ function AttendanceCenterView({
   const [catalogDeleteBusyId, setCatalogDeleteBusyId] = useState<string | null>(null);
   const [handoffBusy, setHandoffBusy] = useState(false);
   const [replyBusy, setReplyBusy] = useState(false);
+  const pendingReply = useRef(new Map<string,{text:string;requestId:string}>());
   const [handoffNotices, setHandoffNotices] = useState<Record<string, { tone: "success" | "error"; message: string } | null>>({});
   const [handoffOverrides, setHandoffOverrides] = useState<Record<string, ClientLeadHumanIntervention>>({});
   const [manualMessages, setManualMessages] = useState<Record<string, ClientLeadMessage[]>>({});
@@ -1076,8 +1082,9 @@ function AttendanceCenterView({
   const effectiveQueueKey = selectedQueueExists ? selectedQueueKey : "all";
   const activeQueueFilter = queueFilters.find((queue) => queue.key === effectiveQueueKey) ?? null;
   const queueThreads = useMemo(
-    () => attendanceThreads.filter((thread) => matchesAttendanceQueue(thread, effectiveQueueKey)),
-    [attendanceThreads, effectiveQueueKey],
+    () => attendanceThreads.filter((thread) => matchesAttendanceQueue(thread, effectiveQueueKey)
+      && (channelFilter === "all" || (thread.conversation?.channel ?? thread.lead.channel) === channelFilter)),
+    [attendanceThreads, effectiveQueueKey, channelFilter],
   );
   const tabItems = useMemo(() => buildAttendanceThreadTabs(queueThreads, handoffOverrides), [queueThreads, handoffOverrides]);
   const visibleThreads = useMemo(
@@ -1089,8 +1096,28 @@ function AttendanceCenterView({
     : visibleThreads.find(thread => thread.lead.id === selectedLeadId) ?? visibleThreads[0] ?? null;
   const activeLead = activeThread?.lead ?? null;
   const activeConversation = activeThread?.conversation ?? null;
+  const social = isSocialChat(activeConversation?.channel);
   const activeHumanIntervention = activeThread ? getThreadHumanIntervention(activeThread, handoffOverrides) : emptyClientHumanIntervention();
+  const socialBlocked = social && activeHumanIntervention.reason === "social_blocked";
+  const [pendingSocial, setPendingSocial] = useState<ClientSocialApproval[]>([]);
+  const [approvalRevision, setApprovalRevision] = useState(0);
   const activeConversationId = activeThread?.conversationId ?? null;
+  useEffect(() => {
+    if (!social || !activeConversationId || socialBlocked) return;
+    const controller = new AbortController();
+    const refresh = async () => {
+      if (document.hidden) return;
+      try {
+        const response = await fetch("/api/dashboard/social-approvals", {cache:"no-store",signal:controller.signal});
+        if(!response.ok) return;
+        const data = await response.json();
+        if (!controller.signal.aborted) setPendingSocial((data.approvals ?? []).filter((a:ClientSocialApproval) => a.conversationId === activeConversationId));
+      } catch { /* Keep the last confirmed queue until the next refresh. */ }
+    };
+    void refresh();
+    const timer = setInterval(refresh, 20000);
+    return () => { clearInterval(timer); controller.abort(); };
+  }, [activeConversationId, approvalRevision, social, socialBlocked]);
   const draftKey = attendanceDraftKey(conversationPanelScope, activeLead?.companyId, activeConversation?.channel ?? activeLead?.channel, activeConversationId, activeLead?.id);
   const noticeKey = draftKey ?? "none";
   const handoffNotice = handoffNotices[noticeKey] ?? null;
@@ -1145,7 +1172,7 @@ function AttendanceCenterView({
     () => buildAttendancePushContext(activeLead, activeConversation),
     [activeConversation, activeLead],
   );
-  const chatLockedByPush = Boolean(activeThread && shouldRequireAttendancePush(pushPrompt.permission));
+  const chatLockedByPush = Boolean(activeThread && shouldRequireAttendancePush(pushPrompt.permission)) || socialBlocked;
   const activeMessages = activeThread
     ? mergeConversationMessages(
         activeConversation?.messages ?? activeThread.lead.conversation.messages,
@@ -1632,7 +1659,7 @@ function AttendanceCenterView({
     }
   }, [attendanceThreads, notificationHref]);
 
-  async function updateHumanHandoff(action: "pause" | "resume") {
+  async function updateHumanHandoff(action: "pause" | "resume" | "block") {
     if (!activeConversationId) {
       setHandoffNotice({ tone: "error", message: "Esta conversa ainda não tem ID vinculado para pausar a IA." });
       return;
@@ -1667,9 +1694,10 @@ function AttendanceCenterView({
       }));
       setHandoffNotice({
         tone: "success",
-        message: action === "pause" ? "IA pausada para atendimento humano." : "IA retomada para esta conversa.",
+        message: action === "block" ? "Atendimento bloqueado nesta conversa." : action === "pause" ? "IA pausada para atendimento humano." : "IA retomada para esta conversa.",
       });
       router.refresh();
+      return true;
     } catch (error) {
       setHandoffNotice({
         tone: "error",
@@ -1701,6 +1729,26 @@ function AttendanceCenterView({
     setHandoffNotice(null);
 
     try {
+      if (social) {
+        if (socialBlocked || (!activeHumanIntervention.active && !await updateHumanHandoff("pause"))) return false;
+        const prior = pendingReply.current.get(activeConversationId);
+        const requestId = prior?.text === text ? prior.requestId : crypto.randomUUID();
+        pendingReply.current.set(activeConversationId,{text,requestId});
+        const response = await fetch("/api/dashboard/meta-social/reply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conversationId: activeConversationId, requestId, text }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (payload.status === "sent" || payload.status === "failed") pendingReply.current.delete(activeConversationId);
+        if (!response.ok || payload.status !== "sent") {
+          throw new Error(payload.error || (payload.status === "failed" ? "A Meta recusou o envio." : "Envio sem confirmação. Confira o canal antes de tentar novamente."));
+        }
+        setDrafts(current => acknowledgeAttendanceDraft(current, draftKey, manualReply));
+        setHandoffNotice({tone:"success", message:`Resposta enviada via ${attendanceLabel(activeConversation?.channel)}.`});
+        router.refresh();
+        return true;
+      }
       const response = await fetch("/api/dashboard/conversations/reply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1799,6 +1847,15 @@ function AttendanceCenterView({
                 <Link aria-label="Configurar agentes" href={conversationPanelScope ? "/admin/agentes" : "/dashboard/whatsapp"}><Bot size={19}/></Link>
               </div>
               <label className="ch-inbox-search"><Search size={17}/><input aria-label="Buscar conversas" type="search" placeholder="Buscar conversa…" value={search} onChange={event => setSearch(event.target.value)}/></label>
+              <select className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs font-medium text-slate-700" aria-label="Canal de atendimento" value={channelFilter} onChange={event => {
+                setChannelFilter(event.target.value);
+                setSelectedThreadKey(null);
+                setSelectedQueueKey("all");
+                setConversationPane("inbox");
+              }}>
+                <option value="all">Todos os canais</option>
+                {Object.entries(attendanceChannels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
               <div className="ch-inbox-tabs">{tabItems.filter(item => item.value === "all" || item.value === "unread").map(item => <button key={item.value} type="button" aria-pressed={inboxTab === item.value} onClick={() => setInboxTab(item.value)}>{item.value === "all" ? "Todas" : "Não lidas"}<span>{item.count}</span></button>)}
               <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{inboxTab !== "all" && inboxTab !== "unread" ? tabItems.find(item => item.value === inboxTab)?.label : effectiveQueueKey !== "all" ? "Filtrado" : "Mais"}<ChevronDown size={14}/></button></div>
               {filtersOpen && <div className="ch-inbox-filters"><label>Fila<select value={effectiveQueueKey} onChange={event => setSelectedQueueKey(event.target.value)}>{queueFilters.map(queue => <option key={queue.key} value={queue.key}>{queue.label} ({queue.count})</option>)}</select></label><label>Status<select value={inboxTab} onChange={event => setInboxTab(event.target.value as AttendanceInboxTab)}>{tabItems.map(item => <option key={item.value} value={item.value}>{item.label} ({item.count})</option>)}</select></label></div>}
@@ -1835,7 +1892,7 @@ function AttendanceCenterView({
                       <p className="mt-0.5 truncate text-[13.5px] text-slate-600">
                         {latestMessage ? formatThreadMessagePreview(latestMessage) : thread.conversation?.preview ?? lead.conversation.preview ?? lead.summary}
                       </p>
-                      <div className="ch-thread-meta"><span>{queueLabel}</span><span>{humanIntervention.active ? "IA pausada" : statusOptions.find(item => item.value === lead.status)?.label}</span>{hasUnreadThreadSignal(thread) && <b aria-label="Não lida">●</b>}</div>
+                      <div className="ch-thread-meta"><span className={cn("font-semibold",thread.conversation?.channel === "instagram_direct" ? "text-pink-700" : thread.conversation?.channel === "facebook_messenger" ? "text-blue-700" : "text-emerald-700")}><InboxChannelMark channel={thread.conversation?.channel ?? lead.channel} />{attendanceLabel(thread.conversation?.channel ?? lead.channel)}</span>{queueLabel !== "Sem agente" && <span className="truncate">{queueLabel}</span>}<span>{humanIntervention.active ? "IA pausada" : statusOptions.find(item => item.value === lead.status)?.label}</span>{hasUnreadThreadSignal(thread) && <b aria-label="Não lida">●</b>}</div>
                     </div>
                   </button>
                 );
@@ -1866,7 +1923,8 @@ function AttendanceCenterView({
                     <div className="min-w-0">
                       <p className="truncate text-[15px] font-semibold text-slate-950">{activeLead.name}</p>
                       <p className="ch-meta truncate">
-                        {[activeLead.phone, activeAgentIdentity.name ? `Agente ${activeAgentIdentity.name}` : null].filter(Boolean).join(" · ") || activeLead.companyName}
+                        <InboxChannelMark channel={activeConversation?.channel ?? activeLead.channel} />
+                        {[attendanceLabel(activeConversation?.channel ?? activeLead.channel), social ? null : activeLead.phone, social ? (activeConversation?.agentName ? "Agente " + activeConversation.agentName : null) : activeAgentIdentity.name ? `Agente ${activeAgentIdentity.name}` : null].filter(Boolean).join(" · ") || activeLead.companyName}
                       </p>
                     </div>
                   </div>
@@ -1896,14 +1954,19 @@ function AttendanceCenterView({
                       className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px] !text-red-700" title="Bloquear golpe, spam ou abuso">
                       <Ban className="h-4 w-4" /> Bloquear
                     </button>}
-                    {canResetLead && <button type="button" onClick={() => setResetTarget({ id: activeLead.id, name: activeLead.name })}
+                    {social && <button type="button" className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px] !text-red-700" disabled={handoffBusy || replyBusy}
+                      title="Bloqueia o atendimento nesta conversa na ConnectyHub"
+                      onClick={() => void updateHumanHandoff(socialBlocked ? "resume" : "block")}>
+                      <Ban className="h-4 w-4"/>{socialBlocked ? "Desbloquear" : "Bloquear"}
+                    </button>}
+                    {!social && canResetLead && <button type="button" onClick={() => setResetTarget({ id: activeLead.id, name: activeLead.name })}
                       className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px] !text-red-700">
                       <RotateCcw className="h-4 w-4" /> Resetar lead
                     </button>}
-                    <button type="button" className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px]" onClick={() => setMobileBagOpen(true)}>
+                    {!social && <button type="button" className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px]" onClick={() => setMobileBagOpen(true)}>
                       <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                       {commerceEnabled ? "Pedido" : "Conta"}
-                    </button>
+                    </button>}
                     {conversationPanelScope === "platform_internal" && <button type="button" className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px]" onClick={() => openLeadCrm(activeLead.id)}>
                       <Users className="h-4 w-4" aria-hidden="true"/>CRM do lead
                     </button>}
@@ -1918,7 +1981,7 @@ function AttendanceCenterView({
                   <div className={cn("h-full overflow-y-auto px-3 py-4 sm:px-6", chatLockedByPush && "pt-24")}>
                     <ChatMessages key={`${activeConversationId}:${conversationPane}`} leadId={activeLead?.id} conversationId={activeConversationId} leadName={activeLead?.name} messages={activeMessages} />
                   </div>
-                  {chatLockedByPush ? (
+                  {socialBlocked ? <p role="status" className="bg-red-50 p-2 text-center text-sm text-red-800">Atendimento bloqueado nesta conversa.</p> : chatLockedByPush ? (
                     <AttendancePushRequiredOverlay
                       busy={pushPrompt.busy}
                       onEnable={() => void enableAttendancePushNotifications(activePushContext)}
@@ -1937,6 +2000,12 @@ function AttendanceCenterView({
                       permission={pushPrompt.permission}
                     />
                   ) : null}
+                  {social && !socialBlocked && pendingSocial.some(item => item.conversationId === activeConversationId) &&
+                    <div className="max-h-[35dvh] overflow-auto">
+                      <SocialApprovalQueue key={activeConversationId} approvals={pendingSocial.filter(item=>item.conversationId===activeConversationId)}
+                        onReviewed={id=>{setPendingSocial(items=>items.filter(item=>item.id!==id));setApprovalRevision(value=>value+1);}}
+                        onSelectLead={setDetailsLeadId}/>
+                    </div>}
                   <p className="ch-reply-recipient sr-only">Responder para <strong>{activeLead.name}</strong></p>
                   <form className="ch-reply-form flex items-end gap-2" onSubmit={handleManualReplySubmit}>
                     <label className="relative block min-w-0 flex-1">
@@ -2876,7 +2945,7 @@ function formatThreadQueueLabel(thread: AttendanceThread) {
 
 function hasUnreadThreadSignal(thread: AttendanceThread) {
   const latest = thread.latestMessage;
-  return thread.lead.status === "new" || latest?.author === "lead" || latest?.direction === "inbound";
+  return latest?.author === "lead" || latest?.direction === "inbound";
 }
 
 function getThreadHumanIntervention(
@@ -3734,7 +3803,75 @@ function MetaDispatchStatusPill({
   return <NeonBadge tone={getDispatchStatusTone(status)}>{label}</NeonBadge>;
 }
 
+type LinkedChannel = {id:string; conversationId:string; channel:string; name:string|null; summary:string|null};
+function LeadChannels({lead, contacts, select}:{
+  lead: ClientLeadRecord; contacts: ClientLeadRecord[]; select:(item:LinkedChannel|null)=>void;
+}) {
+  const [state,setState]=useState<{canEdit:boolean;channels:LinkedChannel[]}|null>(null);
+  const [edit,setEdit]=useState(false);
+  const [pending,setPending]=useState<{item:LinkedChannel;action:"link"|"unlink"}|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const {companyId,id:leadId}=lead;
+  const conversationId=lead.conversation.id;
+  const request=useMemo(()=>async(action:string,otherId?:string)=>{
+    const response=await fetch("/api/dashboard/attendance/channels",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({companyId,leadId,conversationId,action,otherId,confirmed:action!=="list"})});
+    const result=await response.json();
+    if(!response.ok) throw Error(result.error || "Não foi possível consultar os canais.");
+    return result;
+  },[companyId,leadId,conversationId]);
+  useEffect(()=>{
+    let active=true;
+    if(conversationId) void request("list").then(result=>{if(active)setState(result);}).catch(()=>{if(active)setError("Vínculos indisponíveis nesta conversa.");});
+    return ()=>{active=false;};
+  },[request,conversationId]);
+  async function confirm(){
+    if(!pending || busy)return;
+    setBusy(true);setError("");
+    try{setState(await request(pending.action,pending.item.conversationId));select(null);setPending(null);setEdit(false);}
+    catch(e){setError(e instanceof Error?e.message:"Falha ao salvar.");}
+    finally{setBusy(false);}
+  }
+  if(!state)return error?<p className="text-xs text-slate-500">{error}</p>:null;
+  const channels=state.channels;
+  const available=edit?contacts.filter(c=>c.companyId===companyId && c.id!==leadId && c.channel!==lead.channel &&
+    !channels.some(x=>x.channel===c.channel) && ["whatsapp","instagram_direct","facebook_messenger"].includes(c.channel))
+    .flatMap(c=>c.leadFile.conversations.filter(t=>t.channel===c.channel && !/@g\.us/i.test(t.providerChatId??"")).map(t=>({
+      id:c.id,conversationId:t.id,channel:t.channel,name:[c.name,c.phone,t.agentName].filter(Boolean).join(" · "),summary:t.preview,
+    }))):[];
+  if(!state.canEdit&&!channels.length)return null;
+  return <section className="space-y-3 rounded-2xl border bg-white p-4 text-xs text-slate-700">
+    <h3 className="text-sm font-semibold text-slate-950">Canais do mesmo cliente</h3>
+    {channels.map(item=><div key={item.id} className="space-y-1 border-t pt-2">
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" className="text-left font-semibold text-blue-700" onClick={()=>select(item)}>
+          <InboxChannelMark channel={item.channel}/>{attendanceLabel(item.channel)} · {item.name || "Abrir conversa"}
+        </button>
+        {state.canEdit && <button type="button" className="text-red-700" onClick={()=>setPending({item,action:"unlink"})}>Desvincular</button>}
+      </div>
+      <p className="line-clamp-3 break-words">{item.summary}</p>
+    </div>)}
+    {state.canEdit && channels.length<2 && !pending && <button type="button" className="ch-btn ch-btn-secondary w-full" onClick={()=>setEdit(!edit)}>{edit?"Fechar seleção":"Vincular outro canal"}</button>}
+    {edit&&!pending&&<><p>Selecione uma conversa privada desta empresa.</p>
+      <div className="max-h-48 divide-y overflow-y-auto">
+        {available.map(item=><button type="button" key={item.conversationId} className="block w-full rounded-lg p-2 text-left hover:bg-blue-50" onClick={()=>setPending({item,action:"link"})}>
+          <InboxChannelMark channel={item.channel}/>{attendanceLabel(item.channel)} · {item.name}<span className="block truncate text-slate-500">{item.summary}</span>
+        </button>)}
+        {!available.length&&<p>Nenhum outro canal disponível nesta lista.</p>}
+      </div></>}
+    {pending&&<div className="space-y-2 rounded-xl bg-blue-50 p-3">
+      <p className="font-semibold">{attendanceLabel(pending.item.channel)} · {pending.item.name}</p>
+      <p>{pending.action==="link"?"Confirme que os dois perfis pertencem à mesma pessoa. O agente poderá usar o contexto dos dois canais. Confira a identidade além do nome.":"O agente deixará de consultar esse canal. O histórico original será mantido."}</p>
+      <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} className="ch-btn ch-btn-secondary" onClick={()=>setPending(null)}>Cancelar</button>
+      <button type="button" disabled={busy} onClick={()=>void confirm()} className="ch-btn ch-btn-primary">{busy?"Salvando…":pending.action==="link"?"Confirmar vínculo":"Desvincular"}</button></div>
+    </div>}
+    {error&&<p role="alert" className="text-red-700">{error}</p>}
+  </section>;
+}
+
 function LeadDetailsModal({
+  contacts,
   checkoutRecords,
   lead: liveLead,
   onClose,
@@ -3742,12 +3879,14 @@ function LeadDetailsModal({
 }: {
   checkoutRecords: LeadCheckoutRecord[];
   lead: ClientLeadRecord;
+  contacts: ClientLeadRecord[];
   onClose: () => void;
   view?: "details" | "crm";
 }) {
   const [mobileTab, setMobileTab] = useState<"details" | "messages">("details");
   // A ficha abre no resumo; no CRM, abre direto na origem do lead.
   const [fileSection, setFileSection] = useState<"resumo" | "qualificacao" | "origem" | "financeiro" | "historico">(view === "crm" ? "origem" : "resumo");
+  const [linked,setLinked]=useState<LinkedChannel|null>(null);
   const history = useAttendanceHistory(liveLead.id, null, "events");
   const activities = mergeLeadActivities(history.activities, liveLead.activities);
   const trackingEvents = mergeLeadActivities(history.trackingEvents, liveLead.leadFile.trackingEvents);
@@ -3822,6 +3961,7 @@ function LeadDetailsModal({
                 ]}
               />
               {fileSection === "resumo" ? <InfoPanel title="Resumo inteligente" text={lead.summary} /> : null}
+              <div hidden={fileSection!=="resumo"}><LeadChannels lead={lead} contacts={contacts} select={item=>{setLinked(item);if(item)setMobileTab("messages");}} /></div>
               {fileSection === "qualificacao" ? <QualificationGrid lead={lead} /> : null}
               {fileSection === "origem" ? <LeadTechnicalFile lead={lead} /> : null}
               {fileSection === "financeiro" ? <>
@@ -3834,7 +3974,10 @@ function LeadDetailsModal({
           </aside>
           <main id="lead-file-messages" aria-labelledby="lead-file-tab-messages" className={cn("min-h-0 bg-white p-3 sm:p-4 lg:block lg:overflow-hidden", mobileTab !== "messages" && "hidden")}>
             <div className="flex min-h-[360px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:h-full lg:min-h-[420px]">
-              <ConversationHeader lead={lead} conversation={selectedConversation} />
+              {linked?<div className="flex items-center justify-between border-b p-3 text-sm">
+                <span><InboxChannelMark channel={linked.channel}/>{attendanceLabel(linked.channel)} · {linked.name}</span>
+                <button type="button" className="ch-btn ch-btn-secondary" onClick={()=>setLinked(null)}>Voltar</button>
+              </div>:<ConversationHeader lead={lead} conversation={selectedConversation} />}
               <div
                 className="min-h-0 flex-1 overflow-y-auto border-t border-slate-200 p-3 sm:p-5"
                 style={{
@@ -3846,13 +3989,13 @@ function LeadDetailsModal({
                   backgroundSize: "420px auto",
                 }}
               >
-                <ChatMessages key={selectedConversation?.id} leadId={lead.id} conversationId={selectedConversation?.id} leadName={lead.name} messages={selectedConversation?.messages ?? []} />
+                {linked?<ChatMessages key={linked.conversationId} leadId={linked.id} conversationId={linked.conversationId} leadName={linked.name??lead.name} messages={[]} />:<ChatMessages key={selectedConversation?.id} leadId={lead.id} conversationId={selectedConversation?.id} leadName={lead.name} messages={selectedConversation?.messages ?? []} />}
               </div>
-              <ConversationSelector
+              {!linked&&<ConversationSelector
                 conversations={lead.leadFile.conversations}
                 onSelect={(conversationId) => setConversationSelection({ leadId: lead.id, conversationId })}
                 selectedId={selectedConversation?.id ?? null}
-              />
+              />}
             </div>
           </main>
         </div>
@@ -4530,6 +4673,7 @@ function ConversationHeader({
 }
 
 function formatMessageOriginBadge(message: ClientLeadMessage) {
+  if (isSocialChat(message.channel)) return attendanceLabel(message.channel);
   const channelLabel = formatMessageChannelLabel(message.channel, message.surface);
 
   switch (message.originSource) {
@@ -4569,6 +4713,7 @@ function formatMessageOriginBadge(message: ClientLeadMessage) {
 function formatMessageChannelLabel(channel: string | null | undefined, surface: string | null | undefined) {
   const value = (surface || channel || "").toLowerCase();
 
+  if (isSocialChat(value)) return attendanceLabel(value);
   if (value === "checkout") return "Checkout";
   if (value === "cart" || value === "carrinho") return "Carrinho";
   if (value === "product" || value === "produto") return "Produto";
@@ -4700,7 +4845,7 @@ function ChatMessages({ messages: liveMessages, leadId, conversationId, leadName
               <div className={cn("mb-0.5 flex items-center justify-between gap-3", isLead && !originLabel && "sr-only")}>
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className={cn("truncate text-[12px] font-semibold", isAi ? "text-[#6A42B0]" : isOutbound ? "text-[#2F4FBF]" : "opacity-70")}>
-                    {isAi ? `${label} · IA` : label}
+                    {isAi && label !== "Agente IA" ? `${label} · IA` : label}
                   </span>
                   {originLabel ? (
                     <span

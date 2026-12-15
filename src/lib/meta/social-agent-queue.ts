@@ -1,3 +1,5 @@
+import { normalizeWhatsappBehaviorSettings } from "@/lib/whatsapp/agent-behavior";
+import { isInternalSocialCompany, internalAgentMetadata } from "./social-scope";
 import "server-only";
 import { createHash } from "node:crypto";
 import {
@@ -164,9 +166,12 @@ export async function enqueueMetaSocialAgentRun(input: {
     };
   }
 
+  const behavior=normalizeWhatsappBehaviorSettings(agent.metadata?.whatsapp_behavior_config);
   const inputSummary = buildMetaSocialInputSummary(input.snapshot);
   const metadata = {
     ...buildMetaSocialRunMetadata(input, decision),
+    private_wait_seconds:behavior.smartTiming ? input.snapshot.messageType==="audio"?behavior.timingAudioSeconds:
+      input.snapshot.messageType==="postback"?behavior.timingButtonDelaySeconds:behavior.timingTextSeconds : 0,
     ...(automation ? { comment_automation: automation } : {}),
   };
   const recentRun = input.snapshot.channel.endsWith("comments")
@@ -183,6 +188,8 @@ export async function enqueueMetaSocialAgentRun(input: {
       ...(recentRun.metadata ?? {}),
       ...metadata,
       debounced: true,
+      private_wait_seconds:behavior.smartTiming ? (input.snapshot.messageType==="audio"||recentRun.metadata?.messageType==="audio"
+        ? behavior.timingAudioThenTextSeconds:behavior.timingTextBurstSeconds):0,
       debounced_at: new Date().toISOString(),
       debounced_count: readNumber(recentRun.metadata?.debounced_count) + 1,
     };
@@ -267,6 +274,7 @@ export async function enqueueMetaSocialAgentRun(input: {
 
 export async function processMetaSocialAgentRun(input: {
   runId: string;
+  expectedMessageId?: string;
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
@@ -285,6 +293,9 @@ export async function processMetaSocialAgentRun(input: {
   }
 
   const metadata = readRecord(run.metadata) ?? {};
+  if (input.expectedMessageId && metadata.messageId !== input.expectedMessageId) {
+    return { status: "skipped", reason: "newer_message", runId: run.id };
+  }
   const channel = readMetaSocialChannel(metadata.channel);
 
   if (!channel) {
@@ -529,6 +540,7 @@ export async function processQueuedMetaSocialAgentRuns(
     .select("id")
     .in("trigger_source", metaSocialTriggerSources)
     .eq("run_status", "queued")
+    .lt("created_at", new Date(Date.now() - 60_000).toISOString())
     .order("created_at", { ascending: true })
     .limit(limit);
 
@@ -560,12 +572,12 @@ async function findOrganizationMultichannelAgent(
     postId?: string | null;
   },
 ) {
-  const { data, error } = await client
-    .from("agent_registry")
-    .select("id, status, requires_human_approval, metadata")
-    .eq("scope", "organization")
-    .eq("organization_id", input.organizationId)
-    .contains("metadata", { client_created: true, agent_kind: "whatsapp" })
+  const query = client.from("agent_registry").select("id, status, requires_human_approval, metadata");
+  const internal = await isInternalSocialCompany(client, input.organizationId);
+  const { data, error } = await (internal
+    ? query.eq("scope", "platform").is("organization_id", null).contains("metadata", internalAgentMetadata)
+    : query.eq("scope", "organization").eq("organization_id", input.organizationId)
+      .contains("metadata", { client_created: true, agent_kind: "whatsapp" }))
     .neq("status", "archived")
     .neq("status", "paused")
     .order("updated_at", { ascending: false })
@@ -577,7 +589,9 @@ async function findOrganizationMultichannelAgent(
     );
   }
 
-  const agents = (data ?? []) as AgentRow[];
+  const agents = ((data ?? []) as AgentRow[]).filter(agent =>
+    readRecord(agent.metadata?.whatsapp_behavior_config)?.agentEnabled !== false
+  );
   const matchingAgent = agents.find(
     (agent) =>
       normalizeAgentChannelConfig(agent.metadata?.multichannel_config).channels[
@@ -652,6 +666,7 @@ async function dispatchMetaSocialAgentRun(
         organizationId: input.organizationId,
         conversationId: input.conversationId,
         messageId: input.messageId,
+        waitSeconds:input.metadata.private_wait_seconds,
         channel: input.channel,
       },
     })
@@ -695,12 +710,13 @@ async function loadAgent(
   agentId: string,
   organizationId: string,
 ) {
-  const { data, error } = await client
+  const agentQuery = client
     .from("agent_registry")
     .select("id, status, requires_human_approval, metadata")
-    .eq("id", agentId)
-    .eq("organization_id", organizationId)
-    .eq("scope", "organization")
+    .eq("id", agentId);
+  const { data, error } = await (await isInternalSocialCompany(client, organizationId)
+    ? agentQuery.eq("scope", "platform").is("organization_id", null).contains("metadata", internalAgentMetadata)
+    : agentQuery.eq("organization_id", organizationId).eq("scope", "organization"))
     .maybeSingle<AgentRow>();
 
   if (error) {

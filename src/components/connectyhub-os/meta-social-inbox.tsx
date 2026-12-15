@@ -8,8 +8,8 @@ import { inboxChannelLabels, inboxNetwork, type InboxConversation, type InboxMes
 import { inboxButton, inboxDate, MetaPostDiscussion, MetaPublishedPosts, MetaReplyComposer } from "./meta-inbox-content";
 type Tab = "messages" | "comments" | "posts";
 
-export function MetaSocialInbox({ admin = false, agentHref }: { admin?: boolean; agentHref?: string } = {}) {
-  const [tab, setTab] = useState<Tab>("messages"), [filter, setFilter] = useState("all"), [search, setSearch] = useState("");
+export function MetaSocialInbox({ admin = false, agentHref, discussions = false }: { admin?: boolean; agentHref?: string; discussions?: boolean } = {}) {
+  const [tab, setTab] = useState<Tab>(discussions ? "comments" : "messages"), [filter, setFilter] = useState("all"), [search, setSearch] = useState("");
   const [conversations, setConversations] = useState<InboxConversation[]>([]), [messages, setMessages] = useState<InboxMessage[]>([]);
   const [selected, setSelected] = useState(""), [error, setError] = useState(""), [loading, setLoading] = useState(true), [canReply, setCanReply] = useState(false);
   const [approvals, setApprovals] = useState<ClientSocialApproval[]>([]), [monitor, setMonitor] = useState<ClientSocialDispatchMonitor | null>(null), [opsError, setOpsError] = useState("");
@@ -30,17 +30,17 @@ export function MetaSocialInbox({ admin = false, agentHref }: { admin?: boolean;
   }, [selected, refresh]);
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/dashboard/social-approvals", { cache: "no-store", signal: controller.signal }).then(async r => { const data = await r.json(); if (!r.ok) throw new Error(data.error); return data; }).then(data => { if (!controller.signal.aborted) { setApprovals(data.approvals); setMonitor(data.dispatchMonitor); setOpsError(""); } }).catch(() => { if (!controller.signal.aborted) setOpsError("Não foi possível carregar revisões e recibos. Atualize para tentar novamente."); });
+    fetch("/api/dashboard/social-approvals", { cache: "no-store", signal: controller.signal }).then(async r => { const data = await r.json(); if (!r.ok) throw new Error(data.error); return data; }).then(data => { if (!controller.signal.aborted) { setApprovals(discussions ? data.approvals.filter((item:ClientSocialApproval)=>item.channel.endsWith("comments")) : data.approvals); setMonitor(data.dispatchMonitor); setOpsError(""); } }).catch(() => { if (!controller.signal.aborted) setOpsError("Não foi possível carregar revisões e recibos. Atualize para tentar novamente."); });
     return () => controller.abort();
-  }, [refresh]);
+  }, [refresh, discussions]);
   const current = conversations.find(c => c.id === selected);
   const filtered = conversations.filter(c => (tab === "comments" ? c.channel.endsWith("comments") : !c.channel.endsWith("comments")) && (filter === "all" || c.channel.startsWith(filter)) && `${c.name} ${c.last_message_preview}`.toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR")));
   function select(id: string) { setMessages([]); setLoading(true); setSelected(id); }
   const reload = () => { setRefresh(v => v + 1); };
-  function selectLead(leadId: string) { const c = conversations.find(c => c.lead_id === leadId); if (c) { setTab(c.channel.endsWith("comments") ? "comments" : "messages"); setFilter("all"); setSearch(""); select(c.id); } }
+  function selectLead(leadId: string) { const c = conversations.find(c => c.lead_id === leadId); if (c && (!discussions || c.channel.endsWith("comments"))) { setTab(c.channel.endsWith("comments") ? "comments" : "messages"); setFilter("all"); setSearch(""); select(c.id); } }
   return <section className="space-y-4 text-slate-900">
-    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-500">Atenda as mensagens e acompanhe os comentários nas publicações dos perfis conectados.</p><div className="flex flex-wrap gap-3 text-sm"><Link className="text-blue-700" href={admin ? "/admin/meta/social" : "/dashboard/integracoes#meta-ads-guiado"}>Gerenciar Instagram e Facebook</Link><Link className="text-blue-700" href={agentHref ?? (admin ? "#automacoes-meta" : "/dashboard/whatsapp")}>Agente e automações</Link></div></div>
-    <nav aria-label="Atendimento social" className="flex flex-wrap gap-1 border-b border-slate-200">{([{ id: "messages", label: "Mensagens", Icon: MessagesSquare }, { id: "comments", label: "Comentários", Icon: MessageCircle }, { id: "posts", label: "Publicações", Icon: ImageIcon }] as const).map(({ id, label, Icon }) => <button key={id} aria-pressed={tab === id} onClick={() => { setTab(id); setSelected(""); setMessages([]); setFilter("all"); }} className={`inline-flex min-h-12 items-center gap-2 border-b-2 px-4 text-sm font-medium ${tab === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-900"}`}><Icon size={17}/>{label}</button>)}</nav>
+    {!discussions && <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-500">Atenda as mensagens e acompanhe os comentários nas publicações dos perfis conectados.</p><div className="flex flex-wrap gap-3 text-sm"><Link className="text-blue-700" href={admin ? "/admin/meta/social" : "/dashboard/integracoes#meta-ads-guiado"}>Gerenciar Instagram e Facebook</Link><Link className="text-blue-700" href={agentHref ?? (admin ? "#automacoes-meta" : "/dashboard/whatsapp")}>Agente e automações</Link></div></div>}
+    <nav aria-label="Atendimento social" className="flex flex-wrap gap-1 border-b border-slate-200">{([{ id: "messages", label: "Mensagens", Icon: MessagesSquare }, { id: "comments", label: "Comentários", Icon: MessageCircle }, { id: "posts", label: "Publicações", Icon: ImageIcon }] as const).filter(item => !discussions || item.id !== "messages").map(({ id, label, Icon }) => <button key={id} aria-pressed={tab === id} onClick={() => { setTab(id); setSelected(""); setMessages([]); setFilter("all"); }} className={`inline-flex min-h-12 items-center gap-2 border-b-2 px-4 text-sm font-medium ${tab === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-900"}`}><Icon size={17}/>{discussions && id === "posts" ? "Por publicação" : label}</button>)}</nav>
     {tab === "posts" ? <MetaPublishedPosts/> : <>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <div className="grid min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white lg:grid-cols-[290px_minmax(0,1fr)]">

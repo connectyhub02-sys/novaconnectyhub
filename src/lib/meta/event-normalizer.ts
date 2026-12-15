@@ -1,7 +1,9 @@
 import "server-only";
+import { audioAttachment } from "./private-turn";
 import { isSocialOptOut } from "./comment-automations";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadPrivateProfile } from "./private-profile";
 import { enqueueMetaSocialAgentRun } from "./social-agent-queue";
 import type { MetaWebhookEvent } from "./webhook-events";
 
@@ -90,6 +92,7 @@ export async function normalizeMetaEventToCrm(input: {
 
   const lead = await ensureMetaLead(input.client, {
     organizationId: input.integration.organization_id,
+    selection: input.integration.metadata,
     snapshot,
   });
   await upsertLeadChannelIdentity(input.client, {
@@ -160,14 +163,30 @@ async function ensureMetaLead(
   input: {
     organizationId: string;
     snapshot: MetaCrmSnapshot;
+    selection: JsonRecord | null;
   },
 ) {
   const existingIdentity = await findLeadChannelIdentity(client, input);
   const existingLead = existingIdentity?.lead_id
-    ? await findLeadById(client, existingIdentity.lead_id)
+    ? await findLeadById(client, input.organizationId, existingIdentity.lead_id)
     : null;
-  const displayName = input.snapshot.displayName ?? input.snapshot.externalUsername;
-  const metadata = buildLeadMetadata(existingLead?.metadata, input.snapshot);
+  const {snapshot} = input;
+  const privateChat = snapshot.channel === "instagram_direct" || snapshot.channel === "facebook_messenger";
+  const refresh = privateChat && snapshot.direction === "inbound" && !existingLead?.display_name
+    && !(Date.parse(String(existingLead?.metadata?.profile_checked_at)) > Date.now() - 3600000);
+  const profile = refresh ? await loadPrivateProfile(client, input.organizationId, snapshot.channel,
+    snapshot.externalUserId, snapshot.externalAccountId, input.selection).catch(() => null) : null;
+  if (privateChat) {
+    snapshot.displayName = existingLead?.display_name ?? profile?.name ?? null;
+    snapshot.externalUsername = profile?.username ?? readString(existingLead?.metadata?.external_username);
+  }
+  const displayName = snapshot.displayName ?? snapshot.externalUsername;
+  const metadata = {
+    ...buildLeadMetadata(existingLead?.metadata, snapshot),
+    ...(refresh ? {profile_checked_at:new Date().toISOString()} : {}),
+    ...(profile?.username ? {external_username:profile.username} : {}),
+    ...(profile?.picture ? {profile_image_url:profile.picture} : {}),
+  };
 
   if (existingLead) {
     const { data, error } = await client
@@ -180,6 +199,7 @@ async function ensureMetaLead(
         metadata,
       })
       .eq("id", existingLead.id)
+      .eq("organization_id",input.organizationId)
       .select("id, display_name, metadata")
       .single<LeadRow>();
 
@@ -237,10 +257,11 @@ async function findLeadChannelIdentity(
   return data ?? null;
 }
 
-async function findLeadById(client: SupabaseClient, leadId: string) {
+async function findLeadById(client: SupabaseClient, organizationId:string, leadId: string) {
   const { data, error } = await client
     .from("leads")
     .select("id, display_name, metadata")
+    .eq("organization_id",organizationId)
     .eq("id", leadId)
     .maybeSingle<LeadRow>();
 
@@ -401,6 +422,7 @@ async function insertMetaConversationMessage(
     text_content: input.snapshot.textContent,
     payload: {
       ...input.snapshot.metadata,
+      ...(input.snapshot.messageType==="audio"?{audioUrl:audioAttachment(input.snapshot.metadata)}:{}),
       raw_event_type: input.event.eventType,
       source_event_id: input.event.sourceEventId,
     },
@@ -421,6 +443,8 @@ async function insertMetaConversationMessage(
       .from("conversation_messages")
       .select("id")
       .eq("provider", "meta")
+      .eq("organization_id",input.organizationId)
+      .eq("conversation_id",input.conversationId)
       .eq("provider_message_id", input.snapshot.providerMessageId)
       .maybeSingle<{ id: string }>();
 
@@ -472,6 +496,8 @@ function buildMessagingSnapshot(input: {
   const recipient = readRecord(input.messaging.recipient);
   const message = readRecord(input.messaging.message);
   const postback = readRecord(input.messaging.postback);
+  // Read receipts and delivery notifications must never start a reply.
+  if (!message && !postback) return null;
   const senderId = readString(sender?.id);
   const recipientId = readString(recipient?.id);
   const externalAccountId = input.event.assetId ?? recipientId ?? "unknown";
@@ -496,7 +522,8 @@ function buildMessagingSnapshot(input: {
   ].filter(Boolean).join(":");
   const occurredAt = parseMetaTimestamp(input.messaging.timestamp) ?? new Date().toISOString();
   const messageType = message
-    ? readArray(message.attachments).length ? "attachment" : "text"
+    ? readArray(message.attachments).some(a=>readRecord(a)?.type==="audio") ? "audio"
+      : readArray(message.attachments).length ? "attachment" : "text"
     : postback ? "postback" : "message";
 
   return {

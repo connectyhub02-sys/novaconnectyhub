@@ -1,5 +1,15 @@
 # Contexto da ConnectyHub
 
+## Atendimento unificado — 15/12/2026
+
+Atendimento reúne numa lista as conversas privadas de WhatsApp por aparelho, Instagram Direct e Facebook Messenger. O filtro de canal combina com Todas e Não lidas. Resposta, rascunho, intervenção e bloqueio social respeitam a conversa original. Não identificar pessoas pelo nome entre redes. WhatsApp oficial permanece separado para coexistência, modelos e campanhas.
+
+Em Agentes, marcar Instagram Direct ou Messenger e salvar expressa a autorização de envio naquele canal, sem uma segunda confirmação. Se a liberação da empresa ainda estiver pendente, o servidor valida acesso, plano, permissões e prontidão da Meta e confirma a seleção gravada no agente antes de habilitar o envio. Não propagar a intenção de autorizar em clones ou outras edições. Respeitar o horário e a disponibilidade do agente. Desmarcar e salvar interrompe o atendimento do agente no canal e preserva a conexão. Manter a revisão manual anterior até nova seleção explícita e a restrição da conta de revisão. Comportamento é comum aos canais privados habilitados. O processamento e o envio da Meta ficam separados do motor do aparelho. Não alterar o WhatsApp para adaptar recursos das outras redes.
+
+No Arquivo do lead, um administrador da empresa pode confirmar ou desfazer vínculos de conversas privadas da mesma pessoa em canais diferentes. A tabela `lead_private_channels` registra as referências sem fundir fichas. Direct e Messenger podem consultar contexto limitado das conversas vinculadas. O motor do WhatsApp continua sem consultar essa tabela. Não criar vínculos automáticos por nome ou reutilizar dados de pagamento.
+
+ O vínculo da empresa da plataforma é resolvido no servidor e limitado aos seus próprios agentes internos. Contas conectadas fornece os ativos e permissões. Eventos e autorização de envio por canal são etapas distintas. Automações controla regras públicas, palavra-chave, primeira mensagem privada, continuidade após retorno da pessoa e follow-up. Publicações permanece em Redes sociais. Preservar o acesso de avaliação isolado e a revisão humana nessa conta.
+
 ## Edição e relógio de campanhas oficiais — 11/12/2026
 
 Na pausa automática, cartão e modal separam **Próxima verificação** (`retry_after`, contagem local) de **Liberação estimada de capacidade** (`nextObservedReleaseAt` da conta do remetente). Nunca usar o prazo de retry como previsão de liberação. Mostrar data/hora em Brasília, incerteza e liberação parcial; previsão vencida aguarda atualização. Reutilizar o feed sem consultas extras.
