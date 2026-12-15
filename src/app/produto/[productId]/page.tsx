@@ -1,3 +1,4 @@
+import { judgeProductsForCompliance } from "@/lib/compliance/product-compliance";
 import { ProductAppointment } from "@/components/checkout/product-appointment";
 import { readAgendaActivation } from "@/lib/automations/agenda-activation";
 import { activityAppointmentLabel, professionalRegisters } from "@/lib/whatsapp/activity-profile";
@@ -148,7 +149,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
   const item = mapSalesCatalogItem(row);
 
-  if (!isSalesCatalogDisplayableProduct(item)) {
+  if (!isSalesCatalogDisplayableProduct(item) || (await judgeProductsForCompliance(client, [item])).get(item.id)?.action === "block_all") {
     return {
       title: "Produto | ConnectyHub",
       description: "Produto indisponível no catálogo ConnectyHub.",
@@ -208,11 +209,15 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
 
   if (!(await isPublicCommerceAvailable(row.organization_id, client))) return <StoreUnavailable />;
 
-  const item = mapSalesCatalogItem(row);
+  const mappedItem = mapSalesCatalogItem(row);
 
-  if (item.status !== "active" || !isSalesCatalogDisplayableProduct(item)) {
+  if (mappedItem.status !== "active" || !isSalesCatalogDisplayableProduct(mappedItem)) {
     notFound();
   }
+  // Platform rules: blocked products have no public page; "block_checkout" ones show without buying.
+  const complianceVerdict = (await judgeProductsForCompliance(client, [mappedItem])).get(mappedItem.id);
+  if (complianceVerdict?.action === "block_all") notFound();
+  const item = complianceVerdict?.action === "block_checkout" ? { ...mappedItem, salesDestination: "manual_handoff" as const } : mappedItem;
 
   const organization = await loadOrganization(client, row.organization_id);
 

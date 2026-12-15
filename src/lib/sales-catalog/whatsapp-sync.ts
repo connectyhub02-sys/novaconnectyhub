@@ -1,5 +1,6 @@
 import { loadCatalogActivityDefaults } from "./activity-defaults";
 import "server-only";
+import { judgeProductsForCompliance } from "@/lib/compliance/product-compliance";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapSalesCatalogItem } from "@/lib/client-os/sales-catalog";
@@ -740,10 +741,16 @@ export async function exportWhatsappCatalogProducts(input: {
   const rows = data ?? [];
   const saved: Array<{ row: SalesCatalogMemoryRow; metadata: JsonRecord; productId: string; category: string | null }> = [];
   const failures: WhatsappCatalogExportFailure[] = [];
+  // Platform rules: a product under "block_all" is never sent to the WhatsApp catalog.
+  const compliance = await judgeProductsForCompliance(client, rows.map(mapSalesCatalogItem));
 
   for (const row of rows) {
     const metadata = readRecord(row.metadata) ?? {};
     const item = mapSalesCatalogItem(row);
+    if (compliance.get(row.id)?.action === "block_all") {
+      failures.push({ itemId: row.id, title: row.title, reason: "Produto não aceito pela plataforma ConnectyHub." });
+      continue;
+    }
     // A product imported from (or sent to) another number has another WhatsApp id: only this number's id is ours to edit.
     const sameInstance = (readString(metadata.whatsapp_catalog_instance_id) ?? readString(metadata.source_whatsapp_instance_id)) === instance.id;
     const existingId = sameInstance ? readString(metadata.whatsapp_catalog_id) : null;

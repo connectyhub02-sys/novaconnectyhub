@@ -146,7 +146,7 @@ function sessionScenario(fixtures: ResponseFixture[], failSave = false) {
     "./asaas": { ...a.api, ensureAsaasAccessToken: async () => ({ id: "integration-fixture", accessToken: input.accessToken, mode: "sandbox" }) },
     "./checkout-customer": { loadCheckoutCustomer: async (_client: unknown, _org: unknown, row: unknown) => row },
     "@/lib/billing/contract-access": { assertContractAccess: async () => undefined },
-    "@/lib/commerce/store-payment-guard": { assertStoreAgreementPayable: async () => undefined },
+    "@/lib/commerce/store-payment-guard": { assertStoreAgreementPayable: async () => undefined, assertOrderProductsAllowed: async () => undefined },
     "@/lib/client-os/sales-catalog": { getOrganizationSalesCatalogSettings: async () => null,
       mapSalesCatalogPaymentSession: (row: Record<string, unknown>) => ({ ...row, providerStatus: row.provider_status, failureReason: row.failure_reason }) },
     "@/lib/sales-catalog/checkout-guards": { requiresSalesCatalogShippingBeforePayment: () => false },

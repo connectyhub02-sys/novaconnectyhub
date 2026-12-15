@@ -1,3 +1,4 @@
+import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/lib/compliance/product-compliance";
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -101,6 +102,8 @@ export async function executeCampaign(client:SupabaseClient,org:string,user:stri
       // Incomplete creation remains uncertain; never unlock activation accidentally.
       await update({status:e.remote_fingerprint?"paused":e.status==="blocked"?"blocked":"uncertain",pending_step:null});
     } else if(action==="create_paused") {
+      // Platform rules: an ad that promotes a product under a "block_all" rule is not created.
+      if(await findBlockedPublishingContent(client,[s.name,...s.ads.flatMap(ad=>[ad.name,ad.headline,ad.primaryText])])) throw Error(CONTENT_NOT_ACCEPTED_MESSAGE);
       if(e.remote_ids.campaign && (await adsLeadsGraph(ctx,e.remote_ids.campaign,{fields:"status"},false)).status!=="PAUSED") throw Error("Pause a campanha na Meta antes de continuar sua criação.");
       let imageUrl="",imageHash=e.remote_ids.image;
       if(s.media.contentType==="video/mp4") {

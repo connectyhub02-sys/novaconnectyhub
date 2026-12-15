@@ -1,3 +1,4 @@
+import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/lib/compliance/product-compliance";
 import "server-only";
 import sharp from "sharp";
 import { advanceOrganicDelivery, OrganicGraphRejected, type OrganicDelivery } from "./organic-publishing-runner";
@@ -247,6 +248,7 @@ export async function createClientMetaOrganicDraft(input: {
     client,
   });
   const draft = normalizeMetaOrganicDraft(input);
+  if (await findBlockedPublishingContent(client, [draft.title, draft.caption])) throw new Error(CONTENT_NOT_ACCEPTED_MESSAGE);
   const createdAt = new Date().toISOString();
   const metadata = appendMetaOrganicAudit({
     meta_organic: true,
@@ -702,6 +704,8 @@ async function publishClaimedMetaOrganicPost(
   const lease = metadata.publish_lease;
   const organizationId = item.organization_id!;
   await assertOrganicPublishingAccess(client, organizationId);
+  // Platform rules turned on after the draft still stop the post (manual and scheduled).
+  if (await findBlockedPublishingContent(client, [item.title, item.body])) throw new Error(CONTENT_NOT_ACCEPTED_MESSAGE);
   const credentials = await loadMetaOrganicCredentials(client, organizationId);
   if (!credentials.accessToken) throw new Error("Conecte sua conta Meta em Integrações.");
   const grants = await listMetaGrantedPermissions({ accessToken: credentials.accessToken, config: credentials });

@@ -524,3 +524,72 @@ export async function checkProductAgainstCompliance(
   }
   return null;
 }
+
+export type ProductComplianceVerdict = {
+  ruleId: string;
+  ruleName: string;
+  action: "block_all" | "block_checkout";
+  message: string;
+};
+
+/**
+ * Which active rule a product hits (title, description or category), and what it does:
+ * block_all hides it everywhere; block_checkout keeps it visible but not for sale.
+ * "warn" rules never change the store.
+ */
+export function productComplianceVerdict(
+  rules: ProductComplianceRule[],
+  product: { title?: string | null; description?: string | null; category?: string | null },
+): ProductComplianceVerdict | null {
+  const blocking = rules.filter((rule) => rule.is_enabled && (rule.action === "block_all" || rule.action === "block_checkout"));
+  if (!blocking.length) return null;
+  let found: ProductComplianceVerdict | null = null;
+  for (const text of [product.title, product.description, product.category]) {
+    if (!text) continue;
+    for (const rule of blocking) {
+      if (!findViolatedItemComplianceRule(text, [rule])) continue;
+      const verdict: ProductComplianceVerdict = {
+        ruleId: rule.id,
+        ruleName: rule.name,
+        action: rule.action as ProductComplianceVerdict["action"],
+        message: rule.blocked_message,
+      };
+      if (verdict.action === "block_all") return verdict;
+      found ??= verdict;
+    }
+  }
+  return found;
+}
+
+/** Loads the active rules once (cached) and judges a list of products. Never throws: no rules, no blocks. */
+export async function judgeProductsForCompliance<T extends { id: string; title?: string | null; description?: string | null; category?: string | null }>(
+  client: SupabaseClient,
+  products: T[],
+  countryCode?: string | null,
+) {
+  const verdicts = new Map<string, ProductComplianceVerdict>();
+  if (!products.length) return verdicts;
+  const rules = await loadActiveProductComplianceRules(client, countryCode).catch(() => []);
+  if (!rules.length) return verdicts;
+  for (const product of products) {
+    const verdict = productComplianceVerdict(rules, product);
+    if (verdict) verdicts.set(product.id, verdict);
+  }
+  return verdicts;
+}
+
+export const CONTENT_NOT_ACCEPTED_MESSAGE = "Esta publicação divulga um produto que não é aceito pela plataforma ConnectyHub.";
+
+/**
+ * Posts and ads: text that promotes a product under a "block_all" rule is not published.
+ * Unreadable rules never block.
+ */
+export async function findBlockedPublishingContent(client: SupabaseClient, texts: Array<string | null | undefined>) {
+  const rules = (await loadActiveProductComplianceRules(client).catch(() => [])).filter((rule) => rule.action === "block_all");
+  if (!rules.length) return null;
+  for (const text of texts) {
+    const rule = text ? findViolatedItemComplianceRule(text, rules) : null;
+    if (rule) return { ruleId: rule.id, ruleName: rule.name };
+  }
+  return null;
+}

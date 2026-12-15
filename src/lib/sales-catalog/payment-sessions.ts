@@ -134,6 +134,8 @@ export async function createSalesCatalogPixPaymentSession(input: {
   }
   const { assertStoreAgreementPayable } = await import("@/lib/commerce/store-payment-guard");
   await assertStoreAgreementPayable(input.client, input.organizationId, orderRow.id);
+  const { assertOrderProductsAllowed } = await import("@/lib/commerce/store-payment-guard");
+  await assertOrderProductsAllowed(input.client, input.organizationId, orderRow.id);
   const reviewCheck = await input.client.rpc("assert_checkout_review_clear", { p_order_id: orderRow.id });
   if (reviewCheck.error) throw new Error("Este pagamento está em conferência pela equipe. Aguarde antes de tentar pagar novamente.");
   // A birthday present (or any active lead benefit) becomes the order discount before any charge exists.

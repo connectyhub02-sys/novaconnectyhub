@@ -3,7 +3,7 @@ import { assertFoodOrderCurrent } from "./food-order";
 import { assertFoodOrderDelivery } from "./food-payment-guard";
 import { assertPublicCommerceAccess } from "./public-commerce-access";
 import { ensureStoreRecurringAgreement } from "@/lib/commerce/store-campaigns";
-import { assertStoreAgreementPayable } from "@/lib/commerce/store-payment-guard";
+import { assertOrderProductsAllowed, assertStoreAgreementPayable } from "@/lib/commerce/store-payment-guard";
 import { campaignPriceNotice,type CampaignPricing } from "@/lib/commerce/campaigns";
 import { saveStoreRecurringCard,storeRecurringConsentVersion } from "@/lib/commerce/store-card-vault";
 import "server-only";
@@ -99,6 +99,7 @@ export async function payTransparentCheckout(client: SupabaseClient, sessionId: 
   }
   await assertContractAccess(session.organization_id,client);
   await assertStoreAgreementPayable(client, session.organization_id, order.id);
+  await assertOrderProductsAllowed(client, session.organization_id, order.id);
   await assertFoodOrderCurrent(client, session.organization_id, items, settings?.trackInventory ?? false);
   await assertFoodOrderDelivery(client, session.organization_id, order, items);
   const operation = evaluateOrderOperation(settings?.orderPolicy?.operations, orderOperationMode(items, order.shipping_method));

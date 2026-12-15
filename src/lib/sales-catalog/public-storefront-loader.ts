@@ -1,3 +1,4 @@
+import { judgeProductsForCompliance } from "@/lib/compliance/product-compliance";
 import { activityAppointmentLabel } from "@/lib/whatsapp/activity-profile";
 import { readAgendaActivation } from "@/lib/automations/agenda-activation";
 import { getAgentPromptTemplate } from "@/lib/whatsapp/agent-prompt-templates";
@@ -628,9 +629,14 @@ export async function loadStoreProducts(
     if (!data || data.length < 500) break;
   }
 
-  const items = [...new Map(rows.map(row => [row.id, row])).values()]
+  const displayable = [...new Map(rows.map(row => [row.id, row])).values()]
     .map(mapSalesCatalogItem)
-    .filter((item) => item.status === "active" && isSalesCatalogDisplayableProduct(item))
+    .filter((item) => item.status === "active" && isSalesCatalogDisplayableProduct(item));
+  // Platform rules: "block_all" products never reach the public store; "block_checkout" ones show without buying.
+  const compliance = await judgeProductsForCompliance(client, displayable);
+  const items = displayable
+    .filter((item) => compliance.get(item.id)?.action !== "block_all")
+    .map((item) => compliance.get(item.id)?.action === "block_checkout" ? { ...item, salesDestination: "manual_handoff" as const } : item)
     .sort(compareStoreCatalogItems);
 
   const agendaEnabled = items.some(item => item.salesDestination === "appointment")
