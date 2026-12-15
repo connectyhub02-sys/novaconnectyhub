@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { aggregateEdgeEntries, classifyEdgeRequest, decideEdgeBlocks, edgeLimits, ipMatches, isAttackPath, parseEdgeLogLine, type EdgeLogEntry } from "@/lib/security/edge-traffic";
+import { aggregateEdgeEntries, classifyEdgeRequest, decideEdgeBlocks, edgeLimits, ipMatches, isAttackPath, isInternalTraffic, parseEdgeLogLine, type EdgeLogEntry } from "@/lib/security/edge-traffic";
 
 const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36";
 const entry = (patch: Partial<EdgeLogEntry>): EdgeLogEntry => ({ at: Date.parse("2026-12-15T12:00:10Z"), ip: "189.8.102.76", method: "GET", host: "www.connectyhub.com.br", path: "/", status: 200, userAgent: chrome, ...patch });
@@ -43,6 +43,11 @@ describe("traffic guard", () => {
     expect(byIp["45.4.4.4"].reason).toContain("login");
     expect(byIp["127.0.0.1"]).toBeUndefined();
     expect(byIp["189.8.102.76"]).toBeUndefined();
+  });
+  it("ignores the server talking to itself", () => {
+    expect(isInternalTraffic("172.30.0.2")).toBe(true);
+    expect(isInternalTraffic("13.140.34.227")).toBe(true);
+    expect(isInternalTraffic("189.8.102.76")).toBe(false);
   });
   it("matches IPv4 ranges", () => {
     expect(ipMatches("172.19.0.5", "172.16.0.0/12")).toBe(true);

@@ -3,7 +3,7 @@ import "server-only";
 import { closeSync, existsSync, openSync, readSync, statSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { lookupIpLocation, lookupIpNetwork } from "@/lib/tracking/ip-geo";
+import { isPrivateIp, lookupIpLocation, lookupIpNetwork } from "@/lib/tracking/ip-geo";
 
 /**
  * Traffic guard. Caddy (the proxy in front of everything on the VPS) writes one JSON line per
@@ -46,6 +46,12 @@ const exemptHosts = /^(ai-relay|inngest|ops-inngest)\./i;
 const staticAsset = /^\/(_next\/(static|image)|favicon|.*\.(svg|png|jpe?g|gif|webp|ico|css|js|woff2?|mp4|webm)$)/i;
 
 export const edgeLimits = { floodPerMinute: 900, loginPostsPerMinute: 30 };
+
+// The server talking to itself (app -> database gateway, Inngest -> app, Docker networks) is not traffic.
+const serverIps = new Set((process.env.EDGE_SERVER_IPS ?? "13.140.34.227").split(",").map(ip => ip.trim()).filter(Boolean));
+export function isInternalTraffic(ip: string) {
+  return isPrivateIp(ip) || serverIps.has(ip);
+}
 
 export function isAttackPath(path: string) {
   return attackPath.test(path);
@@ -188,7 +194,7 @@ export async function collectEdgeTraffic(client: SupabaseClient) {
   const read = readNewLines(path, (state?.log_file_id as string | null) ?? null, Number(state?.log_offset ?? 0));
   if (!read) return { status: "no_log_file", path };
 
-  const entries = read.lines.map(parseEdgeLogLine).filter((entry): entry is EdgeLogEntry => Boolean(entry));
+  const entries = read.lines.map(parseEdgeLogLine).filter((entry): entry is EdgeLogEntry => Boolean(entry) && !isInternalTraffic((entry as EdgeLogEntry).ip));
   const cache = new Map<string, { country: string | null; city: string | null; network_org: string | null; datacenter: boolean }>();
   const lookup = (ip: string) => {
     let found = cache.get(ip);
