@@ -275,6 +275,8 @@ export type ClientLeadRecord = {
   };
   technical: {
     origin: string;
+    /** Click-to-WhatsApp ad that brought the conversation (first ad keeps the credit). */
+    adReferral?: { headline: string | null; sourceUrl: string | null; sourceId: string | null; at: string | null } | null;
     pushPermission?: string | null;
     landingPage?: string | null;
     referrer?: string | null;
@@ -1408,6 +1410,7 @@ function mapLeadRecord(input: {
     qualification,
     technical: {
       origin: source,
+      adReferral: readLeadAdReferral(metadata.ad_referral),
       ...technicalTracking,
       deliveryAddress,
       billingAddress,
@@ -2570,4 +2573,12 @@ function withIpLocation(technical: LeadTechnicalTracking): LeadTechnicalTracking
   if (technical.location || !technical.ipAddress) return technical;
   const found = lookupIpLocation(technical.ipAddress);
   return found ? { ...technical, location: [found.city, found.region, found.country].filter(Boolean).join(" / ") } : technical;
+}
+
+function readLeadAdReferral(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const text = (key: string) => (typeof record[key] === "string" && (record[key] as string).trim() ? (record[key] as string).trim() : null);
+  const referral = { headline: text("headline"), sourceUrl: text("sourceUrl"), sourceId: text("sourceId"), at: text("at") };
+  return referral.headline || referral.sourceUrl || referral.sourceId ? referral : null;
 }

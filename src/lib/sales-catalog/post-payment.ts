@@ -187,6 +187,11 @@ export async function handleSalesCatalogApprovedPayment(input: {
     await pushOrderUpdateToLead(input.client, { organizationId: input.organizationId, leadId: order.lead_id, orderId: order.id,
       body: "Pagamento confirmado! Seu pedido foi recebido pela loja." }).catch(() => null);
   }
+  if (order.lead_id) {
+    // Customer now: put their name in the store's phone book (never renames a contact the owner saved).
+    const { saveCustomerToPhoneAgenda } = await import("@/lib/orkesio/phone-agenda");
+    await saveCustomerToPhoneAgenda(input.client, { organizationId: input.organizationId, leadId: order.lead_id }).catch(() => null);
+  }
   const responsibleNotified = await maybeNotifyResponsiblePaymentApproved({
     client: input.client,
     order,

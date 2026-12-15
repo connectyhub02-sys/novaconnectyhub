@@ -6370,7 +6370,8 @@ function buildContextProtectionInstruction(behavior: WhatsappBehaviorConfig): st
   }
 
   if (behavior.contactPollReactionHandling) {
-    lines.push("- Se receber contato, enquete, reacao ou evento sem texto claro, reconheca o formato e pergunte o que o lead quer fazer com aquilo.");
+    lines.push("- Se receber contato, enquete ou evento sem texto claro, reconheca o formato e pergunte o que o lead quer fazer com aquilo.");
+    lines.push("- Reacao positiva (👍 ✅ 👌 ❤️ 🙏 😍) logo depois da sua ultima mensagem que pedia confirmacao (resumo do pedido, horario, endereco, proposta) vale como \"sim\": siga para o proximo passo sem perguntar de novo. Reacao negativa, neutra ou a uma mensagem antiga: pergunte de forma curta o que o lead quer.");
   }
 
   if (behavior.topicShiftDetection) {

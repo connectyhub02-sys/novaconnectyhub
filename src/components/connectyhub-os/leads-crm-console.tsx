@@ -4425,6 +4425,9 @@ function LeadTechnicalFile({ lead }: { lead: ClientLeadRecord }) {
   const pushLabels: Record<string,string> = { granted: "Permitiu neste navegador", denied: "Bloqueou neste navegador", default: "Ainda não decidiu", unsupported: "Navegador sem suporte" };
   const rows = [
     { label: "Origem", value: formatPublicSource(lead.technical.origin), icon: Globe2 },
+    ...(lead.technical.adReferral ? [{ label: "Veio do anúncio", value: lead.technical.adReferral.sourceUrl
+      ? <a className="text-blue-700 underline" target="_blank" rel="noreferrer" href={lead.technical.adReferral.sourceUrl}>{lead.technical.adReferral.headline ?? "Ver anúncio"}</a>
+      : lead.technical.adReferral.headline ?? `Anúncio ${lead.technical.adReferral.sourceId}`, icon: Globe2 }] : []),
     { label: "Notificações push", value: pushLabels[lead.technical.pushPermission ?? ""] || "Sem registro de consentimento", icon: Bell },
     { label: "Página registrada", value: lead.technical.landingPage || "Não registrada", icon: Globe2 },
     { label: "Página de referência", value: lead.technical.referrer || "Não registrada", icon: Globe2 },
