@@ -20850,7 +20850,9 @@ async function sendContextualSticker(
   return { url: stickerUrl, providerResponse };
 }
 
-const stickerDeliveryEnabled = true;
+// Off: the stickers were drawn in-house (public/whatsapp-stickers) and look foreign next to
+// WhatsApp's own emoji (titular, 15/12). Emoji go inside the text instead.
+const stickerDeliveryEnabled = false;
 
 const stickerMap: Record<string, string[]> = {
   greeting: ["/whatsapp-stickers/greeting.webp"],

@@ -231,7 +231,7 @@ describe("WhatsApp standard behavior and company location", () => {
     expect(behaviorPanel).toContain("Horário de atendimento");
     expect(behaviorPanel).toContain("Reagir com emoji");
     expect(behaviorPanel).not.toContain("Erros intencionais");
-    expect(behaviorPanel).toContain("Figurinhas");
+    expect(behaviorPanel).not.toContain("Figurinhas");
     expect(behaviorPanel).toContain("Mídia proativa");
     expect(behaviorPanel).toContain("Conversa leve");
 
