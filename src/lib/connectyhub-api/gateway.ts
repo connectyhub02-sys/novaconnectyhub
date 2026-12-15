@@ -2965,11 +2965,25 @@ async function assertOrganizationCanReceiveApiClient(client: SupabaseClient, org
   }
 }
 
+/** Key levels, the same idea as Orkesio's: give a partner a key that only does what it needs. */
+export const gatewayKeyLevels = {
+  read: ["instances:read", "webhooks:read"],
+  send: ["instances:read", "webhooks:read", "messages:send"],
+  manage: ["instances:read", "instances:write", "messages:send", "webhooks:read", "webhooks:write"],
+  full: ["instances:read", "instances:write", "messages:send", "webhooks:read", "webhooks:write", "provider:proxy"],
+} as const satisfies Record<string, GatewayScope[]>;
+export type GatewayKeyLevel = keyof typeof gatewayKeyLevels;
+
+export function gatewayKeyLevelOf(value: unknown): GatewayKeyLevel {
+  return typeof value === "string" && value in gatewayKeyLevels ? value as GatewayKeyLevel : "full";
+}
+
 export async function createClientApiKey(input: {
   organizationId: string;
   clientId: string;
   name: string;
   actorId: string;
+  level?: GatewayKeyLevel;
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
@@ -2995,10 +3009,11 @@ export async function createClientApiKey(input: {
       name: input.name.trim() || "Chave principal",
       key_prefix: secret.slice(0, 14),
       key_hash: hashSecret(secret),
-      scopes: ["instances:read", "instances:write", "messages:send", "webhooks:read", "webhooks:write", "provider:proxy"],
+      scopes: [...gatewayKeyLevels[input.level ?? "full"]],
       created_by: input.actorId,
       metadata: {
         created_from: "client_dashboard",
+        key_level: input.level ?? "full",
         created_at: now,
       },
     })

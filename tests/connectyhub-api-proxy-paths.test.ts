@@ -19,3 +19,12 @@ it("lets Orkesio-format routes through but keeps inbox lifecycle, tokens, provid
   expect(standardWebhookEventType("messages", { fromMe: true })).toBe("message.sent");
   expect(standardWebhookEventType("connection", {})).toBe("inbox.status");
 });
+
+it("creates keys at the chosen level and keeps full as the default", async () => {
+  const { gatewayKeyLevels, gatewayKeyLevelOf } = await import("../src/lib/connectyhub-api/gateway");
+  expect(gatewayKeyLevelOf("read")).toBe("read");
+  expect(gatewayKeyLevelOf("admin")).toBe("full");
+  expect(gatewayKeyLevels.read).not.toContain("messages:send");
+  expect(gatewayKeyLevels.send).toContain("messages:send");
+  expect(gatewayKeyLevels.manage).not.toContain("provider:proxy");
+});

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   createClientApiKey,
+  gatewayKeyLevelOf,
   createClientWebhookEndpoint,
   deleteClientApiKey,
   deleteClientGatewayInstance,
@@ -25,6 +26,7 @@ export const runtime = "nodejs";
 type ActionBody = {
   action?: unknown;
   clientId?: unknown;
+  level?: unknown;
   keyId?: unknown;
   webhookId?: unknown;
   deliveryId?: unknown;
@@ -131,6 +133,7 @@ export async function POST(request: NextRequest) {
         clientId: apiClient.id,
         name: asString(body?.name) ?? "Producao",
         actorId: context.userId,
+        level: gatewayKeyLevelOf(body?.level),
         client,
       });
 

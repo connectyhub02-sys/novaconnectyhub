@@ -489,6 +489,14 @@ export function ClientApiConsole({
               <Field label="Nome da chave">
                 <input className={inputClassName} name="name" placeholder="Producao" />
               </Field>
+              <Field label="Nível da chave">
+                <select className={inputClassName} name="level" defaultValue="full">
+                  <option value="full">Completa: tudo, inclusive rotas avançadas do WhatsApp</option>
+                  <option value="manage">Gestão: números, envio e webhooks</option>
+                  <option value="send">Envio: ler e enviar mensagens</option>
+                  <option value="read">Leitura: só consultar</option>
+                </select>
+              </Field>
               <ActionButton disabled={!canManage} loading={running === "create_key"} type="submit">Gerar chave</ActionButton>
             </form>
             {generatedApiCredential && (
