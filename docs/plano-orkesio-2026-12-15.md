@@ -55,6 +55,54 @@ Base: [orkesio-atualizacao-2026-12-15.md](orkesio-atualizacao-2026-12-15.md) (o 
 
 > Gerar credencial nova ou mudar qualquer configuração no painel do Orkesio é ação na conta: eu peço sua confirmação em cada uma, na hora.
 
+### Resultado da Fase 0 (15/12/2026, só leitura)
+
+**Painel do Orkesio** (assinatura `connectyhub`):
+- **Plano:** Servidor Lite, até 100 números, R$ 138/mês, ambiente dc10, cliente desde 13/03/2026, pago até 13/01/2027.
+- **Aviso oficial no painel:**
+  - o endereço novo é `https://connectyhub.orkesio.dev`;
+  - o antigo (`connectyhub.uazapi.com`) "continua funcionando";
+  - o **Admin Token continua o mesmo**;
+  - não é preciso alterar integrações nem webhooks.
+- **Datas:** nenhuma data de desligamento foi anunciada, nem no painel nem na documentação.
+- **Regenerar Admin Token:** existe, mas **derruba o token atual na hora**. Não usar sem antes trocar o token no cofre.
+
+**Mesmo servidor:** confirmado. Os dois endereços:
+- apontam para o mesmo IP (116.202.152.37);
+- têm a mesma versão e build (3.1.5, revisão 28a265ac3);
+- mostram os mesmos 6 números, todos conectados e com a mesma lista;
+- aceitam o Admin Token atual nos dois.
+
+**Token dos números:** funciona nas rotas novas com o cabeçalho `inboxid` (`/access/me`, `/inbox/status`, `/inbox/limits`, `/inbox/proxy`, `/webhooks`).
+
+**Estado dos 6 números:**
+- todos são WhatsApp Business, com perfil comercial lido em `GET /business-profiles/me`;
+- todos podem iniciar conversas, sem restrição;
+- todos **já usam o proxy interno do Orkesio no Brasil** (`internal`/`managed_pool`), sem erro, sem cobrança extra (o plano não cobra à parte);
+- todos usam o webhook no formato antigo (`v1`), ligado.
+
+**Documentação lida:**
+- **Rotas corretas:**
+  - perfil: `GET`/`PATCH /business-profiles/me`;
+  - categorias: `GET /business-categories`;
+  - regiões do proxy: `GET /proxy-regions/countries` e `/proxy-regions/cities`.
+- **Webhook novo:**
+  - criação e formato: `POST /webhooks`, até 5 por número, formato `orkesio`, o segredo vem só na criação;
+  - assinatura: padrão Standard Webhooks (HMAC-SHA256 de `id.timestamp.corpo`, chave do `whsec_` em base64, 5 min de tolerância);
+  - novas tentativas: 0 a 3 (10 s, 1 min, 5 min), só para falha de conexão, 429, 502 ou 503;
+  - falhas: `message.received` e `message.sent` ficam guardadas 24 h para reenvio;
+  - desligamento: o webhook se desliga sozinho após 24 h e 10 falhas.
+- **Limites:**
+  - de envio: fila com 1 a 3 s entre mensagens; mensagem parada por 1 h expira;
+  - `reachout_timelock` e `new_chat_limit` voltam com o código 463;
+  - `account_restricted` volta com 403.
+- **Não documentados:** limites de requisição por número e aquecimento (warmup).
+- **MCP:** `https://connectyhub.orkesio.dev/mcp` com `token` + `inboxid` (+ `mcp-scope: write`), ou OAuth em `mcp.orkesio.com`. São 13 ferramentas.
+
+**Consequência para a Fase 1:**
+- **Não é preciso criar credencial nova:** a troca é só da URL, e o Admin Token e os tokens dos números continuam valendo.
+- **Fase 4.3 (proxy):** vira só "mostrar no painel" e permitir escolher estado e cidade. O proxy já está ligado em todos.
+
 ## Fase 1 — Sala de Manutenção: URL e chaves do Orkesio
 
 1. **Renomear a integração** para "Orkesio (WhatsApp)", com os campos:
