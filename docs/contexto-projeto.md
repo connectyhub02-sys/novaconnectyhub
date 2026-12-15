@@ -4,7 +4,11 @@
 
 Atendimento reúne numa lista as conversas privadas de WhatsApp por aparelho, Instagram Direct e Facebook Messenger. O filtro de canal combina com Todas e Não lidas. Resposta, rascunho, intervenção e bloqueio social respeitam a conversa original. Não identificar pessoas pelo nome entre redes. WhatsApp oficial permanece separado para coexistência, modelos e campanhas.
 
-Agentes configura os canais privados e a escolha explícita entre revisão e resposta automática. O vínculo da empresa da plataforma é resolvido no servidor e limitado aos seus próprios agentes internos. Contas conectadas fornece os ativos e permissões. Eventos e autorização de envio por canal são etapas distintas. Automações controla regras públicas, palavra-chave, primeira mensagem privada, continuidade após retorno da pessoa e follow-up. Publicações permanece em Redes sociais. Preservar o acesso de avaliação isolado e a revisão humana nessa conta.
+Em Editar agente, marcar Instagram Direct ou Messenger e salvar habilita resposta automática naquele canal, sujeita a permissões, autorização da empresa, horário e disponibilidade do agente. Desmarcar e salvar interrompe o atendimento do agente no canal e preserva a conexão. Manter a revisão manual anterior até nova seleção explícita e a restrição da conta de revisão. Comportamento é comum aos canais privados habilitados. O processamento e o envio da Meta ficam separados do motor do aparelho. Não alterar o WhatsApp para adaptar recursos das outras redes.
+
+No Arquivo do lead, um administrador da empresa pode confirmar ou desfazer vínculos de conversas privadas da mesma pessoa em canais diferentes. A tabela `lead_private_channels` registra as referências sem fundir fichas. Direct e Messenger podem consultar contexto limitado das conversas vinculadas. O motor do WhatsApp continua sem consultar essa tabela. Não criar vínculos automáticos por nome ou reutilizar dados de pagamento.
+
+ O vínculo da empresa da plataforma é resolvido no servidor e limitado aos seus próprios agentes internos. Contas conectadas fornece os ativos e permissões. Eventos e autorização de envio por canal são etapas distintas. Automações controla regras públicas, palavra-chave, primeira mensagem privada, continuidade após retorno da pessoa e follow-up. Publicações permanece em Redes sociais. Preservar o acesso de avaliação isolado e a revisão humana nessa conta.
 
 ## Edição e relógio de campanhas oficiais — 11/12/2026
 

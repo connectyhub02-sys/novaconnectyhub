@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 15/12/2026 — Canais automáticos, comportamento e arquivo do lead
+
+- Às 18h43 BRT, publicado `b78b79887bb5937e54f5d0a681cc05ccb43ca033` da branch `codex/atendimento-unificado-1215` no slot a. Slot b em `fb15faf50af2471be4d19f217fe5518bd37d7b9d` para retorno. Verificação do candidato e do domínio com 20 arquivos, 76 funções Inngest autenticadas, 8 rotas protegidas e 7 APIs restritas. ESLint, TypeScript e 299 testes passaram em 38 arquivos incluindo os testes adicionais de `1fccf51e`. Prévia simulada do editor nos painéis de cliente e interno em telas pequenas e grandes.
+- Marcar Direct ou Messenger e salvar no editor habilita atendimento automático. Desmarcar desativa o atendimento desse agente no canal e mantém a integração. Autorizações pendentes aparecem quando necessárias. Preservados o modo manual anterior e as restrições da conta de revisão. Sem mudança de consentimentos ou configuração de agentes na publicação.
+- Comportamento compartilha preferências do agente com as mensagens privadas da Meta. A implementação social usa horários, espera, divisão do texto, modo de resposta, voz, mídia, botões, reações e resumo do lead conforme os recursos do canal. Não houve alteração do motor do WhatsApp, das rotas dele ou do gerador de voz. O uso de áudio real continua sujeito à disponibilidade da voz e aos créditos.
+- Migration `0293_private_lead_channels.sql` aplicada. RLS ativa, sem leitura direta para anon e authenticated, consulta de serviço via PostgREST 200 e zero vínculos na implantação. O vínculo exige confirmação pelo administrador ou proprietário e não mescla fichas. Só Direct e Messenger usam o contexto novo na resposta. O canal de aparelho continua lendo sua própria ficha.
+- Pendente validar no aparelho o resultado do atendimento social com voz, divisão, digitação, botões, reações e histórico vinculado. Envio validado com provedor simulado. Nenhuma mensagem externa ou vínculo real criado pelo assistente.
+
 ## 15/12/2026 — Atendimento privado da Meta, conta de revisão e identificação dos canais
 
 - Às 18h02 BRT, publicado `fb15faf50af2471be4d19f217fe5518bd37d7b9d` da branch `codex/atendimento-unificado-1215` no slot b. Slot a saudável em `2008b76d` para retorno. Candidato e domínio conferidos com 20 arquivos estáticos, 76 funções Inngest autenticadas, 8 páginas protegidas e 6 APIs restritas. ESLint e TypeScript passaram. 188 testes focados passaram, incluindo testes complementares em `5b18aeb7`.
