@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 15/12/2026 (tarde) — Conferência do atendimento após a Orkesio e três correções (publicado `e7b69c87`, slot b)
+
+- **Teste na Pizzaria Macedo Dias (12:06–12:51):** pedido montado, resumo, CPF, link do cartão, troca para Pix com o código, acompanhamento com botões. Tudo conferido no WhatsApp do cliente. Emoji: só a figurinha ✅, normal. O "・" antes dos itens é a lista nativa do WhatsApp (`- `).
+- **Orkesio:** 66 mensagens recebidas e 46 enviadas depois da troca; 9 respostas do agente concluídas. Webhooks assinados recebendo em 5 dos 6 números, 0 falhas de assinatura (Eliane Dias ainda sem movimento).
+- **Correção "Delivery binding is not active":** o cliente API da Vision está pausado pela proteção de cobrança desde 12/11, e os eventos de coexistência do número André Sampaio eram tentados sem parar (cerca de 9.500 linhas de erro a cada 2 h). Agora ficam marcados "Cliente da API pausado", não são reenviados e são apagados após 7 dias. Ligações adulteradas continuam dando erro.
+- **Correção de pagamento duplo:** quando o cliente troca para Pix, o link de cartão anterior do mesmo pedido recusa o pagamento enquanto o Pix estiver aberto.
+- **Correção do resumo:** a frase da IA que só anuncia o resumo ("Confira o resumo do seu pedido abaixo:") não é mais enviada antes do resumo oficial.
+
+Pendente:
+- formatar o CEP no resumo (o ajuste quebrava a comparação de "mesmo endereço" e foi desfeito);
+- quando o cartão é pago primeiro, o Pix aberto no Asaas não é cancelado.
+
 ## 15/12/2026 — Orkesio (antiga Uazapi): fases 0 a 7 publicadas
 
 Plano e resultados de cada fase: [plano Orkesio](plano-orkesio-2026-12-15.md).
