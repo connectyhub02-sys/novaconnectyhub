@@ -41,11 +41,17 @@ describe("Meta behavior mirrors device decisions without sending through the dev
       expect(isWithinSchedule(b)).toBe(midnightRun("isWithinSchedule",b));
     }
   });
-  it("limits buttons to three, strips model URLs and respects the switch",()=>{
-    const text=JSON.stringify({reply:"Qual?",showStore:true,choices:["Texto","Áudio","Texto","https://untrusted.example","Preço"]});
+  it("ignores suggested answers even on older runs and only accepts the server's catalog",()=>{
+    const choices=["Nunca utilizei","Já utilizei antes","Uso atualmente"];
+    const text=JSON.stringify({reply:"Aqui está.",showStore:true,choices,storeUrl:"https://untrusted.example"});
     const turn=parsePrivateTurn(text,true,"https://store.example");
-    expect(privateButtons({social_choices:turn.choices,social_store_url:turn.storeUrl})).toHaveLength(3);
-    expect(parsePrivateTurn(text,false,"https://store.example")).toMatchObject({choices:[],storeUrl:null});
+    expect(turn).not.toHaveProperty("choices");
+    expect(privateButtons({social_choices:choices})).toEqual([]);
+    expect(privateButtons({social_choices:choices,social_store_url:turn.storeUrl})).toEqual([
+      {type:"web_url",title:"Ver catálogo",url:"https://store.example"},
+    ]);
+    expect(parsePrivateTurn(text,false,"https://store.example").storeUrl).toBeNull();
+    expect(parsePrivateTurn(text,true,null).storeUrl).toBeNull();
     expect(()=>parsePrivateTurn('{"reply":"https://example.com"}',true,null)).toThrow();
   });
   it("does not download arbitrary media or a disabled media type",async()=>{

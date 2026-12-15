@@ -121,15 +121,27 @@ describe("Private Meta messages sent by the agent", () => {
       expect(generateConnectyVoiceAudio).toHaveBeenCalledWith(expect.objectContaining({organizationId:"org",voiceId:"configured",source:"meta_social_agent"}));
     });
   }
-  it("reserves buttons for the last bubble and reacts separately",async()=>{
-    const test=simulate("facebook_messenger","buttons");
-    expect(await test.send()).toMatchObject({status:"sent"});
-    expect(test.requests).toEqual(["mark_seen","react","typing_on","Oi! Tudo bem?","typing_off","typing_on","template","typing_off"]);
-    expect(test.bodies[1]).toMatchObject({payload:{message_id:"external-msg",reaction:"😊"}});
-    expect(test.bodies.at(-2)).toMatchObject({message:{attachment:{payload:{buttons:[
-      {type:"web_url",title:"Ver catálogo"},{type:"postback",title:"Preços"},{type:"postback",title:"Ver outros"},
-    ]}}}});
-  });
+  for (const channel of ["facebook_messenger","instagram_direct"]) {
+    it("sends open questions as ordinary text even with previously generated choices on "+channel,async()=>{
+      const test=simulate(channel,"buttons");
+      test.run.metadata.social_approved_reply_text="Qual produto você quer consultar? 😊";
+      expect(await test.send()).toMatchObject({status:"sent"});
+      expect(test.requests).not.toContain("template");
+      expect(test.bodies.at(-2)).toMatchObject({message:{text:"Qual produto você quer consultar? 😊"}});
+      expect(JSON.stringify(test.bodies)).not.toContain("postback");
+    });
+    it("keeps a single catalog action on the last bubble and reacts separately on "+channel,async()=>{
+      const test=simulate(channel,"buttons");
+      test.run.metadata.social_approved_reply_text="Claro!\n\nAqui está o catálogo.";
+      expect(await test.send()).toMatchObject({status:"sent"});
+      expect(test.requests).toEqual(["mark_seen","react","typing_on","Claro!","typing_off","typing_on","template","typing_off"]);
+      expect(test.bodies[1]).toMatchObject({payload:{message_id:"external-msg",reaction:"😊"}});
+      expect(test.bodies.at(-2)).toMatchObject({message:{attachment:{payload:{buttons:[
+        {type:"web_url",title:"Ver catálogo",url:"https://shop.example/"},
+      ]}}}});
+      expect(JSON.stringify(test.bodies)).not.toContain("postback");
+    });
+  }
   it("sends text once on speech failure",async()=>{
     vi.mocked(generateConnectyVoiceAudio).mockRejectedValueOnce(Error("unavailable"));
     const test=simulate("instagram_direct","voice-error");

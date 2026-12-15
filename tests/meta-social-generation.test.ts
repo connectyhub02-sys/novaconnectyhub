@@ -19,7 +19,7 @@ function fixture(
             {
               finishReason: "STOP",
               content: {
-                parts: [{ text: JSON.stringify({reply:options.greeting ? "Oi, Maria! Tudo bem sim.\n\nComo posso ajudar?" : "Posso ajudar com os produtos da sua loja."}) }],
+                parts: [{ text: JSON.stringify({choices:["A","B"],reply:options.greeting ? "Oi, Maria! Tudo bem sim.\n\nComo posso ajudar?" : "Posso ajudar com os produtos da sua loja."}) }],
               },
             },
           ],
@@ -140,6 +140,10 @@ describe("social agent generation", () => {
     const reply = await f.run();
     expect(reply.text).toContain("produtos");
     const init = f.fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const request = JSON.parse(String(init[1].body));
+    expect(request.generationConfig.responseSchema.properties).not.toHaveProperty("choices");
+    expect(request.systemInstruction.parts[0].text).toContain("Deixe a pessoa responder com as próprias palavras");
+    expect(reply.metadata).not.toHaveProperty("social_choices");
     expect(String(init[1].body)).toContain("Ana");
     expect(String(init[1].body)).toContain("Quais produtos");
     for (const table of [

@@ -22,7 +22,8 @@ export async function deliveryPlan(client:SupabaseClient, input:{
   if(!isWithinSchedule(behavior))throw Error("Fora do horário do agente.");
   const latest=data[0];
   const messages:SocialMessage[]=data.map(row=>({...row,payload:null} as SocialMessage)).reverse();
-  const buttons=behavior.interactiveMessages?privateButtons(meta):[];
+  // Do not turn a question into a template, even when replaying an older run.
+  const buttons = behavior.interactiveMessages && !/[?？]/.test(text.split(/\n{2,}/).at(-1) ?? text) ? privateButtons(meta) : [];
   const blocks=privateReplyParts(text,behavior.splitMessages);
   const parts:DeliveryPart[]=privateReplyPlan({
     behavior,run:{id:runId},conversationId,messages,providerMessageId:latest.provider_message_id,
@@ -30,7 +31,7 @@ export async function deliveryPlan(client:SupabaseClient, input:{
   },blocks.join("\n\n"),buttons.length>0);
   if(buttons.length && (parts.at(-1)?.audio || (parts.at(-1)?.text.length??0)>640)){
     parts[parts.length-1].buttons=false;
-    const caption=meta.social_store_url?"Aqui está o catálogo.":"Qual opção você prefere?";
+    const caption="Aqui está o catálogo.";
     parts.push({text:caption,audio:false,spoken:"",delay:typingDelayMs(caption),buttons:true});
   }
   if(behavior.proactiveMedia && typeof meta.social_photo_product==="string"){

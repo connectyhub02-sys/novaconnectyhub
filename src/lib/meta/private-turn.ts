@@ -58,7 +58,6 @@ export const privateSchema={
     reaction:{type:"STRING"},
     productPhoto:{type:"STRING"},
     coaching:{type:"STRING",enum:["shorter","explain","gentler","none"]},
-    choices:{type:"ARRAY",items:{type:"STRING"}},
     showStore:{type:"BOOLEAN"},
   },required:["reply"],
 };
@@ -68,24 +67,19 @@ export function parsePrivateTurn(text:string,interactive:boolean,store:string|nu
   const row:Row=JSON.parse(text);
   if(!row || typeof row.reply!=="string" || !row.reply.trim() || /https?:\/\//i.test(row.reply))
     throw Error("Resposta privada inválida.");
-  const choices=interactive&&Array.isArray(row.choices)?[...new Set(row.choices.map(v=>clean(v,80))
-    .filter(c=>c && c.length<=20 && !/[<>{}:@/\\]|\d{6}/.test(c)))].slice(0,3):[];
   const storeUrl=interactive && row.showStore===true && store?.startsWith("https://")?store:null;
   return {reply:row.reply, reaction:["👍","❤️","😊","🎉","👏"].includes(String(row.reaction))?String(row.reaction):null,
     productPhoto:clean(row.productPhoto,150),coaching:["shorter","explain","gentler"].includes(String(row.coaching))?String(row.coaching):null,
-    transcript:clean(row.transcript,4000), choices:choices.slice(0,storeUrl?2:3),storeUrl,
+    transcript:clean(row.transcript,4000),storeUrl,
     summary:clean(row.summary,420),goal:clean(row.goal),objection:clean(row.objection),preference:clean(row.preference),nextStep:clean(row.nextStep)};
 }
 
 export function privateButtons(meta:Row) {
-  const buttons:Row[]=[];
-  if(typeof meta.social_store_url==="string" && meta.social_store_url.startsWith("https://"))
-    buttons.push({type:"web_url",title:"Ver catálogo",url:meta.social_store_url});
-  if(Array.isArray(meta.social_choices)) for(const title of meta.social_choices){
-    if(typeof title==="string" && title.trim() && title.length<=20 && buttons.length<3)
-      buttons.push({type:"postback",title,payload:"ch_choice:"+title});
-  }
-  return buttons;
+  // Old queued turns may still contain suggested replies. Only render the
+  // storefront link supplied by the server, never a model-generated answer.
+  const url = meta.social_store_url;
+  if (typeof url !== "string" || !url.startsWith("https://")) return [];
+  return [{type:"web_url" as const, title:"Ver catálogo", url}];
 }
 
 export async function savePrivateMemory(client:SupabaseClient,organizationId:string,leadId:string,
