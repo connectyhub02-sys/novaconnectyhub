@@ -141,5 +141,30 @@ export async function refreshInstanceLimits(client: SupabaseClient, inbox: Orkes
       ? { code: "new_chat_limit", until: limits.quota?.resetsAt ?? null, at: new Date().toISOString(), source: "limits" as const }
       : null;
   await recordInstanceRestriction(client, instanceId, restriction);
+  if (restriction) await pauseCampaignsWhileRestricted(client, inbox, instanceId).catch(() => null);
   return limits;
+}
+
+/**
+ * While WhatsApp restricts the number, running and scheduled campaigns are paused (never deleted,
+ * never resumed automatically): sending more would turn a temporary limit into a ban.
+ */
+export async function pauseCampaignsWhileRestricted(client: SupabaseClient, inbox: OrkesioInbox, instanceId: string) {
+  const data = await callOrkesio<unknown>(inbox, { path: "/sender/listfolders", query: { status: "Active" } });
+  const folders = (Array.isArray(data) ? data : Array.isArray((data as { folders?: unknown })?.folders) ? (data as { folders: unknown[] }).folders : [])
+    .filter((folder): folder is { id: string; status?: string } => Boolean(folder && typeof folder === "object" && typeof (folder as { id?: unknown }).id === "string"));
+  const paused: string[] = [];
+  for (const folder of folders) {
+    if (folder.status !== "sending" && folder.status !== "scheduled") continue;
+    await callOrkesio(inbox, { method: "POST", path: "/sender/edit", body: { folder_id: folder.id, action: "stop" } });
+    paused.push(folder.id);
+  }
+  if (!paused.length) return { paused: 0 };
+  const { data: row } = await client.from("whatsapp_instances").select("metadata").eq("id", instanceId).maybeSingle<{ metadata: Record<string, unknown> | null }>();
+  const metadata = row?.metadata ?? {};
+  const previous = Array.isArray(metadata.orkesio_paused_campaigns) ? metadata.orkesio_paused_campaigns : [];
+  await client.from("whatsapp_instances").update({
+    metadata: { ...metadata, orkesio_paused_campaigns: [...previous, ...paused.map((id) => ({ id, pausedAt: new Date().toISOString(), reason: "restriction" }))].slice(-50) },
+  }).eq("id", instanceId);
+  return { paused: paused.length };
 }

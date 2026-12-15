@@ -47,7 +47,7 @@ Dê a um parceiro só o nível de que ele precisa.
 ## Campanhas
 
 \`POST /provider/sender/simple\` (mesma mensagem) e \`/provider/sender/advanced\` (mensagem por contato), com \`scheduled_for\`, \`delayMin\` e \`delayMax\`.
-Acompanhe pelo webhook \`sender\` (\`type: campaign.update\`). Se o número for restringido, pause a campanha e espere o prazo.
+Acompanhe pelo webhook \`sender\` (\`type: campaign.update\`). Se o WhatsApp restringir o número, a ConnectyHub pausa sozinha as campanhas em andamento ou agendadas (nunca apaga). Depois do prazo, retome com \`POST /provider/sender/edit\` e \`action: "continue"\`.
 
 ## Webhooks
 
