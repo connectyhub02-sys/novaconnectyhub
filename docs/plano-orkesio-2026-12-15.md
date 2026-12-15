@@ -255,3 +255,9 @@ Plano:
    - O Admin Token continua o mesmo.
    - A reserva `connectyhub.uazapi.com` é automática.
    - Rodar "Testar conexão" na Manutenção depois da troca.
+2. **Fase 3:**
+   - **Banco:** aplicar a migration `0292_orkesio_signed_webhooks.sql` (backup, ensaio e registro).
+   - **Inngest:** depois do deploy, rodar `PUT /api/inngest`.
+   - **Criação dos webhooks:** a função `connectyhub-orkesio-webhooks` (a cada 30 min, ou pelo botão "Verificar agora" na Manutenção) cria em cada número o webhook assinado `…/api/webhooks/orkesio/<id do número>`. Conferir na Manutenção que os 6 números ficaram cobertos e que chegam eventos.
+   - **O webhook antigo (v1) continua ligado.**
+   - **Para desligar:** `ORKESIO_SIGNED_WEBHOOKS=off`.

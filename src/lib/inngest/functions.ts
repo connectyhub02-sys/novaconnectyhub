@@ -865,6 +865,11 @@ export const connectyhubCustomerAgendaSweep = inngest.createFunction(
 export const functions = [
   intelligenceBatchFunction,
   intelligenceRetention,
+  inngest.createFunction({id:"connectyhub-orkesio-webhooks",name:"Orkesio: webhook assinado em cada número",retries:0,concurrency:{limit:1},triggers:[{cron:"*/30 * * * *"},{event:"connectyhub/orkesio.webhooks.ensure"}]},async({step})=>step.run("ensure-orkesio-webhooks",async()=>{const {ensureOrkesioWebhooks}=await import("@/lib/orkesio/webhook-provisioning");return ensureOrkesioWebhooks(createServiceClient());})),
+  inngest.createFunction({id:"connectyhub-orkesio-message-check",name:"Orkesio: conferir mensagem recebida",retries:1,concurrency:{limit:5},triggers:[{event:"connectyhub/orkesio.message.check"}]},async({event,step})=>{
+    await step.sleep("wait-legacy-webhook","90s");
+    return step.run("check-and-recover",async()=>{const {runOrkesioMessageCheck}=await import("@/lib/orkesio/webhook-handler");return runOrkesioMessageCheck(createServiceClient(),event.data as import("@/lib/orkesio/webhook-handler").OrkesioMessageCheckData);});
+  }),
   inngest.createFunction({id:"connectyhub-edge-traffic-guard",name:"Segurança do tráfego: coletar e bloquear",retries:0,concurrency:{limit:1},triggers:[{cron:"* * * * *"}]},async({step})=>step.run("collect-edge-traffic",async()=>{const {collectEdgeTraffic}=await import("@/lib/security/edge-traffic");return collectEdgeTraffic(createServiceClient());})),
   inngest.createFunction({id:"connectyhub-official-api-webhooks",name:"Recibos da API oficial",retries:1,concurrency:{limit:1},triggers:[{cron:"* * * * *"}]},async({step})=>step.run("deliver-official-receipts",async()=>{const {sweepOfficialApiWebhooks}=await import("@/lib/connectyhub-api/official-webhooks");return sweepOfficialApiWebhooks(createServiceClient());})),
   inngest.createFunction({id:'connectyhub-ai-reservation-recovery',name:'Conciliação de reservas de IA',retries:2,concurrency:{limit:1},triggers:[{cron:'*/5 * * * *'}]},async({step})=>({
