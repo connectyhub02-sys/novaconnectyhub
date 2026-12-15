@@ -15266,6 +15266,12 @@ function orderToolFallbackText(calls: OrderToolCall[], deferred: OrderToolDeferr
 }
 
 /** Sends the reply as plain text, then the system messages produced by the tools. */
+export function isOnlySummaryAnnouncement(text: string) {
+  const value = text.trim();
+  if (!value || value.length > 90 || value.includes("?") || value.includes("\n")) return false;
+  return /\b(resumo|seu pedido)\b/i.test(value) && /(abaixo|a seguir|segue|confira|aqui est)/i.test(value);
+}
+
 async function sendOrderToolTurn(input: {
   client: SupabaseClient; context: RunContext; token: string; phone: string; text: string; deferred: OrderToolDeferred[]; latestInbound: ConversationMessageRow;
 }) {
@@ -15293,8 +15299,11 @@ async function sendOrderToolTurn(input: {
     freeShippingThresholds,
     input.context.messages.filter(message => message.direction === "outbound").slice(-3).map(message => message.text_content ?? ""),
   );
-  const text = sanitizeSalesCatalogCustomerText(dropRepeatedCatalogMentionLines(shippingChecked, rendered.items, input.context.messages),
+  const sanitized = sanitizeSalesCatalogCustomerText(dropRepeatedCatalogMentionLines(shippingChecked, rendered.items, input.context.messages),
     input.context.salesCatalog.length > 0);
+  // The official summary already opens with its own line and asks for confirmation:
+  // a model line that only announces it ("Confira o resumo abaixo:") would arrive twice.
+  const text = input.deferred.length > 0 && isOnlySummaryAnnouncement(sanitized) ? "" : sanitized;
   // Same voice rule as the legacy sender: a conversational reply may go as audio;
   // a turn that sends a summary or payment stays in text, like any order step.
   await assertRunStillTargetsLatestInbound(input.client, input.context, input.latestInbound);

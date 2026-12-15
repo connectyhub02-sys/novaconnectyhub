@@ -17,7 +17,7 @@ describe("operation checks at server boundaries", () => {
     const api = serverModuleHarness<typeof import("@/lib/sales-catalog/transparent-checkout")>("src/lib/sales-catalog/transparent-checkout.ts", {
       "./public-commerce-access": { assertPublicCommerceAccess: vi.fn() },
       "@/lib/billing/contract-access": { assertContractAccess: vi.fn() },
-      "@/lib/commerce/store-payment-guard": { assertStoreAgreementPayable: vi.fn(), assertOrderProductsAllowed: vi.fn() },
+      "@/lib/commerce/store-payment-guard": { assertStoreAgreementPayable: vi.fn(), assertOrderProductsAllowed: vi.fn() }, "@/lib/sales-catalog/card-session-current": { cardSessionReplacedByPix: vi.fn(async () => null) },
       "./checkout-customer": customer, "./mercado-pago": currency,
       "./card-input": serverModuleHarness("src/lib/sales-catalog/card-input.ts"),
       "./payment-diagnostics": { paymentOutcomeCopy: () => "Em processamento" },
@@ -36,7 +36,7 @@ describe("operation checks at server boundaries", () => {
     const api = serverModuleHarness<typeof import("@/lib/sales-catalog/payment-sessions")>("src/lib/sales-catalog/payment-sessions.ts", {
       "./checkout-customer": customer, "./mercado-pago": currency,
       "@/lib/billing/contract-access": { assertContractAccess: vi.fn() },
-      "@/lib/commerce/store-payment-guard": { assertStoreAgreementPayable: vi.fn(), assertOrderProductsAllowed: vi.fn() },
+      "@/lib/commerce/store-payment-guard": { assertStoreAgreementPayable: vi.fn(), assertOrderProductsAllowed: vi.fn() }, "@/lib/sales-catalog/card-session-current": { cardSessionReplacedByPix: vi.fn(async () => null) },
       "@/lib/platform-product-sales": { resolveSalesCatalogOrderPaymentOwner: async () => ({ owner: "seller" }) },
       "@/lib/client-os/sales-catalog": { getOrganizationSalesCatalogSettings: async () => settings },
       "./asaas": { ensureAsaasAccessToken: gateway },

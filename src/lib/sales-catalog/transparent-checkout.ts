@@ -9,6 +9,7 @@ import { saveStoreRecurringCard,storeRecurringConsentVersion } from "@/lib/comme
 import "server-only";
 import { assertContractAccess } from "@/lib/billing/contract-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cardSessionReplacedByPix } from "@/lib/sales-catalog/card-session-current";
 import { isIP } from "node:net";
 import { getOrganizationSalesCatalogSettings, mapSalesCatalogItem } from "@/lib/client-os/sales-catalog";
 import { resolveSalesCatalogOrderPaymentOwner } from "@/lib/platform-product-sales";
@@ -97,6 +98,8 @@ export async function payTransparentCheckout(client: SupabaseClient, sessionId: 
   if (snapshot.attempt && ["processing", "unknown", "pending", "approved"].includes(snapshot.attempt.state)) {
     return publicAttempt(await reconcileTransparentAttempt(client, snapshot.attempt.id));
   }
+  const switched = await cardSessionReplacedByPix(client, session, order);
+  if (switched) throw new CheckoutError(switched, 409);
   await assertContractAccess(session.organization_id,client);
   await assertStoreAgreementPayable(client, session.organization_id, order.id);
   await assertOrderProductsAllowed(client, session.organization_id, order.id);

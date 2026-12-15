@@ -36,6 +36,12 @@ export async function deliverCoexistenceEvent(id:string,client:SupabaseClient=cr
   client.from('whatsapp_instances').select('organization_id,connectyhub_api_client_id,connectyhub_api_instance_id,phone_number,status').eq('id',connection.instance_id).single(),
   client.from('connectyhub_webhook_endpoints').select('url').eq('client_id',connection.client_id).eq('status','active')
  ]);
+ // A paused or archived API client (billing guard or manual) is not a delivery failure: park the
+ // receipt instead of retrying it every few minutes; recovery skips it and cleanup drops it after 7 days.
+ if(!owner.error&&owner.data&&owner.data.status!=='active'){
+  await client.from(table).update({last_error:inactiveClientError}).eq('id',id);
+  return {skipped:true,reason:'client_not_active'};
+ }
  if(owner.error||instance.error||endpoints.error||owner.data.status!=='active'||owner.data.metadata?.meta_coexistence_enabled!==true||!owner.data.metadata?.meta_coexistence_instances?.includes(connection.public_instance_id)||owner.data.organization_id!==connection.organization_id||instance.data.organization_id!==connection.organization_id||instance.data.connectyhub_api_client_id!==connection.client_id||instance.data.connectyhub_api_instance_id!==connection.public_instance_id||instance.data.status==='archived'||ownBusinessPhone(instance.data.phone_number)!==ownBusinessPhone(connection.owner_phone)||connection.state!=='linked')throw Error('Delivery binding is not active.');
  const url=coexistenceCallback(connection.callback_url,owner.data.metadata.meta_coexistence_callback_origin,(endpoints.data||[]).map(row=>row.url));
  const raw=JSON.stringify(event.data.payload),signature=createHmac('sha256',decryptCredentialValue(connection.callback_secret_encrypted)).update(raw).digest('hex');
@@ -50,12 +56,15 @@ export async function deliverCoexistenceEvent(id:string,client:SupabaseClient=cr
  if(saved.error)throw Error('Could not acknowledge receipt.');
  return {delivered:true};
 }
+export const inactiveClientError='Cliente da API pausado';
 export async function recoverCoexistenceEvents(client:SupabaseClient=createServiceClient()){
- const pending=await client.from(table).select('id').is('delivered_at',null).lt('received_at',new Date(Date.now()-120000).toISOString()).order('received_at').limit(100);
+ const pending=await client.from(table).select('id').is('delivered_at',null).or(`last_error.is.null,last_error.neq.${inactiveClientError}`).lt('received_at',new Date(Date.now()-120000).toISOString()).order('received_at').limit(100);
  if(pending.error)throw Error('Could not load pending receipts.');
  if(pending.data?.length)await inngest.send(pending.data.map(row=>({name:coexistenceEvent,data:{receiptId:row.id}})));
  // Provider receipts are temporary transport copies, not a second customer archive.
  const cleaned=await client.from(table).delete().not('delivered_at','is',null).lt('delivered_at',new Date(Date.now()-7*86400000).toISOString());
  if(cleaned.error)throw Error('Could not clean delivered receipts.');
+ const parked=await client.from(table).delete().is('delivered_at',null).eq('last_error',inactiveClientError).lt('received_at',new Date(Date.now()-7*86400000).toISOString());
+ if(parked.error)throw Error('Could not clean parked receipts.');
  return {queued:pending.data?.length||0};
 }

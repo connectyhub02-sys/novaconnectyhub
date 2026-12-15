@@ -27,6 +27,7 @@ it('signs the exact customer payload, does not follow redirects and acknowledges
 });
 it('revalidates client and instance ownership before transmission',async()=>{
  const f=fixture();f.instance.organization_id='other';await expect(f.api.deliverCoexistenceEvent('event',f.client)).rejects.toThrow(/not active/);expect(f.fetch).not.toHaveBeenCalled();
+ const p=fixture();p.owner.status='paused';await expect(p.api.deliverCoexistenceEvent('event',p.client)).resolves.toEqual({skipped:true,reason:'client_not_active'});expect(p.fetch).not.toHaveBeenCalled();expect(p.receipt.last_error).toBe(p.api.inactiveClientError);
  const g=fixture();g.owner.metadata.meta_coexistence_enabled=false;await expect(g.api.deliverCoexistenceEvent('event',g.client)).rejects.toThrow(/not active/);expect(g.fetch).not.toHaveBeenCalled();
 });
 it('leaves a rejected receipt pending for durable retry',async()=>{
