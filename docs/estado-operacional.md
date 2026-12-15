@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 15/12/2026 — Autorização de mensagens privadas na edição do agente
+
+- Às 19h17 BRT, versão `01588d9df260285d52540659afc9aed6d98e75d5` publicada no slot b. Retorno disponível no slot a (`b78b7988`). Candidato e domínio validados com 20 arquivos, 76 funções autenticadas no Inngest e proteção das rotas dos painéis e de salvamento. TypeScript, ESLint e 315 testes focados passaram. Os 13 cenários de autorização em `d692997f` usaram serviços simulados. O seletor foi exercitado em 320, 390 e 1380 px.
+- Ao marcar Direct e/ou Messenger, a solicitação de liberação segue no salvamento. O servidor valida o escopo da empresa, função de proprietário ou administrador, plano, permissões, ativos, eventos e operação em produção. A liberação é gravada apenas após confirmar a seleção salva no agente. Se a conexão mudar nesse intervalo, o painel informa o envio pendente. A solicitação transitória não é persistida com a ficha. Desmarcar remove o atendimento do agente e preserva a conexão. Sem alteração do motor do WhatsApp, das regras de comentários ou do acesso de revisão.
+- Sem alterações manuais em autorizações, agentes ou contas. Pendente verificar a primeira liberação em conta real ainda sem autorização. Buffalo Mass já tinha ambos os canais privados liberados antes da publicação.
+
 ## 15/12/2026 — Canais automáticos, comportamento e arquivo do lead
 
 - Às 18h43 BRT, publicado `b78b79887bb5937e54f5d0a681cc05ccb43ca033` da branch `codex/atendimento-unificado-1215` no slot a. Slot b em `fb15faf50af2471be4d19f217fe5518bd37d7b9d` para retorno. Verificação do candidato e do domínio com 20 arquivos, 76 funções Inngest autenticadas, 8 rotas protegidas e 7 APIs restritas. ESLint, TypeScript e 299 testes passaram em 38 arquivos incluindo os testes adicionais de `1fccf51e`. Prévia simulada do editor nos painéis de cliente e interno em telas pequenas e grandes.
