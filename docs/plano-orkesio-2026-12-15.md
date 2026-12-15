@@ -248,3 +248,10 @@ Plano:
 4. Fase 5 (API e documentação), por último, porque depende da base pronta.
 
 **Publicação:** nada sobe para a VPS antes de todas as fases estarem prontas (pedido do titular em 15/12/2026). Tudo é feito e testado localmente e sobe de uma vez no final, com backup, ensaio das migrations e registro no estado operacional.
+
+## Checklist da publicação final (fazer na VPS só depois da última fase)
+
+1. **Fase 1:** no cofre (integração `uazapi`), trocar `UAZAPI_BASE_URL` para `https://connectyhub.orkesio.dev`.
+   - O Admin Token continua o mesmo.
+   - A reserva `connectyhub.uazapi.com` é automática.
+   - Rodar "Testar conexão" na Manutenção depois da troca.

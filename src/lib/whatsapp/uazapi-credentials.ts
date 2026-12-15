@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { createServiceClient } from "@/lib/supabase/service";
+import { chooseProviderBaseUrl, deriveTwinProviderBaseUrl } from "@/lib/orkesio/base-url";
 
 type CredentialRow = {
   env_name: string;
@@ -12,12 +13,16 @@ type CredentialRow = {
 
 export type UazapiCredentials = {
   baseUrl: string;
+  /** Configured primary URL, even when the fallback is in use. */
+  primaryBaseUrl: string;
+  fallbackBaseUrl: string | null;
+  usingFallback: boolean;
   adminToken: string;
   webhookSecret: string | null;
   webhookUrl: string | null;
 };
 
-const uazapiEnvNames = ["UAZAPI_BASE_URL", "UAZAPI_ADMIN_TOKEN", "UAZAPI_WEBHOOK_SECRET"];
+const uazapiEnvNames = ["UAZAPI_BASE_URL", "UAZAPI_FALLBACK_BASE_URL", "UAZAPI_ADMIN_TOKEN", "UAZAPI_WEBHOOK_SECRET", "ORKESIO_BASE_URL", "ORKESIO_ADMIN_TOKEN"];
 
 export async function loadUazapiCredentials(client: SupabaseClient = createServiceClient()): Promise<UazapiCredentials> {
   const values = new Map<string, string>();
@@ -48,15 +53,22 @@ export async function loadUazapiCredentials(client: SupabaseClient = createServi
     }
   }
 
-  const baseUrl = normalizeBaseUrl(values.get("UAZAPI_BASE_URL") ?? "");
-  const adminToken = values.get("UAZAPI_ADMIN_TOKEN")?.trim() ?? "";
+  const primaryBaseUrl = normalizeBaseUrl(values.get("UAZAPI_BASE_URL") ?? values.get("ORKESIO_BASE_URL") ?? "");
+  const adminToken = (values.get("UAZAPI_ADMIN_TOKEN") ?? values.get("ORKESIO_ADMIN_TOKEN"))?.trim() ?? "";
 
-  if (!baseUrl || !adminToken) {
-    throw new Error("UAZAPI_BASE_URL ou UAZAPI_ADMIN_TOKEN nao configurados.");
+  if (!primaryBaseUrl || !adminToken) {
+    throw new Error("Server URL ou Admin Token do Orkesio nao configurados.");
   }
 
+  const fallbackBaseUrl = normalizeBaseUrl(values.get("UAZAPI_FALLBACK_BASE_URL") ?? "")
+    || deriveTwinProviderBaseUrl(primaryBaseUrl);
+  const chosen = await chooseProviderBaseUrl({ primary: primaryBaseUrl, fallback: fallbackBaseUrl });
+
   return {
-    baseUrl,
+    baseUrl: chosen.baseUrl,
+    primaryBaseUrl,
+    fallbackBaseUrl: fallbackBaseUrl || null,
+    usingFallback: chosen.usingFallback,
     adminToken,
     webhookSecret: values.get("UAZAPI_WEBHOOK_SECRET")?.trim() || process.env.UAZAPI_WEBHOOK_SECRET || null,
     webhookUrl: buildWebhookUrl(),
