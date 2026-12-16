@@ -212,7 +212,7 @@ describe("location survives confirmation only for the current destination", () =
   it.each([undefined, {}])("loads the initial quote only when no newer snapshot exists: %j", async newer => {
     const quote = { coordinates: { lat: -27.5, lng: -48.5 }, destination_address: "Rua Exemplo, 42", cep: "88010000" };
     const db = commerceDatabase({ sales_catalog_orders: [{ id: "order", organization_id: "store", lead_id: "lead", metadata: { initial_shipping: quote, shipping_quote: newer } }], sales_catalog_order_items: [] });
-    const call = runtimeHarness({ "@/lib/client-os/sales-catalog": { mapSalesCatalogOrder: (row: unknown) => row } });
+    const call = runtimeHarness({ "@/lib/client-os/sales-catalog": { mapSalesCatalogOrder: (row: Record<string, unknown>, items: unknown[]) => ({ ...row, items }) } });
     const orders = await call<Array<{ shippingQuote: unknown }>>("loadOrganizationSalesCatalogOrders", db.client, { organizationId: "store", leadId: "lead", conversationId: "conversation" });
     expect(orders[0].shippingQuote).toEqual(newer ?? quote);
   });
