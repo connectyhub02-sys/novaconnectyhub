@@ -3803,7 +3803,7 @@ function MetaDispatchStatusPill({
   return <NeonBadge tone={getDispatchStatusTone(status)}>{label}</NeonBadge>;
 }
 
-type LinkedChannel = {id:string; conversationId:string; channel:string; name:string|null; summary:string|null};
+type LinkedChannel = {phone?:string|null;viaButton?:boolean;id:string; conversationId:string; channel:string; name:string|null; summary:string|null};
 function LeadChannels({lead, contacts, select}:{
   lead: ClientLeadRecord; contacts: ClientLeadRecord[]; select:(item:LinkedChannel|null)=>void;
 }) {
@@ -3850,6 +3850,7 @@ function LeadChannels({lead, contacts, select}:{
         </button>
         {state.canEdit && <button type="button" className="text-red-700" onClick={()=>setPending({item,action:"unlink"})}>Desvincular</button>}
       </div>
+      {(item.phone || item.viaButton) && <p className="text-slate-600">{[item.phone,item.viaButton?"Vinculado pelo WhatsApp":null].filter(Boolean).join(" · ")}</p>}
       <p className="line-clamp-3 break-words">{item.summary}</p>
     </div>)}
     {state.canEdit && channels.length<2 && !pending && <button type="button" className="ch-btn ch-btn-secondary w-full" onClick={()=>setEdit(!edit)}>{edit?"Fechar seleção":"Vincular outro canal"}</button>}

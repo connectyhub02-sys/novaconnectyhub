@@ -45,12 +45,14 @@ export async function POST(request:Request) {
     }
     const updated=action==="list"?members:await linkedChannels(client,companyId,leadId);
     const peers=updated.filter(m=>m.lead_id!==leadId);
-    const records=peers.length?await client.from("leads").select("id,display_name,metadata,last_event_summary")
+    const records=peers.length?await client.from("leads").select("id,display_name,phone_number,metadata,last_event_summary")
       .eq("organization_id",companyId).in("id",peers.map(m=>m.lead_id)):{data:[],error:null};
     if(records.error) throw records.error;
     return NextResponse.json({canEdit,channels:peers.map(m=>{
       const l=records.data.find(r=>r.id===m.lead_id);
       return {id:m.lead_id,conversationId:m.conversation_id,channel:m.channel,name:l?.display_name,
+        phone:m.channel==="whatsapp"?l?.phone_number:null,
+        viaButton:m.confirmation_source==="whatsapp_code" || members.some(row=>row.lead_id===leadId && row.confirmation_source==="whatsapp_code"),
         summary:l?.metadata?.lead_memory?.summary || l?.metadata?.ai_summary || l?.last_event_summary};
     })},{headers:{"Cache-Control":"no-store"}});
   }catch{return fail("Não foi possível consultar os canais.",503);}

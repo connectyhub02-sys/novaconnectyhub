@@ -306,7 +306,7 @@ export async function processApprovedMetaSocialDispatch(input: {
     const direct = target.kind === "direct_message" && metadata.social_approval_source === "agent_channel_configuration"
       && !metadata.comment_automation && !metadata.social_follow_up;
     const conversationId = readString(metadata.conversationId);
-    if ((metadata.private_receipt || metadata.private_order || metadata.private_quote) && (!direct || !conversationId || !channelConfig.behavior))
+    if ((metadata.private_whatsapp_instance || metadata.private_receipt || metadata.private_order || metadata.private_quote) && (!direct || !conversationId || !channelConfig.behavior))
       throw Error("Operação de venda fora do atendimento privado original.");
     const behavior=direct?channelConfig.behavior as WhatsappBehaviorConfig|undefined:undefined;
     const {parts,buttons,mid,quote,reaction}=behavior && conversationId
@@ -367,7 +367,9 @@ export async function processApprovedMetaSocialDispatch(input: {
         if(!metadata.private_order && (audio||part.buttons||quote&&mid&&!index) && graph.httpStatus===400 && readRecord(readRecord(graph.data)?.error)?.code===100 &&
           !readProviderMessageId(graph.data) && target.contentType==="json"){
           await check();
-          graph=await sendMetaGraphRequest({credentials,token,target:{...target,body:{...target.body,message:{text}}}});
+          const fallbackText=metadata.private_whatsapp_instance && part.buttons && typeof buttons[0]?.url==="string"
+            ? text+"\n"+buttons[0].url:text;
+          graph=await sendMetaGraphRequest({credentials,token,target:{...target,body:{...target.body,message:{text:fallbackText}}}});
           fallback=true;
           audio=null;
         }

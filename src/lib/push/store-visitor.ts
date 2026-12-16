@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { linkPendingStorePushConsents, resolveStoreVisitorLead } from "./store-push";
 import { readStoreHandoffCode } from "./store-handoff-code";
+import { touchSiteVisitor } from "@/lib/tracking/site-visitors";
 import { platformWhatsappOrganizationSlug } from "@/lib/whatsapp/conversation-panel-scope";
 
 type Json = Record<string, unknown>;
@@ -48,10 +49,22 @@ export async function copyLocationToLead(client: SupabaseClient, organizationId:
 export async function recordStoreWhatsappHandoff(client: SupabaseClient, input: {
   organizationId: string; code: string; visitorId: string; sessionId: string | null; pagePath: string | null; productId: string | null; userId?: string | null;
 }) {
-  await client.from("store_whatsapp_handoffs").upsert({
+  const {data:created,error}=await client.from("store_whatsapp_handoffs").upsert({
     organization_id: input.organizationId, code: input.code, visitor_cookie_id: input.visitorId,
     session_cookie_id: input.sessionId, page_path: input.pagePath, product_id: input.productId, user_id: input.userId ?? null,
-  }, { onConflict: "organization_id,code", ignoreDuplicates: true });
+  }, { onConflict: "organization_id,code", ignoreDuplicates: true }).select("code").maybeSingle();
+  if(error || !created)return;
+  const payload={visitor_cookie_id:input.visitorId,session_cookie_id:input.sessionId,page_path:input.pagePath};
+  await touchSiteVisitor(client,{organizationId:input.organizationId,visitorId:input.visitorId,
+    eventType:"store_whatsapp_clicked",payload}).catch(()=>undefined);
+  await client.from("site_visitors").update({whatsapp_clicked_at:new Date().toISOString()})
+    .eq("organization_id",input.organizationId).eq("visitor_cookie_id",input.visitorId).eq("is_bot",false);
+  await client.from("intelligence_events").insert({
+    scope:"organization",organization_id:input.organizationId,source_type:"client_marketing_tracking",
+    source_id:input.visitorId,event_type:"store_whatsapp_clicked",title:"Clicou no botão do WhatsApp",
+    summary:"Clique na loja. O vínculo depende da chegada da mensagem.",confidence:1,
+    visibility:"organization",tags:["lead_tracking","store_handoff"],payload,
+  });
 }
 
 /**
@@ -61,6 +74,16 @@ export async function recordStoreWhatsappHandoff(client: SupabaseClient, input: 
 export async function claimStoreWhatsappHandoff(client: SupabaseClient, input: { organizationId: string; leadId: string; conversationId: string | null; text: string | null }) {
   const code = readStoreHandoffCode(input.text);
   if (!code) return null;
+  if(code.length===24){
+    if(!input.conversationId)return null;
+    const {createHash}=await import("node:crypto");
+    const {data,error}=await client.rpc("claim_private_whatsapp",{
+      p_hash:createHash("sha256").update(code).digest("hex"),p_org:input.organizationId,
+      p_lead:input.leadId,p_thread:input.conversationId,
+    });
+    if(error) throw Error("Falha ao confirmar a origem social.");
+    return data===true?{code,pagePath:null}:null;
+  }
   const since = new Date(Date.now() - 7 * 86400000).toISOString();
   const { data: handoff } = await client.from("store_whatsapp_handoffs")
     .update({ lead_id: input.leadId, claimed_at: new Date().toISOString() })
@@ -68,12 +91,12 @@ export async function claimStoreWhatsappHandoff(client: SupabaseClient, input: {
     .select("visitor_cookie_id,session_cookie_id,page_path,product_id,user_id").maybeSingle();
   if (!handoff) return null;
   const now = new Date().toISOString();
-  // Proof of one person: this browser was already another file of this company (e.g. the Instagram
-  // conversation whose store link it opened). That file joins the WhatsApp one.
-  await mergeEarlierLeadsOfBrowser(client, {
+  // A shared browser must not move another person's conversations or orders.
+  const safeBrowser = await mergeEarlierLeadsOfBrowser(client, {
     organizationId: input.organizationId, keepLeadId: input.leadId,
     identities: [["visitor_cookie", handoff.visitor_cookie_id], ["session_cookie", handoff.session_cookie_id]],
   });
+  if(!safeBrowser)return null;
   for (const [type, value] of [["visitor_cookie", handoff.visitor_cookie_id], ["session_cookie", handoff.session_cookie_id]] as const) {
     if (!value) continue;
     const { data: existing } = await client.from("lead_web_identities").select("id,metadata")
@@ -116,7 +139,7 @@ export async function claimStoreWhatsappHandoff(client: SupabaseClient, input: {
     event_type: "store_whatsapp_handoff", title: "Cliente veio da loja para o WhatsApp",
     summary: `O cliente navegou na loja${handoff.page_path ? ` (${handoff.page_path})` : ""} e chamou no WhatsApp pelo botão.`,
     confidence: 1, visibility: "organization", tags: ["store_handoff", "lead_tracking"],
-    payload: { visitor_cookie_id: handoff.visitor_cookie_id, session_cookie_id: handoff.session_cookie_id, lead_id: input.leadId, page_path: handoff.page_path, product_id: handoff.product_id, code },
+    payload: { visitor_cookie_id: handoff.visitor_cookie_id, session_cookie_id: handoff.session_cookie_id, lead_id: input.leadId, page_path: handoff.page_path, product_id: handoff.product_id },
   }).then(() => undefined, () => undefined);
   return { code, pagePath: handoff.page_path as string | null };
 }
@@ -137,10 +160,24 @@ async function mergeEarlierLeadsOfBrowser(client: SupabaseClient, input: {
   const others = new Set<string>();
   for (const [type, value] of input.identities) {
     if (!value) continue;
-    const { data } = await client.from("lead_web_identities").select("lead_id")
+    const { data,error } = await client.from("lead_web_identities").select("lead_id")
       .eq("organization_id", input.organizationId).eq("identity_type", type).eq("identity_value", value);
+    if(error)return false;
     for (const row of (data ?? []) as Array<{ lead_id: string | null }>) {
       if (row.lead_id && row.lead_id !== input.keepLeadId) others.add(row.lead_id);
+    }
+  }
+  if(others.size>1)return false;
+  for(const id of others){
+    const existing=await client.from("leads").select("id,channel,phone_number")
+      .eq("organization_id",input.organizationId).eq("id",id).maybeSingle();
+    if(existing.error || !existing.data)return false;
+    if(["instagram_direct","facebook_messenger","whatsapp"].includes(existing.data.channel) || existing.data.phone_number){
+      const {linkedChannels}=await import("@/lib/leads/private-channels");
+      const group=await linkedChannels(client,input.organizationId,input.keepLeadId);
+      if(!group.some(row=>row.lead_id===id))return false;
+      // Already linked with better evidence. Never physically merge private channels.
+      others.delete(id);
     }
   }
   const merged: string[] = [];
@@ -153,10 +190,10 @@ async function mergeEarlierLeadsOfBrowser(client: SupabaseClient, input: {
     await client.from("intelligence_events").insert({
       scope: "organization", organization_id: input.organizationId, source_type: "client_marketing_tracking",
       source_id: input.keepLeadId, event_type: "lead_files_merged", title: "Arquivos do mesmo cliente unidos",
-      summary: "O navegador que mandou a mensagem no WhatsApp já tinha outro arquivo nesta empresa (ex.: veio de um link do Instagram). Tudo ficou em um arquivo só.",
+      summary: "O histórico da visita à loja foi vinculado ao atendimento no WhatsApp.",
       confidence: 0.95, visibility: "organization", tags: ["lead_merge", "store_whatsapp_handoff"],
       payload: { lead_id: input.keepLeadId, merged_lead_ids: merged },
     });
   }
-  return merged;
+  return merged.length===others.size;
 }

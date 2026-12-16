@@ -22,6 +22,14 @@ export async function deliveryPlan(client:SupabaseClient, input:{
   if(!isWithinSchedule(behavior))throw Error("Fora do horário do agente.");
   const latest=data[0];
   const messages:SocialMessage[]=data.map(row=>({...row,payload:null} as SocialMessage)).reverse();
+  if(meta.private_whatsapp_instance){
+    const {makeWhatsappLink}=await import("./private-whatsapp");
+    const url=await makeWhatsappLink(client,input);
+    const buttons:Row[]=behavior.interactiveMessages && meta.private_whatsapp_button
+      ? [{type:"web_url",title:"Falar no WhatsApp",url}] : [];
+    const parts:DeliveryPart[]=[{text:buttons.length?text:text+"\n"+url,audio:false,spoken:"",delay:typingDelayMs(text),buttons:!!buttons.length}];
+    return {parts,buttons,mid:null,quote:false,reaction:null};
+  }
   if(meta.private_quote || meta.private_receipt){
     const buttons:Row[]=[];
     if (meta.private_order && !meta.private_receipt) {

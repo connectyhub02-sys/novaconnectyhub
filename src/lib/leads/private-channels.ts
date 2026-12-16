@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type Row = Record<string, unknown>;
-export type ChannelMember = {lead_id:string; conversation_id:string; channel:string; group_id:string};
+export type ChannelMember = {lead_id:string; conversation_id:string; channel:string; group_id:string; confirmation_source?:string};
 type Thread = {id:string; lead_id:string; organization_id:string; channel:string; provider:string;
   provider_chat_id:string|null; whatsapp_instance_id:string|null; metadata:Row|null;
   instance?: {connectyhub_api_visibility:string|null;connectyhub_api_client_id:string|null;metadata:Row|null;status:string}|null};
@@ -28,7 +28,7 @@ export async function privateThreads(client:SupabaseClient,org:string,ids:string
 }
 
 export async function linkedChannels(client:SupabaseClient,org:string,leadId:string) {
-  const columns="group_id,lead_id,conversation_id,channel";
+  const columns="group_id,lead_id,conversation_id,channel,confirmation_source";
   const own=await client.from("lead_private_channels").select(columns).eq("organization_id",org).eq("lead_id",leadId).maybeSingle();
   if(own.error) throw Error("Vínculo indisponível.");
   if(!own.data) return [];

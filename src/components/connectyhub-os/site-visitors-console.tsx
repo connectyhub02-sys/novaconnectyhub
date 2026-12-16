@@ -6,7 +6,7 @@ const temperatureLabel: Record<SiteVisitorTemperature, string> = { frio: "Frio",
 const temperatureHint: Record<SiteVisitorTemperature, string> = {
   frio: "Só navegou",
   morno: "Aceitou avisos, compartilhou localização, mexeu no carrinho ou voltou 3 vezes",
-  quente: "Já é lead: conversou ou deixou contato",
+  quente: "Clicou no WhatsApp ou já foi identificado",
 };
 const temperatureClass: Record<SiteVisitorTemperature, string> = {
   frio: "bg-sky-50 text-sky-700",
@@ -56,7 +56,7 @@ export function SiteVisitorsConsole(props: {
         <h1 className="text-lg font-semibold text-slate-900">Visitantes da loja</h1>
         <p className="mt-1 text-sm text-slate-600">
           Todo mundo que entrou em {props.siteLabel} nos últimos 30 dias, mesmo sem deixar contato. Cada visitante tem um arquivo com o caminho que fez.
-          Quando conversa no WhatsApp, Direct ou Messenger, ou deixa um contato, vira lead quente e tudo vai para o arquivo do lead.
+          O clique no WhatsApp indica interesse e marca o visitante como quente. A mensagem com o código vincula a visita à conversa.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href={filterHref(null)} className={`rounded-lg border px-3 py-2 text-sm ${props.temperature ? "border-slate-200 text-slate-700" : "border-blue-600 bg-blue-50 text-blue-700"}`}>
@@ -95,7 +95,7 @@ export function SiteVisitorsConsole(props: {
                     <span className="text-sm text-slate-600">{describeVisitorOrigin(row)}</span>
                     <span className="text-sm text-slate-600">{row.page_views} {row.page_views === 1 ? "página" : "páginas"} · {row.sessions_count} {row.sessions_count === 1 ? "visita" : "visitas"}</span>
                     <span className="text-xs text-slate-500">
-                      {[row.push_granted && "Avisos", row.location_shared && "GPS", row.cart_activity && "Carrinho"].filter(Boolean).join(" · ")}
+                      {[row.push_granted && "Avisos", row.location_shared && "GPS", row.cart_activity && "Carrinho", row.whatsapp_clicked_at && "Clicou no WhatsApp"].filter(Boolean).join(" · ")}
                     </span>
                     <span className="ml-auto text-xs text-slate-500">{formatDate(row.last_seen_at)}</span>
                   </Link>
