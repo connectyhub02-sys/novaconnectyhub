@@ -1,5 +1,5 @@
 import { GatewayHttpError } from "@/lib/connectyhub-api/gateway";
-import { guardMetaOperation, metaInput, metaReplay, metaRoute, readMetaJson } from "@/lib/connectyhub-api/meta-guard";
+import { assertMetaNumberGranted, guardMetaOperation, metaInput, metaReplay, metaRoute, readMetaJson } from "@/lib/connectyhub-api/meta-guard";
 import { queueWhatsAppConversion } from "@/lib/meta/whatsapp-conversions";
 import { parseWhatsAppConversion } from "@/lib/meta/whatsapp-conversion-policy";
 
@@ -16,9 +16,7 @@ export function POST(request: Request) {
     const context = track(await guardMetaOperation(request, { family: "whatsapp_conversion_events", scope: "meta:events:write", operation: "whatsapp.conversion_events.create", write: true, body }));
     const replay = metaReplay(context);
     if (replay) return { body: replay };
-    const grant = await context.auth.client.from("connectyhub_official_api_grants").select("phone_number_id").eq("client_id", context.auth.apiClient.id).eq("phone_number_id", connectionId).maybeSingle();
-    if (grant.error) throw new GatewayHttpError(503, "grant_lookup_failed", "Não foi possível conferir o número agora.");
-    if (!grant.data) throw new GatewayHttpError(403, "connection_not_granted", "Este número não está autorizado para o projeto. Vincule em Desenvolvedores › API oficial.");
+    await assertMetaNumberGranted(context.auth, connectionId);
     const result = await queueWhatsAppConversion(context.auth.client, {
       ...conversion,
       organizationId: context.auth.apiClient.organization_id,

@@ -57,18 +57,25 @@ export type MetaGuardContext = {
  * (approved, consented, asset chosen, implemented), ownership of the requested asset, shared
  * per-minute budget, monthly write quota and idempotent writes.
  */
-export async function guardMetaOperation(request: Request, options: {
+export type MetaOperationOptions = {
   family: string;
   scope: GatewayScope;
   operation: string;
   assetId?: string | null;
   write: boolean;
   body?: unknown;
-}): Promise<MetaGuardContext> {
+};
+
+export async function guardMetaOperation(request: Request, options: MetaOperationOptions): Promise<MetaGuardContext> {
+  if (!metaCapabilityFamilies.some((item) => item.id === options.family)) throw new Error(`Família Meta desconhecida: ${options.family}`);
+  const auth = await authenticateGatewayRequest(request, [options.scope]);
+  return claimMetaOperation(auth, request.headers.get("idempotency-key"), options);
+}
+
+/** Same checks for a caller already authenticated with the scope (MCP): capability, asset, budget, idempotency. */
+export async function claimMetaOperation(auth: GatewayAuthContext, idempotencyKey: string | null, options: MetaOperationOptions): Promise<MetaGuardContext> {
   const family = metaCapabilityFamilies.find((item) => item.id === options.family);
   if (!family) throw new Error(`Família Meta desconhecida: ${options.family}`);
-
-  const auth = await authenticateGatewayRequest(request, [options.scope]);
   const input = await loadMetaCapabilityInput(auth);
   const capability = evaluateMetaCapability(family, input);
   if (!capability.available) {
@@ -82,7 +89,7 @@ export async function guardMetaOperation(request: Request, options: {
 
   let idempotency: string | null = null, hash: string | null = null;
   if (options.write) {
-    try { idempotency = officialIdempotency(request.headers.get("idempotency-key")); }
+    try { idempotency = officialIdempotency(idempotencyKey); }
     catch (error) { throw new GatewayHttpError(400, "idempotency_required", error instanceof Error ? error.message : "Envie o cabeçalho Idempotency-Key."); }
     hash = createHash("sha256").update(canonicalOfficialJson({ asset: assetId, body: options.body ?? null })).digest("hex");
   }
@@ -170,4 +177,28 @@ export async function readMetaJson(request: Request, max = 64_000): Promise<Reco
 /** Turns a validation message from a policy parser into a 400 for the API client. */
 export function metaInput<T>(parse: () => T): T {
   try { return parse(); } catch (error) { throw new GatewayHttpError(400, "invalid_request", error instanceof Error ? error.message : "Entrada inválida."); }
+}
+
+/** Runs one Meta operation for an authenticated caller and records its outcome (used by the MCP). */
+export async function runMetaOperation<T>(auth: GatewayAuthContext, idempotencyKey: string | null, options: MetaOperationOptions, run: (context: MetaGuardContext) => Promise<T>) {
+  const context = await claimMetaOperation(auth, idempotencyKey, options);
+  const replay = metaReplay(context);
+  if (replay) return replay as T;
+  try {
+    const result = await run(context);
+    if (context.write) await finishMetaOperation(context, "succeeded", result);
+    return result;
+  } catch (error) {
+    if (context.write) await finishMetaOperation(context, (error as { uncertain?: unknown })?.uncertain ? "uncertain" : "failed", null);
+    throw error;
+  }
+}
+
+/** The official number must be granted to the API project before any write on its behalf. */
+export async function assertMetaNumberGranted(auth: GatewayAuthContext, phoneNumberId: unknown) {
+  if (typeof phoneNumberId !== "string" || !/^\d{5,30}$/.test(phoneNumberId)) throw new GatewayHttpError(400, "invalid_request", "Informe connection_id (número oficial).");
+  const grant = await auth.client.from("connectyhub_official_api_grants").select("phone_number_id").eq("client_id", auth.apiClient.id).eq("phone_number_id", phoneNumberId).maybeSingle();
+  if (grant.error) throw new GatewayHttpError(503, "grant_lookup_failed", "Não foi possível conferir o número agora.");
+  if (!grant.data) throw new GatewayHttpError(403, "connection_not_granted", "Este número não está autorizado para o projeto. Vincule em Desenvolvedores › API oficial.");
+  return phoneNumberId;
 }

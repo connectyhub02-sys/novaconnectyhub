@@ -15,7 +15,8 @@ export default async function ChatMetaPage({
     requestedTab === "models" ||
     requestedTab === "lists" ||
     requestedTab === "numbers" ||
-    requestedTab === "reports"
+    requestedTab === "reports" ||
+    requestedTab === "measurement"
       ? requestedTab
       : "conversations";
   await connection();

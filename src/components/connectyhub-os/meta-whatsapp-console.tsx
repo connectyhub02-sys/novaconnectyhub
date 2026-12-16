@@ -3,6 +3,7 @@ import {MetaNumberInsights} from "./meta-number-insights";
 import {MetaAccountCapacity} from './meta-account-capacity';
 import {useCampaignFeed} from "./use-campaign-feed";
 import {ContactLists,contactListsEndpoint} from './meta-contact-lists';
+import {MetaMeasurementCatalog} from "./meta-measurement-catalog";
 import {initialList,interactiveList} from "@/lib/meta/interaction-policy";
 import {ListFields} from "./meta-interaction-fields";
 import {InteractionReports} from "./meta-interaction-reports";
@@ -58,7 +59,7 @@ const stamp = (value: string) =>
     hour: "2-digit",
     minute: "2-digit",
   });
-export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations" }: { admin?: boolean; initialTab?: "conversations" | "campaigns" | "models" | "reports" | "numbers" | "lists" }) {
+export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations" }: { admin?: boolean; initialTab?: "conversations" | "campaigns" | "models" | "reports" | "numbers" | "lists" | "measurement" }) {
   const [older, setOlder] = useState<{
     key: string;
     messages: ChatMessage[];
@@ -428,6 +429,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
             ["lists", "Listas de contatos"],
             ["models", "Modelos"],
             ["reports", "Relatórios"],
+            ...(admin ? [] : [["measurement", "Medição e catálogo"]]),
           ].map(([id, title]) => (
             <button
               key={id}
@@ -757,6 +759,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
         />
       )}
       {tab === "reports" && <><OfficialReports campaigns={campaigns} sender={sender} senders={data?.connections || []}/><InteractionReports endpoint={endpoint} sender={sender} campaigns={campaigns}/></>}
+      {tab === "measurement" && !admin && <MetaMeasurementCatalog />}
       {tab === 'lists' && <ContactLists endpoint={contactListsEndpoint+(admin?'?admin=1':'')}/>}
       {tab === "conversations" && data && (
         <div className="grid min-h-[650px] lg:h-[calc(100dvh-295px)] lg:min-h-[650px] lg:grid-cols-[260px_minmax(340px,1fr)] xl:grid-cols-[230px_minmax(280px,1fr)_250px] 2xl:grid-cols-[280px_minmax(360px,1fr)_290px]">

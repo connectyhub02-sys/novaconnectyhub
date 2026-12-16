@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { authenticateGatewayRequest, formatGatewayError } from "@/lib/connectyhub-api/gateway";
-import { handleMcpMessage } from "@/lib/connectyhub-api/mcp";
+import { authenticateGatewayRequest, formatGatewayError, GatewayHttpError } from "@/lib/connectyhub-api/gateway";
+import { handleMcpMessage, toolsForKey } from "@/lib/connectyhub-api/mcp";
 import { assertMcpAllowed, recordMcpCall } from "@/lib/connectyhub-api/mcp-control";
 
 export const runtime = "nodejs";
@@ -10,7 +10,9 @@ export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest) {
   let auth;
   try {
-    auth = await authenticateGatewayRequest(request, ["instances:read"]);
+    auth = await authenticateGatewayRequest(request);
+    // Any key with at least one MCP tool may connect; each tool still requires its own scope.
+    if (!toolsForKey(auth).length) throw new GatewayHttpError(403, "insufficient_scope", "Esta chave não tem permissão para nenhuma ferramenta do MCP.");
     await assertMcpAllowed(auth);
   } catch (error) {
     const formatted = formatGatewayError(error);
