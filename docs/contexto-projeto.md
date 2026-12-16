@@ -2,7 +2,7 @@
 
 ## Max interno da ConnectyHub — 16/12/2026
 
-O Max interno já tem identidade e uma consulta privada de catálogo. Ver [escopo e operação](max-interno.md). Apenas um computador cadastrado. Separar as definições de navegação de uma tela validada e da permissão real do usuário. A vinculação não concede gestão do painel, dados de empresas, execução de código ou acesso ao banco. Não usar ou vincular outras organizações neste piloto. O trabalho local do Max no código continua sujeito aos controles próprios do aplicativo. O painel de controle do vínculo fica em Desenvolvimento → Max interno. Alterações nos dois repositórios devem manter compatibilidade com a versão 1 do contrato.
+A versão 1 do vínculo oferece o catálogo dos dois painéis. A versão 2 acrescenta operações privadas para o computador do Max interno habilitado no servidor. Ver [escopo e operação](max-interno.md). O Max se reporta a Magno e responde consultas de operação sem delegá-las ao Codex. Consultas de cliente usam a empresa selecionada, mantendo o contrato pagador de IA separado da empresa de execução e da carteira de Consultas. Confirmações de alterações exigem proposta e recibo. Distinguir menus mapeados, dados relacionados e efetiva execução de cada comando. Não vincular computadores de clientes à identidade administrativa. Controle do vínculo em Desenvolvimento → Max interno. Manter a compatibilidade do catálogo com a versão 1.
 
 ## Universo ConnectyHub e administração de integrações — 16/12/2026
 

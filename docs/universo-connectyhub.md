@@ -6,7 +6,7 @@ O primeiro resultado que o produto deve entregar é uma empresa conseguir trabal
 
 ## Situação do piloto de 16/12/2026
 
-A consulta privada de identidade, versão e catálogo foi publicada para o Max interno. Ver [operação do vínculo](max-interno.md). A etapa 2 tem escopo parcial. Não foi habilitada a participação de outra empresa. O fluxo de alertas de venda, o instalador comercial e os departamentos continuam no planejamento. Os resultados operacionais prevalecem sobre as hipóteses abaixo.
+O Max interno tem catálogo e consultas operacionais privadas. A cobertura de leitura de cada módulo e os três tipos de alteração com recibo estão documentados separadamente. Ver [operação do vínculo](max-interno.md). A etapa 2 tem escopo parcial. Não foi habilitada a participação de outra empresa. O fluxo de alertas de venda, o instalador comercial e os departamentos continuam no planejamento. Os resultados operacionais prevalecem sobre as hipóteses abaixo.
 
 ## Um produto com duas partes
 
