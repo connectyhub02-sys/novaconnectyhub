@@ -1,3 +1,10 @@
+import * as locations from "@/lib/company-locations/shared";
+import {runtimeHarness} from "./helpers/whatsapp-runtime-harness";
+import * as sections from "@/lib/whatsapp/prompt-sections";
+import * as channels from "@/lib/agents/multichannel";
+import * as qualification from "@/lib/leads/qualification";
+import {defaultWhatsappBehaviorConfig} from "@/lib/whatsapp/agent-behavior";
+
 import { describe, it, vi, expect, beforeEach } from "vitest";
 import { whatsappContinuity } from "@/lib/leads/whatsapp-continuity";
 import { volatilePromptSectionKeys } from "@/lib/whatsapp/prompt-sections";
@@ -110,4 +117,37 @@ describe("WhatsApp continuation with confirmed private channels",()=>{
     expect(source).toMatch(/key: "lead_memory", lines: \[\s*\.\.\.buildLeadMemoryLines\(input.lead, input.behavior\),\s*\.\.\.\(input.socialMemory \?\? \[\]\)/);
     expect(volatilePromptSectionKeys.has("lead_memory")).toBe(true);
   });
+});
+
+it("adds only the bounded social memory to the real WhatsApp prompt",async()=>{
+  const runtime=runtimeHarness({
+    "./prompt-sections":sections,
+    "@/lib/company-locations/shared":locations,
+    "@/lib/agents/multichannel":channels,
+    "@/lib/leads/qualification":qualification,
+    "./eliane-agent":{isElianeWhatsappAgentIdentity:()=>false},
+  });
+  const input={
+    organization:{id:"store",name:"Loja",slug:"loja"},
+    agent:{id:"agent",name:"Ana",prompt:"Atenda com clareza.",metadata:{}},
+    globalAgent:null,behavior:defaultWhatsappBehaviorConfig,
+    qualification:qualification.defaultLeadQualificationConfig,
+    lead:{id:"wa",display_name:"Carlos",metadata:{lead_memory:{summary:"Prefere texto curto"}}},
+    knowledge:[],linkButtons:[],companyLocations:[],salesCatalog:[],salesCatalogSettings:null,
+    salesCatalogShippingSettings:null,salesCatalogShippingQuotes:[],salesCatalogOrders:[],learnings:[],
+    crossAgentContext:null,commerceStoreContext:null,registeredClientContext:null,
+    messages:[],userText:turn.userText,conversationMetadata:null,
+  };
+  vi.useFakeTimers();
+  try{
+    vi.setSystemTime(new Date(turn.at));
+    const original=runtime<string>("buildSystemInstruction",input);
+    const empty=runtime<string>("buildSystemInstruction",{...input,socialMemory:[]});
+    expect(empty).toBe(original);
+    const memory=await whatsappContinuity(client,turn);
+    const linked=runtime<string>("buildSystemInstruction",{...input,socialMemory:memory});
+    expect(linked).toContain("Prefere texto curto");
+    expect(linked).toContain("Gola V");
+    expect(linked.replace("\n"+memory.join("\n"),"")===original).toBe(true);
+  }finally{vi.useRealTimers();}
 });

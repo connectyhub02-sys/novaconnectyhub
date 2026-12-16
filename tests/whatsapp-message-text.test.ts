@@ -1,5 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {readHumanMessageText,readProviderMessageText} from '../src/lib/whatsapp/message-text';
+import * as attendanceChannels from '../src/lib/client-os/attendance-channels';
 import * as contactMessages from '../src/lib/automations/lead-contact-message';
 import {serverModuleHarness} from './helpers/server-module-harness';
 import type * as Media from '../src/lib/whatsapp/message-media';
@@ -8,7 +9,7 @@ import type {ClientLeadMessage} from '../src/lib/client-os/leads-crm';
 const descriptor={URL:'https://mmg.whatsapp.net/v/t62/audio.enc?token=private',mimetype:'audio/ogg; codecs=opus',fileSHA256:'private-hash',mediaKey:'private-key',PTT:true,seconds:12};
 const serialized=JSON.stringify(descriptor);
 const media=serverModuleHarness<typeof Media>('src/lib/whatsapp/message-media.ts');
-const crm=serverModuleHarness<{mapMessage:(row:unknown)=>ClientLeadMessage}>('src/lib/client-os/leads-crm.ts',{'@/lib/whatsapp/message-media':media},['mapMessage']);
+const crm=serverModuleHarness<{mapMessage:(row:unknown)=>ClientLeadMessage}>('src/lib/client-os/leads-crm.ts',{'./attendance-channels':attendanceChannels,'@/lib/whatsapp/message-media':media},['mapMessage']);
 const ingest=serverModuleHarness<{extractMessageSnapshot:(payload:unknown)=>{textContent:string|null;messageType:string}}>('src/lib/whatsapp/webhook-ingest.ts',{
   '@/lib/automations/lead-contact-message':contactMessages,
   './lead-avatar-sync':{readLeadProfileImageUrl:()=>null},
