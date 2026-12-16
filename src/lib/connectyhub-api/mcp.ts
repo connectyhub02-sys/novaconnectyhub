@@ -11,7 +11,7 @@ import {
   type GatewayAuthContext,
 } from "./gateway";
 import { listCatalogProducts } from "./catalog";
-import { metaMcpTools } from "./mcp-meta";
+import { metaMcpPhaseTools, metaMcpTools } from "./mcp-meta";
 
 /**
  * ConnectyHub MCP server (Streamable HTTP, stateless JSON responses).
@@ -25,7 +25,8 @@ type Tool = {
   name: string;
   title: string;
   description: string;
-  scope: "instances:read" | "messages:send" | "provider:proxy" | "meta:read" | "meta:events:write" | "meta:catalog:write";
+  scope: "instances:read" | "messages:send" | "provider:proxy" | `meta:${string}`;
+  destructive?: boolean;
   readOnly: boolean;
   inputSchema: Json;
   run: (auth: GatewayAuthContext, args: Json) => Promise<unknown>;
@@ -131,6 +132,7 @@ export const mcpTools: Tool[] = [
     },
   },
   ...metaMcpTools,
+  ...metaMcpPhaseTools,
 ];
 
 function scopesOf(auth: GatewayAuthContext) {
@@ -182,7 +184,7 @@ export async function handleMcpMessage(auth: GatewayAuthContext, message: RpcReq
           title: tool.title,
           description: tool.description,
           inputSchema: tool.inputSchema,
-          annotations: { readOnlyHint: tool.readOnly, destructiveHint: tool.name === "meta_delete_catalog_products", openWorldHint: !tool.readOnly },
+          annotations: { readOnlyHint: tool.readOnly, destructiveHint: tool.name === "meta_delete_catalog_products" || tool.destructive === true, openWorldHint: !tool.readOnly },
         })),
       },
     };

@@ -13,8 +13,9 @@ export type MetaMcpTool = {
   name: string;
   title: string;
   description: string;
-  scope: Extract<GatewayScope, "meta:read" | "meta:events:write" | "meta:catalog:write">;
+  scope: Extract<GatewayScope, `meta:${string}`>;
   readOnly: boolean;
+  destructive?: boolean;
   inputSchema: Json;
   run: (auth: GatewayAuthContext, args: Json) => Promise<unknown>;
 };
@@ -162,4 +163,104 @@ export const metaMcpTools: MetaMcpTool[] = [
         domain(() => catalogBatchStatus(auth.client, { organizationId: org(auth), batchId, catalogId: id })));
     },
   },
+];
+
+// Phases 0–5 -------------------------------------------------------------------------------------
+// Same services and checks as the REST routes. Money tools (start a campaign, activate ads, change a
+// budget) stay out of the MCP; writes say so in the description so the assistant confirms first.
+
+type ToolSpec = {
+  name: string; title: string; description: string; family: string; scope: MetaMcpTool["scope"]; operation: string;
+  write?: boolean; destructive?: boolean; properties?: Json; required?: string[];
+  target?: (args: Json) => string | null;
+  run: (context: import("./meta-guard").MetaGuardContext, args: Json) => Promise<unknown>;
+};
+const params = (args: Json, keys: string[]) => {
+  const search = new URLSearchParams();
+  for (const key of keys) if (typeof args[key] === "string" || typeof args[key] === "number") search.set(key, String(args[key]));
+  return search;
+};
+const text = (args: Json, key: string) => {
+  if (typeof args[key] !== "string" || !(args[key] as string).trim()) throw new GatewayHttpError(400, "invalid_request", `Informe ${key}.`);
+  return args[key] as string;
+};
+const unwrap = (value: unknown) => (value && typeof value === "object" && "body" in (value as Json) ? (value as Json).body : value);
+
+function specTool(spec: ToolSpec): MetaMcpTool {
+  const properties = { ...(spec.properties ?? {}), ...(spec.write ? { idempotency_key: idempotencyKey } : {}) };
+  const required = [...(spec.required ?? []), ...(spec.write ? ["idempotency_key"] : [])];
+  return {
+    name: spec.name, title: spec.title, description: spec.description, scope: spec.scope, readOnly: !spec.write,
+    ...(spec.destructive ? { destructive: true } : {}),
+    inputSchema: { type: "object", properties, ...(required.length ? { required } : {}) },
+    run: (auth, args) => {
+      const body = { ...args };
+      delete body.idempotency_key;
+      return runMetaOperation(auth, spec.write ? idem(args) : null, { family: spec.family, scope: spec.scope, operation: spec.operation, write: Boolean(spec.write), body, target: spec.target?.(args) ?? null }, async (context) => unwrap(await spec.run(context, body)));
+    },
+  };
+}
+
+const phone = { type: "string", description: "Telefone com DDI e DDD (5511999999999)." };
+const network = { type: "string", enum: ["instagram", "facebook"] };
+
+export const metaMcpPhaseTools: MetaMcpTool[] = [
+  specTool({ name: "meta_connections", title: "Contas Meta conectadas", description: "Página, Instagram, conta de anúncios e números de WhatsApp conectados pela empresa.", family: "connections", scope: "meta:read", operation: "connections.list",
+    run: async (context) => (await import("./meta-onboarding")).metaConnections(context.auth.client, context.auth.apiClient.organization_id) }),
+  specTool({ name: "meta_create_connection_link", title: "Criar link de conexão", description: "Cria um link para a empresa conectar Facebook, Instagram e anúncios (meta_assets) ou um número de WhatsApp. Mostre o link à pessoa; ele vale 7 dias.", family: "connections", scope: "meta:connect", operation: "onboarding_sessions.create", write: true,
+    properties: { kind: { type: "string", enum: ["meta_assets", "whatsapp"] } },
+    run: async (context, args) => {
+      const { parseOnboardingRequest } = await import("./meta-api-policy");
+      return (await import("./meta-onboarding")).createOnboardingSession(context.auth, input(() => parseOnboardingRequest(args)));
+    } }),
+  specTool({ name: "meta_whatsapp_campaigns", title: "Campanhas do WhatsApp", description: "Lista as campanhas do WhatsApp oficial com situação e resultados.", family: "whatsapp_campaigns", scope: "meta:read", operation: "whatsapp.campaigns.list",
+    run: async (context) => (await import("./meta-whatsapp-api")).listCampaigns(context) }),
+  specTool({ name: "meta_whatsapp_campaign", title: "Detalhes da campanha", description: "Mostra uma campanha, o custo estimado e a version usada para iniciar.", family: "whatsapp_campaigns", scope: "meta:read", operation: "whatsapp.campaigns.get",
+    properties: { id: { type: "string" } }, required: ["id"], run: async (context, args) => (await import("./meta-whatsapp-api")).getCampaign(context, text(args, "id")) }),
+  specTool({ name: "meta_create_whatsapp_campaign_draft", title: "Preparar campanha do WhatsApp", description: "Cria o rascunho de uma campanha com modelo aprovado. Não envia nada: a pessoa revisa custo e público e inicia no painel ou pela API. Só para contatos que autorizaram.", family: "whatsapp_campaigns", scope: "meta:whatsapp:write", operation: "whatsapp.campaigns.create", write: true,
+    properties: { connection_id: { type: "string" }, name: { type: "string" }, template_name: { type: "string" }, language: { type: "string" }, consent: { type: "boolean" }, consent_note: { type: "string" },
+      contacts: { type: "array", items: { type: "object", properties: { phone, name: { type: "string" } }, required: ["phone"] } }, list_id: { type: "string" }, list_revision: { type: "integer" }, scheduled_at: { type: "string" } },
+    required: ["connection_id", "name", "template_name", "language", "consent", "consent_note"],
+    run: async (context, args) => (await import("./meta-whatsapp-api")).createCampaign(context, args) }),
+  specTool({ name: "meta_whatsapp_contact_lists", title: "Listas de contatos", description: "Listas de contatos salvas para campanhas.", family: "whatsapp_campaigns", scope: "meta:read", operation: "whatsapp.contact_lists.list",
+    properties: { offset: { type: "integer", minimum: 0 } }, run: async (context, args) => (await import("./meta-whatsapp-api")).listContactLists(context, Number(args.offset ?? 0)) }),
+  specTool({ name: "meta_whatsapp_number_health", title: "Saúde do número", description: "Qualidade, limites e estatísticas de um número oficial, e a capacidade de campanhas da conta.", family: "whatsapp_campaigns", scope: "meta:read", operation: "whatsapp.numbers.health",
+    properties: { connection_id: { type: "string" }, section: { type: "string", enum: ["overview", "profile", "statistics", "links"] }, days: { type: "integer", enum: [7, 30] } }, required: ["connection_id"],
+    run: async (context, args) => (await import("./meta-whatsapp-api")).numberHealth(context, text(args, "connection_id"), typeof args.section === "string" ? args.section : "overview", Number(args.days ?? 7)) }),
+  specTool({ name: "meta_whatsapp_ad_clicks", title: "Cliques em anúncios para WhatsApp", description: "Anúncios de clique para WhatsApp que um contato clicou nos últimos 30 dias.", family: "whatsapp_campaigns", scope: "meta:read", operation: "whatsapp.ad_clicks.list",
+    properties: { phone }, required: ["phone"], run: async (context, args) => (await import("./meta-growth-api")).whatsappAdClicks(context, params(args, ["phone"])) }),
+  specTool({ name: "meta_conversations", title: "Conversas do Messenger e Instagram", description: "Conversas mais recentes do Messenger e do Instagram Direct.", family: "inbox", scope: "meta:read", operation: "inbox.conversations.list",
+    properties: { channel: { type: "string", enum: ["instagram_direct", "facebook_messenger"] }, before: { type: "string" } }, run: async (context, args) => (await import("./meta-social-api")).listConversations(context, params(args, ["channel", "before"])) }),
+  specTool({ name: "meta_conversation_messages", title: "Mensagens da conversa", description: "Últimas 100 mensagens de uma conversa do Messenger ou Instagram.", family: "inbox", scope: "meta:read", operation: "inbox.messages.list",
+    properties: { conversation_id: { type: "string" } }, required: ["conversation_id"], run: async (context, args) => (await import("./meta-social-api")).conversationMessages(context, text(args, "conversation_id")) }),
+  specTool({ name: "meta_reply_conversation", title: "Responder no Messenger ou Instagram", description: "Envia uma resposta na conversa (janela de 24 horas da Meta). Confirme o texto com a pessoa antes.", family: "inbox", scope: "meta:inbox:send", operation: "inbox.messages.send", write: true,
+    properties: { conversation_id: { type: "string" }, text: { type: "string", maxLength: 1000 } }, required: ["conversation_id", "text"], target: (args) => typeof args.conversation_id === "string" ? args.conversation_id : null,
+    run: async (context, args) => (await import("./meta-social-api")).replyConversation(context, text(args, "conversation_id"), args) }),
+  specTool({ name: "meta_posts", title: "Publicações", description: "Publicações da Página (facebook) ou do Instagram conectado.", family: "comments", scope: "meta:read", operation: "comments.posts.list",
+    properties: { network, after: { type: "string" } }, required: ["network"], run: async (context, args) => (await import("./meta-social-api")).listPosts(context, params(args, ["network", "after"])) }),
+  specTool({ name: "meta_post_comments", title: "Comentários da publicação", description: "Comentários de uma publicação, cada um com comment_token para responder ou moderar.", family: "comments", scope: "meta:read", operation: "comments.list",
+    properties: { post_id: { type: "string" }, network, after: { type: "string" } }, required: ["post_id", "network"],
+    run: async (context, args) => (await import("./meta-social-api")).listComments(context, text(args, "post_id"), params(args, ["network", "after"])) }),
+  specTool({ name: "meta_reply_comment", title: "Responder comentário", description: "Responde publicamente a um comentário. Confirme o texto com a pessoa antes.", family: "comments", scope: "meta:inbox:send", operation: "comments.reply", write: true,
+    properties: { comment_token: { type: "string" }, text: { type: "string", maxLength: 1000 } }, required: ["comment_token", "text"], run: async (context, args) => (await import("./meta-social-api")).replyComment(context, args) }),
+  specTool({ name: "meta_moderate_comment", title: "Ocultar ou excluir comentário", description: "Oculta, mostra de novo ou exclui um comentário. Excluir não pode ser desfeito: confirme com a pessoa.", family: "comments", scope: "meta:comments:moderate", operation: "comments.moderate", write: true, destructive: true,
+    properties: { comment_token: { type: "string" }, action: { type: "string", enum: ["hide", "unhide", "delete"] } }, required: ["comment_token", "action"], run: async (context, args) => (await import("./meta-social-api")).moderateComment(context, args) }),
+  specTool({ name: "meta_publishing_calendar", title: "Calendário de publicações", description: "Publicações programadas, publicadas e rascunhos no Facebook e Instagram.", family: "publishing", scope: "meta:read", operation: "publishing.posts.list",
+    properties: { from: { type: "string" }, until: { type: "string" } }, run: async (context, args) => (await import("./meta-publishing-api")).listPublishingPosts(context, params(args, ["from", "until"])) }),
+  specTool({ name: "meta_create_post_draft", title: "Criar rascunho de publicação", description: "Cria um rascunho com legenda, mídia e data. Não publica: a pessoa aprova no painel ou pela API.", family: "publishing", scope: "meta:publish", operation: "publishing.posts.create", write: true,
+    properties: { caption: { type: "string" }, media_url: { type: "string" }, format: { type: "string" }, surfaces: { type: "array", items: { type: "string" } }, scheduled_for: { type: "string" }, link_url: { type: "string" }, title: { type: "string" } }, required: ["caption"],
+    run: async (context, args) => (await import("./meta-publishing-api")).createPublishingPost(context, args) }),
+  specTool({ name: "meta_lead_forms", title: "Formulários de leads", description: "Formulários instantâneos da Página e se os leads são importados.", family: "lead_ads", scope: "meta:read", operation: "lead_ads.forms.list",
+    run: async (context) => (await import("./meta-growth-api")).leadForms(context) }),
+  specTool({ name: "meta_leads", title: "Leads de anúncios", description: "Leads recebidos dos formulários, com respostas e anúncio de origem.", family: "lead_ads", scope: "meta:read", operation: "lead_ads.leads.list",
+    properties: { form_id: { type: "string" }, before: { type: "string" } }, run: async (context, args) => (await import("./meta-growth-api")).listLeads(context, params(args, ["form_id", "before"])) }),
+  specTool({ name: "meta_pixel_status", title: "Pixel e conversões", description: "Pixel escolhido e os últimos eventos enviados à Meta.", family: "pixel_conversions", scope: "meta:read", operation: "pixel.events.list",
+    run: async (context) => (await import("./meta-growth-api")).pixelStatus(context) }),
+  specTool({ name: "meta_ads_report", title: "Relatório de anúncios", description: "Resultados da conta de anúncios conectada (gasto, alcance, cliques, leads) por período.", family: "ads_read", scope: "meta:read", operation: "ads.report",
+    properties: { days: { type: "string" }, since: { type: "string" }, until: { type: "string" } }, run: async (context, args) => (await import("./meta-growth-api")).adsReport(context, params(args, ["days", "since", "until"])) }),
+  specTool({ name: "meta_ads_campaigns", title: "Campanhas de anúncios", description: "Campanhas da conta de anúncios conectada, com situação e orçamento.", family: "ads_read", scope: "meta:read", operation: "ads.campaigns.list",
+    properties: { after: { type: "string" } }, run: async (context, args) => (await import("./meta-growth-api")).adsCampaigns(context, params(args, ["after"])) }),
+  specTool({ name: "meta_pause_ad", title: "Pausar anúncio", description: "Pausa uma campanha, conjunto ou anúncio da conta conectada. Ativar e mudar orçamento não estão no MCP.", family: "ads_manage", scope: "meta:ads:write", operation: "ads.objects.status", write: true,
+    properties: { id: { type: "string" } }, required: ["id"], target: (args) => typeof args.id === "string" ? args.id : null,
+    run: async (context, args) => (await import("./meta-growth-api")).setAdStatus(context, text(args, "id"), { status: "PAUSED" }) }),
 ];

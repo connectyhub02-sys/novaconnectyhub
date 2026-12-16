@@ -26,7 +26,10 @@ const call = (scopes: string[], name: string, args: Record<string, unknown>) => 
 
 describe("ferramentas Meta no MCP", () => {
   it("lista só o que os escopos da chave permitem, e a chave oficial de leitura vê o mapa", async () => {
-    expect((await names(["whatsapp:read"])).map((tool) => tool.name)).toEqual(["meta_capabilities", "meta_list_catalogs", "meta_list_catalog_products", "meta_catalog_batch_status"]);
+    const readOnly = await names(["whatsapp:read"]);
+    expect(readOnly.map((tool) => tool.name)).toEqual(expect.arrayContaining(["meta_capabilities", "meta_list_catalogs", "meta_connections", "meta_leads", "meta_ads_report"]));
+    expect(readOnly.every((tool) => !["meta_reply_comment", "meta_pause_ad", "meta_create_post_draft", "meta_report_whatsapp_conversion"].includes(tool.name))).toBe(true);
+    expect((await names(["meta:comments:moderate"])).find((tool) => tool.name === "meta_moderate_comment")?.annotations.destructiveHint).toBe(true);
     const full = await names(["meta:read", "meta:events:write", "meta:catalog:write"]);
     expect(full.map((tool) => tool.name)).toEqual(expect.arrayContaining(["meta_report_whatsapp_conversion", "meta_upsert_catalog_products", "meta_delete_catalog_products"]));
     expect(full.find((tool) => tool.name === "meta_delete_catalog_products")?.annotations.destructiveHint).toBe(true);

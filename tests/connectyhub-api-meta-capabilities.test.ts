@@ -25,7 +25,7 @@ describe("Meta capability map", () => {
     const ids = metaCapabilityFamilies.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
     const supported = evaluateMetaCapabilities(ready).filter((item) => item.supported).map((item) => item.id);
-    expect(supported).toEqual(["whatsapp_messaging", "whatsapp_conversion_events", "catalog"]);
+    expect([...supported].sort()).toEqual(["connections", "whatsapp_messaging", "whatsapp_campaigns", "whatsapp_conversion_events", "catalog", "inbox", "comments", "publishing", "lead_ads", "pixel_conversions", "ads_read", "ads_manage"].sort());
   });
 
   it("marks the official WhatsApp API available when a number is granted and the project is enabled", () => {
@@ -88,14 +88,11 @@ describe("Meta capability map", () => {
 
   it("accepts either a page or an Instagram account for social families", () => {
     const pageOnly = { ...ready, oauth: { ...ready.oauth!, instagramBusinessId: null } };
-    expect(evaluateMetaCapability(family("publishing"), pageOnly).status).toBe("coming_soon");
+    expect(evaluateMetaCapability(family("publishing"), pageOnly).status).toBe("available");
   });
 
-  it("marks approved families without a public endpoint as coming soon, never as available", () => {
-    const map = byId(ready);
-    for (const id of ["whatsapp_campaigns", "inbox", "comments", "publishing", "lead_ads", "ads_read", "ads_manage"]) {
-      expect(map[id]).toMatchObject({ supported: false, available: false, status: "coming_soon" });
-    }
+  it("marks families without a public endpoint as coming soon, never as available", () => {
+    expect(byId(ready).organic_insights).toMatchObject({ supported: false, available: false });
   });
 
   it("limits actions to the company's own chosen assets", () => {
