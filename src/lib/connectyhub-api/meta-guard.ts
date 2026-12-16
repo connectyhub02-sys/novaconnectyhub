@@ -66,6 +66,8 @@ export type MetaOperationOptions = {
   scope: GatewayScope;
   operation: string;
   assetId?: string | null;
+  /** Resource in the path (campaign, list, post...): part of the idempotency hash, never an ownership claim. */
+  target?: string | null;
   write: boolean;
   body?: unknown;
 };
@@ -95,7 +97,7 @@ export async function claimMetaOperation(auth: GatewayAuthContext, idempotencyKe
   if (options.write) {
     try { idempotency = officialIdempotency(idempotencyKey); }
     catch (error) { throw new GatewayHttpError(400, "idempotency_required", error instanceof Error ? error.message : "Envie o cabeçalho Idempotency-Key."); }
-    hash = createHash("sha256").update(canonicalOfficialJson({ asset: assetId, body: options.body ?? null })).digest("hex");
+    hash = createHash("sha256").update(canonicalOfficialJson({ asset: assetId, target: options.target ?? null, operation: options.operation, body: options.body ?? null })).digest("hex");
   }
 
   const claimed = await auth.client.rpc("claim_meta_api_operation", {

@@ -33,8 +33,8 @@ export const metaCapabilityFamilies: readonly MetaCapabilityFamily[] = [
   { id: "organic_insights", label: "Métricas orgânicas de página, perfil e posts", permissions: ["read_insights", "instagram_manage_insights"], appReview: "in_review", endpoint: null, asset: "page_or_instagram" },
   { id: "lead_ads", label: "Leads de anúncios", permissions: ["leads_retrieval", "pages_manage_metadata", "pages_manage_ads"], appReview: "approved", endpoint: "/api/v1/meta/lead-forms", asset: "facebook_page" },
   { id: "pixel_conversions", label: "Pixel e API de Conversões do site", permissions: ["ads_read", "ads_management"], appReview: "approved", endpoint: "/api/v1/meta/pixel/events", asset: "ad_account" },
-  { id: "ads_read", label: "Anúncios: contas, campanhas e relatórios", permissions: ["ads_read"], appReview: "approved", endpoint: "/api/v1/meta/ads", asset: "ad_account" },
-  { id: "ads_manage", label: "Anúncios: pausar, ativar e ajustar orçamento com teto", permissions: ["ads_management"], appReview: "approved", endpoint: "/api/v1/meta/ads/campaigns", asset: "ad_account" },
+  { id: "ads_read", label: "Anúncios: contas, campanhas e relatórios", permissions: ["ads_read"], appReview: "approved", endpoint: "/api/v1/meta/ads/report", asset: "ad_account" },
+  { id: "ads_manage", label: "Anúncios: pausar, ativar e ajustar orçamento com teto", permissions: ["ads_management"], appReview: "approved", endpoint: "/api/v1/meta/ads/objects", asset: "ad_account" },
   { id: "whatsapp_conversion_events", label: "Eventos de conversão do WhatsApp", permissions: ["whatsapp_business_manage_events"], appReview: "not_requested", endpoint: "/api/v1/meta/whatsapp/conversion-events", asset: "whatsapp_number" },
   { id: "catalog", label: "Catálogo de produtos", permissions: ["catalog_management"], appReview: "testing_only", endpoint: "/api/v1/meta/catalogs", asset: "whatsapp_number" },
 ];
