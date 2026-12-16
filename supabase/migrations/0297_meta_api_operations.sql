@@ -35,6 +35,11 @@ begin
   select * into prior from connectyhub_meta_api_operations where client_id=p_client and operation=p_operation and idempotency_key=p_idempotency;
   if found then
    if prior.request_hash<>p_hash then raise exception 'idempotency_conflict'; end if;
+   -- A write that certainly failed may run again under the same key; an uncertain one never does.
+   if prior.status='failed' then
+    update connectyhub_meta_api_operations set status='processing',result=null,api_key_id=p_key,created_at=now() where id=prior.id returning * into op;
+    return to_jsonb(op)||'{"replay":false}'::jsonb;
+   end if;
    return to_jsonb(prior)||'{"replay":true}'::jsonb;
   end if;
  end if;

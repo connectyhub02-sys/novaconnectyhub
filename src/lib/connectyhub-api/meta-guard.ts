@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { authenticateGatewayRequest, GatewayHttpError, type GatewayAuthContext, type GatewayScope } from "./gateway";
+import { authenticateGatewayRequest, formatGatewayError, GatewayHttpError, type GatewayAuthContext, type GatewayScope } from "./gateway";
 import { allowedMetaAssets, evaluateMetaCapability, metaCapabilityFamilies, type MetaCapabilityInput } from "./meta-capabilities";
 import { canonicalOfficialJson, officialIdempotency } from "./official-policy";
 
@@ -46,6 +46,7 @@ export type MetaGuardContext = {
   auth: GatewayAuthContext;
   input: MetaCapabilityInput;
   operationId: string;
+  write: boolean;
   replay: boolean;
   /** Stored result of an already accepted write with the same Idempotency-Key. */
   previousResult: unknown;
@@ -106,7 +107,7 @@ export async function guardMetaOperation(request: Request, options: {
     throw new GatewayHttpError(503, "operation_not_registered", "Não foi possível registrar a operação agora. Tente de novo em instantes.");
   }
   const op = claimed.data as { id: string; replay: boolean; result?: unknown };
-  return { auth, input, operationId: op.id, replay: op.replay === true, previousResult: op.result ?? null };
+  return { auth, input, operationId: op.id, write: options.write, replay: op.replay === true, previousResult: op.result ?? null };
 }
 
 /** Records the outcome of a write. "uncertain" means Meta may have applied it: never retried automatically. */
@@ -118,4 +119,55 @@ export async function finishMetaOperation(context: MetaGuardContext, status: "su
     p_result: result ?? null,
   });
   if (finished.error) console.error("meta_api_finish_failed", { operationId: context.operationId, message: finished.error.message });
+}
+
+type DomainError = Error & { code?: unknown; status?: unknown };
+
+/**
+ * Runs a public Meta route: JSON response, private cache, replay of an accepted write and errors
+ * mapped to the public shape. Domain errors (code + status) keep their message; others do not leak.
+ */
+export async function metaRoute(handler: (track: (context: MetaGuardContext) => MetaGuardContext) => Promise<{ body: unknown; status?: number }>) {
+  const headers = { "Cache-Control": "private, no-store" };
+  let tracked: MetaGuardContext | null = null;
+  const track = (context: MetaGuardContext) => (tracked = context);
+  try {
+    const { body, status } = await handler(track);
+    const done = tracked as MetaGuardContext | null;
+    if (done?.write && !done.replay) await finishMetaOperation(done, "succeeded", body);
+    return Response.json(body, { status: status ?? 200, headers });
+  } catch (error) {
+    const done = tracked as MetaGuardContext | null;
+    if (done?.write && !done.replay) {
+      const uncertain = Boolean((error as { uncertain?: unknown })?.uncertain);
+      await finishMetaOperation(done, uncertain ? "uncertain" : "failed", null);
+    }
+    const known = error as DomainError;
+    const domain = !(error instanceof GatewayHttpError) && typeof known?.code === "string" && typeof known?.status === "number";
+    const formatted = formatGatewayError(domain ? new GatewayHttpError(known.status as number, known.code as string, known.message) : error);
+    return Response.json(formatted.body, { status: formatted.status, headers });
+  }
+}
+
+/** Replay of a write already accepted under the same Idempotency-Key, or a conflict while it runs. */
+export function metaReplay(context: MetaGuardContext) {
+  if (!context.replay) return null;
+  if (context.previousResult === null) throw new GatewayHttpError(409, "operation_in_progress", "Esta operação está em processamento ou teve resultado incerto na Meta. Confira antes de enviar com outra Idempotency-Key.");
+  return context.previousResult;
+}
+
+/** JSON body with a size cap, read before the guard so the write hash covers what was sent. */
+export async function readMetaJson(request: Request, max = 64_000): Promise<Record<string, unknown>> {
+  const { limitedOfficialBody } = await import("./official-request");
+  const raw = new TextDecoder().decode(await limitedOfficialBody(request, max));
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
+  } catch { /* fall through */ }
+  throw new GatewayHttpError(400, "invalid_json", "Envie um objeto JSON válido.");
+}
+
+/** Turns a validation message from a policy parser into a 400 for the API client. */
+export function metaInput<T>(parse: () => T): T {
+  try { return parse(); } catch (error) { throw new GatewayHttpError(400, "invalid_request", error instanceof Error ? error.message : "Entrada inválida."); }
 }

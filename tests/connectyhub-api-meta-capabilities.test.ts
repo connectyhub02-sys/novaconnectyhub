@@ -25,7 +25,7 @@ describe("Meta capability map", () => {
     const ids = metaCapabilityFamilies.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
     const supported = evaluateMetaCapabilities(ready).filter((item) => item.supported).map((item) => item.id);
-    expect(supported).toEqual(["whatsapp_messaging"]);
+    expect(supported).toEqual(["whatsapp_messaging", "whatsapp_conversion_events", "catalog"]);
   });
 
   it("marks the official WhatsApp API available when a number is granted and the project is enabled", () => {
@@ -44,6 +44,17 @@ describe("Meta capability map", () => {
 
   it("does not require a Meta login for WhatsApp, which runs on the platform connection", () => {
     expect(evaluateMetaCapability(family("whatsapp_messaging"), { ...ready, oauth: null }).status).toBe("available");
+  });
+
+  it("keeps the routes ready for Meta's approval closed until App Review changes", () => {
+    const map = byId(ready);
+    expect(map.whatsapp_conversion_events).toMatchObject({ supported: true, available: false, endpoint: "/api/v1/meta/whatsapp/conversion-events" });
+    expect(map.catalog).toMatchObject({ supported: true, available: false, endpoint: "/api/v1/meta/catalogs" });
+  });
+
+  it("opens a ready family as soon as its App Review state is approved", () => {
+    expect(evaluateMetaCapability({ ...family("catalog"), appReview: "approved" }, ready).status).toBe("available");
+    expect(evaluateMetaCapability({ ...family("whatsapp_conversion_events"), appReview: "approved" }, ready).status).toBe("available");
   });
 
   it("keeps families waiting on Meta closed even when the customer granted everything", () => {

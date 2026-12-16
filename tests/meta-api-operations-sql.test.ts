@@ -84,3 +84,12 @@ it("finishes a write once and hides the table from signed-in users", async () =>
   await expect(db.query("select claim_meta_api_operation($1,$2,$3,'publishing','posts.list',null,false)", [project, key, org])).rejects.toThrow(/permission denied/);
   await db.exec("reset role");
 });
+
+it("lets a write that certainly failed run again under the same key, never an uncertain one", async () => {
+  const failed = await claim({ idem: "idem-retry", hash: "hr" });
+  await db.query("select finish_meta_api_operation($1,$2,'failed',null)", [project, failed.id]);
+  const again = await claim({ idem: "idem-retry", hash: "hr" });
+  expect(again).toMatchObject({ id: failed.id, replay: false, status: "processing" });
+  await db.query("select finish_meta_api_operation($1,$2,'uncertain',null)", [project, again.id]);
+  expect(await claim({ idem: "idem-retry", hash: "hr" })).toMatchObject({ replay: true, status: "uncertain" });
+});

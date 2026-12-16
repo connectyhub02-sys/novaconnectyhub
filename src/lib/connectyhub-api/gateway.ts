@@ -48,6 +48,8 @@ export type GatewayScope =
   | "whatsapp:messages:send"
   | "whatsapp:authentication:send"
   | "meta:read"
+  | "meta:events:write"
+  | "meta:catalog:write"
   | "instances:read"
   | "instances:write"
   | "messages:send"

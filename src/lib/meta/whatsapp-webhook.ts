@@ -53,6 +53,7 @@ export async function ingestOfficialWhatsApp(payload: unknown, client: SupabaseC
         // Reprocess duplicates so a previous archive failure can recover on Meta retry.
         const row = inserted.data?.[0] ?? (await client.from("meta_whatsapp_messages").select("id").eq("phone_number_id",phoneId).eq("provider_message_id",message.id).single()).data;
         if (!row) throw new Error("Mensagem recebida sem registro.");
+        await(await import("./whatsapp-conversions")).recordWhatsAppAdClick(client,{organizationId:org,phoneNumberId:phoneId,phone,message,receivedAt:new Date(timestamp).toISOString()});
         const archive = await client.rpc("archive_meta_whatsapp_message",{p_id:row.id});
         if (archive.error) throw new Error("Falha ao arquivar mensagem WhatsApp no CRM.");
         if (officialOptOut(text) || (interaction?.kind === "list" && officialOptOut(interaction.answers[0]?.answer || ""))) {

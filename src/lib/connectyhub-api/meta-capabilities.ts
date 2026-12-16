@@ -33,8 +33,8 @@ export const metaCapabilityFamilies: readonly MetaCapabilityFamily[] = [
   { id: "lead_ads", label: "Leads de anúncios", permissions: ["leads_retrieval", "pages_manage_metadata"], appReview: "approved", endpoint: null, asset: "facebook_page" },
   { id: "ads_read", label: "Anúncios: contas, campanhas e relatórios", permissions: ["ads_read"], appReview: "approved", endpoint: null, asset: "ad_account" },
   { id: "ads_manage", label: "Anúncios: criar, editar e pausar", permissions: ["ads_management", "pages_manage_ads"], appReview: "approved", endpoint: null, asset: "ad_account" },
-  { id: "whatsapp_conversion_events", label: "Eventos de conversão do WhatsApp", permissions: ["whatsapp_business_manage_events"], appReview: "not_requested", endpoint: null, asset: "whatsapp_number" },
-  { id: "catalog", label: "Catálogo de produtos", permissions: ["catalog_management"], appReview: "testing_only", endpoint: null, asset: "facebook_page" },
+  { id: "whatsapp_conversion_events", label: "Eventos de conversão do WhatsApp", permissions: ["whatsapp_business_manage_events"], appReview: "not_requested", endpoint: "/api/v1/meta/whatsapp/conversion-events", asset: "whatsapp_number" },
+  { id: "catalog", label: "Catálogo de produtos", permissions: ["catalog_management"], appReview: "testing_only", endpoint: "/api/v1/meta/catalogs", asset: "whatsapp_number" },
 ];
 
 export type MetaCapabilityStatus =

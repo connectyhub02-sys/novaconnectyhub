@@ -1,4 +1,4 @@
-export const officialApiScopes = ["whatsapp:read", "whatsapp:templates:write", "whatsapp:media:write", "whatsapp:messages:send", "whatsapp:authentication:send", "meta:read", "webhooks:read", "webhooks:write"] as const;
+export const officialApiScopes = ["whatsapp:read", "whatsapp:templates:write", "whatsapp:media:write", "whatsapp:messages:send", "whatsapp:authentication:send", "meta:read", "meta:events:write", "meta:catalog:write", "webhooks:read", "webhooks:write"] as const;
 export function officialIdempotency(value: string | null) {
   if (!value || !/^[A-Za-z0-9_.:-]{8,128}$/.test(value)) throw new Error("Idempotency-Key obrigatório: 8–128 letras, números, ponto, dois-pontos, traço ou sublinhado.");
   return value;
