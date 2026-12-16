@@ -1,6 +1,6 @@
 # Max interno da ConnectyHub
 
-Esta fase vincula o computador interno ao papel de CTO. O nome é Max. O vínculo permite pesquisar o catálogo de funções dos dois painéis, ler a versão do servidor e correlacionar localmente os resultados com o checkout de engenharia. Não existe sessão de cliente, impersonação, autorização de despesas, consulta de conversas privadas ou atuação automática em produção por este canal.
+Esta fase vincula o computador interno ao papel de CTO. O nome é Max. O vínculo permite pesquisar o catálogo de funções dos dois painéis, ler a versão do servidor e correlacionar localmente os resultados com o checkout de engenharia. O catálogo não fornece uma sessão de cliente. Operações assinadas e acesso assistido usam autorizações próprias.
 
 ## Como conferir
 
@@ -58,7 +58,27 @@ Ao iniciar o Max vinculado, o monitor consulta os contadores de falhas de agente
 
 A migração 0305 cria a função de operação privada, recibos e a chave de habilitação por dispositivo, desabilitada por padrão. O servidor libera somente o dispositivo escolhido. O cliente antigo continua usando o catálogo v1. O v2 assina o SHA-256 do corpo junto com versão, método, caminho, dispositivo e instante. Não aceita emitir comandos arbitrários a um endereço indicado pelo modelo. O servidor revalida o administrador e consome o instante assinado antes do processamento. As operações de banco são executadas em uma única transação por chamada.
 
-Alterações começam com uma proposta vinculada ao ator e ao dispositivo por dois minutos. O aplicativo exibe a proposta em janela nativa e só envia a segunda solicitação assinada se houver confirmação. O modelo não tem a ação de confirmar. A confirmação repetida do mesmo recibo retorna o resultado salvo. Uma nova proposta tem outro identificador. Não há proteção contra duas aprovações de propostas diferentes. O controle de confirmação é local e a chave do Windows continua sendo a raiz de confiança. A assinatura não atesta o processo ou a identidade física de quem clicou. Revogar em Desenvolvimento → Max interno interrompe as consultas seguintes. Para retornar apenas ao catálogo, a operação interna do servidor pode desligar operations_enabled no vínculo. O rollback para a aplicação anterior mantém as tabelas inativas.
+### Comunicação e aprovações locais
+
+A leitura periódica alimenta o Max. Os avisos de falha aguardam uma pausa em conversa local ativa, fora de ligações, apresentações, repouso ou ausência. O último resumo informado fica salvo para evitar repetição no mesmo dia. A faixa sobre o avatar foi removida. O estado técnico e as permissões pendentes ficam em Configurações → Estado da conexão. Uma falha de voz pode impedir o aviso falado.
+
+A proposta de mudança assinada vence no servidor em dois minutos. O Max mantém uma proposta em memória por até 110 segundos. A ordem de confirmar não é uma ferramenta do modelo. A confirmação falada exige o código da proposta, a mesma sessão, o mesmo administrador local reconhecido e uma nova prova de voz e rosto. Sem identificação local no pedido, use **Revisar alteração pendente** em Estado da conexão. A tela só aparece a pedido. A confirmação manual depende do acesso à sessão local do computador. Uma falha de entrega da confirmação permite somente conferir o recibo. Não repetir a ação sem conferir o resultado.
+
+### Preços
+
+A migração 0306 adiciona `pricing` e `edit_price` ao escopo global. A consulta retorna até 20 registros por página, com identificador, versão e campos disponíveis. `rate` corresponde às tarifas base por unidade, inclusive tokens. `ai` lista as versões vigentes de preços por modelo e dimensão. `fixed` lista custos mensais ativos. Distinguir custo do fornecedor, créditos cobrados, plano e unidade. Uma tarifa-base não basta para calcular o custo efetivo quando há sobreposição por modelo ou plano. Consultar a tarifa de referência para custos compartilhados.
+
+A alteração aceita um único campo, identificador, versão, valor e motivo. A confirmação revalida a versão e grava auditoria e recibo na transação. Para IA cria uma versão nova. Para custos mensais e tarifas base atualiza o registro. O limite por valor é um milhão na unidade do campo. A precisão máxima depende da coluna. Sem envio de comandos SQL ou de endereços arbitrários pelo modelo.
+
+### Sessão privada do painel
+
+O aplicativo usa primeiro as operações assinadas, independentes de sessão web. Para os controles assistidos, o dono abre **Conectar sessão do painel** em Estado da conexão, entra como administrador e fecha a janela. O perfil do WebView2 é próprio do Max. O modelo não recebe cookies, senhas ou tokens de sessão. `panel_catalog` indica os caminhos aceitos. `panel_read` consulta JSON em rotas fixas, com projeção parcial e paginação de texto. Dados truncados não comprovam totais. As rotas podem exigir parâmetros ou permissões adicionais.
+
+Em escopo de cliente o Max usa o controle de acesso assistido de uma única empresa e confere a organização efetiva em `/api/internal/max/panel` antes do comando. O retorno usa o botão do próprio painel, com nova conferência de escopo. Se o retorno falhar, reconectar como administrador e conferir o resultado antes de repetir. `panel_edit` prepara ativação de agenda, janela de contato de automações e criação de agente. Essas operações usam a confirmação local e o retorno da rota normal. Não têm o recibo transacional das operações assinadas. O suporte em produção depende de login e validação por fluxo.
+
+### Trabalho em segundo plano
+
+As sessões de execução internas do Codex usam conversas temporárias. O histórico da tarefa e os resultados ficam no Max. Continuação após encerrar a sessão usa contexto local limitado. A conversa principal, o acervo de memórias e os históricos anteriores são preservados. Ao pedir explicitamente para ver uma tarefa no Codex, use a opção visual desde a abertura. Um trabalho interno já encerrado não tem chat persistido para abrir. Não abrir entregas automaticamente. Usar o executor interno para controle de tela apenas quando a função não existir na integração. Não contornar indisponibilidade, falta de permissão ou confirmação incerta.
 
 ## Limites da fase
 
