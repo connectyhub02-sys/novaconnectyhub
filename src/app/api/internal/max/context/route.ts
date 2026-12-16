@@ -1,4 +1,5 @@
-import {signedRequest,matchesProof,maxContext} from '@/lib/max-internal';
+import {maxReport} from '@/lib/max-reports';
+import {signedRequest,matchesProof,maxContext,parseMaxOperation} from '@/lib/max-internal';
 import {createServiceClient} from '@/lib/supabase/service';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -28,12 +29,13 @@ export async function POST(request:Request){
       return Response.json(maxContext(proof.id,now,device.operations_enabled===true),{headers});
     }
     if(!device.operations_enabled)return denied();
-    let input;
-    try{input=JSON.parse(Buffer.from(proof.operation,'base64url').toString('utf8'))}catch{return denied()}
-    if(!input||typeof input.action!=='string'||![
-      'clients','balance','overview','logs','compliance','grant','edit_rule','confirm','receipt','operations'
-    ].includes(input.action))return denied();
-    const {data,error:failure}=await client.rpc('max_internal_operation',{
+    const size=Number(request.headers.get('content-length'));
+    if(!Number.isInteger(size)||size<1||size>110000)return denied();
+    const input=parseMaxOperation(await request.text(),proof.operation);
+    if(!input)return denied();
+    const {data,error:failure}=['dashboard','seo','analytics'].includes(input.action)
+      ? {data:await maxReport(input.action,input.query),error:null}
+      : await client.rpc('max_internal_operation',{
       p_device:proof.id,p_stamp:proof.stamp,p_input:input
     });
     if(failure||!data)throw Error('Operação indisponível');

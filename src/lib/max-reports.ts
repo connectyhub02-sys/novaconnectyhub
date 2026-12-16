@@ -1,0 +1,28 @@
+import "server-only";
+import { getAdminDashboardOverview } from "@/lib/admin/dashboard-overview";
+import { getPlatformAnalytics, platformGoogleReaderAccount, platformGoogleReadToken } from "@/lib/analytics/platform-analytics";
+import { platformGoogleConnection } from "@/lib/analytics/platform-google-connection";
+import { searchExplorer } from "@/lib/analytics/search-explorer";
+
+export async function maxReport(action:string,query?:string){
+  if(action==='dashboard'){
+    const {generatedAt,hero,revenue,retention,metrics,clientStatus,infraStats,warnings}=await getAdminDashboardOverview();
+    return {generatedAt,hero,revenue,retention,metrics,clientStatus,infraStats,partial:warnings.length>0};
+  }
+  if(action==='analytics'){
+    const {status,generatedAt,users,sessions,views,realtimeUsers,sources,pages}=await getPlatformAnalytics();
+    return {status,generatedAt,users,sessions,views,realtimeUsers,sources,pages};
+  }
+  if(action!=='seo')throw Error('Relatório inválido');
+  try{
+    const own=await platformGoogleConnection('webmasters.readonly');
+    const account=own?null:await platformGoogleReaderAccount();
+    const token=own?.token||(account?await platformGoogleReadToken(account,'webmasters.readonly'):null);
+    if(!token)return {error:'Search Console da plataforma sem conexão de leitura.'};
+    const site=own?.site||'https://www.connectyhub.com.br/';
+    const params=new URLSearchParams({report:'query'});
+    if(query)params.set('query',query);
+    const report=await searchExplorer(token,site,params);
+    return {site,...report,rows:report.rows.slice(0,20)};
+  }catch{return {error:'Não foi possível ler o Search Console da plataforma.'}}
+}
