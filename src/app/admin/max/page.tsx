@@ -47,6 +47,11 @@ export default async function MaxPage(){
       <h2 className="font-semibold">Permissões do dispositivo</h2>
       <div className="flex flex-wrap gap-3">{['admin','client'].map(mode=><span key={mode} className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">{mode==='admin'?'Administração':'Painel do cliente'} · {context.panels.filter(x=>x.mode===mode).length} entradas</span>)}</div>
       <p className="text-sm">{context.policy}</p>
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+        <h3 className="font-semibold">Painel integrado ao Max</h3>
+        <p className="mt-1">Para usar os controles das telas, conecte a conta administrativa nas configurações do Max. O acesso a um cliente segue o fluxo de acesso assistido. Confira a empresa selecionada e a conta pagadora antes de confirmar alterações.</p>
+        <p className="mt-2 text-xs text-slate-600">A sessão do painel é independente da chave do dispositivo. Revogar o vínculo bloqueia novos comandos. Para encerrar uma sessão iniciada, use Sair no painel integrado.</p>
+      </div>
       <p className="text-sm text-slate-500">Versão publicada · {context.version?.slice(0,12)??'local'}</p>
     </section>
     {device&&!device.revoked_at&&<details className="rounded-2xl border border-rose-200 bg-white p-5 text-sm">

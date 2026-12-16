@@ -1286,6 +1286,7 @@ function UserRow({
         <button
           type="button"
           disabled={isAccessingPanel || isSendingLink || isSyncingAvatar || isDeleting}
+          data-max-company={user.organizationId ?? undefined}
           onClick={onAccessPanel}
           className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-cyan-300 px-3 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-40"
         >

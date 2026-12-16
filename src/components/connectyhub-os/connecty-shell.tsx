@@ -2314,7 +2314,7 @@ function AdminImpersonationBanner() {
           {error ? <p className="mt-1 text-[11px] text-rose-700">{error}</p> : null}
         </div>
 
-        <button
+        <button data-max-return-admin="true"
           type="button"
           className="inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-xl border px-4 font-mono text-[11px] font-bold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-60"
           disabled={returning}
