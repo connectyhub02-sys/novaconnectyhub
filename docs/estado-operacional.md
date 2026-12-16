@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 16/12/2026 — Continuidade de conversas privadas no WhatsApp por aparelho
+
+- Às 00h42 BRT, publicada a versão `29ca32e1ba74c7155d3af2083be653dd88278786` no slot b, branch `codex/atendimento-unificado-1215`. Slot a mantido com `723c250812cbe613617117b45809a025e593d4ae`. Sem migration ou mudança de preferências dos agentes.
+- Na geração de resposta do WhatsApp das lojas e do atendimento interno, o agente pode consultar a memória e os trechos recentes do Direct ou Messenger vinculados. Exige memória do lead, arquivo e contexto compartilhado ativos. A consulta verifica organização, conversa privada, agente e instância. Se a mensagem indica a rede de origem, usa só essa rede. Caso contrário usa o contexto social disponível mais recente. Grupos, ausência de vínculo, fichas arquivadas, opt-out, indisponibilidade e espera superior a um segundo deixam o prompt sem o bloco de continuidade. As mensagens entram apenas como referência na parte variável da memória, com filtros para contatos, pagamentos e instruções. Sem copiar dados para o checkout, alterar cadência, áudio ou gravar o histórico social como mensagens do WhatsApp.
+- Verificações de ESLint, TypeScript e 1.747 testes em 132 arquivos passaram. Comparação com cenário simulado no gerador de prompt do WhatsApp preservou o texto sem contexto e adicionou somente a memória esperada com vínculo. Ajustado o teste antigo de mensagens de mídia que não carregava o módulo de identificação de canal. A falha também foi reproduzida em 723c2508. Verificadas saúde, acesso dos dois painéis, rota do botão e consultas REST com identificadores fictícios.
+- Na leitura inicial não havia vínculo real de canal privado. Pendente observar o atendimento do modelo com uma passagem real pelo botão ou vínculo manual confirmado. Os testes não enviaram mensagens a clientes, alteraram cadastros ou iniciaram cobranças.
+
 ## 16/12/2026 — Passagem do Direct e Messenger ao WhatsApp no atendimento das lojas e do administrativo
 
 - Às 00h17 BRT, publicado `723c250812cbe613617117b45809a025e593d4ae` no slot a da branch `codex/atendimento-unificado-1215`, anterior `9b9dcad212cd8c4aeb9d134c7ced510939ae5dc2` no slot b. Migration 0296_private_whatsapp_handoffs aplicada. Verificação por SQL e API interna das permissões de serviço e recusa a códigos inválidos. Sem alterações no motor de resposta em src/lib/whatsapp ou src/app/api/whatsapp. O caminho compartilhado que reconhece o código antes de salvar a mensagem foi ampliado.
