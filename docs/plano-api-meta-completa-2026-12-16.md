@@ -103,3 +103,9 @@ Ordem pensada para entregar valor cedo (WhatsApp é o que mais vende) e deixar p
 2. Exceção à regra "publicar só no fim" para homologar fase a fase, desligado por padrão?
 3. Primeiro cliente piloto (a Vision, que já usa coexistência, é candidata natural)?
 4. Pedir `catalog_management` e `whatsapp_business_manage_events` assim que as demonstrações das fases 4 e 6 existirem?
+
+## 9. Andamento
+
+- **16/12, fase 0, entrega 1 (local, não publicada):** `GET /api/v1/meta/capabilities` (`src/lib/connectyhub-api/meta-capabilities.ts` e a rota), escopo `meta:read` (chaves com `whatsapp:read` também leem), documentado no OpenAPI e no guia da API oficial. Usa as permissões realmente concedidas que o painel já guarda em `organization_integrations` (`meta-ads`) e os vínculos de número da API oficial. O estado de revisão Meta de cada área está fixo no código, conforme o inventário de 07/12; atualizar `appReview` quando a Meta decidir. Branch `claude/docs-whatsapp-post-20261216`, commit `b84880f4`.
+- Limite atual: os ativos de página/Instagram/anúncios são da empresa, não do projeto API. Hoje cada empresa tem um único cliente API, então serve; um vínculo por projeto (como o dos números) entra quando houver mais de um projeto por empresa.
+- Próximas entregas da fase 0: link de conexão hospedado, limites por projeto alinhados aos da Meta e eventos Meta nos webhooks.
