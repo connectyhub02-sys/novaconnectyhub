@@ -529,6 +529,23 @@ const nativePaths = {
       ],
       responses: { "200": { description: "Detalhes do chat" } },
     },
+    post: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Detalhes do chat (corpo JSON)",
+      description: "Mesma consulta do GET, com os dados no corpo da requisicao. Aceita chatId como alternativa a number.",
+      operationId: "connectyhubChatDetailsWithBody",
+      requestBody: jsonBody({
+        type: "object",
+        required: ["instanceId", "number"],
+        properties: {
+          instanceId: { type: "string", example: EXAMPLE_INSTANCE_ID },
+          number: { type: "string", example: "5511999999999", description: "Numero ou identificador do chat" },
+          chatId: { type: "string", description: "Alternativa a number" },
+          preview: { type: "boolean", example: false, description: "Inclui dados resumidos para preview" },
+        },
+      }),
+      responses: { "200": { description: "Detalhes do chat" } },
+    },
   },
   "/contacts": {
     get: {
@@ -548,6 +565,23 @@ const nativePaths = {
           description: "Escopo da agenda consultada",
         },
       ],
+      responses: { "200": { description: "Contatos encontrados" } },
+    },
+    post: {
+      tags: ["Nativo ConnectyHub"],
+      summary: "Listar contatos (corpo JSON)",
+      description: "Mesma consulta do GET, com paginacao e escopo de agenda no corpo da requisicao.",
+      operationId: "connectyhubListContactsWithBody",
+      requestBody: jsonBody({
+        type: "object",
+        required: ["instanceId"],
+        properties: {
+          instanceId: { type: "string", example: EXAMPLE_INSTANCE_ID },
+          limit: { type: "integer", example: 50 },
+          offset: { type: "integer", example: 0 },
+          contactScope: { type: "string", enum: ["address_book", "outside_address_book", "all"], description: "Escopo da agenda consultada" },
+        },
+      }),
       responses: { "200": { description: "Contatos encontrados" } },
     },
   },
