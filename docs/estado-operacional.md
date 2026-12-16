@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 15/12/2026 — Pedidos e confirmação de pagamento no Instagram Direct e Messenger
+
+- Às 23h28 BRT, versão `9b9dcad212cd8c4aeb9d134c7ced510939ae5dc2` no slot b, sobre `0b935022218299b28b3c7005b27dce0947f68686` no slot a. Branch `codex/atendimento-unificado-1215`. Sem alterações em src/lib/whatsapp ou src/app/api/whatsapp. Os módulos compartilhados de checkout e pós-pagamento ganharam tratamento específico para vendas sociais.
+- No atendimento privado automático com mensagens interativas, a IA indica itens e quantidades. O servidor valida empresa, agente, disponibilidade, preço e restrições comerciais. Depois do resumo em texto, a escolha por escrito de Pix ou cartão em até 30 minutos gera pedido e botão do checkout da loja. Frete e valor final no checkout. Sem botões de pergunta. Itens que exigem configuração, agendamento ou revisão ficam de fora. A troca de método imediatamente após o botão reaproveita o pedido.
+- A confirmação depende da sessão Asaas aprovada, pedido confirmado e valor correspondente. Envio no canal de origem, com ID único por pedido, janela de 24 horas, permissões, horário e pausas respeitados. Reconciliação de confirmações ainda sem registro pela rotina social existente. Migration 0295_meta_private_checkout aplicada e funções restritas a service_role. Consulta de pendências via API interna retornou 200. Validação SQL com dados sintéticos em transação revertida.
+- ESLint e TypeScript passaram. 834 testes em 68 arquivos, incluindo simulações de Pix e cartão nos dois canais, troca de método, bloqueios, preço alterado e prevenção de confirmação duplicada. Dois testes antigos de frete falhavam também na versão anterior. Ajustada apenas a lista de itens na simulação. Verificação de saúde, 20 recursos, Inngest autenticado com 76 funções e rotas protegidas. Buffalo Mass com Pix, cartão e notificações habilitados na leitura de configuração.
+- Pendente validar uma venda real de ponta a ponta em cada canal, da identificação dos itens até o recebimento do aviso após aprovação do Asaas. Nenhuma cobrança ou mensagem real foi iniciada para testar.
+
 ## 16/12/2026 (madrugada) — Controle do MCP no admin e API oficial (publicado `c03ac9fe`, slot b)
 
 - Às 21h19 BRT, versão `c03ac9fe1b585795c52efcdccc2ca08376a054ab` publicada no slot b. Ela junta o controle do MCP (`fada2550`) com a publicação `095c04e8` e o registro `829123a5` da branch `codex/atendimento-unificado-1215`, para não desfazer o trabalho já no ar. Retorno disponível no slot a (`095c04e8`). Slot b testado antes de ativar; Inngest atualizado (200).
