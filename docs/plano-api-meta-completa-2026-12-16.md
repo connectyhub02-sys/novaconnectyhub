@@ -109,4 +109,13 @@ Ordem pensada para entregar valor cedo (WhatsApp é o que mais vende) e deixar p
 - **16/12, fase 0, entrega 1 (local, não publicada):** `GET /api/v1/meta/capabilities` (`src/lib/connectyhub-api/meta-capabilities.ts` e a rota), escopo `meta:read` (chaves com `whatsapp:read` também leem), documentado no OpenAPI e no guia da API oficial. Usa as permissões realmente concedidas que o painel já guarda em `organization_integrations` (`meta-ads`) e os vínculos de número da API oficial. O estado de revisão Meta de cada área está fixo no código, conforme o inventário de 07/12; atualizar `appReview` quando a Meta decidir. Branch `claude/docs-whatsapp-post-20261216`, commit `b84880f4`.
 - Limite atual: os ativos de página/Instagram/anúncios são da empresa, não do projeto API. Hoje cada empresa tem um único cliente API, então serve; um vínculo por projeto (como o dos números) entra quando houver mais de um projeto por empresa.
 - **16/12, fase 0, entrega 2 (local):** migration `0297_meta_api_operations.sql` (não aplicada) e `src/lib/connectyhub-api/meta-guard.ts`. Toda rota Meta nova chama `guardMetaOperation`: escopo, capacidade da área, conta pertencente à empresa, limite por minuto **compartilhado com a API oficial do WhatsApp** (mesmo projeto, mesmo `per_minute`), cota mensal só de escritas, idempotência obrigatória nas escritas e registro da operação; `finishMetaOperation` grava o resultado (`uncertain` nunca é repetido automaticamente). Área aprovada mas sem rota pública responde 501 `coming_soon`; área bloqueada na Meta ou no cliente responde 409 com motivo e próximo passo. Testes SQL em PGlite (`tests/meta-api-operations-sql.test.ts`) precisam de `--testTimeout=30000` nesta máquina.
+- **16/12, fase 6 antecipada (local, commits `181b879e` e `83d7fddc`):** eventos de conversão do WhatsApp e catálogo Meta prontos para pedir `whatsapp_business_manage_events` e `catalog_management` juntas.
+  - Migration `0298_meta_whatsapp_events_catalog.sql` (não aplicada).
+  - Cliques de anúncio guardados pelo webhook oficial (30 dias).
+  - Fila de conversões com `event_id` único: a Meta não remove duplicados. Um envio incerto nunca é repetido.
+  - Catálogo via `items_batch`.
+  - Rotas `/api/v1/meta/whatsapp/conversion-events` e `/api/v1/meta/catalogs/...`, escopos `meta:events:write` e `meta:catalog:write`.
+  - Aba Chat Meta › Medição e catálogo; ferramentas `meta_*` no MCP. Agora o MCP aceita qualquer chave com ao menos uma ferramenta.
+  - As duas áreas continuam fechadas em `/capabilities` até a aprovação.
+  - Roteiro e textos da revisão: `docs/meta-revisao-eventos-catalogo-2026-12-16.md`.
 - Próximas entregas da fase 0: link de conexão hospedado e eventos Meta nos webhooks.
