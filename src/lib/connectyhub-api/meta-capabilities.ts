@@ -147,3 +147,12 @@ export function evaluateMetaCapability(family: MetaCapabilityFamily, input: Meta
 export function evaluateMetaCapabilities(input: MetaCapabilityInput) {
   return metaCapabilityFamilies.map((family) => evaluateMetaCapability(family, input));
 }
+
+/** Assets of the company that a family may act on; a key never chooses another company's asset. */
+export function allowedMetaAssets(input: MetaCapabilityInput, kind: Exclude<MetaAssetKind, "whatsapp_number">) {
+  const oauth = input.oauth;
+  if (!oauth) return [];
+  const page = oauth.facebookPageId, instagram = oauth.instagramBusinessId, ads = oauth.adAccountId;
+  const list = kind === "facebook_page" ? [page] : kind === "instagram_account" ? [instagram] : kind === "ad_account" ? [ads] : [page, instagram];
+  return list.filter((id): id is string => Boolean(id));
+}

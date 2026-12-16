@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  allowedMetaAssets,
   evaluateMetaCapabilities,
   evaluateMetaCapability,
   metaCapabilityFamilies,
@@ -84,5 +85,12 @@ describe("Meta capability map", () => {
     for (const id of ["whatsapp_campaigns", "inbox", "comments", "publishing", "lead_ads", "ads_read", "ads_manage"]) {
       expect(map[id]).toMatchObject({ supported: false, available: false, status: "coming_soon" });
     }
+  });
+
+  it("limits actions to the company's own chosen assets", () => {
+    expect(allowedMetaAssets(ready, "ad_account")).toEqual(["act_3"]);
+    expect(allowedMetaAssets(ready, "page_or_instagram")).toEqual(["1", "2"]);
+    expect(allowedMetaAssets({ ...ready, oauth: { ...ready.oauth!, instagramBusinessId: null } }, "instagram_account")).toEqual([]);
+    expect(allowedMetaAssets({ ...ready, oauth: null }, "facebook_page")).toEqual([]);
   });
 });
