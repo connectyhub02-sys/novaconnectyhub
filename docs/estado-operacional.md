@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 16/12/2026 (madrugada) — Controle do MCP no admin e API oficial (publicado `c03ac9fe`, slot b)
+
+- Às 21h20 BRT, versão `c03ac9fe1b585795c52efcdccc2ca08376a054ab` publicada no slot b. Ela junta o controle do MCP (`fada2550`) com a publicação `095c04e8` e o registro `829123a5` da branch `codex/atendimento-unificado-1215`, para não desfazer o trabalho já no ar. Retorno disponível no slot a (`095c04e8`). Slot b testado antes de ativar; Inngest atualizado (200).
+- **Controle do MCP** em `/admin/api-whatsapp` → aba "MCP (IA)": botão para ligar ou desligar para todos, bloqueio por empresa (`metadata.mcp_disabled` do cliente de API) e as últimas chamadas, com o número de envios e erros por empresa nos últimos 30 dias. Com o MCP desligado, `/api/mcp` responde 403 `mcp_disabled`. Hoje está ligado e ainda não há chamada com chave real registrada.
+- **Migrations:** duas sessões criaram a 0293. O registro ficou `0293 private_lead_channels` e `0294 connectyhub_mcp_control` (arquivo renomeado). Backup do registro em `/opt/connectyhub/backups/schema-migrations-before-renumber-20261216000242.sql`.
+- **MCP do WhatsApp:** um endereço e uma chave por empresa servem para todos os números dela; cada ação pede o `instanceId` vindo de `list_instances`. Não existe chave limitada a um número.
+- **MCP de anúncios da Meta:** conferido com HTTP 200 e 118 ferramentas expostas. O painel usa só duas, de leitura (`ads_get_ad_entities`, `ads_get_opportunity_score`). Conectado em ConnectyHub Interno, Buffalo Mass e Revisão Meta.
+- **API oficial Meta** fica só para o WhatsApp oficial (decisão do titular). A tela avisa quando o cliente de API está pausado e explica como ligar um número pela Meta quando a empresa não tem nenhum. Buffalo Mass: cliente de API pausado manualmente desde 06/09 e sem número ligado pela Meta, por isso "Configurar" levava ao Chat Meta. Liberar é decisão do titular.
+- Pendentes: testar o MCP com uma chave real de cliente; o CEP aparece sem hífen no resumo; um Pix aberto no Asaas não é cancelado quando o cartão é pago antes.
+
 ## 15/12/2026 — Perguntas abertas no Instagram Direct e Messenger
 
 - Às 20h55 BRT, versão `095c04e8334445b6b2c8d6f73bd96ee9d0394134` publicada no slot a. Slot b disponível para retorno em `01588d9df260285d52540659afc9aed6d98e75d5`. Compilação, ESLint, TypeScript e 396 testes focados passaram. Candidato e domínio verificados com 20 arquivos estáticos, 76 funções autenticadas do Inngest e proteção de rotas nos dois painéis.
