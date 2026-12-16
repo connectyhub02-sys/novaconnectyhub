@@ -157,18 +157,21 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Conexões dos clientes",
     "aliases": "Integracoes Clientes"
   },
+  "/admin/desenvolvedores": { group:"Desenvolvimento",label:"Projetos e chaves",aliases:"Chaves API MCP consultas IA voz empresas" },
+  "/admin/documentacao": { group:"Desenvolvimento",label:"Documentação interna",aliases:"OpenAPI docs guias integração" },
+  "/admin/api-oficial": { group:"Desenvolvimento",label:"API oficial Meta",aliases:"WhatsApp Meta MCP" },
   "/admin/api-whatsapp": {
-    "group": "Sistema",
+    "group": "Desenvolvimento",
     "label": "API WhatsApp",
     "aliases": "API WhatsApp APIs e serviços"
   },
   "/admin/api-ia": {
-    "group": "Sistema",
+    "group": "Desenvolvimento",
     "label": "API de IA",
     "aliases": "API de AI APIs e serviços"
   },
   "/admin/voz": {
-    "group": "Sistema",
+    "group": "Desenvolvimento",
     "label": "API de Voz e Áudio",
     "aliases": "Estúdio de Voz e Áudio APIs e serviços"
   },
@@ -315,19 +318,9 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Conexões Integrações Crescimento Redes sociais"
   },
   "/dashboard/infraestrutura": {
-    "group": "Para desenvolvedores",
+    "group": "Conta",
     "label": "Meus projetos",
     "aliases": "Minha infraestrutura Crescimento"
-  },
-  "/dashboard/api-whatsapp": {
-    "group": "Para desenvolvedores",
-    "label": "API WhatsApp",
-    "aliases": "API WhatsApp Crescimento"
-  },
-  "/dashboard/api-ia": {
-    "group": "Para desenvolvedores",
-    "label": "API de IA",
-    "aliases": "API de AI Crescimento"
   },
   "/dashboard/consultas": { group: "Ferramentas de IA", label: "Consultas e pesquisa", aliases: "consultas CPF CNPJ CEP pesquisa dados créditos de consulta" },
   "/dashboard/voz": {
@@ -373,10 +366,10 @@ export function groupPanelNavigation<T extends { href: string; label: string }>(
     // Both existing URLs remain valid; one visible editor when both aliases are present.
     if(item.href==="/admin/configuracoes" && all.some(x=>x.href==="/admin/maintenance")) continue;
     const definition=panelNavigation[item.href];
-    const group=definition?.group ?? (mode==="admin"?"Sistema":"Para desenvolvedores");
+    const group=definition?.group ?? (mode==="admin"?"Sistema":"Conta");
     groups.set(group,[...(groups.get(group)??[]),{...item,label:definition?.label??item.label}]);
   }
-  const order=mode==="admin"?["Início","Clientes","Operação","Redes sociais","Comercial","Divulgação","Financeiro","Sistema","Conta"]:["Início","Conta","Atendimento","Vendas","Redes sociais","Anúncios e resultados","Automações","Ferramentas de IA","Para desenvolvedores"];
+  const order=mode==="admin"?["Início","Clientes","Operação","Redes sociais","Comercial","Divulgação","Financeiro","Desenvolvimento","Sistema","Conta"]:["Início","Conta","Atendimento","Vendas","Redes sociais","Anúncios e resultados","Automações","Ferramentas de IA"];
   return order.filter(label=>groups.has(label)).map(label=>({label,items:groups.get(label)!}));
 }
 

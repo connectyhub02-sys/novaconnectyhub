@@ -53,7 +53,7 @@ export async function authorizeAiKey(client: SupabaseClient, key: {id:string;pro
 export function parseAiInput(raw: unknown, outputLimit: number) {
   const body = record(raw);
   const accepted = new Set(["model", "messages", "max_tokens", "temperature", "stream", "stream_options", "tools", "tool_choice", "response_format"]);
-  if (Object.keys(body).some((key) => !accepted.has(key))) throw new AiApiError("unsupported_parameter", 422, "Parâmetro não suportado. Consulte /docs/ia.");
+  if (Object.keys(body).some((key) => !accepted.has(key))) throw new AiApiError("unsupported_parameter", 422, "Parâmetro não suportado. Consulte a equipe técnica.");
   if (!Array.isArray(body.messages) || !body.messages.length || body.messages.length > 100) throw new AiApiError("invalid_messages", 422, "Envie entre 1 e 100 mensagens.");
   const maxTokens = body.max_tokens === undefined ? Math.min(1024, outputLimit) : Number(body.max_tokens);
   if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > outputLimit) throw new AiApiError("output_limit", 422, "Não foi possível usar essa configuração de resposta. Envie apenas a mensagem para configuração automática.");

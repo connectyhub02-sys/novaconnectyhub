@@ -97,7 +97,7 @@ export function buildApiDocsStructuredData(input: {
   schemaCount: number;
 }) {
   const siteUrl = getConnectyhubSiteUrl();
-  const docsUrl = buildCanonicalUrl("/docs/api");
+  const docsUrl = buildCanonicalUrl("/admin/documentacao");
   const apiId = `${docsUrl}#connectyhub-api`;
 
   return {

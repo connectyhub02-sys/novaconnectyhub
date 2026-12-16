@@ -15,6 +15,7 @@ export async function voiceRoute(request:Request,path:string[],studio=false) {
   try {
     const auth=await (studio?authenticateVoiceStudio(request):authenticateVoice(request));
     if(!studio && path.length===1 && path[0]==='mcp'){
+      if(auth.project.mcp_enabled===false)throw new VoiceError('mcp_disabled',403,'MCP de Voz desativado para o projeto.');
       if(request.method!=='POST')return new Response(null,{status:405,headers:{Allow:'POST'}});
       const origin=request.headers.get('origin');
       if(origin && !['https://www.connectyhub.com.br','https://connectyhub.com.br'].includes(origin))throw new VoiceError('invalid_origin',403,'Origem não permitida.');

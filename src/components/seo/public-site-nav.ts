@@ -6,7 +6,6 @@ export const publicSiteNavItems = [
   { href: "/#como-funciona", label: "Como funciona", key: "home" },
   { href: "/#planos", label: "Planos", key: "home" },
   { href: "/solucoes", label: "Soluções", key: "solutions" },
-  { href: "/docs/api", label: "API", key: "api" },
   { href: "/#faq", label: "FAQ", key: "home" },
 ] as const;
 

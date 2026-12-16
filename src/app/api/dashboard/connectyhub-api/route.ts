@@ -266,6 +266,7 @@ async function requireWorkspaceContext(): Promise<WorkspaceContext | NextRespons
     return NextResponse.json({ ok: false, error: { code: "unauthenticated", message: "Faca login para acessar a API WhatsApp." } }, { status: 401 });
   }
 
+  if (!workspace.profile.isPlatformAdmin) return NextResponse.json({error:"Acesso exclusivo da plataforma."},{status:403});
   const organization = workspace.organization ?? await ensureStarterOrganization();
 
   if (!organization) {

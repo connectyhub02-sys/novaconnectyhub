@@ -8,7 +8,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {VoiceError} from './contract';
 export const voiceHash=(value:string)=>createHash('sha256').update(value).digest('hex');
 export function createVoiceSecret() {const secret=`ch_voice_${randomBytes(32).toString('hex')}`;return {secret,key_hash:voiceHash(secret),key_prefix:secret.slice(0,18)};}
-export type VoiceProject={id:string;organization_id:string;name:string;status:string;monthly_credit_limit:number|null};
+export type VoiceProject={id:string;organization_id:string;name:string;status:string;monthly_credit_limit:number|null;mcp_enabled?:boolean};
 export type VoiceAuth={client:SupabaseClient;project:VoiceProject;keyId:string|null;planCode:string|null;billingOrg:string;studio:boolean;userId?:string};
 export async function voiceAccess(client:SupabaseClient,project:VoiceProject,keyId:string|null,studio=false):Promise<VoiceAuth> {
   if(project.status!=='active') throw new VoiceError('project_paused',403,'Este projeto está pausado.');

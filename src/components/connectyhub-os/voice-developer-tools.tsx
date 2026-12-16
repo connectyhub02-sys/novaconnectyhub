@@ -51,7 +51,7 @@ const examples: Record<string, { title: string; curl: string; js: string; python
 
 const verify = `// Conferir a assinatura do webhook (Node)\nimport crypto from "node:crypto";\nfunction valid(header, rawBody, secret) {\n  const parts = Object.fromEntries(header.split(",").map(p => p.split("=")));\n  const expected = crypto.createHmac("sha256", secret).update(\`\${parts.t}.\${rawBody}\`).digest("hex");\n  const fresh = Math.abs(Date.now() / 1000 - Number(parts.t)) < 300;\n  return fresh && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(parts.v1));\n}`;
 
-export function VoiceDeveloperTools({ project, onChanged }: { project: { id: string; webhook_url?: string | null }; onChanged: () => void }) {
+export function VoiceDeveloperTools({ project, onChanged, endpoint }: { endpoint:string; project: { id: string; webhook_url?: string | null }; onChanged: () => void }) {
   const [url, setUrl] = useState(project.webhook_url ?? "");
   const [secret, setSecret] = useState("");
   const [message, setMessage] = useState("");
@@ -62,7 +62,7 @@ export function VoiceDeveloperTools({ project, onChanged }: { project: { id: str
   async function save(action: "set_webhook" | "remove_webhook") {
     setBusy(true); setMessage(""); setSecret("");
     try {
-      const response = await fetch("/api/dashboard/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, project_id: project.id, url }) });
+      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, project_id: project.id, url }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error?.message ?? "Não foi possível salvar.");
       if (data.secret) setSecret(data.secret);

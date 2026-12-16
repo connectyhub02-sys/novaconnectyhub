@@ -1,3 +1,4 @@
+import {isSameOriginRequest} from '@/lib/security/same-origin-request';
 import {createHash,randomBytes} from "node:crypto";
 import {getCurrentWorkspace} from "@/lib/supabase/profile";
 import {createServiceClient} from "@/lib/supabase/service";
@@ -12,7 +13,8 @@ async function handle(request:Request) {
   const workspace=await getCurrentWorkspace();
   if(!workspace) throw new GatewayHttpError(401,"login_required","Entre na sua conta.");
   const admin=new URL(request.url).searchParams.get("admin")==="1";
-  if(admin && !workspace.profile.isPlatformAdmin) throw new GatewayHttpError(403,"admin_required","Acesso administrativo obrigatório.");
+  if(!workspace.profile.isPlatformAdmin || !admin) throw new GatewayHttpError(403,"admin_required","Acesso administrativo obrigatório.");
+  if(request.method!=='GET' && !isSameOriginRequest(request)) return Response.json({error:'Origem inválida.'},{status:403});
   const db=createServiceClient(), org=workspace.organization;
   if(!admin) {
    if(!org) throw new GatewayHttpError(409,"company_required","Cadastre sua empresa.");

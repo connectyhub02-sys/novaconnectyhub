@@ -141,8 +141,8 @@ export default async function SolutionDetailPage({ params }: SolutionPageProps) 
           <Link className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-black transition hover:bg-emerald-200" href="/cadastro">
             Comecar teste <ArrowRight className="h-4 w-4" />
           </Link>
-          <Link className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 text-sm font-bold text-white transition hover:border-emerald-300" href="/docs/api">
-            Ver API
+          <Link className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 text-sm font-bold text-white transition hover:border-emerald-300" href="/solucoes-personalizadas">
+            Integração sob medida
           </Link>
         </div>
       </article>

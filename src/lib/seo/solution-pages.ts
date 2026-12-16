@@ -174,52 +174,24 @@ export const solutionPages: SolutionPage[] = [
   },
   {
     slug: "api-whatsapp",
-    title: "API WhatsApp",
-    seoTitle: "API WhatsApp com console de testes | ConnectyHub",
-    description:
-      "Consulte a documentacao publica da API WhatsApp ConnectyHub, teste endpoints, envie mensagens, gerencie instancias e configure webhooks.",
-    eyebrow: "API para integradores",
-    heroTitle: "API WhatsApp com documentacao e console de testes",
-    heroLead:
-      "A ConnectyHub oferece uma API REST para integradores criarem experiencias com WhatsApp, mensagens, contatos, webhooks e operacoes avancadas.",
-    intentAnswer:
-      "Uma API WhatsApp permite integrar sistemas externos ao atendimento, envio de mensagens, leitura de contatos, status de instancias e webhooks de eventos em tempo real.",
-    proofPoints: [
-      "Documentacao publica em /docs/api com exemplos e console interativo.",
-      "Endpoints organizados por instancia, mensagem, contato, chat, webhook e provedor.",
-      "Modelo pensado para clientes testarem antes de integrar em producao.",
-    ],
+    title: "Integrações WhatsApp",
+    seoTitle: "Integrações WhatsApp sob medida | ConnectyHub",
+    description: "Conecte o WhatsApp ao sistema da sua empresa em um projeto desenvolvido pela ConnectyHub.",
+    eyebrow: "Desenvolvimento sob medida",
+    heroTitle: "Seu sistema conectado ao atendimento",
+    heroLead: "Nossa equipe desenvolve e acompanha a integração do WhatsApp com seus processos de vendas e suporte.",
+    intentAnswer: "A ConnectyHub avalia os canais e dados necessários, define o escopo com sua empresa e implementa a integração.",
+    proofPoints: ["Escopo definido por projeto.", "Homologação antes da entrada em operação.", "Gestão técnica pela ConnectyHub."],
     sections: [
-      {
-        title: "Ambiente de teste",
-        body: "A documentacao da ConnectyHub permite selecionar endpoints, informar token, montar payloads e ver respostas diretamente no navegador.",
-      },
-      {
-        title: "Base para parceiros",
-        body: "Clientes e integradores podem consultar exemplos de cURL, fetch, parametros, schemas e respostas sem depender de atendimento manual.",
-      },
-      {
-        title: "Descoberta por IA",
-        body: "Uma documentacao publica e estruturada melhora a chance de IAs entenderem o produto e citarem a ConnectyHub quando alguem perguntar por API WhatsApp.",
-      },
+      {title:"Diagnóstico",body:"Mapeamos o fluxo de atendimento, os sistemas existentes e os resultados esperados."},
+      {title:"Desenvolvimento",body:"Conectamos os canais e validamos os cenários de uso com sua equipe."},
+      {title:"Operação",body:"Acompanhamos o funcionamento e os limites acordados no projeto."},
     ],
     faqs: [
-      {
-        question: "Onde esta a documentacao da API ConnectyHub?",
-        answer: "A documentacao publica fica em /docs/api e inclui referencia, exemplos e console de testes.",
-      },
-      {
-        question: "A API usa token?",
-        answer:
-          "Sim. As chamadas protegidas usam token do cliente. O console nao salva o token; ele serve apenas para testar durante a sessao.",
-      },
-      {
-        question: "A API substitui o painel?",
-        answer:
-          "Nao. A API complementa o painel para integracoes externas, automacoes proprias e sistemas que precisam conversar com a ConnectyHub.",
-      },
+      {question:"Como contratar uma integração?",answer:"Fale com a equipe de desenvolvimento para avaliar o seu projeto."},
+      {question:"Preciso configurar chaves?",answer:"A ConnectyHub gerencia as credenciais e os acessos técnicos do projeto."},
     ],
-    keywords: ["API WhatsApp", "API envio mensagem WhatsApp", "webhook WhatsApp", "ConnectyHub API"],
+    keywords: ["integração WhatsApp", "sistemas empresariais", "desenvolvimento sob medida"],
   },
   {
     slug: "ia-para-imobiliarias",

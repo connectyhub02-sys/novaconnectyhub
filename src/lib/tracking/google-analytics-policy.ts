@@ -1,6 +1,6 @@
 // Only the platform's marketing pages belong to its GA4 property.
 export const platformAnalyticsPaths = [
-  "/", "/solucoes", "/solucoes-personalizadas", "/docs/api", "/cadastro",
+  "/", "/solucoes", "/solucoes-personalizadas", "/cadastro",
   "/privacidade", "/termos", "/exclusao-de-dados",
   "/solucoes/producao-de-videos", "/solucoes/agente-ia-whatsapp",
   "/solucoes/automacao-whatsapp", "/solucoes/catalogo-whatsapp",

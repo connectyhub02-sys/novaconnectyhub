@@ -149,20 +149,20 @@ const toolboxPillars: ToolboxPillar[] = [
   },
   {
     key: "voz-apis",
-    tabLabel: "Voz & APIs",
+    tabLabel: "Voz e Áudio",
     accent: "#A855F7",
     titleColor: "#C084FC",
-    title: "Sua voz no Estúdio. APIs nos seus projetos.",
+    title: "Sua voz em cada atendimento.",
     subtitle: "Mesma carteira de créditos para voz, WhatsApp e IA.",
     bullets: [
       "Narração, transcrição, dublagem e legendas",
-      "API WhatsApp + API de IA/LLM por projeto",
-      "Webhooks próprios e extrato por operação",
+      "Clones de voz para os seus agentes",
+      "Histórico e consumo por operação",
     ],
     ctaLabel: "Abrir Estúdio de Voz",
     ctaHref: "/dashboard/voz",
-    secondaryLabel: "Docs da API",
-    secondaryHref: "/docs/api",
+    secondaryLabel: "Projetos sob medida",
+    secondaryHref: "/solucoes-personalizadas",
   },
 ];
 
@@ -246,7 +246,7 @@ const niches = [
   { icon: GraduationCap, color: "#A855F7", title: "Infoprodutor", note: "Qualifica e fecha no Pix" },
   { icon: Briefcase, color: "#38BDF8", title: "Clínicas & Serviços", note: "Agenda cheia sem perder lead" },
   { icon: ShoppingCart, color: "#32BCAD", title: "Loja & Delivery", note: "Catálogo, frete e checkout" },
-  { icon: Users, color: "#E1306C", title: "Agências & Devs", note: "Redes, Ads, Voz e APIs" },
+  { icon: Users, color: "#E1306C", title: "Agências", note: "Redes, anúncios e voz" },
 ];
 
 const steps = [
@@ -300,8 +300,8 @@ const faqs: [string, string][] = [
     "Você pode importar seu catálogo com IA, receber por Pix/cartão (Asaas, PagBank ou Mercado Pago), usar agenda compartilhada e publicar vídeos/carrosséis nas redes conforme as permissões oficiais de cada conta.",
   ],
   [
-    "Como funcionam os créditos de IA e as APIs?",
-    "Os créditos inclusos nos planos valem para agentes, Estúdio de Voz e APIs (IA/LLM e Voz), com extrato por operação e acúmulo de saldo dentro da conta ativa.",
+    "Como funcionam os créditos de IA e de voz?",
+    "Os créditos inclusos nos planos valem para agentes, Estúdio de Voz e ferramentas de IA, com extrato por operação e acúmulo de saldo dentro da conta ativa.",
   ],
   [
     "Vocês fazem vídeos com clone de IA e software sob medida?",
@@ -914,7 +914,7 @@ export default function Home() {
               {[
                 "Múltiplos clones, equipe e WhatsApp Oficial",
                 "Redes sociais, Meta Ads, Google Ads e GA4",
-                "Estúdio de Voz, API WhatsApp, API IA e sob medida",
+                "Estúdio de Voz, IA e projetos sob medida",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
                   <Check size={15} className="mt-0.5 shrink-0 text-sky-400" />
@@ -930,10 +930,10 @@ export default function Home() {
                 Ver Scale & Personalizado <ArrowRight size={14} />
               </a>
               <Link
-                href="/docs/api"
+                href="/solucoes-personalizadas"
                 className="text-xs font-semibold text-zinc-300 underline underline-offset-4 hover:text-white"
               >
-                Ver APIs
+                Projetos sob medida
               </Link>
             </div>
           </article>
@@ -1070,10 +1070,6 @@ export default function Home() {
           <Link href="/dashboard/voz" className="text-zinc-200 underline">
             Estúdio de Voz
           </Link>{" "}
-          ·{" "}
-          <Link href="/docs/api" className="text-zinc-200 underline">
-            Documentação API
-          </Link>
         </div>
       </PageSection>
 
@@ -1123,7 +1119,6 @@ export default function Home() {
             ["/solucoes/automacao-whatsapp", "Automação de atendimento"],
             ["/solucoes/catalogo-whatsapp", "Catálogo e vendas"],
             ["/solucoes/api-whatsapp", "API WhatsApp"],
-            ["/docs/api", "Documentação das APIs"],
             ["/dashboard/voz", "Estúdio de Voz AI"],
             ["/solucoes/producao-de-videos", "Produção e vídeos"],
             ["/solucoes-personalizadas", "Software sob medida"],
@@ -1246,8 +1241,8 @@ function ToolboxBrandStrip({ pillarKey }: { pillarKey: ToolboxKey }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className={styles.heroBrandChip}><Mic size={14} className="text-purple-400" /> Estúdio de Voz</span>
-      <span className={styles.heroBrandChip}><WhatsAppBrandIcon size={14} /> API WhatsApp</span>
-      <span className={styles.heroBrandChip}><PlugZap size={14} className="text-[#00ff88]" /> API de IA/LLM</span>
+      <span className={styles.heroBrandChip}><WhatsAppBrandIcon size={14} /> WhatsApp</span>
+      <span className={styles.heroBrandChip}><PlugZap size={14} className="text-[#00ff88]" /> Agentes de IA</span>
     </div>
   );
 }
@@ -1397,7 +1392,7 @@ function ToolboxAppPreview({ pillarKey }: { pillarKey: ToolboxKey }) {
         <div className="flex items-center gap-2">
           <Mic size={16} className="text-purple-400" />
           <WhatsAppBrandIcon size={16} />
-          <span className="text-xs font-bold text-white">Voz & APIs Unificadas</span>
+          <span className="text-xs font-bold text-white">Estúdio de Voz e Áudio</span>
         </div>
         <span className="font-mono text-[10px] text-purple-300">200 OK</span>
       </div>

@@ -131,9 +131,9 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
   }
 
   return (
-    <section id="referencia" className="border-t border-white/10 bg-[#05070a] pt-20">
+    <section id="referencia" className="border-t border-white/10 bg-[#05070a] pt-2">
       <header className="mx-auto max-w-[1760px] border-b border-white/10 px-4 pb-6 pt-8 sm:px-6 lg:px-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-300">Documentação pública ConnectyHub</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-300">Documentação interna ConnectyHub</p>
         <h1 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">APIs de WhatsApp, Meta, IA, Voz e Consultas</h1>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Escolha uma API para consultar os métodos, ver exemplos e baixar a especificação OpenAPI. Para WhatsApp Business, Instagram e Facebook, use a API oficial Meta.</p>
 
@@ -256,7 +256,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
         </div>
 
         <aside className="mt-8 min-w-0 lg:col-start-2 xl:sticky xl:top-[174px] xl:col-start-auto xl:mt-0 xl:max-h-[calc(100dvh-12rem)] xl:overflow-y-auto xl:border-l xl:border-white/10 xl:pl-5">
-          {consultationSection ? <div className="rounded-xl border border-blue-300/20 p-5 text-sm"><p>Consultas e Pesquisa</p><p className="my-3">Chave própria, créditos separados de IA e voz. Sandbox não consulta fornecedores.</p><a className="block text-blue-200 underline" href="/docs/api/intelligence/openapi.json">Baixar OpenAPI de Consultas</a><a className="mt-3 block text-blue-200 underline" href="/docs/api/consultas">Abrir guia completo de Consultas</a><a className="mt-3 block text-blue-200 underline" href="/consultas-e-pesquisa">Conhecer o produto</a></div> : officialSection ? <OfficialApiDocsDownloads /> : voiceSection ? <div className="rounded-xl border border-violet-300/20 p-5 text-sm text-slate-300"><p className="font-semibold text-white">Conta → projeto → chave</p><p className="mt-3 leading-6">O catálogo e os recibos identificam o projeto e a conta pagadora. Use uma chave dedicada de Voz; amostras e áudios privados nunca recebem acesso público.</p><a href="/docs/api/voz/openapi.json" download="connectyhub-voz-openapi.json" className="mt-4 block text-violet-200 underline">Baixar OpenAPI de Voz (JSON)</a><a href="/docs/api/voz/guide.md" download="connectyhub-voz.md" className="mt-3 block text-violet-200 underline">Baixar guia de Voz (Markdown)</a></div> : aiSection ? <AiDocsSidePanel /> : <SidePanel
+          {consultationSection ? <div className="rounded-xl border border-blue-300/20 p-5 text-sm"><p>Consultas e Pesquisa</p><p className="my-3">Chave própria, créditos separados de IA e voz. Sandbox não consulta fornecedores.</p><a className="block text-blue-200 underline" href="/admin/documentacao/intelligence/openapi.json">Baixar OpenAPI de Consultas</a><a className="mt-3 block text-blue-200 underline" href="/admin/documentacao/consultas">Abrir guia completo de Consultas</a><a className="mt-3 block text-blue-200 underline" href="/consultas-e-pesquisa">Conhecer o produto</a></div> : officialSection ? <OfficialApiDocsDownloads /> : voiceSection ? <div className="rounded-xl border border-violet-300/20 p-5 text-sm text-slate-300"><p className="font-semibold text-white">Conta → projeto → chave</p><p className="mt-3 leading-6">O catálogo e os recibos identificam o projeto e a conta pagadora. Use uma chave dedicada de Voz; amostras e áudios privados nunca recebem acesso público.</p><a href="/admin/documentacao/voz/openapi.json" download="connectyhub-voz-openapi.json" className="mt-4 block text-violet-200 underline">Baixar OpenAPI de Voz (JSON)</a><a href="/admin/documentacao/voz/guide.md" download="connectyhub-voz.md" className="mt-3 block text-violet-200 underline">Baixar guia de Voz (Markdown)</a></div> : aiSection ? <AiDocsSidePanel /> : <SidePanel
             apiToken={apiToken}
             baseUrl={baseUrl}
             catalog={catalog}
@@ -456,7 +456,7 @@ function WhatsappApiUpdates() {
           <InlineCode>list_instances</InlineCode>, <InlineCode>list_chats</InlineCode>, <InlineCode>list_messages</InlineCode>,{" "}
           <InlineCode>list_contacts</InlineCode>, <InlineCode>list_products</InlineCode>, <InlineCode>check_number_limits</InlineCode> e{" "}
           <InlineCode>send_text</InlineCode>. A IA só vê as ferramentas que o nível da chave permite. Guia para IAs:{" "}
-          <a className="text-cyan-300 underline" href="/docs/api/whatsapp/guide.md">/docs/api/whatsapp/guide.md</a>.
+          <a className="text-cyan-300 underline" href="/admin/documentacao/whatsapp/guide.md">/admin/documentacao/whatsapp/guide.md</a>.
         </p>
         <div className="mt-4"><CodeBlock code={mcpConfig} /></div>
       </div>
@@ -594,7 +594,7 @@ function SidePanel({
         <a
           className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-cyan-300/25 bg-cyan-300/10 text-sm font-bold text-cyan-100 transition hover:bg-cyan-300/15"
           download="connectyhub-openapi.json"
-          href="/docs/api/openapi.json"
+          href="/admin/documentacao/openapi.json"
           title="Baixar especificacao tecnica em JSON para Postman, Insomnia e SDKs"
         >
           <FileJson className="h-4 w-4" />

@@ -83,8 +83,8 @@ const defaultPresentation: Record<string, { description: string; tagline: string
     cta: "Assinar Pro",
   },
   scale: {
-    description: "Para escalar atendimento, agentes e API.",
-    tagline: "Operacoes com equipe, API e volume comercial maior",
+    description: "Para escalar atendimento e vendas.",
+    tagline: "Operacoes com equipe e volume comercial maior",
     cta: "Assinar Scale",
   },
 };
@@ -147,7 +147,6 @@ function buildIncludedItems(plan: PublicPricingBillingPlan, isTrial: boolean) {
       "Voz IA por creditos",
       "Instagram Direct e Messenger Facebook no teste",
       "Meta Ads, Google Ads e gestor IA no teste",
-      "API WhatsApp no teste",
       "Apos o teste, recursos pausam ate assinar",
     ];
 
@@ -159,7 +158,7 @@ function buildIncludedItems(plan: PublicPricingBillingPlan, isTrial: boolean) {
     plan.whatsappInstanceLimit !== null ? pluralize(plan.whatsappInstanceLimit, "WhatsApp conectado", "WhatsApps conectados") : null,
     plan.agentLimit !== null ? pluralize(plan.agentLimit, "agente IA", "agentes IA") : null,
     plan.userLimit !== null ? pluralize(plan.userLimit, "usuario no painel", "usuarios no painel") : null,
-    ...plan.moduleCodes.map((code) => moduleLabels[code]?.included ?? formatModuleCode(code)),
+    ...plan.moduleCodes.filter(code=>code!=="api_whatsapp").map((code) => moduleLabels[code]?.included ?? formatModuleCode(code)),
     plan.overageCreditPriceBrl > 0 ? `Credito extra a ${formatBrl(plan.overageCreditPriceBrl)}` : null,
     plan.autoRechargeMinCredits > 0 ? `Recarga minima de ${formatCredits(plan.autoRechargeMinCredits)} creditos` : null,
     plan.overageLimitCredits > 0 ? `Limite excedente de ${formatCredits(plan.overageLimitCredits)} creditos` : null,

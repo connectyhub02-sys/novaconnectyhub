@@ -13,7 +13,7 @@ export const aiOpenApiSpec = {
   openapi: "3.1.0",
   info: { title: "ConnectyHub API de AI", version: "1.6.0", description: "Crie um projeto, copie a chave e conecte seu sistema. Escolha o modelo por chave. A API gera respostas, analisa arquivos e produz vetores, com consumo em créditos ConnectyHub. Documentação e JSON públicos; uso requer projeto ativo, acesso e saldo disponível. Exemplos de créditos são ilustrativos. A resposta utiliza um subconjunto de Chat Completions e informa cobrança em connectyhub.credits; metadados de consumo estão disponíveis no contrato Gemini e no SSE opcional." },
   servers: [{ url: "https://www.connectyhub.com.br/api/v1/ai", description: "Produção" }],
-  externalDocs: { url: "https://www.connectyhub.com.br/docs/api#ia", description: "Documentação pública" },
+  externalDocs: { url: "https://www.connectyhub.com.br/admin/documentacao#ia", description: "Documentação interna" },
   security: [{ AiBearerAuth: [] }], tags: [{ name: "Geração", description: "Texto, conversas, análise de imagens e entrega SSE" }, { name: "Solicitações", description: "Consultar situação, resposta e créditos de uma operação" }, { name: "Identificação", description: "Identificador público para integração" }],
   paths: {
     ...readinessAiPaths,
@@ -33,7 +33,7 @@ export const aiOpenApiSpec = {
     "/requests/{request_id}": { get: { operationId: "getAiRequest", tags: ["Solicitações"], summary: "Consultar solicitação", description: "Consulte o UUID recebido em connectyhub.request_id ou X-Request-Id. A chave deve pertencer ao mesmo projeto. Em uncertain, aguarde conferência sem iniciar outra operação equivalente.", parameters: [{ name: "request_id", in: "path", required: true, schema: { type: "string", format: "uuid" }, example: aiResponseExample.connectyhub.request_id }], responses: { "200": { description: "Estado, resposta e créditos", content: { "application/json": { schema: ref("AiRequest"), examples: { concluida: { value: aiRequestExample }, emConferencia: { value: aiPendingRequestExample } } } } }, "401": stringError("Confira a chave"), "402": stringError("Acesso da conta indisponível"), "403": stringError("Acesso bloqueado"), "404": stringError("Solicitação não encontrada neste projeto"), "503": stringError("Serviço temporariamente indisponível") } } },
   },
   components: {
-    securitySchemes: { AiBearerAuth: { type: "http", scheme: "bearer", description: "Chave criada junto com o projeto em /dashboard/api-ia. Guarde no servidor; não é a mesma chave da API WhatsApp." } },
+    securitySchemes: { AiBearerAuth: { type: "http", scheme: "bearer", description: "Chave criada junto com o projeto em /admin/desenvolvedores. Guarde no servidor; não é a mesma chave da API WhatsApp." } },
     schemas: {
       ...resourceAiSchemas,
       ...advancedAiSchemas,

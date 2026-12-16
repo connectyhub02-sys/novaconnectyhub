@@ -102,7 +102,7 @@ export function OfficialApiDocs({ selected }: { selected: string }) {
         <li>Selecione a Página, o Instagram ou a conta de anúncios. Para WhatsApp Business, conecte o número no Chat Meta, confira o pagamento e autorize o número no projeto.</li>
         <li>Gere uma chave da empresa com os escopos necessários. Guarde-a no servidor em <code className="inline-block max-w-full break-all">CONNECTYHUB_API_KEY</code>. A chave do administrativo da plataforma não dá acesso aos ativos do cliente.</li>
       </ol>
-      <a className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-500" href="/dashboard/api-oficial">Abrir painel da API oficial <ExternalLink size={15}/></a>
+      <a className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-500" href="/admin/api-oficial">Abrir painel da API oficial <ExternalLink size={15}/></a>
     </section>
     <section id="oficial/acesso" className={sectionStyle}>
       <h3 className={heading}>O que meu projeto pode usar?</h3>
@@ -160,7 +160,7 @@ ${JSON.stringify(officialAuthenticationExample, null, 2)}`}/>
       <h3 className={heading}>Webhooks</h3>
       <p>Cadastre uma URL HTTPS pública e guarde o segredo da assinatura separado da chave da API. Em Recursos Meta, selecione os eventos da empresa.</p>
       <ul className="flex flex-wrap gap-2">{metaEvents.map(event => <li key={event} className="break-all rounded-lg bg-white/5 px-2 py-1 font-mono text-xs text-sky-200">{event}</li>)}</ul>
-      <p>No WhatsApp, acompanhe mensagens recebidas e estados de entrega pelo prefixo <code>whatsapp.message.</code> Valide a assinatura HMAC v1 sobre o corpo bruto, elimine duplicatas por <code>event_id</code> e responda com 2xx. Veja o cálculo no <a className="text-sky-300 underline" href="/docs/api/oficial/guide.md">guia completo</a>.</p>
+      <p>No WhatsApp, acompanhe mensagens recebidas e estados de entrega pelo prefixo <code>whatsapp.message.</code> Valide a assinatura HMAC v1 sobre o corpo bruto, elimine duplicatas por <code>event_id</code> e responda com 2xx. Veja o cálculo no <a className="text-sky-300 underline" href="/admin/documentacao/oficial/guide.md">guia completo</a>.</p>
     </section>
   </article>;
 }
@@ -169,8 +169,8 @@ export function OfficialApiDocsDownloads() {
   return <div id="oficial/arquivos" className="scroll-mt-44 space-y-4 rounded-xl border border-blue-400/25 p-5 text-sm">
     <h2 className="font-bold text-white">Arquivos da API oficial</h2>
     <p className="leading-6 text-slate-300">O OpenAPI inclui as duas bases REST. Use o servidor indicado em cada rota. A base padrão é a do WhatsApp.</p>
-    <a className="flex items-center gap-2 text-blue-200 hover:underline" href="/docs/api/oficial/openapi.json" download="connectyhub-oficial-openapi.json"><Download size={16}/>Baixar OpenAPI JSON</a>
-    <a className="flex items-center gap-2 text-blue-200 hover:underline" href="/docs/api/oficial/guide.md" download="connectyhub-oficial.md"><Download size={16}/>Baixar guia completo</a>
+    <a className="flex items-center gap-2 text-blue-200 hover:underline" href="/admin/documentacao/oficial/openapi.json" download="connectyhub-oficial-openapi.json"><Download size={16}/>Baixar OpenAPI JSON</a>
+    <a className="flex items-center gap-2 text-blue-200 hover:underline" href="/admin/documentacao/oficial/guide.md" download="connectyhub-oficial.md"><Download size={16}/>Baixar guia completo</a>
   </div>;
 }
 

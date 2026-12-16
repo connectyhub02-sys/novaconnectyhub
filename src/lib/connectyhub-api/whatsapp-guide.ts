@@ -1,8 +1,8 @@
-/** Public integration guide for the ConnectyHub WhatsApp API (served at /docs/api/whatsapp/guide.md). */
+/** Public integration guide for the ConnectyHub WhatsApp API (served at /admin/documentacao/whatsapp/guide.md). */
 export const whatsappApiGuide = `# API de WhatsApp da ConnectyHub: guia de integração
 
 Base: \`https://www.connectyhub.com.br/api/v1\`. Autentique com \`Authorization: Bearer <chave>\` ou \`x-connectyhub-api-key\`.
-Especificação completa: /docs/api/openapi.json.
+Especificação completa: /admin/documentacao/openapi.json.
 
 ## Níveis de chave
 

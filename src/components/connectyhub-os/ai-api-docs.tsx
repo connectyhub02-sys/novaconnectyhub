@@ -15,8 +15,8 @@ const link = "inline-flex min-h-11 items-center gap-2 text-sm font-bold text-eme
 
 export function AiDocsDownload() {
   return <div className="space-y-2">
-    <a href="/docs/api/ia/openapi.json" download="connectyhub-ia-openapi.json" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-emerald-300/25 bg-emerald-300/10 px-3 py-3 text-center text-sm font-bold text-emerald-100 hover:bg-emerald-300/20"><FileJson className="h-4 w-4 shrink-0" />Baixar OpenAPI JSON · IA / LLM</a>
-    <a href="/docs/api/ia/guide.md" download="connectyhub-ia-guia.md" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-3 text-center text-sm font-bold text-slate-200 hover:bg-white/5"><Download className="h-4 w-4 shrink-0" />Baixar guia completo · Markdown</a>
+    <a href="/admin/documentacao/ia/openapi.json" download="connectyhub-ia-openapi.json" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-emerald-300/25 bg-emerald-300/10 px-3 py-3 text-center text-sm font-bold text-emerald-100 hover:bg-emerald-300/20"><FileJson className="h-4 w-4 shrink-0" />Baixar OpenAPI JSON · IA / LLM</a>
+    <a href="/admin/documentacao/ia/guide.md" download="connectyhub-ia-guia.md" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-3 text-center text-sm font-bold text-slate-200 hover:bg-white/5"><Download className="h-4 w-4 shrink-0" />Baixar guia completo · Markdown</a>
   </div>;
 }
 
@@ -36,7 +36,7 @@ export function AiDocsNavigation({ selected }: { selected: string }) {
 }
 
 export function AiDocsSidePanel() {
-  return <div className="space-y-5 rounded-xl border border-emerald-300/20 bg-slate-950/70 p-5"><h2 className="flex items-center gap-2 text-sm font-bold text-emerald-200"><Cpu className="h-4 w-4" />Conectar à API de AI</h2><p className={paragraph}>Crie o projeto, copie sua chave e configure este endereço no servidor do seu sistema.</p><Code title="Configuração" code={`Base URL: ${aiBaseUrl}\nAuthorization: Bearer SUA_CHAVE`} /><AiDocsDownload /><p className="text-xs leading-6 text-slate-400">Referência pública com recursos, exemplos, respostas e créditos. Compartilhe o guia com sua equipe ou ferramenta de desenvolvimento.</p><Link href="/dashboard/api-ia" className={link}><KeyRound className="h-4 w-4" />Criar projeto e chave<ArrowRight className="h-4 w-4" /></Link></div>;
+  return <div className="space-y-5 rounded-xl border border-emerald-300/20 bg-slate-950/70 p-5"><h2 className="flex items-center gap-2 text-sm font-bold text-emerald-200"><Cpu className="h-4 w-4" />Conectar à API de AI</h2><p className={paragraph}>Crie o projeto, copie sua chave e configure este endereço no servidor do seu sistema.</p><Code title="Configuração" code={`Base URL: ${aiBaseUrl}\nAuthorization: Bearer SUA_CHAVE`} /><AiDocsDownload /><p className="text-xs leading-6 text-slate-400">Referência pública com recursos, exemplos, respostas e créditos. Compartilhe o guia com sua equipe ou ferramenta de desenvolvimento.</p><Link href="/admin/desenvolvedores" className={link}><KeyRound className="h-4 w-4" />Criar projeto e chave<ArrowRight className="h-4 w-4" /></Link></div>;
 }
 
 export function AiApiDocs({ section }: { section: AiDocSection }) {

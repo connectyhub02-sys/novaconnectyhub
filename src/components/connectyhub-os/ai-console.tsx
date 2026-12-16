@@ -17,7 +17,8 @@ const field = "mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white 
 const primary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50";
 const statusLabels: Record<string,string> = { completed: "Concluída", failed: "Não concluída", uncertain: "Em conferência", preparing: "Em andamento", reserved: "Em andamento", processing: "Em andamento" };
 
-export function AiConsole() {
+export function AiConsole({organization}:{organization:string}) {
+  const endpoint="/api/admin/desenvolvedores/ai?empresa="+encodeURIComponent(organization);
   const [tab,setTab] = useState<"usage"|"projects">("usage");
   const [days,setDays] = useState("30"), [project,setProject] = useState("");
   const [revision,setRevision] = useState(0);
@@ -27,17 +28,17 @@ export function AiConsole() {
   const key = `${days}:${project}:${revision}`;
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/dashboard/ai?days=${days}&project=${encodeURIComponent(project)}`,{signal:controller.signal})
+    fetch(`${endpoint}&days=${days}&project=${encodeURIComponent(project)}`,{signal:controller.signal})
       .then(async response => { const data = await response.json(); if(!response.ok) throw new Error(data.error); if(!controller.signal.aborted) setState({key,data}); })
       .catch(error => { if(!controller.signal.aborted) setFailure({key,message:error.message}); });
     return () => controller.abort();
-  },[days,project,revision,key]);
+  },[days,project,revision,key,endpoint]);
   const data = state?.key === key ? state.data : null;
   const error = failure?.key === key ? failure.message : null;
   async function action(body: Record<string,unknown>) {
     setBusy(true);setNotice("");
     try {
-      const response = await fetch("/api/dashboard/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const response = await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       const result = await response.json(); if(!response.ok) throw new Error(result.error);
       if(result.secret) {setSecret(result.secret);setTab("projects");} else setNotice("Projeto atualizado.");
       setRevision(value => value+1);
@@ -45,14 +46,14 @@ export function AiConsole() {
     finally {setBusy(false);}
   }
   return <div className="mx-auto max-w-6xl space-y-6 text-slate-900">
-    <header className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-sm font-medium text-blue-700">Para desenvolvedores</p><h1 className="mt-1 text-2xl font-semibold tracking-tight">API de IA</h1><p className="mt-1 text-sm text-slate-500">Use os modelos de IA no seu sistema, pagando em créditos.</p></div><Link className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50" href="/docs/api#ia"><Code2 size={17}/>Documentação</Link></header>
+    <header className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-sm font-medium text-blue-700">Desenvolvimento interno</p><h1 className="mt-1 text-2xl font-semibold tracking-tight">API de IA</h1><p className="mt-1 text-sm text-slate-500">Use os modelos de IA no seu sistema, pagando em créditos.</p></div><Link className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50" href="/admin/documentacao#ia"><Code2 size={17}/>Documentação</Link></header>
     {notice&&<p role="status" className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm">{notice}</p>}
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm"><div><p className="text-sm text-slate-500">Saldo disponível da conta</p><p className="mt-0.5 text-2xl font-semibold tracking-tight text-slate-900">{data ? formatBalanceCredits(Math.max(0,Number(data.wallet?.balance_credits??0)-Number(data.wallet?.reserved_credits??0))) : "…"}<span className="ml-2 text-sm font-medium">créditos</span></p><p className="mt-2 text-xs leading-6 text-slate-600">O mesmo saldo para seus projetos e atendimentos.{data&&Number(data.wallet?.reserved_credits)>0 ? ` ${formatPreciseCredits(Number(data.wallet?.reserved_credits))} créditos em processamento.` : ""}</p></div><Link href="/dashboard/creditos" className={primary}>Adicionar créditos<ArrowRight size={16}/></Link></div>
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm"><div><p className="text-sm text-slate-500">Saldo disponível da conta</p><p className="mt-0.5 text-2xl font-semibold tracking-tight text-slate-900">{data ? formatBalanceCredits(Math.max(0,Number(data.wallet?.balance_credits??0)-Number(data.wallet?.reserved_credits??0))) : "…"}<span className="ml-2 text-sm font-medium">créditos</span></p><p className="mt-2 text-xs leading-6 text-slate-600">O mesmo saldo para seus projetos e atendimentos.{data&&Number(data.wallet?.reserved_credits)>0 ? ` ${formatPreciseCredits(Number(data.wallet?.reserved_credits))} créditos em processamento.` : ""}</p></div><Link href="/admin/api-ia" className={primary}>Operação de IA<ArrowRight size={16}/></Link></div>
     <nav aria-label="Painel da API" className="flex gap-2 border-b border-slate-200">{[["usage","Painel de uso"],["projects","Projetos e chaves"]].map(([value,label])=><button key={value} aria-current={tab===value?"page":undefined} className={`min-h-12 border-b-2 px-4 py-3 text-sm font-semibold ${tab===value?"border-blue-700 text-blue-800":"border-transparent text-slate-500 hover:text-slate-900"}`} onClick={()=>setTab(value as typeof tab)}>{label}</button>)}</nav>
     {tab==="usage"&&<>
       <div className="flex flex-wrap items-end gap-3"><label className="min-w-40 flex-1 text-sm font-medium">Projeto<select className={field} value={project} onChange={event=>setProject(event.target.value)}><option value="">Todos os projetos</option>{state?.data.projects.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label className="min-w-40 text-sm font-medium">Período<select className={field} value={days} onChange={event=>setDays(event.target.value)}><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></label><button className="grid size-11 place-items-center rounded-xl border border-slate-300 bg-white hover:bg-slate-50" aria-label="Atualizar uso" onClick={()=>setRevision(value=>value+1)}><RefreshCw size={17}/></button></div>
       {error?<p role="alert" className="rounded-xl bg-amber-50 p-5 text-sm text-amber-900">{error}</p>:!data?<p role="status" className="py-12 text-center text-sm text-slate-500">Carregando seu uso…</p>:<>
-        {!data.projects.length?<FirstSteps title="Primeiros passos" steps={[{title:"Crie um projeto",description:"Dê um nome ao sistema que vai usar a IA.",done:false,action:{label:"Criar projeto",onClick:()=>setTab("projects")}},{title:"Copie a chave",description:"Ela aparece uma única vez, ao criar.",done:false},{title:"Faça a primeira chamada",description:"Siga o exemplo da documentação.",done:false,action:{label:"Ver documentação",href:"/docs/api#ia"}}]}/>:<>
+        {!data.projects.length?<FirstSteps title="Primeiros passos" steps={[{title:"Crie um projeto",description:"Dê um nome ao sistema que vai usar a IA.",done:false,action:{label:"Criar projeto",onClick:()=>setTab("projects")}},{title:"Copie a chave",description:"Ela aparece uma única vez, ao criar.",done:false},{title:"Faça a primeira chamada",description:"Siga o exemplo da documentação.",done:false,action:{label:"Ver documentação",href:"/admin/documentacao#ia"}}]}/>:<>
         <div className="grid gap-3 sm:grid-cols-3">{[["Créditos utilizados",formatPreciseCredits(Number(data.usage.totals.credits))],["Solicitações",Number(data.usage.totals.requests).toLocaleString("pt-BR")],["Concluídas",Number(data.usage.totals.completed).toLocaleString("pt-BR")]].map(([label,value])=><div key={label} className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></div>)}</div>
         <AiUsageCharts usage={data.usage}/>
         <p className="text-xs leading-6 text-slate-500">Os gráficos incluem todo o uso registrado no período, com dias no horário de Brasília. Atualize para acompanhar novas solicitações.</p>

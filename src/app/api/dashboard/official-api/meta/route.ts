@@ -1,3 +1,4 @@
+import {isSameOriginRequest} from '@/lib/security/same-origin-request';
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { assertUserFeatureAccess } from "@/lib/billing/access-control";
@@ -20,8 +21,9 @@ async function handle(request: Request) {
     if (!workspace) throw new GatewayHttpError(401, "login_required", "Entre na sua conta.");
     const url = new URL(request.url);
     const admin = url.searchParams.get("admin") === "1";
-    if (admin && !workspace.profile.isPlatformAdmin) throw new GatewayHttpError(403, "admin_required", "Acesso administrativo obrigatório.");
-    const db = createServiceClient();
+    if(!workspace.profile.isPlatformAdmin || !admin) throw new GatewayHttpError(403, "admin_required", "Acesso administrativo obrigatório.");
+    if(request.method!=='GET' && !isSameOriginRequest(request)) return Response.json({error:'Origem inválida.'},{status:403});
+  const db = createServiceClient();
     const clientId = url.searchParams.get("client_id") ?? "";
     if (!/^[0-9a-f-]{36}$/i.test(clientId)) throw new GatewayHttpError(400, "project_required", "Escolha o projeto.");
     const project = await db.from("connectyhub_api_clients").select("id,organization_id,status").eq("id", clientId).maybeSingle();

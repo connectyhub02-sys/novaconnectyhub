@@ -41,7 +41,6 @@ const fallbackPlans: PricingPlan[] = [
       "CRM basico, leads e conversas",
       "Instagram Direct e Messenger Facebook no teste",
       "Meta Ads, Google Ads e gestor IA no teste",
-      "API WhatsApp no teste",
       "Voz IA por creditos",
       "Apos o teste, recursos pausam ate assinar",
     ],
@@ -108,7 +107,7 @@ const fallbackPlans: PricingPlan[] = [
       "Voz IA por creditos",
       "Creditos acumulam com saldo anterior",
     ],
-    locked: ["Meta Ads avancado", "Google Ads avancado", "Gestor de trafego IA", "API WhatsApp"],
+    locked: ["Meta Ads avancado", "Google Ads avancado", "Gestor de trafego IA"],
     cta: "Assinar Pro",
   },
   {
@@ -117,7 +116,7 @@ const fallbackPlans: PricingPlan[] = [
     price: "R$ 497",
     priceValue: 497,
     period: "/mes",
-    description: "Para escalar atendimento, agentes e API.",
+    description: "Para escalar atendimento e vendas.",
     tagline: "1 agente para cada WhatsApp em operacoes com equipe",
     premium: true,
     storage: {
@@ -132,7 +131,6 @@ const fallbackPlans: PricingPlan[] = [
       "8 WhatsApps conectados",
       "8 agentes IA",
       "15 usuarios no painel",
-      "API WhatsApp",
       "Integracoes avancadas",
       "Instagram Direct e Messenger Facebook",
       "Comentario para Direct",
@@ -400,7 +398,7 @@ export function PricingPlansGrid({
       </div>
       </div>
 
-      <p className={surface === "dashboard" ? "mt-6 text-center text-xs leading-6 text-slate-600" : "mt-6 text-center text-xs leading-6 text-slate-300"}>Todos os planos também permitem usar o saldo em projetos externos pela <Link href="/docs/api#ia" className="underline underline-offset-4">API de AI ConnectyHub</Link>. Conheça também o <Link href="/docs/api#voz" className="underline underline-offset-4">Estúdio e a API de Voz</Link>: disponibilidade, créditos e armazenamento seguem o contrato, inclusive nas contas gratuitas ou de teste. Uso gratuito não significa geração ilimitada. API WhatsApp conforme os recursos contratados.</p>
+      <p className={surface === "dashboard" ? "mt-6 text-center text-xs leading-6 text-slate-600" : "mt-6 text-center text-xs leading-6 text-slate-300"}>Use seus créditos nos agentes e no Estúdio de Voz conforme o contrato. Integrações externas são configuradas pela equipe de desenvolvimento.</p>
 
       {catalogFailed && catalogPlans.length === 0 ? (
         <p className="mt-3 text-center font-mono text-[11px] text-amber-200">

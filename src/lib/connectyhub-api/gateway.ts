@@ -2626,8 +2626,8 @@ export async function getClientGatewayState(input: {
     deliveries: deliveries.slice(0, 60),
     docs: {
       baseUrl: `${publicBaseUrl}/api/v1`,
-      docsUrl: `${publicBaseUrl}/docs/api`,
-      openapiUrl: `${publicBaseUrl}/docs/api/openapi.json`,
+      docsUrl: `${publicBaseUrl}/admin/documentacao`,
+      openapiUrl: `${publicBaseUrl}/admin/documentacao/openapi.json`,
     },
     period,
     warnings,

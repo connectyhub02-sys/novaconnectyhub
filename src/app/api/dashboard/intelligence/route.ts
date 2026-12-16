@@ -1,4 +1,4 @@
-import { panelAccess, readJson, errorResponse, newConsultationKey, consultationScopes } from '@/lib/intelligence/access';
+import { panelAccess, readJson, errorResponse } from '@/lib/intelligence/access';
 import { overview, requestResult, CONSULTATION_TERMS } from '@/lib/intelligence/panel';
 import { executeIntelligenceQuery } from '@/lib/intelligence/gateway';
 import { calculateIntelligenceQuote } from '@/lib/intelligence/catalog';
@@ -11,7 +11,7 @@ export async function GET(request:Request){try{
 }catch(e){return errorResponse(e);}}
 export async function POST(request:Request){try{
  const body=await readJson(request);const action=String(body.action??'');
- const a=await panelAccess(request, ['checkout','createKey','revokeKey'].includes(action));
+ const a=await panelAccess(request, action==='checkout');
  if(action==='quote'){
   const svc=await getPricedConsultationService(String(body.serviceCode),a.client);if(!svc)throw new Error('INTELLIGENCE_SERVICE_NOT_FOUND');
   const w=await getIntelligenceWalletSummary(a.organizationId,a.client);
@@ -25,12 +25,5 @@ export async function POST(request:Request){try{
   const {data,error}=await a.client.rpc('create_intelligence_checkout_v2',{p_user:a.workspace.user.id,p_org:a.organizationId,p_plan_code:plan.code,p_credits:plan.credits,p_amount_brl:plan.priceBrl,p_request:body.requestId,p_accepted_terms:CONSULTATION_TERMS,p_version:body.planVersion});if(error)throw new Error(error.message);
   return Response.json({checkoutUrl:'/dashboard/meus-produtos/checkout/'+data});
  }
- if(action==='createKey'){
-  const name=String(body.name??'').trim();const scopes=body.scopes;
-  if(name.length<2||name.length>80||!Array.isArray(scopes)||!scopes.length||scopes.some(s=>!consultationScopes.includes(s))||!Number.isFinite(body.dailyLimit)||Number(body.dailyLimit)<=0)throw new Error('INTELLIGENCE_KEY_SETTINGS_INVALID');
-  const key=newConsultationKey();const {error}=await a.client.from('intelligence_api_keys').insert({organization_id:a.organizationId,name,key_hash:key.hash,key_prefix:key.prefix,scopes,max_daily_credits:Number(body.dailyLimit),expires_at:new Date(Date.now()+90*86400000).toISOString()});if(error)throw new Error('INTELLIGENCE_KEY_CREATE_FAILED');
-  return Response.json({token:key.token},{headers:{'Cache-Control':'no-store'}});
- }
- if(action==='revokeKey'){const {error}=await a.client.from('intelligence_api_keys').update({revoked_at:new Date().toISOString()}).eq('organization_id',a.organizationId).eq('id',String(body.id));if(error)throw error;return Response.json({ok:true});}
  throw new Error('INTELLIGENCE_ACTION_INVALID');
 }catch(e){return errorResponse(e);}}

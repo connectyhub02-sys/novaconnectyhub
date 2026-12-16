@@ -60,6 +60,7 @@ import {
   Clapperboard,
   ClipboardList,
   CodeXml,
+  BookOpen,
   FileSearch,
   Globe,
   Handshake,
@@ -68,7 +69,6 @@ import {
   MousePointerClick,
   Receipt,
   Share2,
-  Sparkles,
   Store,
   TrendingUp,
   Link2,
@@ -232,8 +232,10 @@ const adminSections: NavSection[] = [
     ],
   },
   {
-    label: "APIs e serviços",
+    label: "Desenvolvimento",
     items: [
+      { label: "Projetos e chaves", href: "/admin/desenvolvedores", icon: CodeXml, tone: "blue" },
+      { label: "Documentação interna", href: "/admin/documentacao", icon: BookOpen, tone: "teal" },
       { label: "API WhatsApp",      href: "/admin/api-whatsapp",      icon: PlugZap, tone: "emerald" },
       { label: "API oficial Meta", href: "/admin/api-oficial", icon: ShieldCheck, tone: "blue" },
       { label: "API de IA",         href: "/admin/api-ia",            icon: PlugZap, tone: "emerald" },
@@ -298,9 +300,6 @@ const clientSections: NavSection[] = [
       { label: "Produtos",        href: "/dashboard/produtos",         icon: ShoppingBag, tone: "amber" },
       { label: "Contas conectadas", href: "/dashboard/integracoes",      icon: Link2, tone: "teal" },
       { label: "Minha infraestrutura", href: "/dashboard/infraestrutura", icon: Server, tone: "teal" },
-      { label: "API WhatsApp",     href: "/dashboard/api-whatsapp",     icon: PlugZap, tone: "emerald" },
-      { label: "API oficial Meta", href: "/dashboard/api-oficial", icon: ShieldCheck, tone: "blue" },
-      { label: "API de IA",        href: "/dashboard/api-ia",           icon: PlugZap, tone: "emerald" },
       { label: "Estúdio de Voz e Áudio AI",              href: "/dashboard/voz",              icon: Megaphone, tone: "violet" },
       { label: "Consultas e Pesquisa",                   href: "/dashboard/consultas",        icon: PlugZap, tone: "emerald" },
       { label: "Saldo e créditos", href: "/dashboard/creditos", icon: Coins, tone: "amber" },
@@ -2457,7 +2456,7 @@ const navIconByPath: Record<string, LucideIcon> = {
   "/dashboard/meus-videos": Clapperboard, "/dashboard/redes-sociais/publicacoes": Share2, "/dashboard/redes-sociais/calendario": CalendarRange, "/dashboard/redes-sociais/biblioteca": Images,
   "/dashboard/trafego/meta-ads": Megaphone, "/dashboard/meta/analise": TrendingUp, "/dashboard/trafego/google-ads": MousePointerClick, "/dashboard/google": Globe,
   "/dashboard/analytics": BarChart3, "/dashboard/seo": Search, "/dashboard/automacoes": Zap,
-  "/dashboard/infraestrutura": Server, "/dashboard/api-whatsapp": CodeXml, "/dashboard/api-ia": Sparkles, "/dashboard/voz": AudioLines, "/dashboard/consultas": FileSearch,
+  "/dashboard/infraestrutura": Server, "/dashboard/voz": AudioLines, "/dashboard/consultas": FileSearch,
 };
 function NavIcon({ item, className }: { item: NavItem; className?: string }) {
   if (item.href.endsWith("/api-oficial")) return <MetaLogo className={className} aria-hidden="true" />;

@@ -1,13 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { AudioLines, BookOpen, Bot, Code2, History, Coins, KeyRound, Library, LoaderCircle, Music, Plus, Sparkles, Upload, Wand2, X } from "lucide-react";
+import { AudioLines, Bot, History, Coins, Library, LoaderCircle, Music, Plus, Sparkles, Upload, Wand2, X } from "lucide-react";
 import { CreditExplainer } from "./credit-explainer";
 import { VoiceUsageCharts } from "./voice-usage-charts";
 import { StudioTools } from "./studio-tools";
 import { VoiceAvatar, VoiceLibrary, VoiceStudioComposer, voiceMeta, type StudioModel, type StudioVoice } from "./voice-studio-composer";
-import { VoiceDeveloperTools } from "./voice-developer-tools";
 import { VoiceAgentsPanel } from "./voice-agents-panel";
 import { voiceModelName } from "../../lib/voice-api/model-presentation";
 
@@ -16,16 +14,16 @@ import { voiceModelName } from "../../lib/voice-api/model-presentation";
 // last, the developer area. Projects and keys only matter to developers, so the
 // Studio uses the company's first project (created automatically by the server).
 
-type Project = { id: string; name: string; status: string; monthly_credit_limit: number | null; webhook_url?: string | null; voice_api_keys: { id: string; name: string; key_prefix: string; status: string }[] };
+type Project = { id: string; name: string; status: string; monthly_credit_limit: number | null; };
 type Summary = { requests: number; completed: number; failed: number; pending: number; credits: number; daily: { day: string; requests: number; credits: number }[]; models: { model_id: string; requests: number; credits: number }[]; operations: { operation: string; requests: number; credits: number }[] };
 type HistoryRow = { id: string; project_id: string; operation: string; status: string; charged_credits: number; reserved_credits: number; created_at: string; error_code: string | null; model_id?: string; characters?: number };
 type Data = { projects: Project[]; wallet?: { balance_credits: number; reserved_credits: number } | null; summary: Summary; history: HistoryRow[] };
-type Section = "reference" | "tts" | "sfx" | "music" | "tools" | "voices" | "agents" | "history" | "api";
+type Section = "reference" | "tts" | "sfx" | "music" | "tools" | "voices" | "agents" | "history";
 
 const menu: Array<{ group: string; items: Array<[Section | "generations", string, typeof AudioLines]> }> = [
   { group: "Criar", items: [["tts", "Texto para fala", AudioLines], ["reference", "Usar minha interpretação", AudioLines], ["sfx", "Efeitos sonoros", Sparkles], ["music", "Música", Music], ["tools", "Mais ferramentas", Wand2]] },
   { group: "Vozes", items: [["voices", "Vozes", Library], ["agents", "Agentes de voz", Bot]] },
-  { group: "Conta", items: [["generations", "Histórico", History], ["history", "Uso e créditos", Coins], ["api", "API e desenvolvedores", Code2]] },
+  { group: "Conta", items: [["generations", "Histórico", History], ["history", "Uso e créditos", Coins]] },
 ];
 const titles: Record<Section, [string, string]> = {
   reference: ["Usar minha interpretação", "Grave ou envie sua atuação e transforme na voz escolhida, incluindo vozes clonadas."],
@@ -36,7 +34,6 @@ const titles: Record<Section, [string, string]> = {
   voices: ["Vozes", "Ouça, escolha e clone vozes. Suas vozes clonadas são só da sua empresa."],
   agents: ["Agentes de voz", "Seus atendentes do WhatsApp também falam, em tempo real."],
   history: ["Uso e créditos", "Tudo o que foi gerado e quanto custou."],
-  api: ["API e desenvolvedores", "Chaves, webhooks e exemplos para integrar o Estúdio ao seu aplicativo."],
 };
 const statusLabels: Record<string, string> = { completed: "Concluído", failed: "Não concluído", reserved: "Em andamento", processing: "Em andamento", uncertain: "Em conferência", ready: "Pronta", active: "Ativo", paused: "Pausado" };
 const operationLabels: Record<string, string> = { text_to_speech: "Texto para fala", voice_clone: "Clonagem de voz", voice_clone_preview: "Prévia de voz", studio: "Ferramenta do Estúdio" };
@@ -102,7 +99,6 @@ export function VoiceStudioShell() {
           </select>
         )}
         <span className="inline-flex min-h-10 items-center gap-2 rounded-full bg-slate-100 px-4 text-sm"><span className="size-2 rounded-full bg-emerald-500" />{available === null ? "…" : `${number(available, 0)} créditos`}</span>
-        <Link href="/docs/api#voz" className={secondary}><BookOpen size={13} />Documentação</Link>
       </header>
 
       <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[210px_minmax(0,1fr)]">
@@ -135,7 +131,6 @@ export function VoiceStudioShell() {
             {section === "voices" && <VoicesPage key={project} project={project} voices={ready.voices} cloning={ready.cloning} onUse={id => { setVoiceId(id); go("tts"); }} onChanged={reloadCatalog} />}
             {section === "agents" && <VoiceAgentsPanel voices={ready.voices} />}
             {section === "history" && <HistoryPage data={data} days={days} onDays={value => { setData(null); setDays(value); }} />}
-            {section === "api" && <ApiPage projects={data.projects} onChanged={refresh} />}
           </>}
           {(section === "history" || section === "tts") && <CreditExplainer />}
         </main>
@@ -298,55 +293,3 @@ function HistoryPage({ data, days, onDays }: { data: Data; days: string; onDays:
     </div>
   );
 }
-
-function ApiPage({ projects, onChanged }: { projects: Project[]; onChanged: () => Promise<void> }) {
-  const [name, setName] = useState("");
-  const [secret, setSecret] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  async function manage(body: Record<string, unknown>) {
-    setBusy(true); setMessage("");
-    try {
-      const result = await fetch("/api/dashboard/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(read);
-      if (result.secret) setSecret(result.secret);
-      await onChanged();
-    } catch (error) { setMessage((error as Error).message); } finally { setBusy(false); }
-  }
-  return (
-    <div className="space-y-5">
-      <section className={card}>
-        <h2 className="text-base font-bold">Comece em um minuto</h2>
-        <ol className="mt-3 space-y-1 text-sm text-slate-600"><li>1. Crie uma chave no projeto abaixo (ela aparece uma única vez).</li><li>2. Liste as vozes e gere o áudio com a chave.</li><li>3. O consumo sai dos mesmos créditos da sua conta.</li></ol>
-        <pre className="mt-4 overflow-x-auto rounded-xl bg-slate-900 p-4 text-xs leading-6 text-slate-100">{'curl https://www.connectyhub.com.br/api/v1/voice/voices \\\n  -H "Authorization: Bearer $CONNECTYHUB_VOICE_KEY"'}</pre>
-        <Link href="/docs/api#voz" className="mt-3 inline-block text-sm font-medium text-slate-900 underline">Documentação completa, com exemplos →</Link>
-      </section>
-      {secret && <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4"><p className="text-sm font-medium">Guarde esta chave. Ela não será exibida novamente.</p><code className="mt-2 block break-all text-sm">{secret}</code><div className="mt-3 flex gap-2"><button type="button" className={secondary} onClick={() => void navigator.clipboard.writeText(secret)}>Copiar</button><button type="button" className={secondary} onClick={() => setSecret("")}>Ocultar</button></div></div>}
-      {message && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{message}</p>}
-      {projects.map(project => (
-        <article key={project.id} className={card}>
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="mr-auto min-w-0 break-words text-base font-bold">{project.name}</h3>
-            <span className="text-xs text-slate-500">{statusLabels[project.status] ?? project.status} · {project.monthly_credit_limit ? `limite ${number(project.monthly_credit_limit, 0)} créditos/mês` : "sem limite próprio"}</span>
-            <button type="button" className={secondary} disabled={busy} onClick={() => void manage({ action: "create_key", project_id: project.id, name: "Chave de Voz" })}><KeyRound size={13} />Nova chave</button>
-            <button type="button" className={secondary} disabled={busy} onClick={() => { const raw = window.prompt("Limite mensal em créditos (vazio = sem limite)", project.monthly_credit_limit?.toString() ?? ""); if (raw !== null) void manage({ action: "update_project", project_id: project.id, status: project.status, monthly_credit_limit: raw.trim() ? Number(raw) : null }); }}>Definir limite</button>
-            <button type="button" className={secondary} disabled={busy} onClick={() => void manage({ action: "update_project", project_id: project.id, status: project.status === "active" ? "paused" : "active", monthly_credit_limit: project.monthly_credit_limit })}>{project.status === "active" ? "Pausar" : "Ativar"}</button>
-          </div>
-          <code className="mt-1 block break-all text-xs text-slate-400">{project.id}</code>
-          {project.voice_api_keys.map(key => (
-            <div key={key.id} className="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3 text-sm">
-              <span>{key.name}</span><code>{key.key_prefix}…</code><span className="text-slate-500">{key.status === "active" ? "Ativa" : "Revogada"}</span>
-              {key.status === "active" && <button type="button" className="ml-auto text-sm font-semibold text-rose-700" disabled={busy} onClick={() => { if (window.confirm("Revogar esta chave?")) void manage({ action: "revoke_key", project_id: project.id, key_id: key.id }); }}>Revogar</button>}
-            </div>
-          ))}
-          <VoiceDeveloperTools project={project} onChanged={() => { void onChanged(); }} />
-        </article>
-      ))}
-      <section className={card}>
-        <h2 className="text-base font-bold">Novo projeto</h2>
-        <p className="mt-1 text-sm text-slate-500">Use projetos para separar aplicativos: cada um tem suas chaves, vozes clonadas e recibos.</p>
-        <div className="mt-3 flex flex-wrap gap-2"><input aria-label="Nome do novo projeto" maxLength={100} className={`${field} flex-1`} placeholder="Nome do projeto" value={name} onChange={event => setName(event.target.value)} /><button type="button" className={primary} disabled={busy || !name.trim()} onClick={() => { void manage({ action: "create_project", name }); setName(""); }}><Plus size={16} />Criar projeto</button></div>
-      </section>
-    </div>
-  );
-}
-

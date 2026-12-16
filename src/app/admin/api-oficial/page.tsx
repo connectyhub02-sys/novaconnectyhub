@@ -6,6 +6,6 @@ export const metadata={title:"API oficial WhatsApp | ConnectyHub"};
 export default async function Page(){
  await connection();const workspace=await getCurrentWorkspace();
  if(!workspace)redirect("/login");
- if(!workspace.profile.isPlatformAdmin)redirect("/dashboard/api-oficial");
+ if(!workspace.profile.isPlatformAdmin)redirect("/dashboard");
  return <OfficialApiConsole admin={true}/>;
 }

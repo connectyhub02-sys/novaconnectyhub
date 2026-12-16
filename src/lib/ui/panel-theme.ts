@@ -27,7 +27,7 @@ export function panelAreaForHref(href: string): PanelArea {
   const group = panelNavigation[path]?.group;
   if (["Atendimento", "Clientes", "Operação"].includes(group)) return "service";
   if (["Vendas", "Comercial", "Financeiro"].includes(group)) return "business";
-  if (["Sistema", "Conta", "Ferramentas"].includes(group)) return "system";
+  if (["Sistema", "Conta", "Ferramentas", "Desenvolvimento"].includes(group)) return "system";
   return "overview";
 }
 /**
@@ -43,13 +43,13 @@ export const panelGroupTones = {
   "Anúncios e resultados": { color: "#7C3AED", soft: "#F5F3FF", onDark: "#C4B5FD" },
   "Automações": { color: "#4F46E5", soft: "#EEF2FF", onDark: "#A5B4FC" },
   "Ferramentas de IA": { color: "#C026D3", soft: "#FDF4FF", onDark: "#F0ABFC" },
-  "Para desenvolvedores": { color: "#0284C7", soft: "#F0F9FF", onDark: "#7DD3FC" },
+  "Desenvolvimento": { color: "#0284C7", soft: "#F0F9FF", onDark: "#7DD3FC" },
 } as const;
 export type PanelGroupTone = (typeof panelGroupTones)[keyof typeof panelGroupTones];
-const adminGroupAlias: Record<string, keyof typeof panelGroupTones> = { Clientes: "Atendimento", "Operação": "Atendimento", Comercial: "Vendas", Financeiro: "Vendas", "Divulgação": "Anúncios e resultados", Sistema: "Para desenvolvedores" };
+const adminGroupAlias: Record<string, keyof typeof panelGroupTones> = { Clientes: "Atendimento", "Operação": "Atendimento", Comercial: "Vendas", Financeiro: "Vendas", "Divulgação": "Anúncios e resultados", Sistema: "Desenvolvimento" };
 export function panelGroupToneForHref(href: string): PanelGroupTone {
   const path = href.split(/[?#]/)[0];
-  const group = panelNavigation[path]?.group ?? (path.startsWith("/admin") ? "Sistema" : "Para desenvolvedores");
+  const group = panelNavigation[path]?.group ?? (path.startsWith("/admin") ? "Sistema" : "Desenvolvimento");
   const key = (group in panelGroupTones ? group : adminGroupAlias[group] ?? "Início") as keyof typeof panelGroupTones;
   return panelGroupTones[key];
 }
