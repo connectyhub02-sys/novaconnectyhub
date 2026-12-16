@@ -57,5 +57,11 @@ describe('Operações privadas do Max',()=>{
    expect(rpc).toHaveBeenCalledWith('max_internal_operation',expect.objectContaining({p_input:input,p_device:id}));
    expect((await POST(operation({action:'analytics'}))).status).toBe(200);
    expect(maxReport).toHaveBeenCalledTimes(1);
+   for(const action of ['pricing','edit_price','confirm_price','price_receipt']){
+     expect((await POST(operation({action,organizationId:randomUUID()}))).status).toBe(401);
+     expect((await POST(operation({action}))).status).toBe(200);
+     expect(rpc).toHaveBeenLastCalledWith('max_internal_prices',expect.objectContaining({p_input:{action},p_device:id}));
+   }
+   expect((await POST(operation({action:'panel_edit'}))).status).toBe(401);
  });
 });
