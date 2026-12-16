@@ -27,17 +27,22 @@ export async function privateThreads(client:SupabaseClient,org:string,ids:string
     .filter(r=>privateThread(r,org) && (!r.instance || r.instance.organization_id===org));
 }
 
-export async function linkedChannels(client:SupabaseClient,org:string,leadId:string) {
+export async function linkedChannels(client:SupabaseClient,org:string,leadId:string,
+  whatsapp?:{conversationId:string;instanceId:string;agentId:string}) {
   const columns="group_id,lead_id,conversation_id,channel,confirmation_source";
   const own=await client.from("lead_private_channels").select(columns).eq("organization_id",org).eq("lead_id",leadId).maybeSingle();
   if(own.error) throw Error("Vínculo indisponível.");
   if(!own.data) return [];
+  if(whatsapp && (own.data.channel!=="whatsapp" || own.data.conversation_id!==whatsapp.conversationId))return [];
   const rows=await client.from("lead_private_channels").select(columns).eq("organization_id",org).eq("group_id",own.data.group_id);
   if(rows.error) throw Error("Canais indisponíveis.");
   const members=rows.data as ChannelMember[];
   const threads=await privateThreads(client,org,members.map(m=>m.conversation_id));
+  if(whatsapp && !threads.some(t=>t.id===whatsapp.conversationId && t.lead_id===leadId && t.channel==="whatsapp"
+    && t.whatsapp_instance_id===whatsapp.instanceId && t.instance?.status==="connected"
+    && t.instance.metadata?.agent_id===whatsapp.agentId))return [];
   const valid=members.filter(m=>threads.some(t=>t.id===m.conversation_id && t.lead_id===m.lead_id && t.channel===m.channel));
-  return valid.some(m=>m.lead_id===leadId) ? valid : [];
+  return valid.some(m=>m.lead_id===leadId && (!whatsapp || m.conversation_id===whatsapp.conversationId)) ? valid : [];
 }
 
 // Only bounded, non-transactional context enters the agent. Never copy addresses,

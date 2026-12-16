@@ -1360,8 +1360,19 @@ async function processWhatsappAgentRunWithScope(input: {
       settings: context.salesCatalogShippingSettings,
       userText,
     });
-    const costOptimizations = await loadAgentCostOptimizations(client);
+    const [costOptimizations, socialMemory] = await Promise.all([
+      loadAgentCostOptimizations(client),
+      !cachedAiResponse && !isGroupChat && lead && latestInbound && behavior.leadMemory &&
+        behavior.leadFileStorage && behavior.sharedCompanyContext
+        ? import("@/lib/leads/whatsapp-continuity").then(({whatsappContinuity}) => whatsappContinuity(client, {
+            org: organization.id, leadId: lead.id, conversationId: context.conversationId,
+            instanceId: instance.id, agentId: agent.id, leadStatus: lead.status, metadata: lead.metadata,
+            userText, at: latestInbound.occurred_at,
+          })).catch(() => [])
+        : [],
+    ]);
     const generationInput = {
+      socialMemory,
       cacheFriendlyPrompt: appliesToAgent(costOptimizations.cacheFriendlyPrompt, costOptimizations, agent.id),
       explicitCache: appliesToAgent(costOptimizations.explicitCache, costOptimizations, agent.id),
       checkoutScope: { organizationId: context.organization.id, conversationId: context.conversationId, instanceId: context.instance.id },
@@ -4988,6 +4999,7 @@ async function generateAgentResponse(input: {
   salesCatalogShippingQuotes: RuntimeSalesCatalogShippingQuote[];
   salesCatalogOrders: RuntimeSalesCatalogOrder[];
   learnings: KnowledgeMemoryRow[];
+  socialMemory?: string[];
   crossAgentContext: CrossAgentConversationContext | null;
   commerceStoreContext: CommerceStoreContext | null;
   registeredClientContext: RegisteredClientProfileContext | null;
@@ -5419,6 +5431,7 @@ function buildSystemInstructionSections(input: {
   salesCatalogOrders: RuntimeSalesCatalogOrder[];
   storeInsights?: StoreInsights | null;
   learnings: KnowledgeMemoryRow[];
+  socialMemory?: string[];
   crossAgentContext: CrossAgentConversationContext | null;
   commerceStoreContext: CommerceStoreContext | null;
   registeredClientContext: RegisteredClientProfileContext | null;
@@ -5496,6 +5509,7 @@ function buildSystemInstructionSections(input: {
     ] },
     { key: "lead_memory", lines: [
       ...buildLeadMemoryLines(input.lead, input.behavior),
+      ...(input.socialMemory ?? []),
     ] },
     { key: "cross_agent", lines: [
       ...buildCrossAgentConversationLines(input.crossAgentContext, input.agent),
