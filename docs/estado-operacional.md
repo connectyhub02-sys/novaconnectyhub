@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 16/12/2026 — Referência pública da API oficial Meta
+
+- Às 10h39 BRT, versão `fa9d0c4232f8641b0246af0b2a164bbf179f6813` ativa no slot a. Versão anterior `4181777c` preservada no slot b. Alteração de documentação, navegação, metadados e testes. Rotas de atendimento, permissões e banco inalterados.
+- Em `/docs/api#oficial`, 17 tópicos cobrem 8 operações REST de WhatsApp e 47 da base Meta, com escopos, exemplos e orientações para MCP e webhooks. Os estados de liberação vêm da configuração de capacidades da plataforma. As seis operações de catálogo e conversões do WhatsApp permanecem indisponíveis em produção. Métricas orgânicas ainda sem rota pública.
+- Passaram 86 testes em 15 arquivos, TypeScript, ESLint e build. Conferidas a página, as bases das 55 operações no OpenAPI e a presença de todas no guia Markdown no candidato e em HTTPS público. No domínio público, navegador em 320, 390, 1024 e 1536 px sem excesso de largura. Links do índice, navegação por seção e exemplos conferidos. O teste de cópia usou uma área de transferência simulada. As 23 leituras protegidas da Meta retornaram 401 sem credencial. Inngest autenticado com 78 funções. Sem chamada de negócio autenticada ou alteração de conta.
+
 ## 16/12/2026 — API Meta e regras de produto integradas em produção
 
 - Às 09h59 BRT, o slot b assumiu o tráfego com `4181777c7974bf614e0d408ea759233cceede61f`. O slot a permaneceu saudável com `34fcaa24` para retorno.
