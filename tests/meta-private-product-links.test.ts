@@ -4,6 +4,7 @@ import { privateProductLinks } from "../src/lib/meta/private-product-links";
 import { deliveryPlan } from "../src/lib/meta/private-delivery";
 import { defaultWhatsappBehaviorConfig } from "../src/lib/whatsapp/agent-behavior";
 import { isPublicCommerceAvailable } from "../src/lib/sales-catalog/public-commerce-access";
+import { DEFAULT_COMPLIANCE_SEED_RULE } from "../src/lib/compliance/product-compliance";
 
 vi.mock("server-only",()=>({}));
 vi.mock("@/lib/voice/tts",()=>({}));
@@ -15,9 +16,10 @@ const pick=(row:Record<string,unknown>,input="Quanto custa?",history:SocialMessa
 const ctx={org:"org",conversationId:"chat",agentId:"agent",meta:{
   channel:"instagram_direct",messageId:"in",leadId:"lead",social_product_ids:[id],
 }};
-function setup(patch:Record<string,unknown>={},lead="lead"){
+function setup(patch:Record<string,unknown>={},lead="lead",rules:Record<string,unknown>[]|null=[]){
   vi.stubEnv("NEXT_PUBLIC_APP_URL","https://shop.example");
   const tables:Record<string,Record<string,unknown>[]>={
+    platform_product_compliance_rules:rules??[],
     conversations:[{id:"chat",organization_id:"org",lead_id:lead}],
     conversation_messages:[{organization_id:"org",conversation_id:"chat",direction:"inbound",message_type:"text",text_content:"Quanto custa?",id:"in"}],
     organizations:[{id:"org",slug:"minha-loja"}],
@@ -29,7 +31,9 @@ function setup(patch:Record<string,unknown>={},lead="lead"){
     const q={select(){return this;},order(){return this;},limit(){return this;},
       eq(key:string,val:unknown){rows=rows.filter(r=>r[key]===val);return this;},
       in(key:string,vals:unknown[]){rows=rows.filter(r=>vals.includes(r[key]));return this;},
-      maybeSingle:async()=>({data:rows[0]}),then(cb:(v:unknown)=>void){cb({data:rows});}};
+      maybeSingle:async()=>({data:rows[0]}),then(cb:(v:unknown)=>void){
+        cb(table==="platform_product_compliance_rules" && rules===null ? {data:null,error:{message:"offline"}} : {data:rows});
+      }};
     return q;
   }} as unknown as Parameters<typeof privateProductLinks>[0];
 }
@@ -70,9 +74,27 @@ describe("Product links in private social replies",()=>{
     expect(plan.buttons.map(b=>b.title)).toEqual(["Camiseta verde","Camiseta azul"]);
     expect(plan.buttons.map(b=>new URL(String(b.url)).pathname.split("/").at(-1))).toEqual([other,id]);
   });
-  it("does not link unavailable, restricted, reassigned or foreign items",async()=>{
+  for(const channel of ["instagram_direct","facebook_messenger"]){
+    it("uses the latest saved switch, including for the original seed rule on "+channel,async()=>{
+      const rule={...DEFAULT_COMPLIANCE_SEED_RULE,is_enabled:false};
+      const db=setup({title:"Item fictício "+rule.keywords[0]},"lead",[rule]);
+      const input={...ctx,meta:{...ctx.meta,channel}};
+      expect(await privateProductLinks(db,input)).toHaveLength(1);
+      rule.is_enabled=true;
+      expect(await privateProductLinks(db,input)).toEqual([]);
+      rule.is_enabled=false;
+      expect(await privateProductLinks(db,input)).toHaveLength(1);
+    });
+  }
+  it("honors another active block and distinguishes a failed lookup from no active rules",async()=>{
+    const block={country_code:"ALL",is_enabled:true,action:"block_all",keywords:["azul"]};
+    expect(await privateProductLinks(setup({},"lead",[block]),ctx)).toEqual([]);
+    expect(await privateProductLinks(setup({},"lead",null),ctx)).toEqual([]);
+    expect(await privateProductLinks(setup({},"lead",[]),ctx)).toHaveLength(1);
+  });
+  it("does not link unavailable, reassigned or foreign items",async()=>{
     for(const patch of [{status:"archived"},{stock_status:"out_of_stock"},{inventory:{quantity:0,allow_backorder:false}},
-      {assigned_agent_ids:["different"]},{title:"Produto controlado oxandrolona"}]){
+      {assigned_agent_ids:["different"]}]){
       expect(await privateProductLinks(setup(patch),ctx)).toEqual([]);
     }
     expect(await privateProductLinks(setup({},"newLead"),ctx)).toEqual([]);

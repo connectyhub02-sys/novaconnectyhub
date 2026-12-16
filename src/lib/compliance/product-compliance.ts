@@ -171,20 +171,25 @@ export async function loadActiveProductComplianceRules(
     return cached.rules;
   }
 
+  const rules = await readCurrentProductComplianceRules(client, normalizedCountry);
+  if (!rules) return [];
+  activeRulesCache.set(cacheKey, { timestamp: now, rules });
+  return rules;
+}
+
+/** A queued send needs a fresh decision. A failed read is distinct from no active rules. */
+export async function readCurrentProductComplianceRules(
+  client: SupabaseClient,
+  countryCode?: string | null
+): Promise<ProductComplianceRule[] | null> {
+  const normalizedCountry = resolveComplianceCountryCode(countryCode);
   const { data, error } = await client
     .from("platform_product_compliance_rules")
     .select("*")
     .eq("is_enabled", true)
     .in("country_code", [normalizedCountry, "ALL"]);
 
-  if (error) {
-    // If table read fails or doesn't exist, return empty array safely without breaking the runtime
-    return [];
-  }
-
-  const rules = (data ?? []).map(formatRuleRow);
-  activeRulesCache.set(cacheKey, { timestamp: now, rules });
-  return rules;
+  return error || !data ? null : data.map(formatRuleRow);
 }
 
 /**
