@@ -25,6 +25,12 @@ for (const [method,path,summary,scope] of officialEndpoints) {
  if(method==="POST") operation.requestBody={required:true,content:path==="/media" ? {"multipart/form-data":{schema:{type:"object",required:["connection_id","file"],properties:{connection_id:string,purpose:{enum:["template","message"]},file:{type:"string",format:"binary"}}}}} : {"application/json":{schema:{$ref:`#/components/schemas/${path==="/templates"?"Template":path==="/authentication/messages"?"Authentication":"Message"}`}}}};
  officialOpenApi.paths[path]??={};officialOpenApi.paths[path][method.toLowerCase()]=operation;
 }
+// Lives under /api/v1/meta: the path-level server keeps the WhatsApp base for every other operation.
+officialOpenApi.paths["/capabilities"]={
+ servers:[{url:"https://www.connectyhub.com.br/api/v1/meta"}],
+ get:{summary:"O que este projeto pode usar da Meta agora",description:"Scope: meta:read (chaves com whatsapp:read também podem consultar). Para cada área retorna supported (existe na API ConnectyHub), available, status, reason e next_action. Status: available, coming_soon, meta_review_pending, meta_not_requested, authorization_missing, asset_missing, project_disabled.",
+  responses:{"200":{description:"Mapa de capacidades",content:{"application/json":{schema:{type:"object",properties:{checked_at:{type:"string",format:"date-time"},data:{type:"array",items:{type:"object",required:["id","label","supported","available","status"],properties:{id:string,label:string,supported:{type:"boolean"},available:{type:"boolean"},status:{enum:["available","coming_soon","meta_review_pending","meta_not_requested","authorization_missing","asset_missing","project_disabled"]},reason:{type:["string","null"]},next_action:{type:["string","null"]},endpoint:{type:["string","null"]},missing_permissions:{type:"array",items:string}}}}}}}}},"401":{description:"Chave inválida"},"403":{description:"Acesso negado"},"503":{description:"Consulta indisponível; tente de novo"}}},
+};
 export const officialApiGuide=`# API oficial WhatsApp — ConnectyHub
 
 Base: https://www.connectyhub.com.br/api/v1/whatsapp
@@ -35,6 +41,9 @@ Base: https://www.connectyhub.com.br/api/v1/whatsapp
 3. Gere uma chave exclusiva (somente leitura ou integração completa). Guarde no backend.
 4. Consulte GET /connections e copie o id para connection_id. Use Authorization: Bearer SUA_CHAVE.
 5. Cadastre uma URL HTTPS de webhook no mesmo painel. Guarde o segredo exibido uma vez.
+
+## O que está liberado da Meta
+GET https://www.connectyhub.com.br/api/v1/meta/capabilities mostra, para cada área da Meta (WhatsApp, caixa de entrada, comentários, publicação, métricas, leads, anúncios, eventos de conversão e catálogo), se o seu projeto já pode usá-la pela API. Quando não pode, reason diz o motivo e next_action, o próximo passo. coming_soon indica um recurso aprovado pela Meta cujo acesso pela API ConnectyHub ainda está em desenvolvimento; meta_review_pending indica permissão em análise pela Meta.
 
 As chaves antigas da API por QR não recebem permissões oficiais. Revogar uma chave, pausar o projeto ou remover um número interrompe novas operações. Administradores controlam limites mensais e por minuto. A Meta mantém seus próprios limites, elegibilidade e aprovação de modelos. Technology Partner não é um requisito imposto por este produto.
 

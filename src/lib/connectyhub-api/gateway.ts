@@ -47,6 +47,7 @@ export type GatewayScope =
   | "whatsapp:media:write"
   | "whatsapp:messages:send"
   | "whatsapp:authentication:send"
+  | "meta:read"
   | "instances:read"
   | "instances:write"
   | "messages:send"
@@ -4363,6 +4364,11 @@ function expandScopeAliases(scope: string): string[] {
 
   if (scope === "provider:proxy") {
     return ["provider:proxy", "uazapi:proxy"];
+  }
+
+  // Official API keys issued before meta:read existed may read the Meta capability map.
+  if (scope === "whatsapp:read") {
+    return ["whatsapp:read", "meta:read"];
   }
 
   return [scope];
