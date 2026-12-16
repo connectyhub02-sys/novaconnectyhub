@@ -125,6 +125,39 @@ describe("social checkout",()=>{
     expect(next?.meta).toMatchObject({private_session:"session",private_method:"card"});
     expect(defer).toHaveBeenCalledOnce();expect(rpc).toHaveBeenCalledOnce();
   });
+  it("requires a recent, delivered quote before opening a checkout",async()=>{
+    const input=await accept("instagram_direct","pix");
+    input.history[1].occurred_at=new Date(Date.now()-31*60_000).toISOString();
+    await privateCommerce(input);
+    input.history[1].occurred_at=stamp();
+    Object.assign(db.agent_runs[0].metadata as Row,{meta_dispatch_status:"sending"});
+    await privateCommerce(input);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(defer).not.toHaveBeenCalled();
+  });
+  it("stops checkout and receipt while a human is handling the thread",async()=>{
+    const input=await accept("facebook_messenger","pix");
+    paused=true;
+    await expect(privateCommerce(input)).rejects.toThrow("paused");
+    expect(rpc).not.toHaveBeenCalled();
+    paused=false;
+    await privateCommerce(input);
+    paid();
+    paused=true;
+    await expect(queuePrivateReceipt(client,ticket)).rejects.toThrow("paused");
+    expect(enqueue).not.toHaveBeenCalled();
+    paused=false;
+    expect(await queuePrivateReceipt(client,ticket)).toBe(true);
+  });
+  it("rechecks the recipient before dispatch even after provider approval",async()=>{
+    const input=await accept("instagram_direct","cartão");
+    await privateCommerce(input);
+    paid();
+    expect(await queuePrivateReceipt(client,ticket)).toBe(true);
+    const outgoing=enqueue.mock.calls[0][0].metadata;
+    db.conversations[0].provider_chat_id="instagram_direct:page:other";
+    await expect(validateCommerceSend(client,"org",outgoing,"agent","receipt")).rejects.toThrow();
+  });
   it("does not trust a stale total or an unavailable method",async()=>{
     const input=await accept("instagram_direct","pode ser pix");
     db.intelligence_memory[0].price="130.00";
