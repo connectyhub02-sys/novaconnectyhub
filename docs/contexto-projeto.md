@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Max interno da ConnectyHub — 16/12/2026
+
+O Max interno já tem identidade e uma consulta privada de catálogo. Ver [escopo e operação](max-interno.md). Apenas um computador cadastrado. Separar as definições de navegação de uma tela validada e da permissão real do usuário. A vinculação não concede gestão do painel, dados de empresas, execução de código ou acesso ao banco. Não usar ou vincular outras organizações neste piloto. O trabalho local do Max no código continua sujeito aos controles próprios do aplicativo. O painel de controle do vínculo fica em Desenvolvimento → Max interno. Alterações nos dois repositórios devem manter compatibilidade com a versão 1 do contrato.
+
 ## Universo ConnectyHub e administração de integrações — 16/12/2026
 
 ConnectyHub e Max compõem um produto com dois repositórios. Ver [plano, inventário do Max e critérios do piloto](universo-connectyhub.md). A cidade é o escritório para trabalho real, com representação visual local opcional. A primeira integração prevista é o aviso de pagamento confirmado ao Max da empresa. Não reativar o escritório antigo nem distribuir o perfil interno do Max aos clientes.

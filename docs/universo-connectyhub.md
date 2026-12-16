@@ -4,6 +4,10 @@ Plano de engenharia de 16/12/2026 · ConnectyHub e Max
 
 O primeiro resultado que o produto deve entregar é uma empresa conseguir trabalhar com clientes reais pelo WhatsApp, vender, organizar a operação e medir o que aconteceu. A cidade mostra esse trabalho. O comércio entre participantes é uma expansão posterior.
 
+## Situação do piloto de 16/12/2026
+
+A consulta privada de identidade, versão e catálogo foi publicada para o Max interno. Ver [operação do vínculo](max-interno.md). A etapa 2 tem escopo parcial. Não foi habilitada a participação de outra empresa. O fluxo de alertas de venda, o instalador comercial e os departamentos continuam no planejamento. Os resultados operacionais prevalecem sobre as hipóteses abaixo.
+
 ## Um produto com duas partes
 
 Abra o arquivo local **Universo ConnectyHub.code-workspace** na pasta Universo ConnectyHub em Documentos. Ele reúne a árvore de trabalho da ConnectyHub usada para esta entrega e a instalação de desenvolvimento original do Max (Projeto jarvis). O Git, as dependências, as configurações e as versões de cada parte permanecem independentes. Ao substituir a árvore de trabalho da ConnectyHub, atualize o caminho da primeira pasta. O arquivo de workspace organiza o desenvolvimento. A conexão entre os programas depende das etapas abaixo.

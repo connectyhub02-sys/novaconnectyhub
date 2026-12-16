@@ -26,7 +26,7 @@ export default async function MaxPage(){
   const {data:device,error}=await createServiceClient().from('max_internal_identity')
     .select('id,created_at,last_seen_at,expires_at,revoked_at').order('created_at',{ascending:false}).limit(1).maybeSingle();
   const context=maxContext('',new Date());
-  const enabled=device&&!device.revoked_at&&Date.parse(device.expires_at)>Date.now();
+  const enabled=device&&!device.revoked_at&&Date.parse(device.expires_at)>Date.parse(context.observedAt);
   const status=error?'Consulta indisponível':!device?'Sem vínculo':device.revoked_at?'Revogado':!enabled?'Expirado':!device.last_seen_at?'Aguardando primeira consulta':'Vínculo ativo';
   return <main className="mx-auto max-w-4xl space-y-6 p-5 text-slate-900 sm:p-8">
     <header className="rounded-2xl bg-slate-950 p-7 text-white">

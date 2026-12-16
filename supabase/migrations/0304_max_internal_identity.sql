@@ -2,7 +2,7 @@
 create table public.max_internal_identity (
   id uuid primary key,
   actor_id uuid not null references public.profiles(id) on delete cascade,
-  public_modulus text not null check(public_modulus ~ '^[A-Za-z0-9_-]{342}$'),
+  public_modulus text not null check(length(public_modulus)=342 and public_modulus ~ '^[A-Za-z0-9_-]+$'),
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '90 days'),
   revoked_at timestamptz,
