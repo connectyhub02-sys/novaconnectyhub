@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   Activity,
+  Bot,
   Copy,
   ExternalLink,
   KeyRound,
@@ -61,7 +62,7 @@ type ActionResponse = {
   };
 };
 
-type TabId = "overview" | "keys" | "webhooks" | "usage";
+type TabId = "overview" | "keys" | "webhooks" | "mcp" | "usage";
 type ClientGatewayKey = ClientGatewayState["keys"][number];
 type GeneratedCredential = {
   token: string;
@@ -88,6 +89,7 @@ const tabs: Array<{ id: TabId; label: string; icon: LucideIcon }> = [
   { id: "overview", label: "Visão geral", icon: PlugZap },
   { id: "keys", label: "Chaves", icon: KeyRound },
   { id: "webhooks", label: "Webhooks", icon: Webhook },
+  { id: "mcp", label: "MCP (IA)", icon: Bot },
   { id: "usage", label: "Uso", icon: Activity },
 ];
 
@@ -509,6 +511,11 @@ export function ClientApiConsole({
               />
             )}
           </Panel>
+        </div>
+      )}
+
+      {activeTab === "mcp" && (
+        <div className="grid gap-5">
           <McpPanel baseUrl={state.docs.baseUrl} token={generatedApiCredential?.token ?? null} />
         </div>
       )}
@@ -679,10 +686,10 @@ function McpPanel({ baseUrl, token }: { baseUrl: string; token: string | null })
   const key = token ?? "SUA_CHAVE_DA_API";
   const config = JSON.stringify({ mcpServers: { connectyhub: { type: "http", url: mcpUrl, headers: { Authorization: `Bearer ${key}` } } } }, null, 2);
   return (
-    <Panel title="Usar com IA (MCP)" className="xl:col-span-2">
+    <Panel title="Usar com IA (MCP)">
       <p className="text-sm leading-6 text-slate-500">
         Conecte o Claude, o Cursor ou outra IA compatível com MCP aos seus números. A IA usa a mesma chave da API:
-        gere uma chave acima e cole a configuração abaixo na ferramenta.
+        gere uma chave na aba Chaves e cole a configuração abaixo na ferramenta.
       </p>
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <CopyBox label="Endereço do MCP" value={mcpUrl} />
@@ -696,8 +703,9 @@ function McpPanel({ baseUrl, token }: { baseUrl: string; token: string | null })
       </div>
       <ul className="mt-3 space-y-1 text-sm text-slate-500">
         <li><b className="text-slate-700">O que a IA consegue fazer:</b> listar números, conversas, mensagens, contatos e produtos, conferir os limites do número e enviar texto.</li>
+        <li><b className="text-slate-700">Vários números:</b> uma configuração serve para todos os números da empresa; a IA vê a lista e escolhe o número em cada ação.</li>
         <li><b className="text-slate-700">Nível da chave:</b> com uma chave de Leitura a IA só consulta; para enviar mensagens use Envio, Gestão ou Completa.</li>
-        <li><b className="text-slate-700">Segurança:</b> trate a chave como senha. Se ela vazar, revogue-a na lista acima e gere outra.</li>
+        <li><b className="text-slate-700">Segurança:</b> trate a chave como senha. Se ela vazar, revogue-a na aba Chaves e gere outra.</li>
       </ul>
     </Panel>
   );
