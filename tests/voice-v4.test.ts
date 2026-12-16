@@ -1,3 +1,5 @@
+import {projectOperation,projectSpeech} from '@/lib/voice-api/clone-policy';
+import type {VoiceAuth} from '@/lib/voice-api/auth';
 import { describe, expect, it, vi } from 'vitest';
 import { parseVoiceInput } from '@/lib/voice-api/contract';
 import { parseStudioInput } from '@/lib/voice-api/studio-contract';
@@ -66,4 +68,31 @@ describe('MCP de Voz',()=>{
     expect(headers.get('x-max-credits')).toBe('8');
     expect(headers.get('idempotency-key')).toBe('same');
   });
+});
+
+it('only maps an old ID to a ready private clone of the authenticated project',async()=>{
+  const filters:Record<string,string>={};
+  const query={
+    select(){return this},
+    eq(k:string,v:string){
+      filters[k]=v;
+      return this;
+    },
+    get data(){
+      return filters.organization_id==='org'&&filters.project_id==='p'&&filters.status==='ready'
+        ?[{provider_voice_id:'current',previous_provider_voice_id:'previous'}]:[];
+    }
+  };
+  const auth={client:{from:()=>query},project:{organization_id:'org',id:'p'}} as unknown as VoiceAuth;
+  const raw={voice_id:'previous',model_id:'eleven_multilingual_v2',text:'Olá! <break time="1s"/> Tudo bem?'};
+  for(const voice_id of ['previous','current']){
+    const speech=parseVoiceInput(await projectSpeech(auth,{...raw,voice_id}));
+    expect(speech).toMatchObject({voice_id:'current',model_id:'eleven_v4_turbo'});
+    expect(speech.text).toContain('[short pause]');
+    expect(await projectOperation(auth,{...raw,voice_id,operation:'long_tts'})).toMatchObject({voice_id:'current',model_id:'eleven_v4_turbo'});
+  }
+  const common={...raw,voice_id:'ordinary'};
+  expect(await projectSpeech(auth,common)).toBe(common);
+  expect(await projectSpeech({...auth,project:{...auth.project,id:'other'}},raw)).toBe(raw);
+  expect(await projectSpeech({...auth,project:{...auth.project,organization_id:'other'}},raw)).toBe(raw);
 });
