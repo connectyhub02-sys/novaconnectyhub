@@ -1,5 +1,49 @@
 # Estado operacional da ConnectyHub
 
+## 16/12/2026 — API Meta completa (API e MCP), publicação
+
+- Às 03h03 BRT, versão `34fcaa244d49d007f0dca2e816430560826f4160` ativada no slot a. Branch `claude/docs-whatsapp-post-20261216`, a produção `07fe50a8` mais a documentação `e2387396`. Slot b mantido com `07fe50a8` para retorno.
+- **Atenção na próxima publicação da branch `codex/atendimento-unificado-1215`:** antes, juntar `refs/heads/claude/docs-whatsapp-post-20261216`. Sem isso, a API Meta sai do ar. O commit `01071953` (restrições de produto) ficou de fora desta versão, por ainda não estar publicado.
+- Migrations 0297, 0298 e 0299 aplicadas às 02h45 BRT e registradas em `supabase_migrations.schema_migrations`.
+  - Antes: backup do esquema das tabelas afetadas (`/opt/connectyhub/app/backups/meta-api-20261216-schema-before.sql`) e ensaio com rollback (1,2 s).
+  - Depois: `notify pgrst`.
+  - Os gatilhos de mensagens, leads e publicações nunca bloqueiam a gravação original. Isso foi conferido com uma mensagem de teste dentro de transação desfeita.
+  - Nenhum cliente tem webhook `meta.*` ainda, então nada entra na fila.
+- **O que ficou disponível** (rotas `/api/v1/meta/...`):
+  - conexões e links de conexão;
+  - campanhas do WhatsApp, listas, descadastros, saúde do número e cliques em anúncios;
+  - Messenger e Instagram Direct;
+  - comentários;
+  - publicações com calendário e mídia;
+  - Lead Ads;
+  - eventos do site pela API de Conversões;
+  - relatório e campanhas de anúncios, pausar, ativar e orçamento sob teto;
+  - eventos do WhatsApp e catálogo, ainda fechados até a Meta aprovar.
+  - Tudo também está no MCP, sem as ações que gastam dinheiro, e na documentação pública (`/docs/api/oficial/openapi.json` e `guide.md`).
+- Painel: aba **Recursos Meta** em API oficial Meta, no cliente e no administrativo. O administrativo controla:
+  - as áreas liberadas por projeto;
+  - o teto diário de anúncios (vazio bloqueia ativar e mudar orçamento);
+  - a chave geral.
+  - Cada mudança fica em `maintenance_audit_logs`.
+- Verificado no candidato e no domínio público:
+  - SHA no `/api/health`;
+  - as 13 rotas Meta respondem 401 sem chave e uma rota inexistente responde 404;
+  - o link de conexão leva ao login;
+  - o painel e o MCP recusam acesso sem login ou sem chave;
+  - Inngest autenticado com 78 funções (antes 76), sincronizado por PUT;
+  - IndexNow aceito;
+  - sem erros nos logs após a troca.
+- Testes:
+  - 58 testes novos em 8 arquivos passaram;
+  - a suíte completa tem as mesmas 15 falhas em 18 arquivos que a produção `07fe50a8` já tinha (dependências `exceljs` e `mmdb-lib` e testes antigos);
+  - TypeScript e ESLint aprovados.
+- **Pendente (titular):**
+  - testes reais com uma empresa cliente;
+  - preço por operação Meta;
+  - OAuth do MCP;
+  - pedir à Meta `whatsapp_business_manage_events` e `catalog_management` (roteiro em `docs/meta-revisao-eventos-catalogo-2026-12-16.md`).
+  - A API age como quem criou a chave e exige que essa pessoa seja proprietária ou administradora da empresa. Chave criada pelo administrativo da plataforma não serve para a API Meta.
+
 ## 16/12/2026 — Links de produto nas respostas privadas da Meta, publicação
 
 - Às 02h09 BRT, versão `07fe50a8a1551ec56d9023514d20bbd8d9d97dcd` ativada no slot b após incorporar a documentação da API de WhatsApp já em produção. Slot a saudável com `ee80e818f25cbc956865027c2e9152099e8c1f1f` mantido para retorno. Sem migration, alteração de preferências ou envio de mensagens a clientes.
