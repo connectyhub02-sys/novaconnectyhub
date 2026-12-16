@@ -1,9 +1,45 @@
 import type {SpeechEffects} from './speech-options';
-/** Shared, deterministic speech direction. No provider calls or text rewriting. */
+/** Shared speech direction for previews, quotes, API and delivery. */
+export function isV4(model?: string) {
+  return model === 'eleven_v4' || model === 'eleven_v4_turbo';
+}
+
+export const deliveryModes = {
+  manual: 'Somente pontuação e marcações',
+  adaptive: 'Adaptar ao contexto',
+  calm: 'Calma e acolhedora',
+  upbeat: 'Alegre e próxima',
+  direct: 'Objetiva e profissional',
+} as const;
+export type Delivery = keyof typeof deliveryModes;
+
+// Only compile trusted directives. A script with manual direction keeps its own rhythm.
+export function directSpeech(text: string, delivery: Delivery, hasStyle: boolean) {
+  if (delivery === 'manual' || text.includes('[')) return text;
+  const sensitive = /\b(desculp\w*|problema|atraso|cancelamento|erro|sinto muito|infelizmente|reclamação|reembolso)\b/iu.test(text);
+  const tone = sensitive || delivery === 'calm' ? '[calmly]'
+    : delivery === 'direct' ? '[confident]'
+    : delivery === 'upbeat' ? '[cheerfully]'
+    : /^(olá|oi\b|bom dia|boa (tarde|noite)|obrigad[oa]|perfeito)/iu.test(text) ? '[warmly]' : '';
+  let last = -80;
+  // Avoid decimals, abbreviations, links, and trailing pauses. Don't tag every sentence.
+  const paced = text.replace(/([.!?…])([ \t]+|\n+)(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/gu,
+    (match, punctuation: string, space: string, index: number) => {
+      const next = text.slice(index + match.length, index + match.length + 160);
+      if (index - last < 65 || /(?:\b(?:Sr|Sra|Dr|Dra|Av|Prof)|\b[A-Z])$/iu.test(text.slice(Math.max(0,index-6),index))
+        || punctuation === '…' || text[index-1] === '.' || (space.length < 2 && punctuation === '.' && !/^[^.!?]{3,150}\?/u.test(next))) return match;
+      last = index;
+      return punctuation + space + '[short pause] ';
+    });
+  return !hasStyle && tone ? tone + ' ' + paced : paced;
+}
+
 export const speechCapabilities = {
   eleven_multilingual_v2: { timedPauses: true, emotions: false, speakerBoost: true, language: false },
   eleven_flash_v2_5: { timedPauses: true, emotions: false, speakerBoost: true, language: true },
   eleven_turbo_v2_5: { timedPauses: true, emotions: false, speakerBoost: true, language: true },
+  eleven_v4: {timedPauses: false, emotions: true, speakerBoost: false, language: true},
+  eleven_v4_turbo: {timedPauses: false, emotions: true, speakerBoost: false, language: true},
   eleven_v3: { timedPauses: false, emotions: true, speakerBoost: false, language: true },
 } as const;
 export const interpretations = [
@@ -14,7 +50,7 @@ export const interpretations = [
   { id: 'advertising', label: 'Publicitário', tag: '[excited]' },
   { id: 'cinematic', label: 'Dramático / cinematográfico', tag: '[dramatic]' },
 ] as const;
-export type Performance = { style: typeof interpretations[number]['id']; intensity: 'gentle' | 'balanced' | 'strong'; preview: boolean };
+export type Performance = { delivery?: Delivery; style: typeof interpretations[number]['id']; intensity: 'gentle' | 'balanced' | 'strong'; preview: boolean };
 export type SpeechSettings = { stability?: number; similarity_boost?: number; style?: number; speed?: number; use_speaker_boost?: boolean };
 export type SpeechScript = { audio_effects?:SpeechEffects; output_format?:string; text: string; voice_id: string; model_id: string; voice_settings?: SpeechSettings; language_code?: string; dictionary_ids?: string[]; performance: Performance };
 export const defaultPerformance: Performance = { style: 'natural', intensity: 'balanced', preview: false };
@@ -39,7 +75,8 @@ export function parsePerformance(raw: unknown): Performance {
   if (raw === undefined) return { ...defaultPerformance };
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Interpretação inválida.');
   const p = raw as Record<string, unknown>;
-  if (Object.keys(p).some(k => !['style', 'intensity', 'preview'].includes(k)) || !interpretations.some(s => s.id === p.style)
+  if (Object.keys(p).some(k => !['style', 'intensity', 'preview', 'delivery'].includes(k)) || !interpretations.some(s => s.id === p.style)
+    || (p.delivery !== undefined && (typeof p.delivery !== 'string' || !Object.hasOwn(deliveryModes,p.delivery)))
     || !['gentle', 'balanced', 'strong'].includes(String(p.intensity)) || typeof p.preview !== 'boolean') throw new Error('Interpretação inválida.');
   return p as Performance;
 }
@@ -50,7 +87,7 @@ export function prepareSpeech(source: string, model: string, settings: SpeechSet
   const capabilities = speechCapabilities[model as keyof typeof speechCapabilities];
   if (!capabilities) throw new Error('Modelo de fala não suportado.');
   const performance = parsePerformance(rawPerformance);
-  if (performance.style !== 'natural' && !capabilities.emotions) throw new Error('Este estilo precisa de Voz Expressiva v3. Troque o modelo ou escolha Natural.');
+  if (performance.style !== 'natural' && !capabilities.emotions) throw new Error('Este estilo precisa de Voz Expressiva v3 ou Natural v4. Troque o modelo ou escolha Natural.');
   let text = normalizeSpeech(source).replace(/⟦([^⟦⟧]+)⟧/g, (_, label: string) => {
     const marker = directionMarkers.find(m => m.label === label);
     if (!marker) throw new Error(`Marcação desconhecida: ${label}.`);
@@ -64,13 +101,20 @@ export function prepareSpeech(source: string, model: string, settings: SpeechSet
     if (!match || Number(match[1]) <= 0 || Number(match[1]) > 3) throw new Error('Pausas devem ter duração maior que zero e até 3 segundos.');
   }
   if (/<\/?break\b/i.test(text.replace(/<break\b[^>]*>/gi, ''))) throw new Error('Tag de pausa incompleta.');
-  if (!capabilities.emotions && /\[[^\]\n]+\]/.test(text)) throw new Error('Marcações entre colchetes precisam de Voz Expressiva v3.');
+  if (!capabilities.emotions && /\[[^\]\n]+\]/.test(text)) throw new Error('Marcações entre colchetes precisam de Voz Expressiva v3 ou Natural v4.');
   if (!text.replace(/<break\b[^>]*>|\[[^\]]*\]/g, '').trim()) throw new Error('Escreva um trecho de fala além das marcações.');
+  if (performance.delivery && !isV4(model)) throw new Error('A personalidade vocal requer v4 ou v4 Turbo.');
+  if (isV4(model) && /<\/?[a-z][^>]*>/i.test(text)) throw new Error('No v4 use marcações de áudio em vez de SSML.');
+  if (performance.delivery) text = directSpeech(text, performance.delivery, performance.style !== 'natural');
   const voiceSettings = { ...settings };
+  if (isV4(model)) {
+    delete voiceSettings.speed;
+    delete voiceSettings.style;
+  }
   if (!capabilities.speakerBoost) delete voiceSettings.use_speaker_boost;
-  if (capabilities.emotions && voiceSettings.stability !== undefined && ![0, 0.5, 1].includes(voiceSettings.stability)) throw new Error('Estabilidade do v3: escolha 0, 0,5 ou 1.');
+  if (model === 'eleven_v3' && voiceSettings.stability !== undefined && ![0, 0.5, 1].includes(voiceSettings.stability)) throw new Error('Estabilidade do v3: escolha 0, 0,5 ou 1.');
   if (performance.style !== 'natural') {
-    voiceSettings.stability = performance.intensity === 'gentle' ? 1 : performance.intensity === 'strong' ? 0 : 0.5;
+    voiceSettings.stability = performance.intensity === 'gentle' ? (isV4(model) ? .7 : 1) : performance.intensity === 'strong' ? (isV4(model) ? .35 : 0) : .5;
     text = `${performancePrefix(performance)} ${text}`;
   }
   return { text, voiceSettings, performance };

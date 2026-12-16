@@ -70,10 +70,15 @@ export async function generateElevenLabsAudio(input: GenerateElevenLabsAudioInpu
   });
 
   let audioBytes: Uint8Array;
-  if (input.audioEffects && prepared) {
-    const response = await requestVoiceAudio(credentials.apiKey, { text, voice_id: voiceId, model_id: modelId, voice_settings: prepared.settings, output_format: credentials.outputFormat, audio_effects: input.audioEffects });
+  const opus = Boolean(prepared && (modelId === 'eleven_v4' || modelId === 'eleven_v4_turbo') && isRealtimeWhatsappAudioSource(input.source));
+  const outputFormat = opus ? 'opus_48000_64' : credentials.outputFormat;
+  const extension = opus ? 'ogg' : 'mp3';
+  const mime = opus ? 'audio/ogg' : 'audio/mpeg';
+  if ((opus || input.audioEffects) && prepared) {
+    const response = await requestVoiceAudio(credentials.apiKey, { text, voice_id: voiceId, model_id: modelId, voice_settings: prepared.settings, output_format: outputFormat, audio_effects: input.audioEffects });
     if (!response.ok) {
       await response.body?.cancel();
+      if (!input.audioEffects) throw new VoiceError('provider_audio_failed', 502, 'Falha na síntese de voz. Confira o recibo antes de tentar novamente.');
       throw new VoiceError('provider_effects_failed', 502, 'Não foi possível gerar o áudio com os efeitos escolhidos. A solicitação não será repetida automaticamente.');
     }
     audioBytes = await boundedVoiceAudio(response);
@@ -97,8 +102,11 @@ export async function generateElevenLabsAudio(input: GenerateElevenLabsAudioInpu
     }, input.studioSettings ? { maxRetries: 0 } : undefined);
     audioBytes = await readableStreamToBytes(audioStream);
   }
+  if (opus && (Buffer.from(audioBytes.subarray(0,4)).toString() !== 'OggS' || !Buffer.from(audioBytes.subarray(0,100)).includes('OpusHead'))) {
+    throw new VoiceError('provider_audio_invalid', 502, 'O áudio recebido não é Ogg Opus.');
+  }
   const now = new Date();
-  const objectKey = `generated-media/elevenlabs/audio/${input.organizationId}/${now.getTime()}-${randomUUID()}.mp3`;
+  const objectKey = `generated-media/elevenlabs/audio/${input.organizationId}/${now.getTime()}-${randomUUID()}.${extension}`;
   const bypassStorageQuota = isRealtimeWhatsappAudioSource(input.source);
 
   if (!bypassStorageQuota) {
@@ -107,14 +115,14 @@ export async function generateElevenLabsAudio(input: GenerateElevenLabsAudioInpu
       organizationId: input.organizationId,
       category: "generated_media",
       files: [{
-        fileName: `${now.getTime()}-${voiceId}.mp3`,
-        contentType: "audio/mpeg",
+        fileName: `${now.getTime()}-${voiceId}.${extension}`,
+        contentType: mime,
         sizeBytes: audioBytes.byteLength,
       }],
     });
   }
 
-  const upload = await putR2Object(r2Config.config, objectKey, audioBytes, "audio/mpeg");
+  const upload = await putR2Object(r2Config.config, objectKey, audioBytes, mime);
 
   if (!upload.ok) {
     throw new Error(upload.error);
@@ -153,7 +161,7 @@ export async function generateElevenLabsAudio(input: GenerateElevenLabsAudioInpu
       modelId,
       ...(input.studioSettings ? { studioSettings: input.studioSettings } : {}),
       ...(input.audioEffects ? { audioEffects: input.audioEffects } : {}),
-      outputFormat: credentials.outputFormat,
+      outputFormat,
       generatedBy: input.userId ?? null,
       generatedAt: now.toISOString(),
     },
@@ -166,7 +174,7 @@ export async function generateElevenLabsAudio(input: GenerateElevenLabsAudioInpu
     bytesSize: upload.bytesSize,
     voiceId,
     modelId,
-    outputFormat: credentials.outputFormat,
+    outputFormat,
     text,
     ...(input.audioEffects ? { audioEffects: input.audioEffects } : {}),
   };

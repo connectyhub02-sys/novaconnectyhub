@@ -11,16 +11,22 @@ const small = "inline-flex min-h-9 items-center gap-1.5 rounded-lg border border
 const base = "https://www.connectyhub.com.br/api/v1/voice";
 
 const examples: Record<string, { title: string; curl: string; js: string; python: string }> = {
+  mcp: {
+    title: "MCP de Voz · modelos e tarifas",
+    curl: `curl -X POST "${base}/mcp" -H "Authorization: Bearer $CONNECTYHUB_VOICE_KEY" -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"voice_models","arguments":{}}}'`,
+    js: `const endpoint = "${base}/mcp";\nconst result = await fetch(endpoint, {method:"POST",headers:{Authorization:"Bearer "+process.env.CONNECTYHUB_VOICE_KEY,"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})});\nconsole.log(await result.json());`,
+    python: `import os, requests\nprint(requests.post("${base}/mcp", headers={"Authorization": "Bearer "+os.environ["CONNECTYHUB_VOICE_KEY"]}, json={"jsonrpc":"2.0","id":1,"method":"tools/list"}).json())`,
+  },
   single: {
     title: "Gerar áudio (até 4.800 caracteres)",
-    curl: `curl -X POST ${base}/generations \\\n  -H "Authorization: Bearer $CONNECTYHUB_VOICE_KEY" \\\n  -H "Idempotency-Key: pedido-123" -H "Content-Type: application/json" \\\n  -d '{"text":"Olá!","voice_id":"VOICE_ID","model_id":"eleven_flash_v2_5","output_format":"mp3_44100_128","voice_settings":{"speed":1.05}}'`,
-    js: `const res = await fetch("${base}/generations", {\n  method: "POST",\n  headers: { Authorization: \`Bearer \${process.env.CONNECTYHUB_VOICE_KEY}\`, "Idempotency-Key": "pedido-123", "Content-Type": "application/json" },\n  body: JSON.stringify({ text: "Olá!", voice_id: "VOICE_ID", model_id: "eleven_flash_v2_5" }),\n});\nconst receipt = await res.json(); // receipt.audio.path`,
-    python: `import os, requests\nr = requests.post("${base}/generations",\n  headers={"Authorization": f"Bearer {os.environ['CONNECTYHUB_VOICE_KEY']}", "Idempotency-Key": "pedido-123"},\n  json={"text": "Olá!", "voice_id": "VOICE_ID", "model_id": "eleven_flash_v2_5"})\nprint(r.json()["audio"])`,
+    curl: `curl -X POST ${base}/generations \\\n  -H "Authorization: Bearer $CONNECTYHUB_VOICE_KEY" \\\n  -H "Idempotency-Key: pedido-123" -H "Content-Type: application/json" \\\n  -d '{"text":"Olá!","voice_id":"VOICE_ID","model_id":"eleven_v4_turbo","output_format":"mp3_44100_128","voice_settings":{"stability":0.5,"similarity_boost":0.78}}'`,
+    js: `const res = await fetch("${base}/generations", {\n  method: "POST",\n  headers: { Authorization: \`Bearer \${process.env.CONNECTYHUB_VOICE_KEY}\`, "Idempotency-Key": "pedido-123", "Content-Type": "application/json" },\n  body: JSON.stringify({ text: "Olá!", voice_id: "VOICE_ID", model_id: "eleven_v4_turbo" }),\n});\nconst receipt = await res.json(); // receipt.audio.path`,
+    python: `import os, requests\nr = requests.post("${base}/generations",\n  headers={"Authorization": f"Bearer {os.environ['CONNECTYHUB_VOICE_KEY']}", "Idempotency-Key": "pedido-123"},\n  json={"text": "Olá!", "voice_id": "VOICE_ID", "model_id": "eleven_v4_turbo"})\nprint(r.json()["audio"])`,
   },
   stream: {
     title: "Streaming (o áudio começa antes de terminar)",
-    curl: `curl -X POST ${base}/generations/stream \\\n  -H "Authorization: Bearer $CONNECTYHUB_VOICE_KEY" \\\n  -H "Idempotency-Key: fala-001" -H "Content-Type: application/json" \\\n  -d '{"text":"Olá, como posso ajudar?","voice_id":"VOICE_ID","model_id":"eleven_flash_v2_5","output_format":"ulaw_8000"}' \\\n  --output fala.ulaw`,
-    js: `const res = await fetch("${base}/generations/stream", { method: "POST", headers: { Authorization: \`Bearer \${key}\`, "Idempotency-Key": "fala-001", "Content-Type": "application/json" },\n  body: JSON.stringify({ text: "Olá!", voice_id: "VOICE_ID", model_id: "eleven_flash_v2_5" }) });\nconst reader = res.body.getReader(); // toque cada pedaço assim que chegar\nconst generationId = res.headers.get("X-Generation-Id");`,
+    curl: `curl -X POST ${base}/generations/stream \\\n  -H "Authorization: Bearer $CONNECTYHUB_VOICE_KEY" \\\n  -H "Idempotency-Key: fala-001" -H "Content-Type: application/json" \\\n  -d '{"text":"Olá, como posso ajudar?","voice_id":"VOICE_ID","model_id":"eleven_v4_turbo","output_format":"ulaw_8000"}' \\\n  --output fala.ulaw`,
+    js: `const res = await fetch("${base}/generations/stream", { method: "POST", headers: { Authorization: \`Bearer \${key}\`, "Idempotency-Key": "fala-001", "Content-Type": "application/json" },\n  body: JSON.stringify({ text: "Olá!", voice_id: "VOICE_ID", model_id: "eleven_v4_turbo" }) });\nconst reader = res.body.getReader(); // toque cada pedaço assim que chegar\nconst generationId = res.headers.get("X-Generation-Id");`,
     python: `with requests.post("${base}/generations/stream", headers=headers, json=payload, stream=True) as r:\n    for chunk in r.iter_content(4096):\n        player.write(chunk)`,
   },
   timestamps: {

@@ -19,7 +19,7 @@ export const studioDefinitions={
  voice_remix:{name:'Remix de voz',model:'voice-remix-default',provider:'elevenlabs',feature:'studio_voice_remix',unit:'character',audio:false},
 } as const;
 /** Text-to-speech models offered for long texts, priced per character like the single generation. */
-export const longTextModels=['eleven_multilingual_v2','eleven_flash_v2_5','eleven_turbo_v2_5','eleven_v3'] as const;
+export const longTextModels=['eleven_multilingual_v2','eleven_flash_v2_5','eleven_turbo_v2_5','eleven_v3','eleven_v4','eleven_v4_turbo'] as const;
 /** Fits the 250 MB e-book limit at 64 kbps; longer books are split into volumes. */
 export const longTextMaxCharacters=240000;
 export type VoiceSettings={stability?:number;similarity_boost?:number;style?:number;speed?:number;use_speaker_boost?:boolean};

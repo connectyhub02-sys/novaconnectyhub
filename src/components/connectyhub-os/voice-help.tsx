@@ -28,6 +28,8 @@ export const voiceModelHelp:Record<string,{name:string;description:string}>= {
   eleven_multilingual_v2:{name:'Voz Multilíngue v2',description:'Prioriza uma leitura natural e consistente, útil para narrações longas. Aceita pausas em segundos; oferece velocidade, estabilidade, semelhança, exagero de estilo e reforço da voz. Emoções, reações e estilos expressivos exigem v3.'},
   eleven_flash_v2_5:{name:'Voz Rápida v2.5',description:'Prioriza rapidez na geração. Útil para falas do dia a dia e testes de roteiro. Aceita pausas em segundos, sem os comandos de emoções e reações do v3. Oferece velocidade, estabilidade e semelhança, sem exagero de estilo ou reforço da voz. Confira o custo mostrado no painel.'},
   eleven_turbo_v2_5:{name:'Voz Expressa v2.5',description:'Alternativa de geração rápida para leitura comum, com pausas em segundos. Apesar do nome Expressa, não libera emoções e reações: esses comandos usam Voz Expressiva v3. Oferece velocidade, estabilidade e semelhança, sem exagero de estilo ou reforço da voz.'},
+  eleven_v4:{name:'Voz Natural v4',description:'Prioriza a naturalidade. Aceita pausas expressivas, emoções e controle de semelhança com a voz escolhida.'},
+  eleven_v4_turbo:{name:'Voz Natural v4 Turbo',description:'Resposta rápida com pausas e emoções. Compare o ritmo e a fidelidade com a mesma voz no v4.'},
   eleven_v3:{name:'Voz Expressiva v3',description:'Libera estilos de interpretação, emoções e reações, inclusive com clones. Use para uma atuação mais expressiva, guiada por estabilidade e marcações no texto. Não oferece os controles de velocidade, semelhança, exagero de estilo ou reforço da voz. As pausas são curtas ou longas, sem duração exata; confira o resultado em Ouvir trecho.'},
 };
 

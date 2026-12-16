@@ -46,7 +46,7 @@ export function splitLongText(text:string,limit:number){
 export const longTextParts=(input:StudioInput)=>input.script?splitSpeechText(input.text!,longTextPartLimit(input.model_id),performancePrefix(input.script.performance)):splitLongText(input.text!,longTextPartLimit(input.model_id));
 
 export function longTextRequestBody(input:StudioInput,parts:string[],index:number,dictionaries:unknown[]=[]){
- const stitched=input.model_id!=='eleven_v3';
+ const stitched=!['eleven_v3','eleven_v4','eleven_v4_turbo'].includes(input.model_id);
  return {
   text:parts[index],model_id:input.model_id,...(input.audio_effects?{audio_effects:input.audio_effects}:{}),
   ...(input.voice_settings&&Object.keys(input.voice_settings).length?{voice_settings:input.voice_settings}:{}),

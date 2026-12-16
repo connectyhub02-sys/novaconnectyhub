@@ -1,5 +1,5 @@
 import {parseSpeechEffects,validateEffectsFormat} from './speech-options';
-import { normalizeSpeech, prepareSpeech, type SpeechScript } from './performance';
+import { isV4, normalizeSpeech, prepareSpeech, type SpeechScript } from './performance';
 export const voiceLimits = { characters: 4800, audioBytes: 40000000, requestsPerMinute: 10, concurrentPerWallet: 2 } as const;
 /** Output formats offered to customers, with the stored file type of each. */
 export const voiceFormats = {
@@ -23,7 +23,7 @@ export function parseVoiceInput(raw: unknown) {
   if (typeof b.voice_id!=='string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(b.voice_id)) throw new VoiceError('invalid_voice',422,'Escolha uma voz disponível no catálogo.');
   const model = b.model_id ?? 'eleven_multilingual_v2';
   if (typeof model!=='string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(model)) throw new VoiceError('invalid_model',422,'Modelo inválido.');
-  const settings: { stability:number; similarity_boost:number; style:number; use_speaker_boost:boolean; speed?:number } = { stability:model==='eleven_v3'?.5:.48, similarity_boost:.78, style:.22, use_speaker_boost:true };
+  const settings: { stability:number; similarity_boost:number; style:number; use_speaker_boost:boolean; speed?:number } = { stability:(model==='eleven_v3'||isV4(model))?.5:.48, similarity_boost:.78, style:.22, use_speaker_boost:true };
   if (b.voice_settings!==undefined) {
     if (!b.voice_settings || typeof b.voice_settings!=='object' || Array.isArray(b.voice_settings)) throw new VoiceError('invalid_settings',422,'Configuração de voz inválida.');
     for(const [key,value] of Object.entries(b.voice_settings)) {
@@ -55,7 +55,7 @@ export function parseVoiceInput(raw: unknown) {
   if(text.length>voiceLimits.characters)throw new VoiceError('text_limit',422,'Texto e interpretação excedem 4800 caracteres.');
   let audioEffects;try{audioEffects=parseSpeechEffects(b.audio_effects);validateEffectsFormat(audioEffects,String(b.output_format??'mp3_44100_128'));}catch(e){throw new VoiceError('invalid_effect',422,(e as Error).message);}
   const options={...(audioEffects?{audio_effects:audioEffects}:{}),...(b.output_format!==undefined?{output_format:String(b.output_format)}:{})};
-  const script:SpeechScript={...options,text:source,voice_id:b.voice_id,model_id:model,voice_settings:settings,...(typeof b.language_code==='string'?{language_code:b.language_code}:{}),dictionary_ids:dictionaryIds as string[],performance:prepared.performance};
+  const script:SpeechScript={...options,text:source,voice_id:b.voice_id,model_id:model,voice_settings:isV4(model)?prepared.voiceSettings:settings,...(typeof b.language_code==='string'?{language_code:b.language_code}:{}),dictionary_ids:dictionaryIds as string[],performance:prepared.performance};
   return { ...extras, ...(audioEffects?{audio_effects:audioEffects}:{}), script, ...(dictionaryIds.length?{dictionary_ids:dictionaryIds as string[]}:{}),...(typeof b.language_code==='string'?{language_code:b.language_code}:{}),text, voice_id:b.voice_id, model_id:model, voice_settings:prepared.voiceSettings, output_format:(isVoiceFormat(b.output_format)?b.output_format:'mp3_44100_128') as VoiceFormat };
 }
 export function voiceIdempotency(request: Request) {

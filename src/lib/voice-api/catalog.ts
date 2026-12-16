@@ -42,7 +42,8 @@ export async function voiceModelPrices(auth:Pick<VoiceAuth,"client"|"planCode">)
       models.push({model_id:row.provider_model_id,name:voiceModelName(row.provider_model_id),available:true,credits_per_character:rate.connectyPricePerUnit,minimum_credits:rate.minimumChargeCredits});
     } catch(e) {if(!(e instanceof VoiceError) || e.code!=='pricing_unavailable') throw e;models.push({model_id:row.provider_model_id,name:voiceModelName(row.provider_model_id),available:false,reason:e.code});}
   }
-  return models;
+  // Keep old Studio defaults stable when the provider returns v4 first.
+  return models.sort((a,b)=>speechModels.indexOf(a.model_id)-speechModels.indexOf(b.model_id));
 }
 export async function voiceModels(auth:VoiceAuth) {
   const models=await voiceModelPrices(auth);

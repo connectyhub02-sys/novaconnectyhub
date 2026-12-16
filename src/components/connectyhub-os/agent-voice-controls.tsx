@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { interpretations, type SpeechSettings } from '@/lib/voice-api/performance';
+import { deliveryModes, isV4, interpretations, type SpeechSettings } from '@/lib/voice-api/performance';
 import { speechControls } from '@/lib/voice-api/model-controls';
 import { newAgentVoiceSettings, type AgentVoiceSettings } from '@/lib/voice/agent-settings';
 import { AgentVoiceEffects } from './agent-voice-effects';
@@ -60,7 +60,7 @@ export function AgentVoiceControls({ value, onChange, voiceId, endpoint, scopeId
 
   const model = models.find(model => model.model_id === value?.model);
   const controls = value ? speechControls[value.model] : null;
-  const expressive = value?.model === 'eleven_v3';
+  const expressive = value && (isV4(value.model) || value.model === 'eleven_v3');
   const directional = expressive && value.performance.style !== 'natural';
   const currentQuote = quote?.key === key ? quote : null;
   const currentResult = result?.key === key ? result : null;
@@ -83,7 +83,7 @@ export function AgentVoiceControls({ value, onChange, voiceId, endpoint, scopeId
     <label className="block font-medium">Modelo de voz
       <select aria-label="Modelo de voz" className={inputClass} value={value?.model ?? ''} onChange={event => {
         const model = event.target.value as AgentVoiceSettings['model'];
-        onChange(model ? { ...(value ?? newAgentVoiceSettings(model)), model, performance: model === 'eleven_v3' && value ? value.performance : newAgentVoiceSettings(model).performance } : null);
+        onChange(model ? { ...(value ?? newAgentVoiceSettings(model)), model, performance: value && (value.model === model || (isV4(model) && isV4(value.model))) ? value.performance : newAgentVoiceSettings(model).performance } : null);
       }}>
         <option value="">Configuração atual — manter</option>
         {value && !models.some(model => model.model_id === value.model) && <option value={value.model}>{value.model} — verificando disponibilidade</option>}
@@ -94,6 +94,12 @@ export function AgentVoiceControls({ value, onChange, voiceId, endpoint, scopeId
     {catalogError && <p role="alert" className="text-xs text-rose-700">{catalogError}</p>}
     {value && <>
       {model?.available && <p className="text-xs leading-5">Mesmo custo do Estúdio: <strong>{number((model.credits_per_character ?? 0) * 1000)} créditos / mil caracteres</strong>. Mínimo {number(model.minimum_credits ?? 0)} por geração. Sem adicional por estilo ou intensidade.</p>}
+      {isV4(value.model) && <label className="block font-medium">Personalidade vocal
+        <select className={inputClass} value={value.performance.delivery ?? 'adaptive'} onChange={e => onChange({...value, performance:{...value.performance,delivery:e.target.value as keyof typeof deliveryModes}})}>
+          {Object.entries(deliveryModes).map(([id,label]) => <option key={id} value={id}>{id==='manual'?'Seguir a pontuação do texto':label}</option>)}
+        </select>
+        <span className="mt-1 block text-xs font-normal leading-5">{value.model==='eleven_v4'?'Prioriza a naturalidade.':'Prioriza a rapidez.'} O modo adaptativo ajusta o tom na saudação, em pedidos de desculpas e antes de perguntas. Com outro estilo, ele ajusta apenas as pausas. As marcações entram na estimativa.</span>
+      </label>}
       {expressive && <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">Estilo de interpretação
           <select aria-label="Estilo de interpretação" className={inputClass} value={value.performance.style} onChange={event => onChange({ ...value, performance: { ...value.performance, style: event.target.value as AgentVoiceSettings['performance']['style'] } })}>
@@ -110,7 +116,7 @@ export function AgentVoiceControls({ value, onChange, voiceId, endpoint, scopeId
       <div className="rounded-lg border border-slate-200 bg-white p-3">
         <div className="font-medium">Ajustes avançados</div>
         <div className="mt-3 space-y-4">
-          {!directional && (expressive ? <label className="block">Estabilidade
+          {!directional && (value.model === 'eleven_v3' ? <label className="block">Estabilidade
             <select aria-label="Estabilidade" className={inputClass} value={Number(value.settings.stability ?? .5) < .25 ? 0 : Number(value.settings.stability ?? .5) > .75 ? 1 : .5} onChange={event => settings({ stability: Number(event.target.value) })}>
               <option value={0}>Criativa</option><option value={.5}>Equilibrada</option><option value={1}>Robusta</option>
             </select>

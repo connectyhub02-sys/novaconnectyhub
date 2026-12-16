@@ -10289,14 +10289,14 @@ function splitChunksAroundLinkLines(
 
 const audioChunkMaxLength = 600;
 
-function joinAudioSpeechSegments(segments: string[]) {
+function joinAudioSpeechSegments(segments: string[], keepParagraphs = false) {
   return segments
     .map((segment) => segment.trim())
     .filter(Boolean)
     .reduce((acc, part) => {
       if (!acc) return part;
       const needsPausePunctuation = !/[.!?…:;]$/.test(acc);
-      return `${acc}${needsPausePunctuation ? "." : ""} ${part}`;
+      return `${acc}${needsPausePunctuation ? "." : ""}${keepParagraphs ? "\n\n" : " "}${part}`;
     }, "");
 }
 
@@ -10310,11 +10310,12 @@ function consolidateAdjacentAudioChunks(
 
   const flushAudioBuffer = () => {
     if (audioBuffer.length === 0) return;
-    const combined = joinAudioSpeechSegments(audioBuffer);
+    const keepParagraphs = Boolean(context.behavior?.audioStudioSettings);
+    const combined = joinAudioSpeechSegments(audioBuffer, keepParagraphs);
     if (combined.length <= audioChunkMaxLength) {
       output.push(combined);
     } else {
-      output.push(...packAudioSegments(audioBuffer, audioChunkMaxLength));
+      output.push(...packAudioSegments(audioBuffer, audioChunkMaxLength, keepParagraphs));
     }
     audioBuffer = [];
   };
@@ -10332,7 +10333,7 @@ function consolidateAdjacentAudioChunks(
   return output;
 }
 
-function packAudioSegments(segments: string[], maxLength: number) {
+function packAudioSegments(segments: string[], maxLength: number, keepParagraphs = false) {
   const packed: string[] = [];
   let current: string[] = [];
 
@@ -10342,7 +10343,7 @@ function packAudioSegments(segments: string[], maxLength: number) {
 
     if (segment.length > maxLength) {
       if (current.length > 0) {
-        packed.push(joinAudioSpeechSegments(current));
+        packed.push(joinAudioSpeechSegments(current, keepParagraphs));
         current = [];
       }
       const sentences = splitParagraphIntoSentences(segment);
@@ -10368,9 +10369,9 @@ function packAudioSegments(segments: string[], maxLength: number) {
       continue;
     }
 
-    const candidate = joinAudioSpeechSegments([...current, segment]);
+    const candidate = joinAudioSpeechSegments([...current, segment], keepParagraphs);
     if (candidate.length > maxLength && current.length > 0) {
-      packed.push(joinAudioSpeechSegments(current));
+      packed.push(joinAudioSpeechSegments(current, keepParagraphs));
       current = [segment];
     } else {
       current.push(segment);
@@ -10378,7 +10379,7 @@ function packAudioSegments(segments: string[], maxLength: number) {
   }
 
   if (current.length > 0) {
-    packed.push(joinAudioSpeechSegments(current));
+    packed.push(joinAudioSpeechSegments(current, keepParagraphs));
   }
 
   return packed;
@@ -18268,7 +18269,7 @@ function resolveOutboundDelivery(
 }
 
 function resolveAudioOutboundChunks(text: string, behavior: WhatsappBehaviorConfig) {
-  void behavior;
+  const keepParagraphs = Boolean(behavior?.audioStudioSettings);
   const paragraphs = text.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
   const segments = paragraphs.length > 0 ? paragraphs : [text.trim()].filter(Boolean);
 
@@ -18276,12 +18277,12 @@ function resolveAudioOutboundChunks(text: string, behavior: WhatsappBehaviorConf
     return [text];
   }
 
-  const combined = joinAudioSpeechSegments(segments);
+  const combined = joinAudioSpeechSegments(segments, keepParagraphs);
   if (combined.length <= audioChunkMaxLength) {
     return [combined];
   }
 
-  return packAudioSegments(segments, audioChunkMaxLength);
+  return packAudioSegments(segments, audioChunkMaxLength, keepParagraphs);
 }
 
 function applyJitter(ms: number, behavior: WhatsappBehaviorConfig): number {
@@ -23122,7 +23123,7 @@ function sanitizeTextForTts(value: string, preservePacing = false) {
     .replace(/[(\[*](?:risada(?:\s+leve)?|risos?|sorriso|gargalhada|suspiro|pausa(?:\s+dramatica)?|tom\s+\w+|voz\s+\w+|rindo|sorrindo|sussurrando|gritando|pensando|respirando)[)\]*]/gi, "")
     .replace(/(?<![a-zA-ZÀ-ÿ])rs+(?![a-zA-ZÀ-ÿ])/g, "")
     .replace(/(?<![a-zA-ZÀ-ÿ])(?:k{2,}|ha{2,}|he{2,}|hi{2,}|hu{2,}|kkkk*|hahaha*|hehehe*|rsrs+)(?![a-zA-ZÀ-ÿ])/gi, "")
-    .replace(/\.{2,}/g, match => preservePacing ? match : ".")
+    .replace(/\.{2,}/g, match => preservePacing ? match : "…")
     .replace(preservePacing ? /[ \t]{2,}/g : /\s{2,}/g, " ")
     .trim();
 }

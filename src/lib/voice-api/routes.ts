@@ -1,4 +1,5 @@
 import 'server-only';
+import {voiceMcp} from './mcp';
 import {speechEffectsCatalog,validateSpeechEffects} from './speech-effects';
 import {studioDraft,studioHistoryPage} from './studio-editor';
 import {authenticateVoice,authenticateVoiceStudio,type VoiceAuth} from './auth';
@@ -12,6 +13,18 @@ import {studioCatalog,studioResources} from './studio-catalog';
 export async function voiceRoute(request:Request,path:string[],studio=false) {
   try {
     const auth=await (studio?authenticateVoiceStudio(request):authenticateVoice(request));
+    if(!studio && path.length===1 && path[0]==='mcp'){
+      if(request.method!=='POST')return new Response(null,{status:405,headers:{Allow:'POST'}});
+      const origin=request.headers.get('origin');
+      if(origin && !['https://www.connectyhub.com.br','https://connectyhub.com.br'].includes(origin))throw new VoiceError('invalid_origin',403,'Origem não permitida.');
+      return await voiceMcp(await jsonBody(request),(segments,inner)=>dispatchVoice(auth,inner,segments,false));
+    }
+    return await dispatchVoice(auth,request,path,studio);
+  }catch(error){return voiceFailure(error);}
+}
+
+async function dispatchVoice(auth:VoiceAuth,request:Request,path:string[],studio:boolean) {
+  try {
     if(studio&&path.length===1&&path[0]==='draft'&&['GET','POST'].includes(request.method))return voiceJson(await studioDraft(auth,request));
     if(studio&&path.length===1&&path[0]==='history'&&request.method==='GET')return voiceJson(await studioHistoryPage(auth,request));
     if(path.length===1&&path[0]==='effects'&&request.method==='GET')return voiceJson(await speechEffectsCatalog(auth));

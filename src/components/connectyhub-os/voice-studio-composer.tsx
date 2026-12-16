@@ -23,6 +23,7 @@ import {VoiceOutputOptions} from './voice-output-options';
 import {validateEffectsFormat,validateLongFormat,type SpeechEffects} from '../../lib/voice-api/speech-options';
 import { VoiceDirectionEditor } from './voice-direction-editor';
 import {VoiceHelp,VoiceHelpLabel,voiceModelHelp,voiceStyleHelp,voiceAdjustmentHelp} from './voice-help';
+import {deliveryModes,isV4} from "../../lib/voice-api/performance";
 import {speechControls,studioVoiceSettings} from '../../lib/voice-api/model-controls';
 import { useVoiceDraft } from './use-voice-draft';
 import { defaultPerformance, interpretations, normalizeSpeech, prepareSpeech, previewExcerpt, speechCapabilities, type Performance, type SpeechScript } from '../../lib/voice-api/performance';
@@ -105,6 +106,15 @@ export function VoiceStudioComposer({ project, voices, models, dictionaryId, res
   const chars = preparation.text.length;
   const long = chars > SHORT_LIMIT || clean.length > SHORT_LIMIT;
   const isV3 = modelId === "eleven_v3";
+  const expressive = isV3 || isV4(modelId);
+  function changeModel(id:string) {
+    setModelId(id);
+    setPerformance(previous => ({
+      ...defaultPerformance,
+      ...(id==='eleven_v3'||isV4(id) ? {style:previous.style,intensity:previous.intensity} : {}),
+      ...(isV4(id) ? {delivery:previous.delivery ?? 'manual'} : {}),
+    }));
+  }
   const controls = speechControls[modelId as keyof typeof speechControls];
   const pricePerChar = model?.credits_per_character ?? 0;
   const localQuote = model?.available && chars ? Math.max(model.minimum_credits ?? 0, chars * pricePerChar) : null;
@@ -331,34 +341,40 @@ export function VoiceStudioComposer({ project, voices, models, dictionaryId, res
               <p>Escolha o modo de geração conforme a leitura desejada. A voz selecionada continua a mesma; recursos e custo podem variar.</p>
               {available.map(item=><p key={item.model_id}><strong>{voiceModelName(item.model_id)}: </strong>{voiceModelHelp[item.model_id]?.description}</p>)}
             </VoiceHelpLabel></div>
-            <select aria-label="Modelo de voz" className={`${field} mt-2`} value={modelId} disabled={busy||!draft.ready} onChange={e=>setModelId(e.target.value)}>
+            <select aria-label="Modelo de voz" className={`${field} mt-2`} value={modelId} disabled={busy||!draft.ready} onChange={e=>changeModel(e.target.value)}>
               {!available.some(m=>m.model_id===modelId)&&<option value={modelId}>Modelo indisponível</option>}
               {available.map(item=><option key={item.model_id} value={item.model_id}>{voiceModelName(item.model_id)}</option>)}
             </select>
             <p className="mt-2 text-xs text-slate-500">{modelHints[modelId]} · {number(pricePerChar*1000)} créditos / mil caracteres</p>
             <p className="mt-2 text-xs leading-5 text-slate-600">{voiceModelHelp[modelId]?.description}</p>
           </div>
+          {isV4(modelId)&&<label className="block text-sm font-medium">Personalidade vocal
+            <select className={field} value={performance.delivery??'manual'} disabled={busy||!draft.ready} onChange={e=>setPerformance({...performance,delivery:e.target.value as keyof typeof deliveryModes})}>
+              {Object.entries(deliveryModes).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+            </select>
+            <span className="mt-2 block text-xs font-normal text-slate-600">Marcações manuais têm prioridade. As instruções automáticas entram na estimativa de créditos.</span>
+          </label>}
           <div className="text-sm font-medium"><VoiceHelpLabel title="Estilo de interpretação">
-            <p>É uma orientação para a atuação da voz, inclusive clonada. Natural funciona em todos os modelos; os demais estilos precisam de Voz Expressiva v3.</p>
+            <p>É uma orientação para a atuação da voz, inclusive clonada. Natural funciona em todos os modelos; os demais estilos precisam de Voz Expressiva v3 ou Natural v4.</p>
             {interpretations.map(style=><p key={style.id}><strong>{style.label}: </strong>{voiceStyleHelp[style.id]}</p>)}
             <p>O roteiro não é reescrito. A emoção varia com a voz e o texto; use Ouvir trecho para comparar.</p>
           </VoiceHelpLabel>
             <select aria-label="Estilo de interpretação" className={`${field} mt-2`} value={performance.style} disabled={busy||!draft.ready} onChange={e=>setPerformance(p=>({...p,style:e.target.value as Performance['style']}))}>
-              {interpretations.map(style=><option key={style.id} value={style.id}>{style.label}{style.id!=='natural'&&!isV3?' · requer v3':''}</option>)}
+              {interpretations.map(style=><option key={style.id} value={style.id}>{style.label}{style.id!=='natural'&&!expressive?' · requer v3 ou v4':''}</option>)}
             </select>
             <p className="mt-2 text-xs font-normal leading-5 text-slate-600">{voiceStyleHelp[performance.style]}</p>
           </div>
-          {isV3&&performance.style!=='natural'&&<div className="text-sm"><VoiceHelpLabel title="Intensidade pretendida">Controla a estabilidade da atuação no v3: Suave favorece consistência, Equilibrada permite variação moderada e Marcante dá mais liberdade expressiva. Marcante pode se afastar mais da referência. Não é volume, semelhança nem controle de sotaque. Compare uma prévia.</VoiceHelpLabel>
+          {expressive&&performance.style!=='natural'&&<div className="text-sm"><VoiceHelpLabel title="Intensidade pretendida">Controla a estabilidade da atuação: Suave favorece consistência, Equilibrada permite variação moderada e Marcante dá mais liberdade expressiva. Marcante pode se afastar mais da referência. Não é volume, semelhança nem controle de sotaque. Compare uma prévia.</VoiceHelpLabel>
             <select aria-label="Intensidade pretendida" className={`${field} mt-1`} value={performance.intensity} onChange={e=>setPerformance(p=>({...p,intensity:e.target.value as Performance['intensity']}))}>
               <option value="gentle">Suave</option><option value="balanced">Equilibrada</option><option value="strong">Marcante</option>
             </select><span className="mt-2 block text-xs text-slate-500">Orienta a interpretação, inclusive de clones. Ouça uma prévia para conferir semelhança e emoção.</span>
           </div>}
           <div className="space-y-4"><div className="text-sm font-semibold">Ajustes da voz</div>
             <button className="text-xs text-slate-500" type="button" onClick={()=>setSettings(defaults)}>Restaurar ajustes</button>
-            <p className="text-xs leading-5 text-slate-500">{isV3?'No v3, a atuação é guiada por estabilidade, estilo e marcações no texto. Velocidade, semelhança, exagero de estilo e reforço da voz não são oferecidos neste modelo.':controls?.style?'Ajustes disponíveis para Voz Multilíngue v2. Exagero de estilo em zero é o ponto de partida recomendado.':'Este modelo oferece velocidade, estabilidade e semelhança, sem exagero de estilo ou reforço da voz.'}</p>
+            <p className="text-xs leading-5 text-slate-500">{isV4(modelId)?'Ajuste estabilidade e semelhança. Use pontuação e pausas expressivas para orientar o ritmo.':isV3?'No v3, a atuação é guiada por estabilidade, estilo e marcações no texto. Velocidade, semelhança, exagero de estilo e reforço da voz não são oferecidos neste modelo.':controls?.style?'Ajustes disponíveis para Voz Multilíngue v2. Exagero de estilo em zero é o ponto de partida recomendado.':'Este modelo oferece velocidade, estabilidade e semelhança, sem exagero de estilo ou reforço da voz.'}</p>
             {controls?.speed&&<Slider label="Velocidade" left="Mais lenta" right="Mais rápida" value={settings.speed} min={0.7} max={1.2} step={0.05} onChange={value=>setSettings(s=>({...s,speed:value}))} />}
-            {(!isV3||performance.style==='natural')&&(isV3?<div className="text-sm"><VoiceHelpLabel title="Estabilidade">No v3 há três níveis: Criativa permite maior variação; Equilibrada é intermediária; Robusta favorece consistência e pode responder menos às marcações. Não garante a preservação do sotaque. Com um estilo expressivo, use Intensidade pretendida.</VoiceHelpLabel><select aria-label="Estabilidade" className={`${field} mt-1`} value={studioVoiceSettings(modelId,settings).stability} disabled={busy||!draft.ready} onChange={e=>setSettings(s=>({...s,stability:Number(e.target.value)}))}><option value={0}>Criativa</option><option value={0.5}>Equilibrada</option><option value={1}>Robusta</option></select></div>:<Slider label="Estabilidade" left="Mais expressiva" right="Mais estável" value={settings.stability} min={0} max={1} step={0.05} onChange={value=>setSettings(s=>({...s,stability:value}))} />)}
-            {isV3&&performance.style!=='natural'&&<p className="text-xs text-slate-500">A estabilidade está sendo definida em Intensidade pretendida, acima.</p>}
+            {(!expressive||performance.style==='natural')&&(isV3?<div className="text-sm"><VoiceHelpLabel title="Estabilidade">No v3 há três níveis: Criativa permite maior variação; Equilibrada é intermediária; Robusta favorece consistência e pode responder menos às marcações. Não garante a preservação do sotaque. Com um estilo expressivo, use Intensidade pretendida.</VoiceHelpLabel><select aria-label="Estabilidade" className={`${field} mt-1`} value={studioVoiceSettings(modelId,settings).stability} disabled={busy||!draft.ready} onChange={e=>setSettings(s=>({...s,stability:Number(e.target.value)}))}><option value={0}>Criativa</option><option value={0.5}>Equilibrada</option><option value={1}>Robusta</option></select></div>:<Slider label="Estabilidade" left="Mais expressiva" right="Mais estável" value={settings.stability} min={0} max={1} step={0.05} onChange={value=>setSettings(s=>({...s,stability:value}))} />)}
+            {expressive&&performance.style!=='natural'&&<p className="text-xs text-slate-500">A estabilidade está sendo definida em Intensidade pretendida, acima.</p>}
             {controls?.similarity&&<Slider label="Semelhança" left="Baixa" right="Alta" value={settings.similarity_boost} min={0} max={1} step={0.05} onChange={value=>setSettings(s=>({...s,similarity_boost:value}))} />}
             {controls?.style&&<Slider label="Exagero de estilo" left="Nenhum" right="Exagerado" value={settings.style} min={0} max={1} step={0.05} onChange={value=>setSettings(s=>({...s,style:value}))} />}
             {controls?.speakerBoost&&<div className="flex items-center justify-between text-sm"><VoiceHelpLabel title="Reforço da voz">Reforça a semelhança no Multilíngue v2, com possível aumento do tempo de geração. O efeito pode ser sutil. Não é volume nem ajuste de sotaque.</VoiceHelpLabel><input aria-label="Reforço da voz" type="checkbox" checked={settings.use_speaker_boost} onChange={e=>setSettings(s=>({...s,use_speaker_boost:e.target.checked}))} /></div>}
@@ -399,6 +415,8 @@ export function VoiceStudioComposer({ project, voices, models, dictionaryId, res
 
 const modelHints: Record<string, string> = {
   eleven_multilingual_v2: "Mais natural, ideal para narração",
+  eleven_v4: "Naturalidade e fidelidade",
+  eleven_v4_turbo: "Respostas rápidas e expressivas",
   eleven_v3: "Mais expressivo, aceita emoções",
   eleven_flash_v2_5: "Mais rápido e econômico",
   eleven_turbo_v2_5: "Rápido, boa qualidade",

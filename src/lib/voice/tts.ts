@@ -1,4 +1,4 @@
-import { normalizeAgentVoiceSettings, type AgentVoiceSettings } from "./agent-settings";
+import { newAgentVoiceSettings, normalizeAgentVoiceSettings, type AgentVoiceSettings } from "./agent-settings";
 import { generateConfiguredAgentVoice } from "./agent-generation";
 import "server-only";
 import { normalizeOutboundSpeechText } from "@/lib/whatsapp/outbound-language";
@@ -38,7 +38,8 @@ export type GeneratedConnectyVoiceAudio = (GeneratedElevenLabsAudio | Omit<Gener
 };
 
 export async function generateConnectyVoiceAudio(input: GenerateConnectyVoiceAudioInput): Promise<GeneratedConnectyVoiceAudio> {
-  const config = input.studioSettings ? normalizeAgentVoiceSettings(input.studioSettings) : null;
+  const config = (input.studioSettings && normalizeAgentVoiceSettings(input.studioSettings))
+    || (input.modelId === 'eleven_v4' || input.modelId === 'eleven_v4_turbo' ? newAgentVoiceSettings(input.modelId) : null);
   if (config && resolveVoiceProvider(input.voiceSource, input.voiceId) === "elevenlabs") {
     return generateConfiguredAgentVoice({ ...input, studioSettings: config });
   }

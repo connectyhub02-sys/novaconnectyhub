@@ -47,7 +47,7 @@ export function VoiceGenerationHistory({ jobs, voices, loading, error, selectedI
       </select>
       <select aria-label="Filtrar histórico por modelo" className={selectClass} value={model} onChange={event => setModel(event.target.value)}>
         <option value="">Modelo</option>
-        {["eleven_multilingual_v2","eleven_flash_v2_5","eleven_turbo_v2_5","eleven_v3"].map(id => <option key={id} value={id}>{voiceModelName(id)}</option>)}
+        {["eleven_multilingual_v2","eleven_flash_v2_5","eleven_turbo_v2_5","eleven_v3","eleven_v4","eleven_v4_turbo"].map(id => <option key={id} value={id}>{voiceModelName(id)}</option>)}
       </select>
       <select aria-label="Filtrar histórico por data" className={selectClass} value={period} onChange={event => setPeriod(event.target.value)}>
         <option value="">Data</option><option value="1">Hoje</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option>

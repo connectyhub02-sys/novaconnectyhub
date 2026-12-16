@@ -30,9 +30,9 @@ export function VoiceDirectionEditor({text,onChange,model,area,disabled,onPrevie
           {index===0&&<option value="...">Reticências · hesitação</option>}
         </select>
         <VoiceHelp title={label}>{index===0
-          ?'Posicione o cursor no roteiro e escolha uma pausa. Nos modelos v2, as marcações vão de 0,5 a 3 segundos; no v3, use pausa curta ou longa, sem tempo exato. Reticências sugerem hesitação ou suspense, não uma duração fixa.'
-          :index===1?'No v3, insere uma indicação de atuação no ponto do cursor: Sussurrar, Animado, Curioso ou Triste. Oriente o trecho desejado e ouça uma prévia; a reação às marcações depende da voz e do contexto.'
-          :'No v3, insere Rir, Suspirar ou Expirar no ponto do cursor. São pedidos de sons da própria voz, não trilhas ou efeitos de ambiente. O modelo pode variar a intensidade e a duração.'}</VoiceHelp>
+          ?'Posicione o cursor no roteiro e escolha uma pausa. Nos modelos v2, as marcações vão de 0,5 a 3 segundos; no v3 e no v4, use pausa curta ou longa, sem tempo exato. Reticências sugerem hesitação ou suspense, não uma duração fixa.'
+          :index===1?'No v3 e no v4, insere uma indicação de atuação no ponto do cursor: Sussurrar, Animado, Curioso ou Triste. Oriente o trecho desejado e ouça uma prévia; a reação às marcações depende da voz e do contexto.'
+          :'No v3 e no v4, insere Rir, Suspirar ou Expirar no ponto do cursor. São pedidos de sons da própria voz, não trilhas ou efeitos de ambiente. O modelo pode variar a intensidade e a duração.'}</VoiceHelp>
       </div>)}
       <button type="button" disabled={disabled} onClick={()=>travel(true)} className="min-h-9 px-2 text-xs text-slate-600">Desfazer</button>
       <button type="button" disabled={disabled} onClick={()=>travel(false)} className="min-h-9 px-2 text-xs text-slate-600">Refazer</button>
@@ -42,7 +42,7 @@ export function VoiceDirectionEditor({text,onChange,model,area,disabled,onPrevie
       <LockKeyhole size={20} className="shrink-0 self-start" aria-hidden="true" />
       <div className="min-w-0 flex-1 basis-56">
         <p className="text-sm font-semibold">Emoções e reações bloqueadas neste modelo</p>
-        <p className="mt-1 text-sm">Use Voz Expressiva v3 para liberar esses recursos, inclusive com sua voz clonada.</p>
+        <p className="mt-1 text-sm">Use Voz Expressiva v3 ou Natural v4 para liberar esses recursos, inclusive com sua voz clonada.</p>
         {!expressiveAvailable&&<p className="mt-1 text-sm font-medium">Voz Expressiva v3 está indisponível no momento.</p>}
       </div>
       <button type="button" disabled={disabled||!expressiveAvailable} onClick={()=>{onSwitchToExpressive();requestAnimationFrame(()=>area.current?.focus());}} className="ch-action min-h-11 w-full rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">Trocar para Voz Expressiva v3</button>

@@ -6,6 +6,8 @@ export const speechControls = {
   eleven_multilingual_v2: {speed:true,similarity:true,style:true,speakerBoost:true},
   eleven_flash_v2_5: {speed:true,similarity:true,style:false,speakerBoost:false},
   eleven_turbo_v2_5: {speed:true,similarity:true,style:false,speakerBoost:false},
+  eleven_v4: {speed:false,similarity:true,style:false,speakerBoost:false},
+  eleven_v4_turbo: {speed:false,similarity:true,style:false,speakerBoost:false},
   eleven_v3: {speed:false,similarity:false,style:false,speakerBoost:false},
 } as const;
 
