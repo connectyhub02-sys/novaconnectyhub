@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 16/12/2026 — API Meta e regras de produto integradas em produção
+
+- Às 09h59 BRT, o slot b assumiu o tráfego com `4181777c7974bf614e0d408ea759233cceede61f`. O slot a permaneceu saudável com `34fcaa24` para retorno.
+- O aviso da publicação das 03h03 foi atendido. A branch `codex/atendimento-unificado-1215` incorporou `claude/docs-whatsapp-post-20261216`. O merge tem os pais `01071953` e `cc3928df`. O único conflito foi neste histórico e ambos os registros foram mantidos. Os demais arquivos de cada alteração coincidem com sua origem. A master local permaneceu em `4a9a9b4e`, com o índice e as 183 alterações locais preservados. Usar uma revisão que contenha o merge para a próxima publicação.
+- Em relação a `34fcaa24`, o código de produção mudou apenas na validação dos produtos do administrativo, na consulta das regras e na geração e expedição de respostas sociais. Atendimento do WhatsApp, rotas da API Meta e migrações inalterados. Confirmadas em leitura as migrações 0297 a 0299 e os três gatilhos ativos. Nenhuma alteração nas regras em vigor.
+- TypeScript, ESLint dos 85 arquivos e build de produção passaram. Passaram os 215 testes focados. Na repetição completa com limite de 30 segundos por teste, 6.052 passaram, 69 foram ignorados e 13 falharam. Os mesmos 13 falharam ao executar os arquivos afetados na versão anterior com as mesmas dependências. Pendentes em cobrança e início do cliente, provedores, CRM, acesso e configuração Meta. Dois testes de áudio que excederam 5 segundos na primeira execução passaram na repetição.
+- Candidato e domínio público conferidos. Saúde com SHA correto, página inicial e recursos estáticos disponíveis, painéis protegidos, 23 rotas GET da API Meta com 401 sem chave, MCP com 405 no GET, guia e OpenAPI disponíveis. Consulta assinada ao Inngest confirmou 78 funções. Página de produto retornou contexto de rastreamento com identificadores fictícios para Direct e Messenger. Sem envio de mensagens, pagamentos ou gravações de teste. Permanecem pendentes a validação autenticada de cliente e o teste completo de um clique real até o arquivo do lead.
+
 ## 16/12/2026 — Cadastro e respostas sociais com regras de produto, correção local
 
 - Na versão publicada 07fe50a8, o painel das lojas já validava o cadastro e a edição antes de salvar. A importação consultava as regras antes de publicar cada item. Em consulta somente de leitura, a regra brasileira de bloqueio total estava desligada.
