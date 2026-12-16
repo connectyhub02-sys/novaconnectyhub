@@ -27,7 +27,7 @@ export function inboxAsset(ctx: InboxContext, network: InboxNetwork) {
   if (!graphId(id)) throw new Error(`Selecione ${network === "instagram" ? "o Instagram" : "a Página Facebook"} nas conexões.`);
   return id;
 }
-export async function inboxGraph(ctx: InboxContext, network: InboxNetwork, path: string, params: Record<string, string> = {}, method: "GET" | "POST" = "GET") {
+export async function inboxGraph(ctx: InboxContext, network: InboxNetwork, path: string, params: Record<string, string> = {}, method: "GET" | "POST" | "DELETE" = "GET") {
   if (!/^\d+(?:_\d+)?(?:\/[a-z_]+)?$/.test(path)) throw new Error("Identificador Meta inválido.");
   const token = network === "instagram" && method === "GET" ? ctx.token || ctx.pageToken : ctx.pageToken;
   if (!token) throw new Error("Reconecte o perfil para renovar a autorização.");

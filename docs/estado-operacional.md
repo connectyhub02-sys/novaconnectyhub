@@ -6,6 +6,50 @@
 - A correção local aplica a verificação também aos produtos próprios do administrativo. A consulta no cadastro ignora o cache de 15 segundos. Se as regras não forem recuperadas, interrompe a gravação para nova tentativa. Na geração social, filtra os itens bloqueados do catálogo e confere a pergunta, a resposta e os produtos selecionados. Antes do envio volta a conferir o texto e as referências dos itens, incluindo fotos e orçamentos. Se a leitura falhar, suspende o envio social verificado. Sem exclusão retroativa, alterações de regras ou mudanças no atendimento do WhatsApp.
 - TypeScript, ESLint e 622 testes em 64 arquivos passaram. Cenários simulados com cadastro de loja e administrativo, importação, regras desligadas e ativas, geração e mudança de regra antes do disparo em ambos os canais. Pendente publicar e validar com produto fictício. Sem mensagens ou gravações de teste em produção.
 
+## 16/12/2026 — API Meta completa (API e MCP), publicação
+
+- Às 03h03 BRT, versão `34fcaa244d49d007f0dca2e816430560826f4160` ativada no slot a. Branch `claude/docs-whatsapp-post-20261216`, a produção `07fe50a8` mais a documentação `e2387396`. Slot b mantido com `07fe50a8` para retorno.
+- **Atenção na próxima publicação da branch `codex/atendimento-unificado-1215`:** antes, juntar `refs/heads/claude/docs-whatsapp-post-20261216`. Sem isso, a API Meta sai do ar. O commit `01071953` (restrições de produto) ficou de fora desta versão, por ainda não estar publicado.
+- Migrations 0297, 0298 e 0299 aplicadas às 02h45 BRT e registradas em `supabase_migrations.schema_migrations`.
+  - Antes: backup do esquema das tabelas afetadas (`/opt/connectyhub/app/backups/meta-api-20261216-schema-before.sql`) e ensaio com rollback (1,2 s).
+  - Depois: `notify pgrst`.
+  - Os gatilhos de mensagens, leads e publicações nunca bloqueiam a gravação original. Isso foi conferido com uma mensagem de teste dentro de transação desfeita.
+  - Nenhum cliente tem webhook `meta.*` ainda, então nada entra na fila.
+- **O que ficou disponível** (rotas `/api/v1/meta/...`):
+  - conexões e links de conexão;
+  - campanhas do WhatsApp, listas, descadastros, saúde do número e cliques em anúncios;
+  - Messenger e Instagram Direct;
+  - comentários;
+  - publicações com calendário e mídia;
+  - Lead Ads;
+  - eventos do site pela API de Conversões;
+  - relatório e campanhas de anúncios, pausar, ativar e orçamento sob teto;
+  - eventos do WhatsApp e catálogo, ainda fechados até a Meta aprovar.
+  - Tudo também está no MCP, sem as ações que gastam dinheiro, e na documentação pública (`/docs/api/oficial/openapi.json` e `guide.md`).
+- Painel: aba **Recursos Meta** em API oficial Meta, no cliente e no administrativo. O administrativo controla:
+  - as áreas liberadas por projeto;
+  - o teto diário de anúncios (vazio bloqueia ativar e mudar orçamento);
+  - a chave geral.
+  - Cada mudança fica em `maintenance_audit_logs`.
+- Verificado no candidato e no domínio público:
+  - SHA no `/api/health`;
+  - as 13 rotas Meta respondem 401 sem chave e uma rota inexistente responde 404;
+  - o link de conexão leva ao login;
+  - o painel e o MCP recusam acesso sem login ou sem chave;
+  - Inngest autenticado com 78 funções (antes 76), sincronizado por PUT;
+  - IndexNow aceito;
+  - sem erros nos logs após a troca.
+- Testes:
+  - 58 testes novos em 8 arquivos passaram;
+  - a suíte completa tem as mesmas 15 falhas em 18 arquivos que a produção `07fe50a8` já tinha (dependências `exceljs` e `mmdb-lib` e testes antigos);
+  - TypeScript e ESLint aprovados.
+- **Pendente (titular):**
+  - testes reais com uma empresa cliente;
+  - preço por operação Meta;
+  - OAuth do MCP;
+  - pedir à Meta `whatsapp_business_manage_events` e `catalog_management` (roteiro em `docs/meta-revisao-eventos-catalogo-2026-12-16.md`).
+  - A API age como quem criou a chave e exige que essa pessoa seja proprietária ou administradora da empresa. Chave criada pelo administrativo da plataforma não serve para a API Meta.
+
 ## 16/12/2026 — Links de produto nas respostas privadas da Meta, publicação
 
 - Às 02h09 BRT, versão `07fe50a8a1551ec56d9023514d20bbd8d9d97dcd` ativada no slot b após incorporar a documentação da API de WhatsApp já em produção. Slot a saudável com `ee80e818f25cbc956865027c2e9152099e8c1f1f` mantido para retorno. Sem migration, alteração de preferências ou envio de mensagens a clientes.
@@ -5391,3 +5435,9 @@ Evidências, limites e minuta não enviada: [relatório da correção e GBP](goo
 - Conferido no ar (painel da Pizzaria via Admin, só leitura): menu lateral com "Contas conectadas" e "Página da loja"; Publicações com Lista | Calendário; Página da loja com link "Ajustar em Entrega e frete"; Comportamento com 8 submenus visíveis em 2 linhas.
 - Calendário verificado: publicador roda a cada minuto; 17 publicações de 3 empresas, entregas publicadas e o único post agendado (YouTube) foi entregue.
 - Pendente: o título da aba do navegador em /dashboard/loja ainda diz "Loja".
+
+### 16/12/2026 — Documentação da API WhatsApp: POST de detalhes do chat e contatos (ee80e818, slot a)
+- Comparação rota a rota entre o código de produção (`29ca32e1`) e a documentação pública: 29 rotas nativas batiam; `POST /chats/details` e `POST /contacts` existiam no código sem documentação. Acrescentados no gerador (`scripts/generate-connectyhub-openapi.mjs`) e regenerados JSON/YAML; só essas duas operações mudaram. Os 155 caminhos `/provider` documentados não caem nos bloqueios do gateway; a API Oficial (`/whatsapp`, 8 operações) bate com o código. `/instances/{id}/meta-coexistence` segue fora da documentação pública (piloto Vision).
+- Branch `claude/docs-whatsapp-post-20261216` sobre `dd793800` (`codex/atendimento-unificado-1215`). Candidata validada no slot a (health/SHA, páginas, OpenAPI com os POST, Inngest 401 sem assinatura igual ao slot b) e ativada; `29ca32e1` preservado no slot b para retorno.
+- **Atenção:** o commit `ee80e818` não está em `codex/atendimento-unificado-1215`. A próxima publicação a partir daquele branch precisa incorporá-lo, ou a documentação volta ao estado anterior.
+- Plano da API e MCP Meta completos registrado em [plano-api-meta-completa-2026-12-16.md](plano-api-meta-completa-2026-12-16.md). Decisão do titular em 16/12: começar pelo que já está aprovado na Meta (fases 0 a 2 e o que mais estiver liberado); métricas orgânicas, catálogo e eventos de conversão do WhatsApp entram quando a Meta liberar.

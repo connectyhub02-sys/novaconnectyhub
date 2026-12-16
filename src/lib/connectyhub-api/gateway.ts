@@ -47,6 +47,16 @@ export type GatewayScope =
   | "whatsapp:media:write"
   | "whatsapp:messages:send"
   | "whatsapp:authentication:send"
+  | "meta:read"
+  | "meta:events:write"
+  | "meta:catalog:write"
+  | "meta:connect"
+  | "meta:whatsapp:write"
+  | "meta:inbox:send"
+  | "meta:comments:moderate"
+  | "meta:publish"
+  | "meta:leads:write"
+  | "meta:ads:write"
   | "instances:read"
   | "instances:write"
   | "messages:send"
@@ -140,6 +150,8 @@ type ApiKeyRow = {
   last_used_at: string | null;
   expires_at: string | null;
   created_at: string;
+  /** Person who created the key; the Meta API acts on that person's behalf. */
+  created_by?: string | null;
 };
 
 type ApiKeySafeRow = Omit<ApiKeyRow, "key_hash"> & {
@@ -395,7 +407,7 @@ export async function authenticateGatewayRequest(
   const keyHash = hashSecret(rawKey);
   const { data: apiKey, error: keyError } = await client
     .from("connectyhub_api_keys")
-    .select("id, client_id, organization_id, name, key_prefix, key_hash, scopes, status, last_used_at, expires_at, created_at")
+    .select("id, client_id, organization_id, name, key_prefix, key_hash, scopes, status, last_used_at, expires_at, created_at, created_by")
     .eq("key_hash", keyHash)
     .maybeSingle<ApiKeyRow>();
 
@@ -3785,6 +3797,7 @@ async function sendExistingGatewayWebhookDelivery(
   },
 ) {
   if (input.delivery.event_type.startsWith("whatsapp.")) return (await import("./official-webhooks")).deliverOfficialApiWebhook(client,input.delivery.id);
+  if (input.delivery.event_type.startsWith("meta.")) return (await import("./meta-webhooks")).deliverMetaApiWebhook(client,input.delivery.id);
   if (input.endpoint.status !== "active") {
     throw new GatewayHttpError(409, "webhook_endpoint_inactive", "Endpoint de webhook pausado ou arquivado.");
   }
@@ -4363,6 +4376,11 @@ function expandScopeAliases(scope: string): string[] {
 
   if (scope === "provider:proxy") {
     return ["provider:proxy", "uazapi:proxy"];
+  }
+
+  // Official API keys issued before meta:read existed may read the Meta capability map.
+  if (scope === "whatsapp:read") {
+    return ["whatsapp:read", "meta:read"];
   }
 
   return [scope];

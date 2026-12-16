@@ -53,6 +53,8 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       if (name === "@/lib/storefront-pro/server" && !(name in imports)) return { loadStorefrontAgentId: async () => null };
       // Push follow-up needs the store's notice consents; tests without one simulate no consent.
       if (name === "@/lib/automations/push-follow-up" && !(name in imports)) return { pushFirstJourney: () => false, pushFallbackReasons: new Set<string>(), trySendPushFollowUp: async () => null };
+      // Ad-click capture of the official webhook: a no-op unless a test simulates it.
+      if (name === "./whatsapp-conversions" && !(name in imports)) return { recordWhatsAppAdClick: async () => undefined };
       if (name in imports) return imports[name];
       if (name === '@/lib/auth/linkedin-review-access') return linkedinReviewAccess;
       if (name === "./campaign-pause-policy") return campaignPausePolicy;

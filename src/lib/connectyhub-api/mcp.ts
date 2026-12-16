@@ -11,6 +11,7 @@ import {
   type GatewayAuthContext,
 } from "./gateway";
 import { listCatalogProducts } from "./catalog";
+import { metaMcpPhaseTools, metaMcpTools } from "./mcp-meta";
 
 /**
  * ConnectyHub MCP server (Streamable HTTP, stateless JSON responses).
@@ -24,7 +25,8 @@ type Tool = {
   name: string;
   title: string;
   description: string;
-  scope: "instances:read" | "messages:send" | "provider:proxy";
+  scope: "instances:read" | "messages:send" | "provider:proxy" | `meta:${string}`;
+  destructive?: boolean;
   readOnly: boolean;
   inputSchema: Json;
   run: (auth: GatewayAuthContext, args: Json) => Promise<unknown>;
@@ -129,11 +131,15 @@ export const mcpTools: Tool[] = [
       return sendGatewayTextMessage(auth, { instanceId: requireInstance(args), number, text, trackId: `mcp_${Date.now().toString(36)}` });
     },
   },
+  ...metaMcpTools,
+  ...metaMcpPhaseTools,
 ];
 
 function scopesOf(auth: GatewayAuthContext) {
   const scopes = new Set(auth.apiKey.scopes ?? []);
   if (scopes.has("uazapi:proxy")) scopes.add("provider:proxy");
+  // Same alias as the REST gateway: an official read key also reads the Meta capability map.
+  if (scopes.has("whatsapp:read")) scopes.add("meta:read");
   return scopes;
 }
 
@@ -178,7 +184,7 @@ export async function handleMcpMessage(auth: GatewayAuthContext, message: RpcReq
           title: tool.title,
           description: tool.description,
           inputSchema: tool.inputSchema,
-          annotations: { readOnlyHint: tool.readOnly, destructiveHint: false, openWorldHint: !tool.readOnly },
+          annotations: { readOnlyHint: tool.readOnly, destructiveHint: tool.name === "meta_delete_catalog_products" || tool.destructive === true, openWorldHint: !tool.readOnly },
         })),
       },
     };
