@@ -118,4 +118,13 @@ Ordem pensada para entregar valor cedo (WhatsApp é o que mais vende) e deixar p
   - Aba Chat Meta › Medição e catálogo; ferramentas `meta_*` no MCP. Agora o MCP aceita qualquer chave com ao menos uma ferramenta.
   - As duas áreas continuam fechadas em `/capabilities` até a aprovação.
   - Roteiro e textos da revisão: `docs/meta-revisao-eventos-catalogo-2026-12-16.md`.
-- Próximas entregas da fase 0: link de conexão hospedado e eventos Meta nos webhooks.
+- **16/12, fases 0 a 5 e 7 (commits `bfe4dbb9`, `6902f19d` e `37340d66`):** todas as áreas aprovadas têm rota, ferramenta MCP e documentação.
+  - Fase 0: migration `0299_meta_api_control_events.sql`, `GET /connections`, links de conexão (`/onboarding-sessions`, página `/conectar/meta/{token}`, válidos por 7 dias) e eventos `meta.message.received`, `meta.comment.received`, `meta.lead.received`, `meta.publish.published` e `meta.publish.failed`, gerados por gatilhos e entregues pela fila de webhooks (Inngest `connectyhub-meta-api-webhooks`).
+  - Fase 1: campanhas do WhatsApp (rascunho; início só com `cost_accepted` e `version`), listas de contatos, descadastros e saúde do número.
+  - Fase 2: conversas do Messenger e do Instagram Direct, respostas, comentários (responder, ocultar e excluir).
+  - Fase 3: publicações com calendário, aprovação, publicação imediata, arquivamento e envio de mídia (até 100 MB), com as travas de plano e cobrança do painel.
+  - Fase 4: formulários e leads de Lead Ads, eventos do site pela API de Conversões (exige `consent: true`; e-mail e telefone vão com hash) e cliques em anúncios para WhatsApp.
+  - Fase 5: relatório e campanhas de anúncios. Pausar sempre funciona; ativar e mudar o orçamento diário exigem o teto que a administração define por projeto. Só conta de anúncios em reais.
+  - Fase 7: aba **Recursos Meta** em API oficial Meta (cliente e administrativo). O cliente vê o mapa de áreas, as operações, os links e cadastra o webhook Meta. O administrativo também desliga áreas por projeto, define o teto de anúncios e tem a chave geral, com registro em `maintenance_audit_logs`.
+  - A API age em nome de quem criou a chave, enquanto essa pessoa for proprietária ou administradora da empresa. Chave criada pelo administrativo da plataforma não serve para a API Meta.
+  - Ficam com o titular: preço por operação Meta e OAuth do MCP; métricas orgânicas esperam a Meta.

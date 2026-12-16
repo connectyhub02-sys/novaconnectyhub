@@ -78,7 +78,7 @@ export async function listLeads(context: MetaGuardContext, params: URLSearchPara
 export async function pixelStatus(context: MetaGuardContext) {
   const [config, events] = await Promise.all([
     panelCall(() => pixelConfiguration(context.auth.client, org(context))),
-    context.auth.client.from("meta_conversion_events").select("id,event_name,event_id,status,attempts,error_message,created_at,sent_at").eq("organization_id", org(context)).order("created_at", { ascending: false }).limit(20),
+    context.auth.client.from("meta_conversion_events").select("id,event_name,event_id,status,attempts,error_message,created_at").eq("organization_id", org(context)).order("created_at", { ascending: false }).limit(20),
   ]);
   if (events.error) throw new GatewayHttpError(503, "pixel_unavailable", "Não foi possível consultar os eventos.");
   return { pixel: config ? { pixel_id: config.pixel_id, pixel_name: config.pixel_name, enabled: config.enabled, test_mode: Boolean(config.test_event_code) } : null, events: events.data };
