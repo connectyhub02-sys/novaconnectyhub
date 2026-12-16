@@ -1,6 +1,12 @@
 # Estado operacional da ConnectyHub
 
-## 16/12/2026 — Links de produto nas respostas privadas da Meta, implementação local
+## 16/12/2026 — Links de produto nas respostas privadas da Meta, publicação
+
+- Às 02h09 BRT, versão `07fe50a8a1551ec56d9023514d20bbd8d9d97dcd` ativada no slot b após incorporar a documentação da API de WhatsApp já em produção. Slot a saudável com `ee80e818f25cbc956865027c2e9152099e8c1f1f` mantido para retorno. Sem migration, alteração de preferências ou envio de mensagens a clientes.
+- SHA validado no domínio público. Página inicial e arquivos JS/CSS disponíveis, painéis protegidos, APIs de atendimento recusando acesso anônimo e GET assinado do Inngest com 76 funções. Consultas GET de página de produto com identificadores fictícios confirmaram o contexto de rastreamento no candidato e por HTTPS público. IndexNow aceito.
+- Passaram 1.469 testes de regressão em 111 arquivos. Outros 29 testes em três arquivos cobriram histórico, vínculo e rotas. O teste adicional em `tests/meta-product-lead-tracking.test.ts` roda localmente com banco simulado e cobre o link, os eventos de abertura e o histórico da mesma pessoa sem telefone nos dois canais, nos perfis de empresa e administrativo. TypeScript e ESLint aprovados. Pendente confirmação de entrega da Meta e da abertura real pelo usuário com registro no Arquivo do lead.
+
+### Implementação e testes anteriores à publicação
 
 - No Direct e Messenger das lojas e do administrativo, com mensagens interativas ligadas, o servidor confere os IDs sugeridos e monta os links da loja com a origem e o contexto do lead. Limite de três itens. Suprime repetições recentes no histórico de 30 minutos, salvo pedido de link. Exclui itens com restrição comercial ativa. Mantém o catálogo geral, pagamentos e WhatsApp em seus fluxos.
 - Corrigida localmente a reaplicação indevida da regra padrão desligada em 34193c26. O botão consulta as regras atuais no envio. Se a consulta falhar, omite o botão. A consulta somente de leitura em produção confirmou a regra inicial inativa em 16/12. Os 206 testes em 29 arquivos incluíram desligar, ativar e desligar de novo em simulação nos dois canais, bloqueio independente e falha de leitura. Nenhuma regra real foi alterada.
