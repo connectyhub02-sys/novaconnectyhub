@@ -1,0 +1,88 @@
+import {beforeEach,describe,it,expect,vi} from "vitest";
+import { whatsappOffer, whatsappRequest, codeFor, hash, companyNumber } from "@/lib/meta/private-whatsapp";
+import { deliveryPlan } from "@/lib/meta/private-delivery";
+import { defaultWhatsappBehaviorConfig } from "@/lib/whatsapp/agent-behavior";
+import { GET,HEAD } from "@/app/r/whatsapp/[token]/route";
+import { claimStoreWhatsappHandoff } from "@/lib/push/store-visitor";
+import { stripStoreHandoffCode,readStoreHandoffCode } from "@/lib/push/store-handoff-code";
+import { describeJourneyStep } from "@/lib/tracking/site-visitors-view";
+
+vi.mock("server-only",()=>({}));
+vi.mock("@/lib/voice/tts",()=>({}));
+vi.mock("@/lib/tracking/tracked-links",()=>({getPublicAppUrl:()=>"https://example.test"}));
+vi.mock("@/lib/supabase/service",()=>({createServiceClient:()=>client}));
+vi.mock("@/lib/push/store-push",()=>({}));
+vi.mock("@/lib/tracking/site-visitors",()=>({}));
+const insert=vi.fn();
+const rpc=vi.fn();
+type Row=Record<string,unknown>;
+let accounts:Row[];
+const valid={id:"instance",phone_number:"554788887777",organization_id:"store",status:"connected",metadata:{agent_id:"agent"},"metadata->>agent_id":"agent"};
+const client={rpc,from(table:string){
+  let rows:Row[]=table==="whatsapp_instances"?accounts:table==="conversation_messages"?
+    [{id:"in",direction:"inbound",conversation_id:"thread",organization_id:"store"}]:[];
+  const query={insert,select(){return query;},order(){return query;},limit(){return query;},
+    eq(k:string,v:unknown){rows=rows.filter(r=>r[k]===v);return query;},
+    then(resolve:(d:{data:Row[]})=>void){resolve({data:rows});}};
+  return query;
+}} as never;
+beforeEach(()=>{
+  accounts=[valid,{...valid,organization_id:"other"},{...valid,"metadata->>agent_id":"other"}];
+  insert.mockReset().mockResolvedValue({error:null});
+  rpc.mockReset();
+});
+const redirect=(token:string,headers?:Record<string,string>)=>GET(new Request("https://example.test/r/whatsapp/"+token+"?phone=123&lead=other",{headers}),{params:Promise.resolve({token})});
+describe("private WhatsApp transition",()=>{
+  it.each(["me chama no zap","quero falar no WhatsApp","meu Whats é (11) 98888-7777","prefiro pelo wpp","(11) 98888-7777","manda o link do WhatsApp"])("recognizes %s",text=>expect(whatsappRequest(text)).toBe(true));
+  it.each(["sem whatsapp","não quero WhatsApp","Oi","WhatsApp parou","meu pix é 11988887777","como funciona a integração do WhatsApp?","já paguei"])("does not offer for %s",text=>expect(whatsappRequest(text)).toBe(false));
+  for(const channel of ["instagram_direct","facebook_messenger"]){
+    it("links "+channel+" with server-chosen agent and inbound proof only",async()=>{
+      const offer=await whatsappOffer(client,"store","agent",{channel,messageId:"in",leadId:"lead",conversationId:"thread"},true);
+      expect(offer.text).not.toMatch(/98888|ligar|te chamar/);
+      const plan=await deliveryPlan(client,{org:"store",agentId:"agent",conversationId:"thread",runId:"run",
+        meta:{...offer.metadata,social_approval_source:"agent_channel_configuration"},text:offer.text,
+        behavior:{...defaultWhatsappBehaviorConfig,interactiveMessages:true,responseMode:"audio"}});
+      expect(plan.buttons).toEqual([{title:"Falar no WhatsApp",type:"web_url",url:expect.stringMatching(/^https:\/\/example\.test\/r\/whatsapp\/[0-9a-f]{48}$/)}]);
+      const token=String(plan.buttons[0].url).split("/").pop()!;
+      expect(insert).toHaveBeenCalledWith({token_hash:hash(token),code_hash:hash(codeFor(token)),agent_id:"agent",organization_id:"store",
+        instance_id:"instance",run_id:"run",source_lead:"lead",source_thread:"thread",source_channel:channel});
+      rpc.mockResolvedValueOnce({data:{phone:valid.phone_number,channel}}).mockResolvedValueOnce({data:true});
+      const result=await redirect(token);
+      expect(result.status).toBe(302);
+      expect(result.headers.get("cache-control")).toContain("no-store");
+      const target=new URL(result.headers.get("location")!);
+      expect(target.origin+target.pathname).toBe("https://wa.me/5547988887777");
+      const message=target.searchParams.get("text")!;
+      expect(readStoreHandoffCode(message)).toBe(codeFor(token));
+      expect(stripStoreHandoffCode(message)).toContain(channel==="instagram_direct"?"Instagram":"Messenger");
+      expect(stripStoreHandoffCode(message)).not.toContain(codeFor(token));
+      expect(rpc).toHaveBeenCalledTimes(1);
+      expect(rpc).toHaveBeenCalledWith("open_private_whatsapp",{p_hash:hash(token)});
+      await claimStoreWhatsappHandoff(client,{organizationId:"store",conversationId:"waThread",leadId:"waLead",text:message});
+      expect(rpc).toHaveBeenCalledWith("claim_private_whatsapp",{p_hash:hash(codeFor(token)),p_org:"store",p_thread:"waThread",p_lead:"waLead"});
+    });
+  }
+  it("does not open a handoff for a preview, malformed token, or guessed number",async()=>{
+    expect(HEAD().status).toBe(204);
+    expect((await redirect("a".repeat(48),{"user-agent":"facebookexternalhit/1.1"})).status).toBe(204);
+    expect((await redirect("a".repeat(48),{"sec-purpose":"prefetch"})).status).toBe(204);
+    expect((await redirect("invalid")).status).toBe(404);
+    expect(rpc).not.toHaveBeenCalled();
+    rpc.mockResolvedValueOnce({data:null});
+    expect((await redirect("a".repeat(48))).status).toBe(410);
+    expect(companyNumber("https://other.com")).toBeNull();
+  });
+  it("prevents ambiguous, disconnected and API-only transfers",async()=>{
+    for(const rows of [[valid,valid],[{...valid,status:"disconnected"}],[{...valid,connectyhub_api_visibility:"api_customer"}],[]]){
+      accounts=rows;
+      expect((await whatsappOffer(client,"store","agent",{},true)).metadata).not.toHaveProperty("private_whatsapp_instance");
+    }
+    expect(insert).not.toHaveBeenCalled();
+  });
+  it("distinguishes browser clicks from confirmed messages in the visitor file",()=>{
+    const step=(event_type:string)=>describeJourneyStep({event_type,occurred_at:"now",title:null,payload:{page_path:"/loja"}});
+    expect(step("public_page_view")?.detail).toBe("/loja");
+    expect(step("store_whatsapp_clicked")?.title).toContain("Clicou");
+    expect(step("store_whatsapp_handoff")?.title).toContain("Enviou");
+  });
+});
