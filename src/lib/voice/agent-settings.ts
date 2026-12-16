@@ -37,6 +37,12 @@ export function normalizeAgentVoiceSettings(raw: unknown): AgentVoiceSettings | 
   return result;
 }
 
+export function cloneSettings(saved?: AgentVoiceSettings | null) {
+  if (saved?.model === 'eleven_v4_turbo') return saved;
+  const fresh = newAgentVoiceSettings('eleven_v4_turbo');
+  return saved?.effects ? {...fresh,effects:saved.effects} : fresh;
+}
+
 export function prepareAgentSpeech(text: string, config: AgentVoiceSettings) {
   // The customer/LLM cannot inject acting commands. Direction comes only from saved controls.
   const transcript = normalizeSpeech(normalizeOutboundSpeechText(text).replace(/\[[^\]]*\]|⟦[^⟧]*⟧|<[^>]*>/g, '').replace(/[\[\]⟦⟧<>]/g, ''));

@@ -1,4 +1,4 @@
-import { newAgentVoiceSettings, normalizeAgentVoiceSettings, type AgentVoiceSettings } from "./agent-settings";
+import { cloneSettings, newAgentVoiceSettings, normalizeAgentVoiceSettings, type AgentVoiceSettings } from "./agent-settings";
 import { generateConfiguredAgentVoice } from "./agent-generation";
 import "server-only";
 import { normalizeOutboundSpeechText } from "@/lib/whatsapp/outbound-language";
@@ -38,14 +38,21 @@ export type GeneratedConnectyVoiceAudio = (GeneratedElevenLabsAudio | Omit<Gener
 };
 
 export async function generateConnectyVoiceAudio(input: GenerateConnectyVoiceAudioInput): Promise<GeneratedConnectyVoiceAudio> {
-  const config = (input.studioSettings && normalizeAgentVoiceSettings(input.studioSettings))
-    || (input.modelId === 'eleven_v4' || input.modelId === 'eleven_v4_turbo' ? newAgentVoiceSettings(input.modelId) : null);
-  if (config && resolveVoiceProvider(input.voiceSource, input.voiceId) === "elevenlabs") {
-    return generateConfiguredAgentVoice({ ...input, studioSettings: config });
-  }
-  input = { ...input, text: normalizeOutboundSpeechText(input.text) };
   const provider = resolveVoiceProvider(input.voiceSource, input.voiceId);
   const client = input.client ?? createServiceClient();
+  let clone = input.voiceSource === 'customer';
+  if (provider === 'elevenlabs' && input.voiceId && !clone) {
+    const {data,error}=await client.from('customer_voices').select('id').eq('organization_id',input.organizationId)
+      .eq('provider_voice_id',input.voiceId).eq('status','ready').limit(1);
+    if(error)throw new Error('Não foi possível conferir o modelo da voz.');
+    clone = Boolean(data?.length);
+  }
+  const config = (input.studioSettings && normalizeAgentVoiceSettings(input.studioSettings))
+    || (input.modelId === 'eleven_v4' || input.modelId === 'eleven_v4_turbo' ? newAgentVoiceSettings(input.modelId) : null);
+  if ((config || clone) && provider === "elevenlabs") {
+    return generateConfiguredAgentVoice({ ...input, studioSettings: clone ? cloneSettings(config) : config });
+  }
+  input = { ...input, text: normalizeOutboundSpeechText(input.text) };
   const generated = provider === "gemini"
     ? await generateGeminiAudio({
       organizationId: input.organizationId,

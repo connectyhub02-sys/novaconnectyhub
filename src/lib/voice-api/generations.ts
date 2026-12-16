@@ -3,6 +3,7 @@ import 'server-only';
 import {validateSpeechEffects} from './speech-effects';
 import type {SpeechScript} from './performance';
 import {voiceHash,type VoiceAuth} from './auth';
+import {projectSpeech} from './clone-policy';
 import {parseVoiceInput,voiceFormats,voiceIdempotency,VoiceError,voiceLimits,isVoiceFormat,type VoiceFormat,type VoiceInput} from './contract';
 import {voiceCatalog,quoteVoice} from './catalog';
 import {loadElevenLabsCredentials} from '@/lib/elevenlabs/credentials';
@@ -79,7 +80,10 @@ export async function recoverVoice(auth:VoiceAuth,r:Row):Promise<Row> {
 type Reserved={kind:'replay';row:Row}|{kind:'claimed';row:Row;input:VoiceInput;apiKey:string;dictionaries:DictionaryLocator[]};
 /** Quote, balance check and hold, shared by the single and the streaming generation. */
 async function reserveVoice(auth:VoiceAuth,request:Request,raw:unknown,includedPreview:boolean,stream:boolean):Promise<Reserved>{
-  const input=parseVoiceInput(raw),idempotency=voiceIdempotency(request);
+  const idempotency=voiceIdempotency(request);
+  const existing=await auth.client.from('voice_generations').select('*').eq('project_id',auth.project.id).eq('idempotency_key',idempotency).maybeSingle<Row>();
+  if(existing.error)throw new VoiceError('service_unavailable',503,'Não foi possível conferir a solicitação.');
+  const input=parseVoiceInput(existing.data && existing.data.model_id!=='eleven_v4_turbo' ? raw : await projectSpeech(auth,raw));
   if(stream&&input.with_timestamps)throw new VoiceError('invalid_timestamps',422,'Marcação de tempo não está disponível no streaming; use POST /generations.');
   const hash=voiceHash(JSON.stringify({operation:includedPreview?'voice_clone_preview':'text_to_speech',...input,...(stream?{stream:true}:{})}));
   const previousScript={...input.script};delete previousScript.output_format;
@@ -90,8 +94,6 @@ async function reserveVoice(auth:VoiceAuth,request:Request,raw:unknown,includedP
   legacyInput.text=script.text.replace(/\s+/g,' ').trim();
   legacyInput.voice_settings={...script.voice_settings,...(input.model_id==='eleven_v3'&&(raw as {voice_settings?:{stability?:number}}).voice_settings?.stability===undefined?{stability:.48}:{})};
   const legacyHash=(raw as {performance?:unknown}).performance===undefined?voiceHash(JSON.stringify({operation:includedPreview?'voice_clone_preview':'text_to_speech',...legacyInput,...(stream?{stream:true}:{})})):null;
-  const existing=await auth.client.from('voice_generations').select('*').eq('project_id',auth.project.id).eq('idempotency_key',idempotency).maybeSingle<Row>();
-  if(existing.error)throw new VoiceError('service_unavailable',503,'Não foi possível conferir a solicitação.');
   if(existing.data){if((existing.data.input_hash!==hash&&existing.data.input_hash!==legacyHash&&existing.data.input_hash!==previousHash)||existing.data.operation==='studio')throw new VoiceError('idempotency_conflict',409,'Esta chave já foi usada com outro conteúdo.');return {kind:'replay',row:await recoverVoice(auth,existing.data)};}
   await validateSpeechEffects(auth,input.audio_effects);
   const catalog=await voiceCatalog(auth);

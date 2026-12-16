@@ -4964,7 +4964,7 @@ function VoiceSelector({
         />
       </div>
 
-      {activeVoiceTier === "premium" && <AgentVoiceControls key={`${companyId}:${selectedVoiceId}`} value={behavior.audioStudioSettings} onChange={onSettingsChange} voiceId={selectedVoiceId} endpoint={endpoint} scopeId={companyId} scopeKey={entityIdKey} />}
+      {activeVoiceTier === "premium" && <AgentVoiceControls cloned={selectedVoice?.source === "customer"} key={`${companyId}:${selectedVoiceId}`} value={behavior.audioStudioSettings} onChange={onSettingsChange} voiceId={selectedVoiceId} endpoint={endpoint} scopeId={companyId} scopeKey={entityIdKey} />}
 
       {cloneEnabled && activeVoiceTier === "premium" ? (
       <div className="mt-3">

@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { deliveryModes, isV4, interpretations, type SpeechSettings } from '@/lib/voice-api/performance';
 import { speechControls } from '@/lib/voice-api/model-controls';
-import { newAgentVoiceSettings, type AgentVoiceSettings } from '@/lib/voice/agent-settings';
+import { cloneSettings, newAgentVoiceSettings, type AgentVoiceSettings } from '@/lib/voice/agent-settings';
 import { AgentVoiceEffects } from './agent-voice-effects';
 import type { SpeechEffects } from '@/lib/voice-api/speech-options';
 
@@ -11,14 +11,16 @@ type Model = { model_id: AgentVoiceSettings['model']; name: string; available: b
 const number = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const inputClass = 'mt-1 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800';
 
-export function AgentVoiceControls({ value, onChange, voiceId, endpoint, scopeId, scopeKey }: {
+export function AgentVoiceControls({ value: saved, cloned = false, onChange, voiceId, endpoint, scopeId, scopeKey }: {
   value: AgentVoiceSettings | null;
+  cloned?: boolean;
   onChange: (value: AgentVoiceSettings | null) => void;
   voiceId: string;
   endpoint: string;
   scopeId: string;
   scopeKey: 'companyId' | 'sectorId';
 }) {
+  const value = useMemo(() => cloned ? cloneSettings(saved) : saved, [cloned, saved]);
   const [models, setModels] = useState<Model[]>([]);
   const [catalogError, setCatalogError] = useState('');
   const [text, setText] = useState('Olá! Vou te explicar com calma e ajudar a encontrar a melhor opção para você.');
@@ -80,7 +82,10 @@ export function AgentVoiceControls({ value, onChange, voiceId, endpoint, scopeId
   }
 
   return <div className="mt-4 space-y-3 rounded-xl border border-blue-100 bg-blue-50/40 p-3 text-sm text-slate-700">
-    <label className="block font-medium">Modelo de voz
+    {cloned ? <div className="rounded-lg bg-white p-3">
+      <strong>Voz clonada · v4 Turbo</strong>
+      <p className="mt-1 text-xs">{model?.available ? 'Modelo automático para todas as falas deste clone. Ajuste a personalidade e ouça a prévia.' : 'Aguardando disponibilidade do v4 Turbo. O clone não usa outro modelo.'}</p>
+    </div> : <label className="block font-medium">Modelo de voz
       <select aria-label="Modelo de voz" className={inputClass} value={value?.model ?? ''} onChange={event => {
         const model = event.target.value as AgentVoiceSettings['model'];
         onChange(model ? { ...(value ?? newAgentVoiceSettings(model)), model, performance: value && (value.model === model || (isV4(model) && isV4(value.model))) ? value.performance : newAgentVoiceSettings(model).performance } : null);
@@ -89,7 +94,7 @@ export function AgentVoiceControls({ value, onChange, voiceId, endpoint, scopeId
         {value && !models.some(model => model.model_id === value.model) && <option value={value.model}>{value.model} — verificando disponibilidade</option>}
         {models.map(model => <option key={model.model_id} value={model.model_id} disabled={!model.available}>{model.name}{!model.available ? ' — indisponível' : ''}</option>)}
       </select>
-    </label>
+    </label>}
     {!value && <p className="text-xs leading-5">Sua voz e os ajustes atuais continuam iguais. Escolha um modelo e salve o comportamento para personalizar as próximas respostas.</p>}
     {catalogError && <p role="alert" className="text-xs text-rose-700">{catalogError}</p>}
     {value && <>

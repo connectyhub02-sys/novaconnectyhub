@@ -10310,7 +10310,7 @@ function consolidateAdjacentAudioChunks(
 
   const flushAudioBuffer = () => {
     if (audioBuffer.length === 0) return;
-    const keepParagraphs = Boolean(context.behavior?.audioStudioSettings);
+    const keepParagraphs = Boolean(context.behavior?.audioStudioSettings || context.behavior?.audioVoiceSource === "customer");
     const combined = joinAudioSpeechSegments(audioBuffer, keepParagraphs);
     if (combined.length <= audioChunkMaxLength) {
       output.push(combined);
@@ -10404,7 +10404,7 @@ async function sendAudioOutboundChunk(input: {
     const generatedAudio = await generateConnectyVoiceAudio({
       organizationId: context.organization.id,
       userId: null,
-      text: sanitizeTextForTts(messageText, Boolean(context.behavior.audioStudioSettings)),
+      text: sanitizeTextForTts(messageText, Boolean(context.behavior.audioStudioSettings || context.behavior.audioVoiceSource === "customer")),
       voiceId: context.behavior.audioVoiceId || null,
       voicePublicOwnerId: context.behavior.audioVoicePublicOwnerId || null,
       voiceName: context.behavior.audioVoiceName || null,
@@ -18269,7 +18269,7 @@ function resolveOutboundDelivery(
 }
 
 function resolveAudioOutboundChunks(text: string, behavior: WhatsappBehaviorConfig) {
-  const keepParagraphs = Boolean(behavior?.audioStudioSettings);
+  const keepParagraphs = Boolean(behavior?.audioStudioSettings || behavior?.audioVoiceSource === "customer");
   const paragraphs = text.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
   const segments = paragraphs.length > 0 ? paragraphs : [text.trim()].filter(Boolean);
 

@@ -242,7 +242,6 @@ function isAllowedAudioFile(filename: string, contentType: string) {
 const previewText = "Oi, essa é a minha voz clonada. Estou pronta para atender no WhatsApp!";
 
 const previewDelayMs = 5000;
-const previewMaxRetries = 2;
 
 async function generateVoicePreview(
   client: SupabaseClient,
@@ -252,22 +251,12 @@ async function generateVoicePreview(
 ) {
   await new Promise((resolve) => setTimeout(resolve, previewDelayMs));
 
-  let audioStream: ReadableStream<Uint8Array> | null = null;
-
-  for (let attempt = 0; attempt <= previewMaxRetries; attempt++) {
-    try {
-      audioStream = await elevenLabs.textToSpeech.convert(input.voiceId, {
-        text: previewText,
-        modelId: credentials.defaultModelId,
-        outputFormat: credentials.outputFormat,
-        voiceSettings: { stability: 0.48, similarityBoost: 0.78, style: 0.22, useSpeakerBoost: true },
-      });
-      break;
-    } catch {
-      if (attempt === previewMaxRetries) return;
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-    }
-  }
+  const audioStream = await elevenLabs.textToSpeech.convert(input.voiceId, {
+    text: previewText,
+    modelId: "eleven_v4_turbo",
+    outputFormat: credentials.outputFormat,
+    voiceSettings: { stability: 0.5, similarityBoost: 0.78 },
+  }, {maxRetries: 0}).catch(() => null);
 
   if (!audioStream) return;
 
@@ -342,7 +331,7 @@ async function generateVoicePreview(
     userId: input.userId,
     provider: "elevenlabs",
     featureCode: "text_to_speech",
-    modelId: credentials.defaultModelId,
+    modelId: "eleven_v4_turbo",
     billingMode: "platform_absorbed",
     characters: previewText.length,
     outputUnits: previewText.length,

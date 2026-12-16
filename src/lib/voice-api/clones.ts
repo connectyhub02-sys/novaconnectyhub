@@ -8,7 +8,7 @@ import {boundedVoiceAudio} from './provider';
 import {voiceRpc,publicVoiceGeneration,voiceGeneration,recoverVoice,generateVoice} from './generations';
 const consentText='Confirmo que tenho direito e consentimento para clonar esta voz na ConnectyHub.';
 type Clone={id:string;project_id:string;organization_id:string;provider_voice_id:string|null;name:string;status:string;generation_id:string;input_hash:string;error_code:string|null};
-export function publicClone(c:Clone){return {id:c.id,voice_id:c.provider_voice_id,project_id:c.project_id,generation_id:c.generation_id,name:c.name,status:c.status,kind:'private',error:c.error_code?{code:c.error_code}:null};}
+export function publicClone(c:Clone){return {id:c.id,voice_id:c.provider_voice_id,project_id:c.project_id,generation_id:c.generation_id,name:c.name,status:c.status,kind:'private',required_model_id:'eleven_v4_turbo',error:c.error_code?{code:c.error_code}:null};}
 export async function ownedClone(auth:VoiceAuth,id:string){
  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id))throw new VoiceError('not_found',404,'Voz não encontrada.');
  const q=auth.client.from('voice_clones').select('*').eq('organization_id',auth.project.organization_id).eq('project_id',auth.project.id).neq('status','deleted');
@@ -94,5 +94,5 @@ export async function previewPrivateClone(auth:VoiceAuth,id:string,request:Reque
  const clone=await ownedClone(auth,id);if(clone.status!=='ready'||!clone.provider_voice_id)throw new VoiceError('clone_not_ready',409,'Clone ainda não disponível.');
  const headers=new Headers(request.headers);headers.set('idempotency-key',`preview:${clone.id}`);
  const previewRequest=new Request(request.url,{method:'POST',headers});
- return generateVoice(auth,previewRequest,{voice_id:clone.provider_voice_id,model_id:'eleven_multilingual_v2',text:'Olá! Esta é uma prévia da minha voz na ConnectyHub. Estou aqui para ajudar você.'},true);
+ return generateVoice(auth,previewRequest,{voice_id:clone.provider_voice_id,text:'Olá! Esta é uma prévia da minha voz na ConnectyHub. Estou aqui para ajudar você.'},true);
 }

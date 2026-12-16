@@ -11,6 +11,7 @@ import {voiceHash,voiceAccess,type VoiceAuth,type VoiceProject} from './auth';
 import {VoiceError,voiceIdempotency,voiceBody} from './contract';
 import {voiceCatalog} from './catalog';
 import {ownedStudioAsset,studioAssetTicket} from './assets';
+import {projectOperation} from './clone-policy';
 import {parseStudioInput,studioInputUnits,studioCreditCeiling,type StudioInput} from './studio-contract';
 import {studioPrice} from './studio-pricing';
 import {requestStudioAudio,readStudioAudioResult,type StudioAudioRequest} from './audio-provider';
@@ -51,19 +52,22 @@ export async function validateResources(auth:VoiceAuth,input:StudioInput){
  if(input.asset_id){const a=await ownedStudioAsset(auth,input.asset_id);if(a.status!=='ready'||a.duration_seconds===null)throw new VoiceError('asset_pending',409,'Espere o áudio terminar de processar.');duration=Number(a.duration_seconds);}
  if(input.operation==='voice_change'&&(input.output_format??'mp3_44100_128')==='mp3_44100_128'&&duration!==undefined&&duration>1200)throw new VoiceError('duration_limit',422,'Em 128 kbps, use até 20 minutos ou selecione 64 kbps.');
  if(input.operation==='gemini_tts')studioGeminiRequest({text:input.text!,voiceId:input.voice_id!,modelId:input.model_id});
- else if(input.voice_id||input.turns){const voices=(await voiceCatalog(auth)).voices;for(const id of input.turns?.map(t=>t.voice_id)??[input.voice_id!])if(!voices.some(v=>v.voice_id===id&&v.status==='ready'&&(input.operation!=='voice_remix'||['private','designed'].includes(v.kind))))throw new VoiceError('voice_unavailable',404,input.operation==='voice_remix'?'Remix só para vozes clonadas ou desenhadas neste projeto.':'Voz não disponível neste projeto.');}
+ else if(input.voice_id||input.turns){const voices=(await voiceCatalog(auth)).voices;
+ if(input.operation==='dialogue' && input.turns?.some(t=>voices.some(v=>v.voice_id===t.voice_id&&v.kind==='private')))throw new VoiceError('clone_model_required',422,'Diálogos em v3 aceitam vozes comuns e desenhadas. Gere a fala do clone no v4 Turbo.');
+ for(const id of input.turns?.map(t=>t.voice_id)??[input.voice_id!])if(!voices.some(v=>v.voice_id===id&&v.status==='ready'&&(input.operation!=='voice_remix'||['private','designed'].includes(v.kind))))throw new VoiceError('voice_unavailable',404,input.operation==='voice_remix'?'Remix só para vozes clonadas ou desenhadas neste projeto.':'Voz não disponível neste projeto.');}
  if(input.preview_id)await ownedStudioResource(auth,input.preview_id,'voice_preview');
  if(input.parent_dictionary_id)await ownedStudioResource(auth,input.parent_dictionary_id,'dictionary');
  await resolveStudioDictionaries(auth,input.dictionary_ids??[]);
  return duration;
 }
 export async function createStudioOperation(auth:VoiceAuth,request:Request,raw:unknown){
- const input=parseStudioInput(raw),idempotency=voiceIdempotency(request),hash=voiceHash(JSON.stringify(input));
+ const idempotency=voiceIdempotency(request);
+ const {data:old,error}=await auth.client.from('voice_generations').select('id,input_hash,operation,model_id').eq('project_id',auth.project.id).eq('idempotency_key',idempotency).maybeSingle();
+ if(error)throw new VoiceError('service_unavailable',503,'Não foi possível conferir a solicitação.');
+ const input=parseStudioInput(old && old.model_id!=='eleven_v4_turbo'?raw:await projectOperation(auth,raw)),hash=voiceHash(JSON.stringify(input));
  const {script,...legacyInput}=input;
  if(script){legacyInput.text=script.text;if(script.voice_settings)legacyInput.voice_settings=script.voice_settings;}
  const legacyHash=input.operation==='long_tts'&&(raw as {performance?:unknown}).performance===undefined?voiceHash(JSON.stringify(legacyInput)):null;
- const {data:old,error}=await auth.client.from('voice_generations').select('id,input_hash,operation').eq('project_id',auth.project.id).eq('idempotency_key',idempotency).maybeSingle();
- if(error)throw new VoiceError('service_unavailable',503,'Não foi possível conferir a solicitação.');
  if(old){if((old.input_hash!==hash&&old.input_hash!==legacyHash)||old.operation!=='studio')throw new VoiceError('idempotency_conflict',409,'Chave já utilizada com outro conteúdo.');const existing=await ownedStudioOperation(auth,old.id);return {...publicStudioOperation(existing.r,existing.s),replayed:true};}
  if(process.env.STUDIO_OPERATIONS_ENABLED!=='true')throw new VoiceError('capability_unavailable',422,'Operações do Estúdio ainda indisponíveis.');
  const duration=await validateResources(auth,input),units=studioInputUnits(input,duration),{rates,price}=await studioPrice(auth,input,units);
@@ -76,7 +80,7 @@ export async function createStudioOperation(auth:VoiceAuth,request:Request,raw:u
 }
 export async function quoteStudioOperation(auth:VoiceAuth,raw:unknown){
  if(process.env.STUDIO_OPERATIONS_ENABLED!=='true')throw new VoiceError('capability_unavailable',422,'Operações do Estúdio ainda indisponíveis.');
- const input=parseStudioInput(raw),duration=await validateResources(auth,input),units=studioInputUnits(input,duration),{price}=await studioPrice(auth,input,units);
+ const input=parseStudioInput(await projectOperation(auth,raw)),duration=await validateResources(auth,input),units=studioInputUnits(input,duration),{price}=await studioPrice(auth,input,units);
  return {operation:input.operation,model_id:input.model_id,credits:price.chargeCredits,units,reservation_only:input.operation==='gemini_tts',duration_seconds:duration??null};
 }
 export async function listStudioOperations(auth:VoiceAuth){

@@ -2,7 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { agentVoiceModels, quoteAgentSpeech } from './agent-generation';
 import { generateConnectyVoiceAudio } from './tts';
-import { normalizeAgentVoiceSettings } from './agent-settings';
+import { cloneSettings, normalizeAgentVoiceSettings } from './agent-settings';
 import { VoiceError } from '@/lib/voice-api/contract';
 import { BillingAccessError } from '@/lib/billing/trial';
 import { statusForDashboardCompanyScopeError } from '@/lib/client-os/dashboard-route-scope';
@@ -14,7 +14,10 @@ export async function agentPreviewResponse(request: Request, scope: { organizati
   const config = normalizeAgentVoiceSettings(body?.settings);
   if (!config || typeof body?.text !== 'string' || !body.text.trim() || body.text.length > 600 || typeof body.voiceId !== 'string' || !body.voiceId) throw new VoiceError('invalid_preview', 422, 'Escolha uma voz e escreva uma frase de até 600 caracteres.');
   if (body.effectSample !== undefined && (typeof body.effectSample !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(body.effectSample))) throw new VoiceError('invalid_preview', 422, 'Identificador de combinação inválido.');
-  const input = { organizationId: scope.organizationId, userId: scope.userId, client: scope.client, text: body.text, voiceId: body.voiceId, voiceSource: 'elevenlabs', studioSettings: config, source: 'whatsapp_voice_preview', metadata: { agentScope: scope.agentScope, effectPreviewSeed: body.effectSample ?? 'preview' } };
+  const {data:clones,error}=await scope.client.from('customer_voices').select('id').eq('organization_id',scope.organizationId)
+    .eq('provider_voice_id',body.voiceId).eq('status','ready').limit(1);
+  if(error)throw new VoiceError('catalog_unavailable',503,'Não foi possível conferir a voz.');
+  const input = { organizationId: scope.organizationId, userId: scope.userId, client: scope.client, text: body.text, voiceId: body.voiceId, voiceSource: clones?.length ? 'customer' : 'elevenlabs', studioSettings: clones?.length ? cloneSettings(config) : config, source: 'whatsapp_voice_preview', metadata: { agentScope: scope.agentScope, effectPreviewSeed: body.effectSample ?? 'preview' } };
   if (body.action === 'quote') {
     const quote = await quoteAgentSpeech(input);
     return Response.json({ credits: quote.price.chargeCredits, characters: quote.characters, audioEffects: quote.audioEffects }, { headers: { 'Cache-Control': 'no-store' } });

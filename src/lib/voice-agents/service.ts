@@ -72,6 +72,9 @@ export async function syncVoiceAgent(client: SupabaseClient, input: {
   ]);
   if (!agent || agent.organization_id !== input.organizationId) throw new VoiceAgentError("agent_not_found", 404, "Agente não encontrado nesta conta.");
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(input.voiceId)) throw new VoiceAgentError("invalid_voice", 422, "Escolha uma voz do catálogo.");
+  const { data: clones, error: cloneError } = await client.from('customer_voices').select('id')
+    .eq('organization_id',input.organizationId).eq('provider_voice_id',input.voiceId).eq('status','ready').limit(1);
+  if(cloneError)throw new VoiceAgentError('voice_unavailable',503,'Não foi possível confirmar a voz do agente.');
   const company = org?.name ?? "empresa";
   const persona = agent.persona_name?.trim() || agent.name;
   const existing = await client.from("voice_agents").select("*").eq("agent_registry_id", agent.id).maybeSingle<VoiceAgentRow>();
@@ -86,6 +89,7 @@ export async function syncVoiceAgent(client: SupabaseClient, input: {
   let providerId = existing.data?.provider_agent_id ?? null, last = { ok: false, status: 0, data: {} as Record<string, unknown> };
   for (const llm of preferredLlms) {
     const config = agentConfig(row, prompt, llm);
+    if (clones?.length) config.conversation_config.tts.model_id = 'eleven_v4_turbo';
     last = providerId
       ? await provider(apiKey, `/v1/convai/agents/${encodeURIComponent(providerId)}`, { method: "PATCH", body: JSON.stringify(config) })
       : await provider(apiKey, "/v1/convai/agents/create", { method: "POST", body: JSON.stringify(config) });

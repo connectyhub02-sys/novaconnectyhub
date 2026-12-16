@@ -266,6 +266,12 @@ Endereços operacionais registrados: aplicação `https://www.connectyhub.com.br
 
 Desde 28/09, aplicação e handlers também rodam na VPS; Inngest mantém os mesmos domínios, app, IDs e chaves. O DNS autoritativo passou para Cloudflare Free, somente DNS, com domínio registrado no Registro.br. Não há proxy Vercel no caminho novo. Supabase self-hosted não inclui toda a camada comercial/multiprojetos do Cloud. Um novo projeto independente exige planejamento de isolamento e capacidade; isso ficou para etapa posterior. n8n foi discutido como possibilidade, sem decisão de instalação.
 
+## Voz dos agentes, Estúdio e integração externa — 16/12/2026
+
+O Estúdio, os agentes internos e das empresas e a API de Voz compartilham o catálogo, a preparação da fala e a cotação por modelo. Decisão do titular após ouvir as três amostras da Eliane no WhatsApp. Para todo clone privado, usar obrigatoriamente eleven_v4_turbo em novas sínteses. Não exibir troca de modelo nem aceitar outro pelo corpo da API. A personalidade vocal permanece ajustável. Vozes comuns, desenhadas, Gemini e demais ferramentas de áudio mantêm seus próprios controles. O diálogo multivoz em v3 não recebe clones. A empresa e o projeto originais devem conferir o identificador anterior de um clone renovado antes de resolver sua nova versão. Selecionar um modelo no site do fornecedor não troca a voz do agente. Ao escolher a família v4 no agente, a personalidade inicial é adaptativa. Roteiros de clones no Estúdio e na API começam com direção adaptativa e os demais, manual. Preservar texto limpo no arquivo da conversa e aplicar instruções de interpretação somente à síntese, respeitando a opção salva. A quantidade faturável inclui a direção. No WhatsApp, o v4 solicita Ogg Opus ao fornecedor antes do envio como mensagem de voz.
+
+Os clientes usam o MCP da ConnectyHub em POST /api/v1/voice/mcp com a chave de Voz do próprio projeto. O servidor executa as mesmas operações autorizadas de Voz, incluindo cotação, geração, consulta e desenho. A conexão OAuth do MCP do fornecedor com assistentes externos é separada e não deve expor o espaço de trabalho da plataforma aos clientes. Não tratar o desconto promocional do fornecedor como redução de preço da API.
+
 ## Mapa para investigar um pedido
 
 | Área | Entrada e caminhos | Referência |

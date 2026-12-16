@@ -21,7 +21,7 @@ export async function voiceCatalog(auth:VoiceAuth) {
   }
   return {project_id:auth.project.id,billing_organization_id:auth.billingOrg,configured:state.configured,voices:[
     ...state.voices.filter(v=>v.category==='premade' && ['platform','elevenlabs'].includes(v.source)).map(v=>({voice_id:v.voiceId,name:v.name,kind:'common',status:'ready',preview_url:v.previewUrl,language:v.language,gender:v.gender,accent:v.accent,use_case:v.useCase??null})),
-    ...(clones??[]).filter(v=>v.origin==='verified_import'||(v.voice_generations as unknown as {status:string}|null)?.status==='completed').map(v=>({voice_id:v.provider_voice_id,name:v.name,kind:'private',status:v.status,preview_url:null,language:null})),
+    ...(clones??[]).filter(v=>v.origin==='verified_import'||(v.voice_generations as unknown as {status:string}|null)?.status==='completed').map(v=>({voice_id:v.provider_voice_id,name:v.name,kind:'private',required_model_id:'eleven_v4_turbo',status:v.status,preview_url:null,language:null})),
     ...designed,
   ],partial:!!state.errorMessage};
 }

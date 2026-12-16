@@ -1,4 +1,5 @@
 import 'server-only';
+import {projectSpeech} from './clone-policy';
 import {voiceMcp} from './mcp';
 import {speechEffectsCatalog,validateSpeechEffects} from './speech-effects';
 import {studioDraft,studioHistoryPage} from './studio-editor';
@@ -73,7 +74,7 @@ async function dispatchVoice(auth:VoiceAuth,request:Request,path:string[],studio
       if(path[0]==='generations')return voiceJson(await listGenerations(auth));
     }
     if(path[0]==='generations'){
-      if(path.length===2&&path[1]==='quote'&&request.method==='POST'){const input=parseVoiceInput(await jsonBody(request));await validateSpeechEffects(auth,input.audio_effects);const {price}=await quoteVoice(auth,input.model_id,input.text.length);return voiceJson({credits:price.chargeCredits,characters:input.text.length});}
+      if(path.length===2&&path[1]==='quote'&&request.method==='POST'){const input=parseVoiceInput(await projectSpeech(auth,await jsonBody(request)));await validateSpeechEffects(auth,input.audio_effects);const {price}=await quoteVoice(auth,input.model_id,input.text.length);return voiceJson({model_id:input.model_id,credits:price.chargeCredits,characters:input.text.length});}
       if(path.length===1 && request.method==='POST'){
         const result=await generateVoice(auth,request,await jsonBody(request));return voiceJson(result,['reserved','processing','uncertain'].includes(result.status)?202:200);
       }

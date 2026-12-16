@@ -57,13 +57,13 @@ export function VoiceStudioComposer({ project, voices, models, dictionaryId, res
   const [ownVoice, setOwnVoice] = useState("");
   const chosenVoice = selectedVoice ?? ownVoice;
   const setVoiceId = onVoiceChange ?? setOwnVoice;
-  const [modelId, setModelId] = useState(models.find(model => model.available)?.model_id ?? "eleven_multilingual_v2");
+  const [chosenModel, setModelId] = useState(models.find(model => model.available)?.model_id ?? "eleven_multilingual_v2");
   const [settings, setSettings] = useState<Settings>(defaults);
   const [language, setLanguage] = useState("");
   const [text, setText] = useState("");
   const [effects,setEffects]=useState<SpeechEffects|undefined>(undefined);
   const [outputFormat,setOutputFormat]=useState('');
-  const [performance,setPerformance]=useState<Performance>(defaultPerformance);
+  const [savedPerformance,setPerformance]=useState<Performance>(defaultPerformance);
   const [restoredDictionaries,setRestoredDictionaries]=useState<{base:string;ids:string[]}|null>(null);
   const dictionaries=useMemo(()=>restoredDictionaries?.base===dictionaryId?restoredDictionaries.ids:(dictionaryId?[dictionaryId]:[]),[restoredDictionaries,dictionaryId]);
   const [dictionaryOptions,setDictionaryOptions]=useState<{id:string;name:string}[]>([]);
@@ -97,6 +97,11 @@ export function VoiceStudioComposer({ project, voices, models, dictionaryId, res
   // Never silently replace a restored clone that is no longer available.
   const voiceId = ready.some(voice => voice.voice_id === chosenVoice) ? chosenVoice : chosenVoice ? "" : ready[0]?.voice_id ?? "";
 
+  const cloned=ready.some(item=>item.voice_id===voiceId&&item.kind==='private');
+  const modelId=cloned?'eleven_v4_turbo':chosenModel;
+  const performance=useMemo<Performance>(()=>cloned
+    ? {...savedPerformance,delivery:savedPerformance.delivery??'adaptive'}
+    : isV4(chosenModel) ? savedPerformance : {...savedPerformance,delivery:undefined},[cloned,savedPerformance,chosenModel]);
   const model = models.find(item => item.model_id === modelId);
   const clean = normalize(text);
   const preparation=useMemo(()=>{
@@ -264,7 +269,7 @@ export function VoiceStudioComposer({ project, voices, models, dictionaryId, res
   }
 
   const voice = ready.find(item => item.voice_id === voiceId);
-  const available = models.filter(item => item.available);
+  const available = models.filter(item => item.available && (!cloned || item.model_id==='eleven_v4_turbo'));
   return (
     <div className="min-w-0 space-y-5">
       <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -337,6 +342,9 @@ export function VoiceStudioComposer({ project, voices, models, dictionaryId, res
           </div>
 
           <div>
+            {cloned ? <div className="rounded-lg bg-blue-50 p-3 text-sm text-blue-950"><strong>Voz clonada · v4 Turbo</strong>
+              <p className="mt-1 text-xs">{model?.available?'Este clone usa automaticamente o v4 Turbo em todas as gerações.':'v4 Turbo indisponível. A geração fica pausada até o modelo voltar.'}</p>
+            </div> : <>
             <div className="text-xs font-semibold uppercase tracking-wider text-slate-500"><VoiceHelpLabel title="Modelo">
               <p>Escolha o modo de geração conforme a leitura desejada. A voz selecionada continua a mesma; recursos e custo podem variar.</p>
               {available.map(item=><p key={item.model_id}><strong>{voiceModelName(item.model_id)}: </strong>{voiceModelHelp[item.model_id]?.description}</p>)}
@@ -344,12 +352,12 @@ export function VoiceStudioComposer({ project, voices, models, dictionaryId, res
             <select aria-label="Modelo de voz" className={`${field} mt-2`} value={modelId} disabled={busy||!draft.ready} onChange={e=>changeModel(e.target.value)}>
               {!available.some(m=>m.model_id===modelId)&&<option value={modelId}>Modelo indisponível</option>}
               {available.map(item=><option key={item.model_id} value={item.model_id}>{voiceModelName(item.model_id)}</option>)}
-            </select>
-            <p className="mt-2 text-xs text-slate-500">{modelHints[modelId]} · {number(pricePerChar*1000)} créditos / mil caracteres</p>
+            </select></>}
+            {model?.available&&<p className="mt-2 text-xs text-slate-500">{modelHints[modelId]} · {number(pricePerChar*1000)} créditos / mil caracteres</p>}
             <p className="mt-2 text-xs leading-5 text-slate-600">{voiceModelHelp[modelId]?.description}</p>
           </div>
           {isV4(modelId)&&<label className="block text-sm font-medium">Personalidade vocal
-            <select className={field} value={performance.delivery??'manual'} disabled={busy||!draft.ready} onChange={e=>setPerformance({...performance,delivery:e.target.value as keyof typeof deliveryModes})}>
+            <select className={field} value={performance.delivery??'manual'} disabled={busy||!draft.ready} onChange={e=>setPerformance({...savedPerformance,delivery:e.target.value as keyof typeof deliveryModes})}>
               {Object.entries(deliveryModes).map(([id,label])=><option key={id} value={id}>{label}</option>)}
             </select>
             <span className="mt-2 block text-xs font-normal text-slate-600">Marcações manuais têm prioridade. As instruções automáticas entram na estimativa de créditos.</span>
