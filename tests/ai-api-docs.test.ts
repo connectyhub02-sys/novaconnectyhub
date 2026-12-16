@@ -79,6 +79,8 @@ describe("Public AI OpenAPI contract", () => {
     expect(readFileSync("docs/guia-integracao-api-llm.md", "utf8").replace(/\r\n/g, "\n")).toBe(guide);
     expect(new Set(aiDocPages.map(page => page.id)).size).toBe(aiDocPages.length);
     for (const page of aiDocPages) expect(guide).toContain(`## ${page.title}`);
+    expect(guide).toContain("Documentação interna: https://www.connectyhub.com.br/admin/documentacao#ia");
+    expect(guide).not.toContain("/docs/api");
     expect(guide).toContain("Operações por recurso");
     for(const resource of ['/interactions','/videos','/batches','/caches','/live'])expect(guide).toContain(resource);
     expect(guide).toContain('Contrato Gemini versionado');

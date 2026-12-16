@@ -2,12 +2,12 @@
 
 Referência 1.6.0 · 14/09/2026
 
-- Página pública: https://www.connectyhub.com.br/admin/documentacao#ia
+- Documentação interna: https://www.connectyhub.com.br/admin/documentacao#ia
 - OpenAPI JSON: https://www.connectyhub.com.br/admin/documentacao/ia/openapi.json
 - Guia completo: https://www.connectyhub.com.br/admin/documentacao/ia/guide.md
 - Base da API: https://www.connectyhub.com.br/api/v1/ai
 
-Este guia descreve o contrato público implementado. Exemplos de consumo são ilustrativos.
+Este guia descreve a API disponível para integrações autorizadas pela ConnectyHub. Exemplos de consumo são ilustrativos.
 
 ## Navegação
 
@@ -209,7 +209,7 @@ Para conhecer tudo que esta versão oferece, abra Recursos disponíveis. Para im
 
 ## O que você pode construir
 
-A disponibilidade abaixo corresponde à API pública. Recursos do painel e dos agentes não criam automaticamente endpoints nesta API.
+Esta lista descreve os recursos disponíveis para projetos autorizados. Recursos do painel e dos agentes não criam automaticamente endpoints nesta API.
 
 ### Disponíveis nesta versão
 

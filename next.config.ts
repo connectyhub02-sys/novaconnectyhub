@@ -8,7 +8,6 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/docs/ia", destination: "/docs/api#ia", permanent: true },
       {
         source: "/infraestrutura",
         destination: "/admin/infrastructure",
