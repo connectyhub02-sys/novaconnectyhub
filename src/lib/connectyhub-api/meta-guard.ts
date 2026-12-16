@@ -10,12 +10,14 @@ const text = (value: unknown) => (typeof value === "string" && value.trim() ? va
 /** Company Meta connection and official API state, as the capability map reads them. */
 export async function loadMetaCapabilityInput(auth: GatewayAuthContext): Promise<MetaCapabilityInput> {
   const organizationId = auth.apiClient.organization_id;
-  const [integration, grants, project] = await Promise.all([
+  const [integration, grants, project, settings, global] = await Promise.all([
     auth.client.from("organization_integrations").select("status,scopes,metadata").eq("organization_id", organizationId).eq("provider_id", "meta-ads").maybeSingle(),
     auth.client.from("connectyhub_official_api_grants").select("phone_number_id", { count: "exact", head: true }).eq("client_id", auth.apiClient.id),
     auth.client.from("connectyhub_official_api_projects").select("enabled").eq("client_id", auth.apiClient.id).maybeSingle(),
+    auth.client.from("connectyhub_meta_api_settings").select("disabled_families").eq("client_id", auth.apiClient.id).maybeSingle(),
+    auth.client.from("connectyhub_meta_api_global").select("enabled").eq("id", true).maybeSingle(),
   ]);
-  if (integration.error || grants.error || project.error) {
+  if (integration.error || grants.error || project.error || settings.error || global.error) {
     throw new GatewayHttpError(503, "capabilities_unavailable", "Não foi possível consultar as capacidades agora. Tente de novo em instantes.");
   }
   const row = integration.data;
@@ -30,6 +32,8 @@ export async function loadMetaCapabilityInput(auth: GatewayAuthContext): Promise
     } : null,
     whatsappGrantCount: grants.count ?? 0,
     officialProjectEnabled: project.data?.enabled === true,
+    metaApiEnabled: global.data?.enabled !== false,
+    disabledFamilies: settings.data?.disabled_families ?? [],
   };
 }
 
@@ -83,7 +87,7 @@ export async function claimMetaOperation(auth: GatewayAuthContext, idempotencyKe
   }
 
   const assetId = options.assetId ?? null;
-  if (assetId !== null && family.asset !== "whatsapp_number" && !allowedMetaAssets(input, family.asset).includes(assetId)) {
+  if (assetId !== null && family.asset !== "whatsapp_number" && family.asset !== "none" && !allowedMetaAssets(input, family.asset).includes(assetId)) {
     throw new GatewayHttpError(403, "asset_not_connected", "Esta conta não está conectada à sua empresa na ConnectyHub.");
   }
 
@@ -201,4 +205,28 @@ export async function assertMetaNumberGranted(auth: GatewayAuthContext, phoneNum
   if (grant.error) throw new GatewayHttpError(503, "grant_lookup_failed", "Não foi possível conferir o número agora.");
   if (!grant.data) throw new GatewayHttpError(403, "connection_not_granted", "Este número não está autorizado para o projeto. Vincule em Desenvolvedores › API oficial.");
   return phoneNumberId;
+}
+
+/**
+ * One public Meta route: reads the JSON body of a write, runs the guard, replays an accepted write
+ * and records the outcome. `run` returns the response body (and status).
+ */
+export function metaEndpoint(
+  request: Request,
+  options: Omit<MetaOperationOptions, "body"> & { maxBody?: number },
+  run: (context: MetaGuardContext, body: Record<string, unknown>) => Promise<{ body: unknown; status?: number } | unknown>,
+) {
+  return metaRoute(async (track) => {
+    const body = options.write ? await readMetaJson(request, options.maxBody) : {};
+    const context = track(await guardMetaOperation(request, { ...options, body }));
+    const replay = metaReplay(context);
+    if (replay) return { body: replay };
+    const out = await run(context, body);
+    return out && typeof out === "object" && "body" in out ? out as { body: unknown; status?: number } : { body: out };
+  });
+}
+
+/** Deterministic UUID for panel services that take a request id, so a retried key maps to the same action. */
+export function metaRequestUuid(context: MetaGuardContext) {
+  return context.operationId;
 }

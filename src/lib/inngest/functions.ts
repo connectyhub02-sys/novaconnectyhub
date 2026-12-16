@@ -880,6 +880,7 @@ export const functions = [
   }),
   inngest.createFunction({id:"connectyhub-edge-traffic-guard",name:"Segurança do tráfego: coletar e bloquear",retries:0,concurrency:{limit:1},triggers:[{cron:"* * * * *"}]},async({step})=>step.run("collect-edge-traffic",async()=>{const {collectEdgeTraffic}=await import("@/lib/security/edge-traffic");return collectEdgeTraffic(createServiceClient());})),
   inngest.createFunction({id:"connectyhub-official-api-webhooks",name:"Recibos da API oficial",retries:1,concurrency:{limit:1},triggers:[{cron:"* * * * *"}]},async({step})=>step.run("deliver-official-receipts",async()=>{const {sweepOfficialApiWebhooks}=await import("@/lib/connectyhub-api/official-webhooks");return sweepOfficialApiWebhooks(createServiceClient());})),
+  inngest.createFunction({id:"connectyhub-meta-api-webhooks",name:"Eventos Meta da API",retries:1,concurrency:{limit:1},triggers:[{cron:"* * * * *"}]},async({step})=>step.run("deliver-meta-events",async()=>{const {sweepMetaApiWebhooks}=await import("@/lib/connectyhub-api/meta-webhooks");return sweepMetaApiWebhooks(createServiceClient());})),
   inngest.createFunction({id:'connectyhub-ai-reservation-recovery',name:'Conciliação de reservas de IA',retries:2,concurrency:{limit:1},triggers:[{cron:'*/5 * * * *'}]},async({step})=>({
     stale:await step.run('release-unmetered-stale-reservations',()=>releaseStaleAiReservations(createServiceClient())),
     settlement:await step.run('settle-known-results',()=>reconcileAiRequests(createServiceClient())),
