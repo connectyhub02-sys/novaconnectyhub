@@ -323,9 +323,14 @@ export const connectyhubMetaSocialAgentSweep = inngest.createFunction(
       processQueuedMetaSocialAgentRuns({ limit: 10 }),
     );
 
+    const receipts = await step.run("queue-confirmed-private-payments", async () => {
+      const {sweepPrivateReceipts}=await import("@/lib/meta/private-receipts");
+      return sweepPrivateReceipts(createServiceClient());
+    });
     return {
       status: "swept",
       summary,
+      receipts,
     };
   },
 );

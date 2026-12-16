@@ -174,6 +174,14 @@ export async function handleSalesCatalogApprovedPayment(input: {
     paymentMethodLabel: input.paymentMethodLabel,
     source: input.source,
   });
+  // Private social orders have their own receipt. A separate scheduled sweep
+  // recovers missed events, using the same unique ID per order.
+  if (order.metadata?.created_from === "meta_private" && typeof order.metadata.private_receipt_id === "string") {
+    const receiptId=order.metadata.private_receipt_id;
+    await import("@/lib/meta/private-receipts").then(({queuePrivateReceipt})=>
+      queuePrivateReceipt(input.client,{order_id:order.id,org_id:input.organizationId,receipt_id:receiptId}))
+      .catch(()=>console.warn("Confirmação social pendente de reconciliação."));
+  }
   const whatsappNotified = await maybeNotifyPaymentApproved({
     client: input.client,
     order,

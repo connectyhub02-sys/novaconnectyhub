@@ -11,7 +11,7 @@ import { privateReplyParts, typingDelayMs } from "./private-conversation";
 type Row = Record<string,unknown>;
 export type DeliveryPart={photo?:string;text:string;audio:boolean;spoken:string;delay:number;buttons:boolean};
 export async function deliveryPlan(client:SupabaseClient, input:{
-  org:string; conversationId:string; runId:string; meta:Row; text:string; behavior:WhatsappBehaviorConfig;
+  org:string; conversationId:string; runId:string; agentId:string; meta:Row; text:string; behavior:WhatsappBehaviorConfig;
 }){
   const {org,conversationId,runId,meta,text,behavior}=input;
   const {data,error}=await client.from("conversation_messages")
@@ -22,6 +22,16 @@ export async function deliveryPlan(client:SupabaseClient, input:{
   if(!isWithinSchedule(behavior))throw Error("Fora do horário do agente.");
   const latest=data[0];
   const messages:SocialMessage[]=data.map(row=>({...row,payload:null} as SocialMessage)).reverse();
+  if(meta.private_quote || meta.private_receipt){
+    const buttons:Row[]=[];
+    if (meta.private_order && !meta.private_receipt) {
+      if (!behavior.interactiveMessages) throw Error("Pagamentos interativos desativados.");
+      const {paymentButton}=await import("./private-checkout");
+      buttons.push(await paymentButton(client,org,meta,input.agentId));
+    }
+    const parts:DeliveryPart[]=[{text,audio:false,spoken:"",delay:typingDelayMs(text),buttons:buttons.length>0}];
+    return {parts,buttons,mid:null,quote:false,reaction:null};
+  }
   // Do not turn a question into a template, even when replaying an older run.
   const buttons = behavior.interactiveMessages && !/[?？]/.test(text.split(/\n{2,}/).at(-1) ?? text) ? privateButtons(meta) : [];
   const blocks=privateReplyParts(text,behavior.splitMessages);

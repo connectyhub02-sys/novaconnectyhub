@@ -306,13 +306,19 @@ export async function processApprovedMetaSocialDispatch(input: {
     const direct = target.kind === "direct_message" && metadata.social_approval_source === "agent_channel_configuration"
       && !metadata.comment_automation && !metadata.social_follow_up;
     const conversationId = readString(metadata.conversationId);
+    if ((metadata.private_receipt || metadata.private_order || metadata.private_quote) && (!direct || !conversationId || !channelConfig.behavior))
+      throw Error("Operação de venda fora do atendimento privado original.");
     const behavior=direct?channelConfig.behavior as WhatsappBehaviorConfig|undefined:undefined;
     const {parts,buttons,mid,quote,reaction}=behavior && conversationId
-      ?await deliveryPlan(client,{org:organizationId,conversationId,runId:run.id,meta:metadata,text:approvedText,behavior})
+      ?await deliveryPlan(client,{org:organizationId,conversationId,runId:run.id,agentId:run.agent_id,meta:metadata,text:approvedText,behavior})
       :{parts:privateReplyParts(approvedText,direct && metadata.social_split_messages===true)
         .map((text):DeliveryPart=>({text,buttons:false,delay:typingDelayMs(text),audio:false,spoken:""})),buttons:[],mid:null,quote:false,reaction:null};
     const check=async()=>{
       const current=await assertMetaAutomaticSendAllowed({client, organizationId, agentId:run.agent_id, conversationId, channel});
+      if(metadata.private_receipt || metadata.private_order) {
+        const {validateCommerceSend}=await import("./private-checkout");
+        await validateCommerceSend(client,organizationId,metadata,run.agent_id,run.id);
+      }
       if(behavior && JSON.stringify(current.behavior)!==JSON.stringify(behavior))
         throw Error("As preferências do agente mudaram.");
       const latest=await client.from("conversation_messages").select("id")
@@ -358,7 +364,7 @@ export async function processApprovedMetaSocialDispatch(input: {
         }
         graph=await sendMetaGraphRequest({credentials,target:partTarget,token});
         // Only fall back on explicit format rejection. Never retry a timeout or ambiguous result.
-        if((audio||part.buttons||quote&&mid&&!index) && graph.httpStatus===400 && readRecord(readRecord(graph.data)?.error)?.code===100 &&
+        if(!metadata.private_order && (audio||part.buttons||quote&&mid&&!index) && graph.httpStatus===400 && readRecord(readRecord(graph.data)?.error)?.code===100 &&
           !readProviderMessageId(graph.data) && target.contentType==="json"){
           await check();
           graph=await sendMetaGraphRequest({credentials,token,target:{...target,body:{...target.body,message:{text}}}});

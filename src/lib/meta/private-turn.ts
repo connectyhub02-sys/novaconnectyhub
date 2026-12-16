@@ -59,6 +59,9 @@ export const privateSchema={
     productPhoto:{type:"STRING"},
     coaching:{type:"STRING",enum:["shorter","explain","gentler","none"]},
     showStore:{type:"BOOLEAN"},
+    cart:{type:"ARRAY",items:{type:"OBJECT",properties:{
+      productId:{type:"STRING"},quantity:{type:"INTEGER"},
+    },required:["productId","quantity"]}},
   },required:["reply"],
 };
 const clean=(value:unknown,max=180)=>typeof value==="string"?value.trim().replace(/\s+/g," ").slice(0,max):"";
@@ -68,7 +71,7 @@ export function parsePrivateTurn(text:string,interactive:boolean,store:string|nu
   if(!row || typeof row.reply!=="string" || !row.reply.trim() || /https?:\/\//i.test(row.reply))
     throw Error("Resposta privada inválida.");
   const storeUrl=interactive && row.showStore===true && store?.startsWith("https://")?store:null;
-  return {reply:row.reply, reaction:["👍","❤️","😊","🎉","👏"].includes(String(row.reaction))?String(row.reaction):null,
+  return {reply:row.reply, cart:row.cart, reaction:["👍","❤️","😊","🎉","👏"].includes(String(row.reaction))?String(row.reaction):null,
     productPhoto:clean(row.productPhoto,150),coaching:["shorter","explain","gentler"].includes(String(row.coaching))?String(row.coaching):null,
     transcript:clean(row.transcript,4000),storeUrl,
     summary:clean(row.summary,420),goal:clean(row.goal),objection:clean(row.objection),preference:clean(row.preference),nextStep:clean(row.nextStep)};
