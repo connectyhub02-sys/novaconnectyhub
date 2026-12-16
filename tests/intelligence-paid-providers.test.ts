@@ -6,6 +6,7 @@ import {getHistoricalIntelligenceService,getIntelligenceService,INTELLIGENCE_SER
 import {resolveConsultationCatalog} from '@/lib/intelligence/availability';
 import {loadConsultationCredentials} from '@/lib/intelligence/providers/credentials';
 import {maintenanceIntegrations} from '@/lib/maintenance-vault';
+import {APIBRASIL_SERVICES} from '@/lib/intelligence/apibrasil-catalog';
 import {EXTERNAL_PROVIDERS} from '@/lib/intelligence/providers';
 const codes=['br.phone.carrier','br.phone.identity_match','email.deliverability','br.cpf.registration','br.person.lookup'];
 afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
@@ -21,8 +22,10 @@ it('retires sources across catalog, maintenance and execution even with credenti
  await expect(loadConsultationCredentials('bigdatacorp',{} as never)).rejects.toThrow('PROVIDER_RETIRED');
  expect(fetcher).not.toHaveBeenCalled();expect(dispatch).not.toHaveBeenCalled();
 });
-it('keeps existing free services, SerpApi and the four APIBrasil connectors',()=>{
- expect(INTELLIGENCE_SERVICES).toHaveLength(13);expect(getIntelligenceService('web.search')?.provider).toBe('serpapi');
+it('keeps existing free services, SerpApi and the reviewed APIBrasil connectors',()=>{
+ const expected=['br.address.lookup','local.cpf.validate','local.cnpj.validate','local.phone.validate','local.email.validate','local.cep.validate','local.row.sanitize','br.company.lookup','web.search',...APIBRASIL_SERVICES.map(s=>s.code)];
+ expect(INTELLIGENCE_SERVICES.map(s=>s.code).sort()).toEqual(expected.sort());
+ expect(getIntelligenceService('web.search')?.provider).toBe('serpapi');
  expect(INTELLIGENCE_SERVICES.filter(s=>s.requiresPaidActivation).every(s=>s.provider.startsWith('apibrasil_'))).toBe(true);
  const result=resolveConsultationCatalog([{provider_id:'twilio_line',enabled:true,contract_approved:true,cost_per_request_brl:1,max_daily_brl:100,max_monthly_brl:100}],['twilio_line'],{free:true,paid:true,paidActivation:true});
  expect(result.some(s=>s.provider.startsWith('twilio'))).toBe(false);

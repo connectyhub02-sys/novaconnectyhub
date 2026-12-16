@@ -1,5 +1,11 @@
 # Contexto da ConnectyHub
 
+## Universo ConnectyHub e administração de integrações — 16/12/2026
+
+ConnectyHub e Max compõem um produto com dois repositórios. Ver [plano, inventário do Max e critérios do piloto](universo-connectyhub.md). A cidade é o escritório para trabalho real, com representação visual local opcional. A primeira integração prevista é o aviso de pagamento confirmado ao Max da empresa. Não reativar o escritório antigo nem distribuir o perfil interno do Max aos clientes.
+
+A gestão de APIs, MCP e documentação é privada da plataforma. Administrador de uma empresa cliente não é administrador da ConnectyHub. Usar Desenvolvimento → Projetos e chaves em `/admin/desenvolvedores` e a referência em `/admin/documentacao`. Os recursos de WhatsApp e Meta mantêm telas administrativas próprias. Preservar o contrato pagador de IA, os identificadores, escopos e segredos das integrações já autorizadas. As rotas de consumo seguem autenticadas. O Estúdio e Consultas são ferramentas do produto e independem da exposição de chaves ao cliente. Orientações históricas de autoatendimento ou publicação da documentação ficam superadas por esta decisão.
+
 ## Regras de produtos no cadastro e nas respostas sociais — 16/12/2026
 
 Somente uma regra ativa de bloqueio total impede o cadastro ou a edição de um produto por conteúdo. Conferir nome, descrição e categoria antes de gravar e antes de publicar cada item importado. Preservar produtos antigos. Na geração das respostas sociais, retirar do catálogo apresentado ao modelo os itens que correspondam ao bloqueio total, responder com a mensagem configurada quando aplicável e verificar de novo o texto e as referências dos produtos antes do envio. Regras de aviso ou restritas ao checkout continuam com alcance próprio.

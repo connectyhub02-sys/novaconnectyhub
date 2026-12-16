@@ -51,11 +51,12 @@ describe("Public AI OpenAPI contract", () => {
     expect(aiOpenApiSpec.paths["/chat/completions"].post.responses["200"].content).toHaveProperty("text/event-stream");
   });
 
-  it("serves an anonymous JSON attachment without a session or provider dependency", async () => {
-    const route = serverModuleHarness<{ GET: () => Promise<Response> }>("src/app/docs/api/ia/openapi.json/route.ts", {
+  it("serves JSON to a platform admin without a provider dependency", async () => {
+    const route = serverModuleHarness<{ GET: () => Promise<Response> }>("src/app/admin/documentacao/ia/openapi.json/route.ts", {
+      "@/lib/supabase/admin-auth":{requirePlatformAdmin:async()=>({userId:"admin"})},
       "next/server": { NextResponse: { json: Response.json.bind(Response) } },
       "@/lib/ai-api/openapi": { aiOpenApiSpec },
-    });
+    }, [], { Response });
     const response = await route.GET();
     expect(response.status).toBe(200);
     expect(response.headers.get("content-disposition")).toContain('filename="connectyhub-ia-openapi.json"');
@@ -87,6 +88,7 @@ describe("Public AI OpenAPI contract", () => {
   it("routes streaming through the incremental handler and keeps final accounting alive", async () => {
     let afterWork:unknown;
     const route = serverModuleHarness<{ POST: (request: Request) => Promise<Response> }>("src/app/api/v1/ai/chat/completions/route.ts", {
+      "@/lib/supabase/admin-auth":{requirePlatformAdmin:async()=>({userId:"admin"})},
       "next/server": { NextResponse: { json: Response.json.bind(Response) }, after: (callback:unknown) => {afterWork=callback;} },
       '@/lib/ai-api/chat-stream':{streamChatAi:async()=>({response:new Response(aiSseExample,{headers:{'Content-Type':'text/event-stream'}}),completion:Promise.resolve('org')})},
       "@/lib/ai-api/gateway": {
@@ -116,11 +118,12 @@ describe("Public AI OpenAPI contract", () => {
     expect(JSON.parse(String(requests[0].body)).messages[0].role).toBe("user");
   });
 
-  it("serves the complete Markdown guide anonymously", () => {
-    const route = serverModuleHarness<{ GET: () => Response }>("src/app/docs/api/ia/guide.md/route.ts", {
+  it("serves the complete Markdown guide to a platform admin", async () => {
+    const route = serverModuleHarness<{ GET: () => Response }>("src/app/admin/documentacao/ia/guide.md/route.ts", {
+      "@/lib/supabase/admin-auth":{requirePlatformAdmin:async()=>({userId:"admin"})},
       "@/lib/ai-api/guide": { renderAiGuide },
     }, [], { Response });
-    const response = route.GET();
+    const response = await route.GET();
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/markdown");
     expect(response.headers.get("content-disposition")).toContain('filename="connectyhub-ia-guia.md"');
