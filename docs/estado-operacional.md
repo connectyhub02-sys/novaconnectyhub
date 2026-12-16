@@ -2,7 +2,7 @@
 
 ## 16/12/2026 (madrugada) — Controle do MCP no admin e API oficial (publicado `c03ac9fe`, slot b)
 
-- Às 21h20 BRT, versão `c03ac9fe1b585795c52efcdccc2ca08376a054ab` publicada no slot b. Ela junta o controle do MCP (`fada2550`) com a publicação `095c04e8` e o registro `829123a5` da branch `codex/atendimento-unificado-1215`, para não desfazer o trabalho já no ar. Retorno disponível no slot a (`095c04e8`). Slot b testado antes de ativar; Inngest atualizado (200).
+- Às 21h19 BRT, versão `c03ac9fe1b585795c52efcdccc2ca08376a054ab` publicada no slot b. Ela junta o controle do MCP (`fada2550`) com a publicação `095c04e8` e o registro `829123a5` da branch `codex/atendimento-unificado-1215`, para não desfazer o trabalho já no ar. Retorno disponível no slot a (`095c04e8`). Slot b testado antes de ativar; Inngest atualizado (200).
 - **Controle do MCP** em `/admin/api-whatsapp` → aba "MCP (IA)": botão para ligar ou desligar para todos, bloqueio por empresa (`metadata.mcp_disabled` do cliente de API) e as últimas chamadas, com o número de envios e erros por empresa nos últimos 30 dias. Com o MCP desligado, `/api/mcp` responde 403 `mcp_disabled`. Hoje está ligado e ainda não há chamada com chave real registrada.
 - **Migrations:** duas sessões criaram a 0293. O registro ficou `0293 private_lead_channels` e `0294 connectyhub_mcp_control` (arquivo renomeado). Backup do registro em `/opt/connectyhub/backups/schema-migrations-before-renumber-20261216000242.sql`.
 - **MCP do WhatsApp:** um endereço e uma chave por empresa servem para todos os números dela; cada ação pede o `instanceId` vindo de `list_instances`. Não existe chave limitada a um número.
