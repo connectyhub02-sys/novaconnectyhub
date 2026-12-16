@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 16/12/2026 — Cadastro e respostas sociais com regras de produto, correção local
+
+- Na versão publicada 07fe50a8, o painel das lojas já validava o cadastro e a edição antes de salvar. A importação consultava as regras antes de publicar cada item. Em consulta somente de leitura, a regra brasileira de bloqueio total estava desligada.
+- A correção local aplica a verificação também aos produtos próprios do administrativo. A consulta no cadastro ignora o cache de 15 segundos. Se as regras não forem recuperadas, interrompe a gravação para nova tentativa. Na geração social, filtra os itens bloqueados do catálogo e confere a pergunta, a resposta e os produtos selecionados. Antes do envio volta a conferir o texto e as referências dos itens, incluindo fotos e orçamentos. Se a leitura falhar, suspende o envio social verificado. Sem exclusão retroativa, alterações de regras ou mudanças no atendimento do WhatsApp.
+- TypeScript, ESLint e 622 testes em 64 arquivos passaram. Cenários simulados com cadastro de loja e administrativo, importação, regras desligadas e ativas, geração e mudança de regra antes do disparo em ambos os canais. Pendente publicar e validar com produto fictício. Sem mensagens ou gravações de teste em produção.
+
 ## 16/12/2026 — Links de produto nas respostas privadas da Meta, publicação
 
 - Às 02h09 BRT, versão `07fe50a8a1551ec56d9023514d20bbd8d9d97dcd` ativada no slot b após incorporar a documentação da API de WhatsApp já em produção. Slot a saudável com `ee80e818f25cbc956865027c2e9152099e8c1f1f` mantido para retorno. Sem migration, alteração de preferências ou envio de mensagens a clientes.

@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Regras de produtos no cadastro e nas respostas sociais — 16/12/2026
+
+Somente uma regra ativa de bloqueio total impede o cadastro ou a edição de um produto por conteúdo. Conferir nome, descrição e categoria antes de gravar e antes de publicar cada item importado. Preservar produtos antigos. Na geração das respostas sociais, retirar do catálogo apresentado ao modelo os itens que correspondam ao bloqueio total, responder com a mensagem configurada quando aplicável e verificar de novo o texto e as referências dos produtos antes do envio. Regras de aviso ou restritas ao checkout continuam com alcance próprio.
+
 ## Atendimento unificado — 15/12/2026
 
 Atendimento reúne numa lista as conversas privadas de WhatsApp por aparelho, Instagram Direct e Facebook Messenger. O filtro de canal combina com Todas e Não lidas. Resposta, rascunho, intervenção e bloqueio social respeitam a conversa original. Não identificar pessoas pelo nome entre redes. WhatsApp oficial permanece separado para coexistência, modelos e campanhas.

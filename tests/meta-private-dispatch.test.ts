@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import * as crypto from "node:crypto";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 import * as delivery from "../src/lib/meta/private-delivery";
+import * as compliance from "../src/lib/meta/social-product-compliance";
 import {defaultWhatsappBehaviorConfig} from "../src/lib/whatsapp/agent-behavior";
 vi.mock("server-only",()=>({}));
 vi.mock("@/lib/meta/private-product-links",()=>({privateProductLinks:async()=>[
@@ -48,7 +49,7 @@ function simulate(channel: string, interrupt?: "inbound" | "human" | "indicator"
         },
         insert(row: Row) { saved.push(row); return this; },
         single() { return {data:{id:"out" + saved.length, occurred_at:new Date().toISOString()}}; },
-        in() { return {data:[{env_name:"FACEBOOK_PAGE_ACCESS_TOKEN",encrypted_value:"mock"}]}; },
+        in() { return {data:table==="platform_product_compliance_rules" ? (run.metadata.testRules??[]) : [{env_name:"FACEBOOK_PAGE_ACCESS_TOKEN",encrypted_value:"mock"}]}; },
         maybeSingle() {
           if (table === "agent_runs") return {data:run};
           if (table === "conversation_messages") return {data:{id:interrupt === "inbound" && saved.length ? "new" : "original"}};
@@ -65,6 +66,7 @@ function simulate(channel: string, interrupt?: "inbound" | "human" | "indicator"
     "./social-dispatch-audit":audit,
     "./private-conversation": conversation,
     "./private-delivery":delivery,
+    "./social-product-compliance":compliance,
     "./comment-automations": {storedCommentAutomation: () => null},
     "./social-auto-send-guard": {assertMetaAutomaticSendAllowed: () => {
       if (interrupt === "human" && saved.length) throw Error("paused");
@@ -76,7 +78,7 @@ function simulate(channel: string, interrupt?: "inbound" | "human" | "indicator"
     "@/lib/client-os/guided-oauth": {loadMetaGuidedOAuthConfig: () => ({graphVersion:"v25.0",appSecret:"mock"})},
     "@/lib/security/credentials-crypto": {decryptCredentialValue: () => "mock"},
   }, [], {
-    Headers, URLSearchParams,
+    Error, Headers, URLSearchParams,
     setTimeout: (fn: () => void, delay: number) => { delays.push(delay); fn(); },
     fetch: async (url:string, {body}: {body:string}) => {
       const payload = JSON.parse(body);
@@ -96,6 +98,14 @@ function simulate(channel: string, interrupt?: "inbound" | "human" | "indicator"
 
 describe("Private Meta messages sent by the agent", () => {
   for (const channel of ["facebook_messenger","instagram_direct"]) {
+    it("stops a queued offer before any Meta request when a rule was activated on "+channel,async()=>{
+      const test=simulate(channel,"audio");
+      test.run.metadata.testRules=[{id:"r",is_enabled:true,action:"block_all",keywords:["amostra"]}];
+      test.run.metadata.social_approved_reply_text="A amostra custa R$ 60.";
+      expect(await test.send()).toMatchObject({status:"failed",reason:"Resposta bloqueada pelas regras de produtos."});
+      expect(test.requests).toEqual([]);
+      expect(test.saved).toEqual([]);
+    });
     it("records only delivered product links and falls back to the URL on a format rejection on "+channel,async()=>{
       for(const rejectTemplate of [false,true]){
         const test=simulate(channel,"buttons");

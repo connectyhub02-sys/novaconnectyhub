@@ -40,6 +40,7 @@ function database() {
     const query = {
       select: () => query, order: () => query, limit: () => query,
       eq: (key: string, value: unknown) => { filters.push(row => row[key] === value); return query; },
+      in: (key: string, values: unknown[]) => { filters.push(row => values.includes(row[key])); return query; },
       insert: (value: Row | Row[]) => { mutation = "insert"; payload = value; return query; },
       update: (value: Row) => { mutation = "update"; payload = value; return query; },
       delete: () => { mutation = "delete"; return query; },
@@ -72,6 +73,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("WhatsApp gallery import", () => {
+  it("stops a reviewed item when the admin activates a rule before publication",async()=>{
+    const db=database();
+    const job=await review(db);
+    db.tables.platform_product_compliance_rules=[{id:"rule",name:"Teste",is_enabled:true,country_code:"BR",keywords:["jardim"],action:"block_all"}];
+    const result=await publishSalesCatalogImportJob({client:db.client,companyId,userId,jobId:job.id,
+      patches:[{id:job.items[0].id,category:"Casas"}]});
+    expect(result.items[0].status).toBe("error");
+    expect(db.tables.intelligence_memory.some(row=>row.memory_type==="sales_catalog_item")).toBe(false);
+    expect(putR2Object).not.toHaveBeenCalled();
+  });
   it("preserves the gallery and chosen cover from provider through review to R2-backed product", async () => {
     const db = database();
     const job = await review(db);

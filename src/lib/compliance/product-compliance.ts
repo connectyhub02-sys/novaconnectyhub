@@ -513,9 +513,10 @@ export async function checkProductAgainstCompliance(
   texts: Array<string | null | undefined>,
   countryCode?: string | null,
 ): Promise<ProductComplianceBlock | null> {
-  // Same policy as the agent: an unreadable rule table never blocks the store.
-  const rules = (await loadActiveProductComplianceRules(client, countryCode).catch(() => []))
-    .filter((rule) => rule.action === "block_all");
+  // Check the current switch before writing, even when another worker changed it.
+  const current = await readCurrentProductComplianceRules(client, countryCode).catch(() => null);
+  if (!current) throw new Error("Não foi possível verificar as regras de produtos. Tente salvar novamente.");
+  const rules = current.filter((rule) => rule.is_enabled && rule.action === "block_all");
   if (!rules.length) return null;
   for (const text of texts) {
     const rule = text ? findViolatedItemComplianceRule(text, rules) : null;

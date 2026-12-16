@@ -98,18 +98,19 @@ describe("handoff from a live private turn",()=>{
         agent_registry:{name:"Ana",metadata:{},status:"ready"},
         conversations:{lead_id:"lead",metadata:{}},leads:{metadata:{}},
         conversation_messages:[{direction:"inbound",text_content:text,id:"in",message_type:"text",occurred_at:new Date().toISOString()}],
-        whatsapp_instances:[valid],
+        whatsapp_instances:[valid],platform_product_compliance_rules:[],
       };
       const scopes:unknown[][]=[];
       const c={from(table:string){
         const result={data:tables[table]};
         const q={select(){return q;},eq(k:string,v:unknown){scopes.push([table,k,v]);return q;},
-          is(){return q;},contains(){return q;},maybeSingle:async()=>result,order(){return q;},limit(){return q;},
+          is(){return q;},in(){return q;},contains(){return q;},maybeSingle:async()=>result,order(){return q;},limit(){return q;},
           then(resolve:(value:unknown)=>void){resolve(result);}};
         return q;
       }};
       const {generateMetaAgentReply}=serverModuleHarness<typeof import("@/lib/meta/social-agent-generation")>(
         "src/lib/meta/social-agent-generation.ts",{
+          "./social-product-compliance":await import("../src/lib/meta/social-product-compliance"),
           "./social-scope":{isInternalSocialCompany:async()=>internal},
           "./private-whatsapp":bridge,"@/lib/whatsapp/human-handoff":human,
           "@/lib/billing/trial":{assertBillableAccess:async()=>true},

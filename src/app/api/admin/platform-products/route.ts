@@ -43,6 +43,7 @@ import {
 } from "@/lib/sales-catalog/shared";
 import { loadR2Config, putR2Object } from "@/lib/storage/r2";
 import { requirePlatformAdmin } from "@/lib/supabase/admin-auth";
+import { checkProductAgainstCompliance } from "@/lib/compliance/product-compliance";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const runtime = "nodejs";
@@ -208,6 +209,8 @@ async function savePlatformProduct(request: NextRequest, mode: "create" | "updat
   const productId = requestedProductId ?? randomUUID();
   const title = normalizeTitle(readFormString(formData.get("name")));
   const description = normalizeDescription(readFormString(formData.get("commercialDescription")));
+  const shortDescription = normalizeOptionalText(readFormString(formData.get("shortDescription")), 220);
+  const category = normalizeOptionalText(readFormString(formData.get("category")), 80);
   const files = formData.getAll("files").filter(isFormFile);
   const filesError = validateFiles(files);
 
@@ -228,6 +231,8 @@ async function savePlatformProduct(request: NextRequest, mode: "create" | "updat
   }
 
   try {
+    const block = await checkProductAgainstCompliance(service, [title, description, shortDescription, category]);
+    if (block) return NextResponse.json(block, { status: 422 });
     let existingProduct: ReturnType<typeof mapPlatformProductRow> | null = null;
 
     if (requestedProductId) {
@@ -325,9 +330,9 @@ async function savePlatformProduct(request: NextRequest, mode: "create" | "updat
       product_code: productCode,
       slug,
       name: title,
-      short_description: normalizeOptionalText(readFormString(formData.get("shortDescription")), 220),
+      short_description: shortDescription,
       commercial_description: description,
-      category: normalizeOptionalText(readFormString(formData.get("category")), 80),
+      category,
       status: normalizeProductStatus(readFormString(formData.get("status"))),
       marketplace_status: directSale ? "hidden" : normalizeMarketplaceStatus(readFormString(formData.get("marketplaceStatus"))),
       owner_type: ownerType,

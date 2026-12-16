@@ -17,6 +17,7 @@ import type { WhatsappBehaviorConfig } from "@/lib/whatsapp/agent-behavior";
 import { type DeliveryPart,deliveryPlan, interactiveMessage, renderSocialVoice } from "./private-delivery";
 import { privateReplyParts, typingDelayMs } from "./private-conversation";
 import { assertMetaAutomaticSendAllowed } from "./social-auto-send-guard";
+import { assertSocialProductsAllowed } from "./social-product-compliance";
 import { appendMetaDispatchAudit } from "./social-dispatch-audit";
 import {
   evaluateMetaSocialDispatchReadiness,
@@ -303,6 +304,7 @@ export async function processApprovedMetaSocialDispatch(input: {
     }
 
     await assertPublishingContract(organizationId, client);
+    await assertSocialProductsAllowed(client,organizationId,metadata,approvedText);
     const direct = target.kind === "direct_message" && metadata.social_approval_source === "agent_channel_configuration"
       && !metadata.comment_automation && !metadata.social_follow_up;
     const conversationId = readString(metadata.conversationId);

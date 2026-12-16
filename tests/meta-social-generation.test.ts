@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 import * as privateTurn from "../src/lib/meta/private-turn";
+import * as compliance from "../src/lib/meta/social-product-compliance";
 import * as privateConversation from "../src/lib/meta/private-conversation";
 import { normalizeMetaSocialApprovalText } from "../src/lib/meta/social-approval-policy";
 const productId="11111111-1111-4111-8111-111111111111";
 function fixture(
-  options: { foreign?: boolean; billingFails?: boolean; paused?: boolean; greeting?: boolean; product?: boolean } = {},
+  options: { foreign?: boolean; billingFails?: boolean; paused?: boolean; greeting?: boolean; product?: boolean; block?:boolean; incoming?:string } = {},
 ) {
   const scoped: Array<[string, string, unknown]> = [],
     saved: unknown[] = [];
@@ -65,7 +66,7 @@ function fixture(
                     {
                       ...(options.product?{id:"in",message_type:"text",occurred_at:"2026-12-16T01:00:00Z"}:{}),
                       direction: "inbound",
-                      text_content: options.product ? "Quanto custa a camiseta?" : options.greeting ? "Tudo bem?" : "Quais produtos você tem?",
+                      text_content: options.incoming ?? (options.product ? "Quanto custa a camiseta?" : options.greeting ? "Tudo bem?" : "Quais produtos você tem?"),
                     },
                     {
                       direction: "inbound",
@@ -81,6 +82,7 @@ function fixture(
         },
         order: () => q,
         contains: () => q,
+        in: () => ({data:options.block?[{id:"blocked",is_enabled:true,action:"block_all",keywords:["camiseta"],blocked_message:"Esse item não está disponível."}]:[]}),
         limit: () => q,
         update: (value: unknown) => {
           update = value;
@@ -102,6 +104,7 @@ function fixture(
     "src/lib/meta/social-agent-generation.ts",
     {
     "./private-turn":privateTurn,
+    "./social-product-compliance":compliance,
     "./private-checkout":{privateCommerce:async()=>null},
     "./private-whatsapp":{whatsappRequest:()=>false},
     "@/lib/sales-catalog/public-storefront-loader":{loadPublicStorefrontOrganization:async()=>({id:"org-a",storefrontAvailable:true})},
@@ -144,6 +147,19 @@ function fixture(
   return { run, fetch, meter, scoped, saved };
 }
 describe("social agent generation", () => {
+  it("answers a blocked inquiry with the configured message before calling the model",async()=>{
+    const f=fixture({product:true,block:true});
+    expect(await f.run()).toMatchObject({text:"Esse item não está disponível.",metadata:{social_product_ids:[],social_photo_product:null,social_store_url:null}});
+    expect(f.fetch).not.toHaveBeenCalled();
+  });
+  it("excludes old blocked products and replaces a model offer before delivery, retaining usage",async()=>{
+    const f=fixture({product:true,block:true,incoming:"Quais os valores?"});
+    const result=await f.run();
+    expect(result).toMatchObject({text:"Esse item não está disponível.",metadata:{social_product_ids:[],social_store_url:null,social_photo_product:null}});
+    const [,init]=f.fetch.mock.calls[0] as unknown as [string,RequestInit];
+    expect(JSON.parse(String(init.body)).systemInstruction.parts[0].text).not.toContain("Camiseta");
+    expect(f.meter).toHaveBeenCalledOnce();
+  });
   it("passes the selected product to delivery without a store menu or payment",async()=>{
     const f=fixture({product:true});
     const result=await f.run();

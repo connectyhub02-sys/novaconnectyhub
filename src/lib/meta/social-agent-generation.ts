@@ -22,6 +22,7 @@ import { normalizeAgentPromptBuilderConfig, promptBuilderMetadataKey } from "@/l
 import { whatsappOffer, whatsappRequest } from "./private-whatsapp";
 import { isHumanHandoffRequest } from "@/lib/whatsapp/human-handoff";
 import { normalizeMetaSocialApprovalText } from "./social-approval-policy";
+import { currentSocialRules, refusalText, socialProductPolicy } from "./social-product-compliance";
 import { loadPublicStorefrontOrganization } from "@/lib/sales-catalog/public-storefront-loader";
 import { buildLeadAwareSalesCatalogStoreUrl } from "@/lib/sales-catalog/public-urls";
 
@@ -125,20 +126,11 @@ export async function generateMetaAgentReply(input: {
     .filter(item=>item.message_type==="text" && item.direction==="inbound" &&
       Math.abs(Date.parse(item.occurred_at)-Date.parse(latestMessage?.occurred_at??""))<60_000)
     .reverse().map(item=>item.text_content).join(" ");
-  if(privateTransfer && latestMessage?.direction==="inbound" && latestMessage.id===metadata.messageId &&
-    latestMessage.message_type==="text" && whatsappRequest(currentText || latestMessage.text_content || "")) {
-    return whatsappOffer(client,org,agentId,metadata,agentBehavior.interactiveMessages);
-  }
 
-  // Load profession profile, organization knowledge base and active catalog summary for parity with WhatsApp.
-  const promptBuilder = normalizeAgentPromptBuilderConfig(
-    (agent.data.metadata as RecordValue | null)?.[promptBuilderMetadataKey],
-  );
-  const activityInstruction = buildActivityProfileInstruction(promptBuilder.templateId, promptBuilder.professionalIdentity).join("\n");
   const privateSale = (metadata.channel === "instagram_direct" || metadata.channel === "facebook_messenger") &&
     !metadata.social_follow_up && !metadata.comment_automation && !metadata.requiresHumanApproval &&
     agentBehavior.interactiveMessages && Boolean(conversation.data.lead_id);
-  const [knowledgeRes, catalogRes] = await Promise.all([
+  const [knowledgeRes, catalogRes, rules] = await Promise.all([
     Promise.resolve(
       client
         .from("intelligence_memory")
@@ -157,12 +149,31 @@ export async function generateMetaAgentReply(input: {
         .order("updated_at", { ascending: false })
         .limit(privateSale ? 120 : 15),
     ).catch(() => ({ data: [] as Array<{ title?: string; content?: string; metadata?: RecordValue | null }> })),
+    currentSocialRules(client),
   ]);
+  const catalog=(catalogRes?.data ?? []) as Array<{id?:string;title?:string;content?:string;metadata?:RecordValue|null}>;
+  const policy=socialProductPolicy(rules,catalog);
+  const refusal=(rule:typeof rules[number])=>{
+    const text=refusalText(rule);
+    return {text,metadata:{...metadata,social_suggested_reply_text:text,social_reply_bubbles:[text],
+      social_refusal_rule:rule.id,social_store_url:null,social_product_ids:[],social_photo_product:null,social_reaction:null}};
+  };
+  const incomingBlock=policy.match(metadata.social_follow_up ? "" : currentText || incomingText);
+  if(incomingBlock)return refusal(incomingBlock);
+  if(privateTransfer && latestMessage?.direction==="inbound" && latestMessage.id===metadata.messageId &&
+    latestMessage.message_type==="text" && whatsappRequest(currentText || latestMessage.text_content || "")) {
+    return whatsappOffer(client,org,agentId,metadata,agentBehavior.interactiveMessages);
+  }
+  const promptBuilder = normalizeAgentPromptBuilderConfig(
+    (agent.data.metadata as RecordValue | null)?.[promptBuilderMetadataKey],
+  );
+  const activityInstruction = buildActivityProfileInstruction(promptBuilder.templateId, promptBuilder.professionalIdentity).join("\n");
   const knowledgeBlock = ((knowledgeRes?.data ?? []) as Array<{ title?: string; content?: string }>)
+    .filter(item=>!policy.match([item.title,item.content].join(" ")))
     .map((item) => `- ${item.title ?? "Informação"}: ${String(item.content ?? "").slice(0, 350)}`)
     .filter(Boolean)
     .join("\n");
-  const products = ((catalogRes?.data ?? []) as Array<{ id?:string; title?: string; content?: string; metadata?: RecordValue | null }>)
+  const products = catalog.filter(policy.allowed)
     .filter(item=>{
       const agents=item.metadata?.assigned_agent_ids ?? item.metadata?.agent_ids;
       return item.metadata?.status==="active" && item.metadata?.stock_status!=="out_of_stock" &&
@@ -302,15 +313,20 @@ export async function generateMetaAgentReply(input: {
     catch{ /* Retain the run and meter the provider call before refusing invalid JSON. */ }
   }
   const reply=turn && !agentBehavior.textEmojis?turn.reply.replace(/\p{Extended_Pictographic}[\p{Emoji_Modifier}\uFE0E\uFE0F\u200D]*|\p{Regional_Indicator}{2}/gu,"").trim():turn?.reply??text;
-  const normalizedReply = chat && (!turn||!reply || reply.length>1500) ? "" : normalizeMetaSocialApprovalText(reply);
-  const photoProduct=turn?.productPhoto && !chat?.greetingOnly && agentBehavior.proactiveMedia?
+  const outputBlock=policy.match([audio && turn?.transcript,reply,turn?.productPhoto].filter(Boolean).join(" "),[
+    ...(Array.isArray(turn?.productIds)?turn.productIds:[]),
+    ...(Array.isArray(turn?.cart)?turn.cart.map(line=>line?.productId):[]),
+  ]);
+  const normalizedReply = outputBlock ? refusalText(outputBlock) :
+    chat && (!turn||!reply || reply.length>1500) ? "" : normalizeMetaSocialApprovalText(reply);
+  const photoProduct=!outputBlock && turn?.productPhoto && !chat?.greetingOnly && agentBehavior.proactiveMedia?
     products.find(p=>p.title===turn.productPhoto)?.id:null;
   const split = Boolean(chat && agentBehavior.splitMessages);
   const bubbles = privateReplyParts(normalizedReply, split);
   const generatedMetadata = {
     ...metadata,
     social_generation: { text:normalizedReply, model, usage: data.usageMetadata ?? null },
-    ...(turn?{social_store_url:turn.storeUrl,
+    ...(outputBlock?refusal(outputBlock).metadata:turn?{social_store_url:turn.storeUrl,
       social_reaction:agentBehavior.emojiReactions?turn.reaction:null,social_photo_product:photoProduct,
       social_coaching:memory?turn.coaching:null}:{}),
     social_suggested_reply_text: normalizedReply,
@@ -357,6 +373,7 @@ export async function generateMetaAgentReply(input: {
       throw Error("Contato solicitou interrupção.");
     }
   }
+  if(outputBlock)return {text:normalizedReply,metadata:generatedMetadata};
   if(remember && turn && !chat?.greetingOnly && current && (!audioMessage || (audio && turn.transcript))){
     const evidence=rows.filter(m=>m.direction==="inbound").map(m=>m.text_content??"");
     if(audio)evidence.push(turn.transcript);
