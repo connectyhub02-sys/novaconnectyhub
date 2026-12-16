@@ -9,7 +9,7 @@ import { privateButtons, type SocialMessage } from "./private-turn";
 import { privateReplyParts, typingDelayMs } from "./private-conversation";
 
 type Row = Record<string,unknown>;
-export type DeliveryPart={photo?:string;text:string;audio:boolean;spoken:string;delay:number;buttons:boolean};
+export type DeliveryPart={photo?:string;text:string;audio:boolean;spoken:string;delay:number;buttons:boolean;productIds?:string[]};
 export async function deliveryPlan(client:SupabaseClient, input:{
   org:string; conversationId:string; runId:string; agentId:string; meta:Row; text:string; behavior:WhatsappBehaviorConfig;
 }){
@@ -40,14 +40,35 @@ export async function deliveryPlan(client:SupabaseClient, input:{
     const parts:DeliveryPart[]=[{text,audio:false,spoken:"",delay:typingDelayMs(text),buttons:buttons.length>0}];
     return {parts,buttons,mid:null,quote:false,reaction:null};
   }
-  // Do not turn a question into a template, even when replaying an older run.
-  const buttons = behavior.interactiveMessages && !/[?？]/.test(text.split(/\n{2,}/).at(-1) ?? text) ? privateButtons(meta) : [];
+  const products=behavior.interactiveMessages && Array.isArray(meta.social_product_ids) && !meta.social_store_url
+    ? await import("./private-product-links").then(m=>m.privateProductLinks(client,input)).catch(()=>[]) : [];
+  // Product actions are attached to the explanation, never to a question.
+  const named=products.length>1 && products.every(p=>p.name.length<=20) &&
+    new Set(products.map(p=>p.name.toLowerCase())).size===products.length;
+  const buttons = products.length ? products.map((p,i)=>({
+    type:"web_url" as const, title:products.length===1?"Ver produto":named?p.name:"Ver opção "+(i+1), url:p.url,
+  })) : behavior.interactiveMessages && !/[?？]/.test(text.split(/\n{2,}/).at(-1) ?? text) ? privateButtons(meta) : [];
   const blocks=privateReplyParts(text,behavior.splitMessages);
   const parts:DeliveryPart[]=privateReplyPlan({
     behavior,run:{id:runId},conversationId,messages,providerMessageId:latest.provider_message_id,
     messageType:latest.message_type??"text",
-  },blocks.join("\n\n"),buttons.length>0);
-  if(buttons.length && (parts.at(-1)?.audio || (parts.at(-1)?.text.length??0)>640)){
+  },blocks.join("\n\n"),buttons.length>0 && !products.length);
+  if(products.length){
+    const productIds=products.map(p=>p.id);
+    const last=parts.at(-1);
+    const candidate=last && /[?？]/.test(last.text) ? parts.at(-2) : last;
+    const explanation=(products.length===1 || named) && products.length===(meta.social_product_ids as string[]).length &&
+      candidate && !candidate.audio && candidate.text.length<=640 && !/[?？]/.test(candidate.text) ? candidate : null;
+    if(explanation){
+      explanation.buttons=true;
+      explanation.productIds=productIds;
+    }else{
+      const caption=products.length===1 ? products[0].name+" na loja" :
+        named ? (products.length===2?"Veja as duas opções na loja.":"Veja as três opções na loja.") :
+        products.map((p,i)=>`Opção ${i+1} · ${p.name}`).join("\n");
+      parts.push({text:caption,audio:false,spoken:"",delay:typingDelayMs(caption),buttons:true,productIds});
+    }
+  }else if(buttons.length && (parts.at(-1)?.audio || (parts.at(-1)?.text.length??0)>640)){
     parts[parts.length-1].buttons=false;
     const caption="Aqui está o catálogo.";
     parts.push({text:caption,audio:false,spoken:"",delay:typingDelayMs(caption),buttons:true});

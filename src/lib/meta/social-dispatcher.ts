@@ -367,8 +367,10 @@ export async function processApprovedMetaSocialDispatch(input: {
         if(!metadata.private_order && (audio||part.buttons||quote&&mid&&!index) && graph.httpStatus===400 && readRecord(readRecord(graph.data)?.error)?.code===100 &&
           !readProviderMessageId(graph.data) && target.contentType==="json"){
           await check();
-          const fallbackText=metadata.private_whatsapp_instance && part.buttons && typeof buttons[0]?.url==="string"
-            ? text+"\n"+buttons[0].url:text;
+          const fallbackText=part.buttons && part.productIds?.length
+            ? text+"\n"+buttons.map(button=>button.title+": "+button.url).join("\n")
+            : metadata.private_whatsapp_instance && part.buttons && typeof buttons[0]?.url==="string"
+              ? text+"\n"+buttons[0].url:text;
           graph=await sendMetaGraphRequest({credentials,token,target:{...target,body:{...target.body,message:{text:fallbackText}}}});
           fallback=true;
           audio=null;
@@ -386,7 +388,7 @@ export async function processApprovedMetaSocialDispatch(input: {
         providerChatId: readString(metadata.providerChatId), providerMessageId, text,
         runId: run.id, target: partTarget, graph, agentId: run.agent_id,
         agentName: readString(metadata.social_agent_name),
-        audio, photo:part.photo,fallback, labels:part.buttons&&!fallback?buttons.map(button=>String(button.title)):[],
+        audio, photo:part.photo,fallback, productIds:part.productIds, labels:part.buttons&&!fallback?buttons.map(button=>String(button.title)):[],
       });
       await updateConversationAfterDispatch(client, {
         organizationId, conversationId, text, occurredAt: outboundMessage.occurredAt,
@@ -687,6 +689,7 @@ async function insertOutboundMessage(
     audio:Awaited<ReturnType<typeof renderSocialVoice>>|null;
     photo?:string;
     labels:string[];
+    productIds?:string[];
     fallback:boolean;
     target: MetaSocialDispatchTarget;
     graph: GraphSendResult;
@@ -714,6 +717,7 @@ async function insertOutboundMessage(
         ...(input.audio?{generated_audio_media_id:input.audio.mediaId,generated_audio_object_key:input.audio.objectKey,
           audioUrl:input.audio.url,transcription:input.text}:{}),
         ...(input.labels.length?{button_labels:input.labels}:{}),
+        ...(input.productIds?.length?{product_link_ids:input.productIds}:{}),
         ...(input.fallback?{delivery_fallback:"text"}:{}),
         dispatch_target_kind: input.target.kind,
         dispatch_endpoint: input.graph.endpoint,

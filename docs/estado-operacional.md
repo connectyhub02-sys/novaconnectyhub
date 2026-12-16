@@ -1,5 +1,10 @@
 # Estado operacional da ConnectyHub
 
+## 16/12/2026 — Links de produto nas respostas privadas da Meta, implementação local
+
+- No Direct e Messenger das lojas e do administrativo, com mensagens interativas ligadas, o servidor confere os IDs sugeridos e monta os links da loja com a origem e o contexto do lead. Limite de três itens. Suprime repetições recentes no histórico de 30 minutos, salvo pedido de link. Exclui itens com restrição comercial e aplica também a regra padrão de substâncias controladas a esses botões. Mantém o catálogo geral, pagamentos e WhatsApp em seus fluxos.
+- TypeScript e ESLint passaram. Passaram 192 testes em 26 arquivos, incluindo geração, envio simulado nos dois canais, rejeição explícita de formato, áudio, vínculo, estoque e isolamento. Sem publicação, migration ou envio a clientes. Pendente validar a entrega real e o evento commerce.product_viewed no Arquivo do lead ao abrir a página de um produto permitido.
+
 ## 16/12/2026 — Continuidade de conversas privadas no WhatsApp por aparelho
 
 - Às 00h42 BRT, publicada a versão `29ca32e1ba74c7155d3af2083be653dd88278786` no slot b, branch `codex/atendimento-unificado-1215`. Slot a mantido com `723c250812cbe613617117b45809a025e593d4ae`. Sem migration ou mudança de preferências dos agentes.

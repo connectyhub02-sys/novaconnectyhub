@@ -57,6 +57,7 @@ export const privateSchema={
     nextStep:{type:"STRING"},
     reaction:{type:"STRING"},
     productPhoto:{type:"STRING"},
+    productIds:{type:"ARRAY",items:{type:"STRING"}},
     coaching:{type:"STRING",enum:["shorter","explain","gentler","none"]},
     showStore:{type:"BOOLEAN"},
     cart:{type:"ARRAY",items:{type:"OBJECT",properties:{
@@ -72,9 +73,39 @@ export function parsePrivateTurn(text:string,interactive:boolean,store:string|nu
     throw Error("Resposta privada inválida.");
   const storeUrl=interactive && row.showStore===true && store?.startsWith("https://")?store:null;
   return {reply:row.reply, cart:row.cart, reaction:["👍","❤️","😊","🎉","👏"].includes(String(row.reaction))?String(row.reaction):null,
-    productPhoto:clean(row.productPhoto,150),coaching:["shorter","explain","gentler"].includes(String(row.coaching))?String(row.coaching):null,
+    productPhoto:clean(row.productPhoto,150),productIds:interactive?row.productIds:undefined,
+    coaching:["shorter","explain","gentler"].includes(String(row.coaching))?String(row.coaching):null,
     transcript:clean(row.transcript,4000),storeUrl,
     summary:clean(row.summary,420),goal:clean(row.goal),objection:clean(row.objection),preference:clean(row.preference),nextStep:clean(row.nextStep)};
+}
+
+// Only reference this agent's catalog. Never turn model-supplied URLs into links.
+export function privateProductSelection(turn:ReturnType<typeof parsePrivateTurn>,
+  products: {id?:string;title?:string}[], incoming:string, history:SocialMessage[]) {
+  const normalize=(s:string)=>s.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const request=normalize(incoming);
+  if(!request || /\b(?:sem (?:o )?(?:link|botao)|nao (?:quero|mande|envie|preciso de) (?:o )?(?:link|botao)|so (?:o )?(?:preco|valor))\b/.test(request))return [];
+  let ids:string[]=[];
+  if(turn.productIds!=null && !(Array.isArray(turn.productIds)&&!turn.productIds.length)){
+    if(!Array.isArray(turn.productIds)||turn.productIds.length>3||
+      !turn.productIds.every(id=>typeof id==="string" && products.some(p=>p.id===id)))return [];
+    ids=[...new Set<string>(turn.productIds)];
+  }else{
+    // Older replies can still identify one exact photo, or named items in a price quote.
+    const reply=" "+normalize(turn.reply)+" ";
+    const quoted=/R\$\s*\d|\d+[,.]\d\d\b/i.test(turn.reply);
+    const matches=quoted ? products.filter(p=>p.id && p.title && normalize(p.title).length>=3 &&
+      reply.includes(" "+normalize(p.title)+" ")) : [];
+    if(matches.some(p=>matches.some(other=>other!==p &&
+      (" "+normalize(other.title!)+" ").includes(" "+normalize(p.title!)+" "))))return [];
+    if(matches.length>3)return [];
+    const photos=products.filter(p=>p.id && p.title===turn.productPhoto);
+    ids=matches.length?matches.map(p=>p.id!):photos.length===1?[photos[0].id!]:[];
+  }
+  if(/\b(?:link|site|pagina|loja)\b/.test(request))return ids;
+  const sent=new Set(history.flatMap(m=>m.direction==="outbound" && Array.isArray(m.payload?.product_link_ids)
+    && Date.parse(history[0].occurred_at)-Date.parse(m.occurred_at)<30*60_000 ? m.payload.product_link_ids:[]));
+  return ids.filter(id=>!sent.has(id));
 }
 
 export function privateButtons(meta:Row) {

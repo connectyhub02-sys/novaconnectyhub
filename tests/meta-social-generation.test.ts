@@ -3,8 +3,9 @@ import { serverModuleHarness } from "./helpers/server-module-harness";
 import * as privateTurn from "../src/lib/meta/private-turn";
 import * as privateConversation from "../src/lib/meta/private-conversation";
 import { normalizeMetaSocialApprovalText } from "../src/lib/meta/social-approval-policy";
+const productId="11111111-1111-4111-8111-111111111111";
 function fixture(
-  options: { foreign?: boolean; billingFails?: boolean; paused?: boolean; greeting?: boolean } = {},
+  options: { foreign?: boolean; billingFails?: boolean; paused?: boolean; greeting?: boolean; product?: boolean } = {},
 ) {
   const scoped: Array<[string, string, unknown]> = [],
     saved: unknown[] = [];
@@ -19,7 +20,8 @@ function fixture(
             {
               finishReason: "STOP",
               content: {
-                parts: [{ text: JSON.stringify({choices:["A","B"],reply:options.greeting ? "Oi, Maria! Tudo bem sim.\n\nComo posso ajudar?" : "Posso ajudar com os produtos da sua loja."}) }],
+                parts: [{ text: JSON.stringify(options.product ? {reply:"A camiseta custa R$ 60.",productIds:[productId]} :
+                  {choices:["A","B"],reply:options.greeting ? "Oi, Maria! Tudo bem sim.\n\nComo posso ajudar?" : "Posso ajudar com os produtos da sua loja."}) }],
               },
             },
           ],
@@ -56,11 +58,14 @@ function fixture(
                   display_name: "Maria",
                   last_event_summary: "Buscou o catálogo",
                 }
+              : table === "organizations" ? {slug:"loja"}
+              : table === "intelligence_memory" && options.product ? [{id:productId,title:"Camiseta",metadata:{status:"active",price:"60"}}]
               : table === "conversation_messages"
                 ? [
                     {
+                      ...(options.product?{id:"in",message_type:"text",occurred_at:"2026-12-16T01:00:00Z"}:{}),
                       direction: "inbound",
-                      text_content: options.greeting ? "Tudo bem?" : "Quais produtos você tem?",
+                      text_content: options.product ? "Quanto custa a camiseta?" : options.greeting ? "Tudo bem?" : "Quais produtos você tem?",
                     },
                     {
                       direction: "inbound",
@@ -97,6 +102,10 @@ function fixture(
     "src/lib/meta/social-agent-generation.ts",
     {
     "./private-turn":privateTurn,
+    "./private-checkout":{privateCommerce:async()=>null},
+    "./private-whatsapp":{whatsappRequest:()=>false},
+    "@/lib/sales-catalog/public-storefront-loader":{loadPublicStorefrontOrganization:async()=>({id:"org-a",storefrontAvailable:true})},
+    "@/lib/sales-catalog/public-urls":{buildLeadAwareSalesCatalogStoreUrl:()=>"https://shop.example/loja"},
     "./private-behavior":{privateAgentInstructions:()=>""},
     "@/lib/leads/qualification":{buildLeadQualificationInstruction:()=>[],normalizeLeadQualificationConfig:()=>({})},
     "./private-conversation": privateConversation,
@@ -116,7 +125,7 @@ function fixture(
       },
       "@/lib/whatsapp/agent-behavior": {
         normalizeWhatsappCloneProfile:()=>null,
-        normalizeWhatsappBehaviorSettings: () => ({ agentEnabled: true, splitMessages: true }),
+        normalizeWhatsappBehaviorSettings: () => ({ agentEnabled: true, splitMessages: true, interactiveMessages: !!options.product }),
       },
       "./social-approval-policy": { normalizeMetaSocialApprovalText },
     },
@@ -130,11 +139,18 @@ function fixture(
       agentId: "agent",
       runId: "run-a",
       instruction: "Instagram Direct",
-      metadata: { conversationId: "conversation", channel: "instagram_direct" },
+      metadata: { conversationId: "conversation", channel: "instagram_direct",...(options.product?{leadId:"lead",messageId:"in"}:{}) },
     });
   return { run, fetch, meter, scoped, saved };
 }
 describe("social agent generation", () => {
+  it("passes the selected product to delivery without a store menu or payment",async()=>{
+    const f=fixture({product:true});
+    const result=await f.run();
+    expect(result.metadata).toMatchObject({social_product_ids:[productId],social_store_url:null});
+    expect(result.text).toBe("A camiseta custa R$ 60.");
+    expect(result.metadata).not.toHaveProperty("private_order");
+  });
   it("uses the company's agent prompt and private history, stores the answer and meters by run", async () => {
     const f = fixture();
     const reply = await f.run();

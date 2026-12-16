@@ -4,6 +4,9 @@ import { serverModuleHarness } from "./helpers/server-module-harness";
 import * as delivery from "../src/lib/meta/private-delivery";
 import {defaultWhatsappBehaviorConfig} from "../src/lib/whatsapp/agent-behavior";
 vi.mock("server-only",()=>({}));
+vi.mock("@/lib/meta/private-product-links",()=>({privateProductLinks:async()=>[
+  {id:"product",name:"Camiseta",url:"https://shop.example/loja/x/produto/product?lead_id=lead"},
+]}));
 vi.mock("@/lib/voice/tts",()=>({generateConnectyVoiceAudio:vi.fn(async()=>({audioUrl:"https://media.example.com/test.mp3",mediaId:"media",objectKey:"file"}))}));
 import {generateConnectyVoiceAudio} from "../src/lib/voice/tts";
 import * as conversation from "../src/lib/meta/private-conversation";
@@ -81,6 +84,8 @@ function simulate(channel: string, interrupt?: "inbound" | "human" | "indicator"
       expect(payload.recipient.id).toBe("123");
       bodies.push(payload);
       requests.push(payload.sender_action || payload.message.attachment?.type || payload.message.text);
+      if(payload.message?.attachment?.type==="template" && run.metadata.rejectTemplate)
+        return Response.json({error:{code:100}},{status:400});
       if (payload.sender_action && interrupt === "indicator") throw Error("unsupported");
       if (!payload.sender_action && interrupt === "second" && saved.length) return Response.json({}, {status:400});
       return Response.json({message_id:"mid"+(saved.length+1)});
@@ -91,6 +96,21 @@ function simulate(channel: string, interrupt?: "inbound" | "human" | "indicator"
 
 describe("Private Meta messages sent by the agent", () => {
   for (const channel of ["facebook_messenger","instagram_direct"]) {
+    it("records only delivered product links and falls back to the URL on a format rejection on "+channel,async()=>{
+      for(const rejectTemplate of [false,true]){
+        const test=simulate(channel,"buttons");
+        Object.assign(test.run.metadata,{rejectTemplate,social_store_url:null,social_product_ids:["product"],leadId:"lead",
+          social_approved_reply_text:"A camiseta custa R$ 60.\n\nQual tamanho você usa?"});
+        expect(await test.send()).toMatchObject({status:"sent"});
+        const messages=test.bodies.map(p=>p.message).filter(Boolean);
+        const url="https://shop.example/loja/x/produto/product?lead_id=lead";
+        expect(messages[0]).toMatchObject({attachment:{payload:{buttons:[{type:"web_url",title:"Ver produto",url}]}}});
+        if(rejectTemplate)expect(messages[1]).toEqual({text:"A camiseta custa R$ 60.\nVer produto: "+url});
+        expect(messages.at(-1)).toEqual({text:"Qual tamanho você usa?"});
+        expect(test.saved[0].payload).toMatchObject({product_link_ids:["product"]});
+        expect(test.saved[1].payload).not.toHaveProperty("product_link_ids");
+      }
+    });
     it("paces and persists two separate bubbles for " + channel, async () => {
       const test = simulate(channel);
       expect(await test.send()).toMatchObject({status:"sent"});
