@@ -9,22 +9,26 @@ export function signedRequest(request:Request,now:number){
   if(request.method!=='POST'||new URL(request.url).search||request.headers.has('origin')||
     !deviceId.test(id)||!/^\d{13}$/.test(stamp)||Math.abs(now-Number(stamp))>60000||
     !/^[A-Za-z0-9_-]{342}$/.test(signature))return null;
-  return {id,stamp:Number(stamp),signature};
+  const operation=request.headers.get('x-max-operation');
+  if(operation!==null&&!/^[a-zA-Z0-9_-]{4,6000}$/.test(operation))return null;
+  return {id,stamp:Number(stamp),signature,operation};
+
 }
 export function matchesProof(proof:NonNullable<ReturnType<typeof signedRequest>>,modulus:string){
   try{
     const key=createPublicKey({key:{kty:'RSA',n:modulus,e:'AQAB'},format:'jwk'});
-    const message=['connectyhub:max:1','POST','/api/internal/max/context',proof.id,proof.stamp].join('\n');
+    const message=[proof.operation?'connectyhub:max:2':'connectyhub:max:1','POST','/api/internal/max/context',proof.id,proof.stamp,...(proof.operation?[proof.operation]:[])].join('\n');
     return verify('RSA-SHA256',Buffer.from(message),key,Buffer.from(proof.signature,'base64url'));
   }catch{return false}
 }
-export function maxContext(device:string,now:Date){
+export function maxContext(device:string,now:Date,operations=false){
   const panels=Object.entries(panelNavigation).filter(([path])=>/^\/(admin|dashboard)(\/|$)/.test(path))
     .map(([path,{label,group,aliases}])=>({path,label,group,aliases,mode:path.startsWith('/admin')?'admin':'client'}));
   return {
     schema:1,device,observedAt:now.toISOString(),version:process.env.VERCEL_GIT_COMMIT_SHA??null,
     identity:{company:'ConnectyHub',name:'Max',role:'CTO',scope:'platform.catalog.read'},
     panels,
-    policy:'Catálogo de navegação. A visibilidade depende do plano, das permissões e dos recursos habilitados. Sem acesso aos dados de clientes ou a alterações.'
+    operations,
+    policy:operations?'Catálogo, empresas, saldos, atividade de hoje, falhas, auditoria e compliance de produtos. Crédito de IA e edição de regra existente exigem confirmação local. Sem controle irrestrito.':'Catálogo de navegação. A visibilidade depende do plano, das permissões e dos recursos habilitados. Sem acesso aos dados de clientes ou a alterações.'
   };
 }
