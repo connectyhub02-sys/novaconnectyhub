@@ -45,6 +45,8 @@ create function public.queue_meta_api_event(p_org uuid,p_family text,p_event tex
 language plpgsql security definer set search_path=public as $$
 begin
  if not coalesce((select enabled from connectyhub_meta_api_global where id),true) then return; end if;
+ -- Callers are triggers on messages, leads and posts: a webhook problem must never block those writes.
+ begin
  insert into connectyhub_webhook_deliveries(endpoint_id,client_id,organization_id,event_type,target_url,payload)
  select e.id,e.client_id,p_org,p_event,e.url,jsonb_build_object('event_id',p_event_id,'event',p_event,'project_id',e.client_id,'occurred_at',now(),'data',p_data)
  from connectyhub_webhook_endpoints e
@@ -54,6 +56,9 @@ begin
   and (e.events @> array[p_event] or e.events @> array['meta.*'])
   and not (coalesce(s.disabled_families,'{}') @> array[p_family])
  on conflict do nothing;
+ exception when others then
+  raise warning 'queue_meta_api_event % failed: %', p_event, sqlerrm;
+ end;
 end $$;
 
 create function public.meta_api_message_event() returns trigger language plpgsql security definer set search_path=public as $$

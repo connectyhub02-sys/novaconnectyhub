@@ -91,3 +91,11 @@ it("hides control tables from signed-in users", async () => {
   }
   await db.exec("reset role");
 });
+
+it("never blocks the message when queueing the webhook fails", async () => {
+  await db.exec("alter table connectyhub_webhook_deliveries add constraint no_meta check (event_type not like 'meta.%')");
+  await message(conversation);
+  expect((await db.query("select count(*)::int as n from conversation_messages where conversation_id=$1", [conversation])).rows).toEqual([{ n: expect.any(Number) }]);
+  expect(await events()).toEqual([]);
+  await db.exec("alter table connectyhub_webhook_deliveries drop constraint no_meta");
+});
