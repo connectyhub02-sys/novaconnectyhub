@@ -1,0 +1,30 @@
+import {createPublicKey,verify} from 'node:crypto';
+import {panelNavigation} from '@/lib/ui/panel-navigation';
+
+export const deviceId=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+export function signedRequest(request:Request,now:number){
+  const id=request.headers.get('x-max-device')??'';
+  const stamp=request.headers.get('x-max-stamp')??'';
+  const signature=request.headers.get('x-max-proof')??'';
+  if(request.method!=='POST'||new URL(request.url).search||request.headers.has('origin')||
+    !deviceId.test(id)||!/^\d{13}$/.test(stamp)||Math.abs(now-Number(stamp))>60000||
+    !/^[A-Za-z0-9_-]{342}$/.test(signature))return null;
+  return {id,stamp:Number(stamp),signature};
+}
+export function matchesProof(proof:NonNullable<ReturnType<typeof signedRequest>>,modulus:string){
+  try{
+    const key=createPublicKey({key:{kty:'RSA',n:modulus,e:'AQAB'},format:'jwk'});
+    const message=['connectyhub:max:1','POST','/api/internal/max/context',proof.id,proof.stamp].join('\n');
+    return verify('RSA-SHA256',Buffer.from(message),key,Buffer.from(proof.signature,'base64url'));
+  }catch{return false}
+}
+export function maxContext(device:string,now:Date){
+  const panels=Object.entries(panelNavigation).filter(([path])=>/^\/(admin|dashboard)(\/|$)/.test(path))
+    .map(([path,{label,group,aliases}])=>({path,label,group,aliases,mode:path.startsWith('/admin')?'admin':'client'}));
+  return {
+    schema:1,device,observedAt:now.toISOString(),version:process.env.VERCEL_GIT_COMMIT_SHA??null,
+    identity:{company:'ConnectyHub',name:'Max',role:'CTO',scope:'platform.catalog.read'},
+    panels,
+    policy:'Catálogo de navegação. A visibilidade depende do plano, das permissões e dos recursos habilitados. Sem acesso aos dados de clientes ou a alterações.'
+  };
+}

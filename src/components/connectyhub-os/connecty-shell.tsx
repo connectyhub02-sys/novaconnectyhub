@@ -234,6 +234,7 @@ const adminSections: NavSection[] = [
   {
     label: "Desenvolvimento",
     items: [
+      { label: "Max interno", href: "/admin/max", icon: Bot, tone: "violet" },
       { label: "Projetos e chaves", href: "/admin/desenvolvedores", icon: CodeXml, tone: "blue" },
       { label: "Documentação interna", href: "/admin/documentacao", icon: BookOpen, tone: "teal" },
       { label: "API WhatsApp",      href: "/admin/api-whatsapp",      icon: PlugZap, tone: "emerald" },

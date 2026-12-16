@@ -157,6 +157,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Conexões dos clientes",
     "aliases": "Integracoes Clientes"
   },
+  "/admin/max": { group:"Desenvolvimento",label:"Max interno",aliases:"Identidade empresarial dispositivo CTO conexão privada" },
   "/admin/desenvolvedores": { group:"Desenvolvimento",label:"Projetos e chaves",aliases:"Chaves API MCP consultas IA voz empresas" },
   "/admin/documentacao": { group:"Desenvolvimento",label:"Documentação interna",aliases:"OpenAPI docs guias integração" },
   "/admin/api-oficial": { group:"Desenvolvimento",label:"API oficial Meta",aliases:"WhatsApp Meta MCP" },
