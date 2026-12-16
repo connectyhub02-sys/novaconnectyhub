@@ -29,7 +29,7 @@ export function maxContext(device:string,now:Date,operations=false){
     identity:{company:'ConnectyHub',name:'Max',role:'CTO',scope:'platform.catalog.read'},
     panels,
     operations,
-    policy:operations?'Empresas, carteiras, financeiro, atividade, auditoria, falhas, agentes, prompts, recursos, divulgação, Analytics, busca orgânica e compliance de produtos. Adição de créditos de IA, edição de prompts e ajustes de regras existentes passam por confirmação no Max.':'Catálogo de navegação. A visibilidade depende do plano, das permissões e dos recursos habilitados. Sem acesso aos dados de clientes ou a alterações.'
+    policy:operations?'Empresas, carteiras, financeiro, atividade, auditoria, falhas, agentes, prompts, recursos, divulgação, Analytics, busca orgânica e compliance de produtos. Créditos, tarifas, prompts e regras exigem confirmação no Max. As demais operações seguem a sessão e as permissões do painel.':'Catálogo de navegação. A visibilidade depende do plano, das permissões e dos recursos habilitados. Sem acesso aos dados de clientes ou a alterações.'
   };
 }
 
@@ -38,11 +38,11 @@ export function parseMaxOperation(body:string,digest:string){
   try{
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
-      'clients','balance','overview','logs','compliance','grant','edit_rule','confirm','receipt','operations',
+      'clients','balance','overview','logs','pricing','edit_price','confirm_price','price_receipt','compliance','grant','edit_rule','confirm','receipt','operations',
       'agents','prompt','edit_prompt','marketing','finance','seo','analytics','dashboard','resources'
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
-    if(input.organizationId&&['dashboard','analytics','seo','compliance','edit_rule','operations'].includes(input.action))return null;
+    if(input.organizationId&&['dashboard','analytics','seo','pricing','edit_price','confirm_price','price_receipt','compliance','edit_rule','operations'].includes(input.action))return null;
     return input;
   }catch{return null}
 }

@@ -49,7 +49,7 @@ export default async function MaxPage(){
       <p className="text-sm">{context.policy}</p>
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
         <h3 className="font-semibold">Painel integrado ao Max</h3>
-        <p className="mt-1">Para usar os controles das telas, conecte a conta administrativa nas configurações do Max. O acesso a um cliente segue o fluxo de acesso assistido. Confira a empresa selecionada e a conta pagadora antes de confirmar alterações.</p>
+        <p className="mt-1">Para usar as APIs do painel, conecte a conta administrativa nas configurações do Max. O acesso a um cliente segue o fluxo de acesso assistido. Confira a empresa selecionada e a conta pagadora antes de confirmar alterações.</p>
         <p className="mt-2 text-xs text-slate-600">A sessão do painel é independente da chave do dispositivo. Revogar o vínculo bloqueia novos comandos. Para encerrar uma sessão iniciada, use Sair no painel integrado.</p>
       </div>
       <p className="text-sm text-slate-500">Versão publicada · {context.version?.slice(0,12)??'local'}</p>
