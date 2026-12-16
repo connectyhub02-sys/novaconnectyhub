@@ -7,7 +7,7 @@ import { WhatsAppBrandIcon } from "@/components/marketing/brand-icons";
 
 const products = [
   { id: "whatsapp", label: "WhatsApp", description: "Conexão por QR code", Icon: WhatsAppBrandIcon, color: "text-emerald-400" },
-  { id: "oficial", label: "WhatsApp oficial Meta", description: "WhatsApp Business Platform", Icon: MetaLogo, color: "text-blue-400" },
+  { id: "oficial", label: "API oficial Meta", description: "WhatsApp, Instagram e Facebook", Icon: MetaLogo, color: "text-blue-400" },
   { id: "ia", label: "Inteligência Artificial", description: "Modelos, texto e imagens", Icon: Cpu, color: "text-teal-300" },
   { id: "voz", label: "Voz e Áudio", description: "Geração e vozes privadas", Icon: AudioLines, color: "text-violet-400" },
   { id: "consultas", label: "Consultas e Pesquisa", description: "Dados, validações e busca", Icon: SearchCheck, color: "text-sky-400" },

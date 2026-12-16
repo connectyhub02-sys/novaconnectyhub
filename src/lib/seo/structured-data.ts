@@ -107,12 +107,12 @@ export function buildApiDocsStructuredData(input: {
         "@type": "WebPage",
         "@id": `${docsUrl}#webpage`,
         url: docsUrl,
-        name: "Documentação das APIs WhatsApp, AI e Voz ConnectyHub",
+        name: "Documentação das APIs de WhatsApp, Meta, IA, Voz e Consultas ConnectyHub",
         description:
-          "Referência pública das APIs WhatsApp, AI e Estúdio de Voz e Áudio AI, com autenticação, créditos, disponibilidade por projeto e OpenAPI JSON.",
+          "Referência pública das APIs de WhatsApp, Meta, IA, Voz e Consultas, com autenticação, créditos, disponibilidade por projeto e OpenAPI JSON.",
         inLanguage: "pt-BR",
         isPartOf: { "@id": `${siteUrl}/#website` },
-        mainEntity: [{ "@id": apiId }, { "@id": `${docsUrl}#ia-api` }, { "@id": `${docsUrl}#voz-api` }],
+        mainEntity: [{ "@id": apiId }, { "@id": `${docsUrl}#meta-api` }, { "@id": `${docsUrl}#ia-api` }, { "@id": `${docsUrl}#voz-api` }],
       },
       {
         "@type": "WebAPI",
@@ -121,6 +121,15 @@ export function buildApiDocsStructuredData(input: {
         description: `API REST com ${input.endpointCount} endpoints, ${input.groupCount} grupos e ${input.schemaCount} schemas para operacoes de WhatsApp, mensagens, webhooks e integracoes.`,
         documentation: docsUrl,
         termsOfService: buildCanonicalUrl("/termos"),
+        provider: { "@id": `${siteUrl}/#organization` },
+      },
+      {
+        "@type": "WebAPI",
+        "@id": `${docsUrl}#meta-api`,
+        name: "ConnectyHub API oficial Meta",
+        description: "Mensagens do WhatsApp Business, Instagram Direct e Messenger, comentários, publicações, anúncios e integração com assistentes via MCP.",
+        documentation: `${docsUrl}#oficial`,
+        url: buildCanonicalUrl("/api/v1/meta"),
         provider: { "@id": `${siteUrl}/#organization` },
       },
       {
@@ -145,13 +154,13 @@ export function buildApiDocsStructuredData(input: {
       {
         "@type": "TechArticle",
         "@id": `${docsUrl}#article`,
-        headline: "Como integrar as APIs WhatsApp, AI e Voz da ConnectyHub",
+        headline: "Como integrar as APIs de WhatsApp, Meta, IA, Voz e Consultas da ConnectyHub",
         description:
           "Documentacao tecnica com exemplos, payloads, respostas e ambiente de teste para integradores da ConnectyHub.",
         author: { "@id": `${siteUrl}/#organization` },
         publisher: { "@id": `${siteUrl}/#organization` },
         mainEntityOfPage: docsUrl,
-        about: [{ "@id": apiId }, { "@id": `${docsUrl}#ia-api` }, { "@id": `${docsUrl}#voz-api` }],
+        about: [{ "@id": apiId }, { "@id": `${docsUrl}#meta-api` }, { "@id": `${docsUrl}#ia-api` }, { "@id": `${docsUrl}#voz-api` }],
       },
       buildBreadcrumbList([
         { name: "ConnectyHub", url: siteUrl },

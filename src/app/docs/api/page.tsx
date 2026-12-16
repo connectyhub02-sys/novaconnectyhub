@@ -7,12 +7,15 @@ import { connectyhubOpenApiSpec } from "@/lib/connectyhub-api/openapi";
 import { buildApiDocsStructuredData } from "@/lib/seo/structured-data";
 
 export const metadata: Metadata = {
-  title: "APIs de WhatsApp, IA, Voz e Consultas | ConnectyHub",
+  title: "APIs de WhatsApp, Meta, IA, Voz e Consultas | ConnectyHub",
   description:
-    "Documentação pública da APIs de WhatsApp, IA, Voz e Consultas ConnectyHub. Endpoints, clonagem privada, autenticação, créditos e OpenAPI JSON.",
+    "Documentação pública das APIs de WhatsApp, Meta, IA, Voz e Consultas ConnectyHub. Endpoints, clonagem privada, autenticação, créditos e OpenAPI JSON.",
   keywords: [
     "API WhatsApp ConnectyHub",
-    "API de AI ConnectyHub",
+    "API de IA ConnectyHub",
+    "API oficial Meta",
+    "Instagram Direct e Messenger",
+    "MCP ConnectyHub",
     "API LLM",
     "documentacao API WhatsApp",
     "testar API WhatsApp",
@@ -21,9 +24,9 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/docs/api" },
   openGraph: {
-    title: "APIs de WhatsApp, IA, Voz e Consultas | ConnectyHub",
+    title: "APIs de WhatsApp, Meta, IA, Voz e Consultas | ConnectyHub",
     description:
-      "Integre WhatsApp e geração de IA: referência pública, exemplos e OpenAPI JSON de cada API.",
+      "Integre WhatsApp, Instagram, Facebook, IA, voz e consultas com exemplos, MCP e OpenAPI.",
     url: "/docs/api",
     siteName: "ConnectyHub",
     locale: "pt_BR",
@@ -32,9 +35,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "APIs de WhatsApp, IA, Voz e Consultas | ConnectyHub",
+    title: "APIs de WhatsApp, Meta, IA, Voz e Consultas | ConnectyHub",
     description:
-      "Documentação pública da APIs de WhatsApp, IA, Voz e Consultas, com exemplos e downloads OpenAPI JSON.",
+      "Documentação pública das APIs de WhatsApp, Meta, IA, Voz e Consultas, com exemplos e downloads OpenAPI JSON.",
     images: ["/opengraph-image"],
   },
   robots: {

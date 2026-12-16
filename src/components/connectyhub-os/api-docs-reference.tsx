@@ -85,8 +85,8 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
   useEffect(() => {
     if (!hash) return;
     const target = document.getElementById(hash) ?? document.getElementById("doc-content");
-    target?.scrollIntoView({ block: "start" });
-  }, [hash]);
+    target?.scrollIntoView({ block: "start", behavior: officialSection ? "instant" : "auto" });
+  }, [hash, officialSection]);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<SelectedDoc>({ type: "overview" });
   const [sideTab, setSideTab] = useState<SideTab>("try");
@@ -134,13 +134,13 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
     <section id="referencia" className="border-t border-white/10 bg-[#05070a] pt-20">
       <header className="mx-auto max-w-[1760px] border-b border-white/10 px-4 pb-6 pt-8 sm:px-6 lg:px-8">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-300">Documentação pública ConnectyHub</p>
-        <h1 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">APIs de WhatsApp, IA, Voz e Consultas</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Todas as APIs em uma referência. Escolha uma API na barra abaixo para consultar endpoints, exemplos e baixar o OpenAPI JSON de cada serviço. A documentação é aberta; cada API usa sua própria chave de acesso.</p>
+        <h1 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">APIs de WhatsApp, Meta, IA, Voz e Consultas</h1>
+        <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Escolha uma API para consultar os métodos, ver exemplos e baixar a especificação OpenAPI. Para WhatsApp Business, Instagram e Facebook, use a API oficial Meta.</p>
 
       </header>
       <ApiDocsProductNavigation active={activeProduct} onWhatsApp={() => setSelected({ type: "overview" })} />
       <div className="mx-auto grid max-w-[1760px] gap-0 px-4 py-6 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:px-8 xl:grid-cols-[260px_minmax(0,1fr)_340px]">
-        <aside aria-label="Navegação da documentação" className="max-h-[18rem] min-w-0 overflow-y-auto lg:sticky lg:top-[174px] lg:max-h-[calc(100dvh-12rem)] lg:border-r lg:border-white/10 lg:pr-5">
+        <aside aria-label="Navegação da documentação" className={`${officialSection ? "hidden lg:block" : ""} max-h-[18rem] min-w-0 overflow-y-auto lg:sticky lg:top-[174px] lg:max-h-[calc(100dvh-12rem)] lg:border-r lg:border-white/10 lg:pr-5`}>
           {aiSection ? <AiDocsNavigation selected={aiSection} /> : null}
           {officialSection ? <OfficialDocsNavigation selected={hash} /> : null}
           {voiceSection ? <VoiceDocsNavigation selected={hash} /> : null}
@@ -246,7 +246,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
           {aiSection ? <AiApiDocs section={aiSection} /> : null}
           {consultationSection ? <IntelligenceDocs/> : null}
           {voiceSection ? <VoiceApiDocs /> : null}
-          {officialSection ? <OfficialApiDocs /> : null}
+          {officialSection ? <OfficialApiDocs selected={hash} /> : null}
           {!aiSection && !voiceSection && !officialSection && !consultationSection ? <>
           {selected.type === "overview" ? <Overview catalog={catalog} /> : null}
           {selectedGroup ? <TagView group={selectedGroup} onSelectEndpoint={(id) => selectWhatsApp({ type: "endpoint", id })} /> : null}

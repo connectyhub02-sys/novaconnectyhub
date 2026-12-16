@@ -1,17 +1,9 @@
-export const officialEndpoints = [
- ["GET","/connections","Números autorizados e limites","whatsapp:read"],
- ["GET","/templates","Modelos reais da Meta; informe connection_id","whatsapp:read"],
- ["POST","/templates","Enviar modelo para aprovação","whatsapp:templates:write"],
- ["POST","/media","Upload para mensagem ou modelo","whatsapp:media:write"],
- ["POST","/messages","Enviar texto, mídia, lista, botões ou modelo","whatsapp:messages:send"],
- ["POST","/authentication/messages","Entregar código usando modelo aprovado","whatsapp:authentication:send"],
- ["GET","/messages/{id}","Consultar estado atual da entrega","whatsapp:read"],
- ["GET","/usage","Últimas 100 operações, total e limites do projeto","whatsapp:read"],
-] as const;
-export const officialAuthenticationExample={connection_id:"123456789012345",to:"+5511999990000",template_name:"codigo_de_acesso",language:"pt_BR",code:"483921",code_expires_at:"CALCULE_AGORA_MAIS_10_MINUTOS_EM_ISO_8601",consent:true,consent_note:"Código solicitado pelo titular na tela de login"};
+import { officialEndpoints, officialAuthenticationExample, metaApiRoutes, metaBase, whatsappBase, capabilitiesExample, mcpExample, metaEvents, pendingAreas, metaSections } from "./official-reference";
+export { officialEndpoints, officialAuthenticationExample, metaApiRoutes } from "./official-reference";
+
 const string={type:"string"};
 const messageProperties={connection_id:string,to:string,type:{type:"string",enum:["text","template","image","audio","video","document","interactive"]},text:string,template_name:string,language:string,parameters:{type:"array",items:string},media_id:string,consent:{type:"boolean"},consent_note:string,buttons:{type:"array",items:string},list:{type:"object",description:"Lista de opções da conversa; até dez itens. Consulte o guia."}};
-export const officialOpenApi={openapi:"3.1.0",info:{title:"ConnectyHub — WhatsApp oficial",version:"1.0.0",description:"Integração com números da empresa autorizados por projeto. Não concede permissões Meta adicionais. OTP: entrega, sem geração ou validação do código."},servers:[{url:"https://www.connectyhub.com.br/api/v1/whatsapp"}],security:[{bearerAuth:[]}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer"}},schemas:{
+export const officialOpenApi={openapi:"3.1.0",info:{title:"ConnectyHub — API oficial Meta",version:"1.1.0",description:"WhatsApp Business, Instagram, Messenger, Facebook e anúncios. Cada rota usa o servidor indicado no caminho ou a base padrão do WhatsApp. Consulte GET /api/v1/meta/capabilities antes de integrar. Seu sistema gera e valida os códigos de acesso."},servers:[{url:whatsappBase}],security:[{bearerAuth:[]}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer"}},schemas:{
  Message:{type:"object",required:["connection_id","to","type"],properties:messageProperties},
  Authentication:{type:"object",additionalProperties:false,required:["connection_id","to","template_name","language","code","code_expires_at","consent","consent_note"],properties:{connection_id:string,to:string,template_name:string,language:string,code:{type:"string",pattern:"^[A-Za-z0-9]{4,15}$",writeOnly:true},code_expires_at:{type:"string",format:"date-time"},consent:{const:true},consent_note:{type:"string",minLength:5,maxLength:500}}},
  Template:{type:"object",required:["connection_id","name","category","language"],properties:{connection_id:string,name:string,category:{enum:["MARKETING","UTILITY","AUTHENTICATION"]},language:{enum:["pt_BR","en_US","es"]},format:{enum:["text","image","carousel","survey"]},text:string,examples:{type:"array",items:string},buttons:{type:"array",items:string,maxItems:3},signature:{type:"string",maxLength:60},actions:{type:"array",maxItems:3,items:{type:"object",required:["type","text"],properties:{type:{enum:["QUICK_REPLY","URL","PHONE_NUMBER"]},text:string,url:string,phone_number:string}}},cardActions:{type:"array",maxItems:2,items:{type:"object",properties:{type:string,text:string,url:string,phone_number:string}}},survey:{type:"object",required:["title","button","questions"],properties:{title:string,button:string,questions:{type:"array",minItems:1,maxItems:5,items:{type:"object",required:["title","type"],properties:{title:string,type:{enum:["choice","text"]},required:{type:"boolean"},options:{type:"array",items:string}}}}}},assetId:string,cards:{type:"array",minItems:2,maxItems:10,items:{type:"object",properties:{assetId:string,text:string},required:["assetId","text"]}},cardButtons:{type:"array",items:string,maxItems:2},codeExpirationMinutes:{type:"integer",minimum:1,maximum:90,default:10},securityRecommendation:{type:"boolean",default:true}}},
@@ -27,13 +19,13 @@ for (const [method,path,summary,scope] of officialEndpoints) {
 }
 // Lives under /api/v1/meta: the path-level server keeps the WhatsApp base for every other operation.
 officialOpenApi.paths["/capabilities"]={
- servers:[{url:"https://www.connectyhub.com.br/api/v1/meta"}],
- get:{summary:"O que este projeto pode usar da Meta agora",description:"Scope: meta:read (chaves com whatsapp:read também podem consultar). Para cada área retorna supported (existe na API ConnectyHub), available, status, reason e next_action. Status: available, coming_soon, meta_review_pending, meta_not_requested, authorization_missing, asset_missing, project_disabled.",
-  responses:{"200":{description:"Mapa de capacidades",content:{"application/json":{schema:{type:"object",properties:{checked_at:{type:"string",format:"date-time"},data:{type:"array",items:{type:"object",required:["id","label","supported","available","status"],properties:{id:string,label:string,supported:{type:"boolean"},available:{type:"boolean"},status:{enum:["available","coming_soon","meta_review_pending","meta_not_requested","authorization_missing","asset_missing","project_disabled"]},reason:{type:["string","null"]},next_action:{type:["string","null"]},endpoint:{type:["string","null"]},missing_permissions:{type:"array",items:string}}}}}}}}},"401":{description:"Chave inválida"},"403":{description:"Acesso negado"},"503":{description:"Consulta indisponível; tente de novo"}}},
+ servers:[{url:metaBase}],
+ get:{summary:"O que este projeto pode usar da Meta agora",description:"Scope: meta:read (chaves com whatsapp:read também podem consultar). Para cada área retorna supported (existe na API ConnectyHub), available, status, reason e next_action. Status: available, coming_soon, meta_review_pending, meta_not_requested, authorization_missing, asset_missing, project_disabled, admin_disabled.",
+  responses:{"200":{description:"Mapa de capacidades",content:{"application/json":{schema:{type:"object",properties:{checked_at:{type:"string",format:"date-time"},data:{type:"array",items:{type:"object",required:["id","label","supported","available","status"],properties:{id:string,label:string,supported:{type:"boolean"},available:{type:"boolean"},status:{enum:["available","coming_soon","meta_review_pending","meta_not_requested","authorization_missing","asset_missing","project_disabled","admin_disabled"]},reason:{type:["string","null"]},next_action:{type:["string","null"]},endpoint:{type:["string","null"]},missing_permissions:{type:"array",items:string}}}}}}}}},"401":{description:"Chave inválida"},"403":{description:"Acesso negado"},"503":{description:"Consulta indisponível; tente de novo"}}},
 };
 // Meta families beyond the WhatsApp official API, ready before Meta grants their permissions.
 {
- const metaServer=[{url:"https://www.connectyhub.com.br/api/v1/meta"}];
+ const metaServer=[{url:metaBase}];
  const str={type:"string"};
  const idem={in:"header",name:"Idempotency-Key",required:true,schema:{type:"string",minLength:8,maxLength:128}};
  const catalogParam={in:"path",name:"catalogId",required:true,schema:{type:"string",pattern:"^\\d{5,30}$"}};
@@ -50,48 +42,6 @@ officialOpenApi.paths["/capabilities"]={
  officialOpenApi.paths["/catalogs/{catalogId}/batches/{batchId}"]={servers:metaServer,get:{summary:"Situação de um envio",description:"Scope: meta:read. Mostra se a Meta já aplicou e os erros por item.",parameters:[catalogParam,{in:"path",name:"batchId",required:true,schema:{type:"string",format:"uuid"}}],responses:{"200":{description:"Situação"},"404":{description:"Envio não encontrado"},...closed}}};
 }
 // Every other Meta route, documented from one table so the reference and the guide never diverge.
-export const metaApiRoutes:Array<[method:"GET"|"POST"|"DELETE",path:string,scope:string,summary:string]>=[
- ["GET","/connections","meta:read","Contas Meta conectadas: página, Instagram, conta de anúncios e números de WhatsApp"],
- ["POST","/onboarding-sessions","meta:connect","Cria link de conexão (kind: meta_assets ou whatsapp; return_url opcional). O link aparece uma vez e vale 7 dias"],
- ["GET","/onboarding-sessions/{id}","meta:read","Situação do link: pending, opened, completed, expired ou cancelled"],
- ["GET","/whatsapp/campaigns","meta:read","Campanhas do WhatsApp com situação e resultados"],
- ["POST","/whatsapp/campaigns","meta:whatsapp:write","Cria rascunho: connection_id, name, template_name, language, parameters, consent: true, consent_note, contacts [{phone,name}] ou list_id + list_revision, scheduled_at"],
- ["GET","/whatsapp/campaigns/{id}","meta:read","Detalhes, custo estimado (billing) e version para iniciar"],
- ["POST","/whatsapp/campaigns/{id}/start","meta:whatsapp:write","Inicia depois de revisar: cost_accepted: true, version e queue_accepted opcional"],
- ["POST","/whatsapp/campaigns/{id}/pause","meta:whatsapp:write","Pausa a campanha"],
- ["POST","/whatsapp/campaigns/{id}/cancel","meta:whatsapp:write","Cancela a campanha"],
- ["GET","/whatsapp/contact-lists","meta:read","Listas de contatos (offset)"],
- ["POST","/whatsapp/contact-lists","meta:whatsapp:write","Cria lista ou nova versão (id + revision): name, contacts [{phone,name}]"],
- ["GET","/whatsapp/contact-lists/{id}","meta:read","Lista com os contatos"],
- ["DELETE","/whatsapp/contact-lists/{id}","meta:whatsapp:write","Arquiva a lista; campanhas antigas mantêm a cópia"],
- ["GET","/whatsapp/opt-outs","meta:read","Contatos descadastrados das campanhas"],
- ["POST","/whatsapp/opt-outs","meta:whatsapp:write","Registra descadastros: phones e reason"],
- ["GET","/whatsapp/numbers/{connectionId}/health","meta:read","Qualidade, limites e estatísticas do número (section, days 7 ou 30) e capacidade de campanhas"],
- ["GET","/whatsapp/ad-clicks","meta:read","Anúncios de clique para WhatsApp que o contato clicou nos últimos 30 dias (phone)"],
- ["GET","/conversations","meta:read","Conversas do Messenger e Instagram Direct (channel, before)"],
- ["GET","/conversations/{id}/messages","meta:read","Últimas 100 mensagens da conversa"],
- ["POST","/conversations/{id}/messages","meta:inbox:send","Responde na conversa (text), dentro da janela de 24 horas"],
- ["GET","/posts","meta:read","Publicações da Página ou do Instagram (network, after)"],
- ["GET","/posts/{postId}/comments","meta:read","Comentários com comment_token (network, after, parent_token)"],
- ["POST","/comments/reply","meta:inbox:send","Resposta pública: comment_token e text"],
- ["POST","/comments/moderate","meta:comments:moderate","Oculta, mostra ou exclui: comment_token e action (hide, unhide, delete). Excluir não pode ser desfeito"],
- ["GET","/publishing/posts","meta:read","Calendário de publicações (from, until)"],
- ["POST","/publishing/posts","meta:publish","Rascunho: caption, media ou media_url, format, surfaces, scheduled_for, link_url"],
- ["POST","/publishing/posts/{id}/approve","meta:publish","Aprova; com scheduled_for, fica programada"],
- ["POST","/publishing/posts/{id}/publish","meta:publish","Publica agora"],
- ["POST","/publishing/posts/{id}/archive","meta:publish","Arquiva"],
- ["POST","/publishing/media","meta:publish","Envia imagem ou MP4 (multipart, campo file, até 100 MB)"],
- ["GET","/lead-forms","meta:read","Formulários instantâneos da Página e se os leads são importados"],
- ["POST","/lead-forms/{formId}/enable","meta:leads:write","Liga ou desliga a importação: enabled"],
- ["POST","/lead-forms/{formId}/import","meta:leads:write","Importa os 25 leads mais recentes"],
- ["GET","/leads","meta:read","Leads recebidos com respostas e anúncio de origem (form_id, before)"],
- ["GET","/pixel/events","meta:read","Pixel escolhido e últimos eventos"],
- ["POST","/pixel/events","meta:events:write","Evento do site pela API de Conversões: consent: true, event_name, event_id, visitor_id, event_source_url, user_data, custom_data"],
- ["GET","/ads/report","meta:read","Resultados da conta de anúncios (days ou since/until)"],
- ["GET","/ads/campaigns","meta:read","Campanhas da conta de anúncios com situação e orçamento"],
- ["POST","/ads/objects/{id}/status","meta:ads:write","Pausa (PAUSED) ou ativa (ACTIVE, exige teto definido pela ConnectyHub) campanha, conjunto ou anúncio"],
- ["POST","/ads/objects/{id}/budget","meta:ads:write","Muda o orçamento diário em reais (daily_budget_brl) até o teto do projeto"],
-];
 {
  // Keys carry /meta: the WhatsApp API already documents paths such as /connections.
  const metaServer=[{url:"https://www.connectyhub.com.br/api/v1"}];
@@ -100,43 +50,81 @@ export const metaApiRoutes:Array<[method:"GET"|"POST"|"DELETE",path:string,scope
   const parameters:Record<string,unknown>[]=[...path.matchAll(/\{(\w+)\}/g)].map(match=>({in:"path",name:match[1],required:true,schema:{type:"string"}}));
   if(method!=="GET") parameters.push({in:"header",name:"Idempotency-Key",required:true,schema:{type:"string",minLength:8,maxLength:128}});
   const operation:Record<string,unknown>={summary,description:`Scope: ${scope}. A operação usa o acesso atual de quem criou a chave (proprietário ou administrador da empresa).`,parameters,responses};
-  if(method==="POST") operation.requestBody={required:path!=="/publishing/media",content:path==="/publishing/media"?{"multipart/form-data":{schema:{type:"object",required:["file"],properties:{file:{type:"string",format:"binary"}}}}}:{"application/json":{schema:{type:"object"}}}};
+  if(method!=="GET") operation.requestBody={required:true,content:path==="/publishing/media"?{"multipart/form-data":{schema:{type:"object",required:["file"],properties:{file:{type:"string",format:"binary"}}}}}:{"application/json":{schema:{type:"object"}}}};
   officialOpenApi.paths[`/meta${path}`]??={servers:metaServer};
   officialOpenApi.paths[`/meta${path}`][method.toLowerCase()]=operation;
  }
 }
-export const officialApiGuide=`# API oficial WhatsApp — ConnectyHub
+// Keep the path-level servers compatible with existing clients.
+for (const { title, routes } of metaSections) {
+  for (const [method, path, scope, summary] of routes) {
+    const key = officialOpenApi.paths[`/meta${path}`] ? `/meta${path}` : path;
+    const operation = officialOpenApi.paths[key][method.toLowerCase()] as Record<string, unknown>;
+    const restriction = pendingAreas.find(area =>
+      (area.id === "catalog" && path.startsWith("/catalogs")) ||
+      (area.id === "whatsapp_conversion_events" && path === "/whatsapp/conversion-events"));
+    Object.assign(operation, { summary, tags: [title], "x-scope": scope });
+    if (restriction) {
+      operation.description = `${operation.description} Indisponível em produção. ${restriction.status}.`;
+      operation["x-availability"] = restriction.status;
+    }
+  }
+}
 
-Base: https://www.connectyhub.com.br/api/v1/whatsapp
+export const officialApiGuide=`# API oficial Meta — ConnectyHub
 
-## Comece pelo painel
-1. Em Chat Meta, conecte o número da sua empresa e conclua a configuração de pagamento na Meta.
-2. Em API oficial Meta, configure o projeto e autorize os números que ele poderá usar.
-3. Gere uma chave exclusiva (somente leitura ou integração completa). Guarde no backend.
-4. Consulte GET /connections e copie o id para connection_id. Use Authorization: Bearer SUA_CHAVE.
-5. Cadastre uma URL HTTPS de webhook no mesmo painel. Guarde o segredo exibido uma vez.
+## Primeiros passos
 
-## O que está liberado da Meta
-GET https://www.connectyhub.com.br/api/v1/meta/capabilities mostra, para cada área da Meta (WhatsApp, caixa de entrada, comentários, publicação, métricas, leads, anúncios, eventos de conversão e catálogo), se o seu projeto já pode usá-la pela API. Quando não pode, reason diz o motivo e next_action, o próximo passo. coming_soon indica um recurso aprovado pela Meta cujo acesso pela API ConnectyHub ainda está em desenvolvimento; meta_review_pending indica permissão em análise pela Meta.
+1. Acesse o painel da empresa como proprietário ou administrador. Em API oficial Meta, selecione o projeto e confira Recursos Meta. A chave do administrativo da plataforma não substitui a chave da empresa.
+2. Para Instagram e Facebook, conecte as contas e selecione os ativos. Para WhatsApp Business, conecte o número no Chat Meta, confira o pagamento e autorize o número no projeto.
+3. Gere uma chave com os escopos necessários. Guarde no servidor como CONNECTYHUB_API_KEY. As chaves de conexão por QR não recebem acesso oficial automaticamente.
+4. Use Authorization: Bearer SUA_CHAVE. Consulte GET /capabilities na base Meta antes de iniciar a integração.
 
-## API Meta completa
-Base: https://www.connectyhub.com.br/api/v1/meta. Consulte GET /capabilities antes de usar cada área. As operações usam o acesso de quem criou a chave e seguem as mesmas regras do painel (plano, cobrança, janela de 24 horas, revisão de custo das campanhas). Escritas exigem Idempotency-Key; a mesma chave só repete a mesma operação no mesmo alvo.
-${metaApiRoutes.map(([method,path,scope,summary])=>`- ${method} ${path} (${scope}): ${summary}.`).join("\n")}
+    ${capabilitiesExample}
 
-Eventos da Meta no seu webhook (cadastre em API oficial Meta › Recursos Meta): meta.message.received, meta.comment.received, meta.lead.received, meta.publish.published e meta.publish.failed, com a mesma assinatura dos eventos do WhatsApp.
+Cada item de data informa a área (id), se a operação existe (supported) e se pode ser usada (available). Se available for false, consulte status, reason, missing_permissions e next_action. Os escopos da chave e as autorizações da empresa continuam obrigatórios.
 
-Anúncios: pausar sempre funciona; ativar e mudar orçamento dependem do teto diário que a ConnectyHub define para o seu projeto. Campanhas do WhatsApp nunca começam sozinhas: crie o rascunho, confira o custo em GET /whatsapp/campaigns/{id} e inicie com cost_accepted.
+## Disponibilidade
 
-## Conversões do WhatsApp e catálogo (aguardando liberação da Meta)
-Já estão prontos na API e ficam com status meta_not_requested ou meta_review_pending em /capabilities até a Meta liberar as permissões. Base: https://www.connectyhub.com.br/api/v1/meta.
-- POST /whatsapp/conversion-events (meta:events:write): conte à Meta que um contato do WhatsApp comprou ou virou lead. Envie event_id único por conversão real (o número do pedido, por exemplo); a ConnectyHub aceita cada um uma vez, porque a Meta não remove duplicados.
-- GET /catalogs, GET /catalogs/{catalogId}/products (meta:read), POST /catalogs/{catalogId}/items e POST /catalogs/{catalogId}/items/delete (meta:catalog:write), GET /catalogs/{catalogId}/batches/{batchId}.
-Escritas exigem Idempotency-Key. As mesmas operações estão no MCP (https://www.connectyhub.com.br/api/mcp) para chaves com esses escopos.
+${pendingAreas.map(area => `- ${area.label} — ${area.status}. Indisponível pela API pública.`).join("\n") || "Confira o acesso do projeto em GET /capabilities."}
 
-As chaves antigas da API por QR não recebem permissões oficiais. Revogar uma chave, pausar o projeto ou remover um número interrompe novas operações. Administradores controlam limites mensais e por minuto. A Meta mantém seus próprios limites, elegibilidade e aprovação de modelos. Technology Partner não é um requisito imposto por este produto.
+## Instagram, Facebook e gestão do WhatsApp
 
-## Endpoints
-${officialEndpoints.map(([method,path,description,scope])=>`- ${method} ${path}: ${description}. Scope ${scope}.`).join("\n")}
+Base Meta — ${metaBase}
+
+GET /connections lista os ativos conectados. Para solicitar uma conexão por link, envie POST /onboarding-sessions com {"kind":"meta_assets"} ou {"kind":"whatsapp"}. Guarde o link na criação e acompanhe o estado pelo ID da sessão.
+
+Envie Idempotency-Key em cada POST ou DELETE. Repita a mesma chave apenas para o mesmo pedido e alvo. Use JSON em POST e DELETE, inclusive {} quando não houver outros campos. Para upload de mídia, use multipart/form-data.
+
+${metaSections.map(section => `### ${section.title}\n\n${section.routes.map(([method,path,scope,summary])=>`- ${method} ${path} (${scope}) — ${summary}.`).join("\n")}`).join("\n\n")}
+
+Para consultar o Direct, use GET /conversations?channel=instagram_direct. Para Messenger, use channel=facebook_messenger. Para responder, use o ID da conversa e envie {"text":"Olá! Como posso ajudar?"} para POST /conversations/{id}/messages dentro da janela de atendimento.
+
+Revise o custo da campanha do WhatsApp antes de iniciar. Para ativar anúncios ou aumentar o orçamento, confirme o teto diário do projeto. Pausar um anúncio também exige autorização.
+
+## MCP para assistentes
+
+Envie JSON-RPC 2.0 por POST para https://www.connectyhub.com.br/api/mcp com Authorization: Bearer SUA_CHAVE e Content-Type: application/json. Use initialize, notifications/initialized e tools/list. A lista depende dos escopos da chave e o projeto precisa ter MCP habilitado. Exemplo de tools/call após a inicialização:
+
+${mcpExample.split("\n").map(line => "    " + line).join("\n")}
+
+O MCP permite preparar uma campanha do WhatsApp, mas o início exige aprovação fora do MCP. Para anúncios, a ferramenta permite pausar. Ativação e alteração de orçamento ficam na API REST ou no painel.
+
+## Eventos da Meta
+
+Em API oficial Meta, abra Recursos Meta e configure o webhook HTTPS. Eventos disponíveis, conforme a autorização do projeto:
+
+${metaEvents.map(event => "- " + event).join("\n")}
+
+Use a assinatura descrita em Webhooks assinados, mais abaixo.
+
+## WhatsApp Business — mensagens, modelos e códigos
+
+Base WhatsApp — ${whatsappBase}
+
+Use GET /connections nesta base para obter o identificador do número autorizado (connection_id). Revogar a chave, pausar o projeto ou remover o número interrompe novas operações. Os limites do projeto e as autorizações da Meta se aplicam.
+
+${officialEndpoints.map(([method,path,description,scope])=>`- ${method} ${path} (${scope}) — ${description}.`).join("\n")}
 
 ## Autenticação (entrega de OTP)
 Crie POST /templates com connection_id, name, category: AUTHENTICATION, language: pt_BR, format: text, codeExpirationMinutes: 10 e securityRecommendation: true. O texto e o botão Copiar código seguem o formato da Meta. Não envie text, mídia, assinatura ou botões personalizados. Consulte GET /templates até a Meta aprovar.
@@ -163,17 +151,17 @@ POST /templates aceita modelos de texto, imagem e carrossel do editor: name, cat
 Para links e telefone, use actions (até três) no lugar de buttons; no carrossel, cardActions (até dois) no lugar de cardButtons. Cada ação tem type (QUICK_REPLY, URL ou PHONE_NUMBER), text e, conforme o tipo, url HTTPS ou phone_number com DDI. Links ficam vinculados ao modelo e rastreados no envio. Pesquisa: format=survey e survey com title, button e questions (1 a 5). Pergunta: title, type choice ou text, required e options (2 a 10 alternativas quando choice). A disponibilidade real depende do WhatsApp Flows da conta.
 
 ## Idempotência e estados
-Todo POST exige Idempotency-Key de 8 a 128 caracteres (letras, números, ponto, traço, sublinhado ou dois-pontos). Mesma chave e corpo no mesmo projeto/operação devolvem o resultado anterior; corpo diferente retorna conflito. Não troque a chave automaticamente quando houver timeout. O ID público é o da operação, não o wamid da Meta.
+Todo POST do WhatsApp oficial exige Idempotency-Key de 8 a 128 caracteres (letras, números, ponto, traço, sublinhado ou dois-pontos). Mesma chave e corpo no mesmo projeto/operação devolvem o resultado anterior; corpo diferente retorna conflito. Não troque a chave automaticamente quando houver timeout. O ID público é o da operação, não o wamid da Meta.
 
 Estados: processing, accepted, sent, delivered, read, failed e uncertain. Consulte GET /messages/ID para o estado atual. accepted significa aceito pela Meta, não entregue. uncertain exige conferência, sem reenvio automático. A API faz o transporte na requisição, não guarda o código em uma fila. Limites contam solicitações novas de envio, inclusive as recusadas após o registro; repetir a mesma chave não consome outra solicitação. O período mensal usa UTC. Uso não equivale a cobrança: mensagens seguem o modo de faturamento do número.
 
 ## Webhooks assinados
-Eventos de entrega: whatsapp.message.accepted, sent, delivered, read, failed e uncertain (sempre com prefixo whatsapp.message.). O envelope contém event_id, event, project_id, occurred_at e data com id, connection_id e status. O painel registra as tentativas. São feitas até seis tentativas com intervalo crescente; não há garantia de ordem. Deduplicate por event_id e não regrida estados confirmados.
+Eventos de entrega: whatsapp.message.accepted, sent, delivered, read, failed e uncertain (sempre com prefixo whatsapp.message.). O envelope contém event_id, event, project_id, occurred_at e data com id, connection_id e status. O painel registra as tentativas. São feitas até seis tentativas com intervalo crescente; não há garantia de ordem. Elimine duplicatas por event_id e não regrida estados confirmados.
 
 Valide X-ConnectyHub-Signature: v1=HMAC-SHA256(segredo, event_id + '.' + timestamp + '.' + corpo_bruto), com X-ConnectyHub-Event-Id e X-ConnectyHub-Timestamp. Compare em tempo constante, aceite no máximo cinco minutos de diferença e registre event_id. Cada tentativa tem assinatura temporal própria. Responda 2xx rapidamente. HTTPS público obrigatório, sem redirecionamentos ou IP privado. O segredo é distinto da chave da API.
 
 Webhooks oficiais reutilizam cadastro/histórico da API, mas usam a assinatura v1 acima (a API QR tem contrato próprio). Recibos de envio não incluem OTP, token Meta nem conteúdo enviado. Mensagens recebidas geram whatsapp.message.received nos projetos autorizados para o número: data contém id, connection_id, from, type e text. Mídia recebida aparece com sua indicação textual; download de mídia recebida permanece no atendimento. Mudanças de estado dos modelos são consultadas em GET /templates.
 
-## Limites desta versão
-Onboarding ocorre pelo painel Chat Meta. Campanhas, relatório de pesquisas e gerenciamento de contatos permanecem no painel; não estão publicados como endpoints desta versão. Não há MCP próprio ou serviço de geração/validação OTP neste lote. Homologação real do número, aprovação do template e entrega precisam ser conferidas no ambiente de teste do titular.
+## Responsabilidade pelo código de acesso
+Seu sistema gera e valida o código. A ConnectyHub entrega a mensagem usando um modelo aprovado.
 `;
