@@ -8,6 +8,7 @@
 - **MCP do WhatsApp:** um endereço e uma chave por empresa servem para todos os números dela; cada ação pede o `instanceId` vindo de `list_instances`. Não existe chave limitada a um número.
 - **MCP de anúncios da Meta:** conferido com HTTP 200 e 118 ferramentas expostas. O painel usa só duas, de leitura (`ads_get_ad_entities`, `ads_get_opportunity_score`). Conectado em ConnectyHub Interno, Buffalo Mass e Revisão Meta.
 - **API oficial Meta** fica só para o WhatsApp oficial (decisão do titular). A tela avisa quando o cliente de API está pausado e explica como ligar um número pela Meta quando a empresa não tem nenhum. Buffalo Mass: cliente de API pausado manualmente desde 06/09 e sem número ligado pela Meta, por isso "Configurar" levava ao Chat Meta. Liberar é decisão do titular.
+- Às 21h41 BRT, `0b935022` publicado no slot a (retorno no slot b, `c03ac9fe`): no painel do cliente o MCP saiu de Chaves e ganhou aba própria, "MCP (IA)", entre Webhooks e Uso. Conferido no painel da Pizzaria Macedo.
 - Pendentes: testar o MCP com uma chave real de cliente; o CEP aparece sem hífen no resumo; um Pix aberto no Asaas não é cancelado quando o cartão é pago antes.
 
 ## 15/12/2026 — Perguntas abertas no Instagram Direct e Messenger
