@@ -1,3 +1,6 @@
+import { serverModuleHarness } from "./helpers/server-module-harness";
+import * as bridge from "@/lib/meta/private-whatsapp";
+import * as human from "@/lib/whatsapp/human-handoff";
 import {beforeEach,describe,it,expect,vi} from "vitest";
 import { whatsappOffer, whatsappRequest, codeFor, hash, companyNumber } from "@/lib/meta/private-whatsapp";
 import { deliveryPlan } from "@/lib/meta/private-delivery";
@@ -84,5 +87,54 @@ describe("private WhatsApp transition",()=>{
     expect(step("public_page_view")?.detail).toBe("/loja");
     expect(step("store_whatsapp_clicked")?.title).toContain("Clicou");
     expect(step("store_whatsapp_handoff")?.title).toContain("Enviou");
+  });
+});
+
+describe("handoff from a live private turn",()=>{
+  for(const internal of [true,false])for(const channel of ["instagram_direct","facebook_messenger"]){
+    it((internal?"admin ":"store ")+channel+" offers the correct agent without generating a promise to call",async()=>{
+      const text="Quero falar no WhatsApp";
+      const tables:Record<string,unknown>={
+        agent_registry:{name:"Ana",metadata:{},status:"ready"},
+        conversations:{lead_id:"lead",metadata:{}},leads:{metadata:{}},
+        conversation_messages:[{direction:"inbound",text_content:text,id:"in",message_type:"text",occurred_at:new Date().toISOString()}],
+        whatsapp_instances:[valid],
+      };
+      const scopes:unknown[][]=[];
+      const c={from(table:string){
+        const result={data:tables[table]};
+        const q={select(){return q;},eq(k:string,v:unknown){scopes.push([table,k,v]);return q;},
+          is(){return q;},contains(){return q;},maybeSingle:async()=>result,order(){return q;},limit(){return q;},
+          then(resolve:(value:unknown)=>void){resolve(result);}};
+        return q;
+      }};
+      const {generateMetaAgentReply}=serverModuleHarness<typeof import("@/lib/meta/social-agent-generation")>(
+        "src/lib/meta/social-agent-generation.ts",{
+          "./social-scope":{isInternalSocialCompany:async()=>internal},
+          "./private-whatsapp":bridge,"@/lib/whatsapp/human-handoff":human,
+          "@/lib/billing/trial":{assertBillableAccess:async()=>true},
+          "@/lib/billing/contract-access":{assertContractAccess:async()=>true},
+          "@/lib/whatsapp/agent-behavior":{normalizeWhatsappBehaviorSettings:()=>({agentEnabled:true,interactiveMessages:true})},
+        });
+      const result=await generateMetaAgentReply({client:c as never,org:"store",agentId:"agent",runId:"run",instruction:"",
+        metadata:{channel,textContentPreview:text,leadId:"lead",conversationId:"thread",messageId:"in"}});
+      expect(scopes).toContainEqual(["agent_registry","scope",internal?"platform":"organization"]);
+      expect(scopes).toContainEqual(["whatsapp_instances","organization_id","store"]);
+      expect(scopes).toContainEqual(["whatsapp_instances","metadata->>agent_id","agent"]);
+      expect(result.metadata).toMatchObject({private_whatsapp_instance:"instance",private_whatsapp_button:true});
+    });
+  }
+  it("does not merge or attribute a shared browser belonging to an unrelated private contact",async()=>{
+    const history:Record<string,Row[]>={store_whatsapp_handoffs:[{visitor_cookie_id:"browser",session_cookie_id:null}],
+      lead_web_identities:[{lead_id:"other"}],leads:[{id:"other",channel:"instagram_direct"}],lead_private_channels:[]};
+    const c={rpc,from(table:string){
+      const result={data:history[table]};
+      const q={update(){return q;},eq(){return q;},is(){return q;},gte(){return q;},select(){return q;},
+        maybeSingle:async()=>({data:result.data[0]}),then(resolve:(value:unknown)=>void){resolve(result);}};
+      return q;
+    }};
+    const outcome=await claimStoreWhatsappHandoff(c as never,{organizationId:"store",leadId:"wa",conversationId:"thread",text:"Oi (atendimento ABCDEF)"});
+    expect(outcome).toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
