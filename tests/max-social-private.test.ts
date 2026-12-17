@@ -20,6 +20,7 @@ function scenario(state='draft'){
     '@/lib/billing/publishing-service-access':{assertPublishingContract:async()=>{},assertPublishingWrite:async()=>{}},
     '@/lib/social/publishing-policy':policy,
     '@/lib/social/publishing':{saveSocialDraft,approveSocialPost,reviewSocialDestinations},
+    '@/lib/max-social-groups':{networkGroups:async()=>new Map()},
     '@/lib/social/policy':{isSocialProvider:(n:string)=>n==='youtube'},
     '@/lib/social/insights-model':{validSocialId:()=>true},
     '@/lib/social/insights-storage':{cachedSocialInsights},

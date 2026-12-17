@@ -38,6 +38,8 @@ export async function POST(request:Request){
     const input=parseMaxOperation(await request.text(),proof.operation);
     if(!input)return denied();
     let permission=input.action==='social_confirm'?'social_publish':input.action;
+    if(['social_groups','social_scan'].includes(input.action))permission='social_metrics';
+    if(input.action==='social_group_confirm')permission='social_group';
     if(['confirm','confirm_control','confirm_price','receipt','price_receipt','control_receipt'].includes(input.action)){
       if(typeof input.receiptId!=='string'||!deviceId.test(input.receiptId))return denied();
       const {data:original}=await client.from('max_operation_receipts').select('action').eq('id',input.receiptId)
@@ -50,7 +52,7 @@ export async function POST(request:Request){
     if(planRequest&&input.organizationId)return denied();
     const {data,error:failure}=input.action==='capacity'
       ? {data:await (await import('@/lib/max-platform')).capacityReport(),error:null}
-      : ['social_overview','social_metrics','social_draft','social_publish','social_confirm'].includes(input.action)
+      : ['social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm'].includes(input.action)
       ? {data:await (await import('@/lib/max-platform')).socialReport(client,actor.id,input),error:null}
       : planRequest
       ? await client.from('billing_plans')

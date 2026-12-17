@@ -1,4 +1,5 @@
 import "server-only";
+import {networkGroups,groupMetrics,findGroups,saveGroup,type GroupRequest} from "@/lib/max-social-groups";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {readCapacity} from "@/lib/infrastructure/capacity-server";
 import {capacityAlerts,capacityStale,type CapacitySnapshot} from "@/lib/infrastructure/capacity";
@@ -33,7 +34,7 @@ export async function capacityReport(){
   catch{return {error:"Coleta de capacidade da VPS indisponível. Não estime o uso."}}
 }
 
-type SocialInput={action:string;postId:string;revision:number;accounts?:unknown;network?:string;externalId?:string;
+type SocialInput=GroupRequest & {action:string;postId:string;revision:number;accounts?:unknown;network?:string;externalId?:string;
   title?:string;caption?:string;startSec?:number;mediaId?:string;targets?:string[];copy?:boolean;
   privacy?:string;madeForKids?:boolean;synthetic?:boolean};
 export async function socialReport(client:SupabaseClient,actor:string,input:SocialInput){
@@ -43,11 +44,16 @@ export async function socialReport(client:SupabaseClient,actor:string,input:Soci
   const org=data.id as string;
   const company=await requireMetaCompanyAccess({publishing:true,client,userId:actor,companyId:org});
   await assertOrganicPublishingAccess(client,org);
+  if(input.action==="social_groups"||input.action==="social_scan")return findGroups(client,org,input);
   if(input.action==="social_metrics"){
     const network=input.network;
     if(network!=="facebook"&&network!=="instagram"&&(!network||!isSocialProvider(network)))return {error:"Informe uma rede conectada."};
     if(input.externalId){
       if(!validSocialId(network,input.externalId))return {error:"Identificador externo inválido."};
+      if(input.individual!==true){
+        const group=(await networkGroups(client,org,network)).get(input.externalId);
+        if(group)return groupMetrics(client,org,group);
+      }
       const rows=await cachedSocialInsights(client,org,network,[input.externalId],true);
       const item=rows[input.externalId];
       if(!item)return {error:"Métricas indisponíveis para a conta conectada."};
@@ -57,13 +63,14 @@ export async function socialReport(client:SupabaseClient,actor:string,input:Soci
     const page=network==="facebook"||network==="instagram"
       ?await readInboxPosts(await loadInboxContext(client,org),network)
       :await readProviderContent(client,org,network);
-    return {network,posts:page.posts.slice(0,20).map(p=>({externalId:p.id,timestamp:p.timestamp,
+    const indexed=await networkGroups(client,org,network);
+    return {network,posts:page.posts.slice(0,20).map(p=>({externalId:p.id,groupId:indexed.get(p.id)?.id,timestamp:p.timestamp,
       title:"title" in p?p.title:undefined,caption:p.caption?.slice(0,180)})),
       more:Boolean(page.after),missingPermissions:"missingPermissions" in page?page.missingPermissions:undefined};
   }
   if(input.action==="social_overview"){
     const s=await publishingOverview(client,org,"admin");
-    return {company:"ConnectyHub",metaPaused:s.metaPaused,facebookVideoEnabled:s.facebookVideoEnabled,
+    return {company:"ConnectyHub",groupLookup:"Para métricas consulte social_groups por título ou data.",metaPaused:s.metaPaused,facebookVideoEnabled:s.facebookVideoEnabled,
       accounts:Object.values(s.accounts).map(a=>({target:a.target,label:a.label,connected:a.connected,ready:a.ready,enabled:a.availability?.enabled})),
       posts:s.posts.slice(0,30).map(p=>({postId:p.id,revision:p.revision,state:p.state,scheduledFor:p.scheduled_for,
         title:p.draft?.title,mediaId:p.draft?.mediaId,targets:p.draft?.targets})),
@@ -73,6 +80,7 @@ export async function socialReport(client:SupabaseClient,actor:string,input:Soci
   if(!["owner","admin"].includes(company.role))throw Error("Sem acesso");
   await assertPublishingWrite({client,organizationId:org});
   await assertPublishingContract(org,client);
+  if(input.action==="social_group"||input.action==="social_group_confirm")return saveGroup(client,org,actor,input);
   if(input.action==="social_draft"&&!input.postId){
     if(!input.mediaId||!Array.isArray(input.targets)||!input.targets.length||input.targets.some(t=>!["facebook","instagram","threads","x","linkedin","youtube"].includes(t)))
       return {error:"Indique um vídeo da biblioteca e destinos compatíveis. TikTok exige configurações no painel."};
