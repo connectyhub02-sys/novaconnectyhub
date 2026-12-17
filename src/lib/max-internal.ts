@@ -25,6 +25,7 @@ export const maxActions: Record<string,string> = {
   clients:'Clientes e empresas', balance:'Carteiras, saldo e consumo', customer_state:'Situação do cliente e agentes',
   overview:'Resumo do dia', dashboard:'Indicadores administrativos', finance:'Financeiro',
   capacity:'VPS · processador, memória e disco',social_overview:'Redes · vídeos, destinos e entregas da ConnectyHub',
+  social_metrics:'Redes · publicações e métricas por vídeo',social_draft:'Redes · criar, editar e copiar rascunhos',
   social_publish:'Redes · enviar rascunho da ConnectyHub revisado',
   plans:'Planos, preços e limites', pricing:'Custos e tarifas', logs:'Falhas e auditoria',
   agents:'Listar agentes',prompt:'Ler prompts',compliance:'Regras de compliance',operations:'Recibos deste dispositivo',
@@ -83,14 +84,20 @@ export function parseMaxOperation(body:string,digest:string){
   try{
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
-      'clients','balance','plans','capacity','social_overview','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','edit_rule','confirm','receipt','operations',
+      'clients','balance','plans','capacity','social_overview','social_metrics','social_draft','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','edit_rule','confirm','receipt','operations',
       'agents','prompt','edit_prompt','marketing','finance','seo','analytics','dashboard','resources'
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
-    if(input.organizationId&&['dashboard','analytics','seo','plans','capacity','social_overview','social_publish','social_confirm','pricing','edit_price','confirm_price','price_receipt','compliance','edit_rule','operations'].includes(input.action))return null;
+    if(input.organizationId&&['dashboard','analytics','seo','plans','capacity','social_overview','social_metrics','social_draft','social_publish','social_confirm','pricing','edit_price','confirm_price','price_receipt','compliance','edit_rule','operations'].includes(input.action))return null;
     if(['block_access','unblock_access','customer_state'].includes(input.action)&&!input.organizationId)return null;
     if(input.action==='agent_power'&&(!/^[0-9a-f-]{36}$/.test(input.agentId??'')||typeof input.enabled!=='boolean'))return null;
     if(['confirm_control','control_receipt'].includes(input.action)&&(!/^[0-9a-f-]{36}$/.test(input.receiptId??'')||input.organizationId))return null;
+    if(input.action==='social_draft'){
+      if(input.copy!==undefined&&typeof input.copy!=='boolean')return null;
+      if(input.postId!==undefined ? (!deviceId.test(input.postId)||!Number.isSafeInteger(input.revision)) :
+        (!deviceId.test(input.mediaId??'')||input.copy===true||input.revision!==undefined))return null;
+      if(input.startSec!==undefined&&(!Number.isFinite(input.startSec)||input.startSec<0))return null;
+    }
     if(['social_publish','social_confirm'].includes(input.action)&&(!deviceId.test(input.postId??'')||!Number.isSafeInteger(input.revision)))return null;
     return input;
   }catch{return null}

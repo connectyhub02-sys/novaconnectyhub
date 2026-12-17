@@ -50,7 +50,7 @@ export async function POST(request:Request){
     if(planRequest&&input.organizationId)return denied();
     const {data,error:failure}=input.action==='capacity'
       ? {data:await (await import('@/lib/max-platform')).capacityReport(),error:null}
-      : ['social_overview','social_publish','social_confirm'].includes(input.action)
+      : ['social_overview','social_metrics','social_draft','social_publish','social_confirm'].includes(input.action)
       ? {data:await (await import('@/lib/max-platform')).socialReport(client,actor.id,input),error:null}
       : planRequest
       ? await client.from('billing_plans')

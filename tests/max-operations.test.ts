@@ -76,3 +76,31 @@ describe('Operações privadas do Max',()=>{
    expect((await POST(operation({action:'panel_edit'}))).status).toBe(401);
  });
 });
+
+
+describe('escopo privado do Max',()=>{
+ it('separa leituras, edição e publicação por dispositivo',()=>{
+   const scope={operations_enabled:true,allowed_actions:['social_metrics','capacity']};
+   expect(api.maxAllows(scope,'social_metrics')).toBe(true);
+   expect(api.maxAllows(scope,'capacity')).toBe(true);
+   for(const action of ['social_publish','social_draft','plans','grant','social_overview']){
+     expect(api.maxAllows(scope,action)).toBe(false);
+     expect(api.maxAllows({...scope,full_access:true},action)).toBe(true);
+     expect(api.maxAllows({...scope,operations_enabled:false,full_access:true},action)).toBe(false);
+   }
+ });
+ it('não aceita outra empresa nem edição de vídeo sem revisão',()=>{
+   const postId=randomUUID(),revision=1;
+   for(const input of [{action:'social_metrics',network:'youtube',organizationId:id},{action:'social_publish',postId},
+     {action:'social_draft',postId},{action:'social_draft',postId,revision,copy:'false'},
+     {action:'social_draft',postId,revision,startSec:-1},{action:'social_confirm',postId,revision,organizationId:id}]){
+     const body=JSON.stringify(input);
+     expect(api.parseMaxOperation(body,digest(body))).toBeNull();
+   }
+   for(const input of [{action:'social_metrics',network:'youtube'}, {action:'social_draft',postId,revision,copy:true},
+       {action:'social_draft',mediaId:postId,title:'vídeo',targets:['linkedin']},{action:'social_publish',postId,revision}]){
+     const body=JSON.stringify(input);
+     expect(api.parseMaxOperation(body,digest(body))).toEqual(input);
+   }
+ });
+});

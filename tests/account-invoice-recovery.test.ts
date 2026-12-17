@@ -23,7 +23,7 @@ function fixture(status="past_due",found=true){
 describe('invoice recovery page',()=>{
  it.each(['active','past_due'])('opens a real-format UUID for %s while scoping all reads',async status=>{
   const f=fixture(status);const html=renderToStaticMarkup(await f.page.default({params:Promise.resolve({invoiceId})}));
-  expect(html).toContain('Fatura #9D4C5CFF');expect(f.getCurrentWorkspace).toHaveBeenCalledWith({allowRestricted:true});
+  expect(html).toContain('Fatura #9D4C5CFF');expect(f.getCurrentWorkspace).toHaveBeenCalledWith({allowRestricted:true,account:true});
   for(const table of ['billing_invoices','billing_invoice_items','billing_payments'])expect(f.filters).toContainEqual([table,'organization_id',org]);
  });
  it('rejects a malformed ID before reading account data',async()=>{
