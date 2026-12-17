@@ -1,4 +1,6 @@
 "use client";
+import ui from "./development.module.css";
+import {CompanyDirectory,DestinationSelect} from "./development-directory";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 
 import Image from "next/image";
@@ -16,8 +18,8 @@ import {
   RadioTower,
   RefreshCcw,
   Search,
-  Send,
   ShieldCheck,
+  Send,
   Trash2,
   X,
 } from "lucide-react";
@@ -28,7 +30,7 @@ import { McpAdminPanel } from "./mcp-admin-panel";
 import type { StatusTone, Tone } from "@/lib/connectyhub-os-data";
 import { normalizeWhatsappInstanceDisplayName } from "@/lib/whatsapp/instance-display-name";
 import { ConnectyShell } from "./connecty-shell";
-import { DataTable, NeonBadge, PageHeader, Panel, StatusBadge } from "./panel-primitives";
+import { DataTable, NeonBadge, Panel, StatusBadge } from "./panel-primitives";
 
 type Notice = {
   tone: "success" | "warning" | "error";
@@ -102,7 +104,7 @@ const webhookEventGroups = [
   },
 ];
 
-type AdminApiTab = "overview" | "clients" | "instances" | "webhooks" | "provider" | "mcp" | "settings";
+type AdminApiTab = "usage" | "overview" | "clients" | "instances" | "webhooks" | "provider" | "mcp" | "settings";
 type AdminDelivery = AdminGatewayState["deliveries"][number];
 type AdminGatewayClient = AdminGatewayState["clients"][number];
 type AdminGatewayInstance = AdminGatewayState["instances"][number];
@@ -128,13 +130,14 @@ type AdminApiClientItemGroup<T> = {
 };
 
 const adminApiTabs: Array<{ id: AdminApiTab; label: string; icon: LucideIcon }> = [
-  { id: "overview", label: "Visao geral", icon: Activity },
+  { id: "overview", label: "Visão geral", icon: Activity },
+  { id: "usage", label: "Tráfego", icon: RadioTower },
   { id: "clients", label: "Empresas", icon: PlugZap },
-  { id: "instances", label: "Instancias", icon: MessageCircle },
+  { id: "instances", label: "Instâncias", icon: MessageCircle },
   { id: "webhooks", label: "Webhooks", icon: Send },
-  { id: "provider", label: "Provedor · infraestrutura", icon: RadioTower },
+  { id: "provider", label: "Infraestrutura", icon: RadioTower },
   { id: "mcp", label: "MCP (IA)", icon: Bot },
-  { id: "settings", label: "Configuração geral", icon: KeyRound },
+  { id: "settings", label: "Configuração", icon: KeyRound },
 ];
 
 const diagnosticStatusOptions: FilterOption[] = [
@@ -184,10 +187,12 @@ const apiClientStatusOptions: FilterOption[] = [
 
 export function ConnectyHubApiConsole({
   state,
+  health,
   mcp = null,
   userLabel = "CEO_HUMAN_ADM",
 }: {
   state: AdminGatewayState;
+  health?: ReactNode;
   mcp?: McpAdminState | null;
   userLabel?: string;
 }) {
@@ -196,7 +201,8 @@ export function ConnectyHubApiConsole({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [migrationInstance, setMigrationInstance] = useState<AdminGatewayInstance | null>(null);
   const [migrationCopying, setMigrationCopying] = useState<MigrationCredentialKind | null>(null);
-  const [companySearch,setCompanySearch]=useState("");
+  const [choose,setChoose]=useState<"keys"|"manage"|null>(null);
+  const [orgId,setOrgId]=useState("");
   const [activeTab, setActiveTab] = useState<AdminApiTab>("overview");
   const [diagnosticQuery, setDiagnosticQuery] = useState("");
   const [diagnosticStatus, setDiagnosticStatus] = useState("all");
@@ -218,6 +224,7 @@ export function ConnectyHubApiConsole({
   const [usageGroupOpenState, setUsageGroupOpenState] = useState<Record<string, boolean>>({});
   const clientsById = useMemo(() => new Map(state.clients.map((client) => [client.id, client])), [state.clients]);
   const clientsByOrganizationId = useMemo(() => new Map(state.clients.map((client) => [client.organizationId, client])), [state.clients]);
+  const companies=state.organizations.map(o=>({...o,linked:clientsByOrganizationId.has(o.id)}));
   const keysByClient = useMemo(() => groupBy(state.keys, (key) => key.clientId), [state.keys]);
   const endpointsByClient = useMemo(() => groupBy(state.endpoints, (endpoint) => endpoint.clientId), [state.endpoints]);
   const instancesByClient = useMemo(() => groupBy(state.instances, (instance) => instance.apiClientId ?? "internal"), [state.instances]);
@@ -672,36 +679,27 @@ export function ConnectyHubApiConsole({
 
   return (
     <ConnectyShell mode="admin" isPlatformAdmin userLabel={userLabel} activeHref="/admin/api-whatsapp">
-      <PageHeader
-        eyebrow="ConnectyHub API / WhatsApp Gateway"
-        title="API WhatsApp ConnectyHub"
-        description="Controle de empresas com acesso a API, clientes em uso, chaves, webhooks e instancias adotadas."
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <NeonBadge tone="green">{state.summary.activeClients} empresas com acesso</NeonBadge>
-            <NeonBadge tone="amber">{clientsUsingApi.length} usando API</NeonBadge>
-            <NeonBadge tone="cyan">{state.summary.connectedApiInstances} instancias conectadas</NeonBadge>
-            <NeonBadge tone={healthTone(gatewayHealth.status)}>{healthLabel(gatewayHealth.status)}</NeonBadge>
+      <div className={ui.page+" "+ui.wa}>
+        <header className={ui.header}>
+          <div><h1><MessageCircle size={24}/>API WhatsApp</h1><p>Conexões por QR Code, credenciais e entregas</p></div>
+          <div className={ui.links}>
+            <a className={ui.action} href="/admin/documentacao#whatsapp">Documentação</a>
+            <button className={ui.action} type="button" aria-expanded={choose==="manage"} onClick={()=>setChoose(choose==="manage"?null:"manage")}><PlugZap size={16}/>Abrir empresa</button>
+            <button className={ui.primary} type="button" aria-expanded={choose==="keys"} onClick={()=>setChoose(choose==="keys"?null:"keys")}><KeyRound size={16}/>Criar chave</button>
           </div>
-        }
-      />
-
-      <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="text-base font-semibold">Criar e gerenciar uma API de WhatsApp</h2>
-          <p className="mt-1 text-slate-600">Selecione a empresa para ver o titular, as credenciais, as instâncias e os webhooks.</p></div>
-          <a href="/admin/desenvolvedores" className="font-semibold text-blue-700 underline">Projetos e chaves</a>
-        </div>
-        <div className="mt-3 grid gap-2 md:grid-cols-2">
-          <input className={inputClassName} type="search" placeholder="Buscar empresa ou identificador" aria-label="Buscar empresa para a API"
-            value={companySearch} onChange={e=>setCompanySearch(e.target.value)}/>
-          <select aria-label="Abrir API da empresa" className={inputClassName} value="" onChange={e=>{if(e.target.value)router.push("/admin/api-whatsapp?empresa="+e.target.value)}}>
-            <option value="">Selecionar empresa…</option>
-            {state.organizations.filter(o=>[o.name,o.slug,o.id].join(" ").toLowerCase().includes(companySearch.trim().toLowerCase())).map(o=>
-              <option value={o.id} key={o.id}>{o.name} · {o.slug}</option>)}
-          </select>
-        </div>
-      </section>
+        </header>
+        {choose&&<section className={ui.tray}>
+          <div className={ui.toolbar}><h2>{choose==="keys"?"Criar chave de WhatsApp":"Gerenciar API da empresa"}</h2>
+            <button aria-label="Fechar seleção" onClick={()=>setChoose(null)} className={ui.action}><X size={15}/></button></div>
+          <p className={ui.subtext}>Selecione a empresa e confira o titular e o projeto de destino antes de gerar uma chave.</p>
+          <CompanyDirectory items={companies} href={id=>"/admin/api-whatsapp?empresa="+id+(choose==="keys"?"&aba=chaves":"")}/>
+        </section>}
+        <nav className={ui.tabs} aria-label="Seções da API WhatsApp">
+          {adminApiTabs.map(({id,label,icon:Icon})=>
+            <button key={id} type="button" aria-current={id===activeTab?"page":undefined} onClick={()=>{setChoose(null);setActiveTab(id)}}>
+              <Icon size={16}/>{label}{id==="webhooks"&&state.summary.webhookFailures24h>0&&<span className={ui.alert}>{state.summary.webhookFailures24h}</span>}
+            </button>)}
+        </nav>
       {state.warnings.length > 0 && (
         <Panel className="mb-5" title="Avisos do gateway" eyebrow="schema / provedor">
           <ul className="space-y-2 text-[13px] leading-6 text-amber-200">
@@ -713,7 +711,7 @@ export function ConnectyHubApiConsole({
       )}
 
       {notice && (
-        <Panel className="mb-5" title={notice.tone === "error" ? "Falha na acao" : "Acao concluida"} eyebrow="admin api">
+        <Panel className="mb-5" title={notice.tone === "error" ? "Falha na ação" : "Ação concluída"} eyebrow="admin api">
           <div className="space-y-3">
             <NeonBadge tone={notice.tone === "error" ? "rose" : notice.tone === "warning" ? "amber" : "green"}>
               {notice.message}
@@ -728,52 +726,39 @@ export function ConnectyHubApiConsole({
         </Panel>
       )}
 
-      <div className="mb-5 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 xl:grid-cols-4 2xl:grid-cols-7 2xl:gap-4">
-        <MetricTile icon={PlugZap} label="Empresas com acesso" value={String(state.summary.clients)} detail={`${state.summary.activeClients} ativas`} tone="cyan" />
-        <MetricTile icon={KeyRound} label="Usando API" value={String(clientsUsingApi.length)} detail={`${state.summary.activeKeys} chaves ativas`} tone="green" />
-        <MetricTile icon={MessageCircle} label="Instancias API" value={String(state.summary.apiInstances)} detail={`${state.summary.connectedApiInstances} conectadas`} tone="green" />
-        <MetricTile icon={RadioTower} label="Provedor" value={String(state.summary.providerInstances)} detail={`${state.summary.unmappedProviderInstances} disponiveis p/ API`} tone="amber" />
-        <MetricTile icon={Activity} label="24h" value={String(state.summary.requests24h)} detail="requests API" tone="violet" />
-        <MetricTile icon={Send} label="Webhooks 24h" value={String(state.summary.webhookDeliveries24h)} detail={`${state.summary.webhookFailures24h} falhas`} tone={state.summary.webhookFailures24h > 0 ? "amber" : "cyan"} />
-        <MetricTile icon={ShieldCheck} label="Saude API" value={healthLabel(gatewayHealth.status)} detail={`${gatewayHealth.critical} criticos / ${gatewayHealth.warning} avisos`} tone={healthTone(gatewayHealth.status)} />
-      </div>
-
-      <ApiTrafficPanel state={state} />
-
-      <div className="mb-5 overflow-x-auto pb-1">
-        <div className="flex min-w-max gap-2 rounded-2xl border border-slate-800 bg-slate-950/45 p-1">
-          {adminApiTabs.map((tab) => {
-            const Icon = tab.icon;
-            const selected = activeTab === tab.id;
-
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                className={`flex h-10 items-center gap-2 rounded-xl px-4 font-mono text-[11px] uppercase tracking-widest transition ${
-                  selected
-                    ? "bg-cyan-400/15 text-cyan-100 ring-1 ring-cyan-400/40"
-                    : "text-slate-500 hover:bg-slate-900 hover:text-slate-200"
-                }`}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-                {tab.id === "webhooks" && state.summary.webhookFailures24h > 0 && (
-                  <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] text-amber-200">
-                    {state.summary.webhookFailures24h}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+      {activeTab==="overview"&&<>
+        <div className={ui.metrics}>
+          <MetricTile icon={PlugZap} label="Empresas ativas" value={String(state.summary.activeClients)} detail={state.summary.clients+" projetos · "+state.summary.activeKeys+" chaves ativas"}/>
+          <MetricTile icon={MessageCircle} label="Instâncias conectadas" value={String(state.summary.connectedApiInstances)} detail={state.summary.apiInstances+" instâncias da API"}/>
+          <MetricTile icon={Activity} label="Chamadas em 24h" value={String(state.traffic.requests24h)} detail={state.traffic.failedRequests24h+" falhas · "+formatLatency(state.traffic.averageLatencyMs)+" em média"}/>
+          <MetricTile icon={Send} label="Webhooks em 24h" value={String(state.summary.webhookDeliveries24h)} detail={state.summary.webhookFailures24h+" falhas de entrega"}/>
         </div>
-      </div>
-
+        <div className={ui.split}>
+          <section className={ui.meter}>
+            <div className={ui.meterHeading}><h2>Rotas mais usadas</h2><small>Últimas 24 horas</small></div>
+            {state.traffic.topEndpoints.slice(0,5).map(e=><div className={ui.ranking} key={e.method+e.endpoint}>
+              <span title={e.endpoint}>{e.method} {e.endpoint}</span><div className={ui.rail}><i style={{width:(100*e.requests/Math.max(1,...state.traffic.topEndpoints.map(t=>t.requests)))+"%"}}/></div>
+              <b>{e.requests}</b></div>)}
+            {!state.traffic.topEndpoints.length&&<p>Sem chamadas neste período.</p>}
+            <button className={ui.action} type="button" onClick={()=>setActiveTab("usage")}>Ver tráfego e latência</button>
+          </section>
+          <section className={ui.meter}>
+            <div className={ui.meterHeading}><h2>Estado do serviço</h2><NeonBadge tone={healthTone(gatewayHealth.status)}>{healthLabel(gatewayHealth.status)}</NeonBadge></div>
+            <div className={ui.toolbar}>Sucesso em 24h<strong>{state.traffic.requests24h?state.traffic.successRate24h+"%":"Sem tráfego"}</strong></div>
+            <div className={ui.rail}><i style={{background:"#0aa58a",width:(state.traffic.requests24h?state.traffic.successRate24h:0)+"%"}}/></div>
+            <div className={ui.toolbar}>Empresas com tráfego em 24h<strong>{state.traffic.activeClients24h}</strong></div>
+            <div className={ui.toolbar}>Instâncias do provedor<strong>{state.summary.providerInstances} · {state.summary.unmappedProviderInstances} disponíveis</strong></div>
+            <div className={ui.toolbar}>Diagnóstico<strong>{gatewayHealth.critical} críticos · {gatewayHealth.warning} avisos</strong></div>
+            <button type="button" className={ui.action} onClick={()=>setActiveTab("webhooks")}>Verificar webhooks</button>
+          </section>
+        </div>
+      </>}
+      {activeTab==="usage"&&<ApiTrafficPanel state={state}/>}
+      {activeTab==="provider"&&<details className={ui.card}><summary className="cursor-pointer font-semibold">Orkesio · webhooks assinados por número</summary>{health}</details>}
       <div className="space-y-5">
         <div className="space-y-5">
           {activeTab === "clients" && (
-            <Panel title="Empresas com acesso a API" eyebrow="empresa / acesso / uso real">
+            <Panel title="Empresas com acesso à API" eyebrow="empresa / acesso / uso real">
             {state.clients.length > 0 ? (
               <div className="space-y-3">
                 <TableFilterBar
@@ -816,7 +801,7 @@ export function ConnectyHubApiConsole({
                           >
                             <a className="mb-3 inline-flex rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white" href={"/admin/api-whatsapp?empresa="+client.organizationId+"&projeto="+client.id}>Gerenciar chaves, instâncias e webhooks ↗</a>
                             <DataTable
-                              columns={["Acesso", "Uso API", "Saude", "Chaves", "Instancias API", "Webhooks", "Plano"]}
+                              columns={["Acesso", "Uso API", "Saúde", "Chaves", "Instancias API", "Webhooks", "Plano"]}
                               rows={[[
                                 <StatusBadge key="status" status={client.status === "active" ? "online" : client.status === "paused" ? "warning" : "idle"} label={client.status} />,
                                 <StatusBadge key="usage" status={inUse ? "online" : "idle"} label={inUse ? "cliente API" : "sem uso"} />,
@@ -884,7 +869,7 @@ export function ConnectyHubApiConsole({
                             )}
                           >
                             <DataTable
-                              columns={["Instancia", "Status", "Saude", "Numero", "Webhook", "Ultimo sinal", "Acoes"]}
+                              columns={["Instancia", "Status", "Saúde", "Numero", "Webhook", "Último sinal", "Acoes"]}
                               rows={group.instances.map((instance) => [
                                 <InstanceIdentityCell
                                   key="id"
@@ -933,8 +918,8 @@ export function ConnectyHubApiConsole({
             </Panel>
           )}
 
-          {(activeTab === "overview" || activeTab === "webhooks") && (
-            <Panel title="Diagnostico de webhook por cliente" eyebrow="entrada / entrega / resposta">
+          {activeTab === "webhooks" && (
+            <Panel title="Diagnóstico de webhook por cliente" eyebrow="entrada / entrega / resposta">
             {clientsUsingApi.length > 0 ? (
               <div className="space-y-3">
                 <TableFilterBar
@@ -1192,7 +1177,7 @@ export function ConnectyHubApiConsole({
             </Panel>
           )}
 
-          {(activeTab === "overview" || activeTab === "provider") && (
+          {(activeTab === "usage" || activeTab === "provider") && (
             <Panel title="Uso recente da API" eyebrow="requests / status / provedor">
             {state.usage.length > 0 ? (
               <div className="space-y-3">
@@ -1231,7 +1216,7 @@ export function ConnectyHubApiConsole({
                             )}
                           >
                             <DataTable
-                              columns={["Endpoint", "Status", "Unidade", "Latencia", "Quando"]}
+                              columns={["Endpoint", "Status", "Unidade", "Latência", "Quando"]}
                               rows={group.items.map((event) => [
                                 <TextCell key="endpoint" value={event.endpoint} muted={event.requestId ?? event.provider ?? "gateway"} />,
                                 <StatusBadge key="status" status={(event.statusCode ?? 500) < 400 ? "online" : "critical"} label={String(event.statusCode ?? "-")} />,
@@ -1260,18 +1245,13 @@ export function ConnectyHubApiConsole({
 
         {activeTab === "settings" && (
           <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
-          <Panel title="Garantir acesso a API" eyebrow="empresa / produto">
+          <Panel title="Habilitar acesso à API" eyebrow="empresa / produto">
             <form className="space-y-3" onSubmit={submitForm}>
               <input name="action" type="hidden" value="create_client" />
               <Field label="Empresa">
-                <select name="organizationId" required className={inputClassName}>
-                  <option value="">Selecione</option>
-                  {state.organizations.map((organization) => (
-                    <option key={organization.id} value={organization.id}>{organization.name}</option>
-                  ))}
-                </select>
+                <DestinationSelect name="organizationId" label="Empresa" items={companies} value={orgId} onSelect={setOrgId}/>
               </Field>
-              <Field label="Nome tecnico">
+              <Field label="Nome técnico">
                 <input name="name" required className={inputClassName} placeholder="Sistema Buffalo Mass" />
               </Field>
               <Field label="Email">
@@ -1354,6 +1334,7 @@ export function ConnectyHubApiConsole({
           onCopyCredential={copyMigrationCredential}
         />
       )}
+      </div>
     </ConnectyShell>
   );
 }
@@ -1494,7 +1475,7 @@ function ApiTrafficPanel({ state }: { state: AdminGatewayState }) {
 
   return (
     <Panel className="mb-5" title="Telemetria da API" eyebrow="trafego / consumo / qualidade">
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2 xl:gap-4">
+      <div className="grid grid-cols-2 gap-2 xl:grid-cols-5">
         <MetricTile
           icon={Activity}
           label="Sucesso 24h"
@@ -1518,21 +1499,21 @@ function ApiTrafficPanel({ state }: { state: AdminGatewayState }) {
         />
         <MetricTile
           icon={MessageCircle}
-          label="Instancias"
+          label="Instâncias"
           value={String(traffic.instanceRequests24h)}
           detail={`${traffic.webhookRequests24h} webhooks`}
           tone="violet"
         />
         <MetricTile
           icon={RadioTower}
-          label="Latencia media"
+          label="Latência média"
           value={formatLatency(traffic.averageLatencyMs)}
           detail={`${traffic.providerProxyRequests24h} provider proxy`}
           tone="amber"
         />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+      <div className="mt-4 grid gap-4">
         <div className="rounded-2xl border border-slate-800/80 bg-slate-950/20 p-3">
           <div className="mb-3 flex items-center justify-between gap-3">
             <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Endpoints mais usados</p>
@@ -1540,7 +1521,7 @@ function ApiTrafficPanel({ state }: { state: AdminGatewayState }) {
           </div>
           {hasEndpointRows ? (
             <DataTable
-              columns={["Endpoint", "Requests", "Erros", "Msgs", "Latencia"]}
+              columns={["Endpoint", "Chamadas", "Erros", "Msgs", "Latência"]}
               rows={traffic.topEndpoints.map((endpoint) => [
                 <TextCell key="endpoint" value={`${endpoint.method} ${endpoint.endpoint}`} muted={formatDate(endpoint.lastUsedAt)} />,
                 <TextCell key="requests" value={String(endpoint.requests)} muted="24h" />,
@@ -1556,12 +1537,12 @@ function ApiTrafficPanel({ state }: { state: AdminGatewayState }) {
 
         <div className="rounded-2xl border border-slate-800/80 bg-slate-950/20 p-3">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Clientes com trafego</p>
+            <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Clientes com tráfego</p>
             <NeonBadge tone="green">{traffic.topClients.length} clientes</NeonBadge>
           </div>
           {hasClientRows ? (
             <DataTable
-              columns={["Cliente", "Requests", "Msgs", "Webhooks", "Ultimo"]}
+              columns={["Cliente", "Chamadas", "Msgs", "Webhooks", "Último"]}
               rows={traffic.topClients.map((client) => [
                 <TextCell key="client" value={client.organizationName ?? client.clientName} muted={client.clientName} />,
                 <TextCell key="requests" value={String(client.requests)} muted={`${client.errors} erros`} />,
@@ -1579,31 +1560,8 @@ function ApiTrafficPanel({ state }: { state: AdminGatewayState }) {
   );
 }
 
-function MetricTile({
-  icon: Icon,
-  label,
-  value,
-  detail,
-  tone,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  detail: string;
-  tone: Tone;
-}) {
-  return (
-    <div className="min-w-0 rounded-xl p-2 sm:rounded-2xl sm:p-4" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
-      <div className="flex min-w-0 items-start justify-between gap-1.5 sm:gap-3">
-        <p className="min-w-0 truncate font-mono text-[11px] uppercase tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-widest">{label}</p>
-        <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 sm:flex">
-          <Icon className="h-4 w-4 text-cyan-300" />
-        </div>
-      </div>
-      <p className="mt-1 truncate font-mono text-[16px] font-bold leading-none sm:mt-3 sm:text-[26px]" style={{ color: "var(--ch-text)" }}>{value}</p>
-      <div className="mt-1 hidden sm:mt-3 sm:block"><NeonBadge tone={tone}>{detail}</NeonBadge></div>
-    </div>
-  );
+function MetricTile({icon:Icon,label,value,detail}:{icon:LucideIcon;label:string;value:string;detail:string;tone?:Tone}){
+  return <div className={ui.tile}><label><Icon size={16}/>{label}</label><strong>{value}</strong><small>{detail}</small></div>;
 }
 
 function InstanceIdentityCell({
@@ -1931,7 +1889,7 @@ function healthLabel(status: string | null | undefined) {
   if (status === "ok") return "ok";
   if (status === "warning") return "atencao";
   if (status === "critical") return "critico";
-  return "sem check";
+  return "Sem verificação";
 }
 
 function healthSummaryDetail(health: AdminGatewayClient["health"] | null | undefined) {
@@ -2040,7 +1998,7 @@ function successMessage(action: string) {
     retry_delivery: "Reenvio de webhook registrado.",
   };
 
-  return messages[action] ?? "Acao concluida.";
+  return messages[action] ?? "Ação concluída.";
 }
 
 function formatDate(value: string | null | undefined) {

@@ -2,6 +2,7 @@
 import { LabelIcon } from "@/components/connectyhub-os/panel-tabs";
 import {useCallback,useEffect,useState} from "react";
 import {BookOpen,Copy,KeyRound,Link2,RefreshCw,ShieldCheck} from "lucide-react";
+import {DestinationSelect} from "./development-directory";
 import {ConnectyShell} from "./connecty-shell";
 import {MetaLogo} from "@/components/brand/meta-logo";
 import {MetaApiPanel} from "./meta-api-panel";
@@ -11,7 +12,7 @@ const field="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text
 export function OfficialApiConsole({admin=false}:{admin?:boolean}) {
  const [state,setState]=useState<State>(),[clientId,setClientId]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[secret,setSecret]=useState(""),[name,setName]=useState("Produção"),[readOnly,setReadOnly]=useState(false),[url,setUrl]=useState(""),[tab,setTab]=useState("conectar"),[monthly,setMonthly]=useState(1000),[minute,setMinute]=useState(60);
  const endpoint=`/api/dashboard/official-api${admin?"?admin=1":""}`;
- const load=useCallback(async()=>{try {const response=await fetch(endpoint);const data=await response.json();if(!response.ok)throw Error(data.error);setState(data);setClientId(id=>id||data.clients[0]?.id||"");}catch(e){setError((e as Error).message);}},[endpoint]);
+ const load=useCallback(async()=>{try {const response=await fetch(endpoint);const data=await response.json();if(!response.ok)throw Error(data.error);setState(data);setClientId(id=>data.clients.some((c:State["clients"][number])=>c.id===id)?id:(data.clients.length===1?data.clients[0].id:""));}catch(e){setError((e as Error).message);}},[endpoint]);
  useEffect(()=>{void load();},[load]);
  const project=state?.projects.find(p=>p.client_id===clientId),client=state?.clients.find(c=>c.id===clientId);
  useEffect(()=>{setMonthly(project?.monthly_limit??1000);setMinute(project?.per_minute??60);},[project]);
@@ -21,8 +22,10 @@ export function OfficialApiConsole({admin=false}:{admin?:boolean}) {
   <header className="flex flex-wrap items-start justify-between gap-4"><div><span className="text-sm font-medium text-blue-700">Desenvolvimento interno</span><h1 className="mt-1 flex items-center gap-3 text-2xl font-semibold tracking-tight"><MetaLogo size={28} className="shrink-0"/>API oficial Meta</h1><p className="mt-1 text-sm text-slate-500">Conecte o número, gere uma chave e integre seu sistema.</p></div><a className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50" href="/admin/documentacao#oficial" target="_blank" rel="noreferrer"><BookOpen size={16}/>Documentação</a></header>
   
   {error&&<p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-  <div className="flex flex-wrap items-end gap-3"><label className="min-w-0 flex-1 text-sm font-semibold">Projeto<select className={`${field} mt-2`} value={clientId} onChange={e=>{setClientId(e.target.value);setSecret("");}}>{state?.clients.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label><button className={button} onClick={()=>void load()} aria-label="Atualizar"><RefreshCw size={16}/></button></div>
-  {!state?<p>Carregando configuração…</p>:!client?<p>Crie um projeto no <a className="text-blue-700 underline" href={`${base}/api-whatsapp`}>painel de APIs</a> para começar.</p>:<>
+  <div className="flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1 space-y-2 text-sm font-semibold">Projeto
+    <DestinationSelect label="Projeto" disabled={busy} items={state?.clients??[]} value={clientId} onSelect={id=>{setClientId(id);setSecret("");setError("");setUrl("");setTab("conectar");}}/>
+  </div><button className={button} onClick={()=>void load()} aria-label="Atualizar"><RefreshCw size={16}/></button></div>
+  {!state?<p>Carregando configuração…</p>:!client&&state.clients.length?<p className="rounded-xl border border-slate-200 bg-white p-5 text-sm">Selecione o projeto para gerenciar conexões, chaves e webhooks.</p>:!client?<p>Crie um projeto no <a className="text-blue-700 underline" href={`${base}/api-whatsapp`}>painel de APIs</a> para começar.</p>:<>
   <div className="flex flex-wrap gap-2" role="tablist" aria-label="Configuração da API oficial">{([["conectar","Números",state.grants.some(g=>g.client_id===clientId)],["chaves","Chaves",state.keys.some(k=>k.client_id===clientId&&k.status==="active")],["webhooks","Webhooks",state.webhooks.some(w=>w.client_id===clientId)],["uso","Uso e entregas",null],["meta","Recursos Meta",null]] as Array<[string,string,boolean|null]>).map(([id,label,done],index)=><button role="tab" aria-selected={tab===id} key={id} onClick={()=>setTab(id)} className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium transition ${tab===id?"bg-blue-50 text-blue-800 ring-1 ring-blue-200":"text-slate-600 hover:bg-slate-100"}`}>{done===null?null:<span className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${done?"bg-emerald-500 text-white":tab===id?"bg-blue-700 text-white":"bg-slate-100 text-slate-500"}`}>{done?"✓":index+1}</span>}<LabelIcon label={label} />{label}</button>)}</div>
   {client.status!=="active"&&<p role="status" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{admin?"A API desta empresa está pausada. Libere o cliente em API WhatsApp → Empresas para gerar chaves.":"A API da sua empresa está pausada. Fale com a ConnectyHub para liberar; enquanto isso não é possível gerar chaves."}</p>}
   {!project?<section className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Prepare seu projeto</h2><p className="my-3 text-sm text-slate-600">Habilite a configuração para escolher quais números este projeto pode usar. Suas chaves da API por QR continuam separadas.</p><button disabled={busy} className={button} onClick={()=>void action("initialize")}>Configurar API oficial</button></section>:<>

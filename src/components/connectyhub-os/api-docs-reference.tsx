@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { AiApiDocs, AiDocsSidePanel, AiDocsNavigation, isAiDocSection } from "./ai-api-docs";
+import ui from "./docs-workspace.module.css";
+import { useRef, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { AiApiDocs, AiDocsNavigation, isAiDocSection } from "./ai-api-docs";
 import { OfficialApiDocs, OfficialApiDocsDownloads, OfficialDocsNavigation } from "./official-api-docs";
 import { ApiDocsProductNavigation } from "./api-docs-navigation";
 import { IntelligenceDocs, IntelligenceDocsNavigation } from "./intelligence-docs";
@@ -15,11 +16,11 @@ import {
   Database,
   Eye,
   EyeOff,
-  FileJson,
+  Download, List, ChevronRight, ArrowLeft,
   History,
   KeyRound,
   Loader2,
-  type LucideIcon,
+
   Play,
   RotateCcw,
   Search,
@@ -40,6 +41,7 @@ import type {
 
 type SelectedDoc =
   | { type: "overview" }
+  | { type: "guide"; id: GuideId }
   | { type: "tag"; name: string }
   | { type: "endpoint"; id: string }
   | { type: "schema"; name: string };
@@ -82,20 +84,28 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
   const officialSection = hash === "oficial" || hash.startsWith("oficial/");
   const consultationSection = hash === "consultas" || hash.startsWith("consultas/");
   const activeProduct = aiSection ? "ia" : voiceSection ? "voz" : officialSection ? "oficial" : consultationSection ? "consultas" : "whatsapp";
-  useEffect(() => {
-    if (!hash) return;
-    const target = document.getElementById(hash) ?? document.getElementById("doc-content");
-    target?.scrollIntoView({ block: "start", behavior: officialSection ? "instant" : "auto" });
-  }, [hash, officialSection]);
+  const reader = useRef<HTMLDivElement>(null);
+  const [indexOpen, setIndexOpen] = useState(false);
+  const [consoleOpen, setConsoleOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<SelectedDoc>({ type: "overview" });
   const [sideTab, setSideTab] = useState<SideTab>("try");
   const [baseUrl, setBaseUrl] = useState(() => catalog.baseUrl);
   const [apiToken, setApiToken] = useState("");
-  const [openGroups, setOpenGroups] = useState<string[]>(() => catalog.groups.slice(0, 5).map((group) => group.name));
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
+  const [schemasOpen, setSchemasOpen] = useState(false);
+  useEffect(() => {
+    if (reader.current) reader.current.scrollTop = 0;
+  }, [hash, selected, consoleOpen]);
+
+  const fileRoot = "/admin/documentacao";
+  const files = activeProduct === "consultas" ? "/intelligence" : activeProduct === "whatsapp" ? "" : "/" + activeProduct;
 
   function selectWhatsApp(doc: SelectedDoc) {
     setSelected(doc);
+    setConsoleOpen(false);
+    setIndexOpen(false);
+    setSideTab("try");
     if (aiSection || voiceSection || officialSection || consultationSection) window.location.hash = "whatsapp";
   }
 
@@ -106,11 +116,12 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
     return catalog.groups
       .map((group) => ({
         ...group,
-        endpoints: group.endpoints.filter((endpoint) => endpointMatches(endpoint, normalizedQuery)),
+        endpoints: group.name.toLowerCase().includes(normalizedQuery) ? group.endpoints : group.endpoints.filter((endpoint) => endpointMatches(endpoint, normalizedQuery)),
       }))
       .filter((group) => group.endpoints.length > 0 || group.name.toLowerCase().includes(normalizedQuery));
   }, [catalog.groups, normalizedQuery]);
 
+  const schemas = catalog.schemas.filter(s => s.name.toLowerCase().includes(normalizedQuery));
   const selectedEndpoint = useMemo(() => {
     if (selected.type !== "endpoint") return null;
     return catalog.groups.flatMap((group) => group.endpoints).find((endpoint) => endpoint.id === selected.id) ?? null;
@@ -131,54 +142,36 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
   }
 
   return (
-    <section id="referencia" className="border-t border-white/10 bg-[#05070a] pt-2">
-      <header className="mx-auto max-w-[1760px] border-b border-white/10 px-4 pb-6 pt-8 sm:px-6 lg:px-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-300">Documentação interna ConnectyHub</p>
-        <h1 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">APIs de WhatsApp, Meta, IA, Voz e Consultas</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Escolha uma API para consultar os métodos, ver exemplos e baixar a especificação OpenAPI. Para WhatsApp Business, Instagram e Facebook, use a API oficial Meta.</p>
-
+    <section id="referencia" className={ui.workspace} onClick={event => {
+      if ((event.target as Element).closest('a[href^="#"]')) setIndexOpen(false);
+    }}>
+      <header className={ui.heading}>
+        <h1><BookOpen size={24} />Documentação interna</h1>
+        <div className={ui.actions}>
+          {activeProduct !== "consultas" && <a href={fileRoot + (files || "/whatsapp") + "/guide.md"} download><Download size={15}/>Guia MD</a>}
+          <a href={fileRoot + files + "/openapi.json"} download><Download size={15}/>OpenAPI JSON</a>
+        </div>
       </header>
-      <ApiDocsProductNavigation active={activeProduct} onWhatsApp={() => setSelected({ type: "overview" })} />
-      <div className="mx-auto grid max-w-[1760px] gap-0 px-4 py-6 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:px-8 xl:grid-cols-[260px_minmax(0,1fr)_340px]">
-        <aside aria-label="Navegação da documentação" className={`${officialSection ? "hidden lg:block" : ""} max-h-[18rem] min-w-0 overflow-y-auto lg:sticky lg:top-[174px] lg:max-h-[calc(100dvh-12rem)] lg:border-r lg:border-white/10 lg:pr-5`}>
+      <div className={ui.frame}>
+        <ApiDocsProductNavigation active={activeProduct} onWhatsApp={() => selectWhatsApp({ type: "overview" })} />
+        <button type="button" className={ui.indexToggle} aria-controls="docs-index" aria-expanded={indexOpen} onClick={() => setIndexOpen(!indexOpen)}>
+          <List size={16}/>{indexOpen ? "Voltar ao conteúdo" : "Buscar e navegar pelos tópicos"}<ChevronDown size={16}/>
+        </button>
+        <div className={ui.body} data-index-open={indexOpen}>
+        <aside id="docs-index" key={activeProduct} aria-label="Navegação da documentação" className={ui.index}>
           {aiSection ? <AiDocsNavigation selected={aiSection} /> : null}
           {officialSection ? <OfficialDocsNavigation selected={hash} /> : null}
           {voiceSection ? <VoiceDocsNavigation selected={hash} /> : null}
           {consultationSection ? <IntelligenceDocsNavigation selected={hash} /> : null}
-          <div hidden={Boolean(aiSection) || voiceSection || officialSection || consultationSection}>
-          <div className="mb-4 flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-3">
-            <Search className="h-4 w-4 text-slate-500" />
-            <input
-              className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
-              placeholder="Buscar docs, endpoints, schemas"
-              aria-label="Buscar na documentação WhatsApp"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-
-          <button
-            className={`mb-3 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-bold transition ${selected.type === "overview" ? "bg-cyan-400/15 text-cyan-100" : "text-slate-300 hover:bg-white/[0.04] hover:text-white"}`}
-            type="button"
-            onClick={() => selectWhatsApp({ type: "overview" })}
-          >
-            <BookOpen className="h-4 w-4" />
-            Visão geral · WhatsApp
+          {activeProduct === "whatsapp" && <>
+          <label className={ui.search}><Search size={16}/>
+            <input type="search" placeholder="Buscar rota ou schema" aria-label="Buscar na documentação WhatsApp" value={query} onChange={e=>setQuery(e.target.value)}/>
+          </label>
+          <button type="button" className={ui.indexRow} aria-current={selected.type==="overview"?"page":undefined} onClick={()=>{setQuery("");selectWhatsApp({type:"overview"})}}>
+            <BookOpen size={16}/>Visão geral
           </button>
-
-          <div className="mb-3 rounded-lg border border-emerald-400/15 bg-emerald-400/5 p-3">
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <MiniStat label="Endpoints" value={catalog.stats.endpoints} />
-              <MiniStat label="Grupos" value={catalog.stats.groups} />
-              <MiniStat label="Schemas" value={catalog.stats.schemas} />
-            </div>
-          </div>
-
-          <div className="mb-3 flex items-center justify-between px-1">
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-slate-500">Endpoints</p>
-            <span className="font-mono text-[11px] text-slate-500">{catalog.stats.endpoints}</span>
-          </div>
-
+          <div className={ui.caption}>Endpoints <span>{filteredGroups.reduce((n,g)=>n+g.endpoints.length,0)}</span></div>
+          {!filteredGroups.length && !schemas.length && <p role="status">Nenhuma rota ou schema encontrado.</p>}
           <nav aria-label="Endpoints WhatsApp" className="space-y-1">
             {filteredGroups.map((group) => {
               const isOpen = normalizedQuery ? true : openGroups.includes(group.name);
@@ -187,8 +180,9 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
                   <button
                     className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition ${selected.type === "tag" && selected.name === group.name ? "bg-cyan-400/15 text-cyan-100" : "text-slate-300 hover:bg-white/[0.04] hover:text-white"}`}
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => {
-                      selectWhatsApp({ type: "tag", name: group.name });
+                      if (!window.matchMedia("(max-width: 900px)").matches) selectWhatsApp({ type: "tag", name: group.name });
                       if (!normalizedQuery) toggleGroup(group.name);
                     }}
                   >
@@ -200,7 +194,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
                     <div className="ml-4 mt-1 space-y-1 border-l border-white/10 pl-2">
                       {group.endpoints.map((endpoint) => (
                         <button
-                          key={endpoint.id}
+                          key={endpoint.id} title={endpoint.summary + " · " + endpoint.path}
                           className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition ${selected.type === "endpoint" && selected.id === endpoint.id ? "bg-cyan-400/15 text-cyan-100" : "text-slate-400 hover:bg-white/[0.04] hover:text-white"}`}
                           type="button"
                           onClick={() => {
@@ -219,13 +213,10 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
             })}
           </nav>
 
-          <div className="mt-8">
-            <div className="mb-3 flex items-center justify-between px-1">
-              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-slate-500">Schemas</p>
-              <span className="font-mono text-[11px] text-slate-500">{catalog.schemas.length}</span>
-            </div>
-            <div className="space-y-1">
-              {catalog.schemas.map((schema) => (
+          {schemas.length>0 && <button className={ui.indexRow} type="button" aria-expanded={schemasOpen||!!normalizedQuery} onClick={()=>setSchemasOpen(!schemasOpen)}>
+            <Database size={16}/>Schemas ({schemas.length})<ChevronDown size={14}/>
+          </button>}
+          {(schemasOpen||!!normalizedQuery)&&schemas.map((schema) => (
                 <button
                   key={schema.name}
                   className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition ${selected.type === "schema" && selected.name === schema.name ? "bg-violet-400/15 text-violet-100" : "text-slate-400 hover:bg-white/[0.04] hover:text-white"}`}
@@ -237,36 +228,29 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
                   <span className="font-mono text-[11px] text-slate-500">{schema.fields.length}</span>
                 </button>
               ))}
-            </div>
-          </div>
-          </div>
+          </>}
         </aside>
-
-        <div id="doc-content" style={{scrollMarginTop:"11rem"}} className="min-w-0 scroll-mt-44 pt-8 lg:pt-0 lg:pl-8 xl:pr-8">
-          {aiSection ? <AiApiDocs section={aiSection} /> : null}
-          {consultationSection ? <IntelligenceDocs/> : null}
-          {voiceSection ? <VoiceApiDocs /> : null}
-          {officialSection ? <OfficialApiDocs selected={hash} /> : null}
-          {!aiSection && !voiceSection && !officialSection && !consultationSection ? <>
-          {selected.type === "overview" ? <Overview catalog={catalog} /> : null}
-          {selectedGroup ? <TagView group={selectedGroup} onSelectEndpoint={(id) => selectWhatsApp({ type: "endpoint", id })} /> : null}
-          {selectedEndpoint ? <EndpointView endpoint={selectedEndpoint} /> : null}
-          {selectedSchema ? <SchemaView schema={selectedSchema} /> : null}
-          </> : null}
+        <div ref={reader} id="doc-content" tabIndex={0} className={ui.reader}>
+          {aiSection && <AiApiDocs section={aiSection}/>}
+          {consultationSection && <IntelligenceDocs selected={hash}/>}
+          {voiceSection && <VoiceApiDocs selected={hash}/>}
+          {officialSection && (hash==="oficial/arquivos"?<OfficialApiDocsDownloads/>:<OfficialApiDocs selected={hash}/>)}
+          {activeProduct==="whatsapp" && <>
+            {selected.type!=="overview" && <div className={ui.context}>
+              <button type="button" onClick={()=>selectWhatsApp({type:"overview"})}><ArrowLeft size={16}/>Visão geral</button>
+              {selectedEndpoint && <button type="button" aria-pressed={consoleOpen} onClick={()=>setConsoleOpen(!consoleOpen)}><Terminal size={16}/>{consoleOpen?"Voltar à referência":"Abrir console"}</button>}
+            </div>}
+            {selected.type==="overview" && <Overview catalog={catalog} open={id=>selectWhatsApp({type:"guide",id})}/>}
+            {selected.type==="guide" && <Guide key={selected.id} id={selected.id} catalog={catalog}/>}
+            {selectedGroup && <TagView group={selectedGroup} onSelectEndpoint={id=>selectWhatsApp({type:"endpoint",id})}/>}
+            {selectedEndpoint && (consoleOpen ?
+              <SidePanel key={selectedEndpoint.id} apiToken={apiToken} baseUrl={baseUrl} endpoint={selectedEndpoint}
+                setApiToken={setApiToken} setBaseUrl={setBaseUrl} setSideTab={setSideTab} sideTab={sideTab}/> :
+              <EndpointView endpoint={selectedEndpoint}/>)}
+            {selectedSchema && <SchemaView schema={selectedSchema}/>}
+          </>}
         </div>
-
-        <aside className="mt-8 min-w-0 lg:col-start-2 xl:sticky xl:top-[174px] xl:col-start-auto xl:mt-0 xl:max-h-[calc(100dvh-12rem)] xl:overflow-y-auto xl:border-l xl:border-white/10 xl:pl-5">
-          {consultationSection ? <div className="rounded-xl border border-blue-300/20 p-5 text-sm"><p>Consultas e Pesquisa</p><p className="my-3">Chave própria, créditos separados de IA e voz. Sandbox não consulta fornecedores.</p><a className="block text-blue-200 underline" href="/admin/documentacao/intelligence/openapi.json">Baixar OpenAPI de Consultas</a><a className="mt-3 block text-blue-200 underline" href="/admin/documentacao/consultas">Abrir guia completo de Consultas</a><a className="mt-3 block text-blue-200 underline" href="/consultas-e-pesquisa">Conhecer o produto</a></div> : officialSection ? <OfficialApiDocsDownloads /> : voiceSection ? <div className="rounded-xl border border-violet-300/20 p-5 text-sm text-slate-300"><p className="font-semibold text-white">Conta → projeto → chave</p><p className="mt-3 leading-6">O catálogo e os recibos identificam o projeto e a conta pagadora. Use uma chave dedicada de Voz; amostras e áudios privados nunca recebem acesso público.</p><a href="/admin/documentacao/voz/openapi.json" download="connectyhub-voz-openapi.json" className="mt-4 block text-violet-200 underline">Baixar OpenAPI de Voz (JSON)</a><a href="/admin/documentacao/voz/guide.md" download="connectyhub-voz.md" className="mt-3 block text-violet-200 underline">Baixar guia de Voz (Markdown)</a></div> : aiSection ? <AiDocsSidePanel /> : <SidePanel
-            apiToken={apiToken}
-            baseUrl={baseUrl}
-            catalog={catalog}
-            endpoint={selectedEndpoint}
-            setApiToken={setApiToken}
-            setBaseUrl={setBaseUrl}
-            setSideTab={setSideTab}
-            sideTab={sideTab}
-          />}
-        </aside>
+        </div>
       </div>
     </section>
   );
@@ -277,73 +261,69 @@ function subscribeDocsHash(onChange: () => void) {
   return () => window.removeEventListener("hashchange", onChange);
 }
 
-function Overview({ catalog }: { catalog: ApiDocsCatalog }) {
-  return (
-    <div className="space-y-10">
-      <header>
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-cyan-300">API WhatsApp</p>
-        <h2 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">Tudo organizado por recurso</h2>
-        <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-400 sm:text-base">
-          A API WhatsApp combina as rotas nativas da ConnectyHub com o catalogo avancado permitido. O cliente usa
-          a nossa chave, o nosso endpoint e o instanceId publico; a ConnectyHub faz a ponte e registra a auditoria.
-        </p>
-        <a href="#ia" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg border border-emerald-300/25 bg-emerald-300/10 px-4 py-3 text-sm font-bold text-emerald-100 hover:bg-emerald-300/20"><Cpu className="h-4 w-4" />Procurando geração de texto e análise de imagens? Ver API de AI / LLM</a>
-      </header>
+const guides = [
+  ["inicio","Primeiros passos","Listar instâncias e enviar uma mensagem",Play],
+  ["acesso","Chaves e permissões","Níveis de acesso e erros de envio",ShieldCheck],
+  ["webhooks","Webhooks","Eventos, assinaturas e validação",Webhook],
+  ["qr","Pareamento por QR Code","Resolver pedidos de chave de acesso",KeyRound],
+  ["mcp","Integração MCP","Configurar o servidor e as ferramentas",Cpu],
+] as const;
+type GuideId = typeof guides[number][0];
+function Overview({catalog,open}:{catalog:ApiDocsCatalog;open:(id:GuideId)=>void}) {
+  const stats=catalog.stats;
+  return <>
+    <h2>API WhatsApp</h2>
+    <p className={ui.lead}>Conecte números por QR Code e use o identificador público da instância em cada chamada. Para WhatsApp Business, Instagram e Facebook, consulte a <a href="#oficial">API oficial Meta</a>.</p>
+    <div className={ui.base}><span>URL base</span><code>{catalog.baseUrl}</code><CopyButton value={catalog.baseUrl} label="Copiar"/></div>
+    <dl className={ui.stats}>
+      {[[stats.endpoints,"Endpoints"],[stats.groups,"Grupos"],[stats.schemas,"Schemas"],[catalog.webhookEvents.length,"Eventos"]].map(([count,title])=>
+        <div key={title}><dt>{title}</dt><dd>{count}</dd></div>)}
+    </dl>
+    <h3 className={ui.guideHeading}>Guias de integração</h3>
+    <div className={ui.guides}>{guides.map(([id,title,detail,Icon])=>
+      <button key={id} type="button" onClick={()=>open(id)}>
+        <span><Icon size={17}/></span><strong>{title}</strong><small>{detail}</small><ChevronRight size={16}/>
+      </button>)}</div>
+    <p className={ui.note}>{stats.nativeEndpoints} rotas nativas e {stats.advancedEndpoints} avançadas. Selecione um endpoint no índice para consultar parâmetros e abrir o console de testes.</p>
+  </>;
+}
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2 md:gap-3">
-        <MetricCard label="Endpoints" value={catalog.stats.endpoints} tone="cyan" />
-        <MetricCard label="Rotas nativas" value={catalog.stats.nativeEndpoints} tone="emerald" />
-        <MetricCard label="Avancados" value={catalog.stats.advancedEndpoints} tone="violet" />
-        <MetricCard label="Schemas" value={catalog.stats.schemas} tone="amber" />
-        <MetricCard label="Eventos" value={catalog.webhookEvents.length} tone="rose" />
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        <Feature title="Chave ConnectyHub" text="O cliente nunca usa credencial interna de instancia. Toda chamada entra por Authorization ou x-connectyhub-api-key." icon={KeyRound} />
-        <Feature title="Instancia controlada" text="O instanceId publico define qual WhatsApp sera usado, respeitando empresa, scopes e status no painel admin." icon={ShieldCheck} />
-        <Feature title="Eventos assinados" text="Webhooks seguem o padrão Standard Webhooks (webhook-id, webhook-timestamp, webhook-signature) e mantêm o x-connectyhub-signature antigo." icon={Webhook} />
-      </div>
-
+function Guide({catalog,id}:{catalog:ApiDocsCatalog;id:GuideId}) {
+  const [stepIndex,setStepIndex]=useState(0);
+  const current=catalog.gettingStarted[stepIndex];
+  if(id==="qr")return (
       <section className="rounded-lg border border-amber-300/20 bg-amber-300/10 p-5">
         <div className="flex items-center gap-2">
           <KeyRound className="h-4 w-4 text-amber-200" />
           <h3 className="text-lg font-black text-white">QR lido, mas WhatsApp pediu chave de acesso</h3>
         </div>
         <p className="mt-3 text-sm leading-7 text-amber-50/85">
-          Algumas contas exigem uma verificacao extra por passkey depois da leitura do QR inicial. Isso nao e erro de
-          token, webhook ou renderizacao do QR. O integrador deve detectar esse estado e mostrar uma mensagem amigavel
-          no proprio painel.
+          Algumas contas exigem uma verificação extra por passkey depois da leitura do QR inicial. Isso não é erro de
+          token, webhook ou renderização do QR. O integrador deve detectar esse estado e mostrar uma mensagem amigavel
+          no próprio painel.
         </p>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <CodeBlock code={`const attempt = response.connectionDiagnostics?.latestAttempt;\n\nconst passkeyBlocked =\n  attempt?.finalStatus === "passkey_blocked" ||\n  response.lastDisconnectReason\n    ?.toLowerCase()\n    .includes("passkey pairing not supported");`} />
           <CodeBlock code={`{\n  "lastDisconnectReason": "Passkey pairing not supported",\n  "connectionDiagnostics": {\n    "latestAttempt": {\n      "finalStatus": "passkey_blocked",\n      "scanDetected": true\n    }\n  }\n}`} />
         </div>
         <p className="mt-4 text-sm leading-7 text-slate-300">
-          Mensagem recomendada: <InlineCode>Esta conta pediu uma verificacao extra por chave de acesso. Esse tipo de verificacao ainda nao pode ser concluido diretamente pelo QR Code do painel.</InlineCode>
+          Mensagem recomendada: <InlineCode>Esta conta pediu uma verificação extra por chave de acesso. Esse tipo de verificação ainda não pode ser concluído diretamente pelo QR Code do painel.</InlineCode>
         </p>
       </section>
-
-      <section>
-        <div className="mb-4 flex items-center gap-2">
-          <Play className="h-4 w-4 text-emerald-300" />
-          <h3 className="text-xl font-black text-white">Primeiros passos</h3>
-        </div>
-        <div className="grid gap-4">
-          {catalog.gettingStarted.map((step) => (
-            <div key={step.title} className="rounded-lg border border-white/10 bg-slate-950/70 p-5">
-              <h4 className="text-base font-bold text-white">{step.title}</h4>
-              <p className="mt-1 text-sm leading-6 text-slate-400">{step.description}</p>
-              <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                <CodeBlock code={step.curl} />
-                <CodeBlock code={step.response} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <WhatsappApiUpdates />
-
+  );
+  if(id==="inicio")return <>
+    <h2>Primeiros passos</h2>
+    <p className={ui.lead}>Use a chave do projeto no cabeçalho Authorization ou x-connectyhub-api-key. O instanceId identifica o número autorizado.</p>
+    <div className={ui.steps}>
+      {catalog.gettingStarted.map((step,i)=><button type="button" key={step.title} aria-pressed={stepIndex===i} onClick={()=>setStepIndex(i)}>{i+1}. {step.title}</button>)}
+    </div>
+    {current&&<><p className={ui.lead}>{current.description}</p>
+      <h3 className={ui.guideHeading}>Requisição</h3><CodeBlock code={current.curl}/>
+      <h3 className={ui.guideHeading}>Resposta</h3><CodeBlock code={current.response}/></>}
+  </>;
+  return <div className="space-y-4">
+      <WhatsappApiUpdates id={id}/>
+      {id==="webhooks"&&
       <section className="rounded-lg border border-white/10 bg-white/[0.03] p-5">
         <div className="flex items-center gap-2">
           <Webhook className="h-4 w-4 text-cyan-300" />
@@ -356,9 +336,8 @@ function Overview({ catalog }: { catalog: ApiDocsCatalog }) {
             </span>
           ))}
         </div>
-      </section>
-    </div>
-  );
+      </section>}
+    </div>;
 }
 
 const standardWebhookVerify = `import { createHmac, timingSafeEqual } from "node:crypto";
@@ -390,10 +369,10 @@ const mcpConfig = `{
 }`;
 
 /** What changed in the WhatsApp API (Orkesio, 15/12/2026): signing, event names, key levels, MCP and send errors. */
-function WhatsappApiUpdates() {
+function WhatsappApiUpdates({id}:{id:GuideId}) {
   return (
     <section className="grid gap-4">
-      <div className="rounded-lg border border-cyan-300/20 bg-cyan-300/[0.06] p-5">
+      {id==="webhooks" && <div className="rounded-lg border border-cyan-300/20 bg-cyan-300/[0.06] p-5">
         <div className="flex items-center gap-2">
           <Webhook className="h-4 w-4 text-cyan-300" />
           <h3 className="text-lg font-black text-white">Webhooks assinados (Standard Webhooks)</h3>
@@ -414,9 +393,9 @@ function WhatsappApiUpdates() {
           <InlineCode>presence.update</InlineCode>, <InlineCode>history.sync</InlineCode> e <InlineCode>campaign.update</InlineCode>.
         </p>
         <div className="mt-4"><CodeBlock code={standardWebhookVerify} /></div>
-      </div>
+      </div>}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {id==="acesso" && <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-lg border border-white/10 bg-slate-950/70 p-5">
           <div className="flex items-center gap-2">
             <KeyRound className="h-4 w-4 text-amber-200" />
@@ -443,9 +422,9 @@ function WhatsappApiUpdates() {
           </ul>
           <p className="mt-3 text-sm leading-6 text-slate-400">Os três vêm com <InlineCode>retryable: false</InlineCode>: não repita o envio.</p>
         </div>
-      </div>
+      </div>}
 
-      <div className="rounded-lg border border-violet-300/20 bg-violet-300/[0.06] p-5">
+      {id==="mcp" && <div className="rounded-lg border border-violet-300/20 bg-violet-300/[0.06] p-5">
         <div className="flex items-center gap-2">
           <Cpu className="h-4 w-4 text-violet-200" />
           <h3 className="text-lg font-black text-white">Usar com IA (MCP)</h3>
@@ -459,7 +438,7 @@ function WhatsappApiUpdates() {
           <a className="text-cyan-300 underline" href="/admin/documentacao/whatsapp/guide.md">/admin/documentacao/whatsapp/guide.md</a>.
         </p>
         <div className="mt-4"><CodeBlock code={mcpConfig} /></div>
-      </div>
+      </div>}
     </section>
   );
 }
@@ -509,8 +488,8 @@ function EndpointView({ endpoint }: { endpoint: ApiDocEndpoint }) {
         <h2 className="mt-5 text-3xl font-black tracking-tight text-white">{endpoint.summary}</h2>
         {endpoint.path.startsWith("/provider/") ? (
           <div className="mt-4 rounded-lg border border-cyan-300/20 bg-cyan-300/10 p-4 text-sm leading-6 text-cyan-50">
-            Esta e uma rota avancada da ConnectyHub. Use sua chave ConnectyHub e informe o instanceId publico; em metodos
-            com body, os campos da operacao ficam dentro de <InlineCode>payload</InlineCode>.
+            Esta é uma rota avançada da ConnectyHub. Use sua chave ConnectyHub e informe o instanceId público. Em métodos
+            com body, os campos da operação ficam dentro de <InlineCode>payload</InlineCode>.
           </div>
         ) : null}
         <MarkdownText text={endpoint.description} />
@@ -564,7 +543,6 @@ function SchemaView({ schema }: { schema: ApiDocSchema }) {
 function SidePanel({
   apiToken,
   baseUrl,
-  catalog,
   endpoint,
   setApiToken,
   setBaseUrl,
@@ -573,39 +551,14 @@ function SidePanel({
 }: {
   apiToken: string;
   baseUrl: string;
-  catalog?: ApiDocsCatalog;
-  endpoint: ApiDocEndpoint | null;
+  endpoint: ApiDocEndpoint;
   setApiToken: (value: string) => void;
   setBaseUrl: (value: string) => void;
   sideTab: SideTab;
   setSideTab: (tab: SideTab) => void;
 }) {
-  if (!endpoint) {
-    return (
-      <div className="rounded-lg border border-white/10 bg-slate-950/70 p-5">
-        <div className="flex items-center gap-2">
-          <Terminal className="h-4 w-4 text-cyan-200" />
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">Console API</p>
-        </div>
-        <p className="mt-3 text-sm leading-6 text-slate-400">
-          Selecione um endpoint para testar chamadas reais usando sua chave ConnectyHub.
-        </p>
-        <CodeBlock code={`const baseUrl = "${catalog?.baseUrl ?? "https://www.connectyhub.com.br/api/v1"}";\nconst apiKey = process.env.CONNECTYHUB_API_KEY;`} />
-        <a
-          className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-cyan-300/25 bg-cyan-300/10 text-sm font-bold text-cyan-100 transition hover:bg-cyan-300/15"
-          download="connectyhub-openapi.json"
-          href="/admin/documentacao/openapi.json"
-          title="Baixar especificacao tecnica em JSON para Postman, Insomnia e SDKs"
-        >
-          <FileJson className="h-4 w-4" />
-          Baixar OpenAPI JSON · WhatsApp
-        </a>
-      </div>
-    );
-  }
-
   return (
-    <div className="rounded-lg border border-white/10 bg-[#121416]">
+    <div className="rounded-lg border border-white/10 bg-white">
       <div className="flex border-b border-white/10">
         <button
           className={`flex h-12 flex-1 items-center justify-center gap-2 text-sm font-bold transition ${sideTab === "try" ? "border-b-2 border-cyan-300 text-cyan-100" : "text-slate-500 hover:text-white"}`}
@@ -613,7 +566,7 @@ function SidePanel({
           onClick={() => setSideTab("try")}
         >
           <Play className="h-4 w-4" />
-          Try It
+          Testar requisição
         </button>
         <button
           className={`flex h-12 flex-1 items-center justify-center gap-2 text-sm font-bold transition ${sideTab === "code" ? "border-b-2 border-cyan-300 text-cyan-100" : "text-slate-500 hover:text-white"}`}
@@ -621,7 +574,7 @@ function SidePanel({
           onClick={() => setSideTab("code")}
         >
           <Code2 className="h-4 w-4" />
-          Code
+          Código
         </button>
       </div>
       <div className="space-y-4 p-5">
@@ -642,9 +595,9 @@ function SidePanel({
         ) : (
           <>
             <CodeBlock code={endpoint.curlExample} />
-            <CopyButton value={endpoint.curlExample} label="Copiar codigo" />
-            <CodeBlock code={buildFetchExample(endpoint, catalog?.baseUrl ?? "https://www.connectyhub.com.br/api/v1")} />
-            <CopyButton value={buildFetchExample(endpoint, catalog?.baseUrl ?? "https://www.connectyhub.com.br/api/v1")} label="Copiar fetch" />
+            <CopyButton value={endpoint.curlExample} label="Copiar código" />
+            <CodeBlock code={buildFetchExample(endpoint, baseUrl)} />
+            <CopyButton value={buildFetchExample(endpoint, baseUrl)} label="Copiar fetch" />
           </>
         )}
       </div>
@@ -808,7 +761,7 @@ function TryItConsole({
         <label className="block">
           <span className="mb-2 block text-xs font-bold text-slate-300">Body JSON</span>
           <textarea
-            className="min-h-48 w-full resize-y rounded-lg border border-white/10 bg-black p-3 font-mono text-xs leading-5 text-slate-100 outline-none transition placeholder:text-slate-700 focus:border-cyan-300/40"
+            className="min-h-48 w-full resize-y rounded-lg border border-white/10 bg-slate-50 p-3 font-mono text-xs leading-5 text-slate-100 outline-none transition placeholder:text-slate-700 focus:border-cyan-300/40"
             spellCheck={false}
             value={bodyText}
             onChange={(event) => setBodyText(event.target.value)}
@@ -901,7 +854,7 @@ function ParameterSection({
               {field.required ? <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[11px] font-bold text-rose-100">required</span> : null}
             </span>
             <input
-              className="h-9 w-full rounded-md border border-white/10 bg-black px-2 font-mono text-xs text-slate-100 outline-none transition placeholder:text-slate-700 focus:border-cyan-300/40"
+              className="h-9 w-full rounded-md border border-white/10 bg-slate-50 px-2 font-mono text-xs text-slate-100 outline-none transition placeholder:text-slate-700 focus:border-cyan-300/40"
               placeholder={field.example ?? defaultValueForField(field)}
               value={values[field.name] ?? ""}
               onChange={(event) => onChange(field.name, event.target.value)}
@@ -917,7 +870,7 @@ function ParameterSection({
 function ResponsePanel({ result }: { result: TryResult | null }) {
   if (!result) {
     return (
-      <div className="rounded-lg border border-white/10 bg-black p-5 text-center">
+      <div className="rounded-lg border border-white/10 bg-slate-50 p-5 text-center">
         <Play className="mx-auto h-5 w-5 text-slate-600" />
         <p className="mt-3 text-sm font-bold text-slate-300">No response yet</p>
         <p className="mt-1 text-xs leading-5 text-slate-500">Envie uma requisicao para ver status, tempo e retorno da API.</p>
@@ -928,7 +881,7 @@ function ResponsePanel({ result }: { result: TryResult | null }) {
   const status = result.status ? String(result.status) : "local";
 
   return (
-    <div className="rounded-lg border border-white/10 bg-black">
+    <div className="rounded-lg border border-white/10 bg-slate-50">
       <div className="flex flex-wrap items-center gap-2 border-b border-white/10 p-3">
         {result.ok ? <CheckCircle2 className="h-4 w-4 text-emerald-300" /> : <XCircle className="h-4 w-4 text-rose-300" />}
         <StatusBadge status={status} />
@@ -976,7 +929,7 @@ function ReadOnlyUrl({ value }: { value: string }) {
     <label className="block">
       <span className="mb-2 block text-xs font-bold text-slate-300">Request URL</span>
       <input
-        className="h-10 w-full rounded-lg border border-white/10 bg-black px-3 font-mono text-xs text-slate-400 outline-none"
+        className="h-10 w-full rounded-lg border border-white/10 bg-slate-50 px-3 font-mono text-xs text-slate-400 outline-none"
         readOnly
         value={value}
       />
@@ -1086,7 +1039,7 @@ function StatusBadge({ status }: { status: string }) {
 
 function CodeBlock({ code }: { code: string }) {
   return (
-    <pre className="max-h-[520px] overflow-auto rounded-lg border border-white/10 bg-black p-4 text-[12px] leading-6 text-slate-200">
+    <pre className="max-h-[520px] overflow-auto rounded-lg border border-white/10 bg-slate-50 p-4 text-[12px] leading-6 text-slate-200">
       <code>{code}</code>
     </pre>
   );
@@ -1110,42 +1063,6 @@ function CopyButton({ label, value }: { label: string; value: string }) {
       {copied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
       {copied ? "Copiado" : label}
     </button>
-  );
-}
-
-function MiniStat({ label, value }: { label: string; value: number }) {
-  return (
-    <div>
-      <div className="font-mono text-lg font-black text-emerald-200">{value}</div>
-      <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-500">{label}</div>
-    </div>
-  );
-}
-
-function MetricCard({ label, tone, value }: { label: string; tone: "cyan" | "emerald" | "violet" | "amber" | "rose"; value: number }) {
-  const tones = {
-    cyan: "text-cyan-200 border-cyan-300/15 bg-cyan-300/5",
-    emerald: "text-emerald-200 border-emerald-300/15 bg-emerald-300/5",
-    violet: "text-violet-200 border-violet-300/15 bg-violet-300/5",
-    amber: "text-amber-200 border-amber-300/15 bg-amber-300/5",
-    rose: "text-rose-200 border-rose-300/15 bg-rose-300/5",
-  };
-
-  return (
-    <div className={`min-w-0 rounded-lg border px-2 py-2 sm:p-4 ${tones[tone]}`}>
-      <div className="truncate font-mono text-[16px] font-black sm:text-3xl">{value}</div>
-      <div className="mt-1 truncate font-mono text-[11px] uppercase tracking-[0.11em] text-slate-400 sm:mt-2 sm:text-[11px] sm:tracking-[0.16em]">{label}</div>
-    </div>
-  );
-}
-
-function Feature({ icon: Icon, text, title }: { icon: LucideIcon; text: string; title: string }) {
-  return (
-    <div className="rounded-lg border border-white/10 bg-slate-950/70 p-5">
-      <Icon className="h-5 w-5 text-cyan-200" />
-      <h3 className="mt-4 text-base font-bold text-white">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-slate-400">{text}</p>
-    </div>
   );
 }
 

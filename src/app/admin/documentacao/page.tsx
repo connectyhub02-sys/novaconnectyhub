@@ -9,7 +9,5 @@ export default async function Page(){
   const w=await getCurrentWorkspace();
   if(!w)redirect('/login');
   if(!w.profile.isPlatformAdmin)notFound();
-  return <main className="min-h-screen min-w-0 bg-[#05070a] text-slate-100">
-    <ApiDocsReference catalog={buildConnectyhubDocsCatalog(connectyhubOpenApiSpec)}/>
-  </main>;
+  return <ApiDocsReference catalog={buildConnectyhubDocsCatalog(connectyhubOpenApiSpec)}/>;
 }

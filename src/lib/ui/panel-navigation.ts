@@ -186,11 +186,6 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Configurações e manutenção",
     "aliases": "Manutenção Sistema"
   },
-  "/admin/auditoria": {
-    "group": "Sistema",
-    "label": "Auditoria",
-    "aliases": "Auditoria Sistema"
-  },
   "/admin/seguranca": {
     "group": "Sistema",
     "label": "Segurança do tráfego",

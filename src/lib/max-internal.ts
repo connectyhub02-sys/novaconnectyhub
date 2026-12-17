@@ -22,6 +22,7 @@ export function matchesProof(proof:NonNullable<ReturnType<typeof signedRequest>>
   }catch{return false}
 }
 export const maxActions: Record<string,string> = {
+  project_read:'Projeto local · mapa e leitura de código',project_audit:'Projeto local · revisão diária e relatório',
   clients:'Clientes e empresas', balance:'Carteiras, saldo e consumo', customer_state:'Situação do cliente e agentes',
   overview:'Resumo do dia', dashboard:'Indicadores administrativos', finance:'Financeiro',
   capacity:'VPS · processador, memória e disco',social_overview:'Redes · vídeos, destinos e entregas da ConnectyHub',

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import {OrkesioWebhookHealth} from "@/components/connectyhub-os/orkesio-webhook-health";
+import {loadOrkesioWebhookHealth} from "@/lib/orkesio/webhook-health";
 import { connection } from "next/server";
 import { AccessDenied } from "@/components/connectyhub-os/access-denied";
 import { ConnectyHubApiConsole } from "@/components/connectyhub-os/connectyhub-api-console";
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
   description: "Painel admin para revenda e controle da API WhatsApp ConnectyHub.",
 };
 
-export default async function AdminApiWhatsappPage({searchParams}:{searchParams: Promise<{empresa?:string;projeto?:string}>}) {
+export default async function AdminApiWhatsappPage({searchParams}:{searchParams: Promise<{empresa?:string;projeto?:string;aba?:string}>}) {
   await connection();
   const workspace = await getCurrentWorkspace();
 
@@ -23,7 +25,7 @@ export default async function AdminApiWhatsappPage({searchParams}:{searchParams:
     return <AccessDenied />;
   }
 
-  const { empresa, projeto } = await searchParams;
+  const { empresa, projeto, aba } = await searchParams;
   if (empresa !== undefined) {
     if (typeof empresa !== "string" || !organizationIdPattern.test(empresa)) notFound();
     const client = createServiceClient();
@@ -37,12 +39,12 @@ export default async function AdminApiWhatsappPage({searchParams}:{searchParams:
       if (!state.clients.some(c=>c.id===projeto)) notFound();
       state.activeClientId=projeto;
     }
-    return <ClientApiConsole key={org.id+":"+state.activeClientId} state={state} canManage isPlatformAdmin
+    return <ClientApiConsole key={org.id+":"+state.activeClientId+":"+aba} initialKeys={aba==="chaves"} state={state} canManage isPlatformAdmin
       adminOrganization={org.id} workspaceName={org.name} userLabel={workspace.profile.email ?? "Admin"}
       ownerLabel={[owner.data?.full_name,owner.data?.email,org.slug].filter(Boolean).join(" · ")} />;
   }
 
-  const [state, mcp] = await Promise.all([getAdminGatewayState(), getMcpAdminState(createServiceClient()).catch(() => null)]);
+  const [state, mcp, health] = await Promise.all([getAdminGatewayState(), getMcpAdminState(createServiceClient()).catch(() => null),loadOrkesioWebhookHealth(createServiceClient()).catch(()=>null)]);
 
-  return <ConnectyHubApiConsole state={state} mcp={mcp} userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"} />;
+  return <ConnectyHubApiConsole health={health?<OrkesioWebhookHealth rows={health}/>:<p>Diagnóstico indisponível.</p>} state={state} mcp={mcp} userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"} />;
 }

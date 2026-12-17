@@ -138,8 +138,10 @@ export function ClientApiConsole({
   userLabel,
   workspaceName,
   adminOrganization,
+  initialKeys=false,
   ownerLabel,
 }: {
+  initialKeys?: boolean;
   adminOrganization?: string;
   ownerLabel?: string;
   state: ClientGatewayState;
@@ -151,7 +153,7 @@ export function ClientApiConsole({
 }) {
   const router = useRouter();
   const endpoint = adminOrganization ? "/api/admin/desenvolvedores/whatsapp?empresa=" + encodeURIComponent(adminOrganization) : "/api/dashboard/connectyhub-api";
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [activeTab, setActiveTab] = useState<TabId>(initialKeys?"keys":"overview");
   const [running, setRunning] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [generatedApiCredential, setGeneratedApiCredential] = useState<GeneratedCredential | null>(null);
@@ -327,7 +329,7 @@ export function ClientApiConsole({
           <p>As novas chaves e os webhooks serão vinculados a {workspaceName}. O segredo completo aparece apenas na criação.</p>
           {state.clients.length>1 && <select aria-label="Projeto de destino" className="mt-2 w-full rounded-lg border bg-white p-2" value={activeClient?.id}
             onChange={e=>router.push("/admin/api-whatsapp?empresa="+adminOrganization+"&projeto="+e.target.value)}>
-            {state.clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.status}</option>)}
+            {state.clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.status} · {c.id.slice(0,8)}</option>)}
           </select>}
         </div>
         <a href={"/admin/desenvolvedores?empresa="+adminOrganization} className="font-semibold text-blue-800 underline">Outras APIs desta empresa</a>
@@ -506,7 +508,7 @@ export function ClientApiConsole({
               <input name="action" type="hidden" value="create_key" />
               {activeClient && <input name="clientId" type="hidden" value={activeClient.id} />}
               <Field label="Nome da chave">
-                <input className={inputClassName} name="name" placeholder="Producao" />
+                <input className={inputClassName} name="name" placeholder="Produção" />
               </Field>
               <Field label="Nível da chave">
                 <select className={inputClassName} name="level" defaultValue="full">

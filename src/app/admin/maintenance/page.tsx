@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { AccessDenied } from "@/components/connectyhub-os/access-denied";
 import { MaintenanceRoom } from "@/components/connectyhub-os/maintenance-room";
-import { OrkesioWebhookHealth } from "@/components/connectyhub-os/orkesio-webhook-health";
-import { loadOrkesioWebhookHealth } from "@/lib/orkesio/webhook-health";
 import type { MaintenanceStoredCredential } from "@/lib/maintenance-vault";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -21,17 +19,8 @@ export default async function AdminMaintenancePage() {
     return <AccessDenied />;
   }
 
-  const [storedCredentials, orkesioWebhooks] = await Promise.all([
-    getStoredPlatformCredentials(),
-    loadOrkesioWebhookHealth(createServiceClient()).catch(() => []),
-  ]);
-
-  return (
-    <>
-      <MaintenanceRoom storedCredentials={storedCredentials} userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"} />
-      <OrkesioWebhookHealth rows={orkesioWebhooks} />
-    </>
-  );
+  const storedCredentials = await getStoredPlatformCredentials();
+  return <MaintenanceRoom storedCredentials={storedCredentials} userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"} />;
 }
 
 async function getStoredPlatformCredentials(): Promise<MaintenanceStoredCredential[]> {

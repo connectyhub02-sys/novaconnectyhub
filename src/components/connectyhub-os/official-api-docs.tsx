@@ -53,7 +53,7 @@ function Example({ label, value }: { label: string; value: string }) {
     }
     window.setTimeout(() => setStatus("Copiar"), 2500);
   }
-  return <div className="overflow-hidden rounded-xl border border-white/10 bg-black/30">
+  return <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-50">
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2 text-xs">
       <span className="font-semibold text-slate-300">{label}</span>
       <button type="button" onClick={copy} aria-live="polite" className="flex items-center gap-2 rounded-lg px-2 py-2 text-sky-300 hover:bg-sky-400/10">
@@ -83,19 +83,17 @@ const guidance: Record<string, string> = {
 };
 
 export function OfficialApiDocs({ selected }: { selected: string }) {
+  const current=topics.some(([id])=>id===selected)?selected:"oficial";
   return <article id="oficial" className="min-w-0 scroll-mt-44 space-y-9 text-slate-300">
-    <header>
+    <header hidden={current!=="oficial"}>
       <h2 className="flex items-center gap-3 text-3xl font-bold tracking-tight text-white"><MetaLogo size={36} className="shrink-0"/>API oficial Meta</h2>
       <p className="mt-3 leading-7">Integre mensagens, comentários, publicações, leads e campanhas. Use a API REST no seu sistema ou conecte um assistente pelo <a className="text-sky-300 underline" href="#oficial/mcp">MCP</a>.</p>
       <div className="mt-4 flex flex-wrap gap-2">{channels.map(([name, id, Icon]) =>
         <a key={name} href={`#oficial/${id}`} className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-200 hover:border-sky-300/60"><Icon size={17}/>{name}</a>
       )}</div>
-      <select aria-label="Ir para um tópico da API oficial" className="mt-4 w-full rounded-lg border border-white/15 bg-slate-900 p-3 text-sm text-white lg:hidden" value={selected} onChange={event => { window.location.hash = event.target.value; }}>
-        {topics.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
-      </select>
-      <a className="mt-3 inline-flex items-center gap-2 text-sm text-sky-300 xl:hidden" href="#oficial/arquivos"><Download size={15}/>OpenAPI e guia completo</a>
+      <a className="mt-4 inline-flex items-center gap-2 text-sm text-blue-700" href="#oficial/inicio">Primeiros passos →</a>
     </header>
-    <section id="oficial/inicio" className={`${sectionStyle} rounded-2xl border border-blue-400/25 bg-blue-400/5 p-5`}>
+    <section hidden={current!=="oficial/inicio"} id="oficial/inicio" className={`${sectionStyle} rounded-2xl border border-blue-400/25 bg-blue-400/5 p-5`}>
       <h3 className="text-base font-bold text-white">Primeiros passos</h3>
       <ol className="list-decimal space-y-2 pl-5 marker:font-semibold marker:text-sky-300">
         <li>Entre como proprietário ou administrador da empresa. Em <strong>API oficial Meta</strong>, escolha o projeto e abra <strong>Recursos Meta</strong>.</li>
@@ -104,7 +102,7 @@ export function OfficialApiDocs({ selected }: { selected: string }) {
       </ol>
       <a className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-500" href="/admin/api-oficial">Abrir painel da API oficial <ExternalLink size={15}/></a>
     </section>
-    <section id="oficial/acesso" className={sectionStyle}>
+    <section hidden={current!=="oficial/acesso"} id="oficial/acesso" className={sectionStyle}>
       <h3 className={heading}>O que meu projeto pode usar?</h3>
       <p>Consulte os recursos com uma chave de leitura. Em cada item de <code>data</code>, confira <code>available</code>. Se for <code>false</code>, veja o motivo em <code>reason</code> e a orientação em <code>next_action</code>.</p>
       <Example label="Consultar permissões · cURL" value={capabilitiesExample}/>
@@ -115,12 +113,12 @@ export function OfficialApiDocs({ selected }: { selected: string }) {
         )}</ul>
       </div>}
     </section>
-    <section id="oficial/endpoints" className={sectionStyle}>
+    <section hidden={current!=="oficial/endpoints"} id="oficial/endpoints" className={sectionStyle}>
       <h3 className={heading}>WhatsApp oficial</h3>
       <p>Use esta base para enviar mensagens e consultar entregas. Aqui, <code>GET /connections</code> retorna os números autorizados. Use o identificador do número como <code>connection_id</code>.</p>
       <Endpoints base={whatsappBase} rows={officialEndpoints.map(([method, path, summary, scope]) => [method, path, scope, summary])}/>
     </section>
-    {metaSections.map(section => <section key={section.id} id={`oficial/${section.id}`} className={sectionStyle}>
+    {metaSections.map(section => <section hidden={current!==`oficial/${section.id}`} key={section.id} id={`oficial/${section.id}`} className={sectionStyle}>
       <h3 className={heading}>{section.title}</h3>
       <p>{guidance[section.id]}</p>
       {section.id === "catalogo" && pendingAreas.filter(area => area.id === "catalog" || area.id === "whatsapp_conversion_events").map(area =>
@@ -128,14 +126,14 @@ export function OfficialApiDocs({ selected }: { selected: string }) {
       <Endpoints base={metaBase} rows={section.routes}/>
       {section.id === "mensagens" && <Example label="Listar conversas do Direct · cURL" value={`curl -H "Authorization: Bearer $CONNECTYHUB_API_KEY" "${metaBase}/conversations?channel=instagram_direct"`}/>}
     </section>)}
-    <section id="oficial/mcp" className={sectionStyle}>
+    <section hidden={current!=="oficial/mcp"} id="oficial/mcp" className={sectionStyle}>
       <h3 className={heading}>MCP para assistentes</h3>
       <p>Com o MCP habilitado no projeto, configure o cliente para usar <code className="break-all">POST https://www.connectyhub.com.br/api/mcp</code> com <code>Authorization: Bearer SUA_CHAVE</code> e <code>Content-Type: application/json</code>.</p>
       <p>Após <code>initialize</code> e <code>notifications/initialized</code>, consulte <code>tools/list</code> para descobrir as ferramentas da chave. Use <code>tools/call</code> para executar uma delas.</p>
       <Example label="Consultar recursos pelo MCP · JSON-RPC" value={mcpExample}/>
       <p>É possível preparar rascunhos de campanhas de WhatsApp e pausar anúncios. Para iniciar campanhas, ativar anúncios ou alterar orçamentos, use o painel ou a API REST.</p>
     </section>
-    <section id="oficial/autenticacao" className={sectionStyle}>
+    <section hidden={current!=="oficial/autenticacao"} id="oficial/autenticacao" className={sectionStyle}>
       <h3 className={heading}>Códigos de autenticação</h3>
       <p>Crie um modelo da categoria Autenticação e aguarde a aprovação. Seu sistema gera e valida o código. A ConnectyHub entrega a mensagem com o botão Copiar código.</p>
       <Example label="Enviar código pelo WhatsApp · HTTP" value={`POST /api/v1/whatsapp/authentication/messages HTTP/1.1
@@ -147,16 +145,16 @@ Content-Type: application/json
 ${JSON.stringify(officialAuthenticationExample, null, 2)}`}/>
       <p>Substitua os dados fictícios e informe uma data futura em ISO 8601 para <code>code_expires_at</code>.</p>
     </section>
-    <section id="oficial/entrega" className={sectionStyle}>
+    <section hidden={current!=="oficial/entrega"} id="oficial/entrega" className={sectionStyle}>
       <h3 className={heading}>Entrega e idempotência</h3>
       <p>Nas operações REST de escrita, envie <code>Idempotency-Key</code> com 8 a 128 caracteres. Se a conexão cair, repita a mesma requisição com a mesma chave. Envie um objeto JSON em POST e DELETE, inclusive <code>{"{}"}</code> quando não houver campos. Para arquivos, use <code>multipart/form-data</code>.</p>
       <p>No WhatsApp, <code>accepted</code> indica que a Meta aceitou o envio. Para confirmar a entrega, procure <code>delivered</code> no webhook ou consulte a mensagem pelo ID. Em caso de <code>uncertain</code>, confira o resultado antes de tentar de novo.</p>
     </section>
-    <section id="oficial/cobranca" className={sectionStyle}>
+    <section hidden={current!=="oficial/cobranca"} id="oficial/cobranca" className={sectionStyle}>
       <h3 className={heading}>Janela, consentimento e cobrança</h3>
       <p>No WhatsApp, texto, mídia e listas avulsas exigem uma janela de atendimento de 24 horas. Fora dela, use um modelo aprovado com consentimento registrado. Respeite os descadastros. O faturamento depende da modalidade do número. Na modalidade direta, a empresa paga à Meta.</p>
     </section>
-    <section id="oficial/webhooks" className={sectionStyle}>
+    <section hidden={current!=="oficial/webhooks"} id="oficial/webhooks" className={sectionStyle}>
       <h3 className={heading}>Webhooks</h3>
       <p>Cadastre uma URL HTTPS pública e guarde o segredo da assinatura separado da chave da API. Em Recursos Meta, selecione os eventos da empresa.</p>
       <ul className="flex flex-wrap gap-2">{metaEvents.map(event => <li key={event} className="break-all rounded-lg bg-white/5 px-2 py-1 font-mono text-xs text-sky-200">{event}</li>)}</ul>

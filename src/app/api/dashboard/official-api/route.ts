@@ -22,7 +22,7 @@ async function handle(request:Request) {
    await assertUserFeatureAccess({userId:workspace.user.id,organizationId:org.id,featureCode:"connectyhub_api",client:db});
    await ensureClientApiClient({organizationId:org.id,organizationName:org.name,organizationSlug:org.slug,contactEmail:workspace.profile.email,actorId:workspace.user.id,client:db});
   }
-  let clientsQuery=db.from("connectyhub_api_clients").select("id,name,organization_id,status").order("name");
+  let clientsQuery=db.from("connectyhub_api_clients").select("id,name,organization_id,status").neq("status","archived").order("name");
   if(!admin) clientsQuery=clientsQuery.eq("organization_id",org!.id);
   const clients=await clientsQuery;
   if(clients.error) throw new Error("Projetos indisponíveis.");

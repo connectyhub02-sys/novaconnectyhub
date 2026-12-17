@@ -2298,6 +2298,17 @@ export async function adoptAdminProviderInstance(input: {
   return mapGatewayInstance(data);
 }
 
+async function gatewayOrganizations(db:SupabaseClient){
+  const data:OrganizationRow[]=[];
+  for(let offset=0;;offset+=500){
+    const page=await db.from("organizations").select("id, name, slug, plan_code, status, owner_id")
+      .order("created_at",{ascending:false}).order("id").range(offset,offset+499);
+    if(page.error)return {data:null,error:page.error};
+    data.push(...page.data);
+    if(page.data.length<500)return {data,error:null};
+  }
+}
+
 export async function getAdminGatewayState(client: SupabaseClient = createServiceClient()) {
   const warnings: string[] = [];
   const providerEventsSince = new Date(
@@ -2363,11 +2374,7 @@ export async function getAdminGatewayState(client: SupabaseClient = createServic
       .gte("received_at", providerEventsSince)
       .order("received_at", { ascending: false })
       .limit(ADMIN_GATEWAY_PROVIDER_EVENT_LIMIT),
-    client
-      .from("organizations")
-      .select("id, name, slug, plan_code, status, owner_id")
-      .order("created_at", { ascending: false })
-      .limit(500),
+    gatewayOrganizations(client),
     listProviderInstancesForAdmin(client).catch((error) => ({ error: error instanceof Error ? error.message : "Falha ao consultar Uazapi.", instances: [] })),
   ]);
 

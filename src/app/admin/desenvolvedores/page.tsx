@@ -19,8 +19,10 @@ export default async function DevelopmentPage({searchParams}:{searchParams:Promi
     companies.push(...page.data);
     if(page.data.length<500)break;
   }
+  const api=await db.from('connectyhub_api_clients').select('organization_id').neq('status','archived');
+  const linked=new Set(api.data?.map(row=>row.organization_id));
   const {empresa}=await searchParams;
   if(empresa && (!organizationIdPattern.test(empresa)||!companies.some(item=>item.id===empresa)))notFound();
   const billing=empresa?(await getContractAccess(empresa,db)).billing_organization_id:null;
-  return <DevelopmentConsole key={empresa||'select'} companies={companies} initial={empresa} billing={billing}/>;
+  return <DevelopmentConsole key={empresa||'select'} companies={companies.map(c=>({...c,linked:linked.has(c.id)}))} initial={empresa} billing={billing}/>;
 }
