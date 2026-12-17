@@ -12,140 +12,6 @@ const G = "#00ff88";
 
 type PricingPlan = PublicPricingPlan;
 
-const fallbackPlans: PricingPlan[] = [
-  {
-    code: "trial",
-    name: "Teste gratis",
-    price: "R$ 0",
-    priceValue: 0,
-    period: "/7 dias",
-    description: "Teste completo de 7 dias com creditos para validar atendimento, produtos, IA e automacoes.",
-    tagline: "Todos os recursos liberados durante o teste; depois, o painel pausa ate assinar",
-    storage: {
-      limitLabel: "250 MB",
-      fileLimitLabel: "100 arquivos",
-      imageMaxLabel: "Imagem ate 5 MB",
-      videoMaxLabel: "Video ate 30 MB",
-      fileMaxLabel: "Arquivo ate 25 MB",
-    },
-    trial: true,
-    included: [
-      "1.000 creditos para testar todo o painel",
-      "7 dias com todos os recursos liberados",
-      "1 WhatsApp conectado",
-      "1 agente IA",
-      "1 usuario no painel",
-      "Agente IA no WhatsApp",
-      "Catalogo de vendas",
-      "Campanhas e automacoes",
-      "CRM basico, leads e conversas",
-      "Instagram Direct e Messenger Facebook no teste",
-      "Meta Ads, Google Ads e gestor IA no teste",
-      "Voz IA por creditos",
-      "Apos o teste, recursos pausam ate assinar",
-    ],
-    locked: [],
-    cta: "Comecar teste gratis",
-  },
-  {
-    code: "starter",
-    name: "Start",
-    price: "R$ 97",
-    priceValue: 97,
-    period: "/mes",
-    description: "Para comecar a vender com IA no WhatsApp.",
-    tagline: "Entrada com 1 agente para validar atendimento e vendas",
-    storage: {
-      limitLabel: "1 GB",
-      fileLimitLabel: "500 arquivos",
-      imageMaxLabel: "Imagem ate 8 MB",
-      videoMaxLabel: "Video ate 50 MB",
-      fileMaxLabel: "Arquivo ate 50 MB",
-    },
-    included: [
-      "3.000 creditos inclusos",
-      "1 WhatsApp conectado",
-      "1 agente IA",
-      "2 usuarios no painel",
-      "Catalogo de vendas",
-      "Campanhas WhatsApp",
-      "Grupos e canais WhatsApp",
-      "CRM basico, leads e conversas",
-      "Voz IA por creditos",
-      "Creditos acumulam com saldo anterior",
-    ],
-    locked: ["Instagram Direct e Messenger Facebook", "Comentario para Direct", "Meta Ads, Google Ads e gestor IA", "Relatorios avancados"],
-    cta: "Assinar Start",
-  },
-  {
-    code: "pro",
-    name: "Pro",
-    price: "R$ 247",
-    priceValue: 247,
-    period: "/mes",
-    description: "Para operacao comercial com mais volume.",
-    tagline: "4 agentes e 4 WhatsApps para times que atendem todos os dias",
-    popular: true,
-    storage: {
-      limitLabel: "5 GB",
-      fileLimitLabel: "2.500 arquivos",
-      imageMaxLabel: "Imagem ate 12 MB",
-      videoMaxLabel: "Video ate 100 MB",
-      fileMaxLabel: "Arquivo ate 100 MB",
-    },
-    included: [
-      "10.000 creditos inclusos",
-      "4 WhatsApps conectados",
-      "4 agentes IA",
-      "5 usuarios no painel",
-      "CRM e funil comercial",
-      "Campanhas e automacoes",
-      "Instagram Direct e Messenger Facebook",
-      "Comentario para Direct",
-      "Organico Meta",
-      "Relatorios basicos",
-      "Voz IA por creditos",
-      "Creditos acumulam com saldo anterior",
-    ],
-    locked: ["Meta Ads avancado", "Google Ads avancado", "Gestor de trafego IA"],
-    cta: "Assinar Pro",
-  },
-  {
-    code: "scale",
-    name: "Scale",
-    price: "R$ 497",
-    priceValue: 497,
-    period: "/mes",
-    description: "Para escalar atendimento e vendas.",
-    tagline: "1 agente para cada WhatsApp em operacoes com equipe",
-    premium: true,
-    storage: {
-      limitLabel: "20 GB",
-      fileLimitLabel: "10.000 arquivos",
-      imageMaxLabel: "Imagem ate 20 MB",
-      videoMaxLabel: "Video ate 250 MB",
-      fileMaxLabel: "Arquivo ate 250 MB",
-    },
-    included: [
-      "25.000 creditos inclusos",
-      "8 WhatsApps conectados",
-      "8 agentes IA",
-      "15 usuarios no painel",
-      "Integracoes avancadas",
-      "Instagram Direct e Messenger Facebook",
-      "Comentario para Direct",
-      "Organico Meta",
-      "Meta Ads e Google Ads avancados",
-      "Gestor de trafego IA",
-      "Relatorios e operacao em escala",
-      "Voz IA por creditos",
-      "Creditos acumulam com saldo anterior",
-    ],
-    locked: [],
-    cta: "Assinar Scale",
-  },
-];
-
 type IntentState = {
   planCode: string;
   tone: "success" | "error";
@@ -182,12 +48,7 @@ export function PricingPlansGrid({
   const [loadingPlanCode, setLoadingPlanCode] = useState<string | null>(null);
   const [intent, setIntent] = useState<IntentState>(null);
   const [switchPrompt, setSwitchPrompt] = useState<SwitchPromptState>(null);
-  const visiblePlans = useMemo(() => {
-    if (catalogPlans.length > 0) return catalogPlans;
-    if (catalogLoading) return [];
-    if (!catalogFailed && liveCatalog) return [];
-    return fallbackPlans;
-  }, [catalogFailed, catalogLoading, catalogPlans, liveCatalog]);
+  const visiblePlans = catalogPlans;
   const currentPlan = useMemo(
     () => visiblePlans.find((plan) => plan.code === currentPlanCode) ?? null,
     [currentPlanCode, visiblePlans],
@@ -398,11 +259,11 @@ export function PricingPlansGrid({
       </div>
       </div>
 
-      <p className={surface === "dashboard" ? "mt-6 text-center text-xs leading-6 text-slate-600" : "mt-6 text-center text-xs leading-6 text-slate-300"}>Use seus créditos nos agentes e no Estúdio de Voz conforme o contrato. Integrações externas são configuradas pela equipe de desenvolvimento.</p>
+      <p className={surface === "dashboard" ? "mt-6 text-center text-xs leading-6 text-slate-600" : "mt-6 text-center text-xs leading-6 text-slate-300"}>O plano inclui publicações nas redes autorizadas. Recargas de IA e voz, consultas em reais, mensagens oficiais tarifadas, anúncios e taxas de pagamento são cobrados à parte.</p>
 
       {catalogFailed && catalogPlans.length === 0 ? (
         <p className="mt-3 text-center font-mono text-[11px] text-amber-200">
-          Planos exibidos em modo reserva. O checkout valida o valor atual antes do pagamento.
+          Não foi possível consultar os preços atuais. Atualize a página para tentar de novo.
         </p>
       ) : null}
 

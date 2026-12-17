@@ -26,7 +26,6 @@ const staticRoutes: Array<{
   priority: number;
 }> = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
-  { path: "/solucoes/producao-de-videos", changeFrequency: "monthly", priority: 0.9 },
   { path: "/solucoes", changeFrequency: "weekly", priority: 0.9 },
   { path: "/solucoes-personalizadas", changeFrequency: "monthly", priority: 0.9 },
   { path: "/consultas-e-pesquisa", changeFrequency: "monthly", priority: 0.9 },

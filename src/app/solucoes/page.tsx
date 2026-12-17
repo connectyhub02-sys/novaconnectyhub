@@ -7,7 +7,7 @@ import { buildBreadcrumbList } from "@/lib/seo/structured-data";
 import { buildCanonicalUrl, getConnectyhubSiteUrl } from "@/lib/seo/site";
 import { solutionPages } from "@/lib/seo/solution-pages";
 
-const description = "Conheça as soluções ConnectyHub: agentes de IA para WhatsApp, CRM, automações, APIs, software sob medida e produção de vídeos para o dia a dia da sua empresa.";
+const description = "Conheça as soluções ConnectyHub: agentes de IA para WhatsApp, CRM, automações, APIs, software sob medida e publicação nas redes sociais para o dia a dia da sua empresa.";
 
 export const metadata: Metadata = {
   title: "Soluções para seu negócio | ConnectyHub",
@@ -30,7 +30,6 @@ export const metadata: Metadata = {
 
 const services = [
   { href: "/solucoes-personalizadas", title: "Desenvolvimento sob medida", eyebrow: "Sua ideia, seu software", description: "Plataformas, aplicativos e integrações pensados para a operação da sua empresa." },
-  { href: "/solucoes/producao-de-videos", title: "Produção e edição de vídeos", eyebrow: "Criatividade em movimento", description: "Edição profissional e produção com IA para suas ideias virarem anúncios, Reels e apresentações." },
 ];
 
 export default function SolutionsPage() {
@@ -44,7 +43,7 @@ export default function SolutionsPage() {
         "@id": `${pageUrl}#webpage`,
         url: pageUrl,
         name: "Soluções para seu negócio",
-        description: "Atendimento com IA, desenvolvimento sob medida e produção de vídeos.",
+        description: "Atendimento com IA, desenvolvimento sob medida e publicação nas redes sociais.",
         inLanguage: "pt-BR",
         isPartOf: { "@id": `${siteUrl}/#website` },
       },
@@ -78,10 +77,10 @@ export default function SolutionsPage() {
             Mais possibilidades para o seu negócio.
           </h1>
           <p className="mt-6 max-w-xl text-base leading-8 text-slate-300">
-            Conecte atendimento, tecnologia e conteúdo. Escolha a solução que faz sentido para o momento da sua empresa, de agentes no WhatsApp a software sob medida e produção de vídeos.
+            Conecte atendimento, tecnologia e conteúdo. Escolha a solução que faz sentido para o momento da sua empresa, de agentes no WhatsApp a software sob medida e publicação nas redes sociais.
           </p>
           <div className="mt-8 grid gap-3 text-sm text-slate-200">
-            {["Atendimento e vendas com IA", "Desenvolvimento sob medida", "Produção e edição de vídeos"].map((item) => (
+            {["Atendimento e vendas com IA", "Desenvolvimento sob medida", "publicação nas redes sociais"].map((item) => (
               <span className="flex items-center gap-2" key={item}>
                 <CheckCircle2 className="h-4 w-4 text-emerald-300" />
                 {item}

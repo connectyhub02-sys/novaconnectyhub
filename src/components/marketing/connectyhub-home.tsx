@@ -127,8 +127,8 @@ const toolboxPillars: ToolboxPillar[] = [
     ],
     ctaLabel: "Acessar Redes sociais",
     ctaHref: "/dashboard/redes-sociais/contas",
-    secondaryLabel: "Vídeos prontos",
-    secondaryHref: "/solucoes/producao-de-videos",
+    secondaryLabel: "Ver planos",
+    secondaryHref: "#planos",
   },
   {
     key: "trafego",
@@ -304,8 +304,8 @@ const faqs: [string, string][] = [
     "Os créditos inclusos nos planos valem para agentes, Estúdio de Voz e ferramentas de IA, com extrato por operação e acúmulo de saldo dentro da conta ativa.",
   ],
   [
-    "Vocês fazem vídeos com clone de IA e software sob medida?",
-    "Sim. Em Soluções você encontra Produção & Clone em Vídeo (com portfólio de 36 produções e opção de publicação separada) e Desenvolvimento Sob Medida.",
+    "Preciso assinar outro plano para publicar nas redes sociais?",
+    "Não. Start, Pro e Scale já incluem o agendamento e a publicação do seu conteúdo nas redes conectadas. A verba de anúncios é separada.",
   ],
 ];
 
@@ -995,16 +995,16 @@ export default function Home() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-base font-bold text-white sm:text-lg">
-                    Produção & Clone em Vídeo
+                    Publicações nas redes sociais
                   </h3>
                   <p className="mt-1 text-xs leading-5 text-zinc-300">
-                    Edição profissional e clones em vídeo com IA (36 produções), avulso ou mensal.
+                    Agende fotos e vídeos, publique em vários perfis e acompanhe o desempenho de cada postagem.
                   </p>
                   <Link
-                    href="/solucoes/producao-de-videos"
+                    href="#planos"
                     className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-teal-300 hover:text-teal-200"
                   >
-                    Ver portfólio e valores <ArrowRight size={14} />
+                    Comparar planos <ArrowRight size={14} />
                   </Link>
                 </div>
               </div>
@@ -1120,7 +1120,6 @@ export default function Home() {
             ["/solucoes/catalogo-whatsapp", "Catálogo e vendas"],
             ["/solucoes/api-whatsapp", "API WhatsApp"],
             ["/dashboard/voz", "Estúdio de Voz AI"],
-            ["/solucoes/producao-de-videos", "Produção e vídeos"],
             ["/solucoes-personalizadas", "Software sob medida"],
           ].map(([href, label]) => (
             <Link key={href} href={href} className="underline underline-offset-4 hover:text-white">

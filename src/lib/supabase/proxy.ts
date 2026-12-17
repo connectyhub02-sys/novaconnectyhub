@@ -192,7 +192,7 @@ export async function updateSession(request: NextRequest) {
           if ((!intelGrant.error && intelGrant.data === true) || user.user_metadata?.signup_intent === "intelligence_service") {
             return NextResponse.redirect(new URL("/dashboard/consultas", request.url));
           }
-          return NextResponse.redirect(new URL("/dashboard/meus-videos", request.url));
+          return NextResponse.redirect(new URL("/dashboard/meus-produtos", request.url));
         }
         if (access.plan_code === "services" && !isProtectedApi) return NextResponse.redirect(new URL("/dashboard/conhecer?recurso=" + encodeURIComponent(pathname), request.url));
         if (isProtectedApi) return NextResponse.json({ error: "Regularize o plano para utilizar este recurso.", code: "billing_access_required", checkoutUrl: "/dashboard/planos" }, { status: 402 });

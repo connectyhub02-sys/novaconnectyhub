@@ -1,4 +1,5 @@
 "use client";
+import { isPilotCode, publishingBenefit } from "@/lib/billing/commercial-pilot";
 import { billingBumpLabel } from "@/lib/billing/plan-checkout-catalog";
 import { buildBillingPaymentFailureCopy } from "@/lib/billing/payment-feedback";
 
@@ -227,7 +228,7 @@ export function BillingPlanCheckout({
 
   const openApprovedFeedback = useCallback(() => {
     const resume=sessionStorage.getItem('connectyhub:after-plan-purchase');
-    if ((purchaseKind === 'plan' || successPath === '/dashboard/meus-videos/publicacao') && resume && /^\/dashboard\/meus-videos\/publicar\?asset=[0-9a-f-]{36}$/i.test(resume)) { sessionStorage.removeItem('connectyhub:after-plan-purchase');router.replace(resume);return; }
+    if ((purchaseKind === 'plan' || successPath === '/dashboard/meus-produtos/assinatura-publicacao') && resume && /^\/dashboard\/meus-videos\/publicar\?asset=[0-9a-f-]{36}$/i.test(resume)) { sessionStorage.removeItem('connectyhub:after-plan-purchase');router.replace(resume);return; }
     if (successPath) { router.replace(successPath); return; }
     const feedbackKey = `approved:${providerPaymentId ?? subscriptionId}`;
     if (shownFeedbackKeysRef.current.has(feedbackKey)) return;
@@ -650,6 +651,9 @@ export function BillingPlanCheckout({
         <div className="p-4">
           <div className="space-y-1">
             <CartRow label={planName} value={formatMoney(planListAmountBrl)} />
+            {purchaseKind === "plan" && isPilotCode(planCode) && (
+              <p className="text-xs leading-5 text-slate-600">{publishingBenefit} incluídos na assinatura.</p>
+            )}
             {planListAmountBrl > planAmountBrl ? <CartRow label={firstPurchaseDiscountPercent > 0 ? "Desconto (" + firstPurchaseDiscountPercent + "%)" : "Desconto nesta compra"} value={"− " + formatMoney(planListAmountBrl - planAmountBrl)} /> : null}
             {selectedBumps.map(bump => <CartRow key={bump.code} label={bump.title} value={formatMoney(bump.priceBrl)} />)}
           </div>

@@ -57,7 +57,6 @@ import {
   BadgeCheck,
   BadgePercent,
   CalendarRange,
-  Clapperboard,
   ClipboardList,
   CodeXml,
   BookOpen,
@@ -184,7 +183,6 @@ export function useConnectyShellNotifications() {
 // ─── Navigation ───────────────────────────────────────────────────────────────
 
 const adminSections: NavSection[] = [
- {label:"Produção",items:[{label:"Vídeos dos clientes",href:"/admin/producao-videos",icon:Globe2,tone:"blue"}]},
   {
     label: "Operação",
     items: [
@@ -258,7 +256,6 @@ const adminSections: NavSection[] = [
 
 const restrictedClientSections: NavSection[] = [{ label: "Sua conta", items: [
   { label: "Consultas e Pesquisa", href: "/dashboard/consultas", icon: PlugZap, tone: "blue" },
-  { label: "Meus vídeos", href: "/dashboard/meus-videos", icon: Globe2, tone: "blue" },
   { label: "Minha Conta", href: "/dashboard/minha-conta", icon: CreditCard, tone: "blue" },
   { label: "Meus projetos", href: "/dashboard/infraestrutura", icon: Server, tone: "teal" },
   { label: "Minhas compras", href: "/dashboard/meus-produtos", icon: ShoppingBag, tone: "sky" },
@@ -280,7 +277,7 @@ const clientSections: NavSection[] = [
   {
     label: "Redes sociais",
     // Connected accounts live in Conexões; this group only keeps publishing areas.
-    items: [{label:"Meus vídeos",href:"/dashboard/meus-videos",icon:Globe2,tone:"blue"}, ...socialNavigation("client").filter(item => item.key !== "contas").map<NavItem>(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : item.key === "whatsapp" ? MessageCircle : item.key === "contas" ? PlugZap : Globe2, tone: item.key === "whatsapp" ? "emerald" : "blue" }))],
+    items: [...socialNavigation("client").filter(item => item.key !== "contas").map<NavItem>(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : item.key === "whatsapp" ? MessageCircle : item.key === "contas" ? PlugZap : Globe2, tone: item.key === "whatsapp" ? "emerald" : "blue" }))],
   },
   {
     label: "Meta",
@@ -2433,7 +2430,7 @@ const navIconByPath: Record<string, LucideIcon> = {
   "/dashboard/creditos": Coins, "/dashboard/planos": BadgeCheck, "/dashboard/minha-conta": CreditCard,
   "/dashboard/whatsapp": Bot, "/dashboard/atendimento": MessageCircle, "/dashboard/agenda": CalendarDays,
   "/dashboard/links": ClipboardList, "/dashboard/loja": Store, "/dashboard/campanhas-comerciais": BadgePercent, "/dashboard/produtos": Handshake,
-  "/dashboard/meus-videos": Clapperboard, "/dashboard/redes-sociais/publicacoes": Share2, "/dashboard/redes-sociais/calendario": CalendarRange, "/dashboard/redes-sociais/biblioteca": Images,
+  "/dashboard/redes-sociais/publicacoes": Share2, "/dashboard/redes-sociais/calendario": CalendarRange, "/dashboard/redes-sociais/biblioteca": Images,
   "/dashboard/trafego/meta-ads": Megaphone, "/dashboard/meta/analise": TrendingUp, "/dashboard/trafego/google-ads": MousePointerClick, "/dashboard/google": Globe,
   "/dashboard/analytics": BarChart3, "/dashboard/seo": Search, "/dashboard/automacoes": Zap,
   "/dashboard/infraestrutura": Server, "/dashboard/voz": AudioLines, "/dashboard/consultas": FileSearch,

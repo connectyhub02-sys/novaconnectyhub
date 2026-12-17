@@ -35,7 +35,7 @@ export async function GET() {
     const projects = await createServiceClient().from("infra_projects").select("id", { count: "exact", head: true }).eq("organization_id", organization.id).eq("client_access_enabled", true);
     const hasProjects = !projects.error && (projects.count ?? 0) > 0;
 
-    return NextResponse.json({ consultationCredits, hasProjects, publishingService: await hasPublishingService(createServiceClient(),organization.id), billingAccess: { ...billingAccess, estimatedReplies } });
+    return NextResponse.json({ consultationCredits, hasProjects, publishingService: !billingAccess.canUseBillableFeatures && await hasPublishingService(createServiceClient(),organization.id), billingAccess: { ...billingAccess, estimatedReplies } });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Nao foi possivel carregar creditos." },

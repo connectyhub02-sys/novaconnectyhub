@@ -1,3 +1,4 @@
+import { isPilotCode, pilotLimits, pilotVersion, publishingBenefit } from "@/lib/billing/commercial-pilot";
 import {deviceId,maxAllows,maxControlActions,maxPriceActions,maxResources} from '@/lib/max-internal';
 import {maxReport} from '@/lib/max-reports';
 import {signedRequest,matchesProof,maxContext,parseMaxOperation} from '@/lib/max-internal';
@@ -68,6 +69,12 @@ export async function POST(request:Request){
     });
     if(failure||!data)throw Error('Operação indisponível');
     return Response.json({schema:2,device:proof.id,observedAt:now.toISOString(),
-      scope:'platform.operations',action:input.action,result:data},{headers});
+      scope:'platform.operations',action:input.action,result:planRequest && Array.isArray(data) ? data.map((plan: {plan_code:string}) =>
+        isPilotCode(plan.plan_code) ? {
+          ...plan, publishing: publishingBenefit,
+          simulation: { ...pilotLimits[plan.plan_code], version:pilotVersion, enforced:false,
+            period:plan.plan_code==="trial"?"teste":"mês", note:"Cotas em avaliação. Não anunciar como limites vigentes." },
+        } : plan
+      ) : data},{headers});
   }catch{return Response.json({error:'Conexão indisponível.'},{status:503,headers})}
 }

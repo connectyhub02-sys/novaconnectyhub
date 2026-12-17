@@ -17,7 +17,7 @@ import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getMetaWorkspace, requireMetaCompanyAccess } from "@/lib/meta/company-access";
 import { getClientMetaOrganicOverview } from "@/lib/meta/organic-publishing";
-import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
+import { PlanFeatureAccessError } from "@/lib/billing/access-control";
 import { socialAccess } from "@/lib/social/access";
 import { readMetaReviewAccess } from "@/lib/auth/meta-review-access";
 import { readLinkedinReviewAccess } from "@/lib/auth/linkedin-review-access";
@@ -43,13 +43,16 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
   // Client connected accounts moved into Conexões; keep OAuth outcomes and old links working.
   const workspace = shell === "admin" ? await getMetaWorkspace({allowRestricted:true}) : await getCurrentWorkspace({allowRestricted:true});
   if (!workspace) redirect(`/login?next=${encodeURIComponent(socialPath(shell, area as SocialArea))}`);
-  if (shell === 'client' && area === 'contas' && !readLinkedinReviewAccess(workspace.user) && !await hasPublishingService(createServiceClient(),workspace.organization?.id??'00000000-0000-0000-0000-000000000000')) redirect(`/dashboard/integracoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ''}#redes-sociais`);
   if (shell === "admin" && !workspace.profile.isPlatformAdmin) return <AccessDenied/>;
   if (!workspace.organization) redirect("/dashboard/empresa");
   const isMetaReview = Boolean(readMetaReviewAccess(workspace.user));
   const isLinkedinReview = Boolean(readLinkedinReviewAccess(workspace.user));
   if (area === "whatsapp" && isMetaReview) notFound();
-  const publishingOnly=await hasPublishingService(createServiceClient(),workspace.organization.id) && workspace.organization.planCode==="services";
+  const publishingOnly = shell === "client" && workspace.organization.planCode === "services"
+    && await hasPublishingService(createServiceClient(),workspace.organization.id);
+  if (shell === "client" && area === "contas" && !isLinkedinReview && !publishingOnly) {
+    redirect(`/dashboard/integracoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ""}#redes-sociais`);
+  }
   if(publishingOnly&&area==="whatsapp")redirect("/dashboard/conhecer?recurso=WhatsApp");
   const company = await requireMetaCompanyAccess({publishing:true, userId: workspace.user.id, companyId: workspace.organization.id });
   let content;
@@ -145,8 +148,11 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
       );
     }
   } else {
-    const entitlement = await assertOrganicPublishingAccess(createServiceClient(),company.id).then(r=>r.entitlement).catch(()=>resolvePlanFeatureEntitlement("meta_organic_insights", {isPlatformAdmin:workspace.profile.isPlatformAdmin,organizationStatus:company.status,planCode:company.planCode}));
-    if (!entitlement.allowed) content = <FeatureUpgradePanel entitlement={entitlement} title="Publicações" description="Disponível nos planos ativos, conforme as permissões da conta."/>;
+    const entitlement = await assertOrganicPublishingAccess(createServiceClient(),company.id)
+      .then(r => r.entitlement)
+      .catch((error: unknown) => error instanceof PlanFeatureAccessError ? error.entitlement : null);
+    if (!entitlement) content = <p role="alert">Não foi possível confirmar o acesso a Publicações. Confira seu cadastro e tente novamente.</p>;
+    else if (!entitlement.allowed) content = <FeatureUpgradePanel entitlement={entitlement} title="Publicações" description="Disponível nos planos ativos, conforme as permissões da conta."/>;
     else {
       const overview = await getClientMetaOrganicOverview({ userId: workspace.user.id, organizationId: company.id }).catch(() => null);
       content = isMetaReview ? (overview ? <>{area === "publicacoes" && <MetaReviewInsights companyId={company.id}/>}<MetaOrganicConsole overview={overview} companyId={company.id} initialView={area === "calendario" ? "calendar" : area === "biblioteca" ? "library" : "compose"}/></> : <p role="alert">Não foi possível carregar o histórico Meta.</p>) : <SocialPublishingConsole key={`${company.id}:${area}`} companyId={company.id} shell={shell} area={area} initialCompose={initialCompose} initialMediaId={initialMediaId} canManage={["owner","admin"].includes(company.role)} legacyPosts={overview?.items ?? []} metaComposer={!isLinkedinReview && area !== "biblioteca" ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="mb-4 text-sm text-slate-600">Fotos, carrosséis, stories e histórico dos formatos Meta. Para o mesmo vídeo em várias redes, use a aba Vídeo.</p>{overview ? <MetaOrganicConsole overview={overview} companyId={company.id} initialView="compose" socialShell={shell}/> : <p role="alert">Não foi possível consultar os formatos Meta. Atualize a página.</p>}</div> : undefined}/>;

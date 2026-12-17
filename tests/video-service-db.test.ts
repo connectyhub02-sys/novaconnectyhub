@@ -69,6 +69,10 @@ it('publishing grants only its exact company after fulfillment and preserves pai
  expect((await db.query<{ok:boolean}>('select has_social_publishing_service($1) ok',[randomUUID()])).rows[0].ok).toBe(false);
  expect((await db.query('select plan_code from organizations where id=$1',[org])).rows[0]).toEqual({plan_code:'services'});
  expect((await db.query('select * from video_service_purchases where payment_id=$1',[payment])).rows).toHaveLength(0);
+ await db.exec(readFileSync('supabase/migrations/0315_retire_video_offers.sql','utf8'));
+ await expect(checkout()).rejects.toThrow(/VIDEO_OFFER_UNAVAILABLE/);
+ await expect(db.query('select create_publishing_service_checkout($1,$2,$3,$4)',[user,org,randomUUID(),args[3]])).rejects.toThrow(/VIDEO_OFFER_UNAVAILABLE/);
+ expect((await db.query<{ok:boolean}>('select has_social_publishing_service($1) ok',[org])).rows[0].ok).toBe(true);
  expect((await db.query('select * from test_credit_grants')).rows).toHaveLength(0);
  await db.query('select cancel_video_renewals($1,$2)',[user,sub]);
  expect((await db.query<{ok:boolean}>('select has_social_publishing_service($1) ok',[org])).rows[0].ok).toBe(true);

@@ -30,7 +30,7 @@ export function AuthCard({
   supabaseConfigured: boolean;
   nextPath?: string;
   initialEmail?: string;
-  purpose?: "platform" | "video" | "intelligence";
+  purpose?: "platform" | "intelligence";
 }) {
   const router = useRouter();
   const [email, setEmail] = useState(initialEmail);
@@ -230,7 +230,7 @@ export function AuthCard({
           options: {
             emailRedirectTo: redirectTo,
             data: {
-              signup_intent: purpose === "intelligence" ? "intelligence_service" : purpose === "video" ? "video_service" : "platform",
+              signup_intent: purpose === "intelligence" ? "intelligence_service" : "platform",
               full_name: fullName,
               account_type: accountType,
               company_name: accountType === "company" ? companyName : null,
@@ -367,13 +367,13 @@ export function AuthCard({
           </Link>
 
           <p className="mt-10 font-mono text-[10px] uppercase text-[#0aff0a]">
-            {purpose !== "platform" ? (purpose === "intelligence" ? "1 · Sua conta — 2 · Saldo — 3 · Consultas" : "1 · Sua conta — 2 · Pagamento — 3 · Meus vídeos") : isSignup ? "Ativar teste gratis" : "Entrar no painel"}
+            {purpose === "intelligence" ? "1 · Sua conta — 2 · Saldo — 3 · Consultas" : isSignup ? "Ativar teste gratis" : "Entrar no painel"}
           </p>
           <h1 className="display-type mt-3 max-w-3xl text-4xl leading-tight text-white md:text-6xl">
-            {purpose !== "platform" ? (purpose === "intelligence" ? "Crie sua conta para Consultas e Pesquisa." : "Crie sua conta para contratar seus vídeos.") : isSignup ? "Crie sua empresa digital no WhatsApp." : "Volte para sua operacao digital."}
+            {purpose === "intelligence" ? "Crie sua conta para Consultas e Pesquisa." : isSignup ? "Crie sua empresa digital no WhatsApp." : "Volte para sua operacao digital."}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-8 text-zinc-400">
-            {purpose !== "platform" ? (purpose === "intelligence" ? "Escolha o valor no painel e use as consultas sem contratar um plano de agentes." : "Seu pedido permanece selecionado. Após confirmar o cadastro, você segue para o pagamento e recebe acesso a Meus vídeos.") : isSignup
+            {purpose === "intelligence" ? "Escolha o valor no painel e use as consultas sem contratar um plano de agentes." : isSignup
               ? "O primeiro acesso cria o usuario do lead. Depois disso, o painel pode ativar WhatsApp, agentes, rastreamento e creditos de IA."
               : "Se este navegador ja tiver uma sessao ativa, a ConnectyHub entra automaticamente no painel."}
           </p>

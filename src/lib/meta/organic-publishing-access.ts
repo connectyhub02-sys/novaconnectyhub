@@ -12,7 +12,7 @@ import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
  * Billing, entitlement, contract checks and Meta permissions still apply. */
 export async function assertOrganicPublishingAccess(client: SupabaseClient, organizationId: string) {
   try {
-    return await assertOrganizationFeatureAccess({ client, organizationId, featureCode: "meta_organic_insights" });
+    return await assertOrganizationFeatureAccess({ client, organizationId, featureCode: "social_publishing" });
   } catch (error) {
     if(error instanceof PlanFeatureAccessError && await hasPublishingService(client,organizationId)) return {billingAccess:error.billingAccess,entitlement:{...error.entitlement,allowed:true,reason:"allowed" as const,title:"Publicação contratada",description:"Assinatura de publicação ativa para esta empresa."}};
     if (!(error instanceof AccountCompletionRequiredError)) throw error;
@@ -23,7 +23,7 @@ export async function assertOrganicPublishingAccess(client: SupabaseClient, orga
     const grant = !authError && data.user ? readMetaReviewAccess(data.user) : null;
     if (!grant?.active || grant.organizationId !== organizationId) throw error;
     const billingAccess = await getOrganizationBillingAccess({ client, organizationId });
-    const entitlement = resolvePlanFeatureEntitlement("meta_organic_insights", {
+    const entitlement = resolvePlanFeatureEntitlement("social_publishing", {
       planCode: billingAccess.planCode, organizationStatus: billingAccess.organizationStatus,
       billingState: billingAccess.state, featureOverrides: billingAccess.featureOverrides,
     });

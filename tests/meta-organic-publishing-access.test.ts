@@ -26,6 +26,7 @@ describe("organic publishing review signup exception", () => {
   it("preserves normal customer access without inspecting review metadata", async () => {
     m.access.mockResolvedValue({ entitlement: { allowed: true } });
     await assertOrganicPublishingAccess(client, org);
+    expect(m.access).toHaveBeenCalledWith({client,organizationId:org,featureCode:"social_publishing"});
     expect(m.user).not.toHaveBeenCalled();
   });
   it("accepts only the actual owner grant and still evaluates billing and plan", async () => {

@@ -301,6 +301,7 @@ function buildElianeEcosystemKnowledgeContent(snapshot: EcosystemSnapshot) {
 
   return [
     "MEMORIA VIVA DA ELIANE - ECOSSISTEMA CONNECTYHUB",
+    "Start, Pro e Scale incluem loja, publicação e agendamento nas redes conectadas. Não ofereça produção ou edição por encomenda nem assinatura separada para publicar. Consultas em reais, anúncios e mensagens oficiais tarifadas têm cobrança própria. Não anuncie limites em simulação.",
     `Ultima verificacao automatica: ${formatDateTime(snapshot.checkedAt)}. Janela monitorada: ultimas ${ecosystemLookbackHours} horas.`,
     `Deploy/commit detectado: ${snapshot.buildFingerprint ?? "nao informado no ambiente"}.`,
     changedAreas.length

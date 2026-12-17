@@ -11,5 +11,5 @@ export default async function Page({searchParams}:{searchParams:Promise<{asset?:
  const a=await client.from('video_service_assets').select('id,job_id,name').eq('id',asset).eq('role','final').eq('state','ready').single();if(a.error)notFound();
  const j=await client.from('video_service_jobs').select('id,organization_id').eq('id',a.data.job_id).eq('buyer_id',w.user.id).single();if(j.error)notFound();
  const allowed=await assertOrganicPublishingAccess(client,j.data.organization_id).then(()=>true).catch(()=>false);
- return <ConnectyShell mode="client" activeHref="/dashboard/meus-videos" userLabel={w.profile.fullName??undefined}><div className="p-6"><VideoServicePublish assetId={asset} jobId={j.data.id} name={a.data.name} companyId={j.data.organization_id} allowed={allowed}/></div></ConnectyShell>;
+ return <ConnectyShell mode="client" activeHref="/dashboard/meus-produtos" userLabel={w.profile.fullName??undefined}><div className="p-6"><VideoServicePublish assetId={asset} jobId={j.data.id} name={a.data.name} companyId={j.data.organization_id} allowed={allowed}/></div></ConnectyShell>;
 }

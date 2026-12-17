@@ -19,11 +19,12 @@ export default async function AdminPlanosPage({searchParams}:{searchParams:Promi
   }
 
   const catalog = await getBillingPlanCatalog();
+  const { produto } = await searchParams;
 
   return (
     <BillingPlansConsole
       catalog={catalog}
-      initialSection={(await searchParams).produto==="consultas"?"consultations":"plans"}
+      initialSection={produto === "consultas" ? "consultations" : produto === "piloto" ? "pilot" : "plans"}
       userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"}
     />
   );

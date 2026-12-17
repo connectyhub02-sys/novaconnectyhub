@@ -23,6 +23,7 @@ import {
 import type { BillingPlan, BillingPlanCatalog, BillingPlanStatus } from "@/lib/billing/plans";
 import { billingTermsLabel, readCommercialTerms, type BillingCycle, type BillingInterval } from "@/lib/billing/commercial-terms";
 import { previewPlanDiscounts } from "@/lib/billing/plan-discounts";
+import { CommercialPilot } from "./commercial-pilot";
 import { IntelligencePlansAdmin } from './intelligence-plans-admin';
 import { ConnectyShell } from "./connecty-shell";
 import { NeonBadge, PageHeader, Panel, StatusBadge } from "./panel-primitives";
@@ -81,7 +82,7 @@ export function BillingPlansConsole({
   userLabel = "CEO_HUMAN_ADM",
 }: {
   catalog: BillingPlanCatalog;
-  initialSection?: "plans" | "consultations";
+  initialSection?: "plans" | "pilot" | "consultations";
   userLabel?: string;
 }) {
   const router = useRouter();
@@ -205,8 +206,8 @@ export function BillingPlansConsole({
         }
       />
 
-      <div className="mb-6 flex flex-wrap gap-2" aria-label="Tipo de plano">{([["plans","Agentes e IA"],["consultations","Consultas e Pesquisa"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={section===id} onClick={()=>setSection(id)} className={"rounded-xl border px-5 py-3 text-sm font-semibold "+(section===id?"border-blue-500 bg-blue-500/10 text-blue-500":"[border-color:var(--ch-border)] [color:var(--ch-text)]")}>{label}</button>)}</div>
-      {section==="consultations"?<IntelligencePlansAdmin/>:<>
+      <div className="mb-6 flex flex-wrap gap-2" aria-label="Tipo de plano">{([["plans","Planos e cobrança"],["pilot","Recursos e limites"],["consultations","Consultas e Pesquisa"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={section===id} onClick={()=>setSection(id)} className={"rounded-xl border px-5 py-3 text-sm font-semibold "+(section===id?"border-blue-500 bg-blue-500/10 text-blue-500":"[border-color:var(--ch-border)] [color:var(--ch-text)]")}>{label}</button>)}</div>
+      {section==="pilot"?<CommercialPilot plans={plans}/>:section==="consultations"?<IntelligencePlansAdmin/>:<>
       {!catalog.schemaReady ? (
         <Panel title="Migration pendente" eyebrow="supabase">
           <div

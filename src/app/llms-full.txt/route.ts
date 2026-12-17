@@ -16,7 +16,6 @@ export async function GET() {
     "",
     "## Canonical resources",
     `- Site: ${siteUrl}`,
-    `- Video production and editing: ${buildCanonicalUrl("/solucoes/producao-de-videos")} — Editing and AI avatar videos; custom and recurring projects by proposal.`,
     `- Sitemap: ${buildCanonicalUrl("/sitemap.xml")}`,
     `- Robots: ${buildCanonicalUrl("/robots.txt")}`,
     `- Custom software development: ${buildCanonicalUrl("/solucoes-personalizadas")} — Platforms, applications and systems designed with the business. Schedule a meeting; no public project prices.`,

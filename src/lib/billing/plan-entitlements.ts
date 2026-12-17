@@ -18,6 +18,7 @@ export type PlanFeatureCode =
   | "whatsapp_groups_channels"
   | "meta_social_inbox"
   | "meta_comment_to_direct"
+  | "social_publishing"
   | "meta_organic_insights"
   | "meta_ads_analytics"
   | "google_ads_analytics"
@@ -124,6 +125,14 @@ export const planFeatureDefinitions: Record<PlanFeatureCode, PlanFeatureDefiniti
     allowedDescription: "Campanhas que respondem comentario e enviam Direct/Messenger ficam disponiveis neste plano.",
     blockedTitle: "Ative seu acesso",
     blockedDescription: "Disponível em todos os planos ativos. Conexões, permissões e créditos continuam necessários conforme o recurso.",
+  },
+  social_publishing: {
+    code: "social_publishing", name: "Publicações nas redes sociais",
+    minimumPlanCode: "starter", minimumPlanLabel: "Start",
+    allowedTitle: "Publicações incluídas",
+    allowedDescription: "Publique e agende conteúdo nos perfis conectados e autorizados.",
+    blockedTitle: "Ative o acesso a Publicações",
+    blockedDescription: "Disponível no teste válido e nos planos Start, Pro e Scale.",
   },
   meta_organic_insights: {
     code: "meta_organic_insights",

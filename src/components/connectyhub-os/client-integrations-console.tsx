@@ -18,6 +18,7 @@ import {
   ExternalLink,
   KeyRound,
   Loader2,
+  MessageCircle,
   PackageCheck,
   PlugZap,
   QrCode,
@@ -1586,7 +1587,13 @@ export function ClientIntegrationsConsole({
           <div id="whatsapp-oficial" className="scroll-mt-24 rounded-2xl border border-blue-200 bg-blue-50 p-5 text-slate-900">
             <h3 className="font-semibold">WhatsApp oficial</h3>
             <p className="mt-2 text-sm">Conecte seu número pela API oficial, prepare modelos e acompanhe mensagens. A coexistência com o aplicativo WhatsApp Business depende da elegibilidade do número e do fluxo de conexão. Campanhas e envios exigem configuração e aprovação próprias.</p>
-            <a className="mt-3 inline-block text-sm font-semibold text-blue-700 underline" href="/dashboard/chat-meta">Abrir conexão e chat oficial</a>
+            <Link
+              href="/dashboard/chat-meta"
+              className="ch-btn ch-btn-primary mt-4 w-full focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-auto"
+            >
+              <MessageCircle size={16} className="shrink-0" aria-hidden="true" />
+              <span className="whitespace-normal text-center leading-5">Abrir conexão e chat oficial</span>
+            </Link>
           </div>
           </ClientConnectionCard>
           <ClientConnectionCard id="google-ads-guiado" name="Google" brands={["google"]} comingSoon={!googleAvailable && googleConnection?.status !== "connected"} status={googleConnection?.status === "connected" ? (hasGuidedPrimaryAccount("google", googleConnection) ? "Autorizada" : "Selecione uma conta") : googleAvailable ? "Não conectada" : "Em preparação"} account={googleConnection?.accountLabel} tone={googleConnection?.status === "connected" ? (hasGuidedPrimaryAccount("google", googleConnection) ? "ok" : "attention") : "idle"} feedback={notice ? <NoticeBar notice={notice} /> : null}>

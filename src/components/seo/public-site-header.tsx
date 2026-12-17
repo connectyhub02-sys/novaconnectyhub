@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Clapperboard, CodeXml, Menu, SearchCheck, X } from "lucide-react";
+import { ChevronDown, CodeXml, Menu, SearchCheck, X } from "lucide-react";
 import { ConnectyLogo } from "@/components/brand/connecty-logo";
 import { publicSiteNavItems, solutionNavItems } from "./public-site-nav";
 import styles from "./public-site-header.module.css";
@@ -13,9 +13,7 @@ export function PublicSiteHeader({ active, fixed = false }: PublicSiteHeaderProp
   const root = useRef<HTMLElement>(null);
   const solutionsButton = useRef<HTMLButtonElement>(null);
   const mobileButton = useRef<HTMLButtonElement>(null);
-  const items = publicSiteNavItems.map(item => active === "video" && item.href === "/#planos"
-    ? { ...item, href: "#valores" }
-    : item);
+  const items = publicSiteNavItems;
   function closeMenus() { setMobileOpen(false); setSolutionsOpen(false); }
   useEffect(() => {
     function dismiss(event: PointerEvent) {
@@ -34,8 +32,8 @@ export function PublicSiteHeader({ active, fixed = false }: PublicSiteHeaderProp
     setSolutionsOpen(value => !value);
   };
   const solutionLinks = solutionNavItems.map(solution => <Link key={solution.key} href={solution.href} onClick={closeMenus} aria-current={active === solution.key ? "page" : undefined}>
-    <span className={`${styles.solutionIcon} ${solution.key === "video" ? styles.videoIcon : ""}`} aria-hidden="true">
-      {solution.key === "video" ? <Clapperboard size={20} strokeWidth={1.8}/> : solution.key === "intelligence" ? <SearchCheck size={20} strokeWidth={1.8}/> : <CodeXml size={20} strokeWidth={1.8}/>}
+    <span className={styles.solutionIcon} aria-hidden="true">
+      {solution.key === "intelligence" ? <SearchCheck size={20} strokeWidth={1.8}/> : <CodeXml size={20} strokeWidth={1.8}/>}
     </span>
     <div className={styles.solutionText}><strong>{solution.label}</strong><span>{solution.description}</span></div>
   </Link>);

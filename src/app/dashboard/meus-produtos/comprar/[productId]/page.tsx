@@ -17,8 +17,8 @@ export default async function ProductOfferPage({ params }: { params: Promise<{ p
     .eq("id", productId).eq("status", "active").eq("owner_type", "connectyhub").eq("sales_channel_type", "direct").maybeSingle();
   if (error) throw new Error("Não foi possível consultar esta oferta.");
   if (!product) notFound();
-  if (product.metadata?.product_kind === "social_publishing") redirect("/dashboard/meus-videos/publicacao");
-  if (product.metadata?.product_kind === "video_service") redirect(`/contratar/videos?edit=${product.metadata.video_kind === "clone" ? 0 : 1}&clone=${product.metadata.video_kind === "clone" ? 1 : 0}`);
+  if (product.metadata?.product_kind === "social_publishing") redirect("/dashboard/meus-produtos/assinatura-publicacao");
+  if (product.metadata?.product_kind === "video_service") redirect("/dashboard/meus-produtos");
   const price = normalizeCurrencyAmount(product.offer?.sale_price ?? product.offer?.salePrice ?? product.price) ?? 0;
   return <main className="mx-auto max-w-xl space-y-5 p-5 sm:p-8">
     <Link href="/dashboard/meus-produtos" className="text-sm text-blue-600">Meus produtos</Link>

@@ -17,7 +17,6 @@ export async function GET() {
     "## Public pages",
     `- Home: ${siteUrl}`,
     `- Solutions hub: ${buildCanonicalUrl("/solucoes")}`,
-    `- Video production and editing: ${buildCanonicalUrl("/solucoes/producao-de-videos")} — Video editing, AI avatars and custom audiovisual projects.`,
     `- Custom software development, meeting scheduling: ${buildCanonicalUrl("/solucoes-personalizadas")}`,
     `- Estúdio de Voz e Áudio AI: ${buildCanonicalUrl("/#estudio-voz")} — Private project voices and audio tools, charged in ConnectyHub credits.`,
     `- Terms: ${buildCanonicalUrl("/termos")}`,

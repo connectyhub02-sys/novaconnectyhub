@@ -1,3 +1,4 @@
+import { isPilotCode, publishingBenefit } from "./commercial-pilot";
 import { readCommercialTerms, type CommercialTerms } from "./commercial-terms";
 import { previewPlanDiscounts } from "./plan-discounts";
 export type PublicPricingBillingPlan = Partial<CommercialTerms> & {
@@ -61,15 +62,14 @@ const moduleLabels: Record<string, { included: string; locked: string }> = {
   crm_basic: { included: "CRM basico, leads e conversas", locked: "CRM basico" },
   automations: { included: "Campanhas e automacoes", locked: "Campanhas e automacoes" },
   voice_ai: { included: "Voz IA por creditos", locked: "Voz IA" },
-  api_whatsapp: { included: "API WhatsApp", locked: "API WhatsApp" },
   reports: { included: "Relatorios", locked: "Relatorios avancados" },
   team_users: { included: "Usuarios da equipe", locked: "Usuarios da equipe" },
 };
 
 const defaultPresentation: Record<string, { description: string; tagline: string; cta: string }> = {
   trial: {
-    description: "Teste completo de 7 dias com creditos para validar atendimento, produtos, IA e automacoes.",
-    tagline: "Todos os recursos liberados durante o teste; depois, o painel pausa ate assinar",
+    description: "Experimente o atendimento, a loja e a publicação nas redes sociais.",
+    tagline: "Teste guiado. Consultas pagas e mídia não incluídas.",
     cta: "Comecar teste gratis",
   },
   starter: {
@@ -133,24 +133,22 @@ export function buildPublicPricingPlan(plan: PublicPricingBillingPlan): PublicPr
 }
 
 function buildIncludedItems(plan: PublicPricingBillingPlan, isTrial: boolean) {
-  if (isTrial) {
-    const trialItems = [
-      plan.includedCredits > 0 ? `${formatCredits(plan.includedCredits)} creditos para testar todo o painel` : null,
-      plan.trialDays > 0 ? `${plan.trialDays} dias com todos os recursos liberados` : "Teste com todos os recursos liberados",
+  const code = normalizeCode(plan.planCode);
+  if (isPilotCode(code)) {
+    const support = code === "starter" || isTrial ? [] : ["Campanhas e automações", "Comentários para Direct"];
+    return [
+      isTrial && plan.trialDays > 0 ? "Teste guiado por " + plan.trialDays + " dias" : null,
+      plan.includedCredits > 0 ? formatCredits(plan.includedCredits) + " créditos de IA e voz" : null,
+      plan.agentLimit !== null ? pluralize(plan.agentLimit, "agente de IA", "agentes de IA") : null,
       plan.whatsappInstanceLimit !== null ? pluralize(plan.whatsappInstanceLimit, "WhatsApp conectado", "WhatsApps conectados") : null,
-      plan.agentLimit !== null ? pluralize(plan.agentLimit, "agente IA", "agentes IA") : null,
-      plan.userLimit !== null ? pluralize(plan.userLimit, "usuario no painel", "usuarios no painel") : null,
-      "Agente IA no WhatsApp",
-      "Catalogo de vendas",
-      "Campanhas e automacoes",
-      "CRM basico, leads e conversas",
-      "Voz IA por creditos",
-      "Instagram Direct e Messenger Facebook no teste",
-      "Meta Ads, Google Ads e gestor IA no teste",
-      "Apos o teste, recursos pausam ate assinar",
-    ];
-
-    return uniqueStrings(trialItems.filter((item): item is string => Boolean(item))).slice(0, 14);
+      plan.userLimit !== null ? pluralize(plan.userLimit, "usuário no painel", "usuários no painel") : null,
+      "Loja com página de vendas e checkout",
+      publishingBenefit,
+      "Biblioteca e métricas por publicação",
+      "CRM, atendimento e agenda",
+      ...support,
+      code === "scale" ? "Análise de tráfego com IA por consumo" : null,
+    ].filter((s): s is string => s !== null);
   }
 
   const items = [
@@ -189,7 +187,7 @@ function buildStorageSummary(plan: PublicPricingBillingPlan): PublicPricingStora
 }
 
 function buildLockedItems(plan: PublicPricingBillingPlan, isTrial: boolean) {
-  if (isTrial) {
+  if (isTrial || isPilotCode(normalizeCode(plan.planCode))) {
     return [];
   }
 

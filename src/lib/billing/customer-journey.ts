@@ -27,7 +27,7 @@ export async function loadPlatformCustomerContext(client: SupabaseClient, leadId
     client.from("platform_customer_journey").select("event_type,created_at,payload").eq("user_id",userId).order("created_at",{ascending:false}).limit(12),
   ]);
   if (organizations.error || purchases.error || journey.error) throw new Error("Contexto financeiro temporariamente indisponível.");
-  const offers = await client.from("platform_products").select("id,name,price,offer,billing_cycle,billing_interval").eq("owner_type","connectyhub").eq("sales_channel_type","direct").eq("status","active").limit(30);
+  const offers = await client.from("platform_products").select("id,name,price,offer,billing_cycle,billing_interval").eq("owner_type","connectyhub").eq("sales_channel_type","direct").eq("status","active").not("product_code","in","(VIDEO_EDIT,VIDEO_CLONE,SOCIAL_PUBLISHING)").limit(30);
   if (offers.error) throw new Error("Não foi possível consultar as ofertas.");
   const programs=await client.from("commercial_agreements").select("id,state,paid_cycles,configuration,option_id,platform_subscription_id,cancel_at_period_end").eq("owner_type","platform").eq("buyer_user_id",userId).order("created_at",{ascending:false}).limit(30);
   if(programs.error)throw new Error("Não foi possível conferir as condições comerciais contratadas.");

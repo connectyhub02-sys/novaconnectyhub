@@ -524,7 +524,9 @@ export async function loadBillingOrderBumpProductOptions(client: SupabaseClient)
     const billingInterval = normalizeBillingProductInterval(record.billing_interval ?? metadata.billing_interval);
     const creditAmount = readOrderBumpCreditAmount(metadata, name, description);
     const media = readOrderBumpMedia(record.media);
-    const available = status === "active" && priceBrl > 0;
+    const retired = ["VIDEO_EDIT","VIDEO_CLONE","SOCIAL_PUBLISHING"].includes(String(record.product_code))
+      || ["video_service","social_publishing"].includes(String(metadata.product_kind));
+    const available = !retired && status === "active" && priceBrl > 0;
 
     return {
       id: String(record.id),
