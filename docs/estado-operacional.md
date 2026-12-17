@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 17/12/2026 — Consultas em reais e painel da API em produção
+
+- Publicada a revisão 3a04a7355db78e5688d697a9d45f46bd6214d6e1 no slot A (3130). Slot B anterior 2a07cb81 mantido para retorno. Desenvolvimento → API de Consultas reúne solicitações por canal e período, acesso a chaves por empresa, documentação e atalhos de operação. A página pública mostra serviços por consulta com preços em reais e diferencia serviços em integração. A leitura pública final mostrou 651 itens por consulta, dos quais 28 disponíveis. Os números dependem da configuração vigente.
+- Saldo, preços, extrato, limites de chaves e agentes, concessão manual e avisos de cobrança em reais. A migração 0313 permite aumentar o valor das duas recargas avulsas a partir do preço cadastrado, mantendo paridade de saldo e o escopo do pacote. Preserva a validação de versão e o fluxo de aprovação. Não ajusta saldos ou tarifas existentes.
+- Validação local com TypeScript, ESLint, 400 testes em 39 arquivos e prévias Chrome de 390 e 1250 px. PGlite simulou compra de R$ 100, aprovação duplicada, liquidação duplicada de R$ 7,23 com saldo final de R$ 92,77 e recusa de serviço fora do pacote. As prévias do cliente usaram carteira simulada. A página pública usou dados do catálogo em produção.
+- Migração 0313 aplicada e registrada em transação após cópia da função anterior e ensaio com rollback. Permissões da função preservadas. Nenhum saldo modificado. Não houve cobrança nem criação de chave real.
+- Comparação entre slots confirmou preços e disponibilidade iguais. Verificados 22 arquivos estáticos e GET assinado do Inngest com 78 funções. Saúde pública com SHA correto. No domínio público, Chrome em 390 e 1280 px confirmou 9 itens por página, busca, paginação e detalhes. Após falha transitória de conexão, repetida com sucesso a navegação do cadastro. Sem sessão, painel e admin levam ao login e três endpoints privados retornam 401.
+- Pendentes teste real da compra, liberação, débito de consulta, conciliação e qualificação com agente autorizado. O conteúdo autenticado do novo dashboard não foi verificado em produção.
+
 ## 16/12/2026 — Max, identificação de alvos, acesso e atendimento
 
 - Às 21h24 BRT, versão de aplicação `b9abbbd3f18f4d72adfc1e6d69004f076c974cab` ativada no slot a, com b preservado. A migração 0307, registrada separadamente em `c9813604`, foi aplicada em transação. O RPC de controles é restrito ao serviço. A função antiga ficou atrás de uma validação da família de recibos. A revisão de aplicação anterior continua usando as operações anteriores. A revisão de documentação posterior não altera a imagem publicada.
