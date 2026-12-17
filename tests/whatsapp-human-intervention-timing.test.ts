@@ -11,7 +11,7 @@ describe("WhatsApp human intervention timing", () => {
     expect(humanInterventionSource).toContain("resolveHumanInterventionMinutesForInstance");
     expect(humanInterventionSource).toContain("normalizeWhatsappBehaviorConfig(instanceConfig).humanInterventionMinutes");
     expect(humanInterventionSource).toContain("whatsapp_behavior_config");
-    expect(humanInterventionSource).toContain("agente-whatsapp-global");
+    expect(humanInterventionSource).toContain("whatsapp_behavior_settings");
   });
 
   it("uses configured reactivation minutes for all dashboard and WhatsApp human handoff paths", () => {

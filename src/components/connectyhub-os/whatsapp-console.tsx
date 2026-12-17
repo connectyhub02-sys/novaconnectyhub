@@ -309,9 +309,7 @@ type WhatsappState = {
     automationRoles?: AgentAutomationRoles;
     updatedAt: string | null;
   } | null;
-  globalAgent: {
-    id: string;
-    name: string;
+  globalSettings: {
     prompt: string;
     promptPreview: string;
     updatedAt: string | null;

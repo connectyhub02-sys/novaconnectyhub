@@ -394,9 +394,7 @@ function buildUnavailableState(): DashboardWhatsappState {
     selectedAgentId: null,
     instance: null,
     agent: null,
-    globalAgent: {
-      id: "pending-global-agent",
-      name: "Agente Global WhatsApp",
+    globalSettings: {
       prompt: defaultWhatsappGlobalPrompt,
       promptPreview: defaultWhatsappGlobalPrompt.slice(0, 180),
       updatedAt: null,

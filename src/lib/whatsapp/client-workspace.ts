@@ -268,9 +268,7 @@ export type ClientWhatsappState = {
     responsibleHumans: AgentResponsibleHuman[];
     updatedAt: string | null;
   } | null;
-  globalAgent: {
-    id: string;
-    name: string;
+  globalSettings: {
     prompt: string;
     promptPreview: string;
     updatedAt: string | null;
@@ -313,8 +311,6 @@ export type ClientWhatsappMigrationCredentialResult = {
   };
 };
 
-const whatsappAgentCode = "agente-whatsapp-sistema";
-const whatsappGlobalAgentCode = "agente-whatsapp-global";
 const maxPromptLength = 8000;
 const maxAgentNameLength = 80;
 const agentSelectColumns = "id, organization_id, sector_code, sector_name, agent_code, prompt, persona_name, name, avatar_url, avatar_alt, updated_at, created_at, metadata";
@@ -341,9 +337,9 @@ export async function getClientWhatsappState(input: {
 }): Promise<ClientWhatsappState> {
   const client = input.client ?? createServiceClient();
   const agent = await getWorkspaceWhatsappAgent(client, input.organization.id, input.agentId);
-  const [rawInstance, globalAgent, knowledgeFiles, linkButtons, companyLocations, salesCatalog, cloneTest] = await Promise.all([
+  const [rawInstance, globalSettings, knowledgeFiles, linkButtons, companyLocations, salesCatalog, cloneTest] = await Promise.all([
     getWorkspaceInstance(client, input.organization.id, agent),
-    getOrCreateWorkspaceGlobalAgent(client, input.organization, input.userId),
+    loadWorkspaceSettings(client, input.organization.id),
     listWorkspaceKnowledge(client, input.organization.id),
     listWorkspaceLinkButtons(client, input.organization.id),
     listOrganizationLocations(client, input.organization.id),
@@ -357,7 +353,7 @@ export async function getClientWhatsappState(input: {
     ? await syncClientInstanceStatus(client, rawInstance).catch(() => rawInstance)
     : rawInstance;
 
-  const behavior = getBehaviorConfig(globalAgent, instance, agent);
+  const behavior = getBehaviorConfig(globalSettings, instance, agent);
   // Show existing store preferences on first access, then persist them on this agent.
   const storeSettings = await getOrganizationSalesCatalogSettings(client, input.organization.id);
   const ownBehavior = normalizeWhatsappBehaviorSettings(readRecord(agent?.metadata)?.whatsapp_behavior_config);
@@ -374,7 +370,7 @@ export async function getClientWhatsappState(input: {
     agent ? listAgentLearningHistory(client, input.organization.id, agent.id) : Promise.resolve([]),
   ]);
 
-  const built = buildState(input.organization, instance, agent, globalAgent, behavior, audio, knowledgeFiles, linkButtons, companyLocations, salesCatalog, cloneTest, runtimeAlerts);
+  const built = buildState(input.organization, instance, agent, globalSettings, behavior, audio, knowledgeFiles, linkButtons, companyLocations, salesCatalog, cloneTest, runtimeAlerts);
   if (built.agent?.cloneMemory) built.agent.cloneMemory = await attachCloneLessonOutcomes(client, input.organization.id, built.agent.cloneMemory).catch(() => built.agent!.cloneMemory);
   return {
     ...built,
@@ -921,8 +917,8 @@ export async function sendClientWhatsappTest(input: {
   const credentials = await loadUazapiCredentials(client);
   const agent = await requireWorkspaceWhatsappAgent(client, input.organization.id, input.agentId);
   const instance = await requireWorkspaceInstance(client, input.organization.id, agent);
-  const globalAgent = await getOrCreateWorkspaceGlobalAgent(client, input.organization, input.userId);
-  const behavior = getBehaviorConfig(globalAgent, instance, agent);
+  const globalSettings = await loadWorkspaceSettings(client, input.organization.id);
+  const behavior = getBehaviorConfig(globalSettings, instance, agent);
   const token = decryptInstanceToken(instance);
 
   if (!token) {
@@ -1018,15 +1014,15 @@ export async function sendClientWhatsappHandoffNotificationTest(input: {
   const client = input.client ?? createServiceClient();
   const agent = await requireWorkspaceWhatsappAgent(client, input.organization.id, input.agentId);
   const instance = await requireWorkspaceInstance(client, input.organization.id, agent);
-  const globalAgent = await getOrCreateWorkspaceGlobalAgent(client, input.organization, input.userId);
-  const behaviorDraft = normalizeWhatsappBehaviorSettings(input.behavior ?? getBehaviorConfig(globalAgent, instance, agent));
+  const globalSettings = await loadWorkspaceSettings(client, input.organization.id);
+  const behaviorDraft = normalizeWhatsappBehaviorSettings(input.behavior ?? getBehaviorConfig(globalSettings, instance, agent));
   const responsibleHumans = normalizeAgentResponsibleHumans(input.responsibleHumans, {
     requireAtLeastOne: true,
     requireName: true,
     fallback: readAgentResponsibleHumans(agent.metadata),
   });
   const behavior = mergeResponsibleHumansIntoBehaviorConfig(
-    mergeWhatsappHandoffNotificationSettings(getBehaviorConfig(globalAgent, instance, agent), behaviorDraft),
+    mergeWhatsappHandoffNotificationSettings(getBehaviorConfig(globalSettings, instance, agent), behaviorDraft),
     responsibleHumans,
   );
   const token = decryptInstanceToken(instance);
@@ -1228,12 +1224,12 @@ export async function updateClientWhatsappPrompt(input: {
         avatar_alt: `Agente ${nextAgentName}`,
       }
     : agent;
-  const [globalAgent, instance] = await Promise.all([
-    getOrCreateWorkspaceGlobalAgent(client, input.organization, input.userId),
+  const [globalSettings, instance] = await Promise.all([
+    loadWorkspaceSettings(client, input.organization.id),
     getWorkspaceInstance(client, input.organization.id, agentForMetadata),
   ]);
   const resolvedInstance = instance && agentForMetadata ? await ensureInstanceAgentMetadata(client, instance, input.organization, agentForMetadata) : instance;
-  let nextBehavior = normalizeWhatsappBehaviorSettings(input.behavior ?? getBehaviorConfig(globalAgent, resolvedInstance, agent));
+  let nextBehavior = normalizeWhatsappBehaviorSettings(input.behavior ?? getBehaviorConfig(globalSettings, resolvedInstance, agent));
   if (input.behavior !== undefined) {
     await assertWhatsappBehaviorVoiceAccess(client, {
       organizationId: input.organization.id,
@@ -1350,40 +1346,25 @@ export async function updateClientWhatsappPrompt(input: {
   }
 
   if (hasGlobalPrompt) {
-    const nextGlobalVersion = hasGlobalPrompt ? await getNextPromptVersion(client, globalAgent.id) : null;
-    const promptToSave = hasGlobalPrompt ? globalPrompt : globalAgent.prompt?.trim() || defaultWhatsappGlobalPrompt;
-    const { error } = await client
-      .from("agent_registry")
-      .update({
-        prompt: promptToSave,
-        status: "needs_review",
-        metadata: {
-          ...(globalAgent.metadata ?? {}),
-          prompt_control: {
-            last_updated_at: now,
-            last_updated_by: input.userId,
-            previous_length: globalAgent.prompt?.length ?? 0,
-            current_length: promptToSave.length,
-            source: "client_dashboard",
-          },
+    const values = {
+      organization_id: input.organization.id,
+      prompt: globalPrompt,
+      updated_by: input.userId,
+      metadata: {
+        ...globalSettings.metadata,
+        prompt_control: {
+          last_updated_at: now, last_updated_by: input.userId,
+          previous_length: globalSettings.prompt.length, current_length: globalPrompt.length,
+          source: "client_dashboard",
         },
-      })
-      .eq("id", globalAgent.id);
-
-    if (error) {
-      throw new Error(`Nao foi possivel salvar o comportamento: ${error.message}`);
-    }
-
-    if (hasGlobalPrompt && nextGlobalVersion) {
-      await client.from("agent_prompt_versions").insert({
-        agent_id: globalAgent.id,
-        version_number: nextGlobalVersion,
-        prompt: promptToSave,
-        change_note: "Prompt global atualizado no painel do cliente",
-        created_by: input.userId,
-      });
-    }
-
+      },
+    };
+    const settings = client.from("whatsapp_behavior_settings");
+    const write = globalSettings.updated_at
+      ? settings.update(values).eq("organization_id", input.organization.id).eq("updated_at", globalSettings.updated_at)
+      : settings.insert(values);
+    const { data, error } = await write.select("updated_at").maybeSingle();
+    if (error || !data) throw new Error("Não foi possível salvar as diretrizes do WhatsApp. Atualize a página e confira as alterações.");
   }
 
   if (resolvedInstance && (input.behavior !== undefined || hasPromptTemplateConfig)) {
@@ -2144,23 +2125,7 @@ async function getWorkspaceWhatsappAgent(client: SupabaseClient, organizationId:
     throw new Error(`Nao foi possivel carregar o agente WhatsApp: ${clientAgentError.message}`);
   }
 
-  if (clientAgent) {
-    return clientAgent;
-  }
-
-  const { data: existing, error: existingError } = await client
-    .from("agent_registry")
-    .select(agentSelectColumns)
-    .eq("scope", "organization")
-    .eq("organization_id", organizationId)
-    .eq("agent_code", whatsappAgentCode)
-    .maybeSingle<AgentRow>();
-
-  if (existingError) {
-    throw new Error(`Nao foi possivel carregar o agente WhatsApp: ${existingError.message}`);
-  }
-
-  return existing ?? null;
+  return clientAgent ?? null;
 }
 
 async function requireWorkspaceWhatsappAgent(client: SupabaseClient, organizationId: string, agentId?: string | null) {
@@ -2173,78 +2138,31 @@ async function requireWorkspaceWhatsappAgent(client: SupabaseClient, organizatio
   return agent;
 }
 
-async function getOrCreateWorkspaceGlobalAgent(client: SupabaseClient, organization: CurrentOrganization, userId: string): Promise<AgentRow> {
-  const { data: existing, error: existingError } = await client
-    .from("agent_registry")
-    .select(agentSelectColumns)
-    .eq("scope", "organization")
-    .eq("organization_id", organization.id)
-    .eq("agent_code", whatsappGlobalAgentCode)
-    .maybeSingle<AgentRow>();
+type WorkspaceSettings = {
+  prompt: string;
+  metadata: Record<string, unknown>;
+  updated_at: string | null;
+};
 
-  if (existingError) {
-    throw new Error(`Nao foi possivel carregar o agente global WhatsApp: ${existingError.message}`);
-  }
-
-  if (existing) {
-    return existing;
-  }
-
-  const { data: platformAgent } = await client
-    .from("agent_registry")
-    .select("prompt, persona_name, name, avatar_url, avatar_alt, profile_bio, llm_provider, model_id")
-    .eq("scope", "platform")
-    .eq("agent_code", whatsappGlobalAgentCode)
-    .maybeSingle<{
-      prompt: string | null;
-      persona_name: string | null;
-      name: string;
-      avatar_url: string | null;
-      avatar_alt: string | null;
-      profile_bio: string | null;
-      llm_provider: string | null;
-      model_id: string | null;
-    }>();
-
+// Opening the dashboard is read-only. A new company inherits defaults without
+// creating an attendant, taking a plan seat or inventing an agent identifier.
+async function loadWorkspaceSettings(client: SupabaseClient, organizationId: string): Promise<WorkspaceSettings> {
   const { data, error } = await client
-    .from("agent_registry")
-    .insert({
-      scope: "organization",
-      organization_id: organization.id,
-      sector_code: "atendimento",
-      sector_name: "Atendimento IA",
-      agent_code: whatsappGlobalAgentCode,
-      name: "Agente Global WhatsApp",
-      persona_name: platformAgent?.persona_name ?? "Rafael Nunes",
-      avatar_url: platformAgent?.avatar_url ?? null,
-      avatar_alt: platformAgent?.avatar_alt ?? "Agente global de WhatsApp",
-      profile_bio: platformAgent?.profile_bio ?? "Controla diretrizes globais, limites e comportamento dos agentes WhatsApp da empresa.",
-      role_title: "Controlador global de atendimento",
-      description: "Define prompt global e comportamento padrao aplicado aos agentes de WhatsApp da organizacao.",
-      prompt: platformAgent?.prompt?.trim() || defaultWhatsappGlobalPrompt,
-      llm_provider: platformAgent?.llm_provider ?? "gemini",
-      model_id: platformAgent?.model_id ?? null,
-      status: "needs_review",
-      autonomy_level: 35,
-      requires_human_approval: true,
-      tools: ["prompt_review", "whatsapp", "governance"],
-      triggers: ["connectyhub/whatsapp.behavior.updated"],
-      memory_access_level: "organization",
-      created_by: userId,
-      metadata: {
-        created_from: "client_dashboard",
-        controls_all_whatsapp_agents: true,
-        whatsapp_behavior_config: { ...defaultWhatsappBehaviorConfig, agentEnabled: false },
-      },
-    })
-    .select(agentSelectColumns)
-    .single<AgentRow>();
+    .from("whatsapp_behavior_settings")
+    .select("prompt, metadata, updated_at")
+    .eq("organization_id", organizationId)
+    .maybeSingle<WorkspaceSettings>();
+  if (error) throw new Error("Não foi possível carregar as configurações do WhatsApp.");
+  if (data) return data;
 
-  if (error || !data) {
-    throw new Error(error?.message ?? "Nao foi possivel criar o agente global WhatsApp.");
-  }
-
-  return data;
+  const template = await client.from("whatsapp_behavior_settings")
+    .select("prompt").is("organization_id", null).maybeSingle<{ prompt: string }>();
+  if (template.error) throw new Error("Não foi possível carregar o padrão do WhatsApp.");
+  return {
+    prompt: template.data?.prompt?.trim() || defaultWhatsappGlobalPrompt,
+    metadata: { whatsapp_behavior_config: { ...defaultWhatsappBehaviorConfig, agentEnabled: false } },
+    updated_at: null,
+  };
 }
 
 async function listWorkspaceKnowledge(client: SupabaseClient, organizationId: string): Promise<ClientKnowledgeFile[]> {
@@ -2582,7 +2500,7 @@ function buildState(
   organization: CurrentOrganization,
   instance: WhatsappInstanceRow | null,
   agent: AgentRow | null,
-  globalAgent: AgentRow,
+  globalSettings: WorkspaceSettings,
   behavior: WhatsappBehaviorConfig,
   audio: WhatsappAudioVoiceState,
   knowledgeFiles: ClientKnowledgeFile[],
@@ -2597,7 +2515,7 @@ function buildState(
     productCount: salesCatalog.length,
     knowledgeFileCount: knowledgeFiles.length,
   });
-  const globalPrompt = globalAgent.prompt?.trim() || defaultWhatsappGlobalPrompt;
+  const globalPrompt = globalSettings.prompt?.trim() || defaultWhatsappGlobalPrompt;
   const profileImageUrl = readProfileImageUrl(instance);
   const metaSocialChannels = resolveMetaSocialChannelsEntitlement({
     planCode: organization.planCode, featureOverrides: organization.featureOverrides,
@@ -2644,12 +2562,10 @@ function buildState(
           updatedAt: agent.updated_at,
         }
       : null,
-    globalAgent: {
-      id: globalAgent.id,
-      name: globalAgent.persona_name?.trim() || globalAgent.name,
+    globalSettings: {
       prompt: globalPrompt,
       promptPreview: preview(globalPrompt),
-      updatedAt: globalAgent.updated_at,
+      updatedAt: globalSettings.updated_at,
     },
     behavior,
     audio,
@@ -2711,8 +2627,8 @@ function mapInternalInstanceRuntimeAlert(row: AgentRunAlertRow): ClientWhatsappR
   };
 }
 
-function getBehaviorConfig(globalAgent: AgentRow, instance: WhatsappInstanceRow | null, agent?: AgentRow | null) {
-  const globalConfig = readRecord(globalAgent.metadata)?.whatsapp_behavior_config;
+function getBehaviorConfig(globalSettings: WorkspaceSettings, instance: WhatsappInstanceRow | null, agent?: AgentRow | null) {
+  const globalConfig = readRecord(globalSettings.metadata)?.whatsapp_behavior_config;
   const instanceConfig = readRecord(instance?.metadata)?.behavior_config;
   const agentConfig = readRecord(agent?.metadata)?.whatsapp_behavior_config;
 

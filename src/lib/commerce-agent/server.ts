@@ -453,7 +453,7 @@ export async function resolveCommerceAgentContext(body: CommerceAgentBody): Prom
   settings.commerceAgent = resolveAgentStoreSettings(agent, settings.commerceAgent);
   if (!settings.commerceAgent.enabled || !settings.commerceAgent.surfaces.includes(surface as SalesCatalogCommerceAgentSurface)) return { ok: false, status: 200, error: "Agente da loja inativo." };
 
-  const globalAgent = await loadGlobalCommerceAgent(client, organization.id).catch(() => null);
+  const globalAgent = await loadGlobalCommerceSettings(client, organization.id).catch(() => null);
   const agentName = readString(agent?.persona_name) ?? readString(agent?.name) ?? "Agente ConnectyHub";
   const leadName = resolveStoreLeadName(lead, agentName);
   const agentWhatsappInstance = await loadAgentWhatsappInstance(client, organization.id, agent?.id ?? null);
@@ -1955,14 +1955,12 @@ async function loadCommerceAgent(client: SupabaseClient, organizationId: string,
   }) ?? null;
 }
 
-async function loadGlobalCommerceAgent(client: SupabaseClient, organizationId: string) {
+async function loadGlobalCommerceSettings(client: SupabaseClient, organizationId: string) {
   const { data } = await client
-    .from("agent_registry")
-    .select("id, name, persona_name, prompt, model_id, avatar_url, avatar_alt, metadata")
-    .eq("scope", "organization")
+    .from("whatsapp_behavior_settings")
+    .select("prompt")
     .eq("organization_id", organizationId)
-    .eq("agent_code", "agente-whatsapp-global")
-    .maybeSingle<AgentRow>();
+    .maybeSingle<Pick<AgentRow, "prompt">>();
 
   return data ?? null;
 }

@@ -1493,9 +1493,7 @@ function buildState(
           updatedAt: agent.updated_at,
         }
       : null,
-    globalAgent: {
-      id: agent?.id ?? "pending-platform-whatsapp-agent",
-      name: agent?.persona_name?.trim() || agent?.name || "Agente WhatsApp interno",
+    globalSettings: {
       prompt: defaultWhatsappGlobalPrompt,
       promptPreview: preview(defaultWhatsappGlobalPrompt),
       updatedAt: agent?.updated_at ?? null,

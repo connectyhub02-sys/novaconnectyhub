@@ -1783,7 +1783,7 @@ async function loadRunContext(client: SupabaseClient, runId: string) {
     loadOrganization(client, run.organization_id),
     loadInstance(client, whatsappInstanceId),
     loadRuntimeAgent(client, run.agent_id, run.organization_id),
-    loadGlobalAgent(client, run.organization_id),
+    loadGlobalSettings(client, run.organization_id),
     leadId ? loadLead(client, leadId) : Promise.resolve(null),
     loadConversationMetadata(client, conversationId),
     loadConversationMessages(client, conversationId, whatsappInstanceId).then(rows => groupSender ? sliceGroupThread(rows, groupSender) : rows),
@@ -2006,7 +2006,7 @@ async function loadRunBehaviorContext(client: SupabaseClient, runId: string) {
 
   const [instance, globalAgent, agent] = await Promise.all([
     loadInstance(client, whatsappInstanceId),
-    loadGlobalAgent(client, run.organization_id),
+    loadGlobalSettings(client, run.organization_id),
     run.agent_id ? loadRuntimeAgent(client, run.agent_id, run.organization_id) : Promise.resolve(null),
   ]);
 
@@ -2330,14 +2330,12 @@ async function loadRuntimeAgent(client: SupabaseClient, agentId: string, organiz
   return data ?? null;
 }
 
-async function loadGlobalAgent(client: SupabaseClient, organizationId: string) {
+async function loadGlobalSettings(client: SupabaseClient, organizationId: string) {
   const { data } = await client
-    .from("agent_registry")
-    .select("id, organization_id, name, persona_name, prompt, model_id, metadata")
-    .eq("scope", "organization")
+    .from("whatsapp_behavior_settings")
+    .select("prompt, metadata")
     .eq("organization_id", organizationId)
-    .eq("agent_code", "agente-whatsapp-global")
-    .maybeSingle<AgentRow>();
+    .maybeSingle<Pick<AgentRow, "prompt" | "metadata">>();
 
   return data ?? null;
 }
@@ -4986,7 +4984,7 @@ async function generateAgentResponse(input: {
   credentials: GeminiCredentials;
   organization: OrganizationRow;
   agent: AgentRow;
-  globalAgent: AgentRow | null;
+  globalAgent: Pick<AgentRow, "prompt" | "metadata"> | null;
   behavior: WhatsappBehaviorConfig;
   qualification: LeadQualificationConfig;
   lead: LeadRow | null;
@@ -5417,7 +5415,7 @@ function buildSystemInstructionSections(input: {
   extraToolLines?: string[];
   organization: OrganizationRow;
   agent: AgentRow;
-  globalAgent: AgentRow | null;
+  globalAgent: Pick<AgentRow, "prompt" | "metadata"> | null;
   behavior: WhatsappBehaviorConfig;
   qualification: LeadQualificationConfig;
   lead: LeadRow | null;

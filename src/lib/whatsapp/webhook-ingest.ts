@@ -1607,11 +1607,9 @@ async function resolveWebhookBehaviorConfig(
 
 async function loadOrganizationGlobalBehaviorConfig(client: SupabaseClient, organizationId: string) {
   const { data } = await client
-    .from("agent_registry")
+    .from("whatsapp_behavior_settings")
     .select("metadata")
-    .eq("scope", "organization")
     .eq("organization_id", organizationId)
-    .eq("agent_code", "agente-whatsapp-global")
     .maybeSingle<{ metadata: JsonRecord | null }>();
 
   return readRecord(data?.metadata)?.whatsapp_behavior_config ?? null;
