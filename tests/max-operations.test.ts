@@ -57,6 +57,16 @@ describe('Operações privadas do Max',()=>{
    expect(rpc).toHaveBeenCalledWith('max_internal_operation',expect.objectContaining({p_input:input,p_device:id}));
    expect((await POST(operation({action:'analytics'}))).status).toBe(200);
    expect(maxReport).toHaveBeenCalledTimes(1);
+   const organizationId=randomUUID(),agentId=randomUUID(),receiptId=randomUUID();
+   for(const control of [{action:'block_access',organizationId},{action:'unblock_access',organizationId},
+     {action:'customer_state',organizationId},{action:'agent_power',organizationId,agentId,enabled:false},
+     {action:'confirm_control',receiptId},{action:'control_receipt',receiptId}]){
+     expect((await POST(operation(control))).status).toBe(200);
+     expect(rpc).toHaveBeenLastCalledWith('max_internal_control',expect.objectContaining({p_input:control,p_device:id}));
+   }
+   for(const bad of [{action:'block_access'},{action:'agent_power',agentId,enabled:'false'},{action:'confirm_control',receiptId,organizationId}]){
+     expect((await POST(operation(bad))).status).toBe(401);
+   }
    for(const action of ['pricing','edit_price','confirm_price','price_receipt']){
      expect((await POST(operation({action,organizationId:randomUUID()}))).status).toBe(401);
      expect((await POST(operation({action}))).status).toBe(200);

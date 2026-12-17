@@ -1,3 +1,4 @@
+import {maxControlActions,maxPriceActions} from '@/lib/max-internal';
 import {maxReport} from '@/lib/max-reports';
 import {signedRequest,matchesProof,maxContext,parseMaxOperation} from '@/lib/max-internal';
 import {createServiceClient} from '@/lib/supabase/service';
@@ -35,7 +36,8 @@ export async function POST(request:Request){
     if(!input)return denied();
     const {data,error:failure}=['dashboard','seo','analytics'].includes(input.action)
       ? {data:await maxReport(input.action,input.query),error:null}
-      : await client.rpc(['pricing','edit_price','confirm_price','price_receipt'].includes(input.action)?'max_internal_prices':'max_internal_operation',{
+      : await client.rpc(maxControlActions.includes(input.action)?'max_internal_control':
+        maxPriceActions.includes(input.action)?'max_internal_prices':'max_internal_operation',{
       p_device:proof.id,p_stamp:proof.stamp,p_input:input
     });
     if(failure||!data)throw Error('Operação indisponível');
