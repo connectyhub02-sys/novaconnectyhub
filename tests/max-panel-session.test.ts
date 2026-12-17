@@ -23,7 +23,7 @@ function setup(admin:boolean){
     '@/lib/max-internal':max,'@/lib/admin-assisted-access':{getAdminAssistedAccess:access},
     '@/lib/supabase/profile':{getCurrentWorkspace:session},'@/lib/supabase/service':{createServiceClient:()=>db}
   });
-  const run=(device=id,site='same-origin')=>GET(new Request('https://www.connectyhub.com.br/api/internal/max/panel',
+  const run=(device:string=id,site='same-origin')=>GET(new Request('https://www.connectyhub.com.br/api/internal/max/panel',
     {headers:{'x-max-panel-device':device,'sec-fetch-site':site}}));
   return {run,session,conditions,access};
 }
