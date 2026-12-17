@@ -39,7 +39,7 @@ export function DevelopmentConsole({companies,initial,billing}:{companies:Compan
    <p className="mt-1 text-sm text-slate-600">Gerencie integrações privadas. Cada chave completa aparece uma única vez, ao ser criada.</p></header>
   <div className="grid gap-3 sm:grid-cols-3">
    {([['WhatsApp e MCP','/admin/api-whatsapp',MessageCircle],['API oficial Meta','/admin/api-oficial',Radio],['Documentação interna','/admin/documentacao',BookOpen]] as const).map(([title,path,Icon])=>
-    <Link key={path} href={path} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm font-semibold hover:border-blue-500">
+    <Link key={path} href={path==='/admin/api-whatsapp'&&selected?path+'?empresa='+selected.id:path} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm font-semibold hover:border-blue-500">
      <Icon size={18} className="text-blue-700"/>{title}<ArrowUpRight size={16} className="ml-auto"/></Link>)}
   </div>
   <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
@@ -50,7 +50,7 @@ export function DevelopmentConsole({companies,initial,billing}:{companies:Compan
     <><input type="search" aria-label="Buscar empresa" placeholder="Buscar por empresa ou identificador" className="w-full rounded-xl border p-3" value={query} onChange={e=>setQuery(e.target.value)}/>
     <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">{matches.map(c=><Link href={'/admin/desenvolvedores?empresa='+c.id} prefetch={false} key={c.id} className="flex flex-wrap justify-between gap-2 p-3 text-sm hover:bg-blue-50"><strong>{c.name}</strong><span>{c.slug} ↗</span></Link>)}
     {!matches.length&&<p className="p-3">Nenhuma empresa encontrada.</p>}</div></>}
-   {selected&&<div className="flex flex-wrap gap-2">{tools.map(([label,id])=><button type="button" key={id} onClick={()=>setTool(id)} aria-pressed={tool===id} className={'rounded-full px-4 py-2 text-sm font-semibold '+(tool===id?'bg-blue-700 text-white':'bg-slate-100')}>{label}</button>)}</div>}
+   {selected&&<div className="flex flex-wrap gap-2"><Link href={'/admin/api-whatsapp?empresa='+selected.id} className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">WhatsApp · Chaves e webhooks ↗</Link>{tools.map(([label,id])=><button type="button" key={id} onClick={()=>setTool(id)} aria-pressed={tool===id} className={'rounded-full px-4 py-2 text-sm font-semibold '+(tool===id?'bg-blue-700 text-white':'bg-slate-100')}>{label}</button>)}</div>}
   </section>
   {selected&&(tool==='ai'?<AiConsole key={selected.id} organization={selected.id}/>:<Credentials key={selected.id+tool} org={selected.id} tool={tool}/>)}
  </main>

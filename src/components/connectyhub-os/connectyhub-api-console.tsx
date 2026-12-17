@@ -132,9 +132,9 @@ const adminApiTabs: Array<{ id: AdminApiTab; label: string; icon: LucideIcon }> 
   { id: "clients", label: "Empresas", icon: PlugZap },
   { id: "instances", label: "Instancias", icon: MessageCircle },
   { id: "webhooks", label: "Webhooks", icon: Send },
-  { id: "provider", label: "Provedor", icon: RadioTower },
+  { id: "provider", label: "Provedor · infraestrutura", icon: RadioTower },
   { id: "mcp", label: "MCP (IA)", icon: Bot },
-  { id: "settings", label: "Configuracao", icon: KeyRound },
+  { id: "settings", label: "Configuração geral", icon: KeyRound },
 ];
 
 const diagnosticStatusOptions: FilterOption[] = [
@@ -196,6 +196,7 @@ export function ConnectyHubApiConsole({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [migrationInstance, setMigrationInstance] = useState<AdminGatewayInstance | null>(null);
   const [migrationCopying, setMigrationCopying] = useState<MigrationCredentialKind | null>(null);
+  const [companySearch,setCompanySearch]=useState("");
   const [activeTab, setActiveTab] = useState<AdminApiTab>("overview");
   const [diagnosticQuery, setDiagnosticQuery] = useState("");
   const [diagnosticStatus, setDiagnosticStatus] = useState("all");
@@ -685,6 +686,22 @@ export function ConnectyHubApiConsole({
         }
       />
 
+      <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="text-base font-semibold">Criar e gerenciar uma API de WhatsApp</h2>
+          <p className="mt-1 text-slate-600">Selecione a empresa para ver o titular, as credenciais, as instâncias e os webhooks.</p></div>
+          <a href="/admin/desenvolvedores" className="font-semibold text-blue-700 underline">Projetos e chaves</a>
+        </div>
+        <div className="mt-3 grid gap-2 md:grid-cols-2">
+          <input className={inputClassName} type="search" placeholder="Buscar empresa ou identificador" aria-label="Buscar empresa para a API"
+            value={companySearch} onChange={e=>setCompanySearch(e.target.value)}/>
+          <select aria-label="Abrir API da empresa" className={inputClassName} value="" onChange={e=>{if(e.target.value)router.push("/admin/api-whatsapp?empresa="+e.target.value)}}>
+            <option value="">Selecionar empresa…</option>
+            {state.organizations.filter(o=>[o.name,o.slug,o.id].join(" ").toLowerCase().includes(companySearch.trim().toLowerCase())).map(o=>
+              <option value={o.id} key={o.id}>{o.name} · {o.slug}</option>)}
+          </select>
+        </div>
+      </section>
       {state.warnings.length > 0 && (
         <Panel className="mb-5" title="Avisos do gateway" eyebrow="schema / provedor">
           <ul className="space-y-2 text-[13px] leading-6 text-amber-200">
@@ -797,6 +814,7 @@ export function ConnectyHubApiConsole({
                               </>
                             )}
                           >
+                            <a className="mb-3 inline-flex rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white" href={"/admin/api-whatsapp?empresa="+client.organizationId+"&projeto="+client.id}>Gerenciar chaves, instâncias e webhooks ↗</a>
                             <DataTable
                               columns={["Acesso", "Uso API", "Saude", "Chaves", "Instancias API", "Webhooks", "Plano"]}
                               rows={[[
@@ -956,6 +974,7 @@ export function ConnectyHubApiConsole({
                               </>
                             )}
                           >
+                            <a className="mb-3 inline-flex rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white" href={"/admin/api-whatsapp?empresa="+client.organizationId+"&projeto="+client.id}>Gerenciar chaves, instâncias e webhooks ↗</a>
                             <DataTable
                               columns={["Entrada ConnectyHub", "Entrega cliente", "HTTP", "Acoes"]}
                               rows={[[

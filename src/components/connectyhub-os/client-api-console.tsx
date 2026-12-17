@@ -137,7 +137,11 @@ export function ClientApiConsole({
   userAvatarUrl,
   userLabel,
   workspaceName,
+  adminOrganization,
+  ownerLabel,
 }: {
+  adminOrganization?: string;
+  ownerLabel?: string;
   state: ClientGatewayState;
   canManage: boolean;
   isPlatformAdmin?: boolean;
@@ -146,6 +150,7 @@ export function ClientApiConsole({
   workspaceName?: string;
 }) {
   const router = useRouter();
+  const endpoint = adminOrganization ? "/api/admin/desenvolvedores/whatsapp?empresa=" + encodeURIComponent(adminOrganization) : "/api/dashboard/connectyhub-api";
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [running, setRunning] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -195,7 +200,7 @@ export function ClientApiConsole({
     }
 
     try {
-      const response = await fetch("/api/dashboard/connectyhub-api", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, ...payload }),
@@ -267,7 +272,7 @@ export function ClientApiConsole({
     setNotice(null);
 
     try {
-      const response = await fetch("/api/dashboard/connectyhub-api", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -296,18 +301,18 @@ export function ClientApiConsole({
 
   return (
     <ConnectyShell
-      activeHref="/dashboard/api-whatsapp"
+      activeHref={adminOrganization ? "/admin/api-whatsapp" : "/dashboard/api-whatsapp"}
       isPlatformAdmin={isPlatformAdmin}
-      mode="client"
+      mode={adminOrganization ? "admin" : "client"}
       userAvatarUrl={userAvatarUrl}
       userLabel={userLabel}
       workspaceName={workspaceName}
     >
       <div className="@container mx-auto w-full min-w-0 max-w-6xl p-4 sm:p-6">
       <PageHeader
-        eyebrow="Para desenvolvedores"
-        title="API WhatsApp"
-        description="Envie mensagens do seu sistema pelo WhatsApp."
+        eyebrow={adminOrganization ? "Administração · API WhatsApp" : "Para desenvolvedores"}
+        title={adminOrganization ? workspaceName ?? "Empresa" : "API WhatsApp"}
+        description={adminOrganization ? "Titular e empresa · " + ownerLabel : "Envie mensagens do seu sistema pelo WhatsApp."}
         actions={
           <div className="flex flex-wrap gap-2">
             <a href={state.docs.docsUrl} target="_blank" rel="noopener noreferrer" className={uiSecondaryButton}><ExternalLink className="h-4 w-4" />Documentação</a>
@@ -316,6 +321,18 @@ export function ClientApiConsole({
         }
       />
 
+      {adminOrganization && <section className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-slate-800">
+        <div className="min-w-0 flex-1 basis-56">
+          <strong>{activeClient?.name ?? "Nova integração WhatsApp"}</strong>
+          <p>As novas chaves e os webhooks serão vinculados a {workspaceName}. O segredo completo aparece apenas na criação.</p>
+          {state.clients.length>1 && <select aria-label="Projeto de destino" className="mt-2 w-full rounded-lg border bg-white p-2" value={activeClient?.id}
+            onChange={e=>router.push("/admin/api-whatsapp?empresa="+adminOrganization+"&projeto="+e.target.value)}>
+            {state.clients.map(c=><option key={c.id} value={c.id}>{c.name} · {c.status}</option>)}
+          </select>}
+        </div>
+        <a href={"/admin/desenvolvedores?empresa="+adminOrganization} className="font-semibold text-blue-800 underline">Outras APIs desta empresa</a>
+        <a href="/admin/api-whatsapp" className="font-semibold text-blue-800 underline">Trocar empresa</a>
+      </section>}
       {state.warnings.length > 0 && (
         <Panel className="mb-5" title="Avisos">
           <ul className="space-y-2 text-sm leading-6 text-amber-800">

@@ -40,7 +40,7 @@ describe('Operações privadas do Max',()=>{
    const from=(table:string)=>{
      const chain={
        select:()=>chain,eq:()=>chain,is:()=>chain,gt:()=>chain,lt:()=>chain,update:()=>chain,
-       maybeSingle:async()=>({data:table==='profiles'?{id:'actor'}:{id,actor_id:'actor',public_modulus:modulus,operations_enabled:enabled}})
+       maybeSingle:async()=>({data:table==='profiles'?{id:'actor'}:{id,actor_id:'actor',public_modulus:modulus,operations_enabled:enabled,full_access:true}})
      };return chain;
    };
    const {POST}=serverModuleHarness<typeof import('@/app/api/internal/max/context/route')>('src/app/api/internal/max/context/route.ts',{
@@ -69,8 +69,9 @@ describe('Operações privadas do Max',()=>{
    }
    for(const action of ['pricing','edit_price','confirm_price','price_receipt']){
      expect((await POST(operation({action,organizationId:randomUUID()}))).status).toBe(401);
-     expect((await POST(operation({action}))).status).toBe(200);
-     expect(rpc).toHaveBeenLastCalledWith('max_internal_prices',expect.objectContaining({p_input:{action},p_device:id}));
+     const payload=action==='confirm_price'||action==='price_receipt'?{action,receiptId}:{action};
+     expect((await POST(operation(payload))).status).toBe(200);
+     expect(rpc).toHaveBeenLastCalledWith('max_internal_prices',expect.objectContaining({p_input:payload,p_device:id}));
    }
    expect((await POST(operation({action:'panel_edit'}))).status).toBe(401);
  });

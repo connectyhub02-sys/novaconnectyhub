@@ -1,4 +1,4 @@
-import {maxControlActions,maxPriceActions} from '@/lib/max-internal';
+import {deviceId,maxAllows,maxControlActions,maxPriceActions,maxResources} from '@/lib/max-internal';
 import {maxReport} from '@/lib/max-reports';
 import {signedRequest,matchesProof,maxContext,parseMaxOperation} from '@/lib/max-internal';
 import {createServiceClient} from '@/lib/supabase/service';
@@ -24,17 +24,41 @@ export async function POST(request:Request){
       .update({last_stamp:proof.stamp,last_seen_at:now.toISOString()})
       .eq('id',proof.id).eq('actor_id',actor.id).eq('public_modulus',device.public_modulus)
       .lt('last_stamp',proof.stamp).is('revoked_at',null).gt('expires_at',now.toISOString())
-      .select('id').maybeSingle();
+      .select('id,operations_enabled,full_access,allowed_actions').maybeSingle();
     if(!receipt)return denied();
     if(!proof.operation){
-      return Response.json(maxContext(proof.id,now,device.operations_enabled===true),{headers});
+      const context=maxContext(proof.id,now,receipt.operations_enabled===true);
+      return Response.json({...context,controls:context.controls.filter(a=>maxAllows(receipt,a)),
+        access:receipt.full_access?'full':'custom',allowedActions:receipt.allowed_actions??[],
+        ...(!receipt.full_access && receipt.operations_enabled?{policy:"Acesso personalizado. Use apenas as operações permitidas neste dispositivo. O painel assistido exige acesso total."}:{})},{headers});
     }
-    if(!device.operations_enabled)return denied();
+    if(!receipt.operations_enabled)return denied();
     const size=Number(request.headers.get('content-length'));
     if(!Number.isInteger(size)||size<1||size>110000)return denied();
     const input=parseMaxOperation(await request.text(),proof.operation);
     if(!input)return denied();
-    const {data,error:failure}=['dashboard','seo','analytics'].includes(input.action)
+    let permission=input.action==='social_confirm'?'social_publish':input.action;
+    if(['confirm','confirm_control','confirm_price','receipt','price_receipt','control_receipt'].includes(input.action)){
+      if(typeof input.receiptId!=='string'||!deviceId.test(input.receiptId))return denied();
+      const {data:original}=await client.from('max_operation_receipts').select('action').eq('id',input.receiptId)
+        .eq('device',proof.id).eq('actor',actor.id).maybeSingle();
+      if(!original)return denied();
+      permission=original.action;
+    }
+    if(!maxAllows(receipt,permission,input.query))return Response.json({error:'Operação desabilitada neste Max.'},{status:403,headers});
+    const planRequest=input.action==='plans'||(input.action==='resources'&&input.query==='plans');
+    if(planRequest&&input.organizationId)return denied();
+    const {data,error:failure}=input.action==='capacity'
+      ? {data:await (await import('@/lib/max-platform')).capacityReport(),error:null}
+      : ['social_overview','social_publish','social_confirm'].includes(input.action)
+      ? {data:await (await import('@/lib/max-platform')).socialReport(client,actor.id,input),error:null}
+      : planRequest
+      ? await client.from('billing_plans')
+        .select('id,plan_code,name,status,monthly_price_brl,billing_cycle,billing_interval,access_duration_days,offer_kind,included_credits,agent_limit,user_limit,whatsapp_instance_limit,trial_days,first_purchase_discount_percent,annual_discount_percent,overage_credit_price_brl')
+        .order('sort_order').order('name')
+      : input.action==='resources'&&!input.query
+      ? {data:{available:['plans',...Object.keys(maxResources)].filter(k=>maxAllows(receipt,'resources',k))},error:null}
+      : ['dashboard','seo','analytics'].includes(input.action)
       ? {data:await maxReport(input.action,input.query),error:null}
       : await client.rpc(maxControlActions.includes(input.action)?'max_internal_control':
         maxPriceActions.includes(input.action)?'max_internal_prices':'max_internal_operation',{

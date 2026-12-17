@@ -1410,7 +1410,6 @@ function AccountCompletionModal({
   const [companyName, setCompanyName] = useState(status?.companyName ?? "");
   const [phone, setPhone] = useState(formatBrazilPhoneInput(status?.phone ?? ""));
   const [documentValue, setDocumentValue] = useState("");
-  const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"profile" | "code">("profile");
   const [working, setWorking] = useState(false);
@@ -1569,19 +1568,7 @@ function AccountCompletionModal({
         throw new Error("Valide um WhatsApp ativo antes de enviar o codigo.");
       }
 
-      if (password.trim()) {
-        if (password.trim().length < 6) {
-          throw new Error("A senha precisa ter no minimo 6 caracteres.");
-        }
-
-        const supabase = createClient();
-        const { error: passwordError } = await supabase.auth.updateUser({ password: password.trim() });
-
-        if (passwordError) {
-          throw new Error(passwordError.message);
-        }
-      }
-
+      // This user is already authenticated. Completing a profile must not change login credentials.
       const profileResponse = await fetch("/api/account/completion", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1591,7 +1578,6 @@ function AccountCompletionModal({
           accountType,
           document: documentValue,
           documentType,
-          passwordSet: Boolean(password.trim()),
         }),
       });
       const profileData = (await profileResponse.json().catch(() => null)) as {
@@ -1749,13 +1735,6 @@ function AccountCompletionModal({
               placeholder={status.cpfPreview ?? (accountType === "company" ? "00.000.000/0000-00" : "000.000.000-00")}
               required={status.missingFields.includes("cpf")}
               value={documentValue}
-            />
-            <AccountCompletionInput
-              label="Criar senha"
-              onChange={setPassword}
-              placeholder="Opcional se você já usa senha"
-              type="password"
-              value={password}
             />
             <AccountCompletionFeedback error={error} message={message} />
             <button
@@ -2040,7 +2019,7 @@ function AccountCompletionInput({
         maxLength={maxLength}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        required={required && label !== "Criar senha"}
+        required={required}
         type={type}
         value={value}
       />

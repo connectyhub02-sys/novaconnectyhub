@@ -61,3 +61,21 @@ describe('Max interno',()=>{
    expect(new Set(from.mock.calls.map(([name])=>name))).toEqual(new Set(['max_internal_identity','profiles']));
  });
 });
+
+describe("Controle por computador",()=>{
+  it("aceita o material público de vínculo, sem confiar no perfil informado",()=>{
+    expect(api.parseMaxEnrollment(JSON.stringify({device:id,modulus,full_access:true}))).toEqual({id,public_modulus:modulus});
+    expect(api.parseMaxEnrollment(JSON.stringify({device:id,modulus:"invalid"}))).toBeNull();
+  });
+  it("separa preços, créditos, infraestrutura, consulta e envio social",()=>{
+    const restricted={operations_enabled:true,allowed_actions:["resource:leads","plans","social_overview"]};
+    expect(api.maxAllows(restricted,"resources","plans")).toBe(true);
+    expect(api.maxAllows(restricted,"resources","leads")).toBe(true);
+    expect(api.maxAllows(restricted,"resources","payments")).toBe(false);
+    for(const action of ["capacity","grant","social_publish","block_access","confirm"]){
+      expect(api.maxAllows(restricted,action)).toBe(false);
+      expect(api.maxAllows({...restricted,full_access:true},action)).toBe(true);
+      expect(api.maxAllows({operations_enabled:false,full_access:true},action)).toBe(false);
+    }
+  });
+});

@@ -26,7 +26,7 @@ export async function GET(request:Request) {
     const service=createServiceClient();
     const [device,owner]=await Promise.all([
       service.from("max_internal_identity").select("id").eq("id",id).eq("actor_id",actor)
-        .eq("operations_enabled",true).is("revoked_at",null).gt("expires_at",new Date().toISOString()).maybeSingle(),
+        .eq("operations_enabled",true).eq("full_access",true).is("revoked_at",null).gt("expires_at",new Date().toISOString()).maybeSingle(),
       service.from("profiles").select("id").eq("id",actor).eq("is_platform_admin",true).maybeSingle(),
     ]);
     if(device.error||owner.error||!device.data||!owner.data)return deny();

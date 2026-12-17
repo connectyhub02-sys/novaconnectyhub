@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
       document: readString(body.document) ?? readString(body.cpf),
       documentType: readString(body.documentType),
       cpf: readString(body.cpf),
-      passwordSet: body.passwordSet === true,
+      passwordSet: workspace.user.app_metadata?.provider === "email" && body.passwordSet === true,
       source: "account_completion_modal",
       client,
     });

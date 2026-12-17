@@ -21,6 +21,48 @@ export function matchesProof(proof:NonNullable<ReturnType<typeof signedRequest>>
     return verify('RSA-SHA256',Buffer.from(message),key,Buffer.from(proof.signature,'base64url'));
   }catch{return false}
 }
+export const maxActions: Record<string,string> = {
+  clients:'Clientes e empresas', balance:'Carteiras, saldo e consumo', customer_state:'Situação do cliente e agentes',
+  overview:'Resumo do dia', dashboard:'Indicadores administrativos', finance:'Financeiro',
+  capacity:'VPS · processador, memória e disco',social_overview:'Redes · vídeos, destinos e entregas da ConnectyHub',
+  social_publish:'Redes · enviar rascunho da ConnectyHub revisado',
+  plans:'Planos, preços e limites', pricing:'Custos e tarifas', logs:'Falhas e auditoria',
+  agents:'Listar agentes',prompt:'Ler prompts',compliance:'Regras de compliance',operations:'Recibos deste dispositivo',
+  marketing:'Divulgação',analytics:'Analytics',seo:'Busca orgânica',
+  grant:'Adicionar créditos de IA',agent_power:'Ligar ou desligar atendimento',block_access:'Suspender acesso pago',
+  unblock_access:'Reativar acesso pago',edit_price:'Ajustar tarifa',edit_rule:'Editar compliance',edit_prompt:'Editar prompt',
+};
+export const maxResources:Record<string,string>={
+  whatsapp:'WhatsApp',integrations:'Integrações',products:'Produtos',contracts:'Contratos',voices:'Vozes',leads:'Leads',
+  sectors:'Setores',automations:'Automações',followups:'Retomadas',attendance:'Atendimentos',bookings:'Agendamentos',
+  meetings:'Reuniões',videos:'Vídeos',social:'Redes sociais',social_library:'Biblioteca social',calendar:'Calendário',
+  campaigns:'Campanhas',deployments:'Publicações de sistemas',intelligence:'Inteligência',invoices:'Faturas',payments:'Pagamentos',
+  credit_movements:'Movimentações de crédito',subscriptions:'Assinaturas',usage:'Consumo',orders:'Pedidos',webhooks:'Webhooks',
+  messages:'Mensagens',official:'API oficial',ai_projects:'Projetos de IA',voice_projects:'Projetos de voz',api_clients:'Clientes de API',
+  approvals:'Aprovações',traffic:'Tráfego',history:'Histórico de prompts',visitors:'Visitantes',links:'Links',catalog:'Catálogo',
+  billing_settings:'Configuração financeira',mcp:'MCP',google:'Google',voice_usage:'Consumo de voz',traffic_drafts:'Rascunhos',
+  billing_cycles:'Ciclos de cobrança',private_channels:'Canais privados',whatsapp_threads:'Conversas oficiais',instances:'Instâncias',
+};
+export const maxPermissions={...maxActions,...Object.fromEntries(Object.entries(maxResources).map(([k,v])=>['resource:'+k,v]))};
+export type MaxPolicy={operations_enabled?:boolean;full_access?:boolean;allowed_actions?:string[]};
+export function maxAllows(device:MaxPolicy,action:string,query?:unknown){
+  if(device.operations_enabled!==true)return false;
+  if(device.full_access===true)return true;
+  const allowed=Array.isArray(device.allowed_actions)?device.allowed_actions:[];
+  if(action==='resources' && !query)return allowed.some(k=>k.startsWith('resource:')||k==='plans');
+  const key=action==='resources' ? (query==='plans'?'plans':typeof query==='string'?'resource:'+query:'') : action;
+  return Object.hasOwn(maxPermissions,key)&&allowed.includes(key);
+}
+export function parseMaxEnrollment(raw:string){
+  if(raw.length>900)return null;
+  try{
+    const {device,modulus}=JSON.parse(raw);
+    if(typeof device!=='string'||!deviceId.test(device)||typeof modulus!=='string'||!/^[A-Za-z0-9_-]{342}$/.test(modulus))return null;
+    const key=createPublicKey({key:{kty:'RSA',n:modulus,e:'AQAB'},format:'jwk'});
+    if(key.asymmetricKeyDetails?.modulusLength!==2048||key.export({format:'jwk'}).n!==modulus||!(Buffer.from(modulus,'base64url')[255]&1))return null;
+    return {id:device,public_modulus:modulus};
+  }catch{return null}
+}
 export const maxControlActions=['customer_state','block_access','unblock_access','agent_power','confirm_control','control_receipt'];
 export const maxPriceActions=['pricing','edit_price','confirm_price','price_receipt'];
 export function maxContext(device:string,now:Date,operations=false){
@@ -32,7 +74,7 @@ export function maxContext(device:string,now:Date,operations=false){
     panels,
     controls:operations?maxControlActions.filter(action=>!['confirm_control','control_receipt'].includes(action)):[],
     operations,
-    policy:operations?'Empresas, carteiras, financeiro, atividade, auditoria, falhas, agentes, prompts, recursos, divulgação, Analytics, busca orgânica e compliance de produtos. O Max pode suspender e reativar os recursos pagos de um cliente, ligar ou desligar o atendimento de um agente, adicionar créditos e ajustar tarifas, prompts e regras. Toda alteração exige confirmação. As demais operações seguem a sessão e as permissões do painel.':'Catálogo de navegação. A visibilidade depende do plano, das permissões e dos recursos habilitados. Sem acesso aos dados de clientes ou a alterações.'
+    policy:operations?'Empresas, carteiras, financeiro, atividade, auditoria, falhas, agentes, prompts, recursos, divulgação, Analytics, busca orgânica e compliance de produtos. O Max pode suspender e reativar os recursos pagos de um cliente, ligar ou desligar o atendimento de um agente, adicionar créditos e ajustar tarifas, prompts e regras. Para ordens diretas do titular, siga o resultado verificado do Max. Pendências exigem revisão. As demais operações seguem a sessão e as permissões do painel.':'Catálogo de navegação. A visibilidade depende do plano, das permissões e dos recursos habilitados. Sem acesso aos dados de clientes ou a alterações.'
   };
 }
 
@@ -41,14 +83,15 @@ export function parseMaxOperation(body:string,digest:string){
   try{
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
-      'clients','balance','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','edit_rule','confirm','receipt','operations',
+      'clients','balance','plans','capacity','social_overview','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','edit_rule','confirm','receipt','operations',
       'agents','prompt','edit_prompt','marketing','finance','seo','analytics','dashboard','resources'
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
-    if(input.organizationId&&['dashboard','analytics','seo','pricing','edit_price','confirm_price','price_receipt','compliance','edit_rule','operations'].includes(input.action))return null;
+    if(input.organizationId&&['dashboard','analytics','seo','plans','capacity','social_overview','social_publish','social_confirm','pricing','edit_price','confirm_price','price_receipt','compliance','edit_rule','operations'].includes(input.action))return null;
     if(['block_access','unblock_access','customer_state'].includes(input.action)&&!input.organizationId)return null;
     if(input.action==='agent_power'&&(!/^[0-9a-f-]{36}$/.test(input.agentId??'')||typeof input.enabled!=='boolean'))return null;
     if(['confirm_control','control_receipt'].includes(input.action)&&(!/^[0-9a-f-]{36}$/.test(input.receiptId??'')||input.organizationId))return null;
+    if(['social_publish','social_confirm'].includes(input.action)&&(!deviceId.test(input.postId??'')||!Number.isSafeInteger(input.revision)))return null;
     return input;
   }catch{return null}
 }
