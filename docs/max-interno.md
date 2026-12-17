@@ -2,6 +2,27 @@
 
 Esta fase vincula o computador interno ao papel de CTO. O nome é Max. O vínculo permite pesquisar o catálogo de funções dos dois painéis, ler a versão do servidor e correlacionar localmente os resultados com o checkout de engenharia. O catálogo não fornece uma sessão de cliente. Operações assinadas e acesso assistido usam autorizações próprias.
 
+## Comandos do painel e confirmação
+
+O contexto obrigatório de voz inclui as capacidades operacionais principais. O Max pode explicar diretamente se possui a função, sem buscar a memória de alguém só porque o nome foi mencionado. Para saber valores, estado atual, organização, carteira ou agente, a consulta assinada continua necessária. O comando `capabilities` é local. `pending_status` informa a proposta vigente e seu prazo sem preparar novamente.
+
+| Pedido | Operação | Efeito e limite |
+| --- | --- | --- |
+| Consultar o cadastro e os agentes de uma empresa | `customer_state` | Confere empresa, plano, conta pagadora, carteira, assinaturas e interruptores individuais de WhatsApp. |
+| Bloquear ou desbloquear um cliente | `block_access` ou `unblock_access` | Segue a regra de controle administrativo dos recursos pagos. O login permanece disponível. Na suspensão, pausa assinaturas de plano elegíveis e bloqueia a carteira. Na reativação, reativa assinaturas pausadas, em atraso ou incompletas e a carteira conforme o controle do painel. A proposta informa quantas assinaturas e empresas vinculadas existem. Contas administrativas, arquivadas e empresas com outro pagador não são selecionadas para esse controle. |
+| Pausar ou ligar a resposta automática do agente | `agent_power` | Verifica organização e agente, altera somente `whatsapp_behavior_config.agentEnabled` e preserva as demais configurações. O estado do cadastro do agente não mede se a resposta está ligada. A configuração global fica fora desse comando. |
+| Adicionar créditos de IA | `grant` | Prepara a concessão na conta pagadora identificada pela consulta de saldo. Não movimenta créditos de Consultas. A prévia não altera saldo. |
+
+O Max resolve nomes de empresa e titular pela consulta de saldo. Se houver ambiguidade, confirme o alvo. Para agentes de cliente use nome exato na empresa selecionada. Agentes da plataforma usam escopo administrativo e identificador próprio. A migração 0307 complementa as funções anteriores, revalida dispositivo, administrador e versão dos registros, separa famílias de recibos e audita as alterações. A conferência em `tests/max-controls.sql` usa cópias temporárias vazias e registros sintéticos. O teste de crédito parte de uma carteira já criada.
+
+O administrador local é cadastrado em Pessoas conhecidas. A pessoa deve ter voz reconhecida com segurança e rosto associado. Use Vincular voz e rosto ou Tornar administrador e confirme pessoalmente com a senha do Max. Não forneça a senha por voz. O nome salvo na memória não comprova autorização. Uma proposta criada sem prova de voz e rosto precisa de revisão nas configurações mesmo que o vínculo seja feito logo depois.
+
+### Demais páginas
+
+Consulte a [tabela dos 83 menus](max-cobertura-paineis.md) e o [inventário de páginas e operações](max-inventario-paineis.json). O inventário de código inclui rotas desativadas e callbacks. O aplicativo não envia pedidos arbitrários às rotas inventariadas.
+
+Depois do login integrado, `inspect_panel` lista controles visíveis em lotes de 20 com contexto, tipo e identificador da versão. `operate_panel` aceita até doze passos de uma mesma página, preenchimento de campos e seleção de opções com clique somente no fim. Exige revisão manual da sequência no Max. Em escopo de cliente, entra pelo acesso assistido, verifica a organização antes de cada passo e tenta retornar ao administrador. Mudança na página, identificação ambígua ou escopo divergente interrompe a sequência. Formulários podem salvar automaticamente, inclusive antes do último clique. Uma sequência enviada não equivale a um recibo. Consulte o estado antes de repetir qualquer comando. Não usar esse mecanismo para compartilhar segredos, contornar autenticação ou substituir operações recusadas.
+
 ## Como conferir
 
 Na administração da plataforma, abrir Desenvolvimento → Max interno (`/admin/max`). A tela mostra o identificador, a data de vínculo, a validade, o último acesso autenticado e a opção de revogar. A última consulta não mede disponibilidade em tempo real. O painel do cliente não tem o item.

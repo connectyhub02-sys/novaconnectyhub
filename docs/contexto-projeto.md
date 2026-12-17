@@ -4,6 +4,8 @@
 
 A versão 1 do vínculo oferece o catálogo dos dois painéis. A versão 2 acrescenta operações privadas para o computador do Max interno habilitado no servidor. Ver [escopo e operação](max-interno.md). O Max se reporta a Magno e responde consultas de operação sem delegá-las ao Codex. Consultas de cliente usam a empresa selecionada, mantendo o contrato pagador de IA separado da empresa de execução e da carteira de Consultas. Confirmações de alterações exigem proposta e recibo. Distinguir menus mapeados, dados relacionados e efetiva execução de cada comando. Não vincular computadores de clientes à identidade administrativa. Controle do vínculo em Desenvolvimento → Max interno. Manter a compatibilidade do catálogo com a versão 1.
 
+O Max recebe as capacidades básicas em cada abertura de voz. Consulte a [cobertura por menu](max-cobertura-paineis.md) e o [inventário de fontes](max-inventario-paineis.json). Bloquear pelo controle administrativo suspende os recursos pagos e mantém o login. A resposta automática do WhatsApp depende do interruptor individual do atendimento. Não inferir esse estado pelo campo de revisão do agente. Para alterações diretas, distinguir proposta, confirmação e recibo. Em controles assistidos verificar novamente o estado após o comando.
+
 ## Universo ConnectyHub e administração de integrações — 16/12/2026
 
 ConnectyHub e Max compõem um produto com dois repositórios. Ver [plano, inventário do Max e critérios do piloto](universo-connectyhub.md). A cidade é o escritório para trabalho real, com representação visual local opcional. A primeira integração prevista é o aviso de pagamento confirmado ao Max da empresa. Não reativar o escritório antigo nem distribuir o perfil interno do Max aos clientes.
