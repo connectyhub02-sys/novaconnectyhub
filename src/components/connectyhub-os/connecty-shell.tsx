@@ -1,4 +1,5 @@
 "use client";
+import {consultationMoney} from '@/lib/intelligence/money';
 import { panelTheme, panelGroupToneForHref, toneTint } from "@/lib/ui/panel-theme";
 import { groupPanelNavigation, matchesMenuSearch, panelContextLinks, panelDockHrefs, sidebarActiveHref, sidebarNavigation } from "@/lib/ui/panel-navigation";
 import { AttendanceChannelIconMark } from "./attendance-channel-icon";
@@ -239,6 +240,7 @@ const adminSections: NavSection[] = [
       { label: "API WhatsApp",      href: "/admin/api-whatsapp",      icon: PlugZap, tone: "emerald" },
       { label: "API oficial Meta", href: "/admin/api-oficial", icon: ShieldCheck, tone: "blue" },
       { label: "API de IA",         href: "/admin/api-ia",            icon: PlugZap, tone: "emerald" },
+      { label: "API de Consultas", href: "/admin/api-consultas", icon: FileSearch, tone: "teal" },
       { label: "API de Voz e Áudio",                   href: "/admin/voz",               icon: Megaphone, tone: "violet" },
     ],
   },
@@ -1045,7 +1047,7 @@ function ConnectyShellRoot({
             {mode === "client" ? (
               accountCompletionPending
                 ? <AccountCompletionPill />
-                : <div className="flex shrink-0 items-center gap-1 sm:gap-2"><CreditBalancePill status={billingAccess} /><Link href="/dashboard/consultas?tab=creditos" className="ch-credit-chip !h-auto !flex-col !gap-0 !px-2 !py-1 !text-[10px] sm:!h-9 sm:!flex-row sm:!gap-1 sm:!px-3 sm:!py-0 sm:!text-[13px]" aria-label={`Créditos de Consulta: ${consultationCredits === null ? 'saldo indisponível' : consultationCredits.toLocaleString('pt-BR')}. Comprar créditos de consulta`} title="Saldo de consultas, separado de IA. Clique para comprar créditos."><Search className="hidden h-4 w-4 text-blue-600 sm:block" aria-hidden="true"/><span className="max-w-16 truncate font-semibold tabular-nums sm:max-w-none">{consultationCredits === null ? '—' : consultationCredits.toLocaleString('pt-BR',{maximumFractionDigits:2})}</span><span className="hidden sm:inline">créditos de consulta</span><span className="sm:hidden">Consultas</span></Link></div>
+                : <div className="flex shrink-0 items-center gap-1 sm:gap-2"><CreditBalancePill status={billingAccess} /><Link href="/dashboard/consultas?tab=creditos" className="ch-credit-chip !h-auto !flex-col !gap-0 !px-2 !py-1 !text-[10px] sm:!h-9 sm:!flex-row sm:!gap-1 sm:!px-3 sm:!py-0 sm:!text-[13px]" aria-label={`Saldo de consultas: ${consultationCredits === null ? 'saldo indisponível' : consultationMoney(consultationCredits)}. Adicionar saldo de consultas`} title="Saldo de consultas, separado de IA. Clique para adicionar saldo."><Search className="hidden h-4 w-4 text-blue-600 sm:block" aria-hidden="true"/><span className="max-w-16 truncate font-semibold tabular-nums sm:max-w-none">{consultationCredits === null ? '—' : consultationMoney(consultationCredits)}</span><span className="hidden sm:inline">em consultas</span><span className="sm:hidden">Consultas</span></Link></div>
             ) : null}
 
             {/* Mode switch */}

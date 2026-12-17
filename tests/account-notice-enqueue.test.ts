@@ -58,7 +58,7 @@ it("announces the released consultation amount, balance and separate wallet", as
   const f = fixture(false, true); await f.enqueue();
   expect(f.inserted[0]).toMatchObject({ dedupe_key: "billing:payment:payment:payment_approved", metadata: {
     consultation_credit_amount: 1000, consultation_balance_after: 1200,
-    message_body: expect.stringContaining("1.000 Créditos de Consulta foram adicionados"),
+    message_body: expect.stringContaining("R$\u00a010,00 para consultas foram adicionados"),
   } });
   expect(f.reads).toContainEqual({ table: "intelligence_ledger", filters: { wallet_organization_id: "account", external_reference: "billing_payment:payment", entry_type: "purchase" } });
 });

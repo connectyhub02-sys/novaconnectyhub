@@ -5458,7 +5458,7 @@ function LeadQualificationEditor({
             <Plus className="h-4 w-4" />
             Nova pergunta
           </button>
-          <p className="text-xs text-slate-500">Em qualquer pergunta você pode ligar uma verificação (CPF, CNPJ, CEP e outras). Ela usa créditos de consulta só quando o agente consulta.</p>
+          <p className="text-xs text-slate-500">Em qualquer pergunta você pode ligar uma verificação (CPF, CNPJ, CEP e outras). O valor sai do saldo de consultas quando o agente faz a verificação.</p>
           <UnlinkedVerifications verifications={verifications} questions={normalized.questions} />
         </div>
       </BehaviorSection>

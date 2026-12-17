@@ -31,3 +31,12 @@ it('mostra estado do MCP por projeto e gestão de Consultas',()=>{
  const keys=renderToStaticMarkup(React.createElement(AdminConsultationKeys,{data:{keys:[]},endpoint:'/admin-test',load:vi.fn()}));
  expect(keys).toContain('Chaves exclusivas');
 });
+
+it('mantém Consultas selecionada ao escolher e trocar a empresa',()=>{
+ const directory=renderToStaticMarkup(React.createElement(DevelopmentConsole,{companies,billing:null,consultationKeys:true}));
+ expect(directory).toContain('/admin/desenvolvedores?recurso=consultas&amp;empresa=a');
+ const page=renderToStaticMarkup(React.createElement(DevelopmentConsole,{companies,billing:null,initial:'a',consultationKeys:true}));
+ expect(page).toMatch(/aria-pressed="true"[^>]*>Consultas/);
+ expect(page).toContain('href="/admin/desenvolvedores?recurso=consultas"');
+ expect(page).toContain('Carregando credenciais');
+});

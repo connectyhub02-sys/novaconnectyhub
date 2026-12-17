@@ -1,4 +1,5 @@
 "use client";
+import {consultationMoney} from '@/lib/intelligence/money';
 import { DialogFrame } from "@/components/ui/dialog-frame";
 
 import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
@@ -393,7 +394,7 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
           action: controlDraft.action,
           organizationId: controlUser.organizationId,
           planCode: controlDraft.planCode,
-          amountCredits: Number(controlDraft.amountCredits || 0),
+          amountCredits: controlDraft.action === "grant_consultation_credits" ? Math.round(Number(controlDraft.amountCredits)*100) : Number(controlDraft.amountCredits || 0),
           days: Number(controlDraft.days || 0),
           grantIncludedCredits: controlDraft.grantIncludedCredits,
           reason: controlDraft.reason,
@@ -566,7 +567,7 @@ const CONTROL_ACTIONS: Array<{ action: ControlAction; label: string; description
   { action: "renew_plan", label: "Renovar", description: "Abre novo ciclo e creditos.", icon: RefreshCw },
   { action: "extend_trial", label: "Dar dias gratis", description: "Estende o teste do cliente.", icon: TimerReset },
   { action: "grant_credits", label: "Enviar créditos de IA", description: "Adiciona saldo à carteira de IA.", icon: Coins },
-  { action: "grant_consultation_credits", label: "Enviar créditos de consulta", description: "Libera saldo para painel, API e agentes.", icon: Search },
+  { action: "grant_consultation_credits", label: "Adicionar saldo de consultas", description: "Libera saldo para painel, API e agentes.", icon: Search },
   { action: "remove_credits", label: "Retirar créditos de IA", description: "Debita saldo com motivo.", icon: MinusCircle },
   { action: "block_access", label: "Bloquear", description: "Pausa recursos com custo.", icon: Ban },
   { action: "unblock_access", label: "Desbloquear", description: "Reativa o cliente.", icon: CheckCircle2 },
@@ -895,7 +896,7 @@ function CustomerControlModal({
               <ControlStat label="Consumos e retiradas" value={formatCredits(user.lifetimeUsedCredits)} />
             </div>
 
-            <div className="rounded-xl border border-blue-500/25 p-3 text-sm"><strong>Créditos de Consulta: {consultationBalance === null ? '—' : formatCredits(consultationBalance)}</strong><p className="mt-1 text-xs text-slate-500">Saldo separado de IA, disponível para a empresa deste usuário.</p></div>
+            <div className="rounded-xl border border-blue-500/25 p-3 text-sm"><strong>Saldo de consultas: {consultationBalance === null ? '—' : consultationMoney(consultationBalance)}</strong><p className="mt-1 text-xs text-slate-500">Saldo separado de IA, disponível para a empresa deste usuário.</p></div>
             <div className="grid gap-2 sm:grid-cols-2">
               {CONTROL_ACTIONS.map((item) => {
                 const Icon = item.icon;
@@ -905,7 +906,7 @@ function CustomerControlModal({
                   <button
                     key={item.action}
                     type="button"
-                    onClick={() => update({ action: item.action })}
+                    onClick={() => update({ action: item.action, ...(item.action !== draft.action ? { amountCredits: item.action === "grant_consultation_credits" ? "" : "1000" } : {}) })}
                     className={cn(
                       "min-h-[70px] rounded-xl border p-3 text-left transition",
                       active
@@ -995,11 +996,11 @@ function CustomerControlModal({
             )}
 
             {(draft.action === "grant_credits" || draft.action === "grant_consultation_credits" || draft.action === "remove_credits") && (
-              <ControlField label={draft.action === "grant_consultation_credits" ? "Créditos de consulta para adicionar" : draft.action === "grant_credits" ? "Créditos de IA para adicionar" : "Créditos de IA para retirar"}>
+              <ControlField label={draft.action === "grant_consultation_credits" ? "Valor para consultas (R$)" : draft.action === "grant_credits" ? "Créditos de IA para adicionar" : "Créditos de IA para retirar"}>
                 <input
                   type="number"
                   min="0"
-                  step="1"
+                  step={draft.action === "grant_consultation_credits" ? "0.01" : "1"}
                   value={draft.amountCredits}
                   onChange={(event) => update({ amountCredits: event.target.value })}
                   className={controlInputClass}
@@ -1007,7 +1008,7 @@ function CustomerControlModal({
               </ControlField>
             )}
 
-            {draft.action === "grant_consultation_credits" && <p className="rounded-lg bg-blue-500/10 p-3 text-sm">Concessão manual de Créditos de Consulta. Libera o produto sem gerar cobrança ou assinatura, sem alterar créditos de IA nem ativar verificações nos agentes. Quantidade e motivo ficam registrados no extrato e na auditoria.</p>}
+            {draft.action === "grant_consultation_credits" && <p className="rounded-lg bg-blue-500/10 p-3 text-sm">Concessão manual de saldo para consultas. Libera o produto sem gerar cobrança ou assinatura, sem alterar créditos de IA nem ativar verificações nos agentes. Valor e motivo ficam registrados no extrato e na auditoria.</p>}
             {draft.action === "update_limits" && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <ControlField label="Agentes">

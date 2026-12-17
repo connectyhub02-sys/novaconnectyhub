@@ -7,7 +7,7 @@ import {DevelopmentConsole} from '@/components/connectyhub-os/development-consol
 export const dynamic='force-dynamic';
 export const metadata={title:'Central de desenvolvimento | ConnectyHub',robots:{index:false,follow:false}};
 
-export default async function DevelopmentPage({searchParams}:{searchParams:Promise<{empresa?:string}>}){
+export default async function DevelopmentPage({searchParams}:{searchParams:Promise<{empresa?:string;recurso?:string}>}){
   const workspace=await getCurrentWorkspace();
   if(!workspace)redirect('/login');
   if(!workspace.profile.isPlatformAdmin)notFound();
@@ -21,8 +21,9 @@ export default async function DevelopmentPage({searchParams}:{searchParams:Promi
   }
   const api=await db.from('connectyhub_api_clients').select('organization_id').neq('status','archived');
   const linked=new Set(api.data?.map(row=>row.organization_id));
-  const {empresa}=await searchParams;
+  const {empresa,recurso}=await searchParams;
+  const consultationKeys=recurso==="consultas";
   if(empresa && (!organizationIdPattern.test(empresa)||!companies.some(item=>item.id===empresa)))notFound();
   const billing=empresa?(await getContractAccess(empresa,db)).billing_organization_id:null;
-  return <DevelopmentConsole key={empresa||'select'} companies={companies.map(c=>({...c,linked:linked.has(c.id)}))} initial={empresa} billing={billing}/>;
+  return <DevelopmentConsole key={(empresa||'select')+String(consultationKeys)} consultationKeys={consultationKeys} companies={companies.map(c=>({...c,linked:linked.has(c.id)}))} initial={empresa} billing={billing}/>;
 }

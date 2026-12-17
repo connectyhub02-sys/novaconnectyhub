@@ -1,41 +1,37 @@
-import {customerService,customerText} from '@/lib/intelligence/catalog-presentation';
-import {IntelligencePortfolio} from '@/components/connectyhub-os/intelligence-portfolio';
-import type {Metadata} from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
-import {ArrowRight, Bot, Building2, Check, Code2, FileSpreadsheet, MapPin, SearchCheck, ShieldCheck, Wallet, Zap} from "lucide-react";
-import {PublicSiteHeader} from "@/components/seo/public-site-header";
-import {getConsultationPlans} from '@/lib/intelligence/commercial';
+import { ArrowRight, Check, Building2, MapPin, SearchCheck, ShieldCheck } from "lucide-react";
+import { PublicSiteHeader } from "@/components/seo/public-site-header";
+import { IntelligencePortfolio } from "@/components/connectyhub-os/intelligence-portfolio";
 
-import {getConsultationCatalog} from "@/lib/intelligence/availability";
+export const metadata: Metadata = {
+ title: "Consultas e Pesquisa | ConnectyHub",
+ description: "Pesquise por serviço, veja a disponibilidade e confira o valor por consulta em reais. Valide cadastros, consulte CNPJ e complete endereços.",
+};
 
-export const dynamic="force-dynamic";
-export const metadata:Metadata={title:"Consultas e Pesquisa — dados melhores, decisões melhores | ConnectyHub",description:"Consulte CNPJ e CEP, valide dados e qualifique seus atendimentos. Use pelo painel ou pelos agentes com Créditos de Consulta separados. Confira os pacotes disponíveis.",alternates:{canonical:"/consultas-e-pesquisa"}};
-const brl=(n:number)=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const faqs=[
- ["Preciso contratar um agente?","Não. Você pode contratar somente Consultas e Pesquisa e usar seu painel. Quem já tem agente pode ativar as verificações na qualificação."],
- ["O que a consulta consegue confirmar?","CNPJ retorna dados cadastrais públicos da empresa. CEP retorna endereço. As validações locais conferem formato e dígitos; não comprovam titularidade, renda, patrimônio, linha ativa ou existência de uma caixa de e-mail."],
- ["Como funcionam os créditos?","A referência nominal é R$ 0,01 por crédito; o preço efetivo depende do pacote contratado. O custo aparece antes da consulta. O mesmo saldo é usado no painel, na API e nos agentes, separado de IA e voz. Uma nova consulta pode reutilizar dados da fonte por até 24 horas; a tarifa da plataforma continua sendo aplicada. Repetir a mesma operação com a mesma chave não cobra novamente."],
- ["Posso cancelar a assinatura?","Sim. O cancelamento interrompe as próximas renovações e preserva os créditos já pagos. Os descontos valem durante o período pago. O pacote avulso não tem renovação automática."],
- ["Posso importar uma lista?","Sim, para validações locais: CSV ou XLSX com até 5 MB e 5.000 linhas. Confira o orçamento e confirme o processamento. CNPJ e endereço por CEP são consultas individuais e não estão disponíveis em lotes."],
- ["E se não houver resultado ou a fonte estiver indisponível?","CNPJ e CEP não encontrados não consomem créditos. Validações locais são cobradas pela verificação, mesmo quando o formato é inválido. Falhas das fontes gratuitas não são cobradas; uma operação com conclusão incerta fica em conferência para evitar duplicidade."],
+const questions = [
+ ["Posso usar só as consultas?", "Sim. Crie uma conta e entre em Consultas e Pesquisa para adicionar saldo. Para usar agentes e outras ferramentas, escolha um plano que inclua esses recursos."],
+ ["Quanto vou pagar?", "O catálogo mostra o preço por uso em reais. No painel você confere o valor da consulta antes de confirmar. O saldo de consultas é separado do de IA e voz."],
+ ["O que significa Em integração?", "O serviço ainda não está disponível para uso. Quando há uma estimativa de preço, ela pode mudar até a liberação."],
+ ["Como usar na qualificação?", "Na configuração do agente, escolha a pergunta e vincule uma verificação disponível. Defina os limites por lead e por dia. Validar o formato de um documento não comprova titularidade."],
+ ["Posso conferir uma lista?", "As validações locais aceitam CSV ou XLSX de até 5 MB e 5.000 linhas. Confira o orçamento antes de confirmar o processamento."],
 ];
-export default async function Page(){
- const plans=await getConsultationPlans();
- const catalog=await getConsultationCatalog();
- const services=catalog.filter(s=>s.provider!=='serpapi').map(customerService);
- const web=catalog.find(s=>s.code==='web.search');
- const selling=process.env.INTELLIGENCE_COMMERCIAL_ENABLED==='true';
+
+export default function Page(){
  return <div className="min-h-screen bg-[#070b14] text-slate-100 selection:bg-blue-500/30">
   <PublicSiteHeader active="intelligence"/>
   <main>
    <section className="relative overflow-hidden border-b border-white/10">
     <div aria-hidden className="pointer-events-none absolute -right-36 -top-40 h-[620px] w-[620px] rounded-full bg-blue-600/10 blur-3xl"/>
-    <div className="relative mx-auto grid max-w-6xl gap-14 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+    <div className="relative mx-auto grid max-w-6xl gap-14 px-5 py-16 sm:px-8 sm:py-16 lg:grid-cols-[1.15fr_1fr] lg:items-center">
      <div><p className="inline-flex items-center gap-2 rounded-full border border-blue-400/25 bg-blue-400/10 px-3 py-1.5 text-xs font-medium text-blue-200"><SearchCheck size={15}/> CONSULTAS E PESQUISA</p>
       <h1 className="mt-6 text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">Conheça melhor<br/>quem chega<br/><span className="text-blue-400">até você.</span></h1>
       <p className="mt-6 max-w-lg text-base leading-7 text-slate-400 sm:text-lg">Confira dados, consulte empresas e complete endereços. Tudo no seu painel, integrado ao seu sistema ou durante o atendimento do seu agente.</p>
-      <div className="mt-8 flex flex-wrap gap-3"><a href="#planos" className="inline-flex items-center gap-3 rounded-xl bg-blue-600 px-6 py-3.5 font-semibold text-white hover:bg-blue-500">Escolher meus créditos <ArrowRight size={18}/></a><a href="#portfolio" className="inline-flex items-center px-3 py-3 text-sm text-blue-300 underline">Ver portfólio de produtos</a></div>
-      <p className="mt-4 text-xs text-slate-500">{plans.length?"A partir de "+brl(Math.min(...plans.map(p=>p.priceBrl))):"Pacotes em preparação"} · Sem cobrança por usuário · Saldo separado de IA</p>
+      <div className="mt-8 flex flex-wrap gap-3">
+       <a href="#portfolio" className="inline-flex items-center gap-3 rounded-xl bg-blue-600 px-6 py-3.5 font-semibold text-white hover:bg-blue-500">Ver consultas e preços <ArrowRight size={18}/></a>
+       <Link href="/contratar/consultas/conta" className="inline-flex items-center rounded-xl border border-white/20 px-5 py-3 font-medium hover:bg-white/5">Acessar consultas</Link>
+      </div>
+      <p className="mt-4 text-sm leading-6 text-slate-300">As consultas são cobradas à parte e não estão incluídas no <Link className="underline" href="/iniciar">teste grátis da ConnectyHub</Link>.</p>
      </div>
      <div className="relative rounded-2xl border border-white/10 bg-[#0d1423] p-5 shadow-2xl shadow-black/30 sm:p-7">
       <div className="flex items-center justify-between border-b border-white/10 pb-5"><span className="flex items-center gap-2 text-sm font-medium"><SearchCheck className="text-blue-400" size={19}/>Uma conversa, dados mais completos</span><span className="rounded-md bg-white/5 px-2 py-1 text-[10px] text-slate-400">EXEMPLO</span></div>
@@ -43,25 +39,28 @@ export default async function Page(){
       <p className="mr-8 mt-3 rounded-xl rounded-tl-sm bg-white/5 px-4 py-3 text-sm leading-6 text-slate-300">Pode me informar o CNPJ e o CEP para completar seu cadastro?</p>
       <div className="my-6 flex justify-center"><div className="h-8 border-l border-dashed border-blue-400/40"/></div>
       <div className="space-y-3">{[[Building2,"Cadastro da empresa","Razão social, atividade e situação cadastral"],[MapPin,"Endereço preenchido","Logradouro, bairro, cidade e estado"],[ShieldCheck,"Dados conferidos","Validação de formato dos campos informados"]].map(([Icon,title,body])=>{const I=Icon as typeof Building2;return <div key={String(title)} className="flex gap-3 rounded-xl border border-white/10 bg-[#101c30] p-4"><I size={20} className="mt-0.5 shrink-0 text-blue-400"/><div><p className="text-sm font-medium">{String(title)}</p><p className="mt-1 text-xs leading-5 text-slate-400">{String(body)}</p></div><Check size={16} className="ml-auto shrink-0 text-emerald-400"/></div>;})}</div>
-      <p className="mt-5 text-xs leading-5 text-slate-500">Verificações configuradas por você. O agente continua atendendo mesmo quando não há saldo para consultar.</p>
+      <p className="mt-5 text-xs leading-5 text-slate-400">Verificações configuradas por você. O agente continua atendendo mesmo quando não há saldo para consultar.</p>
      </div>
     </div>
    </section>
-   <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8"><p className="text-xs font-semibold uppercase tracking-widest text-blue-400">Um saldo. Três formas de usar.</p><h2 className="mt-3 text-3xl font-semibold tracking-tight">Do atendimento à sua integração.</h2><div className="mt-8 grid gap-5 md:grid-cols-3">{[[SearchCheck,"Direto no painel","Selecione o serviço, informe os dados e confira o resultado. Sem código e sem precisar de programador."],[Bot,"Dentro do agente","Adicione verificações na qualificação. Defina a finalidade e os limites de consumo por lead e por dia."],[Code2,"Na sua aplicação","Crie uma chave e conecte sua aplicação à API. Documentação aberta, exemplos e controle de consumo."]].map(([Icon,title,body])=>{const I=Icon as typeof Bot;return <article key={String(title)} className="rounded-2xl border border-white/10 bg-white/[0.025] p-7"><I className="text-blue-400" size={25}/><h3 className="mt-5 text-lg font-semibold">{String(title)}</h3><p className="mt-3 text-sm leading-6 text-slate-400">{String(body)}</p></article>;})}</div></section>
-   <section id="servicos" className="border-y border-white/10 bg-[#0a101d]"><div className="mx-auto max-w-6xl px-5 py-16 sm:px-8"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-widest text-blue-400">O que você pode consultar</p><h2 className="mt-3 text-3xl font-semibold tracking-tight">Cada consulta, um preço claro.</h2></div><p className="text-sm text-slate-400">Referência nominal: 1 crédito = R$ 0,01</p></div>
-    <div className="mt-8 grid gap-3 sm:grid-cols-2">{services.map(s=><article key={s.code} className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#101827] p-5"><div className="flex items-start justify-between gap-4"><h3 className="font-medium">{s.name.replace(' local','')}</h3><span className="shrink-0 text-lg font-semibold text-blue-300">{s.requiresPaidActivation&&!s.executable?'Em preparação':brl(s.baseCredits*.01)}</span></div><p className="mt-3 text-sm leading-6 text-slate-400">{s.description}</p><div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3 text-xs text-slate-500"><span>{s.requiresPaidActivation&&!s.executable?'Contratação da fonte pendente':s.baseCredits+' créditos / '+s.unitLabel}</span><span className={s.executable?'text-emerald-400':'text-amber-300'}>{s.executable?'Disponível':s.requiresPaidActivation?'Ainda não está à venda':'Temporariamente indisponível'}</span></div></article>)}</div>
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed border-white/15 px-5 py-4"><div><h3 className="text-sm font-medium">Pesquisa na web</h3><p className="mt-1 text-xs text-slate-400">Resultados estruturados com títulos e links. {web?.executable?'Disponível no catálogo.':'Em preparação. Não faz parte dos serviços disponíveis para consumo neste momento.'}</p></div><span className="text-xs text-blue-300">{web?.executable?'Disponível · '+web.baseCredits+' créditos / busca':'Em breve'}</span></div>
-    <p className="mt-5 text-xs leading-6 text-slate-500">Consulta de CNPJ e CEP usa fontes externas e pode reutilizar dados por até 24 horas. O horário da fonte acompanha o resultado. A tarifa remunera a consulta pela plataforma. Esses dados não comprovam identidade ou capacidade financeira.</p>
-   </div></section>
-   <section id="planos" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8"><div className="text-center"><p className="text-xs font-semibold uppercase tracking-widest text-blue-400">Créditos de Consulta</p><h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Comece no seu ritmo.</h2><p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-400">Contrate só este produto ou adicione à sua conta ConnectyHub. Painel, API e integração com agentes usam a mesma carteira de consultas.</p></div>
-    <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{plans.map(p=><article key={p.code} className={'relative flex flex-col rounded-2xl border p-6 '+(p.tier==='profissional'?'border-blue-500 bg-blue-500/[0.08]':'border-white/10 bg-white/[0.025]')}>
-     {p.tier==='profissional'&&<span className="absolute -top-3 left-5 rounded-full bg-blue-600 px-3 py-1 text-[10px] font-semibold tracking-wide text-white">PARA USO FREQUENTE</span>}
-     <h3 className="text-lg font-semibold">{p.name}</h3><p className="mt-5 text-4xl font-semibold tracking-tight">R$ {p.priceBrl}</p><p className="mt-1 text-xs text-slate-500">{p.billingCycle==='one_time'?'compra única':'por mês, com renovação automática'}</p><p className="mt-5 border-t border-white/10 pt-5 text-lg font-medium text-blue-200">{p.credits.toLocaleString('pt-BR')} créditos</p><ul className="my-6 flex-1 space-y-3 text-sm text-slate-400">{['Acesso pelo painel','Sem cobrança por usuário','Créditos pagos acumulam',p.discountPercent?p.discountPercent+'% de desconto em serviços elegíveis':'Tarifas por consulta do catálogo'].map(t=><li key={t} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-blue-400"/>{t}</li>)}</ul><p className="mb-5 text-xs leading-6 text-slate-400">Serviços incluídos: {p.serviceCodes.map(code=>customerText(catalog.find(s=>s.code===code)?.name??code)).join(', ')}.</p><Link aria-disabled={!p.enabled} href={p.enabled?'/contratar/consultas?plan='+p.code:'#planos'} className={'rounded-xl px-4 py-3 text-center text-sm font-semibold '+(p.tier==='profissional'?'bg-blue-600 text-white hover:bg-blue-500':'border border-white/15 hover:bg-white/5')}>{p.enabled?'Escolher '+p.name:'Oferta em preparação'}</Link>
-    </article>)}</div><p className="mt-6 text-center text-xs leading-6 text-slate-500">IA e voz são cobradas separadamente. Usar verificações no atendimento exige um agente contratado. {selling?'Pagamento pelo checkout seguro da ConnectyHub.':'Contratação em preparação; nenhum pagamento será solicitado enquanto a oferta estiver desativada.'}</p>
+   <section id="portfolio" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-12 sm:px-8">
+    <div id="servicos" className="scroll-mt-24"><IntelligencePortfolio/></div>
    </section>
-   <section className="border-y border-white/10 bg-[#0a101d]"><div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-3">{[[Wallet,"Você controla o saldo","Confira o custo antes de executar e acompanhe cada débito no extrato."],[Zap,"Comece com uma simulação","Experimente o sandbox sem saldo, sem consulta externa e sem cobrança."],[FileSpreadsheet,"Organize sua base","Valide listas de contatos e exporte os resultados pelo painel."]].map(([Icon,title,body])=>{const I=Icon as typeof Wallet;return <div key={String(title)}><I size={22} className="text-blue-400"/><h3 className="mt-4 font-medium">{String(title)}</h3><p className="mt-2 text-sm leading-6 text-slate-400">{String(body)}</p></div>;})}</div></section>
-   <section className="mx-auto max-w-3xl px-5 py-20 sm:px-8"><h2 className="mb-8 text-3xl font-semibold tracking-tight">Antes de começar.</h2>{faqs.map(([q,a])=><details key={q} className="group border-b border-white/10 py-5"><summary className="cursor-pointer text-base font-medium text-slate-200">{q}</summary><p className="mt-4 text-sm leading-7 text-slate-400">{a}</p></details>)}<div className="mt-10 flex flex-wrap gap-5 text-sm"><Link className="text-blue-300 hover:underline" href="/login?next=/dashboard/consultas">Já tenho conta →</Link><Link className="text-slate-400 hover:underline" href="/consultas-e-pesquisa/termos">Condições do serviço</Link></div></section>
-   <section id="portfolio" className="mx-auto max-w-6xl px-5 py-16 sm:px-8"><IntelligencePortfolio/></section>
-  </main><footer className="border-t border-white/10 px-5 py-8 text-center text-xs text-slate-500">ConnectyHub · Consultas e Pesquisa</footer>
+   <section className="border-y border-white/10 bg-[#0d1423]">
+    <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5 px-5 py-9 sm:px-8">
+     <div><h2 className="text-xl font-semibold">Já tem uma conta?</h2>
+      <p className="mt-2 text-sm text-slate-300">Confira o saldo e escolha o serviço no painel.</p></div>
+     <Link href="/dashboard/consultas" className="inline-flex items-center gap-3 rounded-xl bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-500">Abrir Consultas e Pesquisa <ArrowRight size={17}/></Link>
+    </div>
+   </section>
+   <section className="mx-auto max-w-3xl px-5 py-14 sm:px-8">
+    <h2 className="mb-5 text-2xl font-semibold">Perguntas frequentes</h2>
+    {questions.map(([q,a])=><details key={q} className="border-b border-white/10 py-4">
+     <summary className="cursor-pointer font-medium">{q}</summary>
+     <p className="mt-3 text-sm leading-6 text-slate-300">{a}</p>
+    </details>)}
+    <Link href="/consultas-e-pesquisa/termos" className="mt-6 inline-block text-sm text-blue-300 underline">Condições de uso e cobrança</Link>
+   </section>
+  </main>
  </div>;
 }

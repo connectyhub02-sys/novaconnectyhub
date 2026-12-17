@@ -1,5 +1,6 @@
 "use client";
 
+import {consultationMoney} from '@/lib/intelligence/money';
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SearchCheck, X } from "lucide-react";
@@ -54,7 +55,10 @@ export function useAgentVerifications(agentId: string | null): AgentVerification
       const normalized = { enabled: Boolean(loaded?.enabled), rules: Array.isArray(loaded?.rules) ? loaded.rules : [] };
       setSaved(normalized);
       setConfigState(normalized);
-      setCatalog(wallet?.catalog ?? []);
+      setCatalog((wallet?.catalog ?? []).map((item: CustomerConsultationService) => {
+        const discount = item.discountEligible ? Math.max(0, Math.min(100, wallet.wallet?.serviceDiscounts?.[item.code] ?? 0)) : 0;
+        return { ...item, baseCredits: Number((item.baseCredits * ((100 - discount) / 100)).toFixed(6)) };
+      }));
       setHasAccess(wallet?.wallet?.hasAccess === true);
       setAllowed(wallet?.wallet?.allowedServiceCodes ?? []);
       setBalance(wallet?.wallet?.availableCredits ?? 0);
@@ -152,7 +156,7 @@ export function QuestionVerificationPicker({
           const blocked = !item.executable || !allowed.includes(item.code) || balance < item.baseCredits;
           return (
             <option key={item.code} value={item.code} disabled={item.code !== rule?.serviceCode && (blocked || takenElsewhere)}>
-              {item.name} · {item.baseCredits.toLocaleString("pt-BR")} créditos
+              {item.name} · {consultationMoney(item.baseCredits)}
               {!item.executable ? " — indisponível" : !allowed.includes(item.code) ? " — requer outro pacote" : balance < item.baseCredits ? " — sem saldo" : takenElsewhere ? ` — já usada na pergunta ${(owner ?? 0) + 1}` : ""}
             </option>
           );
@@ -160,20 +164,20 @@ export function QuestionVerificationPicker({
       </select>
       {rule ? (
         <>
-          <span className="text-slate-500">Custa {(service?.baseCredits ?? 0).toLocaleString("pt-BR")} créditos de consulta · limite</span>
+          <span className="text-slate-500">Custa {consultationMoney(service?.baseCredits ?? 0)} · limite</span>
           <label className="inline-flex items-center gap-1 text-slate-600">
-            <input type="number" min={1} aria-label="Limite de créditos por lead" className="h-8 w-20 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900" value={rule.maxCreditsPerLead} onChange={(event) => updateLimit("maxCreditsPerLead", Number(event.target.value))} />
+            R$ <input type="number" min="0.01" step="0.01" aria-label="Limite em reais por lead" className="h-8 w-20 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900" value={rule.maxCreditsPerLead/100} onChange={(event) => updateLimit("maxCreditsPerLead", Number(event.target.value)*100)} />
             por lead
           </label>
           <label className="inline-flex items-center gap-1 text-slate-600">
-            <input type="number" min={1} aria-label="Limite de créditos por dia" className="h-8 w-24 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900" value={rule.maxCreditsPerDay} onChange={(event) => updateLimit("maxCreditsPerDay", Number(event.target.value))} />
+            R$ <input type="number" min="0.01" step="0.01" aria-label="Limite em reais por dia" className="h-8 w-24 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900" value={rule.maxCreditsPerDay/100} onChange={(event) => updateLimit("maxCreditsPerDay", Number(event.target.value)*100)} />
             por dia
           </label>
           {rule.requireAuthorization ? <span className="text-xs text-slate-500">O agente pede autorização do lead antes de consultar.</span> : null}
         </>
       ) : noCredits ? (
         <span className="text-xs text-slate-500">
-          Precisa de créditos de consulta. <Link href={buyCreditsHref} className="font-semibold text-blue-700 hover:underline">Comprar créditos</Link>
+          Saldo de consultas insuficiente. <Link href={buyCreditsHref} className="font-semibold text-blue-700 hover:underline">Adicionar saldo</Link>
         </span>
       ) : null}
     </div>

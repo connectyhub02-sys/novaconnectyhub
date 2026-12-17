@@ -367,13 +367,13 @@ export function AuthCard({
           </Link>
 
           <p className="mt-10 font-mono text-[10px] uppercase text-[#0aff0a]">
-            {purpose !== "platform" ? (purpose === "intelligence" ? "1 · Sua conta — 2 · Créditos — 3 · Consultas" : "1 · Sua conta — 2 · Pagamento — 3 · Meus vídeos") : isSignup ? "Ativar teste gratis" : "Entrar no painel"}
+            {purpose !== "platform" ? (purpose === "intelligence" ? "1 · Sua conta — 2 · Saldo — 3 · Consultas" : "1 · Sua conta — 2 · Pagamento — 3 · Meus vídeos") : isSignup ? "Ativar teste gratis" : "Entrar no painel"}
           </p>
           <h1 className="display-type mt-3 max-w-3xl text-4xl leading-tight text-white md:text-6xl">
             {purpose !== "platform" ? (purpose === "intelligence" ? "Crie sua conta para Consultas e Pesquisa." : "Crie sua conta para contratar seus vídeos.") : isSignup ? "Crie sua empresa digital no WhatsApp." : "Volte para sua operacao digital."}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-8 text-zinc-400">
-            {purpose !== "platform" ? (purpose === "intelligence" ? "Seu pacote permanece selecionado. Use consultas e API sem contratar um plano de agentes." : "Seu pedido permanece selecionado. Após confirmar o cadastro, você segue para o pagamento e recebe acesso a Meus vídeos.") : isSignup
+            {purpose !== "platform" ? (purpose === "intelligence" ? "Escolha o valor no painel e use as consultas sem contratar um plano de agentes." : "Seu pedido permanece selecionado. Após confirmar o cadastro, você segue para o pagamento e recebe acesso a Meus vídeos.") : isSignup
               ? "O primeiro acesso cria o usuario do lead. Depois disso, o painel pode ativar WhatsApp, agentes, rastreamento e creditos de IA."
               : "Se este navegador ja tiver uma sessao ativa, a ConnectyHub entra automaticamente no painel."}
           </p>

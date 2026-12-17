@@ -7,7 +7,7 @@ const secured = { security: [{ ConsultationKey: [] }] };
 const serviceCode = { type: 'string', description:'Consulte GET /services para disponibilidade real, requiredFields e optionalFields. Serviços pagos em preparação não executam em produção.', enum: INTELLIGENCE_SERVICES.filter(s=>s.provider!=='bigdatacorp').map(s=>s.code) };
 export const intelligenceOpenApi = {
   openapi:'3.1.0', info:{title:'ConnectyHub — Consultas e Pesquisa',version:INTELLIGENCE_PRICE_VERSION,
-    description:'Carteira exclusiva de Créditos de Consulta. Tarifas publicadas no catálogo; executable informa integração liberada; falhas operacionais retornam 503 sem confundir com saldo insuficiente do cliente (402). Sandbox explícito, sem débito. Resultados: 30 dias; arquivos de entrada: 7 dias.'},
+    description:'Saldo de consultas em reais. Os campos técnicos em Credits usam 100 unidades por real. Tarifas publicadas no catálogo; executable informa integração liberada; falhas operacionais retornam 503 sem confundir com saldo insuficiente do cliente (402). Sandbox explícito, sem débito. Resultados: 30 dias; arquivos de entrada: 7 dias.'},
   servers:[{url:'https://www.connectyhub.com.br'}],
   components:{schemas:Object.fromEntries(INTELLIGENCE_SERVICES.map(s=>[s.code,{type:'object',required:s.requiredFields,properties:Object.fromEntries(s.requiredFields.map(name=>[name,{type:'string',description:s.inputFields?.find(f=>f.name===name)?.label??name}]))}])),securitySchemes:{ConsultationKey:{type:'http',scheme:'bearer',bearerFormat:'chi_<64 caracteres hexadecimais>',description:'Gerada no painel. Escopos consultations:read, consultations:execute e batches:write. Limite de 60 requisições/minuto por chave e orçamento diário configurável.'}}},
   paths:{

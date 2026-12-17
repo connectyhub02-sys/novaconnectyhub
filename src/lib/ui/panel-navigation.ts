@@ -171,6 +171,11 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "API de IA",
     "aliases": "API de AI APIs e serviços"
   },
+  "/admin/api-consultas": {
+    group: "Desenvolvimento",
+    label: "API de Consultas",
+    aliases: "Pesquisa Consultas e Pesquisa CPF CNPJ CEP qualificação de leads inteligência verificação dados",
+  },
   "/admin/voz": {
     "group": "Desenvolvimento",
     "label": "API de Voz e Áudio",
