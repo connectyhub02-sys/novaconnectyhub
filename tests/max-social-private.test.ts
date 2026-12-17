@@ -8,7 +8,7 @@ const youtube={privacy:'private',madeForKids:false,synthetic:true};
 const draft={mediaId,title:'Original',caption:'Antiga',youtube,targets:['youtube'],timezone:'America/Sao_Paulo'};
 const accounts=[{target:'youtube',connectionId:randomUUID(),accountId:'a',label:'Canal interno'}];
 const request={postId,revision:2};
-function scenario(state='draft'){
+function scenario(state='draft',grouped=false){
   const saveSocialDraft=vi.fn(async()=>({id:randomUUID(),revision:1}));
   const approveSocialPost=vi.fn(async()=>({message:'agendado'}));
   const reviewSocialDestinations=vi.fn(async()=>accounts);
@@ -20,7 +20,8 @@ function scenario(state='draft'){
     '@/lib/billing/publishing-service-access':{assertPublishingContract:async()=>{},assertPublishingWrite:async()=>{}},
     '@/lib/social/publishing-policy':policy,
     '@/lib/social/publishing':{saveSocialDraft,approveSocialPost,reviewSocialDestinations},
-    '@/lib/max-social-groups':{networkGroups:async()=>new Map()},
+    '@/lib/max-social-groups':{networkGroups:async()=>grouped?new Map([['movie',{id:'g'}]]):new Map(),
+      groupMetrics:async()=>({groupId:'g',networks:['facebook','instagram','youtube','tiktok']})},
     '@/lib/social/policy':{isSocialProvider:(n:string)=>n==='youtube'},
     '@/lib/social/insights-model':{validSocialId:()=>true},
     '@/lib/social/insights-storage':{cachedSocialInsights},
@@ -62,5 +63,15 @@ it('lê métricas da conta interna e reduz o resultado a campos conhecidos',asyn
   expect(cachedSocialInsights).toHaveBeenCalledWith(expect.anything(),org,'youtube',['movie'],true);
   expect(result).toMatchObject({values:{views:123},fetchedAt:'2026-12-17'});
   expect(result).not.toHaveProperty('secret');
+  expect(send).not.toHaveBeenCalled();
+});
+
+it('a consulta antiga de um integrante também abre o grupo salvo, exceto no pedido individual',async()=>{
+  const {run,cachedSocialInsights,send}=scenario('draft',true);
+  const input={...request,action:'social_metrics',network:'youtube',externalId:'movie'};
+  expect(await run(input)).toMatchObject({groupId:'g',networks:['facebook','instagram','youtube','tiktok']});
+  expect(cachedSocialInsights).not.toHaveBeenCalled();
+  expect(await run({...input,individual:true})).toMatchObject({values:{views:123}});
+  expect(cachedSocialInsights).toHaveBeenCalledOnce();
   expect(send).not.toHaveBeenCalled();
 });

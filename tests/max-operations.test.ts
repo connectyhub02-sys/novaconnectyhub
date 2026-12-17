@@ -83,7 +83,7 @@ describe('escopo privado do Max',()=>{
    const scope={operations_enabled:true,allowed_actions:['social_metrics','capacity']};
    expect(api.maxAllows(scope,'social_metrics')).toBe(true);
    expect(api.maxAllows(scope,'capacity')).toBe(true);
-   for(const action of ['social_publish','social_draft','plans','grant','social_overview']){
+   for(const action of ['social_group','social_publish','social_draft','plans','grant','social_overview']){
      expect(api.maxAllows(scope,action)).toBe(false);
      expect(api.maxAllows({...scope,full_access:true},action)).toBe(true);
      expect(api.maxAllows({...scope,operations_enabled:false,full_access:true},action)).toBe(false);
@@ -91,13 +91,17 @@ describe('escopo privado do Max',()=>{
  });
  it('não aceita outra empresa nem edição de vídeo sem revisão',()=>{
    const postId=randomUUID(),revision=1;
-   for(const input of [{action:'social_metrics',network:'youtube',organizationId:id},{action:'social_publish',postId},
+   for(const input of [{action:'social_groups',organizationId:id},{action:'social_scan',organizationId:id},
+     {action:'social_group',organizationId:id,members:[]},{action:'social_group_confirm',organizationId:id,members:[]},
+     {action:'social_groups',groupId:'*'},{action:'social_scan',offset:-1},{action:'social_metrics',individual:'false'},
+     {action:'social_metrics',network:'youtube',organizationId:id},{action:'social_publish',postId},
      {action:'social_draft',postId},{action:'social_draft',postId,revision,copy:'false'},
      {action:'social_draft',postId,revision,startSec:-1},{action:'social_confirm',postId,revision,organizationId:id}]){
      const body=JSON.stringify(input);
      expect(api.parseMaxOperation(body,digest(body))).toBeNull();
    }
-   for(const input of [{action:'social_metrics',network:'youtube'}, {action:'social_draft',postId,revision,copy:true},
+   for(const input of [{action:'social_groups',groupId:id},{action:'social_groups',query:'passando o tempo'},
+       {action:'social_scan',offset:20},{action:'social_metrics',network:'youtube'}, {action:'social_draft',postId,revision,copy:true},
        {action:'social_draft',mediaId:postId,title:'vídeo',targets:['linkedin']},{action:'social_publish',postId,revision}]){
      const body=JSON.stringify(input);
      expect(api.parseMaxOperation(body,digest(body))).toEqual(input);
