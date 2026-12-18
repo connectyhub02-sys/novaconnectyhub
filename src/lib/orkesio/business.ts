@@ -46,15 +46,15 @@ const rec = (value: unknown) => (value && typeof value === "object" && !Array.is
 const str = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
 
 export async function listOrganizationNumbers(client: SupabaseClient, organizationId: string): Promise<OrgNumber[]> {
-  const { data } = await client
+  const { data, error } = await client
     .from("whatsapp_instances")
     .select("id, display_name, phone_number, status, metadata")
     .eq("organization_id", organizationId)
     .not("instance_token_encrypted", "is", null)
-    .neq("status", "deleted")
     .neq("status", "archived")
     .order("created_at");
-  return (data ?? []).map((row) => ({
+  if (error || !data) throw new Error("Não foi possível carregar os números do WhatsApp.");
+  return data.map((row) => ({
     id: row.id as string,
     name: (row.display_name as string | null) ?? "WhatsApp",
     phone: (row.phone_number as string | null) ?? null,

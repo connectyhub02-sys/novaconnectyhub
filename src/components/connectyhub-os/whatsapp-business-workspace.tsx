@@ -21,7 +21,8 @@ export async function WhatsappBusinessWorkspace({ searchParams, admin }: PagePro
   const profile = workspace.profile;
 
   const client = createServiceClient();
-  const numbers = await listOrganizationNumbers(client, organization.id);
+  const numbers = await listOrganizationNumbers(client, organization.id).catch(() => null);
+  if (!numbers) return <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Não foi possível carregar os números do WhatsApp. Atualize a página para tentar novamente.</p>;
   const selected = numbers.find((number) => number.id === params.n) ?? numbers.find((number) => number.connected) ?? numbers[0] ?? null;
   const tab = params.aba && tabs.has(params.aba) ? params.aba : "perfil";
 
