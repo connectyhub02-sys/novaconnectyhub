@@ -35,7 +35,7 @@ export async function officialAccess(request: Request) {
   }
   const review = readMetaReviewAccess(workspace.user);
   const catalogReview = metaReviewPilot(workspace.user, organizationId);
-  if (review && new URL(request.url).pathname.endsWith("/measurement") && (!catalogReview || admin || !process.env.META_REVIEW_TEST_WABA)) {
+  if (review && new URL(request.url).pathname.endsWith("/measurement") && (!catalogReview || admin || !process.env.META_REVIEW_TEST_WABA || !process.env.META_REVIEW_TEST_CATALOG)) {
     throw new OfficialAccessError("Catálogo de avaliação indisponível.",403);
   }
   return {client,organizationId,catalogReview,actorId:workspace.user.id,isPlatformAdmin:workspace.profile.isPlatformAdmin,admin};

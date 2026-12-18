@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
       return json({ catalogReview: true, numbers: (result.data ?? []).map(row=>({
         phone_number_id:row.phone_number_id, waba_id:row.waba_id, display_phone:row.display_phone, verified_name:row.verified_name,
         events_permission:false, catalog_permission:(row.permissions??[]).includes(catalogPermission), measurement:null
-      })), events:[], batches:[], catalogs:catalogs.filter(c=>c.name==="ConnectyHub - Meta Review") });
+      })), events:[], batches:[], catalogs:catalogs.filter(c=>c.id===process.env.META_REVIEW_TEST_CATALOG) });
     }
     const [connections, datasets, events, catalogs, batches] = await Promise.all([
       auth.client.from("meta_whatsapp_connections").select("phone_number_id,waba_id,display_phone,verified_name,permissions").eq("organization_id", auth.organizationId).eq("status", "connected"),

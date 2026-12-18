@@ -40,7 +40,7 @@ export async function listWhatsAppCatalogs(client: SupabaseClient, organizationI
   const linkedIds = new Set((linked.data ?? []).map((row) => row.catalog_id));
   return (result.data ?? [])
     .filter((item): item is { id: string; name?: string } => typeof item.id === "string" && /^\d{5,30}$/.test(item.id))
-    .filter(item => organizationId !== process.env.META_REVIEW_TEST_ORGANIZATION || item.name === "ConnectyHub - Meta Review")
+    .filter(item => organizationId !== process.env.META_REVIEW_TEST_ORGANIZATION || item.id === process.env.META_REVIEW_TEST_CATALOG)
     .map((item) => ({ id: item.id, name: item.name ?? item.id, linked: linkedIds.has(item.id) }));
 }
 
@@ -56,6 +56,9 @@ export async function linkWhatsAppCatalog(client: SupabaseClient, input: { organ
 
 async function linkedCatalog(client: SupabaseClient, organizationId: string, catalogId: string) {
   if (!/^\d{5,30}$/.test(catalogId)) throw new MetaCatalogError("catalog_not_found", "Catálogo inválido.", 404);
+  if (organizationId === process.env.META_REVIEW_TEST_ORGANIZATION && catalogId !== process.env.META_REVIEW_TEST_CATALOG) {
+    throw new MetaCatalogError("test_catalog_required", "A avaliação só permite o catálogo de teste.", 403);
+  }
   const link = await client.from("meta_catalog_links").select("catalog_id").eq("organization_id", organizationId).eq("catalog_id", catalogId).maybeSingle();
   if (link.error) throw new Error("Não foi possível consultar o catálogo.");
   if (!link.data) throw new MetaCatalogError("catalog_not_linked", "Catálogo não vinculado a esta empresa. Vincule em Chat Meta › Catálogo.", 404);

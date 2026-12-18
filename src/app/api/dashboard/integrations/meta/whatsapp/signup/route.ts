@@ -12,13 +12,18 @@ export async function POST(request: NextRequest) {
     const auth = await officialAccess(request);
     const body = await request.json() as Record<string,unknown>;
     const config = await officialSettings(auth.client);
-    if (!config.signupConfigId) throw new Error("Conexão guiada WhatsApp aguardando configuração na sala de manutenção.");
+    // The review configuration requests catalog access. Never use it for regular signups.
+    const configId = auth.catalogReview ? process.env.META_REVIEW_LOGIN_CONFIG_ID : config.signupConfigId;
+    if (auth.catalogReview && (!process.env.META_REVIEW_TEST_WABA || (body.action === "finish" && body.wabaId !== process.env.META_REVIEW_TEST_WABA))) {
+      throw new OfficialAccessError("A avaliação está restrita ao WhatsApp de teste.",403);
+    }
+    if (!configId) throw new Error("Conexão guiada WhatsApp aguardando configuração na sala de manutenção.");
     if (body.action === "start") {
       const state = createMetaOAuthState(), mode = officialSignupMode(body.mode);
       // The mode is bound to the single-use state; Meta's number data still decides at finish.
       const result = await auth.client.from("meta_whatsapp_oauth_attempts").insert({state_hash:hashMetaOAuthState(state),organization_id:auth.organizationId,user_id:auth.actorId,mode,expires_at:new Date(Date.now()+600000).toISOString()});
       if (result.error) throw new Error("Não foi possível iniciar a autorização.");
-      const response = NextResponse.json({state,mode,appId:config.appId,configId:config.signupConfigId,version:config.graphVersion},{headers:{"Cache-Control":"private, no-store"}});
+      const response = NextResponse.json({state,mode,appId:config.appId,configId,version:config.graphVersion},{headers:{"Cache-Control":"private, no-store"}});
       response.cookies.set(cookieName,state,{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:600});
       return response;
     }
