@@ -16,7 +16,7 @@ type EventRow = { id: string; event_name: string; event_id: string; status: stri
 type Catalog = { id: string; name: string | null };
 type Batch = { id: string; catalog_id: string; item_count: number; status: string; created_at: string };
 type Product = { id: string | null; title: string | null; price: string | null; availability: string | null; visibility: string | null };
-type State = { numbers: NumberState[]; events: EventRow[]; catalogs: Catalog[]; batches: Batch[] };
+type State = { catalogReview?: boolean; numbers: NumberState[]; events: EventRow[]; catalogs: Catalog[]; batches: Batch[] };
 
 const eventLabels: Record<string, string> = {
   Purchase: "Compra", LeadSubmitted: "Lead enviado", QualifiedLead: "Lead qualificado", InitiateCheckout: "Início de compra",
@@ -66,7 +66,7 @@ export function MetaMeasurementCatalog() {
       {state && !state.numbers.length && <p className="rounded-xl border border-dashed border-blue-200 p-6 text-sm text-slate-600">Conecte um número do WhatsApp oficial para usar a medição e o catálogo.</p>}
       {state && state.numbers.length > 0 && (
         <>
-          <Measurement state={state} busy={busy} run={run} />
+          {!state.catalogReview && <Measurement state={state} busy={busy} run={run} />}
           <CatalogPanel state={state} busy={busy} run={run} />
         </>
       )}
@@ -154,6 +154,7 @@ function CatalogPanel({ state, busy, run }: PanelProps) {
   return (
     <article className="space-y-4 rounded-2xl border border-blue-100 bg-white p-4">
       <h3 className="flex items-center gap-2 font-semibold text-slate-900"><Package size={18} className="text-blue-600" />Catálogo do WhatsApp</h3>
+      {state.catalogReview && <p className="text-sm text-blue-800">Ambiente de avaliação · Use apenas o catálogo ConnectyHub - Meta Review e um código de teste como CH-DEMO-01.</p>}
       {!permission && <p className="text-sm text-slate-600">Para gerenciar produtos, reconecte o número e autorize o <strong>catálogo</strong> na tela da Meta.</p>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="flex flex-wrap items-end gap-3">
@@ -200,7 +201,7 @@ function CatalogPanel({ state, busy, run }: PanelProps) {
           <tbody>{products.map((item) => (
             <tr key={item.id ?? item.title} className="border-t border-slate-100">
               <td className="py-2 text-slate-500">{item.id}</td><td>{item.title}</td><td>{item.price}</td><td>{item.availability}</td>
-              <td className="text-right">{item.id && permission && <button type="button" aria-label={`Remover ${item.title ?? item.id}`} className="text-slate-400 hover:text-red-600" disabled={busy} onClick={() => void run(() => post({ action: "delete_products", catalog_id: catalog, ids: [item.id] }), "Remoção enviada à Meta.")}><Trash2 size={15} /></button>}</td>
+              <td className="text-right">{item.id && permission && !state.catalogReview && <button type="button" aria-label={`Remover ${item.title ?? item.id}`} className="text-slate-400 hover:text-red-600" disabled={busy} onClick={() => void run(() => post({ action: "delete_products", catalog_id: catalog, ids: [item.id] }), "Remoção enviada à Meta.")}><Trash2 size={15} /></button>}</td>
             </tr>
           ))}</tbody>
           {!products.length && <tbody><tr><td colSpan={5} className="py-3 text-sm text-slate-500">Nenhum produto neste catálogo.</td></tr></tbody>}

@@ -1,3 +1,4 @@
+import * as reviewAccess from "../src/lib/auth/meta-review-access";
 import * as crypto from "node:crypto";
 import { describe,expect,it,vi } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
@@ -62,6 +63,7 @@ describe("official route authorization",()=>{
   function fixture(workspace:unknown, role="owner"){
     const client={from:vi.fn(()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{id:"internal-company"}})};return q;})};
     const access=serverModuleHarness<typeof import("../src/lib/meta/whatsapp-auth")>("src/lib/meta/whatsapp-auth.ts",{
+      "@/lib/auth/meta-review-access":reviewAccess,
       "@/lib/supabase/profile":{getCurrentWorkspace:async()=>workspace},"@/lib/supabase/service":{createServiceClient:()=>client},
       "@/lib/client-os/companies":{requireClientCompanyAccess:async()=>({role})},"@/lib/billing/trial":{assertBillableAccess:async()=>{}},
     },[],{process:{env:{NEXT_PUBLIC_APP_URL:"https://www.connectyhub.com.br"}}});return {access,client};

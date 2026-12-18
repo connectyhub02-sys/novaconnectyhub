@@ -1,4 +1,5 @@
 import "server-only";
+import { metaReviewPilot, readMetaReviewAccess } from "@/lib/auth/meta-review-access";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { assertBillableAccess } from "@/lib/billing/trial";
@@ -32,5 +33,10 @@ export async function officialAccess(request: Request) {
     const expected = new URL(process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "https://www.connectyhub.com.br").origin;
     if (origin !== expected) throw new OfficialAccessError("Origem da solicitação inválida.",403);
   }
-  return {client,organizationId,actorId:workspace.user.id,isPlatformAdmin:workspace.profile.isPlatformAdmin,admin};
+  const review = readMetaReviewAccess(workspace.user);
+  const catalogReview = metaReviewPilot(workspace.user, organizationId);
+  if (review && new URL(request.url).pathname.endsWith("/measurement") && (!catalogReview || admin || !process.env.META_REVIEW_TEST_WABA)) {
+    throw new OfficialAccessError("Catálogo de avaliação indisponível.",403);
+  }
+  return {client,organizationId,catalogReview,actorId:workspace.user.id,isPlatformAdmin:workspace.profile.isPlatformAdmin,admin};
 }

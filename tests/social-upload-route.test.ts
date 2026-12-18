@@ -19,7 +19,7 @@ function fixture({ allowed = true, enabled = true, pilotAllowed = true, sameOrig
 const request = (shell: string, org = 'own') => new NextRequest(`https://app.test/api/dashboard/social/uploads?shell=${shell}&companyId=${org}&action=part&id=receipt&part=1`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: Buffer.alloc(20) });
 it.each(['admin', 'client'])('requires write access and an active contract before accepting a block in %s', async shell => {
   const f = fixture(); expect((await f.route.POST(request(shell))).status).toBe(200);
-  expect(f.access).toHaveBeenCalledWith(shell, 'own', true); expect(f.contract).toHaveBeenCalledWith('own', {});
+  expect(f.access).toHaveBeenCalledWith(shell, 'own', true, undefined, true); expect(f.contract).toHaveBeenCalledWith('own', {});
   expect(f.write).toHaveBeenCalledWith({}, 'own', 'receipt', 1, Buffer.alloc(20)); expect(f.guard.mock.calls[0][0]).toMatchObject({ maxPayloadBytes: socialUploadPartBytes });
 });
 it('does not consume a block when the tenant, manager role, contract, origin or rollout flag denies access', async () => {

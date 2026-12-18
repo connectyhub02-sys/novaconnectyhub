@@ -13,7 +13,7 @@ export const maxDuration = 120;
 async function access(request: NextRequest, write = false) {
   const shell = request.nextUrl.searchParams.get('shell');
   if (shell !== 'client' && shell !== 'admin') throw Error('Painel inválido.');
-  const a = await socialAccess(shell, request.nextUrl.searchParams.get('companyId'), write);
+  const a = await socialAccess(shell, request.nextUrl.searchParams.get('companyId'), write, undefined, true);
   await assertOrganicPublishingAccess(a.client, a.organizationId);
   if (write) await assertPublishingContract(a.organizationId, a.client);
   return a;

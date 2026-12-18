@@ -62,6 +62,7 @@ export type StudioMediaItem = {
 };
 
 export type StudioOverview = {
+  threadsReview?: boolean;
   facebookVideoEnabled?: boolean;
   resumableUploads?: boolean;
   media: StudioMediaItem[];
@@ -703,6 +704,7 @@ export function SocialVideoStudioComposer({
   };
 
   const selectAllAvailableTargets = () => {
+    if (data?.threadsReview) { onChangeDraft({targets:["threads"]}); return; }
     const next: Target[] = ['youtube', ...(['tiktok','threads','x','linkedin'] as const).filter(p=>socialNetworkVisible(p,shell)&&data?.accounts?.[p]?.availability?.enabled)];
     if (!data?.metaPaused) {
       next.push('instagram', 'instagram_story', 'facebook', 'facebook_story');
@@ -1262,7 +1264,7 @@ export function SocialVideoStudioComposer({
                       disabled: false,
                       pills: null as Array<{ target: Target; label: string; active: boolean }> | null,
                     },
-                  ]).filter(item => socialNetworkVisible(item.id, shell)).map(item => {
+                  ]).filter(item => data?.threadsReview ? item.id === "threads" : socialNetworkVisible(item.id, shell)).map(item => {
                     const statusBadge = item.disabled
                       ? { text: 'Em breve · aguardando liberação', tone: 'text-amber-700 bg-amber-50' }
                       : item.id === 'whatsapp'

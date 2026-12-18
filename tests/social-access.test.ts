@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 import { socialNavigation } from "../src/lib/social/policy";
 import { isMetaReviewPath } from "../src/lib/auth/meta-review-access";
-function setup(admin = false, role = "owner", review = false, linkedinReview: {active:boolean;organizationId:string}|null = null) {
+function setup(admin = false, role = "owner", review = false, linkedinReview: {active:boolean;organizationId:string}|null = null, pilot=false) {
   const current = { user: { id: "user" }, profile: { isPlatformAdmin: admin }, organization: { id: "customer" } };
   const billing = vi.fn();
   const mod = serverModuleHarness<typeof import("../src/lib/social/access")>("src/lib/social/access.ts", {
@@ -12,7 +12,7 @@ function setup(admin = false, role = "owner", review = false, linkedinReview: {a
       if (requestedCompanyId && workspace.organization.id !== requestedCompanyId) throw Error("Empresa fora do workspace"); return workspace.organization.id;
     } },
     "@/lib/supabase/service": { createServiceClient: () => ({}) },
-    "@/lib/auth/meta-review-access": { readMetaReviewAccess: () => review ? {active:true,organizationId:"customer"} : null },
+    "@/lib/auth/meta-review-access": { metaReviewPilot: () => pilot, readMetaReviewAccess: () => review ? {active:true,organizationId:"customer"} : null },
     "@/lib/auth/linkedin-review-access": { readLinkedinReviewAccess: () => linkedinReview },
     "@/lib/billing/publishing-service-access": { assertPublishingWrite: billing },
   });
@@ -64,4 +64,16 @@ it("permits only active reviewer reads for owned Meta assets",async()=>{
  for(const network of ["youtube","tiktok",undefined]) await expect(mod.socialAccess("client","customer",false,network)).rejects.toThrow(/exclusiva/);
  await expect(mod.socialAccess("client","customer",true,"facebook")).rejects.toThrow(/exclusiva/);
  await expect(mod.socialAccess("client","other",false,"facebook")).rejects.toThrow(/workspace/);
+});
+
+it('permits the dedicated Meta test company to use only Threads and the guarded video endpoints',async()=>{
+  const {mod,billing}=setup(false,'owner',true,null,true);
+  expect((await mod.socialAccess('client','customer',true,'threads')).canManage).toBe(true);
+  expect((await mod.socialAccess('client','customer',true,undefined,true)).canManage).toBe(true);
+  expect(billing).toHaveBeenCalledTimes(2);
+  for(const n of ['x','facebook','instagram','youtube','linkedin','tiktok',undefined])
+    await expect(mod.socialAccess('client','customer',true,n)).rejects.toThrow();
+  await expect(mod.socialAccess('client','other',true,'threads')).rejects.toThrow();
+  await expect(setup(false,'owner',true).mod.socialAccess('client','customer',true,'threads')).rejects.toThrow();
+  expect((await setup(false,'owner',false,{active:true,organizationId:'customer'}).mod.socialAccess('client','customer',true,undefined,true)).canManage).toBe(true);
 });

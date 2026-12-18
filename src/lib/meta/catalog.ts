@@ -15,6 +15,9 @@ export class MetaCatalogError extends Error {
 async function companyConnection(client: SupabaseClient, organizationId: string) {
   const connection = await officialConnection(client, organizationId);
   if (!connection) throw new MetaCatalogError("connection_not_found", "Conecte um número do WhatsApp oficial antes de usar o catálogo.", 404);
+  if (organizationId === process.env.META_REVIEW_TEST_ORGANIZATION && (!process.env.META_REVIEW_TEST_WABA || connection.waba_id !== process.env.META_REVIEW_TEST_WABA)) {
+    throw new MetaCatalogError("test_waba_required", "Selecione o número de teste da avaliação.", 403);
+  }
   return connection;
 }
 
@@ -37,6 +40,7 @@ export async function listWhatsAppCatalogs(client: SupabaseClient, organizationI
   const linkedIds = new Set((linked.data ?? []).map((row) => row.catalog_id));
   return (result.data ?? [])
     .filter((item): item is { id: string; name?: string } => typeof item.id === "string" && /^\d{5,30}$/.test(item.id))
+    .filter(item => organizationId !== process.env.META_REVIEW_TEST_ORGANIZATION || item.name === "ConnectyHub - Meta Review")
     .map((item) => ({ id: item.id, name: item.name ?? item.id, linked: linkedIds.has(item.id) }));
 }
 
@@ -56,6 +60,9 @@ async function linkedCatalog(client: SupabaseClient, organizationId: string, cat
   if (link.error) throw new Error("Não foi possível consultar o catálogo.");
   if (!link.data) throw new MetaCatalogError("catalog_not_linked", "Catálogo não vinculado a esta empresa. Vincule em Chat Meta › Catálogo.", 404);
   const connection = await companyConnection(client, organizationId);
+  if (organizationId === process.env.META_REVIEW_TEST_ORGANIZATION && !(await listWhatsAppCatalogs(client, organizationId)).some(item => item.id === catalogId)) {
+    throw new MetaCatalogError("test_catalog_required", "A avaliação só permite o catálogo de teste.", 403);
+  }
   requireCatalogPermission(connection);
   return connection;
 }

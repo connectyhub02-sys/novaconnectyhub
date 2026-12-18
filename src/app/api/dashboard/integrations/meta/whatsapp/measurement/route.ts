@@ -1,3 +1,4 @@
+import { reviewCatalogAction } from "@/lib/auth/meta-review-access";
 import { NextResponse, type NextRequest } from "next/server";
 import { officialAccess, OfficialAccessError } from "@/lib/meta/whatsapp-auth";
 import { catalogPermission, deleteCatalogItems, linkWhatsAppCatalog, listCatalogProducts, listLinkedCatalogs, listWhatsAppCatalogs, MetaCatalogError, upsertCatalogItems } from "@/lib/meta/catalog";
@@ -24,6 +25,16 @@ export async function GET(request: NextRequest) {
     if (params.get("view") === "waba_catalogs") return json({ catalogs: await listWhatsAppCatalogs(auth.client, auth.organizationId) });
     const catalogId = params.get("catalog");
     if (catalogId) return json(await listCatalogProducts(auth.client, { organizationId: auth.organizationId, catalogId, after: params.get("after") }));
+    if (auth.catalogReview) {
+      const result = await auth.client.from("meta_whatsapp_connections").select("phone_number_id,waba_id,display_phone,verified_name,permissions")
+        .eq("organization_id", auth.organizationId).eq("waba_id", process.env.META_REVIEW_TEST_WABA!).eq("status", "connected");
+      if (result.error) throw new Error("Não foi possível consultar o número de teste.");
+      const catalogs = await listLinkedCatalogs(auth.client, auth.organizationId);
+      return json({ catalogReview: true, numbers: (result.data ?? []).map(row=>({
+        phone_number_id:row.phone_number_id, waba_id:row.waba_id, display_phone:row.display_phone, verified_name:row.verified_name,
+        events_permission:false, catalog_permission:(row.permissions??[]).includes(catalogPermission), measurement:null
+      })), events:[], batches:[], catalogs:catalogs.filter(c=>c.name==="ConnectyHub - Meta Review") });
+    }
     const [connections, datasets, events, catalogs, batches] = await Promise.all([
       auth.client.from("meta_whatsapp_connections").select("phone_number_id,waba_id,display_phone,verified_name,permissions").eq("organization_id", auth.organizationId).eq("status", "connected"),
       auth.client.from("meta_whatsapp_datasets").select("waba_id,dataset_id,enabled,updated_at").eq("organization_id", auth.organizationId),
@@ -58,6 +69,9 @@ export async function POST(request: NextRequest) {
     const body = JSON.parse(raw) as Record<string, unknown>;
     const phoneNumberId = typeof body.phone_number_id === "string" ? body.phone_number_id : "";
     const catalogId = typeof body.catalog_id === "string" ? body.catalog_id : "";
+    if (auth.catalogReview && !reviewCatalogAction(body.action, body.items)) {
+      return json({error:"A avaliação permite vincular o catálogo de teste e salvar um produto com código CH-DEMO- por vez."},403);
+    }
     switch (body.action) {
       case "set_measurement":
         if (typeof body.enabled !== "boolean") throw new Error("Informe se a medição fica ligada.");

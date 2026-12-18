@@ -1,3 +1,4 @@
+import {readMetaReviewAccess, threadsOnly} from '@/lib/auth/meta-review-access';
 import {setMediaRetention} from '@/lib/social/media-retention';
 import {inngest} from '@/lib/inngest/client';
 import {NextResponse,type NextRequest} from 'next/server';
@@ -15,9 +16,15 @@ export const runtime='nodejs';
 export const maxDuration=300;
 export async function GET(request:NextRequest){try{
  const shell=request.nextUrl.searchParams.get('shell');if(shell!=='client'&&shell!=='admin')throw Error('Painel inválido.');
- const a=await socialAccess(shell,request.nextUrl.searchParams.get('companyId'));
+ const a=await socialAccess(shell,request.nextUrl.searchParams.get('companyId'),false,undefined,true);
  await assertOrganicPublishingAccess(a.client,a.organizationId);
- return NextResponse.json(await publishingOverview(a.client,a.organizationId,shell),{headers:{'Cache-Control':'no-store'}});
+ const data=await publishingOverview(a.client,a.organizationId,shell);
+ if(readMetaReviewAccess(a.workspace.user)){
+   return NextResponse.json({...data,threadsReview:true,accounts:{threads:data.accounts.threads},
+     posts:data.posts.filter(p=>threadsOnly(p.draft)),deliveries:data.deliveries.filter(d=>d.target==='threads'),
+     whatsapp:{instances:[],targets:[]},analyses:[],tariff:null},{headers:{'Cache-Control':'no-store'}});
+ }
+ return NextResponse.json(data,{headers:{'Cache-Control':'no-store'}});
 }catch(e){return socialFailure(e);}}
 export async function POST(request:NextRequest){
  if(!isSameOriginRequest(request))return NextResponse.json({error:'Origem não autorizada.'},{status:403});
@@ -28,7 +35,16 @@ export async function POST(request:NextRequest){
   const raw=upload?null:await boundedBytes(request.body!,32000);
   const b=upload?Object.fromEntries(request.nextUrl.searchParams):JSON.parse(raw!.toString());
   if(!['client','admin'].includes(b.shell))throw Error('Painel inválido.');
-  const a=await socialAccess(b.shell,b.companyId,true),{client,organizationId:org}=a,user=a.workspace.user.id;
+  const a=await socialAccess(b.shell,b.companyId,true,undefined,true),{client,organizationId:org}=a,user=a.workspace.user.id;
+  if(readMetaReviewAccess(a.workspace.user)&&!upload){
+   const denied=()=>NextResponse.json({error:'A avaliação permite apenas vídeos imediatos no Threads.'},{status:403});
+   if(!['save','review','check','approve'].includes(b.action)||b.scheduledFor)return denied();
+   if(b.action==='save'&&!threadsOnly(b.draft))return denied();
+   if(['review','approve'].includes(b.action)||(b.action==='save'&&b.id)){
+    const post=await client.from('social_posts').select('draft').eq('organization_id',org).eq('id',b.id).maybeSingle();
+    if(post.error||!threadsOnly(post.data?.draft))return denied();
+   }
+  }
   if(readLinkedinReviewAccess(a.workspace.user)){
    if(!linkedinReviewPublishingAllowed(b,upload))return NextResponse.json({error:'A avaliação permite apenas publicação LinkedIn, sem análise paga.'},{status:403});
    if(['approve','review','cancel'].includes(b.action)){

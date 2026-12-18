@@ -20,7 +20,7 @@ import { getMetaWorkspace, requireMetaCompanyAccess } from "@/lib/meta/company-a
 import { getClientMetaOrganicOverview } from "@/lib/meta/organic-publishing";
 import { PlanFeatureAccessError } from "@/lib/billing/access-control";
 import { socialAccess } from "@/lib/social/access";
-import { readMetaReviewAccess } from "@/lib/auth/meta-review-access";
+import { metaReviewPilot, readMetaReviewAccess } from "@/lib/auth/meta-review-access";
 import { readLinkedinReviewAccess } from "@/lib/auth/linkedin-review-access";
 import { socialAccountsOverview } from "@/lib/social/connections";
 import { socialAreas, socialNavigation, socialPath, type SocialArea, type SocialShell } from "@/lib/social/policy";
@@ -172,7 +172,13 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
       } else if (regular && creativeIds && !images.length) {
         gallery = <p role="alert" className="mb-4 text-sm text-amber-800">As imagens não estão disponíveis na biblioteca recente desta empresa. Selecione a arte novamente.</p>;
       }
-      content = isMetaReview ? (overview ? <>{area === "publicacoes" && <MetaReviewInsights companyId={company.id}/>}<MetaOrganicConsole overview={overview} companyId={company.id} initialView={area === "calendario" ? "calendar" : area === "biblioteca" ? "library" : "compose"}/></> : <p role="alert">Não foi possível carregar o histórico Meta.</p>) : <SocialPublishingConsole key={`${company.id}:${area}:${images.length ? creativeIds : ""}`} initialArt={images.length>0} companyId={company.id} shell={shell} area={area} initialCompose={initialCompose} initialMediaId={initialMediaId} canManage={canManage} legacyPosts={overview?.items ?? []} metaComposer={!isLinkedinReview && area !== "biblioteca" ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="mb-4 text-sm text-slate-600">Fotos, carrosséis, stories e histórico dos formatos Meta. Para o mesmo vídeo em várias redes, use a aba Vídeo.</p>{overview ? <MetaOrganicConsole overview={overview} companyId={company.id} initialImages={images} initialView="compose" socialShell={shell}/> : <p role="alert">Não foi possível consultar os formatos Meta. Atualize a página.</p>}</div> : undefined}/>;
+      if (area === "publicacoes" && metaReviewPilot(workspace.user, company.id)) {
+        content = <>
+          <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm">Avaliação do Threads · Conecte seu perfil em Contas conectadas. Escolha apenas Threads e publique agora.</div>
+          <SocialPublishingConsole companyId={company.id} shell={shell} area={area} canManage={canManage} initialCompose={initialCompose} initialMediaId={initialMediaId}/>
+          {overview && <details className="rounded-xl border bg-white p-4"><summary className="cursor-pointer font-medium">Facebook e Instagram</summary><MetaReviewInsights companyId={company.id}/><MetaOrganicConsole overview={overview} companyId={company.id} initialView="compose"/></details>}
+        </>;
+      } else content = isMetaReview ? (overview ? <>{area === "publicacoes" && <MetaReviewInsights companyId={company.id}/>}<MetaOrganicConsole overview={overview} companyId={company.id} initialView={area === "calendario" ? "calendar" : area === "biblioteca" ? "library" : "compose"}/></> : <p role="alert">Não foi possível carregar o histórico Meta.</p>) : <SocialPublishingConsole key={`${company.id}:${area}:${images.length ? creativeIds : ""}`} initialArt={images.length>0} companyId={company.id} shell={shell} area={area} initialCompose={initialCompose} initialMediaId={initialMediaId} canManage={canManage} legacyPosts={overview?.items ?? []} metaComposer={!isLinkedinReview && area !== "biblioteca" ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="mb-4 text-sm text-slate-600">Fotos, carrosséis, stories e histórico dos formatos Meta. Para o mesmo vídeo em várias redes, use a aba Vídeo.</p>{overview ? <MetaOrganicConsole overview={overview} companyId={company.id} initialImages={images} initialView="compose" socialShell={shell}/> : <p role="alert">Não foi possível consultar os formatos Meta. Atualize a página.</p>}</div> : undefined}/>;
     }
   }
   // Contas conectadas fica no menu lateral; a aba só aparece para quem não tem esse menu.

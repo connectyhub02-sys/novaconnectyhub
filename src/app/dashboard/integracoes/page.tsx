@@ -6,6 +6,7 @@ import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { getClientIntegrationHub } from "@/lib/client-os/integrations";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
+import { metaReviewPilot } from "@/lib/auth/meta-review-access";
 import { SocialAccountsConsole } from "@/components/connectyhub-os/social-accounts-console";
 import { socialAccess } from "@/lib/social/access";
 import { loadGoogleGuidedOAuthConfig } from "@/lib/client-os/guided-oauth";
@@ -34,8 +35,9 @@ export default async function DashboardIntegracoesPage({ searchParams }: { searc
   });
   const organization = workspace.organization;
   // YouTube and TikTok live here too (old Contas conectadas page redirects with ?connection=).
+  const reviewThreads = metaReviewPilot(workspace.user,organization?.id);
   const social = organization
-    ? await socialAccess("client").then(access => socialAccountsOverview(access.client, access.organizationId, access.canManage)).catch(() => null)
+    ? await socialAccess("client",undefined,false,reviewThreads?"threads":undefined).then(access => socialAccountsOverview(access.client, access.organizationId, access.canManage)).catch(() => null)
     : null;
   const { connection: outcome } = await searchParams;
   // Google Ads/Analytics needs the platform OAuth client and developer token first.
@@ -54,7 +56,7 @@ export default async function DashboardIntegracoesPage({ searchParams }: { searc
         state={{ ...hubState, companies: hubState.companies.filter((company) => company.id === hubState.selectedCompanyId).length ? hubState.companies.filter((company) => company.id === hubState.selectedCompanyId) : hubState.companies }}
         showDiagnostics={workspace.profile.isPlatformAdmin}
         googleAvailable={googleAvailable}
-        social={social && organization ? <SocialAccountsConsole embedded cardsOnly overview={social} companyId={organization.id} shell="client" outcome={outcome} /> : null}
+        social={social && organization ? <SocialAccountsConsole embedded cardsOnly overview={reviewThreads ? {...social,connections:social.connections.filter(c=>c.provider==="threads")} : social} companyId={organization.id} shell="client" outcome={outcome} /> : null}
       />
     </ConnectyShell>
   );

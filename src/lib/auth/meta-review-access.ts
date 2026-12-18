@@ -22,3 +22,27 @@ export function isMetaReviewPath(path: string) {
     "/api/dashboard/meta-organic", "/api/dashboard/meta-organic/media",
     "/dashboard/trafego/meta-ads", "/api/dashboard/meta-analytics"].includes(path);
 }
+
+/** Require both the original grant and a separately configured test workspace. */
+export function metaReviewPilot(user: { app_metadata?: Record<string, unknown> }, organizationId?: string) {
+  const grant = readMetaReviewAccess(user);
+  return Boolean(grant?.active && organizationId && grant.organizationId === organizationId
+    && organizationId === process.env.META_REVIEW_TEST_ORGANIZATION);
+}
+
+export function metaPilotPath(path: string, method: string) {
+  if (path === "/api/dashboard/social/threads") return method === "POST";
+  if (path === "/api/dashboard/social/threads/callback") return method === "GET";
+  return ["/api/dashboard/social/publishing", "/api/dashboard/social/uploads",
+    "/api/dashboard/integrations/meta/whatsapp/measurement"].includes(path) && ["GET", "POST"].includes(method);
+}
+
+export function threadsOnly(draft: { targets?: unknown } | null | undefined) {
+  return Array.isArray(draft?.targets) && draft.targets.length === 1 && draft.targets[0] === "threads";
+}
+
+export function reviewCatalogAction(action: unknown, items: unknown) {
+  if (action === "link_catalog") return true;
+  return action === "upsert_products" && Array.isArray(items) && items.length === 1
+    && typeof items[0]?.id === "string" && /^CH-DEMO-[A-Za-z0-9_-]{1,40}$/.test(items[0].id);
+}
