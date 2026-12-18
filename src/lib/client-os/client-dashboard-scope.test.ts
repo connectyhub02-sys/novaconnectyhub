@@ -49,6 +49,7 @@ type QueryResponse = {
 };
 
 type QueryBuilder = PromiseLike<QueryResponse> & {
+  or(filter: string): QueryBuilder;
   contains(column: string, value: unknown): QueryBuilder;
   eq(column: string, value: unknown): QueryBuilder;
   in(column: string, value: unknown): QueryBuilder;
@@ -174,6 +175,7 @@ function createQueryRecorder() {
         const chain = () => builder;
 
         builder.select = () => chain();
+        builder.or = () => chain();
         builder.order = () => chain();
         builder.limit = () => chain();
         builder.eq = (column, value) => {

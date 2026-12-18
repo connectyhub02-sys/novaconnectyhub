@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { TeamDesk } from "./team-desk";
 import { AgentPhoto } from "./agent-photo";
 import { useEffect, useState } from "react";
 import { Bot, ChartNoAxesCombined, Headset, Images, RefreshCw, Store, Workflow, Wrench } from "lucide-react";
@@ -102,7 +101,6 @@ export function CompanyOffice({ companyId }: { companyId: string }) {
         <RefreshCw size={14}/>Atualizar {data && "· " + new Date(data.observedAt).toLocaleTimeString("pt-BR")}
       </button>
     </header>
-    <TeamDesk companyId={companyId} shell="client" floor={data?.floor}/>
     {news?.company === companyId && <div role="status" className="mt-3 flex justify-between gap-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-800">
       {news.text}<button type="button" onClick={()=>setNews(null)}>Fechar</button>
     </div>}

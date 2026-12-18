@@ -1,5 +1,8 @@
 import { loadAcceptedCustomTerms } from "@/lib/billing/custom-contracts";
 import "server-only";
+import { homeDays, homeStats } from "./home-summary";
+import { resolvePlanEntitlements } from "@/lib/billing/plan-entitlements";
+import { loadHomeData } from "./home-data";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -237,6 +240,7 @@ export type ClientDashboardStorage = {
 };
 
 export type ClientDashboardOverview = {
+  home?: ReturnType<typeof homeStats> & Awaited<ReturnType<typeof loadHomeData>>;
   generatedAt: string;
   company: ClientCompany | null;
   companies: ClientCompany[];
@@ -339,6 +343,7 @@ const recentLimit = 8;
 const dashboardRowLimit = 5000;
 
 export async function getClientDashboardOverview(input: {
+  days?: 7 | 30;
   userId: string;
   organizationId?: string | null;
   company?: ClientCompany | null;
@@ -395,7 +400,7 @@ export async function getClientDashboardOverview(input: {
         warnings: [toLoadWarning("empresa selecionada", error)],
       });
     }
-  } else {
+  } else if (!company) {
     company = companies[0] ?? null;
   }
 
@@ -413,17 +418,14 @@ export async function getClientDashboardOverview(input: {
     company = { ...company, planLabel: "Personalizado" };
     companies = companies.map(item => item.id === company!.id ? { ...item, planLabel: "Personalizado" } : item);
   }
-  const { rows, warnings } = await loadDashboardRows({
-    client,
-    organizationId: company.id,
-    now,
-  });
-  const storage = await loadDashboardStorage({
-    client,
-    organizationId: company.id,
-  });
+  const days = homeDays(now,input.days ?? 7);
+  const [{ rows, warnings }, storage, extra] = await Promise.all([
+    loadDashboardRows({client, organizationId:company.id, now}),
+    loadDashboardStorage({client, organizationId:company.id}),
+    loadHomeData(client, company.id, days, now).catch(()=>null),
+  ]);
 
-  return buildClientDashboardOverviewFromRows({
+  const overview = buildClientDashboardOverviewFromRows({
     company,
     companies,
     now,
@@ -431,6 +433,19 @@ export async function getClientDashboardOverview(input: {
     warnings: storage.warning ? [...warnings, storage.warning] : warnings,
     storage: storage.data,
   });
+  if (extra) {
+    const access=resolvePlanEntitlements({planCode:company.planCode, organizationStatus:company.status,
+      featureOverrides:customTerms?.features??company.featureOverrides});
+    const scoped=scopeRows(rows,company.id);
+    scoped.metricSnapshots=scoped.metricSnapshots.filter(row=>row.resource_type==="post"
+      ? access.meta_organic_insights.allowed
+      : row.provider_id==="meta-ads"?access.meta_ads_analytics.allowed:access.google_ads_analytics.allowed);
+    overview.home = { ...homeStats(scoped,days,warnings), ...extra,
+      analytics:extra.analytics&&access.google_ads_analytics.allowed,
+      ...(!access.social_publishing.allowed?{published:null,scheduled:null,drafts:null}:{}),
+    };
+  }
+  return overview;
 }
 
 export function buildClientDashboardOverviewFromRows(input: {

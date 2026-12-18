@@ -1,4 +1,4 @@
-import { CompanyOffice } from "./company-office";
+import { ClientPulse } from "./client-pulse";
 import Link from "next/link";
 import { DashboardDetails } from "./dashboard-details";
 import { ClientHomeStart } from "./panel-home";
@@ -17,6 +17,7 @@ import {
 type Tone = "green" | "cyan" | "amber" | "rose" | "violet" | "zinc";
 
 export function ClientDashboard({
+  firstName,
   overview,
   isPlatformAdmin = false,
   userAvatarUrl = null,
@@ -24,6 +25,7 @@ export function ClientDashboard({
   userLabel = "workspace_cliente",
 }: {
   overview: ClientDashboardOverview;
+  firstName?: string;
   isPlatformAdmin?: boolean;
   userAvatarUrl?: string | null;
   workspaceName?: string;
@@ -88,7 +90,11 @@ export function ClientDashboard({
       workspaceName={workspaceName}
     >
       <div className="ch-dashboard">
-        <ClientHomeStart overview={overview} name={workspaceName} />
+        {overview.company && <ClientPulse key={overview.company.id}
+          companyId={overview.company.id} companyName={workspaceName} firstName={firstName}
+          adminView={isPlatformAdmin} home={overview.home}
+          whatsapp={metrics.whatsapp} automation={metrics.automation}
+          generatedAt={overview.generatedAt} />}
 
         {overview.warnings.length ? (
           <p className="ch-notice" data-tone="warn" role="status">
@@ -96,7 +102,7 @@ export function ClientDashboard({
           </p>
         ) : null}
 
-        {overview.company?.id && <CompanyOffice key={overview.company.id} companyId={overview.company.id} />}
+        <ClientHomeStart overview={overview} name={workspaceName} compact={!!overview.company} />
         <DashboardDetails>
           {overview.storage ? <StorageUsageBanner storage={overview.storage} /> : null}
 

@@ -8,15 +8,18 @@ import { availableSkills,recommendSkill,type OfficeView,type Space } from "@/lib
 const button="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-blue-800 hover:bg-blue-50 disabled:opacity-50";
 const primary="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50";
 const rooms=[["support","Atendimento"],["accounting","Vendas e Social Media"],["finance","Tráfego"],["insights","Automações e IA"],["strategy","Administração"],["ops","Andar inteiro"]];
-export function TeamDesk(props:{companyId:string;shell:Space;floor?:number|null}){
+type DeskProps={companyId:string;shell:Space;floor?:number|null;
+  home?:(view:OfficeView|null,error:boolean,open:(tab:"tower"|"work",room?:string)=>void)=>React.ReactNode};
+export function TeamDesk(props:DeskProps){
   return <OfficeSession key={props.shell+props.companyId} {...props}/>;
 }
-function OfficeSession({companyId,shell,floor}:{companyId:string;shell:Space;floor?:number|null}){
+function OfficeSession({companyId,shell,floor,home}:DeskProps){
+  const dialog=useRef<HTMLDialogElement>(null);
   const [view,setView]=useState<OfficeView|null>(null);
   const [tab,setTab]=useState<"tower"|"work"|null>(null);
   const [error,setError]=useState(false);
   const [refresh,revision]=useState(0);
-  const [room,setRoom]=useState("support");
+  const [room,setRoom]=useState(home?"ops":"support");
   const [page,setPage]=useState(0);
   const [brief,write]=useState("");
   const [selected,select]=useState("");
@@ -25,8 +28,15 @@ function OfficeSession({companyId,shell,floor}:{companyId:string;shell:Space;flo
   const [missing,setMissing]=useState(false);
   const id=useRef("");
   const url="/api/dashboard/office/work?shell="+shell+"&companyId="+encodeURIComponent(companyId);
+  const query=tab??(home?"tower":null);
   useEffect(()=>{
-    if(!tab)return;
+    const el=dialog.current;
+    if(!el||!tab)return;
+    el.showModal();
+    return ()=>el.close();
+  },[tab]);
+  useEffect(()=>{
+    if(!query)return;
     let timer:ReturnType<typeof setTimeout>,controller:AbortController|undefined;
     async function load(){
       clearTimeout(timer);controller?.abort();
@@ -34,7 +44,7 @@ function OfficeSession({companyId,shell,floor}:{companyId:string;shell:Space;flo
       const req=new AbortController();controller=req;
       const deadline=setTimeout(()=>req.abort(),12000);
       try{
-        const res=await fetch(url+"&view="+tab,{cache:"no-store",signal:req.signal});
+        const res=await fetch(url+"&view="+query,{cache:"no-store",signal:req.signal});
         if(!res.ok)throw Error();
         const data:OfficeView=await res.json();
         if(data.organizationId!==companyId)throw Error();
@@ -43,11 +53,11 @@ function OfficeSession({companyId,shell,floor}:{companyId:string;shell:Space;flo
           setPage(p=>Math.min(p,Math.max(0,Math.ceil(data.members.length/24)-1)));
         }
       }catch{if(controller===req){setView(null);setError(true)}}
-      finally{clearTimeout(deadline);if(controller===req&&!document.hidden&&tab)timer=setTimeout(load,30000)}
+      finally{clearTimeout(deadline);if(controller===req&&!document.hidden)timer=setTimeout(load,30000)}
     }
     void load();document.addEventListener("visibilitychange",load);
     return ()=>{document.removeEventListener("visibilitychange",load);clearTimeout(timer);controller?.abort();controller=undefined};
-  },[companyId,url,refresh,tab]);
+  },[companyId,url,refresh,query]);
   const options=availableSkills(view?.plan??null,shell).filter(s=>!view?.paused.includes(s.id));
   const suggestion=recommendSkill(brief,view?.plan??null,shell);
   const suggested=options.find(s=>s.id===suggestion?.id);
@@ -67,12 +77,16 @@ function OfficeSession({companyId,shell,floor}:{companyId:string;shell:Space;flo
   }
   const slice=view?.members.slice(page*24,page*24+24)??[];
   const number=view?.floor??(shell==="admin"?29:floor);
-  return <section id="equipe" aria-label="Coordenação da equipe" className="my-3 min-w-0 scroll-mt-20 rounded-xl border border-slate-200 bg-white p-3 text-sm">
+  function close(){
+    if(!home||tab==="work")setView(null);
+    setTab(null);
+  }
+  const desk=<section id="equipe" aria-label="Coordenação da equipe" className="my-3 min-w-0 scroll-mt-20 rounded-xl border border-slate-200 bg-white p-3 text-sm">
     <div className="flex flex-wrap items-center gap-2">
       <span className="mr-auto flex items-center gap-2 font-medium text-slate-800"><Boxes size={18} className="text-blue-700"/>ConnectyHub Tower {number?"· "+number+"º andar":""}</span>
-      <button className={tab==="tower"?primary:button} aria-expanded={tab==="tower"} onClick={()=>{setView(null);setTab(tab==="tower"?null:"tower")}}>Ver escritório 3D</button>
+      <button className={tab==="tower"?primary:button} aria-expanded={tab==="tower"} onClick={()=>{if(tab==="tower")return close();setView(null);setTab("tower")}}>Ver escritório 3D</button>
       <button className={tab==="tower"?button:primary} aria-expanded={tab==="work"} onClick={()=>{setView(null);setTab(tab==="work"?null:"work")}}><Network size={16}/>Coordenar tarefas</button>
-      {tab&&<button aria-label="Fechar escritório" className={button} onClick={()=>{setView(null);setTab(null)}}><X size={16}/></button>}
+      {tab&&<button aria-label="Fechar escritório" className={button} onClick={close}><X size={16}/></button>}
     </div>
     {tab&&<div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
       {!view&&<p role="status">{error?"Escritório indisponível. Confira a sessão.":"Consultando equipe…"}</p>}
@@ -122,4 +136,16 @@ function OfficeSession({companyId,shell,floor}:{companyId:string;shell:Space;flo
       </>)}
     </div>}
   </section>;
+  if(!home)return desk;
+  return <>
+    {home(view,error,(target,sector="ops")=>{
+      setRoom(sector);setPage(0);
+      if(target==="work")setView(null);
+      setTab(target);
+    })}
+    {tab&&<dialog ref={dialog} aria-label="Meu escritório" onCancel={close}
+      className="m-auto max-h-[94dvh] w-[min(96vw,1360px)] max-w-none overflow-y-auto rounded-2xl bg-white px-3 backdrop:bg-slate-950/65">
+      {desk}
+    </dialog>}
+  </>;
 }

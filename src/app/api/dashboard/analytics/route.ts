@@ -8,6 +8,7 @@ import { assertOrganizationFeatureAccess, formatAccessControlError, statusForAcc
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { OrganizationAnalyticsError, organizationAnalyticsToken, listAnalyticsProperties, organizationAnalyticsReport, selectAnalyticsProperty } from "@/lib/analytics/organization-analytics";
 import { analyticsExplorer } from "@/lib/analytics/analytics-explorer";
+import { homeTraffic } from "@/lib/analytics/home-traffic";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,6 +33,12 @@ export async function GET(request: Request) {
     const ctx = await access(request);
     const { token, integration } = await organizationAnalyticsToken(ctx.client, ctx.organizationId);
     const propertyId = typeof integration.metadata?.analytics_property_id === "string" ? integration.metadata.analytics_property_id : "";
+    const params = new URL(request.url).searchParams;
+    if (params.has("home")) {
+      if (!propertyId || !resourceAllowed(integration.metadata, "analytics", propertyId)) return json({ traffic: null });
+      const traffic = await homeTraffic(token, propertyId, params.get("days") === "30" ? 30 : 7);
+      return json({ organizationId: ctx.organizationId, traffic });
+    }
     if (new URL(request.url).searchParams.has("report")) {
       if (!propertyId) throw new OrganizationAnalyticsError("Selecione a propriedade do Analytics desta empresa.");
       try { return json({ report: await analyticsExplorer(token, propertyId, new URL(request.url).searchParams), propertyId }); }

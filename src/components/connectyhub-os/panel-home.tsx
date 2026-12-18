@@ -22,7 +22,8 @@ type HomeMetric = { label: string; value: string; detail: string; href: string; 
 type HomeTask = { title: string; detail: string; href: string; icon: LucideIcon; tone?: "attention" | "default" };
 type HomeRow = { id: string; name: string; detail: string; meta?: string; href: string };
 
-function HomeStart({ eyebrow, title, summary, primary, secondary, metrics, tasks, rowsTitle, rowsHref, rows, emptyRows }: {
+function HomeStart({ compact, eyebrow, title, summary, primary, secondary, metrics, tasks, rowsTitle, rowsHref, rows, emptyRows }: {
+  compact?: boolean;
   eyebrow: string;
   title: string;
   summary: string;
@@ -36,6 +37,7 @@ function HomeStart({ eyebrow, title, summary, primary, secondary, metrics, tasks
   emptyRows: string;
 }) {
   return <section className="ch-home">
+    {!compact && <>
     <header className="ch-home-heading">
       <div className="min-w-0">
         <p className="ch-eyebrow">{eyebrow}</p>
@@ -59,6 +61,7 @@ function HomeStart({ eyebrow, title, summary, primary, secondary, metrics, tasks
       })}
     </div>
 
+    </>}
     <div className="ch-home-columns">
       <section className="ch-home-card" aria-labelledby="ch-home-rows">
         <header><h2 id="ch-home-rows">{rowsTitle}</h2><Link href={rowsHref}>Ver todas <ArrowUpRight size={14} aria-hidden="true" /></Link></header>
@@ -83,7 +86,7 @@ function HomeStart({ eyebrow, title, summary, primary, secondary, metrics, tasks
   </section>;
 }
 
-export function ClientHomeStart({ overview, name }: { overview: ClientDashboardOverview; name: string }) {
+export function ClientHomeStart({ overview, name, compact }: { overview: ClientDashboardOverview; name: string; compact?:boolean }) {
   const m = overview.metrics;
   const tasks: HomeTask[] = [];
   if (m.whatsapp.disconnected) tasks.push({ title: `Reconectar ${plural(m.whatsapp.disconnected, "WhatsApp", "WhatsApps")}`, detail: "Sem conexão, o agente não recebe novas mensagens.", href: "/dashboard/whatsapp", icon: AlertTriangle, tone: "attention" });
@@ -100,6 +103,7 @@ export function ClientHomeStart({ overview, name }: { overview: ClientDashboardO
   ];
 
   return <HomeStart
+    compact={compact}
     eyebrow="Meu escritório"
     title={name}
     summary={`${summaryParts.join(" · ")}.`}

@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 type DashboardPageProps = {
   searchParams?: Promise<{
     view?: string;
+    dias?: string;
   }>;
 };
 
@@ -38,6 +39,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const organization = workspace.organization;
   const company = currentOrganizationToClientCompany(organization);
   const overview = await getClientDashboardOverview({
+    days: params.dias === "30" ? 30 : 7,
     userId: workspace.user.id,
     organizationId: organization?.id,
     company,
@@ -45,6 +47,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   return (
     <ClientDashboard
+      firstName={profile.fullName?.trim().split(/\s+/)[0]}
       overview={overview}
       isPlatformAdmin={profile.isPlatformAdmin}
       userAvatarUrl={profile.avatarUrl}
