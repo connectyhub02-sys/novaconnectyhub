@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 18/12/2026 — Revisão Meta e acesso ao Perfil da Empresa
+
+- AdSense do domínio connectyhub.com.br reativado para configuração. Propriedade verificada e revisão solicitada em 18/12 às 13h38 BRT. Painel recarregado com estado Preparando, todas as etapas concluídas e sem pedido de documentação. Aguardar decisão. Nenhuma ativação de anúncios ou aprovação do programa AdSense for Platforms. O ads.txt continua indicado como não encontrado.
+- Publicada a revisão `3185b5980690083dad8301adea73731eb9e83c77` no slot B com a metatag da página inicial e sem script de publicidade. A versão anterior `70737c6047735432700e7b9054fbc96267043ea4` segue no slot A. Validados build, TypeScript, health, página inicial, ativos, rotas protegidas e GET assinado do Inngest com 78 funções no candidato. Domínio com e sem www entregou a tag no HTML, com health público na versão esperada. Preservar a metatag em publicações posteriores, inclusive em branches que partam de uma versão anterior.
+- Facebook e Instagram com `read_insights` e `instagram_manage_insights` aprovadas. O app registra 20 renovações e nenhuma ação obrigatória. Aprovação do app não substitui o consentimento da empresa.
+- [Revisão de Threads e catálogo](revisao-threads-catalogo-2026-12-18.md) com quatro pedidos no rascunho 1149522367949003. Faltam demonstrações, conferência das declarações e acesso de avaliação compatível. Ainda sem submissão ou liberação geral. Preservados os pedidos em análise do TikTok e LinkedIn.
+- O formulário oficial de acesso básico do Google Business Profile confirmou o caso 1-3791000041553 para o projeto 989076448907. Estimativa do portal de 7 a 10 dias úteis. Envio da resposta ao protocolo anterior 3-3927000041827 confirmado pelo Gmail. Não abrir novo pedido para o mesmo projeto. O convite da conta de domínio próprio como gerente ainda aparece pendente. Nenhum pedido de transferência do outro projeto.
+
 ## 17/12/2026 — Consultas em reais e painel da API em produção
 
 - Publicada a revisão 3a04a7355db78e5688d697a9d45f46bd6214d6e1 no slot A (3130). Slot B anterior 2a07cb81 mantido para retorno. Desenvolvimento → API de Consultas reúne solicitações por canal e período, acesso a chaves por empresa, documentação e atalhos de operação. A página pública mostra serviços por consulta com preços em reais e diferencia serviços em integração. A leitura pública final mostrou 651 itens por consulta, dos quais 28 disponíveis. Os números dependem da configuração vigente.
