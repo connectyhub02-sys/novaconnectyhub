@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { metaPilotPath, metaReviewPilot, reviewCatalogAction, threadsOnly } from "../src/lib/auth/meta-review-access";
 
@@ -28,4 +29,11 @@ it("limits methods, exact paths, networks and product codes",()=>{
  expect(reviewCatalogAction("upsert_products",[{id:"CH-DEMO-01"}])).toBe(true);
  for(const action of ["delete_products","set_measurement","record_conversion"]) expect(reviewCatalogAction(action,[])).toBe(false);
  for(const items of [[],[{id:"real"}],[{id:"CH-DEMO-01"},{id:"real"}]]) expect(reviewCatalogAction('upsert_products',items)).toBe(false);
+});
+
+it("limits the review feed to a connected Threads profile and routes connection to the dedicated panel",()=>{
+ const consoleSource = readFileSync("src/components/connectyhub-os/social-publishing-console.tsx","utf8");
+ expect(consoleSource).toContain("allowedTargets={data.threadsReview?(data.accounts?.threads?.ready?threadsFeed:disconnectedFeed):undefined}");
+ expect(consoleSource).toContain("threadsFeed:readonly Target[]=['threads']");
+ expect(consoleSource).toContain("data?.threadsReview?'/dashboard/integracoes':socialPath(shell,'contas')");
 });

@@ -2193,6 +2193,8 @@ export function SocialVideoStudioComposer({
                   </button>
                   <button
                     type="button"
+                    hidden={data?.threadsReview}
+                    disabled={data?.threadsReview}
                     aria-pressed={scheduleMode === 'schedule'}
                     onClick={() => setScheduleMode('schedule')}
                     className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
