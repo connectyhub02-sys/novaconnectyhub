@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { resourceAllowed } from "@/lib/client-os/resource-exclusions";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace, requireOperationCompanyAccess } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
 import { resolveDashboardCompanyId, statusForDashboardCompanyScopeError } from "@/lib/client-os/dashboard-route-scope";
 import { assertOrganizationFeatureAccess, formatAccessControlError, statusForAccessControlError } from "@/lib/billing/access-control";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
@@ -14,11 +13,11 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 async function access(request: Request, write = false) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
   if (!workspace) throw new OrganizationAnalyticsError("Sessão obrigatória.", 401);
   const organizationId = resolveDashboardCompanyId({ workspace, requestedCompanyId: new URL(request.url).searchParams.get("companyId") });
   const client = createServiceClient();
-  const company = await requireClientCompanyAccess({ client, userId: workspace.user.id, companyId: organizationId });
+  const company = await requireOperationCompanyAccess({ client, userId: workspace.user.id, companyId: organizationId });
   await assertOrganizationFeatureAccess({ client, organizationId, featureCode: "google_ads_analytics" });
   const canManage = ["owner", "admin"].includes(company.role);
   if (write && !canManage) throw new OrganizationAnalyticsError("Somente gestores podem escolher a propriedade.", 403);

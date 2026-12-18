@@ -20,7 +20,7 @@ import {
   type SalesCatalogPaymentIntegrationRow,
   type SalesCatalogSkuRow,
 } from "@/lib/client-os/sales-catalog";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireOperationCompanyAccess, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import {
   resolveDashboardCompanyId,
   statusForDashboardCompanyScopeError,
@@ -123,7 +123,6 @@ import {
   isStorageQuotaError,
   recordOrganizationStorageUsage,
 } from "@/lib/storage/quotas";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { checkProductAgainstCompliance } from "@/lib/compliance/product-compliance";
 import { appendLeadTrackingParams, buildTrackedLinkUrl, createTrackedLinkSlug, createTrackedLinkTag, normalizeHttpUrl } from "@/lib/tracking/tracked-links";
@@ -165,7 +164,7 @@ type ProductTrackedLinkRow = {
   created_at: string | null;
 };
 
-type CurrentWorkspace = NonNullable<Awaited<ReturnType<typeof getCurrentWorkspace>>>;
+type CurrentWorkspace = NonNullable<Awaited<ReturnType<typeof getOperationWorkspace>>>;
 
 const salesCatalogOrderSelect = [
   "id",
@@ -205,7 +204,7 @@ const salesCatalogOrderItemSelect = "id, order_id, organization_id, catalog_item
 const salesCatalogPaymentIntegrationSelect = "id, organization_id, provider, mode, status, account_label, provider_account_id, public_key, access_token_encrypted, refresh_token_encrypted, token_scope, token_expires_at, connected_at, last_error, webhook_secret_encrypted, webhook_url, metadata, created_at, updated_at";
 
 export async function POST(request: NextRequest) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -302,7 +301,7 @@ export async function POST(request: NextRequest) {
       requestedCompanyId,
       missingMessage: "Escolha uma empresa antes de cadastrar o produto.",
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,
@@ -686,7 +685,7 @@ async function handleJsonPost(request: NextRequest, workspace: CurrentWorkspace)
       requestedCompanyId,
       missingMessage: "Escolha uma empresa antes de sincronizar o catalogo.",
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,
@@ -1195,7 +1194,7 @@ async function saveCatalogSettings(input: {
   userId: string;
   body: JsonRecord | null;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -1386,7 +1385,7 @@ async function savePagBankSettings(input: {
   userId: string;
   body: JsonRecord | null;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -1476,7 +1475,7 @@ async function saveAsaasSettings(input: {
   userId: string;
   body: JsonRecord | null;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -1620,7 +1619,7 @@ async function saveShippingSettings(input: {
   userId: string;
   body: JsonRecord | null;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -1760,7 +1759,7 @@ async function calculateShippingQuote(input: {
   userId: string;
   body: JsonRecord | null;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -1909,7 +1908,7 @@ async function startMercadoPagoOAuth(input: {
   companyId: string;
   userId: string;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -1955,7 +1954,7 @@ async function saveMercadoPagoWebhookSecret(input: {
   userId: string;
   body: JsonRecord | null;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -2000,7 +1999,7 @@ async function disconnectMercadoPagoIntegration(input: {
   companyId: string;
   userId: string;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -2039,7 +2038,7 @@ async function disconnectPagBankIntegration(input: {
   companyId: string;
   userId: string;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -2078,7 +2077,7 @@ async function disconnectAsaasIntegration(input: {
   companyId: string;
   userId: string;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -2098,7 +2097,7 @@ async function createPaymentSession(input: {
   userId: string;
   body: JsonRecord | null;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -2128,7 +2127,7 @@ async function createSalesCatalogOrder(input: {
   userId: string;
   body: JsonRecord | null;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -2389,7 +2388,7 @@ async function createSalesCatalogCartCheckout(input: {
   userId: string;
   body: JsonRecord | null;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -2746,7 +2745,7 @@ async function updateSalesCatalogOrderStatus(input: {
   userId: string;
   body: JsonRecord | null;
 }) {
-  const company = await requireClientCompanyAccess({
+  const company = await requireOperationCompanyAccess({
     userId: input.userId,
     companyId: input.companyId,
     client: input.client,
@@ -3393,7 +3392,7 @@ function readProductInventoryMetadata(value: unknown): SalesCatalogProductInvent
 }
 
 export async function DELETE(request: NextRequest) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -3414,7 +3413,7 @@ export async function DELETE(request: NextRequest) {
       requestedCompanyId,
       missingMessage: "Informe a empresa e o produto para excluir.",
     });
-    const company = await requireClientCompanyAccess({ userId: workspace.user.id, companyId, client });
+    const company = await requireOperationCompanyAccess({ userId: workspace.user.id, companyId, client });
     await assertSalesCatalogManualAccess({ organizationId: company.id, client });
 
     const { data: existingItem, error: loadError } = await client

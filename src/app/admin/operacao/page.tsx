@@ -22,7 +22,7 @@ const sectors: Record<string,[typeof Building2,string]> = {
 const actions = [
   ["Agentes WhatsApp","/admin/whatsapp/agentes",Headset],
   ["Conversas","/admin/whatsapp/atendimento",Handshake],
-  ["WhatsApp oficial","/admin/meta",Network],
+  ["Estúdio de voz","/admin/operacao/voz",Headset],
   ["Montar criativo","/admin/criativos",Images],
   ["Biblioteca","/admin/redes-sociais/biblioteca",Library],
   ["Publicações","/admin/redes-sociais/publicacoes",Megaphone],

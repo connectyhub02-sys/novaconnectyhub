@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireOperationCompanyAccess, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import {
   resolveDashboardCompanyId,
   statusForDashboardCompanyScopeError,
@@ -22,7 +22,6 @@ import {
 } from "@/lib/sales-catalog/importer";
 import { inngest } from "@/lib/inngest/client";
 import { assertStorageUploadAllowed, isStorageQuotaError } from "@/lib/storage/quotas";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -133,7 +132,7 @@ const importPlatformFileRules: Record<SalesCatalogImportPlatform, ImportPlatform
 type JsonRecord = Record<string, unknown>;
 
 export async function GET(request: NextRequest) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -146,7 +145,7 @@ export async function GET(request: NextRequest) {
       requestedCompanyId: readString(request.nextUrl.searchParams.get("companyId")),
       missingMessage: "Escolha uma empresa antes de carregar importacoes.",
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,
@@ -173,7 +172,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -191,7 +190,7 @@ export async function POST(request: NextRequest) {
       requestedCompanyId: payload.companyId,
       missingMessage: "Escolha uma empresa antes de importar produtos.",
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,

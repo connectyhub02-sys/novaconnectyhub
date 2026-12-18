@@ -2,7 +2,8 @@ import 'server-only';
 import {consultationErrorMessage} from './messages';
 import { randomBytes, createHash } from 'node:crypto';
 import { createServiceClient } from '@/lib/supabase/service';
-import { getCurrentWorkspace, ensureStarterOrganization } from '@/lib/supabase/profile';
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
+import { ensureStarterOrganization } from '@/lib/supabase/profile';
 import { assertAccountComplete } from '@/lib/account/signup-completion';
 import { readMetaReviewAccess } from '@/lib/auth/meta-review-access';
 import { isSameOriginRequest } from '@/lib/security/same-origin-request';
@@ -18,7 +19,7 @@ export function errorResponse(error: unknown) {
 }
 export async function panelAccess(request?: Request, manage = false) {
   if (request && request.method !== 'GET' && !isSameOriginRequest(request)) throw new IntelligenceError('INTELLIGENCE_ORIGIN_DENIED', 403);
-  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true, account: true });
   if (!workspace || readMetaReviewAccess(workspace.user)) throw new IntelligenceError('INTELLIGENCE_LOGIN_REQUIRED', 401);
   const client = createServiceClient();
   await assertAccountComplete({ userId: workspace.user.id, client });

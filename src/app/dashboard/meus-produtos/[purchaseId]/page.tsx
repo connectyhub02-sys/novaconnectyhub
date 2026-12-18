@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Download } from "lucide-react";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
 import { loadPurchasedProduct } from "@/lib/billing/product-library";
 import { recordPlatformCustomerEvent } from "@/lib/billing/customer-journey";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function ProductAccessPage({ params }: { params: Promise<{ purchaseId: string }> }) {
   const { purchaseId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(purchaseId)) notFound();
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true });
   if (!workspace) redirect("/login?next=/dashboard/meus-produtos");
   const client = createServiceClient();
   const item = await loadPurchasedProduct(client, workspace.user.id, purchaseId);

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AccountConsole } from "@/components/connectyhub-os/account-console";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default async function DashboardMinhaContaPage() {
   await connection();
-  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace) {
     redirect("/login?next=%2Fdashboard%2Fminha-conta");

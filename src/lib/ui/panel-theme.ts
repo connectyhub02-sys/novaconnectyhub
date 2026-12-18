@@ -1,3 +1,4 @@
+import { clientPresentationPath } from "./operation-routes";
 import type { CSSProperties } from "react";
 import { panelNavigation } from "./panel-navigation";
 
@@ -22,7 +23,7 @@ export const panelAreas = {
 } as const;
 export type PanelArea = keyof typeof panelAreas;
 export function panelAreaForHref(href: string): PanelArea {
-  const path = href.split(/[?#]/)[0];
+  const path = clientPresentationPath(href);
   if (["/dashboard/whatsapp", "/dashboard/automacoes", "/admin/agentes", "/admin/automacoes", "/admin/inteligencia", "/dashboard/voz", "/admin/voz"].includes(path)) return "automation";
   const group = panelNavigation[path]?.group;
   if (["Atendimento", "Clientes", "Operação"].includes(group)) return "service";

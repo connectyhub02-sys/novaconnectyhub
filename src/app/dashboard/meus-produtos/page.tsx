@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Package, ArrowRight } from "lucide-react";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
 import { listPurchasedProducts } from "@/lib/billing/product-library";
 import { getContractAccess } from "@/lib/billing/contract-access";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Minhas compras | ConnectyHub" };
 
 export default async function PurchasedProductsPage() {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true });
   if (!workspace) redirect("/login?next=/dashboard/meus-produtos");
   const client = createServiceClient();
   const all = await listPurchasedProducts(client, workspace.user.id);

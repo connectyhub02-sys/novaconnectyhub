@@ -4,7 +4,9 @@ import type { CapacitySnapshot } from "@/lib/infrastructure/capacity";
 const mocks = vi.hoisted(() => ({ user: "user-a" as string | null, membershipError: false, members: ["org-a"], visible: true, usage: vi.fn(), queries: [] as { table: string; filters: [string, unknown][] }[] }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/infrastructure/hosting-server", () => ({ usageSources: async () => mocks.usage }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: mocks.user ? { id: mocks.user } : null } }) } }) }));
+vi.mock("@/lib/supabase/profile", () => ({
+  getCurrentWorkspace: async () => mocks.user ? {user: {id:mocks.user}, profile:{isPlatformAdmin:false}} : null,
+}));
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: () => ({ from: (table: string) => {
   const query = { table, filters: [] as [string, unknown][] }; mocks.queries.push(query);
   const chain = { select: () => chain, in: (key: string, value: unknown) => { query.filters.push([key, value]); return chain; }, eq: (key: string, value: unknown) => { query.filters.push([key, value]); return chain; }, order: () => chain,

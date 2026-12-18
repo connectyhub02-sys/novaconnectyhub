@@ -14,7 +14,7 @@ it("keeps the internal team, Meta and management together with no repeated sideb
   const sections=groupPanelNavigation([{label:"Admin",items}], "admin");
   const visible=sidebarNavigation(sections,"admin").flatMap(s=>s.items.map(i=>i.href));
   expect(visible).toEqual(expect.arrayContaining(["/admin","/admin/operacao","/admin/whatsapp/agentes",
-    "/admin/whatsapp/atendimento","/admin/whatsapp-business","/admin/meta","/admin/meta/social","/admin/meta/analise",
+    "/admin/whatsapp/atendimento","/admin/conexoes","/admin/meta/analise",
     "/admin/agentes","/admin/clientes","/admin/trafego/meta-ads","/admin/skills","/admin/planos"]));
   expect(new Set(visible).size).toBe(visible.length);
   expect(operationTools.support.href).toBe("/admin/whatsapp/agentes");

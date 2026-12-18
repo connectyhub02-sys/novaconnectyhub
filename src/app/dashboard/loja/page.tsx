@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ClientStoreCenter } from "@/components/connectyhub-os/client-store-center";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireOperationCompanyAccess, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { loadPublicStorefrontOrganization } from "@/lib/sales-catalog/public-storefront-loader";
 import { loadStorefrontProSettings } from "@/lib/storefront-pro/server";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -16,12 +15,12 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardStorePage() {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
   if (!workspace) redirect("/login?next=%2Fdashboard%2Floja");
   if (!workspace.organization) redirect("/dashboard/empresa");
 
   const client = createServiceClient();
-  const company = await requireClientCompanyAccess({ userId: workspace.user.id, companyId: workspace.organization.id, client });
+  const company = await requireOperationCompanyAccess({ userId: workspace.user.id, companyId: workspace.organization.id, client });
   const [settings, organization] = await Promise.all([
     loadStorefrontProSettings({ client, organizationId: company.id, storeName: company.name }).catch(() => null),
     loadPublicStorefrontOrganization(company.id).catch(() => null),

@@ -1,15 +1,18 @@
-import { createClient } from "@/lib/supabase/server";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
 import { response } from "@/lib/infrastructure/server";
 import { usageSources } from "@/lib/infrastructure/hosting-server";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try {
-    const auth = await createClient(), { data: { user } } = await auth.auth.getUser();
-    if (!user) return response({ error: "Sessão obrigatória." }, 401);
+    const workspace = await getOperationWorkspace({allowRestricted:true, account:true});
+    const user = workspace?.user;
+    if (!workspace || !user) return response({ error: "Sessão obrigatória." }, 401);
     const db = createServiceClient();
     // Membership is resolved from the authenticated user, never from a client-supplied organization ID.
-    const memberships = await db.from("organization_members").select("organization_id").eq("user_id", user.id);
+    const memberships = workspace.profile.isPlatformAdmin
+      ? {data: workspace.organization ? [{organization_id:workspace.organization.id}] : [], error:null}
+      : await db.from("organization_members").select("organization_id").eq("user_id", user.id);
     if (memberships.error) throw memberships.error;
     const ids = (memberships.data ?? []).map(row => row.organization_id);
     if (!ids.length) return response({ projects: [] });

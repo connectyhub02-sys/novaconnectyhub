@@ -1,3 +1,4 @@
+import { requireHeadOffice } from "@/lib/admin/operation-workspace";
 import { loadAcceptedCustomTerms } from "@/lib/billing/custom-contracts";
 import "server-only";
 import { homeDays, homeStats } from "./home-summary";
@@ -355,7 +356,9 @@ export async function getClientDashboardOverview(input: {
   let companies: ClientCompany[] = [];
 
   try {
-    companies = await listClientCompanies(input.userId, client);
+    companies = input.company?.planCode === "internal"
+      ? [await requireHeadOffice(input.userId, input.company.id)]
+      : await listClientCompanies(input.userId, client);
   } catch (error) {
     return buildClientDashboardOverviewFromRows({
       company: null,
@@ -426,7 +429,7 @@ export async function getClientDashboardOverview(input: {
   }
   const days = homeDays(now,input.days ?? 7);
   const [{ rows, warnings }, storage, extra] = await Promise.all([
-    loadDashboardRows({client, organizationId:company.id, now}),
+    loadDashboardRows({client, organizationId:company.id, internal:company.planCode==="internal", now}),
     loadDashboardStorage({client, organizationId:company.id}),
     loadHomeData(client, company.id, days, now).catch(()=>null),
   ]);
@@ -584,10 +587,18 @@ export function buildClientDashboardOverviewFromRows(input: {
 }
 
 async function loadDashboardRows(input: {
+  internal: boolean;
   client: SupabaseClient;
   organizationId: string;
   now: Date;
 }) {
+  const registry = input.client.from("agent_registry")
+    .select("id, organization_id, name, persona_name, role_title, status, autonomy_level, avatar_url, metadata, updated_at, created_at");
+  const team = input.internal
+    ? registry.eq("scope", "platform").is("organization_id", null).neq("status","archived")
+        .contains("metadata", {admin_whatsapp:true, agent_kind:"whatsapp"})
+    : registry.eq("scope", "organization").eq("organization_id", input.organizationId)
+        .contains("metadata", {client_created:true});
   const todayStart = startOfDay(input.now).toISOString();
   const thirtyDaysAgo = addDays(input.now, -30).toISOString();
 
@@ -625,14 +636,7 @@ async function loadDashboardRows(input: {
       .gte("occurred_at", todayStart)
       .order("occurred_at", { ascending: false })
       .limit(dashboardRowLimit)),
-    safeQuery<AgentRow>("agentes", input.client
-      .from("agent_registry")
-      .select("id, organization_id, name, persona_name, role_title, status, autonomy_level, avatar_url, metadata, updated_at, created_at")
-      .eq("scope", "organization")
-      .eq("organization_id", input.organizationId)
-      .contains("metadata", { client_created: true })
-      .order("updated_at", { ascending: false })
-      .limit(500)),
+    safeQuery<AgentRow>("agentes", team.order("updated_at", { ascending: false }).limit(500)),
     safeQuery<AgentRunRow>("execucoes dos agentes", input.client
       .from("agent_runs")
       .select("id, organization_id, run_status, trigger_source, cost_credits, started_at, finished_at, created_at")
@@ -717,7 +721,7 @@ async function loadDashboardRows(input: {
       leads: leads.rows,
       conversations: conversations.rows,
       messagesToday: messagesToday.rows,
-      agents: agents.rows,
+      agents: input.internal ? agents.rows.map(agent => ({...agent,organization_id:input.organizationId})) : agents.rows,
       agentRuns30d: agentRuns30d.rows,
       whatsappInstances: whatsappInstances.rows,
       wallets: wallets.rows,

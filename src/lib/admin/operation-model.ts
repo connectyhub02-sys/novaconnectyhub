@@ -20,17 +20,17 @@ export const internalDepartments = [
 export const operationTools: Record<string,{href:string|null; note:string}> = {
   coordination:{href:"/admin/operacao#equipe",note:"O Max interno pode consultar a equipe e preparar tarefas para revisão com permissão do dispositivo."},
   support:{href:"/admin/whatsapp/agentes",note:"Atendentes internos e respectivos canais."},
-  orders:{href:null,note:"Falta uma visão operacional de pedidos equivalente à do cliente."},
-  catalog:{href:"/admin/produtos-connectyhub",note:"Produtos da própria ConnectyHub."},
+  orders:{href:"/admin/operacao/links",note:"Catálogo e pedidos da sede."},
+  catalog:{href:"/admin/operacao/links",note:"Produtos da própria ConnectyHub."},
   publish:{href:"/admin/redes-sociais/publicacoes",note:"Publicações, agendamento e entregas."},
   design:{href:"/admin/criativos",note:"Editor, biblioteca e preparação da publicação."},
   results:{href:"/admin/trafego",note:"Relatórios de divulgação. A visão consolidada de vendas e atendimento está pendente."},
   meta:{href:"/admin/trafego/meta-ads",note:"Conta de anúncios da ConnectyHub."},
   google:{href:"/admin/trafego/google-ads",note:"Anúncios próprios no Google."},
   seo:{href:"/admin/seo",note:"Busca orgânica do site da ConnectyHub."},
-  flows:{href:null,note:"Os fluxos próprios ainda precisam de uma área separada das automações globais."},
-  tools:{href:null,note:"A gestão da API de consultas não substitui a operação de pesquisa."},
-  audio:{href:null,note:"O painel de consumo de voz não substitui o estúdio de produção."},
+  flows:{href:"/admin/operacao/automacoes",note:"Fluxos e regras da própria empresa."},
+  tools:{href:"/admin/operacao/consultas",note:"Consultas e pesquisa com a carteira da sede."},
+  audio:{href:"/admin/operacao/voz",note:"Estúdio de voz e áudio da sede."},
   growth:{href:"/admin/trafego/meta-ads",note:"Proposta de campanha com revisão e ativação separadas."},
 };
 export const plannedSeats = internalDepartments.reduce((total,d)=>total+d.capacity,0);

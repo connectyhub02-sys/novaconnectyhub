@@ -34,15 +34,16 @@ describe("panel navigation", () => {
     expect(sidebarNavigation(client,"client").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/dashboard/whatsapp","/dashboard/atendimento"]);
     const admin=[{label:"Operação",items:[{href:"/admin/whatsapp/atendimento",label:"Atendimento"},{href:"/admin/meta",label:"WhatsApp oficial"},{href:"/admin/meta/atendimento",label:"Direct"},{href:"/admin/setores",label:"Setores"}]}];
     // Setores is created from the internal agent form, so it leaves the admin sidebar too.
-    expect(sidebarNavigation(admin,"admin").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/admin/whatsapp/atendimento","/admin/meta"]);
-    expect(sidebarActiveHref("/admin/meta","admin")).toBe("/admin/meta");
+    expect(sidebarNavigation(admin,"admin").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/admin/whatsapp/atendimento"]);
+    expect(sidebarActiveHref("/admin/meta","admin")).toBe("/admin/conexoes");
     expect(sidebarNavigation([{label:"Início",items:["/admin","/admin/ceo","/admin/aprovacoes"].map(href=>({href,label:href}))}],"admin")[0].items.map(i=>i.href)).toEqual(["/admin"]);
     // Without the main entry, the other channels stay visible instead of disappearing.
     expect(sidebarNavigation([{label:"Atendimento",items:[{href:"/dashboard/chat-meta",label:"WhatsApp oficial"}]}],"client")[0].items).toHaveLength(1);
     expect(sidebarActiveHref("/dashboard/chat-meta","client")).toBe("/dashboard/atendimento");
     expect(sidebarActiveHref("/admin/meta/atendimento","admin")).toBe("/admin/whatsapp/atendimento");
     expect(sidebarActiveHref("/admin/meta/publicacoes","admin")).toBe("/admin/meta/publicacoes");
-    expect(panelContextLinks("/admin/meta","admin")?.items.map(i=>i.icon)).toEqual(["whatsapp","whatsapp-official","visitors"]);
+    expect(panelContextLinks("/admin/meta","admin")?.items.map(i=>i.href)).toEqual(["/admin/conexoes","/admin/google","/admin/whatsapp-business","/admin/meta/social","/admin/meta"]);
+    expect(panelContextLinks("/admin/whatsapp/atendimento","admin")?.items.map(i=>i.href)).not.toContain("/admin/meta");
   });
   it("keeps account pages out of the client sidebar, as tabs of Minha conta, with Minhas compras kept", () => {
     const conta=[{label:"Conta",items:["/dashboard/empresa","/dashboard/integracoes","/dashboard/creditos","/dashboard/planos","/dashboard/meus-produtos","/dashboard/minha-conta"].map(href=>({href,label:href}))}];

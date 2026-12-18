@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { SalesCatalogConsole } from "@/components/connectyhub-os/sales-catalog-console";
-import { listClientCompanies } from "@/lib/client-os/companies";
+import { listOperationCompanies, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import {
   listClientSalesCatalog,
   listClientSalesCatalogOrders,
@@ -13,7 +13,6 @@ import {
   listClientSalesCatalogWhatsappInstances,
 } from "@/lib/client-os/sales-catalog";
 import { listOrganizationLocations } from "@/lib/company-locations/server";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -24,22 +23,23 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardLinksPage() {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     redirect("/login?next=%2Fdashboard%2Flinks");
   }
 
   const client = createServiceClient();
+  const internalCompanyId = workspace.profile.isPlatformAdmin ? workspace.organization?.id : undefined;
   const [companies, items, settings, shippingSettings, orders, paymentIntegrations, paymentSessions, whatsappInstances] = await Promise.all([
-    listClientCompanies(workspace.user.id, client),
-    listClientSalesCatalog({ userId: workspace.user.id, client }),
-    listClientSalesCatalogSettings({ userId: workspace.user.id, client }),
-    listClientSalesCatalogShippingSettings({ userId: workspace.user.id, client }),
-    listClientSalesCatalogOrders({ userId: workspace.user.id, client }),
-    listClientSalesCatalogPaymentIntegrations({ userId: workspace.user.id, client }),
-    listClientSalesCatalogPaymentSessions({ userId: workspace.user.id, client }),
-    listClientSalesCatalogWhatsappInstances({ userId: workspace.user.id, client }),
+    listOperationCompanies(workspace.user.id, client),
+    listClientSalesCatalog({ internalCompanyId, userId: workspace.user.id, client }),
+    listClientSalesCatalogSettings({ internalCompanyId, userId: workspace.user.id, client }),
+    listClientSalesCatalogShippingSettings({ internalCompanyId, userId: workspace.user.id, client }),
+    listClientSalesCatalogOrders({ internalCompanyId, userId: workspace.user.id, client }),
+    listClientSalesCatalogPaymentIntegrations({ internalCompanyId, userId: workspace.user.id, client }),
+    listClientSalesCatalogPaymentSessions({ internalCompanyId, userId: workspace.user.id, client }),
+    listClientSalesCatalogWhatsappInstances({ internalCompanyId, userId: workspace.user.id, client }),
   ]);
   const companyLocationEntries = await Promise.all(
     companies.map(async (company) => [

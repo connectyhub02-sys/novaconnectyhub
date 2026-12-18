@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
 import { loadPurchasedProduct } from "@/lib/billing/product-library";
 import { recordPlatformCustomerEvent } from "@/lib/billing/customer-journey";
 
 export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest, { params }: { params: Promise<{ purchaseId: string }> }) {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true });
   if (!workspace) return NextResponse.json({ error: "Entre na sua conta." }, { status: 401 });
   const { purchaseId } = await params;
   const index = Number(request.nextUrl.searchParams.get("index"));

@@ -43,18 +43,18 @@ type Notice = {
   message: string;
 };
 
-export function CompanyConsole() {
-  const [companies, setCompanies] = useState<ClientCompany[]>([]);
-  const [agents, setAgents] = useState<ClientAgent[]>([]);
-  const [loading, setLoading] = useState(true);
+export function CompanyConsole({initialOffice}: {initialOffice?: {companies: ClientCompany[]; agents: ClientAgent[]}}) {
+  const [companies, setCompanies] = useState<ClientCompany[]>(initialOffice?.companies ?? []);
+  const [agents, setAgents] = useState<ClientAgent[]>(initialOffice?.agents ?? []);
+  const [loading, setLoading] = useState(!initialOffice);
   const [creating, setCreating] = useState(false);
   const [showForm, setShowForm] = useState(false);
   // "Nova empresa" no seletor do menu abre direto o formulário.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("nova") !== "1") return;
+    if (initialOffice || new URLSearchParams(window.location.search).get("nova") !== "1") return;
     const timer = window.setTimeout(() => setShowForm(true), 0);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [initialOffice]);
   const [name, setName] = useState("");
   const [editCompanyId, setEditCompanyId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -70,6 +70,7 @@ export function CompanyConsole() {
   const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
+    if (initialOffice) return;
     let cancelled = false;
 
     async function loadWorkspace() {
@@ -98,7 +99,7 @@ export function CompanyConsole() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialOffice]);
 
   const agentsByCompanyId = useMemo(() => {
     const groups = new Map<string, ClientAgent[]>();
@@ -319,7 +320,7 @@ export function CompanyConsole() {
       <PageHeader
         eyebrow="Conta"
         title="Empresa"
-        description="Suas empresas, logotipos e os setores com atendentes diferentes dentro de cada uma."
+        description={initialOffice ? "Dados da ConnectyHub e atendentes da nossa operação." : "Suas empresas, logotipos e os setores com atendentes diferentes dentro de cada uma."}
       />
 
       {notice && <NoticeBar notice={notice} />}
@@ -354,7 +355,7 @@ export function CompanyConsole() {
       {!loading && !showForm && companies.length > 0 ? (
         <Panel
           title={companies.length === 1 ? "Sua empresa" : "Suas empresas"}
-          action={
+          action={initialOffice ? <Link className="ch-btn ch-btn-secondary" href="/admin/whatsapp/agentes">Gerenciar agentes</Link> :
             <button
               className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white transition hover:bg-blue-600 sm:w-auto"
               type="button"
@@ -557,6 +558,7 @@ function CompanyBlock({
 
         {!editing ? (
           <div className="flex flex-col gap-2 sm:flex-row lg:justify-end">
+            {company.planCode !== "internal" && <>
             <button
               className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
               type="button"
@@ -586,7 +588,7 @@ function CompanyBlock({
             >
               {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
               {confirmDelete ? "Confirmar" : "Excluir"}
-            </button>
+            </button></>}
             <label
               className={cn(
                 "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50",
@@ -638,7 +640,7 @@ function CompanyBlock({
                     <span className={agent.status === "active" ? "rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700" : "rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700"}>{agentStatusLabel(agent.status)}</span>
                     <Link
                       className="rounded-xl border border-slate-200 bg-white px-2 py-1 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                      href="/dashboard/whatsapp"
+                      href={company.planCode === "internal" ? "/admin/whatsapp/agentes" : "/dashboard/whatsapp"}
                     >
                       Abrir agente
                     </Link>
@@ -649,7 +651,7 @@ function CompanyBlock({
           </div>
         ) : (
           <div className="rounded-xl border border-dashed px-3 py-4 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-            Nenhum setor criado ainda. Use Novo setor para cadastrar outro atendente dentro desta empresa.
+            {company.planCode === "internal" ? "Cadastre um atendente em Agentes." : "Nenhum setor criado ainda. Use Novo setor para cadastrar outro atendente dentro desta empresa."}
           </div>
         )}
       </div>

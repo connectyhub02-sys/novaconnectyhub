@@ -1,0 +1,103 @@
+import { readFileSync, existsSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import { operationHref, operationRedirect, operationRoutes } from "@/lib/ui/operation-routes";
+import { clientSectionLabel, groupPanelNavigation, operationNavigation, panelContextLinks, sidebarNavigation } from "@/lib/ui/panel-navigation";
+import { serverModuleHarness } from "./helpers/server-module-harness";
+import * as social from "@/lib/social/policy";
+import * as meta from "@/lib/meta/workspace-navigation";
+
+type Menu = {label:string;items:{label:string;href:string;icon:unknown}[]}[];
+const source = readFileSync("src/components/connectyhub-os/connecty-shell.tsx","utf8");
+const extract = (key:string) => source.slice(source.indexOf("const "+key+": NavSection[]"), source.indexOf("];",source.indexOf("const "+key+": NavSection[]"))+2);
+const whole = extract("adminSections")+"\n"+extract("clientSections");
+const menus = () => {
+  const icons = [...new Set(whole.match(/\b[A-Z][a-zA-Z0-9]+\b/g))];
+  return serverModuleHarness<{clientSections:Menu;adminSections:Menu}>("src/components/connectyhub-os/connecty-shell.tsx",{
+    "react":{createContext:()=>({})},
+    "lucide-react":Object.fromEntries(icons.map(k=>[k,k])),
+    "@/lib/meta/workspace-navigation":meta,
+    "@/lib/social/policy":social,
+  },["clientSections","adminSections"]);
+};
+
+describe("Operação própria",()=>{
+  it("mirrors labels, icons and order of the real client menu before management",()=>{
+    const {clientSections,adminSections}=menus();
+    const client = sidebarNavigation(groupPanelNavigation(clientSections,"client"),"client");
+    const admin = sidebarNavigation(operationNavigation(clientSections,adminSections),"admin");
+    expect(admin.slice(0,client.length)).toEqual(client.map(group=>({
+      label:clientSectionLabel(group.label), items:group.items.map(item=>({...item,href:operationHref(item.href)})),
+    })));
+    expect(admin[client.length].label).toBe("Administração da plataforma");
+    const routes=admin.flatMap(s=>s.items.map(i=>i.href));
+    expect(new Set(routes).size).toBe(routes.length);
+    expect(routes.every(r=>r.startsWith("/admin"))).toBe(true);
+    expect(routes.indexOf("/admin/operacao/voz")).toBeLessThan(routes.indexOf("/admin/voz"));
+    expect(routes).toEqual(expect.arrayContaining(["/admin/operacao/links","/admin/operacao/automacoes","/admin/operacao/consultas","/admin/operacao/voz","/admin/operacao/agenda","/admin/operacao/empresa","/admin/clientes","/admin/planos","/admin/api-consultas","/admin/automacoes"]));
+    expect(routes).not.toContain("/admin/meta");
+    expect(panelContextLinks("/admin/conexoes","admin")?.items.map(i=>i.href)).toContain("/admin/meta");
+  });
+  it("routes shared actions to real protected pages and rejects unknown redirects",()=>{
+    for (const [path,target] of Object.entries(operationRoutes)) {
+      if(!target.startsWith("/admin/operacao/")) continue;
+      if(path==="/dashboard"){expect(operationRedirect(path)).toBe("/admin");continue;}
+      expect(operationRedirect(path)).toBe(target);
+      const file = "src/app"+target+"/page.tsx";
+      expect(existsSync(file),file).toBe(true);
+      expect(readFileSync(file,"utf8")).toContain("profile.isPlatformAdmin");
+    }
+    expect(operationRedirect("/dashboard/../../elsewhere")).toBe("/admin");
+    expect(operationRedirect("/dashboard/loja-editor")).toBe("/admin/operacao/loja-editor");
+  });
+});
+
+function scope(admin:boolean, missing=false){
+  const row = {id:"hq",name:"ConnectyHub",slug:"connectyhub-platform-whatsapp",plan_code:"internal",status:"active"};
+  const db={from:vi.fn().mockReturnThis(),select:vi.fn().mockReturnThis(),eq:vi.fn().mockReturnThis(),
+    single:async()=>({data:missing?null:row,error:null})};
+  const clientCompany={id:"other",planCode:"scale"};
+  const auth={user:{id:"u"},profile:{isPlatformAdmin:admin},organization:clientCompany,accountOrganization:clientCompany};
+  const api=serverModuleHarness<typeof import("@/lib/admin/operation-workspace")>("src/lib/admin/operation-workspace.ts",{
+    react:{cache:(fn:unknown)=>fn},
+    "@/lib/supabase/profile":{getCurrentWorkspace:async()=>auth},
+    "@/lib/supabase/service":{createServiceClient:()=>db},
+    "@/lib/client-os/companies":{requireClientCompanyAccess:async()=>clientCompany,listClientCompanies:async()=>[clientCompany]},
+  });
+  return {api,auth,db};
+}
+
+it("pins both workspace and wallet to the active office, never the first membership",async()=>{
+  const {api}=scope(true);
+  const w=await api.getOperationWorkspace({account:true});
+  expect(w?.organization?.id).toBe("hq");
+  expect(w?.accountOrganization?.id).toBe("hq");
+  expect((await api.listOperationCompanies("u")).map(c=>c.id)).toEqual(["hq"]);
+  await expect(api.requireOperationCompanyAccess({userId:"u",companyId:"other"})).rejects.toThrow();
+  await expect(api.requireHeadOffice("forged","hq")).rejects.toThrow();
+  await expect(scope(true,true).api.getOperationWorkspace()).rejects.toThrow();
+});
+it("does not change client accounts or expose the platform registry",async()=>{
+  const {api,auth,db}=scope(false);
+  expect(await api.getOperationWorkspace()).toEqual(auth);
+  await expect(api.requireHeadOffice("u","other")).rejects.toThrow();
+  expect(db.from).not.toHaveBeenCalled();
+});
+
+it("uses only the internal organization for voice contracts and consultation limits", async () => {
+  const {api} = scope(true);
+  const rpc = vi.fn().mockResolvedValue({error:null});
+  const service = {from:vi.fn().mockReturnThis(),select:vi.fn().mockReturnThis(),eq:vi.fn().mockReturnThis(),
+    single:async()=>({data:{status:"active"}}),rpc};
+  const imports = {
+    "@/lib/admin/operation-workspace":api,
+    "@/lib/supabase/service":{createServiceClient:()=>service},
+    "@/lib/auth/meta-review-access":{readMetaReviewAccess:()=>null},
+    "@/lib/account/signup-completion":{assertAccountComplete:async()=>{}},
+    "@/lib/billing/contract-access":{assertContractAccess:async (org:string)=>({billing_organization_id:org,plan_code:"internal"})},
+  };
+  const voice=serverModuleHarness<typeof import("@/lib/voice-api/auth")>("src/lib/voice-api/auth.ts",imports);
+  expect(await voice.voiceWorkspace()).toMatchObject({org:"hq",billingOrg:"hq"});
+  const search=serverModuleHarness<typeof import("@/lib/intelligence/access")>("src/lib/intelligence/access.ts",imports);
+  expect((await search.panelAccess()).organizationId).toBe("hq");
+  expect(rpc).toHaveBeenCalledWith("take_intelligence_rate",expect.objectContaining({p_key:"hq"}));
+});

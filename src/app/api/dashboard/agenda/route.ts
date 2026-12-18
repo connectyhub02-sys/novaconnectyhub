@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
 import { parseCalendarRange } from "@/lib/automations/calendar-view";
 import { readAgendaActivation, requireAgendaActivation } from "@/lib/automations/agenda-activation";
@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export async function GET(request: NextRequest) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
   if (!workspace)
     return NextResponse.json({ error: "Sessão obrigatória." }, { status: 401 });
   try {
@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
   }
 }
 export async function POST(request: NextRequest) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
   if (!workspace)
     return NextResponse.json({ error: "Sessão obrigatória." }, { status: 401 });
   try {

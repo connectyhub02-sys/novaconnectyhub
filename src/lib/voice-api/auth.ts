@@ -3,7 +3,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import {createServiceClient} from '@/lib/supabase/service';
 import {assertOrganizationOperationalAccess,assertOrganizationFeatureAccess} from '@/lib/billing/access-control';
 import {assertContractAccess} from '@/lib/billing/contract-access';
-import {getCurrentWorkspace} from '@/lib/supabase/profile';
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {VoiceError} from './contract';
 export const voiceHash=(value:string)=>createHash('sha256').update(value).digest('hex');
@@ -28,7 +28,7 @@ export async function authenticateVoice(request:Request,client=createServiceClie
   return voiceAccess(client,project,key.id);
 }
 export async function voiceWorkspace() {
-  const w=await getCurrentWorkspace();
+  const w=await getOperationWorkspace();
   if(!w?.organization) throw new VoiceError('session_required',401,'Entre na sua conta.');
   const client=createServiceClient();
   const contract=await assertContractAccess(w.organization.id,client);

@@ -7,7 +7,7 @@ import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { AccountCompletionRequiredError, assertAccountComplete } from "@/lib/account/signup-completion";
 import { loadPendingPlan } from "@/lib/billing/pending-plan";
 import { loadPublicPricingPlans } from "@/lib/billing/public-pricing-server";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
 import { loadAcceptedCustomTerms, loadCustomContract } from "@/lib/billing/custom-contracts";
 import { ArrowRight, BadgeCheck, Coins, Receipt } from "lucide-react";
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 
 export default async function DashboardPlanosPage() {
   await connection();
-  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace) {
     redirect("/login?next=%2Fdashboard%2Fplanos");
@@ -49,7 +49,8 @@ export default async function DashboardPlanosPage() {
     loadPublicPricingPlans(client),
   ]);
   const currentPlanCode = getCurrentPurchasablePlanCode(organization?.planCode, organization?.status);
-  const currentPlanName = currentPlanCode ? pricingPlans.find(plan => plan.code === currentPlanCode)?.name ?? currentPlanCode : null;
+  const internal = workspace.profile.isPlatformAdmin && organization?.planCode === "internal";
+  const currentPlanName = internal ? "Operação interna" : currentPlanCode ? pricingPlans.find(plan => plan.code === currentPlanCode)?.name ?? currentPlanCode : null;
   const custom = organization ? await loadCustomContract(client,organization.id) : null;
   const accepted = organization ? await loadAcceptedCustomTerms(client, organization.id) : null;
 
@@ -63,7 +64,7 @@ export default async function DashboardPlanosPage() {
       workspaceName={organization?.name ?? workspace.profile.companyName ?? "Workspace"}
     >
       <section className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 sm:p-6">
-        <PageHeader eyebrow="Conta" title="Planos" description={accepted ? "Condições, franquia e escopo do seu plano personalizado." : "Compare créditos, armazenamento, agentes e números de WhatsApp. Troque de plano quando sua operação crescer."} />
+        <PageHeader eyebrow="Conta" title="Planos" description={internal ? "Plano de uso próprio da ConnectyHub." : accepted ? "Condições, franquia e escopo do seu plano personalizado." : "Compare créditos, armazenamento, agentes e números de WhatsApp. Troque de plano quando sua operação crescer."} />
 
         <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
           <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100"><BadgeCheck className="size-6" /></span>
@@ -73,7 +74,7 @@ export default async function DashboardPlanosPage() {
               <h2 className="text-lg font-semibold text-slate-900">{accepted ? accepted.name : currentPlanName ?? "Nenhum plano ativo"}</h2>
               {pendingPlan && !pendingPlan.inGoodStanding
                 ? <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">Pagamento pendente</span>
-                : currentPlanCode || accepted ? <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Ativo</span> : null}
+                : internal || currentPlanCode || accepted ? <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Ativo</span> : null}
             </div>
           </div>
           <Link href="/dashboard/creditos" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"><Coins className="size-4" />Saldo e créditos</Link>
@@ -96,7 +97,8 @@ export default async function DashboardPlanosPage() {
         </section>}
         {custom && custom.id !== accepted?.custom_contract_id && <CustomContractOffer name={custom.name} price={Number(custom.monthly_price_brl)} credits={Number(custom.included_credits)} planCode={custom.base_plan_code} version={custom.version} developmentScope={custom.development_scope}/>}
 
-        {!accepted && <PricingPlansGrid
+        {internal && <Link href="/admin/planos" className="ch-btn ch-btn-secondary">Gerenciar planos da plataforma</Link>}
+        {!internal && !accepted && <PricingPlansGrid
           currentPlanCode={currentPlanCode}
           initialPlans={pricingPlans}
           pendingPlan={pendingPlan}

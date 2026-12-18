@@ -3,13 +3,12 @@ import { redirect } from "next/navigation";
 import { ClientAgendaCenter } from "@/components/connectyhub-os/client-agenda-center";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { getClientAgentsWorkspace } from "@/lib/client-os/agents";
-import { listClientCompanies } from "@/lib/client-os/companies";
+import { listOperationCompanies, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { currentOrganizationToClientCompany } from "@/lib/client-os/current-company";
 import {
   listClientSalesCatalogSettings,
   listClientSalesCatalogWhatsappInstances,
 } from "@/lib/client-os/sales-catalog";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -20,17 +19,18 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardAgendaPage({ searchParams }: { searchParams: Promise<{ companyId?: string }> }) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     redirect("/login?next=%2Fdashboard%2Fagenda");
   }
 
   const client = createServiceClient();
+  const internalCompanyId = workspace.profile.isPlatformAdmin ? workspace.organization?.id : undefined;
   const [companies, settings, whatsappInstances] = await Promise.all([
-    listClientCompanies(workspace.user.id, client),
-    listClientSalesCatalogSettings({ userId: workspace.user.id, client }),
-    listClientSalesCatalogWhatsappInstances({ userId: workspace.user.id, client }),
+    listOperationCompanies(workspace.user.id, client),
+    listClientSalesCatalogSettings({ internalCompanyId, userId: workspace.user.id, client }),
+    listClientSalesCatalogWhatsappInstances({ internalCompanyId, userId: workspace.user.id, client }),
   ]);
   const organization = workspace.organization;
   const requestedCompanyId = (await searchParams).companyId;

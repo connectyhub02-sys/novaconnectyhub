@@ -5,7 +5,8 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { AccountInvoiceActions } from "@/components/connectyhub-os/account-invoice-actions";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
-import { ensureStarterOrganization, getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
+import { ensureStarterOrganization } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -74,7 +75,7 @@ export default async function DashboardInvoicePage({
     notFound();
   }
 
-  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace) {
     redirect(`/login?next=${encodeURIComponent(`/dashboard/minha-conta/faturas/${invoiceId}`)}`);

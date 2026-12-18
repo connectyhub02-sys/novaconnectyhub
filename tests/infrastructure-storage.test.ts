@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { projectStorage, storageScale } from "@/lib/infrastructure/storage";
-const now = Date.now();
+// A real timestamp ending in .999 would match the sentinel of the other project.
+const now = Date.parse("2026-12-18T12:00:00.000Z");
 const sample = () => ({ status: "ok", observedAt: new Date(now).toISOString(), bytes: 100, objects: 2, buckets: 1,
   secret: "PRIVATE_TOKEN", components: [{ id: "images", label: "/private/customer/file.jpg", bytes: 30 }, { id: "audio", label: "SECRET", bytes: 70 }] });
 const snapshot = (local = sample(), r2 = sample()) => ({ version: 1, projects: { vision: { local, r2 }, other: { local: { ...sample(), bytes: 999 } } } });

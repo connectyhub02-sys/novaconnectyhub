@@ -1,3 +1,4 @@
+import { requireHeadOffice } from "@/lib/admin/operation-workspace";
 import { validateAgentChannelSelection } from "@/lib/agents/channel-availability-server";
 import "server-only";
 import { officeAvatar, type OfficeAvatar } from "./office";
@@ -125,7 +126,10 @@ export async function getClientAgentsWorkspace(
 ) {
   const userId = typeof input === "string" ? input : input.userId;
   const client = typeof input === "string" ? fallbackClient : input.client ?? createServiceClient();
-  const listedCompanies = await listClientCompanies(userId, client);
+  const internal = typeof input !== "string" && input.company?.planCode === "internal"
+    ? await requireHeadOffice(userId, input.company.id)
+    : null;
+  const listedCompanies = internal ? [internal] : await listClientCompanies(userId, client);
   const companies = resolveClientAgentCompanies({
     companies: listedCompanies,
     organizationId: typeof input === "string" ? null : input.organizationId,
@@ -137,12 +141,12 @@ export async function getClientAgentsWorkspace(
     return { companies, agents: [] as ClientAgent[] };
   }
 
-  const { data, error } = await client
-    .from("agent_registry")
-    .select(agentListSelectColumns)
-    .eq("scope", "organization")
-    .in("organization_id", companyIds)
-    .contains("metadata", { client_created: true, agent_kind: "whatsapp" })
+  const query = client.from("agent_registry").select(agentListSelectColumns);
+  const { data, error } = await (internal
+    ? query.eq("scope", "platform").is("organization_id", null)
+        .contains("metadata", { admin_whatsapp: true, agent_kind: "whatsapp" })
+    : query.eq("scope", "organization").in("organization_id", companyIds)
+        .contains("metadata", { client_created: true, agent_kind: "whatsapp" }))
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -150,7 +154,7 @@ export async function getClientAgentsWorkspace(
   }
 
   const companyById = new Map(companies.map((company) => [company.id, company]));
-  const agents = ((data ?? []) as AgentRow[]).map((agent) => mapAgent(agent, companyById));
+  const agents = ((data ?? []) as AgentRow[]).map((agent) => mapAgent(internal ? { ...agent, organization_id: internal.id } : agent, companyById));
 
   if (agents.length) {
     const { data: instances, error: instancesError } = await client.from("whatsapp_instances")

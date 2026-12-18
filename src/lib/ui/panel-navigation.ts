@@ -1,3 +1,4 @@
+import { clientPresentationPath, operationHref, operationRoutes } from "./operation-routes";
 export type PanelMode = "admin" | "client";
 type NavigationDefinition = { group: string; label: string; aliases: string };
 /** Task ownership is explicit; providers and URL spelling do not decide the menu group. */
@@ -138,7 +139,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   },
   "/admin/campanhas-comerciais": {
     "group": "Comercial",
-    "label": "Ofertas e benefícios",
+    "label": "Ofertas da plataforma",
     "aliases": "Campanhas comerciais Clientes"
   },
   "/admin/produtos-connectyhub": {
@@ -361,7 +362,7 @@ export function normalizeMenuSearch(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
 }
 export function matchesMenuSearch(section: string, item: { href: string; label: string }, query: string) {
-  const aliases = panelNavigation[item.href]?.aliases ?? "";
+  const aliases = [panelNavigation[item.href]?.aliases, panelNavigation[clientPresentationPath(item.href)]?.aliases].join(" ");
   const attendance = ["/dashboard/atendimento", "/admin/whatsapp/atendimento", "/dashboard/chat-meta", "/admin/meta", "/dashboard/meta/atendimento", "/admin/meta/atendimento"].includes(item.href) ? "atender atendimento conversas inbox whatsapp interno" : "";
   return normalizeMenuSearch(`${section} ${item.label} ${item.href} ${aliases} ${attendance}`).includes(normalizeMenuSearch(query));
 }
@@ -380,6 +381,31 @@ export function groupPanelNavigation<T extends { href: string; label: string }>(
   return order.filter(label=>groups.has(label)).map(label=>({label,items:groups.get(label)!}));
 }
 
+/** The first block is the same tree clients see. Only the authorized destination changes. */
+export function operationNavigation<T extends { href: string; label: string }>(
+  client: {label:string; items:T[]}[], admin: {label:string; items:T[]}[],
+) {
+  const mirrored = groupPanelNavigation(client, "client").map(group => ({
+    label: clientSectionLabel(group.label),
+    items: group.items.map(item => ({ ...item, href: operationHref(item.href) })),
+  }));
+  const used = new Set(Object.values(operationRoutes));
+  const management = groupPanelNavigation(admin, "admin").map(section => ({
+    label: section.label === "Início" ? "Administração da plataforma" : section.label,
+    items: section.items.filter(item => !used.has(item.href) && item.href !== "/admin/meta/social")
+      .map(item => item.href === "/admin" ? {...item, label: "Visão da plataforma"} : item),
+  })).filter(section => section.items.length);
+  // This account detail has no standalone sidebar entry.
+  const accounts = mirrored.find(section => section.items.some(i => i.href === "/admin/conexoes"));
+  const social = admin.flatMap(s => s.items).find(i => i.href === "/admin/meta/social");
+  if (accounts && social) accounts.items.push(social);
+  return [...mirrored, ...management];
+}
+
+export function clientSectionLabel(label:string) {
+  return label === "Conta" ? "Meu escritório" : label === "Redes sociais" ? "Social Media" : label;
+}
+
 export function panelDockHrefs(mode: PanelMode) {
   return mode === "admin" ? ["/admin", "/admin/clientes", "/admin/whatsapp/atendimento", "/admin/infrastructure"] : ["/dashboard", "/dashboard/atendimento", "/dashboard/links", "/dashboard/whatsapp"];
 }
@@ -388,7 +414,11 @@ export type AttendanceChannelIcon = "whatsapp" | "whatsapp-official" | "meta-dir
 export type PanelContextLink = { href: string; label: string; icon?: AttendanceChannelIcon };
 /** Attendance channels live as tabs inside Atendimento; the first one is the sidebar entry. */
 export function attendanceChannels(mode: PanelMode): PanelContextLink[] {
-  const base = mode === "admin" ? ["/admin/whatsapp/atendimento", "/admin/meta", "/admin/meta/atendimento"] : ["/dashboard/atendimento", "/dashboard/chat-meta", "/dashboard/meta/atendimento"];
+  if (mode === "admin") return [
+    { href:"/admin/whatsapp/atendimento", label:"WhatsApp, Direct e Messenger", icon:"whatsapp" },
+    { href:"/admin/whatsapp/atendimento/visitantes", label:"Visitantes da loja", icon:"visitors" },
+  ];
+  const base = ["/dashboard/atendimento", "/dashboard/chat-meta"];
   return [
     { href: base[0], label: "WhatsApp, Direct e Messenger", icon: "whatsapp" },
     { href: base[1], label: "WhatsApp oficial", icon: "whatsapp-official" },
@@ -413,7 +443,7 @@ export const clientConnectionTabs: PanelContextLink[] = [
   { href: "/dashboard/whatsapp-business", label: "WhatsApp Business" },
 ];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
-export const adminSidebarHidden = ["/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/dashboard/meus-produtos"];
+export const adminSidebarHidden = ["/dashboard/meus-produtos", "/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/meta", "/admin/meta/social", "/admin/google", "/admin/seo", "/admin/whatsapp-business", ...clientAccountTabs.map(t => operationHref(t.href))];
 /** Social areas live as tabs inside Publicações; the first one is the sidebar entry. */
 export function socialAreaHrefs(mode: PanelMode) {
   const base = mode === "admin" ? "/admin/redes-sociais" : "/dashboard/redes-sociais";
@@ -425,7 +455,7 @@ export function sidebarNavigation<T extends { href: string }>(sections: { label:
   // Admin: Início already summarizes executive view and approvals; sectors are created with internal agents.
   const hidden = new Set<string>(mode === "client" ? [...clientAccountTabs.map(t => t.href), "/dashboard/seo", "/dashboard/google", "/dashboard/whatsapp-business"] : adminSidebarHidden);
   hidden.add(`/${mode === "admin" ? "admin" : "dashboard"}/meta/atendimento`);
-  if (sections.some(s => s.items.some(i => i.href === primary))) secondary.forEach(h => { if (h !== "/admin/meta") hidden.add(h); });
+  if (sections.some(s => s.items.some(i => i.href === primary))) secondary.forEach(h => hidden.add(h));
   const [socialPrimary, ...socialSecondary] = socialAreaHrefs(mode);
   if (sections.some(s => s.items.some(i => i.href === socialPrimary))) socialSecondary.forEach(h => hidden.add(h));
   return sections.map(s => ({ ...s, items: s.items.filter(i => !hidden.has(i.href)) })).filter(s => s.items.length);
@@ -437,7 +467,9 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
   if (social.includes(active)) return social[0];
   if (mode === "client" && active === "/dashboard/seo") return "/dashboard/analytics";
   if (mode === "client" && (active === "/dashboard/google" || active === "/dashboard/whatsapp-business")) return "/dashboard/integracoes";
-  if (mode === "admin" && active === "/admin/meta") return active;
+  if (mode === "admin" && ["/admin/whatsapp-business", "/admin/google", "/admin/meta/social", "/admin/meta"].includes(active)) return "/admin/conexoes";
+  if (mode === "admin" && active === "/admin/seo") return "/admin/analytics";
+  if (mode === "admin" && active === "/admin/operacao/loja-editor") return "/admin/operacao/loja";
   const channels = attendanceChannels(mode).map(c => c.href);
   // Exact match only: /admin/meta/publicacoes is not an attendance channel.
   return channels.includes(active) || active === (mode === "admin" ? "/admin/meta/atendimento" : "/dashboard/meta/atendimento") ? channels[0] : active;
@@ -445,13 +477,16 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
 
 export function panelContextLinks(active: string, mode: PanelMode): { label: string; items: PanelContextLink[] } | null {
   const channels=attendanceChannels(mode);
+  if (mode === "admin") {
+    for (const [label, tabs] of [["Minha conta", clientAccountTabs], ["Site e buscas", clientSiteTabs], ["Contas conectadas", clientConnectionTabs]] as const) {
+      const items: PanelContextLink[] = tabs.map(t => ({ ...t, href: operationHref(t.href) }));
+      if (tabs === clientConnectionTabs) items.push({href:"/admin/meta/social",label:"Instagram e Facebook"},{href:"/admin/meta",label:"WhatsApp oficial"});
+      if (items.some(link => link.href === active)) return {label, items};
+    }
+  }
   if(channels.some(x=>x.href===active))return {label:"Canais de atendimento",items:channels};
   if(mode==="client"&&clientAccountTabs.some(x=>x.href===active))return {label:"Minha conta",items:clientAccountTabs};
   if(mode==="client"&&clientSiteTabs.some(x=>x.href===active))return {label:"Site e buscas",items:clientSiteTabs};
-  if(mode==="admin" && ["/admin/conexoes","/admin/meta/social","/admin/whatsapp-business"].includes(active)) return {label:"Contas conectadas",items:[
-    {href:"/admin/conexoes",label:"Todas as contas"}, {href:"/admin/meta/social",label:"Instagram e Facebook"},
-    {href:"/admin/whatsapp-business",label:"WhatsApp Business"}, {href:"/admin/meta",label:"WhatsApp oficial"},
-  ]};
   if(mode==="client"&&clientConnectionTabs.some(x=>x.href===active))return {label:"Contas conectadas",items:clientConnectionTabs};
   if(mode==="admin"&&["/admin/financeiro","/admin/planos"].includes(active))return {label:"Financeiro",items:[{href:"/admin/financeiro",label:"Visão geral"},{href:"/admin/planos",label:"Planos"},{href:"/admin/automacoes#financeiro",label:"Cobrança e renovação"}]};
   return null;

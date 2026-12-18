@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
 import {
   listPlatformCampaignOffers,
@@ -7,7 +7,7 @@ import {
 } from "@/lib/commerce/platform-campaigns";
 export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true, account: true });
   if (!workspace?.organization)
     return NextResponse.json({ error: "Entre no painel." }, { status: 401 });
   try {
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   }
 }
 export async function POST(request: NextRequest) {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true, account: true });
   if (!workspace?.organization)
     return NextResponse.json({ error: "Entre no painel." }, { status: 401 });
   const body = await request.json();

@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireOperationCompanyAccess, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { resolveDashboardCompanyId, statusForDashboardCompanyScopeError } from "@/lib/client-os/dashboard-route-scope";
 import { loadR2Config, putR2Object } from "@/lib/storage/r2";
 import { assertStorageUploadAllowed, recordOrganizationStorageUsage } from "@/lib/storage/quotas";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 // Editor da loja: envia uma imagem do computador (banner, logo, foto de página) e devolve o endereço público.
@@ -20,7 +19,7 @@ const allowed = new Map([
 ]);
 
 export async function POST(request: NextRequest) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
   if (!workspace) return NextResponse.json({ error: "Sessão obrigatória." }, { status: 401 });
 
   const form = await request.formData().catch(() => null);
@@ -33,7 +32,7 @@ export async function POST(request: NextRequest) {
   try {
     const client = createServiceClient();
     const companyId = resolveDashboardCompanyId({ workspace, missingMessage: "Cadastre uma empresa antes de editar a loja." });
-    const company = await requireClientCompanyAccess({ userId: workspace.user.id, companyId, client });
+    const company = await requireOperationCompanyAccess({ userId: workspace.user.id, companyId, client });
     await assertStorageUploadAllowed({
       client,
       organizationId: company.id,

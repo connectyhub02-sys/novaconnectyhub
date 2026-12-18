@@ -1,7 +1,8 @@
 "use client";
 import {consultationMoney} from '@/lib/intelligence/money';
+import { clientPresentationPath } from "@/lib/ui/operation-routes";
 import { panelTheme, panelGroupToneForHref, toneTint } from "@/lib/ui/panel-theme";
-import { groupPanelNavigation, matchesMenuSearch, panelContextLinks, panelDockHrefs, sidebarActiveHref, sidebarNavigation } from "@/lib/ui/panel-navigation";
+import { clientSectionLabel, operationNavigation, groupPanelNavigation, matchesMenuSearch, panelContextLinks, panelDockHrefs, sidebarActiveHref, sidebarNavigation } from "@/lib/ui/panel-navigation";
 import { AttendanceChannelIconMark } from "./attendance-channel-icon";
 import { CompanySwitcher } from "./company-switcher";
 import { isOwnOperation, operationsHome } from "@/lib/ui/admin-areas";
@@ -398,8 +399,10 @@ function ConnectyShellRoot({
     ? [{ label: "Sua conta", items: [{ label: "Criar empresa", href: "/dashboard/empresa", icon: Building2 }, ...restrictedClientSections[0].items] }]
     : restrictedClientSections;
   const clientVisibleSections = clientSections.map(section => ({ ...section, items: section.items.filter(item => hasProjects || item.href !== "/dashboard/infraestrutura") }));
-  const sections = groupPanelNavigation(mode === "admin" ? adminSections : workspaceRequired ? accountSections : clientVisibleSections, mode)
-    .map(section => mode !== "client" ? section : { ...section, label: section.label === "Conta" ? "Meu escritório" : section.label === "Redes sociais" ? "Social Media" : section.label });
+  const sections = mode === "admin"
+    ? operationNavigation(clientSections, adminSections)
+    : groupPanelNavigation(workspaceRequired ? accountSections : clientVisibleSections, "client")
+      .map(section => ({ ...section, label: clientSectionLabel(section.label) }));
   const activeItem = resolveActiveItem(sections, active);
   // Restricted (expired) accounts keep their few account links visible.
   const sidebarSections = restricted ? sections : sidebarNavigation(sections, mode);
@@ -817,7 +820,7 @@ function ConnectyShellRoot({
         <nav aria-label="Navegação principal" className="ch-sidebar-nav flex-1 overflow-y-auto px-3 pb-4 pt-1">
           {sidebarSections.map((section) => (
             <div key={section.label} className="ch-sidebar-section">
-              {section.label !== "Início" ? <p className="ch-sidebar-heading">{section.label}</p> : null}
+              {section.label === "Administração da plataforma" ? <p className="ch-sidebar-heading mt-4 border-t border-current/20 pt-4 font-semibold">{section.label}</p> : section.label !== "Início" ? <p className="ch-sidebar-heading">{section.label}</p> : mode === "admin" ? <p className="ch-sidebar-heading font-semibold">Nossa operação</p> : null}
               <div className="grid gap-px">
                 {section.items.map((item) => (
                   <SidebarLink
@@ -863,10 +866,10 @@ function ConnectyShellRoot({
                 Conta
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="my-2" style={{ background: "var(--ch-border)" }} />
-              {mode === "client" && (
+              {(
                 <DropdownMenuItem asChild className="cursor-pointer rounded-xl p-0 text-[13px]">
                   <Link
-                    href="/dashboard/minha-conta"
+                    href={mode === "admin" ? "/admin/operacao/minha-conta" : "/dashboard/minha-conta"}
                     className="mb-1 flex h-11 w-full items-center rounded-xl px-3 font-semibold"
                     style={{ background: "rgba(255,255,255,0.72)", color: "var(--ch-text)", border: "1px solid var(--ch-border)" }}
                   >
@@ -1089,10 +1092,10 @@ function ConnectyShellRoot({
                   <div className="ch-meta truncate font-normal">{role}</div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator className="my-2" style={{ background: "var(--ch-border)" }} />
-                {mode === "client" && (
+                {(
                   <DropdownMenuItem asChild className="cursor-pointer rounded-xl p-0 text-[13px]">
                     <Link
-                      href="/dashboard/minha-conta"
+                      href={mode === "admin" ? "/admin/operacao/minha-conta" : "/dashboard/minha-conta"}
                       className="mb-1 flex h-11 w-full items-center rounded-xl px-3 font-semibold"
                       style={{ background: "rgba(255,255,255,0.72)", color: "var(--ch-text)", border: "1px solid var(--ch-border)" }}
                     >
@@ -1188,7 +1191,7 @@ function ConnectyShellRoot({
           <div
             className={cn(
               "connecty-shell-content mx-auto w-full px-4 lg:px-8",
-              (isAttendancePage || active === "/dashboard/chat-meta" || active === "/admin/meta") ? "max-w-none lg:px-4 xl:px-5" : active === "/dashboard/voz" ? "max-w-none" : "max-w-[1480px]",
+              (isAttendancePage || active === "/dashboard/chat-meta" || active === "/admin/meta") ? "max-w-none lg:px-4 xl:px-5" : active === "/dashboard/voz" || active === "/admin/operacao/voz" ? "max-w-none" : "max-w-[1480px]",
               isAccountPage
                 ? "connecty-shell-content--compact pt-3 sm:pt-3 lg:py-3"
                 : "pt-5 lg:py-8",
@@ -2446,7 +2449,7 @@ const navIconByPath: Record<string, LucideIcon> = {
 };
 function NavIcon({ item, className }: { item: NavItem; className?: string }) {
   if (item.href === "/admin/meta" || item.href.endsWith("/api-oficial")) return <MetaLogo className={className} aria-hidden="true" />;
-  const Icon = navIconByPath[item.href.split(/[?#]/)[0]] ?? item.icon;
+  const Icon = navIconByPath[clientPresentationPath(item.href)] ?? item.icon;
   return <Icon className={className} aria-hidden="true" />;
 }
 
@@ -2528,7 +2531,7 @@ function MobileAppMenu({ active, mode, sections, onComingSoonClick, onClose, sto
       {mode === "client" && !restricted && !query ? <div className="px-4 pb-2"><CompanySwitcher /></div> : null}
       {!query && favoriteItems.length > 0 && <nav aria-label="Favoritos" className="ch-sheet-section"><p className="ch-sidebar-heading">Favoritos</p><div className="ch-sheet-list">{favoriteItems.map(item => <MobileMenuLink key={item.href} item={item} isActive={isActive(item.href, active)} onComingSoonClick={onComingSoonClick} onClick={onClose} />)}</div></nav>}
       <nav aria-label="Todas as funções">
-        {filtered.map(section => <section key={section.label} className="ch-sheet-section">{section.label !== "Início" ? <p className="ch-sidebar-heading">{section.label}</p> : null}
+        {filtered.map(section => <section key={section.label} className="ch-sheet-section">{section.label === "Administração da plataforma" ? <p className="ch-sidebar-heading mt-4 border-t border-current/20 pt-4 font-semibold">{section.label}</p> : section.label !== "Início" ? <p className="ch-sidebar-heading">{section.label}</p> : mode === "admin" ? <p className="ch-sidebar-heading font-semibold">Nossa operação</p> : null}
           <div className="ch-sheet-list">{section.items.map(item => <div key={item.href} className="flex min-w-0 items-center"><div className="min-w-0 flex-1"><MobileMenuLink item={item} isActive={isActive(item.href, query ? active : current)} onComingSoonClick={onComingSoonClick} onClick={onClose} /></div><button type="button" onClick={() => toggleFavorite(item.href)} aria-label={`${favorites.includes(item.href) ? "Remover" : "Adicionar"} ${item.label} ${favorites.includes(item.href) ? "dos" : "aos"} favoritos`} aria-pressed={favorites.includes(item.href)} className="grid size-11 shrink-0 place-items-center rounded-xl text-slate-400"><Star className={cn("size-4", favorites.includes(item.href) && "fill-blue-600 text-blue-600")} /></button></div>)}</div>
         </section>)}
         {!filtered.length && <p role="status" className="ch-meta px-1 py-6 text-center">Nenhuma área encontrada. Tente outro termo.</p>}
@@ -2742,7 +2745,7 @@ function dockLabel(item: NavItem, mode: "admin" | "client") {
 
 function isActive(href: string, current: string) {
   if (href === current) return true;
-  if (href !== "/admin" && href !== "/dashboard" && current.startsWith(`${href}/`)) return true;
+  if (href !== "/admin" && href !== operationsHome && href !== "/dashboard" && current.startsWith(`${href}/`)) return true;
   return false;
 }
 

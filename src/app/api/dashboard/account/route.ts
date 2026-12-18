@@ -13,7 +13,8 @@ import {
 import { getAccountCompletionStatusForUser, syncVerifiedPhoneWhatsappAvatar } from "@/lib/account/signup-completion";
 import { buildDashboardBillingCheckoutPath } from "@/lib/billing/plan-checkout";
 import { getOrganizationBillingAccess } from "@/lib/billing/trial";
-import { ensureStarterOrganization, getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
+import { ensureStarterOrganization } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { estimateReplies } from "@/lib/billing/reply-estimate";
 
@@ -141,7 +142,7 @@ type BillingCycleRow = {
 };
 
 export async function GET() {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -321,7 +322,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -377,7 +378,7 @@ export async function PATCH(request: NextRequest) {
       });
     }
 
-    const organizationToRename = workspace.organization
+    const organizationToRename = !workspace.profile.isPlatformAdmin && workspace.organization
       && ["owner", "admin"].includes(workspace.organization.role)
       && companyName
         ? workspace.organization

@@ -1,3 +1,4 @@
+import { operationRedirect } from "@/lib/ui/operation-routes";
 import {isPublishingServicePath} from "@/lib/billing/publishing-service-paths";
 import {isIntelligenceServicePath} from "@/lib/billing/intelligence-service-paths";
 import { isBillingRecoveryPath } from "@/lib/billing/recovery-paths";
@@ -162,7 +163,9 @@ export async function updateSession(request: NextRequest) {
       && isProtected
       && shouldRedirectPlatformAdminFromClientPage(pathname)
     ) {
-      return NextResponse.redirect(new URL("/admin", request.url));
+      const target = new URL(operationRedirect(pathname), request.url);
+      if (target.pathname !== "/admin") target.search = request.nextUrl.search;
+      return NextResponse.redirect(target);
     }
 
     if (accountCompletion && !accountCompletion.isComplete) {

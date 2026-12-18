@@ -35,6 +35,7 @@ function setup(initial: Row | null, race = false) {
     "@/lib/sales-catalog/category-icons": icons,
     "@/lib/sales-catalog/settings-write": writes,
     "@/lib/client-os/sales-catalog": { mapSalesCatalogSettings: (value: unknown) => value },
+    "@/lib/supabase/profile": { getCurrentWorkspace: async () => ({ user: {id:"owner"}, profile: {isPlatformAdmin:false}, organization: {id:"org"} }) },
     "@/lib/client-os/companies": { requireClientCompanyAccess: async ({ companyId }: { companyId: string }) => { if (companyId !== "org") throw Error("Empresa não autorizada"); return { id: "org" }; } },
   }, ["saveCatalogSettings"]);
   return { save: (body: Record<string, unknown>, companyId = "org") => mod.saveCatalogSettings({ client, companyId, userId: "owner", body }), row: () => row, mutations: () => mutations };

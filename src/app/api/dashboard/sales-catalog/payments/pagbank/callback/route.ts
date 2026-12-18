@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { assertBillableAccess } from "@/lib/billing/trial";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireOperationCompanyAccess, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { resolveDashboardCompanyId } from "@/lib/client-os/dashboard-route-scope";
 import { encryptCredentialValue } from "@/lib/security/credentials-crypto";
 import {
@@ -17,7 +17,6 @@ import {
   readPagBankProviderAccountId,
   serializePagBankOAuthTokens,
 } from "@/lib/sales-catalog/pagbank";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +36,7 @@ export async function GET(request: NextRequest) {
   let returnUrl = new URL("/dashboard/links", baseUrl);
   const code = request.nextUrl.searchParams.get("code")?.trim();
   const state = request.nextUrl.searchParams.get("state")?.trim();
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     const loginUrl = new URL("/login", baseUrl);
@@ -72,7 +71,7 @@ export async function GET(request: NextRequest) {
       workspace,
       requestedCompanyId: integration.organization_id,
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,

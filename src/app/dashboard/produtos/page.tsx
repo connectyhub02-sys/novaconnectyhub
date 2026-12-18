@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ClientProductsMarketplace } from "@/components/connectyhub-os/client-products-marketplace";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
-import { listClientCompanies } from "@/lib/client-os/companies";
+import { listOperationCompanies, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { getClientPlatformProductCatalog } from "@/lib/platform-products";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -15,14 +14,14 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardProdutosPage() {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     redirect("/login?next=%2Fdashboard%2Fprodutos");
   }
 
   const client = createServiceClient();
-  const companies = await listClientCompanies(workspace.user.id, client);
+  const companies = await listOperationCompanies(workspace.user.id, client);
   const catalog = await getClientPlatformProductCatalog({
     userId: workspace.user.id,
     companyIds: companies.map((company) => company.id),

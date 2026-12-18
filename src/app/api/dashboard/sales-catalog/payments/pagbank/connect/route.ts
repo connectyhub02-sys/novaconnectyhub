@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { assertBillableAccess } from "@/lib/billing/trial";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireOperationCompanyAccess, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { resolveDashboardCompanyId } from "@/lib/client-os/dashboard-route-scope";
 import {
   buildPagBankSellerConnectUrl,
@@ -9,7 +9,6 @@ import {
   getPagBankRequestedSellerScopes,
   isPagBankSandboxMode,
 } from "@/lib/sales-catalog/pagbank";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +19,7 @@ export async function GET(request: NextRequest) {
   const returnTo = normalizePagBankReturnTo(request.nextUrl.searchParams.get("returnTo"));
   const returnPath = returnTo === "integrations" ? "/dashboard/integracoes" : "/dashboard/links";
   const returnUrl = new URL(returnPath, baseUrl);
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     const loginUrl = new URL("/login", baseUrl);
@@ -36,7 +35,7 @@ export async function GET(request: NextRequest) {
       workspace,
       requestedCompanyId,
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,

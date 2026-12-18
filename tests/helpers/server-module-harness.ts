@@ -56,6 +56,11 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       // Ad-click capture of the official webhook: a no-op unless a test simulates it.
       if (name === "./whatsapp-conversions" && !(name in imports)) return { recordWhatsAppAdClick: async () => undefined };
       if (name in imports) return imports[name];
+      if (name === "@/lib/admin/operation-workspace") {
+        return serverModuleHarness("src/lib/admin/operation-workspace.ts", {
+          ...imports, react: { cache: (fn: unknown) => fn },
+        });
+      }
       if (name === '@/lib/auth/linkedin-review-access') return linkedinReviewAccess;
       if (name === "./campaign-pause-policy") return campaignPausePolicy;
       if (name === "./provider-error") return providerError;

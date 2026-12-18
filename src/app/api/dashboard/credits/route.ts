@@ -1,9 +1,9 @@
 import {NextResponse} from "next/server";
-import {getCurrentWorkspace} from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import {createServiceClient} from "@/lib/supabase/service";
 import {getContractAccess} from "@/lib/billing/contract-access";
 import {loadBillingOrderBumpProductOptions} from "@/lib/billing/plan-checkout";
-async function context(){const w=await getCurrentWorkspace({ account: true });if(!w?.organization)throw new Error("Entre na sua conta.");const c=createServiceClient();const a=await getContractAccess(w.organization.id,c);return {w,c,org:a.billing_organization_id};}
+async function context(){const w=await getOperationWorkspace({ account: true });if(!w?.organization)throw new Error("Entre na sua conta.");const c=createServiceClient();const a=await getContractAccess(w.organization.id,c);return {w,c,org:a.billing_organization_id};}
 export async function GET(){try{
  const {w,c,org}=await context();
  const [packs,policy,cards,wallet,alerts,runs,owner]=await Promise.all([

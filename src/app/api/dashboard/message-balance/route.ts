@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
 import { loadMetaMessageWalletSummary } from "@/lib/meta/message-billing";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // Official WhatsApp BRL balance of the current company (separate from AI credits).
 export async function GET() {
   try {
-    const workspace = await getCurrentWorkspace({ account: true });
+    const workspace = await getOperationWorkspace({ account: true });
     if (!workspace?.organization) return NextResponse.json({ error: "Entre na sua conta." }, { status: 401 });
     const client = createServiceClient();
     const [summary, credits] = await Promise.all([

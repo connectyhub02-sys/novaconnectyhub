@@ -6,10 +6,9 @@ import {
   formatAccountCompletionError,
   statusForAccountCompletionError,
 } from "@/lib/account/signup-completion";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireOperationCompanyAccess, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { buildPublicObjectUrl, loadR2Config, putR2Object, resolveR2ObjectKeyFromPublicUrl } from "@/lib/storage/r2";
 import { assertStorageUploadAllowed, recordOrganizationStorageUsage } from "@/lib/storage/quotas";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +25,7 @@ const allowedLogoMimeTypes = new Map([
 
 // Serve only the current organization's own uploaded logo as a same-origin WebGL texture.
 export async function GET(request: NextRequest) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
   const id = workspace?.organization?.id;
   if (!id || request.nextUrl.searchParams.get("companyId") !== id) {
     return new Response(null, { status: workspace ? 403 : 401 });
@@ -59,7 +58,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -91,7 +90,7 @@ export async function POST(request: NextRequest) {
 
   try {
     await assertAccountComplete({ userId: workspace.user.id, client });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,

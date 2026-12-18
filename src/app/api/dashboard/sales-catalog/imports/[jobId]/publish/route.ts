@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireOperationCompanyAccess, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { mapSalesCatalogItem } from "@/lib/client-os/sales-catalog";
 import {
   resolveDashboardCompanyId,
@@ -15,7 +15,6 @@ import {
   type SalesCatalogImportItemStatus,
 } from "@/lib/sales-catalog/importer";
 import type { ClientSalesCatalogItem } from "@/lib/sales-catalog/shared";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +34,7 @@ type SalesCatalogMemoryRow = {
 };
 
 export async function POST(request: NextRequest, context: { params: Promise<{ jobId: string }> }) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -50,7 +49,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ jo
       requestedCompanyId: readString(body.companyId),
       missingMessage: "Escolha uma empresa antes de publicar a importacao.",
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,

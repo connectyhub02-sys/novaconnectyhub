@@ -1,6 +1,7 @@
 import {preparePlatformCampaign} from "@/lib/commerce/platform-campaigns";
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentWorkspace, ensureStarterOrganization } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
+import { ensureStarterOrganization } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { assertAccountComplete } from "@/lib/account/signup-completion";
 import { formatAccessControlError, statusForAccessControlError } from "@/lib/billing/access-control";
@@ -10,7 +11,7 @@ import { loadBillingCheckoutIntent, readOrderBumpCreditAmount } from "@/lib/bill
 import { recordPlatformCustomerEvent } from "@/lib/billing/customer-journey";
 
 export async function POST(request: NextRequest) {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true });
   if (!workspace) return NextResponse.json({ error: "Entre na sua conta." }, { status: 401 });
   const body = await request.json().catch(() => null);
   if (typeof body?.productId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.productId)) return NextResponse.json({ error: "Produto inválido." }, { status: 400 });

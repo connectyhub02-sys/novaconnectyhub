@@ -1,3 +1,4 @@
+import { requireHeadOffice } from "@/lib/admin/operation-workspace";
 import { readFoodComposition } from "@/lib/sales-catalog/food-composition";
 import { readOperationHours } from "@/lib/sales-catalog/operation-hours";
 import { customerCatalogHighlight } from "@/lib/sales-catalog/shared";
@@ -268,15 +269,23 @@ type AgentRegistryRow = {
   metadata: JsonRecord | null;
 };
 
+async function catalogCompanies(
+  input: { userId: string; companyId?: string | null; internalCompanyId?: string },
+  client: SupabaseClient,
+) {
+  if (input.internalCompanyId) return [await requireHeadOffice(input.userId, input.internalCompanyId)];
+  if (input.companyId) return [await requireClientCompanyAccess({userId:input.userId, companyId:input.companyId, client})];
+  return listClientCompanies(input.userId, client);
+}
+
 export async function listClientSalesCatalog(input: {
   userId: string;
+  internalCompanyId?: string;
   companyId?: string | null;
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
-  const companyIds = input.companyId
-    ? [(await requireClientCompanyAccess({ userId: input.userId, companyId: input.companyId, client })).id]
-    : (await listClientCompanies(input.userId, client)).map((company) => company.id);
+  const companyIds = (await catalogCompanies(input, client)).map(company => company.id);
 
   if (companyIds.length === 0) {
     return [];
@@ -315,13 +324,12 @@ export async function listClientSalesCatalog(input: {
 
 export async function listClientSalesCatalogWhatsappInstances(input: {
   userId: string;
+  internalCompanyId?: string;
   companyId?: string | null;
   client?: SupabaseClient;
 }): Promise<ClientSalesCatalogWhatsappInstance[]> {
   const client = input.client ?? createServiceClient();
-  const companies = input.companyId
-    ? [await requireClientCompanyAccess({ userId: input.userId, companyId: input.companyId, client })]
-    : await listClientCompanies(input.userId, client);
+  const companies = await catalogCompanies(input, client);
   const companyIds = companies.map((company) => company.id);
 
   if (companyIds.length === 0) {
@@ -337,12 +345,12 @@ export async function listClientSalesCatalogWhatsappInstances(input: {
       .neq("status", "archived")
       .order("updated_at", { ascending: false })
       .returns<WhatsappInstanceRow[]>(),
-    client
-      .from("agent_registry")
-      .select("id, organization_id, name, persona_name, agent_code, status, metadata")
-      .in("organization_id", companyIds)
-      .neq("status", "archived")
-      .returns<AgentRegistryRow[]>(),
+    input.internalCompanyId
+      ? client.from("agent_registry").select("id, organization_id, name, persona_name, agent_code, status, metadata")
+        .eq("scope","platform").is("organization_id", null).neq("status","archived")
+        .contains("metadata", {admin_whatsapp:true,agent_kind:"whatsapp"}).returns<AgentRegistryRow[]>()
+      : client.from("agent_registry").select("id, organization_id, name, persona_name, agent_code, status, metadata")
+        .in("organization_id", companyIds).neq("status", "archived").returns<AgentRegistryRow[]>(),
   ]);
 
   if (instanceError) {
@@ -353,10 +361,13 @@ export async function listClientSalesCatalogWhatsappInstances(input: {
     throw new Error(`Nao foi possivel carregar os agentes WhatsApp: ${agentError.message}`);
   }
 
-  const agentsById = new Map((agents ?? []).map((agent) => [agent.id, agent]));
+  const scopedAgents = input.internalCompanyId
+    ? (agents ?? []).map(agent => ({ ...agent, organization_id: companyIds[0] }))
+    : agents ?? [];
+  const agentsById = new Map(scopedAgents.map((agent) => [agent.id, agent]));
   const agentsByCompany = new Map<string, AgentRegistryRow[]>();
 
-  for (const agent of agents ?? []) {
+  for (const agent of scopedAgents) {
     const companyId = readString(agent.organization_id);
     if (!companyId) continue;
 
@@ -388,13 +399,12 @@ export async function listClientSalesCatalogWhatsappInstances(input: {
 
 export async function listClientSalesCatalogSettings(input: {
   userId: string;
+  internalCompanyId?: string;
   companyId?: string | null;
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
-  const companyIds = input.companyId
-    ? [(await requireClientCompanyAccess({ userId: input.userId, companyId: input.companyId, client })).id]
-    : (await listClientCompanies(input.userId, client)).map((company) => company.id);
+  const companyIds = (await catalogCompanies(input, client)).map(company => company.id);
 
   if (companyIds.length === 0) {
     return [];
@@ -427,13 +437,12 @@ export async function listClientSalesCatalogSettings(input: {
 
 export async function listClientSalesCatalogShippingSettings(input: {
   userId: string;
+  internalCompanyId?: string;
   companyId?: string | null;
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
-  const companyIds = input.companyId
-    ? [(await requireClientCompanyAccess({ userId: input.userId, companyId: input.companyId, client })).id]
-    : (await listClientCompanies(input.userId, client)).map((company) => company.id);
+  const companyIds = (await catalogCompanies(input, client)).map(company => company.id);
 
   if (companyIds.length === 0) {
     return [];
@@ -466,13 +475,12 @@ export async function listClientSalesCatalogShippingSettings(input: {
 
 export async function listClientSalesCatalogOrders(input: {
   userId: string;
+  internalCompanyId?: string;
   companyId?: string | null;
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
-  const companyIds = input.companyId
-    ? [(await requireClientCompanyAccess({ userId: input.userId, companyId: input.companyId, client })).id]
-    : (await listClientCompanies(input.userId, client)).map((company) => company.id);
+  const companyIds = (await catalogCompanies(input, client)).map(company => company.id);
 
   if (companyIds.length === 0) {
     return [];
@@ -550,13 +558,12 @@ export async function listClientSalesCatalogOrders(input: {
 
 export async function listClientSalesCatalogPaymentIntegrations(input: {
   userId: string;
+  internalCompanyId?: string;
   companyId?: string | null;
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
-  const companyIds = input.companyId
-    ? [(await requireClientCompanyAccess({ userId: input.userId, companyId: input.companyId, client })).id]
-    : (await listClientCompanies(input.userId, client)).map((company) => company.id);
+  const companyIds = (await catalogCompanies(input, client)).map(company => company.id);
 
   if (companyIds.length === 0) {
     return [];
@@ -577,13 +584,12 @@ export async function listClientSalesCatalogPaymentIntegrations(input: {
 
 export async function listClientSalesCatalogPaymentSessions(input: {
   userId: string;
+  internalCompanyId?: string;
   companyId?: string | null;
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
-  const companyIds = input.companyId
-    ? [(await requireClientCompanyAccess({ userId: input.userId, companyId: input.companyId, client })).id]
-    : (await listClientCompanies(input.userId, client)).map((company) => company.id);
+  const companyIds = (await catalogCompanies(input, client)).map(company => company.id);
 
   if (companyIds.length === 0) {
     return [];

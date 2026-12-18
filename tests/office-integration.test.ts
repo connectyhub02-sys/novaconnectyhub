@@ -40,7 +40,8 @@ it("blocks cross-site writes and denies roles and skills before persistence",asy
   expect(await changeWork({...scope,canManage:false},task)).toBeNull();
   expect(db.client).not.toHaveBeenCalled();
   expect(await changeWork({...scope,plan:"starter"},task)).toBeNull();
-  expect(await changeWork({...scope,shell:"admin",plan:"internal"},{...task,skill:"flows"})).toBeNull();
+  expect(availableSkills("internal","admin").find(s=>s.id==="flows")?.href).toBe("/admin/operacao/automacoes");
+  expect(await changeWork({...scope,shell:"admin",plan:"internal"},{...task,skill:"coordination"})).toBeNull();
 });
 it("separates the two native permissions, rejects arbitrary customer requests and requires an idempotency key",()=>{
   const parse=(data:object)=>{

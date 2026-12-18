@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildAsaasAffiliateLandingUrl, resolveAsaasAffiliateLandingUrl } from "@/lib/sales-catalog/asaas";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
   const companyId = request.nextUrl.searchParams.get("companyId");
   const baseUrl = getAppBaseUrl();
 

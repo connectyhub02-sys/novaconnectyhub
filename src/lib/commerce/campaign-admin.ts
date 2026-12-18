@@ -6,9 +6,8 @@ import {
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { requirePlatformAdmin } from "@/lib/supabase/admin-auth";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace, requireOperationCompanyAccess } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
 import { assertContractAccess } from "@/lib/billing/contract-access";
 import { cancelStoreAgreement } from "./store-cancellation";
 import { parseCampaign } from "./campaigns";
@@ -22,13 +21,13 @@ export function campaignAdminHandlers(owner: "platform" | "store") {
       if (auth instanceof NextResponse) return auth;
       return { client, organizationId: null, userId: auth.userId };
     }
-    const workspace = await getCurrentWorkspace({ allowRestricted: true });
+    const workspace = await getOperationWorkspace({ allowRestricted: true });
     if (!workspace?.organization)
       return NextResponse.json(
         { error: "Entre no painel de uma empresa." },
         { status: 401 },
       );
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       client,
       userId: workspace.user.id,
       companyId: workspace.organization.id,

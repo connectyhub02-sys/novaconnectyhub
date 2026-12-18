@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { loadGoogleMapsCredentials } from "@/lib/google-maps/credentials";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET() {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Nao autenticado." }, { status: 401 });

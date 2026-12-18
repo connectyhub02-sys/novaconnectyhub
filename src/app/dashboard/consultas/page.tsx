@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { IntelligenceConsole } from "@/components/connectyhub-os/intelligence-console";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ConsultasDashboardPage() {
-  const workspace = await getCurrentWorkspace({ allowRestricted: true, account: true });
+  const workspace = await getOperationWorkspace({ allowRestricted: true, account: true });
   if (!workspace) {
     redirect("/login?next=/dashboard/consultas");
   }

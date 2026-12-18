@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireOperationCompanyAccess, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import {
   resolveDashboardCompanyId,
   statusForDashboardCompanyScopeError,
@@ -17,7 +17,6 @@ import {
   type SalesCatalogImportItemPatch,
   type SalesCatalogImportItemStatus,
 } from "@/lib/sales-catalog/importer";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +25,7 @@ export const runtime = "nodejs";
 type JsonRecord = Record<string, unknown>;
 
 export async function GET(request: NextRequest, context: { params: Promise<{ jobId: string }> }) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -40,7 +39,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ job
       requestedCompanyId: readString(request.nextUrl.searchParams.get("companyId")),
       missingMessage: "Escolha uma empresa antes de abrir a importacao.",
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,
@@ -58,7 +57,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ job
 }
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ jobId: string }> }) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -79,7 +78,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ j
       requestedCompanyId: readString(body.companyId),
       missingMessage: "Escolha uma empresa antes de editar a importacao.",
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,
@@ -116,7 +115,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ j
 }
 
 export async function DELETE(request: NextRequest, context: { params: Promise<{ jobId: string }> }) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
@@ -130,7 +129,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
       requestedCompanyId: readString(request.nextUrl.searchParams.get("companyId")),
       missingMessage: "Escolha uma empresa antes de cancelar a importacao.",
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,

@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PanelStorefrontEditor } from "@/components/storefront-pro/editor/panel-editor";
 import { getClientAgentsWorkspace } from "@/lib/client-os/agents";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireOperationCompanyAccess, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { listClientSalesCatalogWhatsappInstances } from "@/lib/client-os/sales-catalog";
 import { loadStorefrontProEditorData } from "@/lib/storefront-pro/live-server";
 import { defaultStorefrontProConfig, loadStorefrontProSettings } from "@/lib/storefront-pro/server";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -17,21 +16,24 @@ export const metadata: Metadata = {
 };
 
 export default async function StorefrontEditorPage() {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
   if (!workspace) redirect("/login?next=%2Fdashboard%2Floja-editor");
   if (!workspace.organization) redirect("/dashboard/empresa");
 
   const client = createServiceClient();
-  const company = await requireClientCompanyAccess({ userId: workspace.user.id, companyId: workspace.organization.id, client });
+  const internalCompanyId = workspace.profile.isPlatformAdmin ? workspace.organization?.id : undefined;
+  const company = await requireOperationCompanyAccess({ userId: workspace.user.id, companyId: workspace.organization.id, client });
   const live = await loadStorefrontProEditorData({ organizationId: company.id, storeName: company.name });
   const settings = await loadStorefrontProSettings({ client, organizationId: company.id, storeName: company.name, initialConfig: live.initialConfig });
   const [agentWorkspace, instances] = await Promise.all([
     getClientAgentsWorkspace({ userId: workspace.user.id, organizationId: company.id, company, client }).catch(() => null),
-    listClientSalesCatalogWhatsappInstances({ userId: workspace.user.id, companyId: company.id, client }).catch(() => []),
+    listClientSalesCatalogWhatsappInstances({ internalCompanyId, userId: workspace.user.id, companyId: company.id, client }).catch(() => []),
   ]);
   const agentIds = (agentWorkspace?.agents ?? []).map((agent) => agent.id);
   const { data: behaviorRows } = agentIds.length
-    ? await client.from("agent_registry").select("id, metadata").eq("organization_id", company.id).in("id", agentIds)
+    ? await (internalCompanyId
+      ? client.from("agent_registry").select("id, metadata").eq("scope", "platform").is("organization_id", null)
+      : client.from("agent_registry").select("id, metadata").eq("organization_id", company.id)).in("id", agentIds)
     : { data: [] as Array<{ id: string; metadata: Record<string, unknown> | null }> };
   // "Atender na loja e nos produtos" (agente onipresente) fica na configuração de cada agente.
   const storefrontOn = new Map((behaviorRows ?? []).map((row) => {

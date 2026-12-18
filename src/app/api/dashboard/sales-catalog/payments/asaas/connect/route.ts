@@ -1,13 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { assertBillableAccess } from "@/lib/billing/trial";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireOperationCompanyAccess, getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { resolveDashboardCompanyId } from "@/lib/client-os/dashboard-route-scope";
 import {
   mapSalesCatalogPaymentIntegration,
   type SalesCatalogPaymentIntegrationRow,
 } from "@/lib/client-os/sales-catalog";
 import { saveAsaasPaymentIntegration } from "@/lib/sales-catalog/asaas";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +15,7 @@ export const runtime = "nodejs";
 type JsonRecord = Record<string, unknown>;
 
 export async function POST(request: NextRequest) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await getOperationWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao expirada. Entre novamente para conectar o Asaas." }, { status: 401 });
@@ -37,7 +36,7 @@ export async function POST(request: NextRequest) {
       workspace,
       requestedCompanyId,
     });
-    const company = await requireClientCompanyAccess({
+    const company = await requireOperationCompanyAccess({
       userId: workspace.user.id,
       companyId,
       client,

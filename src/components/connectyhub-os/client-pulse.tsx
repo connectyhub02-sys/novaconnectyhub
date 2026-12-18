@@ -111,12 +111,14 @@ function DashboardSections({props,marketing}:{props:Props;marketing?:ReactNode})
       {id:"conversas",label:"Conversas e próximos passos",shortLabel:"Conversas",icon:MessagesSquare,iconColor:"#07866b"},
       {id:"divulgacao",label:"Visitas, anúncios e redes sociais",shortLabel:"Divulgação",icon:Globe,iconColor:"#8744cf",hidden:!marketing},
       {id:"relatorios",label:"Relatórios e armazenamento",shortLabel:"Relatórios",icon:ChartNoAxesCombined,iconColor:"#2463ed"},
-      {id:"equipe",label:"7 setores",icon:Users,iconColor:"#087bad"}
+      {id:"equipe",label:props.adminView?"Equipe da sede":"7 setores",icon:Users,iconColor:"#087bad"}
     ]}/>
     {tab==="conversas"&&props.conversations}
     {tab==="divulgacao"&&marketing}
     {tab==="relatorios"&&<div id="relatorios">{props.reports}</div>}
-    {tab==="equipe"&&<CompanyOffice companyId={props.companyId}/>}
+    {tab==="equipe"&&(props.adminView
+      ? <Link href="/admin/operacao" className="ch-btn ch-btn-secondary"><Users size={16}/>Ver setores e equipe da ConnectyHub</Link>
+      : <CompanyOffice companyId={props.companyId}/>)}
   </section>;
 }
 
@@ -210,10 +212,10 @@ export function ClientPulse(props:Props){
       <h1>{firstName?greeting+", "+firstName:companyName}</h1>
       <nav aria-label="Período dos indicadores">
         <CalendarDays size={15}/>{[7,30].map(n=><Link prefetch={false} key={n} aria-current={days===n?"true":undefined}
-          href={"/dashboard?"+(adminView?"view=client&":"")+"dias="+n} scroll={false}>{n} dias</Link>)}
+          href={(adminView?"/admin/operacao/inicio":"/dashboard")+"?dias="+n} scroll={false}>{n} dias</Link>)}
       </nav>
     </header>
-    <TeamDesk brand={companyName} logo={logo} shell="client" companyId={companyId} home={(view,failed,open,scene,visit,currentRoom)=>{
+    <TeamDesk brand={companyName} logo={logo} shell={adminView?"admin":"client"} companyId={companyId} home={(view,failed,open,scene,visit,currentRoom)=>{
       const active=view?.members.filter(m=>m.working);
       return <>
         <section className={s.office} aria-label="Meu escritório">
