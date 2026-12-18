@@ -20,6 +20,7 @@ import {
   Target,
   Workflow,
 } from "lucide-react";
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import type {
   AdminAgent,
@@ -103,7 +104,7 @@ export function AutonomousCommandCenter({
         description={meta.description}
         actions={
           view === "content"
-            ? <ContentHeaderActions schemaReady={overview.schemaReady} />
+            ? <Link href="/admin/criativos" className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white"><Palette size={16}/>Montar criativo</Link>
             : (
               <div className="flex flex-wrap gap-2">
                 <NeonBadge tone={overview.schemaReady ? "green" : "amber"}>
@@ -147,47 +148,6 @@ export function AutonomousCommandCenter({
       {view === "instances" && <InstancesView overview={overview} />}
       {view === "content" && <ContentView overview={overview} />}
     </ConnectyShell>
-  );
-}
-
-function ContentHeaderActions({ schemaReady }: { schemaReady: boolean }) {
-  return (
-    <div className="flex min-w-max items-center gap-2">
-      <CreativeActionButton icon={CalendarDays} label="Hoje" tone="amber" />
-      <CreativeActionButton icon={Sparkles} label="Gerar criativo IA" tone="violet" disabled={!schemaReady} />
-      <CreativeActionButton icon={Palette} label="Nova peca" tone="cyan" disabled />
-      <CreativeActionButton icon={Rocket} label="Publicar" tone="green" disabled />
-    </div>
-  );
-}
-
-function CreativeActionButton({
-  disabled = false,
-  icon: Icon,
-  label,
-  tone,
-}: {
-  disabled?: boolean;
-  icon: LucideIcon;
-  label: string;
-  tone: "green" | "cyan" | "amber" | "violet";
-}) {
-  const styles = toneClass(tone);
-
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-55",
-        styles.border,
-        styles.bg,
-        styles.text,
-      )}
-    >
-      <Icon className="h-4 w-4" />
-      <span>{label}</span>
-    </button>
   );
 }
 

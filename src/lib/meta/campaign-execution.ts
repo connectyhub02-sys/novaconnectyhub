@@ -1,3 +1,4 @@
+import { checkAdsPayment } from "./ads-payment";
 import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/lib/compliance/product-compliance";
 import "server-only";
 import { createHash } from "node:crypto";
@@ -81,7 +82,11 @@ export async function executeCampaign(client:SupabaseClient,org:string,user:stri
   if(ctx.adAccountId!==s.accountId || ctx.pageId!==s.pageId) throw Error("A conexão foi alterada. Reconecte os ativos originais antes de operar esta campanha.");
   const allowed=action==="create_paused"?["draft","awaiting_media","blocked"]:action==="activate"?["paused"]:["active","paused","blocked","uncertain"];
   if(!allowed.includes(e.status)) throw Error("Operação em andamento ou estado incompatível. Atualize o histórico; não recrie a campanha.");
-  if(action==="activate") assertBudgetApproval(s,e.snapshot_hash,approval);
+  if(action==="activate") {
+    assertBudgetApproval(s,e.snapshot_hash,approval);
+    const payment = await checkAdsPayment(ctx);
+    if(payment.state !== "on_file") throw Error(payment.message);
+  }
   const status=action==="create_paused"?"creating":action==="activate"?"activating":"pausing";
   const locked=await client.from("meta_campaign_executions").update({status,updated_at:new Date().toISOString(),error_message:null}).eq("id",id).eq("organization_id",org).eq("status",e.status).select("id").maybeSingle();
   if(locked.error || !locked.data) throw Error("Outra operação está em andamento.");

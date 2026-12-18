@@ -34,6 +34,7 @@ export function MetaAdBuilder({ companyId }: { companyId?: string }) {
       const response = await fetch(url + "&view=setup", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw Error(data.error);
+      setDest(data.numbers?.length ? "WHATSAPP" : "WEBSITE");
       setSetup(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Confira a conexão Meta.");

@@ -1,4 +1,5 @@
 "use client";
+import { MetaCampaignBrief } from "./meta-campaign-brief";
 import { useCallback, useEffect, useState } from "react";
 import { Sparkles, Upload, Download, Loader2, RefreshCw } from "lucide-react";
 import { creativeMediaIds, type CreativeMode, type CreativeReport, type CreativeBrief } from "@/lib/meta/creative-policy";
@@ -104,7 +105,15 @@ export function MetaCreativeStudio({ companyId, accountCurrency, publicationsHre
     {<div className="space-y-5 border-t border-slate-100 p-5">
       <p className="text-sm text-slate-600">Envie seu criativo, confira a análise e escolha entre orgânico ou pago. A IA utiliza os créditos da sua conta.</p>
       <div className="text-xs text-slate-500"><p className="font-medium">Como os créditos de IA são cobrados</p><p className="mt-1">Reservamos créditos antes da geração e cobramos o consumo efetivo uma única vez. Imagens, vídeo e áudio entram nos tokens medidos pelo provedor. O total aparece no histórico. Consultar um resultado salvo não gera nova cobrança.</p>{tariffs.map(t=><p key={t.feature}>{t.feature==="media_video_analysis"?"Análise de vídeo":t.feature==="media_image_analysis"?"Análise de imagem":"Propostas de campanha"}: {t.inputPerThousand.toLocaleString("pt-BR")} créditos / mil tokens de entrada + {t.outputPerThousand.toLocaleString("pt-BR")} / mil de saída{t.perMedia?` + ${t.perMedia.toLocaleString("pt-BR")} por mídia`:""}. Mínimo por solicitação: {t.minimum.toLocaleString("pt-BR")} créditos.</p>)}{!tariffs.length&&<p>As tarifas serão conferidas no servidor antes de gerar. Sem tarifa válida, a geração é bloqueada.</p>}</div>
-      <MetaTrendResearch companyId={companyId} onUse={text=>{setMode("analysis");setPrompt(text);setNotice("Pesquisa adicionada como contexto. Selecione seu criativo para analisar.");}}/>
+      {accountCurrency !== undefined && <fieldset disabled={busy}><MetaCampaignBrief currency={proposalCurrency} apply={brief => {
+        setMode("campaign"); setGoal(brief.goal); setAudience(brief.audience); setDestination(brief.destination);
+        setBudget(brief.budget); setAssistance(brief.strategy === "auto" ? "automatic" : "guided");
+        setBudgetMode(brief.strategy === "ABO" ? "ABO" : "CBO"); setPrompt(""); setSourceAnalysisId(null);
+        setAnalyze(true); setApprovalCheck(false);
+        setNotice("Confira o criativo e a verba. Gerar a proposta usa créditos de IA.");
+      }}/></fieldset>}
+      <details><summary className="cursor-pointer text-sm text-blue-700">Tendências e ideias</summary><MetaTrendResearch companyId={companyId} onUse={text=>{setMode("analysis");setPrompt(text);setNotice("Pesquisa adicionada como contexto. Selecione seu criativo para analisar.");}}/>
+      </details>
       <p className="text-sm font-semibold">{mode==="analysis"?"1. Envie o criativo · 2. Confira o diagnóstico":"3. Prepare o tráfego pago"}</p>
       {mode==="campaign"&&<button className={button} disabled={busy} onClick={()=>{setMode("analysis");setSourceAnalysisId(null);}}>Voltar à análise do criativo</button>}
       {mode === "campaign" && <fieldset className="rounded-xl bg-blue-50 p-3">

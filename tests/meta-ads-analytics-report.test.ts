@@ -66,3 +66,26 @@ describe("unified report sources", () => {
     expect(mocks.graph).not.toHaveBeenCalled();
   });
 });
+
+it("distinguishes an unavailable payment signal from a funding reference without disclosing it",async()=>{
+  const read=()=>getMetaAdsAnalytics(database().client, "org-a");
+  expect((await read()).adsPayment?.state).toBe("unknown");
+  mocks.graph.mockImplementation(async(_ctx,path,params)=>path.endsWith("/insights")?{data:[]}:
+    {id:path,account_status:1,is_prepay_account:false,funding_source:"4567111888",secret:params.fields});
+  const report=await read();
+  expect(report.adsPayment?.state).toBe("on_file");
+  expect(JSON.stringify(report)).not.toContain("4567111888");
+});
+
+it.each([
+  [{id:"act_1",account_status:1,is_prepay_account:true}, "prepaid"],
+  [{id:"act_1",account_status:2,funding_source:"123"}, "restricted"],
+  [{id:"act_2",account_status:1,funding_source:"123"}, "unknown"],
+  [{id:"act_1",account_status:1,funding_source:"0"}, "unknown"],
+])("treats the payment signal independently of the report for %o",async (payment,state)=>{
+  mocks.graph.mockImplementation(async (_ctx,path,params) => path.endsWith("/insights") ? {data:[]} :
+    params.fields.includes("funding_source") ? payment : {id:path,account_status:1});
+  const report=await getMetaAdsAnalytics(database().client,"org-a");
+  expect(report.status).toBe("empty");
+  expect(report.adsPayment?.state).toBe(state);
+});

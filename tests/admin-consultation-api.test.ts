@@ -32,7 +32,7 @@ async function render(params:Record<string,string>={}) {
 }
 it("requires platform admin before reading the dashboard",async()=>{
   session.admin=false;
-  expect(await render()).toContain("Acesso restrito");
+  await expect(render()).rejects.toMatchObject({ digest: expect.stringMatching(/^NEXT_REDIRECT;replace;\/dashboard;307;/) });
   expect(session.from).not.toHaveBeenCalled();
 });
 it("defaults to the API alone with direct private access to credentials and docs",async()=>{

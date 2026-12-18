@@ -1,0 +1,37 @@
+import { skillsFor, teamTier } from "./team";
+import { operationTools } from "@/lib/admin/operation-model";
+
+export type Space="admin"|"client";
+export type Assignment={id:string;skill:string;version:string;brief:string;status:"prepared"|"reviewed"|"cancelled";created_at:string;origin:string};
+export type TeamMember={id:string;name:string;sector:string;human:boolean;state:string;working:boolean};
+export type OfficeView={
+  organizationId:string;floor:number|null;observedAt:string;partial:boolean;members:TeamMember[];
+  tasks:Assignment[]|null;plan:string|null;canManage:boolean;paused:string[];
+};
+
+export function availableSkills(plan:string|null,shell:Space) {
+  return skillsFor(teamTier(plan)).filter(s=>s.id!=="coordination").map(s=>({
+    ...s,href:shell==="admin"?operationTools[s.id]?.href:s.href
+  })).filter(s=>s.href);
+}
+
+export function recommendSkill(text:string,plan:string|null,shell:Space){
+  const input=text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const rules:[RegExp,string][]=[
+    [/banner|criativ|imagem|carrossel|arte\b|foto/,"design"],
+    [/google ads/,"google"],[/anuncio|trafego|campanha|meta ads/,"meta"],
+    [/publica|postar|instagram|facebook/,"publish"],[/whatsapp|atendent|atendimento/,"support"],
+    [/catalogo|produto/,"catalog"],[/pedido|venda/,"orders"],[/automac|fluxo/,"flows"],
+    [/audio|voz/,"audio"],[/consulta|pesquis/,"tools"],[/seo|organica/,"seo"],[/relatorio|resultado/,"results"],
+  ];
+  const id=rules.find(([pattern])=>pattern.test(input))?.[1];
+  return availableSkills(plan,shell).find(s=>s.id===id);
+}
+
+export function teamMembers(plan:string|null,attendants:TeamMember[],generating:boolean){
+  const roles=skillsFor(teamTier(plan)).filter(s=>s.sector!=="support");
+  return [...attendants,...roles.map(s=>{
+    const working=generating && s.id===(roles.some(r=>r.id==="design")?"design":"publish");
+    return {id:s.id,sector:s.sector,human:false,name:s.specialist,working,state:working?"Gerando imagem":"Sem atividade confirmada"};
+  })];
+}

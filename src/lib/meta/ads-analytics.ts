@@ -1,4 +1,5 @@
 import "server-only";
+import { checkAdsPayment } from "./ads-payment";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, type AdsLeadsContext } from "./ads-leads-context";
 import { analyticsAccounts, analyticsPeriod, selectAnalyticsAccount, insightMetrics, sumInsights, type AdsCampaignMetrics, type AdsMetrics } from "./ads-analytics-model";
@@ -41,11 +42,12 @@ export async function getMetaAdsAnalytics(client: SupabaseClient, organizationId
   const params = { time_range: JSON.stringify({ since: period.since, until: period.until }), use_unified_attribution_setting: "true", action_report_time: "conversion" };
   const fields = "spend,impressions,clicks,actions,action_values";
   const errors: string[] = [];
-  const [campaignResult, dailyResult, pixelResult, crmResult] = await Promise.allSettled([
+  const [campaignResult, dailyResult, pixelResult, crmResult, payment] = await Promise.allSettled([
     readInsights(reportCtx, { ...params, level: "campaign", fields: `campaign_id,campaign_name,${fields}` }),
     readInsights(reportCtx, { ...params, level: "account", fields: `date_start,${fields}`, time_increment: "1" }),
     readPixelDiagnostics(client, organizationId, accountId, period),
     readLeadDiagnostics(client, organizationId, ctx.pageId, period),
+    checkAdsPayment(reportCtx),
   ]);
   const campaigns: AdsCampaignMetrics[] = campaignResult.status === "fulfilled" ? campaignResult.value.map(r => ({ id: String(r.campaign_id), name: String(r.campaign_name || r.campaign_id), ...insightMetrics(r) })).sort((a, b) => b.spend - a.spend) : [];
   const daily = dailyResult.status === "fulfilled" ? dailyResult.value.map(r => ({ date: String(r.date_start), ...insightMetrics(r) })).sort((a, b) => a.date.localeCompare(b.date)) : [];
@@ -57,6 +59,7 @@ export async function getMetaAdsAnalytics(client: SupabaseClient, organizationId
   const totals: AdsMetrics | null = campaignResult.status === "fulfilled" ? sumInsights(campaigns) : null;
   return { organizationId, accounts, selectedAccountId: accountId, connectedAccountId: ctx.adAccountId, pageId: ctx.pageId,
     account: { id: accountId, name: String(account.name || accountId), currency: typeof account.currency === "string" && /^[A-Z]{3}$/.test(account.currency) ? account.currency : null, timezone, status: Number(account.account_status) },
+    adsPayment: payment.status === "fulfilled" ? payment.value : null,
     period, fetchedAt: new Date().toISOString(), status: campaignResult.status === "rejected" ? "error" as const : campaigns.length ? "ready" as const : "empty" as const,
     totals, campaigns, daily, dailyAvailable: dailyResult.status === "fulfilled", errors,
     pixel: pixelResult.status === "fulfilled" ? pixelResult.value : null, crm: crmResult.status === "fulfilled" ? crmResult.value : null,

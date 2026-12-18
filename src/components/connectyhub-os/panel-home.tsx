@@ -100,7 +100,7 @@ export function ClientHomeStart({ overview, name }: { overview: ClientDashboardO
   ];
 
   return <HomeStart
-    eyebrow="Início"
+    eyebrow="Meu escritório"
     title={name}
     summary={`${summaryParts.join(" · ")}.`}
     primary={{ label: "Abrir conversas", href: "/dashboard/atendimento" }}

@@ -22,6 +22,7 @@ export function matchesProof(proof:NonNullable<ReturnType<typeof signedRequest>>
   }catch{return false}
 }
 export const maxActions: Record<string,string> = {
+  office:'Tower · consultar a equipe e o andamento da sede',office_prepare:'Tower · preparar tarefas da sede para revisão',
   project_read:'Projeto local · mapa e leitura de código',project_audit:'Projeto local · revisão diária e relatório',
   clients:'Clientes e empresas', balance:'Carteiras, saldo e consumo', customer_state:'Situação do cliente e agentes',
   overview:'Resumo do dia', dashboard:'Indicadores administrativos', finance:'Financeiro',
@@ -87,9 +88,15 @@ export function parseMaxOperation(body:string,digest:string){
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
       'clients','balance','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','edit_rule','confirm','receipt','operations',
-      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','dashboard','resources'
+      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','dashboard','resources','office','office_prepare'
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
+    if(input.action==='office'||input.action==='office_prepare'){
+      if(input.organizationId!==undefined)return null;
+      if(input.action==='office_prepare'&&(!deviceId.test(input.receiptId??'')||
+        typeof input.prompt!=='string'||input.prompt.trim().length<3||input.prompt.length>900||
+        typeof input.query!=='string'||!/^[a-z]{2,24}$/.test(input.query)))return null;
+    }
     if(input.organizationId&&['dashboard','analytics','seo','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','pricing','edit_price','confirm_price','price_receipt','compliance','edit_rule','operations'].includes(input.action))return null;
     if(['block_access','unblock_access','customer_state'].includes(input.action)&&!input.organizationId)return null;
     if(input.action==='agent_power'&&(!/^[0-9a-f-]{36}$/.test(input.agentId??'')||typeof input.enabled!=='boolean'))return null;

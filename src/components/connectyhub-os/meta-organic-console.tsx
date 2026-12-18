@@ -63,9 +63,12 @@ const emptyDraft: DraftState = {
   title: "",
 };
 
-export function MetaOrganicConsole({ overview: initialOverview, initialView = "compose", companyId, socialShell }: { companyId: string; overview: ClientMetaOrganicOverview; initialView?: "compose" | "calendar" | "library"; socialShell?: SocialShell }) {
+export function MetaOrganicConsole({ initialImages, overview: initialOverview, initialView = "compose", companyId, socialShell }: { initialImages?: MetaOrganicMedia[]; companyId: string; overview: ClientMetaOrganicOverview; initialView?: "compose" | "calendar" | "library"; socialShell?: SocialShell }) {
   const [view, setView] = useState(initialView);
-  const [draft, setDraft] = useState<DraftState>(emptyDraft);
+  const [draft, setDraft] = useState<DraftState>(()=>initialImages?.length ? {
+    ...emptyDraft, media:initialImages, format:initialImages.length>1?"carousel":"feed",
+    instagram:false, facebook:false
+  } : emptyDraft);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [overview, setOverview] = useState(initialOverview);
   const [keepFile,setKeepFile] = useState(false);
@@ -323,7 +326,8 @@ export function MetaOrganicConsole({ overview: initialOverview, initialView = "c
       />
 
       {socialShell && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900"><p>Histórico e formatos exclusivos de Instagram e Facebook. Para vídeos em várias redes, use o editor principal de Publicações.</p><Link className="font-medium underline" href={socialPath(socialShell, "contas")}>Gerenciar contas</Link></div>}
-      <div className="mb-5"><MetaCreativeStudio companyId={companyId} publicationsHref={socialShell ? socialPath(socialShell) : undefined}/></div>
+      {initialImages?.length ? <p className="mb-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">Revise a arte, escreva a legenda e selecione onde publicar. Salvar o rascunho não envia nada.</p>
+        : <div className="mb-5"><MetaCreativeStudio companyId={companyId} publicationsHref={socialShell ? socialPath(socialShell) : undefined}/></div>}
       <nav aria-label="Planejamento de publicações" className="mb-5 flex flex-wrap gap-2">
         {([["compose","Criar publicação"],["calendar","Calendário"],["library","Biblioteca de criativos"]] as const).map(([key,label]) => <button key={key} className={`rounded-xl border px-4 py-2 text-sm ${view===key ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-600"}`} onClick={()=>setView(key)}>{label}</button>)}
       </nav>
@@ -846,9 +850,10 @@ function ChannelToggle({
       className={cn(
         "inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-3 font-mono text-[11px] font-bold uppercase tracking-wide transition",
         active
-          ? "border-cyan-300/35 bg-cyan-300/15 text-cyan-100"
-          : "border-white/10 bg-white/[0.02] text-slate-500 hover:bg-white/[0.05]",
+          ? "border-blue-600 bg-blue-50 text-blue-800"
+          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
       )}
+      aria-pressed={active}
       onClick={onClick}
       type="button"
     >

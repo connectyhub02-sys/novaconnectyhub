@@ -20,7 +20,7 @@ beforeEach(()=>{vi.clearAllMocks();failCampaign=false;failAd=false;writes=[];obj
    if(path.includes("/")){const id=String(1000+Object.keys(objects).length);const o:any={id,account_id:"123",...params};if(params.targeting)o.targeting=JSON.parse(params.targeting);if(params.creative){const creative=JSON.parse(params.creative);o.creative={id:creative.creative_id,object_story_spec:JSON.parse(objects[creative.creative_id].object_story_spec)};o.campaign_id=objects[params.adset_id].campaign_id;}objects[id]=o;return {id};}
    objects[path].status=params.status;return {success:true};
   }
-  if(path==="act_123")return {id:"act_123",account_status:1,currency:"BRL"};
+  if(path==="act_123")return {id:"act_123",account_status:1,currency:"BRL",funding_source:"123"};
   if(path.endsWith("/adsets"))return {data:Object.values(objects).filter(o=>o.campaign_id===path.split("/")[0]&&o.targeting)};
   if(path.endsWith("/ads"))return {data:Object.values(objects).filter(o=>o.campaign_id===path.split("/")[0]&&o.creative)};
   return structuredClone(objects[path]);
@@ -39,4 +39,13 @@ it("creates ordered carousel attachments with each image uploaded once and all a
  const spec=JSON.parse(writes.find(w=>w.path.endsWith('/adcreatives'))!.params.object_story_spec);
  expect(spec.link_data.child_attachments).toHaveLength(2);expect(spec.link_data.multi_share_optimized).toBe(false);
  expect(writes.filter(w=>w.path.endsWith('/adimages'))).toHaveLength(2);expect(row.status).toBe("paused");expect(writes.some(w=>w.params.status==='ACTIVE')).toBe(false);
+});
+
+it("keeps a paused campaign intact when billing cannot be confirmed", async () => {
+  await executeCampaign(client(),"org","u","job","create_paused",{});
+  writes = [];
+  m.graph.mockResolvedValueOnce({id:"act_123",account_status:1,currency:"BRL"}).mockRejectedValueOnce(Error("private"));
+  await expect(executeCampaign(client(),"org","u","job","activate",{approveSpend:true,hash:"approved",totalMinor:14000,currency:"BRL"})).rejects.toThrow(/cobrança/);
+  expect(writes).toEqual([]);
+  expect(row.status).toBe("paused");
 });

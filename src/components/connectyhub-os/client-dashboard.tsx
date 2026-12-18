@@ -1,3 +1,4 @@
+import { CompanyOffice } from "./company-office";
 import Link from "next/link";
 import { DashboardDetails } from "./dashboard-details";
 import { ClientHomeStart } from "./panel-home";
@@ -95,6 +96,7 @@ export function ClientDashboard({
           </p>
         ) : null}
 
+        {overview.company?.id && <CompanyOffice key={overview.company.id} companyId={overview.company.id} />}
         <DashboardDetails>
           {overview.storage ? <StorageUsageBanner storage={overview.storage} /> : null}
 

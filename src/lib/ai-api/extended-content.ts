@@ -7,7 +7,7 @@ import { resolveAiFileParts, getOwnedAiResource } from "./files";
 import { beginAiOperation, reserveAiOperation, settleAiOperation, failAiOperation, type AiAuth, type AiOperation } from "./operation-ledger";
 import { aiProviderRequest } from "./provider-http";
 import { measureAiContent, publicContentResponse } from "./content-metering";
-import type { AiUnits } from "./operation-pricing";
+import {priceAiUnits,type AiUnits} from "./operation-pricing";
 import { resolveActiveBillingRates } from '@/lib/billing/metered-usage';
 import {isGeminiContract} from './gemini-contract';
 
@@ -66,11 +66,17 @@ export async function prepareExtendedContent(client:SupabaseClient,auth:AiAuth,o
 
 export async function completeExtendedContent(request:Request,raw:unknown,client:SupabaseClient=createServiceClient()) {
   const auth=await authenticateAi(request,client);
+  return completeAuthorizedContent(request,raw,client,auth);
+}
+
+export async function completeAuthorizedContent(request:Request,raw:unknown,client:SupabaseClient,auth:AiAuth,approvedReservation?:number) {
   const operation=await beginAiOperation(client,request,auth,'generation',record(raw));
   if(operation.replay)return operation.replay;
   let dispatched=false;
   try {
     const {body,units}=await prepareExtendedContent(client,auth,operation,raw);
+    if(approvedReservation!==undefined && auth.billing.planCode!=="internal" && priceAiUnits(operation.prices,units).credits>approvedReservation)
+      throw new AiApiError("quote_changed",409,"A reserva mudou. Consulte novamente antes de gerar.");
     await reserveAiOperation(client,operation,units);
     await rpc(client,'start_ai_request',{p_request:operation.id});dispatched=true;
     const result=await aiProviderRequest(client,`/v1beta/models/${operation.model.providerId}:generateContent`,'POST',body);

@@ -2,6 +2,8 @@ export type PanelMode = "admin" | "client";
 type NavigationDefinition = { group: string; label: string; aliases: string };
 /** Task ownership is explicit; providers and URL spelling do not decide the menu group. */
 export const panelNavigation: Record<string, NavigationDefinition> = {
+  "/admin/operacao": { group: "Início", label: "Nosso escritório", aliases: "Nossa operação ConnectyHub Tower equipe interna" },
+  "/admin/criativos": { group: "Redes sociais", label: "Estúdio de criativos", aliases: "Design banner carrossel artes imagens" },
   "/admin/google": { group: "Divulgação", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
   "/dashboard/google": { group: "Anúncios e resultados", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
   "/admin/conexoes": { group: "Operação", label: "Conexões", aliases: "Contas conectadas integrações próprias Meta Instagram Facebook TikTok YouTube Google Bing" },
@@ -156,6 +158,8 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Integracoes Clientes"
   },
   "/admin/max": { group:"Desenvolvimento",label:"Max interno",aliases:"Identidade empresarial dispositivo CTO conexão privada" },
+  "/admin/skills": { group:"Desenvolvimento",label:"Central de skills",aliases:"Equipe digital agentes especialistas escritório" },
+  "/dashboard/criativos": { group:"Redes sociais",label:"Estúdio de criativos",aliases:"Arte post banner carrossel fotos imagens" },
   "/admin/desenvolvedores": { group:"Desenvolvimento",label:"Projetos e chaves",aliases:"Chaves API MCP consultas IA voz empresas" },
   "/admin/documentacao": { group:"Desenvolvimento",label:"Documentação interna",aliases:"OpenAPI docs guias integração" },
   "/admin/api-oficial": { group:"Desenvolvimento",label:"API oficial Meta",aliases:"WhatsApp Meta MCP" },

@@ -37,7 +37,11 @@ import {
 
 const socialTabIcons: Record<string, LucideIcon> = { publicacoes: Share2, whatsapp: MessageCircle, calendario: CalendarRange, biblioteca: Images, contas: Link2 };
 
-export async function SocialWorkspacePage({ shell, area, outcome, initialCompose = false, initialMediaId }: { shell: SocialShell; area: string; outcome?: string; initialCompose?: boolean; initialMediaId?: string }) {
+import { selectCreativeImages } from "@/lib/social/creative-selection";
+import { CreativeLibrary } from "./creative-library";
+
+export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, initialCompose = false, initialMediaId }: { creativeIds?: string; shell: SocialShell; area: string; outcome?: string; initialCompose?: boolean; initialMediaId?: string }) {
+  let gallery = null;
   await connection();
   if (!socialAreas.includes(area as SocialArea)) notFound();
   if (shell === "admin" && area === "contas") redirect(`/admin/conexoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ""}`);
@@ -156,7 +160,19 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
     else if (!entitlement.allowed) content = <FeatureUpgradePanel entitlement={entitlement} title="Publicações" description="Disponível nos planos ativos, conforme as permissões da conta."/>;
     else {
       const overview = await getClientMetaOrganicOverview({ userId: workspace.user.id, organizationId: company.id }).catch(() => null);
-      content = isMetaReview ? (overview ? <>{area === "publicacoes" && <MetaReviewInsights companyId={company.id}/>}<MetaOrganicConsole overview={overview} companyId={company.id} initialView={area === "calendario" ? "calendar" : area === "biblioteca" ? "library" : "compose"}/></> : <p role="alert">Não foi possível carregar o histórico Meta.</p>) : <SocialPublishingConsole key={`${company.id}:${area}`} companyId={company.id} shell={shell} area={area} initialCompose={initialCompose} initialMediaId={initialMediaId} canManage={["owner","admin"].includes(company.role)} legacyPosts={overview?.items ?? []} metaComposer={!isLinkedinReview && area !== "biblioteca" ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="mb-4 text-sm text-slate-600">Fotos, carrosséis, stories e histórico dos formatos Meta. Para o mesmo vídeo em várias redes, use a aba Vídeo.</p>{overview ? <MetaOrganicConsole overview={overview} companyId={company.id} initialView="compose" socialShell={shell}/> : <p role="alert">Não foi possível consultar os formatos Meta. Atualize a página.</p>}</div> : undefined}/>;
+      const regular = !isLinkedinReview && !isMetaReview && !publishingOnly;
+      const canManage = ["owner","admin"].includes(company.role);
+      const images = canManage && regular && area==="publicacoes" && creativeIds && overview
+        ? selectCreativeImages(creativeIds, company.id, overview.media) : [];
+      if (area==="biblioteca" && regular) {
+        gallery = overview ? <CreativeLibrary companyId={company.id} shell={shell} media={overview.media}/> :
+          <p role="alert" className="mb-4 text-sm text-amber-800">Não foi possível carregar as imagens da empresa.</p>;
+      } else if (regular && creativeIds && !canManage) {
+        gallery = <p role="alert">Somente responsáveis autorizados podem preparar publicações da empresa.</p>;
+      } else if (regular && creativeIds && !images.length) {
+        gallery = <p role="alert" className="mb-4 text-sm text-amber-800">As imagens não estão disponíveis na biblioteca recente desta empresa. Selecione a arte novamente.</p>;
+      }
+      content = isMetaReview ? (overview ? <>{area === "publicacoes" && <MetaReviewInsights companyId={company.id}/>}<MetaOrganicConsole overview={overview} companyId={company.id} initialView={area === "calendario" ? "calendar" : area === "biblioteca" ? "library" : "compose"}/></> : <p role="alert">Não foi possível carregar o histórico Meta.</p>) : <SocialPublishingConsole key={`${company.id}:${area}:${images.length ? creativeIds : ""}`} initialArt={images.length>0} companyId={company.id} shell={shell} area={area} initialCompose={initialCompose} initialMediaId={initialMediaId} canManage={canManage} legacyPosts={overview?.items ?? []} metaComposer={!isLinkedinReview && area !== "biblioteca" ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="mb-4 text-sm text-slate-600">Fotos, carrosséis, stories e histórico dos formatos Meta. Para o mesmo vídeo em várias redes, use a aba Vídeo.</p>{overview ? <MetaOrganicConsole overview={overview} companyId={company.id} initialImages={images} initialView="compose" socialShell={shell}/> : <p role="alert">Não foi possível consultar os formatos Meta. Atualize a página.</p>}</div> : undefined}/>;
     }
   }
   // Contas conectadas fica no menu lateral; a aba só aparece para quem não tem esse menu.
@@ -168,6 +184,7 @@ export async function SocialWorkspacePage({ shell, area, outcome, initialCompose
     <nav aria-label="Redes sociais" className="mb-4 flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] sm:mb-6">{navItems.map(item => { const Icon = socialTabIcons[item.key]; return <Link key={item.key} href={item.href} aria-current={activeTab === item.key ? "page" : undefined} className={`-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-3 pt-1 text-sm font-medium transition ${activeTab === item.key ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600"}`}><Icon size={16} aria-hidden="true" /><span className="sm:hidden">{({publicacoes:"Posts",whatsapp:"WhatsApp",calendario:"Agenda",biblioteca:"Mídias",contas:"Contas"} as Record<string,string>)[item.key]}</span><span className="hidden sm:inline">{item.label}</span></Link>; })}</nav>
     {shell === "admin" && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
     {area==="publicacoes" && !isLinkedinReview && !isMetaReview && !publishingOnly && <MetaProfileInsights key={company.id} companyId={company.id}/>}
+    {gallery}
     {content}
   </>;
   if (isLinkedinReview) return <main className="min-h-screen bg-slate-50 p-4 text-slate-900 sm:p-8"><div className="mx-auto max-w-7xl"><header className="mb-6"><h1 className="text-xl font-semibold">ConnectyHub · LinkedIn Review</h1><p className="mt-1 text-sm text-slate-600">Ambiente de avaliação isolado. Conecte uma página autorizada, publique um vídeo e confira os resultados do LinkedIn.</p></header>{body}</div></main>;

@@ -4,6 +4,7 @@ import { panelTheme, panelGroupToneForHref, toneTint } from "@/lib/ui/panel-them
 import { groupPanelNavigation, matchesMenuSearch, panelContextLinks, panelDockHrefs, sidebarActiveHref, sidebarNavigation } from "@/lib/ui/panel-navigation";
 import { AttendanceChannelIconMark } from "./attendance-channel-icon";
 import { CompanySwitcher } from "./company-switcher";
+import { adminAreaSections, isOwnOperation, operationsHome } from "@/lib/ui/admin-areas";
 import { metaWorkspaceItems } from "@/lib/meta/workspace-navigation";
 import { socialNavigation } from "@/lib/social/policy";
 import { DialogFrame } from "@/components/ui/dialog-frame";
@@ -187,6 +188,8 @@ const adminSections: NavSection[] = [
     label: "Operação",
     items: [
       { label: "Dashboard",   href: "/admin",              icon: BarChart3, tone: "blue" },
+      { label: "Nosso escritório", href: "/admin/operacao", icon: Building2, tone: "sky" },
+      { label: "Estúdio de criativos", href: "/admin/criativos", icon: Camera, tone: "violet" },
       { label: "Conexões", href: "/admin/conexoes", icon: PlugZap, tone: "teal" },
       { label: "Agentes",     href: "/admin/agentes",      icon: Bot, tone: "violet" },
 
@@ -233,6 +236,7 @@ const adminSections: NavSection[] = [
     label: "Desenvolvimento",
     items: [
       { label: "Max interno", href: "/admin/max", icon: Bot, tone: "violet" },
+      { label: "Central de skills", href: "/admin/skills", icon: BrainCircuit, tone: "sky" },
       { label: "Projetos e chaves", href: "/admin/desenvolvedores", icon: CodeXml, tone: "blue" },
       { label: "Documentação interna", href: "/admin/documentacao", icon: BookOpen, tone: "teal" },
       { label: "API WhatsApp",      href: "/admin/api-whatsapp",      icon: PlugZap, tone: "emerald" },
@@ -268,6 +272,7 @@ const clientSections: NavSection[] = [
     items: [
       { label: "Dashboard",    href: "/dashboard",                icon: BarChart3, tone: "blue" },
       { label: "Minha Empresa",href: "/dashboard/empresa",        icon: Building2, tone: "sky" },
+      { label: "Estúdio de criativos", href: "/dashboard/criativos", icon: Camera, tone: "violet" },
       { label: "Agentes",      href: "/dashboard/whatsapp",       icon: Bot, tone: "violet" },
       { label: "Atendimento",  href: "/dashboard/atendimento",    icon: MessageCircle, tone: "blue" },
       { label: "WhatsApp Business", href: "/dashboard/whatsapp-business", icon: BadgeCheck, tone: "teal" },
@@ -365,6 +370,19 @@ function NestedConnectyShell({
   return <>{children}</>;
 }
 
+function AdminAreaSwitcher({ active, close }: { active: string; close?: () => void }) {
+  const own = isOwnOperation(active);
+  return <nav aria-label="Ambiente administrativo" className="mx-3 mb-2 grid gap-1 rounded-xl border border-slate-200 bg-white p-1 text-sm text-slate-700">
+    {[[operationsHome, "Nossa operação"], ["/admin", "Gestão da plataforma"]].map(([href, label]) => (
+      <Link key={href} href={href} prefetch={false} onClick={close}
+        aria-current={(href === operationsHome) === own ? "true" : undefined}
+        className="flex min-h-10 items-center gap-2 rounded-lg px-2 font-medium aria-current:bg-blue-100 aria-current:text-blue-800 hover:bg-slate-100">
+        {href === operationsHome ? <Building2 size={16}/> : <BrainCircuit size={16}/>}{label}
+      </Link>
+    ))}
+  </nav>;
+}
+
 function ConnectyShellRoot({
   mode,
   children,
@@ -389,10 +407,12 @@ function ConnectyShellRoot({
     ? [{ label: "Sua conta", items: [{ label: "Criar empresa", href: "/dashboard/empresa", icon: Building2 }, ...restrictedClientSections[0].items] }]
     : restrictedClientSections;
   const clientVisibleSections = clientSections.map(section => ({ ...section, items: section.items.filter(item => hasProjects || item.href !== "/dashboard/infraestrutura") }));
-  const sections = groupPanelNavigation(mode === "admin" ? adminSections : workspaceRequired ? accountSections : clientVisibleSections, mode);
+  const sections = groupPanelNavigation(mode === "admin" ? adminSections : workspaceRequired ? accountSections : clientVisibleSections, mode)
+    .map(section => mode !== "client" ? section : { ...section, label: section.label === "Conta" ? "Meu escritório" : section.label === "Redes sociais" ? "Social Media" : section.label });
   const activeItem = resolveActiveItem(sections, active);
   // Restricted (expired) accounts keep their few account links visible.
-  const sidebarSections = restricted ? sections : sidebarNavigation(sections, mode);
+  const areaSections = mode === "admin" ? adminAreaSections(sections, active) : sections;
+  const sidebarSections = restricted ? areaSections : sidebarNavigation(areaSections, mode);
   const sidebarActive = resolveActiveItem(sidebarSections, sidebarActiveHref(active, mode));
   const activeTone: AccentTone = activeItem?.tone ?? "blue";
   const name      = mode === "admin" ? "ConnectyHub" : (workspaceName ?? "Minha empresa");
@@ -401,7 +421,7 @@ function ConnectyShellRoot({
   const switchLbl = "Ir para a administração";
   const canSwitch = mode === "client" && isPlatformAdmin;
   const pageLabel = activeItem?.label ?? "Dashboard";
-  const mobileDockItems = getMobileDockItems(sections, mode);
+  const mobileDockItems = getMobileDockItems(areaSections, mode);
   const contextNavigation = panelContextLinks(active, mode);
   // A tab is shown only when its page is in the authorized menu; "Visitantes da loja" lives under the
   // Atendimento page itself, so it follows that page's access.
@@ -804,7 +824,7 @@ function ConnectyShellRoot({
         {/* Empresa em que o painel trabalha: vem antes de tudo, porque tudo aponta para ela. */}
         {mode === "client" && !workspaceRequired && !restricted ? <div className="shrink-0 px-3 pb-2"><CompanySwitcher fallbackName={workspaceName} /></div> : null}
 
-        {/* Nav: every destination visible; group names are quiet labels. */}
+        {mode === "admin" && <AdminAreaSwitcher active={active}/>}
         <nav aria-label="Navegação principal" className="ch-sidebar-nav flex-1 overflow-y-auto px-3 pb-4 pt-1">
           {sidebarSections.map((section) => (
             <div key={section.label} className="ch-sidebar-section">
@@ -2499,9 +2519,10 @@ function MobileAppMenu({ active, mode, sections, onComingSoonClick, onClose, sto
     const next = favorites.includes(href) ? favorites.filter(item => item !== href) : [...favorites.slice(-3), href];
     setFavorites(next); try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Session-only if storage is unavailable. */ }
   }
-  const favoriteItems = sections.flatMap(section => section.items).filter(item => favorites.includes(item.href));
+  const area = mode === "admin" ? adminAreaSections(sections, active) : sections;
+  const favoriteItems = area.flatMap(section => section.items).filter(item => favorites.includes(item.href));
   const current = sidebarActiveHref(active, mode);
-  const filtered = (query || restricted ? sections : sidebarNavigation(sections, mode)).map(section => ({ ...section, items: section.items.filter(item =>
+  const filtered = (query || restricted ? sections : sidebarNavigation(area, mode)).map(section => ({ ...section, items: section.items.filter(item =>
     matchesMenuSearch(section.label, item, query)
   ) })).filter(section => section.items.length);
   return <>
@@ -2517,6 +2538,7 @@ function MobileAppMenu({ active, mode, sections, onComingSoonClick, onClose, sto
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar uma área ou função" />
       </label>
       {mode === "client" && !restricted && !query ? <div className="px-4 pb-2"><CompanySwitcher /></div> : null}
+      {mode === "admin" && !query && <AdminAreaSwitcher active={active} close={onClose}/>}
       {!query && favoriteItems.length > 0 && <nav aria-label="Favoritos" className="ch-sheet-section"><p className="ch-sidebar-heading">Favoritos</p><div className="ch-sheet-list">{favoriteItems.map(item => <MobileMenuLink key={item.href} item={item} isActive={isActive(item.href, active)} onComingSoonClick={onComingSoonClick} onClick={onClose} />)}</div></nav>}
       <nav aria-label="Todas as funções">
         {filtered.map(section => <section key={section.label} className="ch-sheet-section">{section.label !== "Início" ? <p className="ch-sidebar-heading">{section.label}</p> : null}
@@ -2700,14 +2722,18 @@ function MobileDockLink({
 }
 
 function getMobileDockItems(sections: NavSection[], mode: "admin" | "client") {
-  const dockHrefs = panelDockHrefs(mode);
   const items = sections.flatMap((section) => section.items);
+  const dockHrefs = mode === "admin" && items.some(i=>i.href===operationsHome)
+    ? [operationsHome, "/admin/whatsapp/atendimento", "/admin/agentes", "/admin/redes-sociais/publicacoes"]
+    : panelDockHrefs(mode);
 
   const preferred = dockHrefs.map(href => items.find(item => item.href === href)).filter((item): item is NavItem => Boolean(item));
   return [...preferred, ...items.filter(item => !preferred.some(entry => entry.href === item.href))].slice(0, 4);
 }
 
 function dockLabel(item: NavItem, mode: "admin" | "client") {
+  if (item.href === operationsHome) return "Escritório";
+  if (item.href === "/admin/agentes") return "Agentes";
   if (item.href === "/admin" || item.href === "/dashboard") {
     return "Início";
   }

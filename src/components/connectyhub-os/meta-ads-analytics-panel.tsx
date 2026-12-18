@@ -1,6 +1,6 @@
 "use client";
 import { MetaAdBuilder } from "./meta-ad-builder";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RefreshCw, BarChart3, ShieldCheck, CircleDollarSign, Megaphone, MousePointerClick, Sparkles, Target, Users } from "lucide-react";
 import { EmptyState, StatCard, uiPrimaryButton } from "./ui-kit";
 import type { MetaAdsAnalytics } from "@/lib/meta/ads-analytics";
@@ -19,6 +19,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const [query, setQuery] = useState("days=30"), [revision, setRevision] = useState(0), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const [ai, setAi] = useState(""), [aiBusy, setAiBusy] = useState(false);
   const [advanced, setAdvanced] = useState<"medicao" | "leads" | null>(null);
+  const studio = useRef<HTMLDetailsElement>(null);
   const endpoint = `/api/dashboard/meta-analytics?${query}${companyId ? `&companyId=${encodeURIComponent(companyId)}` : ""}`;
   const integrationHref = admin ? "/admin/meta" : "/dashboard/integracoes#meta-ads-guiado";
   useEffect(() => {
@@ -54,10 +55,11 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const t = report?.totals;
   const notConnected = !loading && !report && Boolean(error);
   const maxSpend = Math.max(1, ...(report?.daily.map(d => d.spend) || []));
-  return <div className="space-y-5">
+  return <div className="space-y-3">
     <PageHeader eyebrow="Anúncios e resultados" title="Meta Ads" description="Anúncios no Instagram e Facebook, e os clientes que eles trazem."
-      actions={notConnected ? undefined : <a href="#criativos-ia" className={uiPrimaryButton}><Sparkles size={16}/>Criar anúncio com IA</a>} />
-    {report && report.connectedAccountId===report.selectedAccountId && <MetaAdBuilder key={companyId+":"+report.selectedAccountId} companyId={companyId}/>}
+      actions={notConnected ? undefined : <button type="button" className={uiPrimaryButton} onClick={() => {
+        if(studio.current) { studio.current.open = true; studio.current.scrollIntoView({block: "start"}); }
+      }}><Sparkles size={16}/>Criar campanha com IA</button>} />
     {notConnected ? <EmptyState icon={Megaphone} tone="blue" title="Conecte o Facebook para ver seus anúncios" description="Gasto, alcance e clientes de cada campanha, e criação de anúncios com IA." action={{ label: "Conectar Facebook", href: integrationHref }}>
       <p className="mt-3 text-xs text-slate-500">{error}</p>
     </EmptyState> : null}
@@ -76,13 +78,22 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     {error && !notConnected && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error} <a className="underline" href={integrationHref}>Ver conexão Meta</a></p>}
     {report && <>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><p>{report.account.name} · {date(report.period.since)} a {date(report.period.until)} · {report.period.timezone}</p><p>Consulta: {new Date(report.fetchedAt).toLocaleString("pt-BR")}</p></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+        <div><strong>Cobrança da conta {report.selectedAccountId.replace("act_", "")}</strong>
+          <p className={report.adsPayment?.state === "on_file" ? "text-slate-600" : "text-amber-800"}>{report.adsPayment?.message || "Confira a cobrança na Meta."}</p>
+          <p className="text-xs text-slate-500">Selecione essa conta na Meta. Ao voltar, atualize o relatório.</p>
+        </div>
+        <a href="https://business.facebook.com/billing_hub/payment_settings" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-blue-200 px-3 py-2 font-medium text-blue-700 hover:bg-blue-50">
+          <CircleDollarSign size={16}/>Gerenciar pagamento na Meta ↗
+        </a>
+      </div>
       {report.errors.map(e => <p key={e} role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{e}</p>)}
       {report.status === "empty" && <div className="flex gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900"><BarChart3 size={22}/><div><strong>Conexão confirmada. Sem métricas de campanhas neste período.</strong><p className="mt-1">Você pode consultar outro período. Não é necessário criar anúncios para validar a integração.</p></div></div>}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4 [&>div]:gap-2 [&>div]:px-3 [&>div]:py-2">
         <StatCard icon={CircleDollarSign} tone="teal" label="Investido" value={money(t?.spend)} hint={t?.cpm != null ? `CPM ${money(t.cpm)}` : undefined}/>
         <StatCard icon={MousePointerClick} tone="blue" label="Cliques" value={number(t?.clicks)} hint={t?.ctr != null ? `CTR ${number(t.ctr, 2)}%` : undefined}/>
-        <StatCard icon={Users} tone="indigo" label="Clientes (leads)" value={number(t?.leads, 2)} hint={report.crm?.imported ? `${number(report.crm.imported)} recebidos no CRM` : "atribuídos pela Meta"}/>
-        <StatCard icon={Target} tone="amber" label="Custo por cliente" value={money(t?.cpl)} hint="investido ÷ leads"/>
+        <StatCard icon={Users} tone="indigo" label="Leads da Meta" value={number(t?.leads, 2)} hint={report.crm?.imported ? `${number(report.crm.imported)} recebidos no CRM` : "atribuídos pela Meta"}/>
+        <StatCard icon={Target} tone="amber" label="Custo por lead" value={money(t?.cpl)} hint="investido ÷ leads"/>
       </div>
       {(t?.purchases || t?.purchaseValue || t?.impressions) ? <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {t?.impressions ? <Metric title="Impressões" value={number(t.impressions)} detail="exibições dos anúncios"/> : null}
@@ -99,7 +110,9 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       <Panel title="Resultados por campanha" eyebrow="Somente campanhas com métricas no período">
         {!report.totals ? <p className="text-sm text-amber-800">Métricas indisponíveis. Atualize após corrigir o aviso acima.</p> : !report.campaigns.length ? <p className="text-sm text-slate-500">Nenhuma campanha com resultados neste período.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b text-xs text-slate-500"><tr>{["Campanha", "Investimento", "Impressões", "Cliques", "Leads Meta", "Compras", "ROAS"].map(h => <th className="whitespace-nowrap px-3 py-3" key={h}>{h}</th>)}</tr></thead><tbody>{report.campaigns.map(c => <tr key={c.id} className="border-b last:border-0"><td className="min-w-48 px-3 py-3"><strong>{c.name}</strong><p className="text-xs text-slate-500">{c.id}</p></td>{[money(c.spend), number(c.impressions), number(c.clicks), number(c.leads, 2), number(c.purchases, 2), number(c.roas, 2)].map((v, i) => <td key={i} className="whitespace-nowrap px-3 py-3">{v}</td>)}</tr>)}</tbody></table></div>}
       </Panel>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <details className="rounded-xl border border-slate-200 bg-white">
+        <summary className="cursor-pointer p-4 text-sm font-semibold">Conexões e medição · Pixel, CRM e MCP</summary>
+        <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Pixel e conversões" eyebrow="Recibos do servidor · período selecionado">
           {!report.pixel ? <p className="text-sm text-amber-800">Diagnóstico indisponível.</p> : <div className="space-y-2 text-sm"><p className="font-semibold">{report.pixel.name || "Pixel não configurado"}</p><p className="text-xs text-slate-500">{report.pixel.id || "Selecione um Pixel abaixo."}</p>
             {report.pixel.configured && !report.pixel.matches ? <p className="text-amber-800">O Pixel salvo pertence a outra conta. Consulte a conta da conexão ou altere a configuração nas Integrações.</p> : <><p>{report.pixel.enabled ? report.pixel.testMode ? "Ativo em modo de teste" : "Medição ativa" : "Medição não ativa"}</p><p>Recebidos: <strong>{number(report.pixel.counts?.sent)}</strong> em produção · <strong>{number(report.pixel.counts?.test)}</strong> em teste</p><p className="text-slate-500">Na fila: {number(report.pixel.counts?.pending)} · Falhas: {number(report.pixel.counts?.failed)} · Cancelados: {number(report.pixel.counts?.cancelled)}</p></>}
@@ -110,6 +123,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
           <div className="space-y-2 text-sm"><p>Importados: <strong>{number(report.crm?.imported)}</strong> · Na fila: {number(report.crm?.pending)} · Falhas: {number(report.crm?.failed)}</p><p>Ads MCP: {report.mcpAuthorized ? "autorizado nesta conexão" : "requer autorização"}</p><p className="text-xs leading-5 text-slate-500">A autorização da conexão não substitui a aprovação do app para empresas externas. As consultas MCP e os formulários ficam no painel abaixo.</p><p className="flex items-center gap-2 text-xs text-emerald-700"><ShieldCheck size={16}/>Consultar relatórios não cria anúncios nem altera orçamento.</p></div>
         </Panel>
       </div>
+      </details>
       <Panel title="Diagnóstico e análise" eyebrow="Baseado neste relatório" collapsible>
         <ul className="list-disc space-y-2 pl-5 text-sm text-slate-600">
           <li>{report.status === "ready" ? `${report.campaigns.length} campanha(s) com métricas. Compare resultados dentro do mesmo objetivo e período.` : "Sem dados suficientes para recomendar mudanças de investimento."}</li>
@@ -121,7 +135,13 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
         {ai && <p role="status" className="mt-4 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm">{ai}</p>}
       </Panel>
     </>}
-    <div id="criativos-ia"><MetaCreativeStudio companyId={companyId} accountCurrency={report?.account.currency}/></div>
+    <details id="criativos-ia" ref={studio} className="scroll-mt-20 rounded-xl border border-slate-200 bg-white">
+      <summary className="cursor-pointer p-4 text-sm font-semibold">Criar campanha com IA · Estúdio e histórico</summary>
+      {report && report.connectedAccountId !== report.selectedAccountId
+        ? <p className="p-4 text-sm">Selecione a conta conectada para preparar uma campanha.</p>
+        : <MetaCreativeStudio key={companyId} companyId={companyId} accountCurrency={report?.account.currency}/>}
+    </details>
+    {report && report.connectedAccountId===report.selectedAccountId && <MetaAdBuilder key={companyId+":"+report.selectedAccountId} companyId={companyId}/>}
     <section className="space-y-4">
       <nav aria-label="Configurações avançadas" className="flex gap-5 overflow-x-auto border-b border-slate-200 text-sm">
         <span className="pb-3 font-medium text-slate-400">Avançado</span>
@@ -133,5 +153,5 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   </div>;
 }
 function Metric({ title, value, detail }: { title: string; value: string; detail: string }) {
-  return <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs text-slate-500">{title}</p><p className="my-2 break-words text-xl font-semibold tracking-tight text-slate-900">{value}</p><p className="text-[11px] text-slate-500">{detail}</p></div>;
+  return <div className="rounded-xl border border-slate-200 bg-white px-3 py-2"><p className="text-xs text-slate-500">{title}</p><p className="my-0.5 break-words text-xl font-semibold tracking-tight text-slate-900">{value}</p><p className="text-[11px] text-slate-500">{detail}</p></div>;
 }

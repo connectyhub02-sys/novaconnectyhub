@@ -51,7 +51,9 @@ export async function POST(request:Request){
     if(!maxAllows(receipt,permission,input.query))return Response.json({error:'Operação desabilitada neste Max.'},{status:403,headers});
     const planRequest=input.action==='plans'||(input.action==='resources'&&input.query==='plans');
     if(planRequest&&input.organizationId)return denied();
-    const {data,error:failure}=input.action==='capacity'
+    const {data,error:failure}=input.action==='office'||input.action==='office_prepare'
+      ? {data:await (await import('@/lib/client-os/work')).internalOffice(input,actor.id),error:null}
+      : input.action==='capacity'
       ? {data:await (await import('@/lib/max-platform')).capacityReport(),error:null}
       : ['social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm'].includes(input.action)
       ? {data:await (await import('@/lib/max-platform')).socialReport(client,actor.id,input),error:null}
