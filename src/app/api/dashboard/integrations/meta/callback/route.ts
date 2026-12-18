@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
   };
   const workspace = await getCurrentWorkspace({allowRestricted:true});
   if (workspace?.profile.isPlatformAdmin) returnUrl.pathname = "/admin/meta/social";
+  else if (workspace?.organization?.planCode !== "services") returnUrl.pathname = "/dashboard/integracoes";
 
   if (!workspace) {
     const loginUrl = new URL("/login", baseUrl);

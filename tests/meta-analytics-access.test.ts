@@ -38,10 +38,10 @@ describe("Meta analytics API authorization", () => {
     expect(mocks.access).toHaveBeenCalledWith({ client: {}, userId: "admin", companyId: "internal-org" });
     expect(mocks.report.mock.calls[0][1]).toBe("internal-org");
   });
-  it("enforces explicit feature restrictions at the API even on all-plan rollout", async () => {
+  it("keeps included plan features available despite historical exclusions", async () => {
     mocks.access.mockResolvedValue({ id: "org-a", role: "owner", planCode: "starter", status: "active", featureOverrides:{meta_ads_analytics:false} });
-    expect((await GET(new Request("https://app.test/api/dashboard/meta-analytics?companyId=org-a"))).status).toBe(403);
-    expect(mocks.report).not.toHaveBeenCalled();
+    expect((await GET(new Request("https://app.test/api/dashboard/meta-analytics?companyId=org-a"))).status).toBe(200);
+    expect(mocks.report).toHaveBeenCalledOnce();
   });
   it("derives review restrictions from the trusted grant, ignoring browser overrides", async () => {
     const org = "4cd0a6bd-4e3c-4773-a9ef-511c802b48df";

@@ -1,6 +1,9 @@
 "use client";
 import { useState } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
+import { InstagramBrandIcon as Instagram, FacebookBrandIcon as Facebook } from "@/components/marketing/brand-icons";
+import type { MetaCapability } from "@/lib/connectyhub-api/meta-capabilities";
+import Link from "next/link";
 
 type Values = Record<string, number | null>;
 type Overview = {
@@ -11,9 +14,18 @@ type Overview = {
 type Post = { id: string; caption: string; values: Values | null };
 const fmt = (n: number | null | undefined) => (n == null ? "—" : n.toLocaleString("pt-BR"));
 const select = "rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm";
-export function MetaProfileInsights({ companyId }: { companyId: string }) {
+export function MetaProfileInsights({ companyId, access, connectionHref, children }: {
+  companyId: string;
+  access?: MetaCapability["network_access"];
+  connectionHref?: string;
+  children?: React.ReactNode;
+}) {
   const [days, setDays] = useState("7");
-  const [network, setNetwork] = useState("instagram");
+  const [network, setNetwork] = useState<"instagram" | "facebook">(
+    access?.facebook === "available" && access.instagram !== "available" ? "facebook" : "instagram"
+  );
+  const status = access?.[network];
+  const blocked = status && status !== "available";
   const [data, setData] = useState<Overview>();
   const [selected, setSelected] = useState<string[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -51,26 +63,30 @@ export function MetaProfileInsights({ companyId }: { companyId: string }) {
     net_followers: "Saldo de seguidores",
   };
   return (
-    <details className="mb-4 rounded-2xl border border-slate-200 bg-white text-slate-900">
-      <summary className="cursor-pointer px-5 py-4 font-semibold">
-        <ChartNoAxesCombined className="mx-2 inline text-blue-600" size={18} />
-        Desempenho no Instagram e Facebook
-      </summary>
-      <div className="space-y-4 border-t border-slate-100 p-5">
-        <div className="flex flex-wrap gap-2">
-          <select
-            className={select}
-            aria-label="Rede social"
-            disabled={busy}
-            value={network}
-            onChange={(e) => {
-              reset();
-              setNetwork(e.target.value);
-            }}
-          >
-            <option value="instagram">Instagram</option>
-            <option value="facebook">Facebook</option>
-          </select>
+    <>
+    <section className="mb-4 rounded-2xl border border-slate-200 bg-white text-slate-900" aria-label="Desempenho no Instagram e Facebook">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div role="group" aria-label="Rede social" className="inline-flex gap-1 rounded-xl bg-slate-100 p-1">
+          {(["instagram","facebook"] as const).map(key => {
+            const Icon = key === "facebook" ? Facebook : Instagram;
+            return <button key={key} type="button" disabled={busy} aria-pressed={network === key}
+              onClick={() => { if (key !== network) { reset(); setNetwork(key); } }}
+              className={"flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold " +
+                (network === key ? "bg-white text-slate-950 shadow-sm" : "text-slate-600 hover:text-blue-700")}>
+              <Icon size={17} aria-hidden="true" className={key === "facebook" ? "text-blue-600" : "text-pink-600"} />
+              {key === "facebook" ? "Facebook" : "Instagram"}
+            </button>;
+          })}
+        </div>
+        {status === "available" && <span className="text-xs font-medium text-emerald-700">Leitura autorizada</span>}
+      </div>
+      <div className="space-y-4 border-t border-slate-100 p-4">
+        {blocked ? <div className="flex flex-wrap items-center justify-between gap-3 text-sm" role="status">
+          <p>{status === "asset_missing"
+            ? network === "facebook" ? "Selecione a Página do Facebook." : "Selecione o perfil profissional do Instagram."
+            : "Conecte a Meta e autorize as métricas desta rede."}</p>
+          {connectionHref && <Link className="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white" href={connectionHref}>Abrir conexões</Link>}
+        </div> : <div className="flex flex-wrap items-center gap-2">
           <select
             className={select}
             aria-label="Período"
@@ -93,9 +109,9 @@ export function MetaProfileInsights({ companyId }: { companyId: string }) {
             disabled={busy}
             onClick={() => void load()}
           >
-            {busy ? "Consultando…" : "Consultar métricas"}
+            <ChartNoAxesCombined size={16} className="mr-2 inline" aria-hidden="true" />{busy ? "Consultando…" : "Consultar métricas"}
           </button>
-        </div>
+        </div>}
         {error && (
           <p role="alert" className="text-sm text-rose-700">
             {error}
@@ -190,6 +206,8 @@ export function MetaProfileInsights({ companyId }: { companyId: string }) {
           </>
         )}
       </div>
-    </details>
+    </section>
+    {network === "instagram" && children}
+    </>
   );
 }

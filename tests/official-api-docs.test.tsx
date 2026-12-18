@@ -54,3 +54,14 @@ describe("public Meta documentation", () => {
     expect(officialApiGuide).not.toContain("Não há MCP");
   });
 });
+
+it("documents both network permissions and partial access", () => {
+  for (const field of ["network_access","read_insights","instagram_manage_insights","daily_sum","net_followers"]) {
+    expect(officialApiGuide).toContain(field);
+    expect(JSON.stringify(officialOpenApi)).toContain(field);
+  }
+  for (const network of ["instagram","facebook"]) {
+    expect(officialApiGuide).toContain("/insights?network="+network);
+    expect(officialApiGuide).toContain("/insights/posts?network="+network);
+  }
+});

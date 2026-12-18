@@ -1,3 +1,4 @@
+import { insightAccess } from "./meta-capabilities";
 import "server-only";
 import { GatewayHttpError, type GatewayAuthContext } from "./gateway";
 import { assertMetaNumberGranted, metaEndpoint, runMetaOperation, type MetaGuardContext } from "./meta-guard";
@@ -38,7 +39,19 @@ async function execute(ctx: MetaGuardContext, key: ExtendedOperation, body: Data
     });
     if (!entitlement.allowed) throw new GatewayHttpError(403, "feature_disabled", entitlement.description);
   }
-  if (organic) return panelCall(() => expandedInsights(client, org, body, key === "post_insights"));
+  if (organic) {
+    const network = body.network;
+    if (network !== "instagram" && network !== "facebook")
+      throw new GatewayHttpError(400, "invalid_network", "Escolha instagram ou facebook.");
+    const status = insightAccess(ctx.input.oauth)[network];
+    if (status !== "available") {
+      const permission = network === "facebook" ? "read_insights" : "instagram_manage_insights";
+      throw new GatewayHttpError(409, status, status === "asset_missing"
+        ? "Selecione a conta de " + network + " em Contas conectadas."
+        : "Reconecte a Meta e autorize " + permission + " para " + network + ".");
+    }
+    return panelCall(() => expandedInsights(client, org, body, key === "post_insights"));
+  }
   if (body.destination === "WHATSAPP" && key !== "create_campaign") {
     const access = await assertMetaNumberGranted(ctx.auth, body.connection_id);
     if (!access || ctx.input.disabledFamilies?.includes("whatsapp_messaging"))

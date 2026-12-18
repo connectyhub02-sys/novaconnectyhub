@@ -85,7 +85,7 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
 
     {!embedded && <AccountDialog open={open === "meta"} onClose={() => setOpen(null)} brands={["instagram", "facebook"]} title="Instagram e Facebook" status={metaStatus} account={meta.account}>
       <p>{meta.connected && meta.publishingScopes ? "Permissões de publicação registradas. Cada envio confere o acesso atual e os perfis selecionados." : "A publicação depende da conexão, dos perfis selecionados e das permissões concedidas pela Meta."}</p>
-      {!!meta.missingInsightScopes?.length && <p className="rounded-lg bg-amber-50 p-3 text-amber-900">As estatísticas completas dependem de permissões adicionais. {shell === 'admin' ? `Conferir a revisão do aplicativo para: ${meta.missingInsightScopes.join(', ')}.` : 'O suporte pode conferir a disponibilidade antes de você reconectar.'}</p>}
+      {!!meta.missingInsightScopes?.length && <p className="rounded-lg bg-amber-50 p-3 text-amber-900">Reconecte a Meta e autorize a leitura de métricas de {meta.missingInsightScopes.map((scope: string) => scope === "read_insights" ? "Facebook" : "Instagram").join(" e ")}.</p>}
       <MetaSocialConnectionActions companyId={companyId} shell={shell} connected={meta.connected} canManage={overview.canManage}/>
       <Link className="inline-block text-blue-700 underline" href={shell === "admin" ? "/admin/meta/social" : "/dashboard/integracoes#meta-ads-guiado"}>Ver perfis e permissões</Link>
     </AccountDialog>}

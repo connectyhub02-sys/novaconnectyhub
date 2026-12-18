@@ -106,3 +106,14 @@ describe("Meta capability map", () => {
     expect(allowedMetaAssets({ ...ready, oauth: null }, "facebook_page")).toEqual([]);
   });
 });
+
+it("diagnoses consent separately from asset selection without exposing disabled networks", () => {
+  const fb = byId({...ready,oauth:{...ready.oauth!,grantedPermissions:["read_insights"]}}).organic_insights;
+  expect(fb).toMatchObject({available:true, networks:["facebook"],network_access:{facebook:"available",instagram:"authorization_missing"}});
+  const ig = byId({...ready,oauth:{...ready.oauth!,facebookPageId:null}}).organic_insights;
+  expect(ig).toMatchObject({available:true,networks:["instagram"],network_access:{instagram:"available",facebook:"asset_missing"}});
+  const none = byId({...ready,oauth:null}).organic_insights;
+  expect(none.network_access).toEqual({facebook:"authorization_missing",instagram:"authorization_missing"});
+  expect(byId({...ready,disabledFamilies:["organic_insights"]}).organic_insights.network_access).toBeUndefined();
+  expect(byId({...ready,officialProjectEnabled:false}).organic_insights.networks).toBeUndefined();
+});

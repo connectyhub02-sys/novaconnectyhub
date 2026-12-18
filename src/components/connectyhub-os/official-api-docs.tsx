@@ -123,7 +123,16 @@ export function OfficialApiDocs({ selected }: { selected: string }) {
       <h3 className={heading}>{section.title}</h3>
       <p>{guidance[section.id]}</p>
       {section.id==="modelos" && <p>{extendedNotes[2]}</p>}
-      {section.id==="insights" && <p>{extendedNotes[3]}</p>}
+      {section.id==="insights" && <>
+        <p>{extendedNotes[3]}</p>
+        <pre className="overflow-x-auto rounded-lg bg-slate-950 p-4 text-xs text-slate-100">{[
+          "GET /api/v1/meta/insights?network=facebook&days=7",
+          "GET /api/v1/meta/insights?network=instagram&days=7",
+          "GET /api/v1/meta/insights/posts?network=facebook&ids=12345_67890,12345_67891",
+          "GET /api/v1/meta/insights/posts?network=instagram&ids=234567890,345678901"
+        ].join("\n")}</pre>
+        <p>Use os IDs em <code>posts</code> do resumo da mesma rede. O campo <code>unavailable</code> identifica métricas ausentes no período.</p>
+      </>}
       {section.id==="anuncios" && extendedNotes.slice(4).map(note=><p key={note}>{note}</p>)}
       {extendedKeys.filter(key=>section.routes.some(([m,p])=>extendedMeta[key].path===p&&extendedMeta[key].method===m)).map(key=>
         <details key={key}><summary className="cursor-pointer font-medium">{extendedMeta[key].title} · parâmetros</summary>

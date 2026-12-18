@@ -20,3 +20,14 @@ it("oferece ao cliente as ações de análise e de criação manual", () => {
   expect(renderToStaticMarkup(<MetaAdBuilder companyId="demo" />)).toContain("Criar campanha manual");
   expect(renderToStaticMarkup(<MetaProfileInsights companyId="demo" />)).toContain("Desempenho no Instagram e Facebook");
 });
+
+it("prioriza a rede autorizada e mostra a correção quando falta um ativo", () => {
+  const html = renderToStaticMarkup(<MetaProfileInsights companyId="demo" access={{facebook:"available", instagram:"authorization_missing"}}><p>Perfil Instagram</p></MetaProfileInsights>);
+  expect(html).toContain("Leitura autorizada");
+  expect(html).not.toContain("Perfil Instagram");
+  expect(html).not.toContain("<details");
+  const blocked = renderToStaticMarkup(<MetaProfileInsights companyId="demo" access={{instagram:"asset_missing",facebook:"authorization_missing"}} connectionHref="/admin/meta/social" />);
+  expect(blocked).toContain("Selecione o perfil profissional");
+  expect(blocked).toContain("/admin/meta/social");
+  expect(blocked).not.toContain("Consultar métricas");
+});

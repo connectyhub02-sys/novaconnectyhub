@@ -1,4 +1,3 @@
-import { MetaProfileInsights } from "./meta-profile-insights";
 import {assertOrganicPublishingAccess} from "@/lib/meta/organic-publishing-access";
 import {hasPublishingService} from "@/lib/billing/publishing-service-access";
 import Link from "next/link";
@@ -189,7 +188,7 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
   const body = <>
     <nav aria-label="Redes sociais" className="mb-4 flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] sm:mb-6">{navItems.map(item => { const Icon = socialTabIcons[item.key]; return <Link key={item.key} href={item.href} aria-current={activeTab === item.key ? "page" : undefined} className={`-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-3 pt-1 text-sm font-medium transition ${activeTab === item.key ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600"}`}><Icon size={16} aria-hidden="true" /><span className="sm:hidden">{({publicacoes:"Posts",whatsapp:"WhatsApp",calendario:"Agenda",biblioteca:"Mídias",contas:"Contas"} as Record<string,string>)[item.key]}</span><span className="hidden sm:inline">{item.label}</span></Link>; })}</nav>
     {shell === "admin" && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
-    {area==="publicacoes" && !isLinkedinReview && !isMetaReview && !publishingOnly && <MetaProfileInsights key={company.id} companyId={company.id}/>}
+    {area==="publicacoes" && !isLinkedinReview && !isMetaReview && !publishingOnly && <Link href={shell === "admin" ? "/admin/meta/analise" : "/dashboard/meta/analise"} className="mb-4 inline-flex min-h-10 items-center rounded-xl border bg-white px-4 text-sm font-semibold text-blue-700 hover:bg-blue-50">Ver métricas do Instagram e Facebook</Link>}
     {gallery}
     {content}
   </>;

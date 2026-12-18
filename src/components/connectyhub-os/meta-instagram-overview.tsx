@@ -1,3 +1,7 @@
+import { createServiceClient } from "@/lib/supabase/service";
+import { insightAccess } from "@/lib/connectyhub-api/meta-capabilities";
+import { selectedMetaAsset, metaRecord } from "@/lib/meta/ads-leads-context";
+import { MetaProfileInsights } from "./meta-profile-insights";
 import { Camera, ExternalLink, Eye, Heart, Images, MessageCircle, UserPlus, Users } from "lucide-react";
 import { getInstagramOverview, safeInstagramPermalink } from "@/lib/meta/instagram-reader";
 import { EmptyState, StatCard, uiCard } from "./ui-kit";
@@ -9,6 +13,24 @@ const mediaTypeLabels: Record<string, string> = { IMAGE: "Foto", VIDEO: "Vídeo"
 
 export async function MetaInstagramOverview({ userId, organizationId, admin = false }: { userId: string; organizationId: string; admin?: boolean }) {
   const overview = await getInstagramOverview(userId, organizationId);
+  const { data, error } = await createServiceClient().from("organization_integrations")
+    .select("status,scopes,metadata")
+    .eq("organization_id", organizationId).eq("provider_id", "meta-ads").maybeSingle();
+  const metadata = metaRecord(data?.metadata);
+  const access = error ? undefined : insightAccess({
+    connected: data?.status === "connected",
+    grantedPermissions: Array.isArray(data?.scopes) ? data.scopes : [],
+    facebookPageId: selectedMetaAsset(metadata, "facebook_page_id"),
+    instagramBusinessId: selectedMetaAsset(metadata, "instagram_business_id"),
+    adAccountId: null,
+  });
+  return <MetaProfileInsights key={organizationId} companyId={organizationId} access={access}
+    connectionHref={admin ? "/admin/meta/social" : "/dashboard/integracoes"}>
+    <InstagramDetail overview={overview} admin={admin} />
+  </MetaProfileInsights>;
+}
+
+function InstagramDetail({overview, admin}: {overview: Awaited<ReturnType<typeof getInstagramOverview>>; admin: boolean}) {
   if (overview.error) {
     return <p role="status" className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{overview.error}</p>;
   }

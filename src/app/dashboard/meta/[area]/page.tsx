@@ -52,7 +52,7 @@ export default async function MetaArea({
       <PageHeader
         eyebrow={area === "analise" ? "Anúncios e resultados" : "Atendimento"}
         title={title}
-        description={area === "analise" ? "Como o Instagram da sua empresa aparece sem anúncio." : undefined}
+        description={area === "analise" ? "Veja o alcance do Instagram e do Facebook e compare suas publicações." : undefined}
       />
       {area === "analise" && (
         <>

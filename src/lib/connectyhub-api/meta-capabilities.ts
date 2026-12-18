@@ -6,7 +6,7 @@
  * docs/meta-api-permissoes-e-revisao-2026-12-07.md: implemented here → approved for our app →
  * consented in the customer's token → asset selected → enabled for the project.
  *
- * App Review conferido em 17/12/2026. Permissões do aplicativo e do cliente são independentes.
+ * App Review conferido em 18/12/2026. Permissões do aplicativo e do cliente são independentes.
  */
 
 export type MetaAppReview = "approved" | "in_review" | "testing_only" | "not_requested";
@@ -59,6 +59,7 @@ export type MetaCapability = {
   endpoint: string | null;
   missing_permissions?: string[];
   networks?: string[];
+  network_access?: ReturnType<typeof insightAccess>;
 };
 
 export type MetaCapabilityInput = {
@@ -119,6 +120,18 @@ function result(family: MetaCapabilityFamily, status: MetaCapabilityStatus, reas
   };
 }
 
+/** Only consent and selection. Plan, key and project are enforced separately. */
+export function insightAccess(oauth: MetaCapabilityInput["oauth"]) {
+  function status(permission: string, asset?: string | null) {
+    if (!oauth?.connected || !oauth.grantedPermissions.includes(permission)) return "authorization_missing";
+    return asset ? "available" : "asset_missing";
+  }
+  return {
+    facebook: status("read_insights", oauth?.facebookPageId),
+    instagram: status("instagram_manage_insights", oauth?.instagramBusinessId),
+  } as const;
+}
+
 export function evaluateMetaCapability(family: MetaCapabilityFamily, input: MetaCapabilityInput): MetaCapability {
   if (input.metaApiEnabled === false || input.disabledFamilies?.includes(family.id)) {
     return result(family, "admin_disabled", "Recurso desligado pela administração da ConnectyHub para este projeto.", "Fale com o suporte ConnectyHub para liberar.");
@@ -128,23 +141,23 @@ export function evaluateMetaCapability(family: MetaCapabilityFamily, input: Meta
     return result(family, review.status, review.reason, review.next);
   }
 
+  const access = family.id === "organic_insights" ? insightAccess(input.oauth) : undefined;
+  const diagnostics = access ? { network_access: access } : {};
   // WhatsApp runs on the platform's Cloud API connection; consent lives in the number grant.
   if (family.asset !== "whatsapp_number" && family.asset !== "none") {
     if (!input.oauth?.connected) {
-      return result(family, "authorization_missing", "A empresa ainda não conectou a Meta.", "Conecte a Meta em Contas conectadas e autorize as permissões pedidas.");
+      return result(family, "authorization_missing", "A empresa ainda não conectou a Meta.", "Conecte a Meta em Contas conectadas e autorize as permissões pedidas.", diagnostics);
     }
     const granted = new Set(input.oauth.grantedPermissions);
     const missing = family.permissions.filter((permission) => !granted.has(permission));
-    const insights = family.id === "organic_insights";
-    const oneNetwork = insights && ((input.oauth.facebookPageId && granted.has("read_insights")) ||
-      (input.oauth.instagramBusinessId && granted.has("instagram_manage_insights")));
-    if (missing.length && !oneNetwork && (!insights || hasAsset(family.asset,input))) {
-      return result(family, "authorization_missing", "A conexão Meta não inclui todas as permissões deste recurso.", "Reconecte a Meta em Contas conectadas e aceite todas as permissões.", { missing_permissions: missing });
+    const oneNetwork = access && Object.values(access).includes("available");
+    if (missing.length && !oneNetwork && (!access || hasAsset(family.asset,input))) {
+      return result(family, "authorization_missing", "A conexão Meta não inclui todas as permissões deste recurso.", "Reconecte a Meta em Contas conectadas e aceite todas as permissões.", { ...diagnostics, missing_permissions: missing });
     }
   }
 
   if (!hasAsset(family.asset, input)) {
-    return result(family, "asset_missing", "Nenhuma conta compatível foi escolhida para este recurso.", assetActions[family.asset]);
+    return result(family, "asset_missing", "Nenhuma conta compatível foi escolhida para este recurso.", assetActions[family.asset], diagnostics);
   }
 
   if (!input.officialProjectEnabled) {
@@ -155,12 +168,9 @@ export function evaluateMetaCapability(family: MetaCapabilityFamily, input: Meta
     return result(family, "coming_soon", "Recurso pronto do lado da Meta; o acesso pela API ConnectyHub está em desenvolvimento.", "Use pelo painel enquanto isso.");
   }
 
-  if(family.id==="organic_insights" && input.oauth){
-    const {facebookPageId,instagramBusinessId,grantedPermissions:grants}=input.oauth;
-    return result(family,"available",null,null,{networks:[
-      ...(facebookPageId&&grants.includes("read_insights")?["facebook"]:[]),
-      ...(instagramBusinessId&&grants.includes("instagram_manage_insights")?["instagram"]:[])
-    ]});
+  if (access) {
+    const networks = Object.entries(access).filter(([, state]) => state === "available").map(([network]) => network);
+    return result(family, "available", null, null, { networks, ...diagnostics });
   }
   return result(family, "available", null, null);
 }

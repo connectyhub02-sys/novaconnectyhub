@@ -143,6 +143,7 @@ function buildReadyMetadata(input: {
     ...metadata,
     meta_social_dispatch_activation: buildMetaSocialDispatchLiveActivation({
       appLiveModeConfirmed: true,
+      scopes: ["pages_messaging", "pages_manage_metadata", "instagram_manage_messages"],
       channels: { instagram_direct: true },
       metadata,
       updatedAt: "2026-07-19T12:00:00.000Z",

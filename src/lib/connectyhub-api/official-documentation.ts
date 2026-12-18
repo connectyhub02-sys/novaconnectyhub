@@ -3,8 +3,12 @@ import { officialEndpoints, officialAuthenticationExample, metaApiRoutes, metaBa
 export { officialEndpoints, officialAuthenticationExample, metaApiRoutes } from "./official-reference";
 
 const string={type:"string"};
+const insightNetwork={type:"string",enum:["facebook","instagram"]};
+const networkAccess={type:"string",enum:["available","asset_missing","authorization_missing"]};
+const metricValue={type:["number","null"]};
+const profileMetrics=Object.fromEntries(["views","reach","interactions","followers","follows","unfollows","net_followers"].map(name=>[name,metricValue]));
 const messageProperties={connection_id:string,to:string,type:{type:"string",enum:["text","template","image","audio","video","document","interactive"]},text:string,template_name:string,language:string,parameters:{type:"array",items:string},media_id:string,consent:{type:"boolean"},consent_note:string,buttons:{type:"array",items:string},list:{type:"object",description:"Lista de opções da conversa; até dez itens. Consulte o guia."}};
-export const officialOpenApi={openapi:"3.1.0",info:{title:"ConnectyHub — API oficial Meta",version:"1.2.0",description:"WhatsApp Business, Instagram, Messenger, Facebook e anúncios. Cada rota usa o servidor indicado no caminho ou a base padrão do WhatsApp. Consulte GET /api/v1/meta/capabilities antes de integrar. Seu sistema gera e valida os códigos de acesso."},servers:[{url:whatsappBase}],security:[{bearerAuth:[]}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer"}},schemas:{
+export const officialOpenApi={openapi:"3.1.0",info:{title:"ConnectyHub — API oficial Meta",version:"1.3.0",description:"WhatsApp Business, Instagram, Messenger, Facebook e anúncios. Cada rota usa o servidor indicado no caminho ou a base padrão do WhatsApp. Consulte GET /api/v1/meta/capabilities antes de integrar. Seu sistema gera e valida os códigos de acesso."},servers:[{url:whatsappBase}],security:[{bearerAuth:[]}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer"}},schemas:{
  Message:{type:"object",required:["connection_id","to","type"],properties:messageProperties},
  Authentication:{type:"object",additionalProperties:false,required:["connection_id","to","template_name","language","code","code_expires_at","consent","consent_note"],properties:{connection_id:string,to:string,template_name:string,language:string,code:{type:"string",pattern:"^[A-Za-z0-9]{4,15}$",writeOnly:true},code_expires_at:{type:"string",format:"date-time"},consent:{const:true},consent_note:{type:"string",minLength:5,maxLength:500}}},
  Template:{type:"object",required:["connection_id","name","category","language"],properties:{connection_id:string,name:string,category:{enum:["MARKETING","UTILITY","AUTHENTICATION"]},language:{enum:["pt_BR","en_US","es"]},format:{enum:["text","image","carousel","survey"]},text:string,examples:{type:"array",items:string},buttons:{type:"array",items:string,maxItems:3},signature:{type:"string",maxLength:60},actions:{type:"array",maxItems:3,items:{type:"object",required:["type","text"],properties:{type:{enum:["QUICK_REPLY","URL","PHONE_NUMBER"]},text:string,url:string,phone_number:string}}},cardActions:{type:"array",maxItems:2,items:{type:"object",properties:{type:string,text:string,url:string,phone_number:string}}},survey:{type:"object",required:["title","button","questions"],properties:{title:string,button:string,questions:{type:"array",minItems:1,maxItems:5,items:{type:"object",required:["title","type"],properties:{title:string,type:{enum:["choice","text"]},required:{type:"boolean"},options:{type:"array",items:string}}}}}},assetId:string,cards:{type:"array",minItems:2,maxItems:10,items:{type:"object",properties:{assetId:string,text:string},required:["assetId","text"]}},cardButtons:{type:"array",items:string,maxItems:2},codeExpirationMinutes:{type:"integer",minimum:1,maximum:90,default:10},securityRecommendation:{type:"boolean",default:true}}},
@@ -22,7 +26,7 @@ for (const [method,path,summary,scope] of officialEndpoints) {
 officialOpenApi.paths["/capabilities"]={
  servers:[{url:metaBase}],
  get:{summary:"O que este projeto pode usar da Meta agora",description:"Scope: meta:read (chaves com whatsapp:read também podem consultar). Para cada área retorna supported (existe na API ConnectyHub), available, status, reason e next_action. Status: available, coming_soon, meta_review_pending, meta_not_requested, authorization_missing, asset_missing, project_disabled, admin_disabled.",
-  responses:{"200":{description:"Mapa de capacidades",content:{"application/json":{schema:{type:"object",properties:{organization_id:{type:"string",format:"uuid"},key_scopes:{type:"array",items:string},checked_at:{type:"string",format:"date-time"},data:{type:"array",items:{type:"object",required:["id","label","supported","available","status"],properties:{id:string,label:string,supported:{type:"boolean"},available:{type:"boolean"},status:{enum:["available","coming_soon","meta_review_pending","meta_not_requested","authorization_missing","asset_missing","project_disabled","admin_disabled"]},reason:{type:["string","null"]},next_action:{type:["string","null"]},endpoint:{type:["string","null"]},networks:{type:"array",items:string},missing_permissions:{type:"array",items:string}}}}}}}}},"401":{description:"Chave inválida"},"403":{description:"Acesso negado"},"503":{description:"Consulta indisponível; tente de novo"}}},
+  responses:{"200":{description:"Mapa de capacidades",content:{"application/json":{schema:{type:"object",properties:{organization_id:{type:"string",format:"uuid"},key_scopes:{type:"array",items:string},checked_at:{type:"string",format:"date-time"},data:{type:"array",items:{type:"object",required:["id","label","supported","available","status"],properties:{id:string,label:string,supported:{type:"boolean"},available:{type:"boolean"},status:{enum:["available","coming_soon","meta_review_pending","meta_not_requested","authorization_missing","asset_missing","project_disabled","admin_disabled"]},reason:{type:["string","null"]},next_action:{type:["string","null"]},endpoint:{type:["string","null"]},networks:{type:"array",items:insightNetwork},network_access:{type:"object",description:"Consentimento e seleção de cada rede em organic_insights. Confira também available no projeto.",properties:{facebook:networkAccess,instagram:networkAccess}},missing_permissions:{type:"array",items:string}}}}}}}}},"401":{description:"Chave inválida"},"403":{description:"Acesso negado"},"503":{description:"Consulta indisponível; tente de novo"}}},
 };
 // Meta families beyond the WhatsApp official API, ready before Meta grants their permissions.
 {
@@ -61,8 +65,8 @@ officialOpenApi.paths["/capabilities"]={
     const media = {type:"object",required:["receipt"],properties:{receipt:string,image_hash:string,video_id:string}};
     const schemas: Record<typeof extra,Record<string,unknown>>={
       upload_ad_media:media,
-      insights:{type:"object",properties:{network:string,account_id:string,since:{type:"integer"},until:{type:"integer"},days:{type:"integer"},reach_method:{enum:["period","daily_sum"]},values:{type:"object",additionalProperties:{type:["number","null"]}},unavailable:{type:"array",items:string},posts:{type:"array",items:{type:"object",properties:{id:string,caption:string,timestamp:string}}}}},
-      post_insights:{type:"object",properties:{network:string,account_id:string,period:{const:"lifetime"},data:{type:"array",items:{type:"object",properties:{id:string,caption:string,permalink:{type:["string","null"]},values:{type:["object","null"]}}}}}},
+      insights:{type:"object",properties:{network:insightNetwork,account_id:string,since:{type:"integer"},until:{type:"integer"},days:{type:"integer"},reach_method:{enum:["period","daily_sum"]},values:{type:"object",properties:profileMetrics,additionalProperties:metricValue},unavailable:{type:"array",items:string},posts:{type:"array",items:{type:"object",properties:{id:string,caption:string,timestamp:string}}}}},
+      post_insights:{type:"object",properties:{network:insightNetwork,account_id:string,period:{const:"lifetime"},data:{type:"array",items:{type:"object",properties:{id:string,caption:string,permalink:{type:["string","null"]},values:{type:["object","null"],additionalProperties:metricValue}}}}}},
       template:{type:"object",properties:{id:string,name:string,language:string,status:string,category:string,components:{type:"array",items:{type:"object"}}}},
       edit_template:templateResult,delete_template:templateResult,
       create_campaign:pausedResult,create_adset:pausedResult,create_ad:pausedResult,
@@ -113,6 +117,16 @@ key_scopes lista os escopos gravados na chave. Por compatibilidade, whatsapp:rea
 ## Disponibilidade
 
 ${pendingAreas.map(area => `- ${area.label} — ${area.status}. Indisponível pela API pública.`).join("\n") || "Confira o acesso do projeto em GET /capabilities."}
+
+## Métricas de Facebook e Instagram
+
+GET /api/v1/meta/capabilities
+GET /api/v1/meta/insights?network=facebook&days=7
+GET /api/v1/meta/insights?network=instagram&days=7
+GET /api/v1/meta/insights/posts?network=facebook&ids=12345_67890,12345_67891
+GET /api/v1/meta/insights/posts?network=instagram&ids=234567890,345678901
+
+Identifique organic_insights na lista data. Se available for true, consulte as redes de networks e use network_access para orientar a configuração de cada rede. O retorno 409 pode indicar falta de consentimento ou de seleção. No resumo, values traz views, reach, interactions, followers, follows, unfollows e net_followers. A lista unavailable identifica os dados ausentes. Use posts[].id da própria resposta no comparativo, com IDs separados por vírgula. A lista data da comparação contém os valores acumulados em values para cada publicação.
 
 ## Instagram, Facebook e gestão do WhatsApp
 
