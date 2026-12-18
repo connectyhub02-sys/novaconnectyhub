@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
@@ -15,11 +16,9 @@ export default async function AdminLayout({
 }: {
   children: ReactNode;
 }) {
-  const workspace = await getCurrentWorkspace();
-
-  if (!workspace?.profile.isPlatformAdmin) {
-    return <>{children}</>;
-  }
+  const workspace = await getCurrentWorkspace({ allowRestricted: true });
+  if (!workspace) redirect("/login?next=/admin");
+  if (!workspace.profile.isPlatformAdmin) redirect("/dashboard");
 
   return (
     <ConnectyShell

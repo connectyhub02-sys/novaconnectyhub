@@ -132,3 +132,25 @@ it("permits only first-company setup when the authenticated account has no works
   expect((await fixture({workspaceMissing:true,complete:false}).proxy.updateSession(new NextRequest(origin+"/api/dashboard/companies",{method:"POST"}))).status).toBe(428);
   expect((await fixture().proxy.updateSession(new NextRequest(origin+"/api/dashboard/companies",{method:"POST"}))).status).toBe(402);
 });
+
+describe("direct panel navigation", () => {
+  it.each(["/admin", "/admin/planos?produto=piloto", "/admin/redes-sociais/publicacoes"])("routes a customer away from %s and lets admins through", async path => {
+    const customer = fixture({ allowed: true });
+    const admin = fixture({ admin: true, allowed: true });
+    const redirect = await customer.proxy.updateSession(new NextRequest(origin + path));
+    expect(redirect.status).toBe(307);
+    expect(redirect.headers.get("location")).toBe(origin + "/dashboard");
+    expect((await customer.proxy.updateSession(new NextRequest(origin + "/dashboard"))).status).toBe(200);
+    expect((await admin.proxy.updateSession(new NextRequest(origin + path))).status).toBe(200);
+    expect((await admin.proxy.updateSession(new NextRequest(origin + "/dashboard"))).headers.get("location")).toBe(origin + "/admin");
+  });
+
+  it("keeps the login destination for anonymous visitors and does not redirect API calls", async () => {
+    const guest = fixture({ authenticated: false });
+    const login = await guest.proxy.updateSession(new NextRequest(origin + "/admin/planos"));
+    expect(new URL(login.headers.get("location")!).searchParams.get("next")).toBe("/admin/planos");
+    const customer = fixture();
+    const api = await customer.proxy.updateSession(new NextRequest(origin + "/api/admin/billing/plans/pilot"));
+    expect(api.headers.get("location")).toBeNull();
+  });
+});

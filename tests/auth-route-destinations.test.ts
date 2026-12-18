@@ -19,7 +19,9 @@ describe("authenticated route destinations", () => {
 
   it("sends client users to requested client pages or the plans flow", () => {
     expect(resolveAuthenticatedEntryPath({ isPlatformAdmin: false, nextPath: "/dashboard/links" })).toBe("/dashboard/links");
-    expect(resolveAuthenticatedEntryPath({ isPlatformAdmin: false, nextPath: "/admin" })).toBe("/dashboard");
+    for (const nextPath of ["/admin", "/admin?produto=piloto", "/admin#auditoria", "/admin/planos"]) {
+      expect(resolveAuthenticatedEntryPath({ isPlatformAdmin: false, nextPath })).toBe("/dashboard");
+    }
     expect(resolveAuthenticatedEntryPath({ isPlatformAdmin: false, currentPath: "/iniciar", plan: "pro" })).toBe(`${CLIENT_PLANS_PATH}?plan=pro`);
   });
 

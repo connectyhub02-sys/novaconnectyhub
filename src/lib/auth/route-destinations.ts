@@ -38,8 +38,9 @@ export function shouldRedirectPlatformAdminFromClientPage(pathname: string) {
   return pathname === CLIENT_HOME_PATH || pathname.startsWith(`${CLIENT_HOME_PATH}/`);
 }
 
-function isAdminPath(pathname: string) {
-  return pathname === ADMIN_HOME_PATH || pathname.startsWith(`${ADMIN_HOME_PATH}/`);
+export function isAdminPath(pathname: string) {
+  const [path] = pathname.split(/[?#]/, 1);
+  return path === ADMIN_HOME_PATH || path.startsWith(`${ADMIN_HOME_PATH}/`);
 }
 
 function normalizePlanCode(value: string | null | undefined) {

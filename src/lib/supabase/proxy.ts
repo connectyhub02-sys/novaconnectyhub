@@ -6,6 +6,8 @@ import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  CLIENT_HOME_PATH,
+  isAdminPath,
   resolveAuthenticatedEntryPath,
   shouldRedirectPlatformAdminFromClientPage,
 } from "@/lib/auth/route-destinations";
@@ -144,6 +146,16 @@ export async function updateSession(request: NextRequest) {
 
   if (user && (isProtected || isProtectedApi)) {
     const accountCompletion = await getAccountCompletion();
+
+    if (
+      accountCompletion?.isPlatformAdmin === false
+      && isAdminPath(pathname)
+      && (request.method === "GET" || request.method === "HEAD")
+    ) {
+      const target = NextResponse.redirect(new URL(CLIENT_HOME_PATH, request.url));
+      for (const cookie of response.cookies.getAll()) target.cookies.set(cookie);
+      return target;
+    }
 
     if (
       accountCompletion?.isPlatformAdmin
