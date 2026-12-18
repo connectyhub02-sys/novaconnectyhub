@@ -241,13 +241,24 @@ export async function requireClientCompanyAccess(input: {
     throw new Error(`Nao foi possivel validar a empresa: ${error.message}`);
   }
 
+  return validateCompany(data, client, input.publishing);
+}
+
+// Only for an authenticated managed key. Never grants a dashboard session or membership.
+export async function managedMetaCompany(client: SupabaseClient, id: string, publishing?: boolean) {
+  const { data, error } = await client.from("organizations").select(organizationSelect).eq("id",id).eq("status","active").maybeSingle<OrganizationRow>();
+  if (error || !data) throw new Error("Empresa indisponível.");
+  return validateCompany({ role:"admin", organizations:data }, client, publishing);
+}
+
+async function validateCompany(data: MembershipRow | null, client: SupabaseClient, publishing?: boolean) {
   const company = data ? mapCompany(data) : null;
 
   if (!company || !isClientWorkspaceCompany(company)) {
     throw new Error("Escolha uma empresa vinculada a sua conta.");
   }
 
-  if(input.publishing){const {assertPublishingContract}=await import("@/lib/billing/publishing-service-access");await assertPublishingContract(company.id,client);}
+  if(publishing){const {assertPublishingContract}=await import("@/lib/billing/publishing-service-access");await assertPublishingContract(company.id,client);}
   else await assertContractAccess(company.id, client);
   const terms=await loadAcceptedCustomTerms(client,company.id);
   if(terms)company.featureOverrides=terms.features;

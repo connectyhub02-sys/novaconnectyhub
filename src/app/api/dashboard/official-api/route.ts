@@ -71,7 +71,7 @@ async function handle(request:Request) {
    if(config.error || !config.data?.enabled || target.status!=="active") throw new Error("Projeto pausado ou não habilitado.");
    const scopes=body.read_only===true?["whatsapp:read"]:[...officialApiScopes];
    const secret=`ch_live_${randomBytes(32).toString("hex")}`;
-   const result=await db.from("connectyhub_api_keys").insert({client_id:target.id,organization_id:target.organization_id,name:String(body.name||"API oficial").slice(0,80),key_prefix:secret.slice(0,14),key_hash:createHash("sha256").update(secret).digest("hex"),scopes,created_by:workspace.user.id,metadata:{product:"whatsapp_official"}});
+   const result=await db.from("connectyhub_api_keys").insert({client_id:target.id,organization_id:target.organization_id,name:String(body.name||"API oficial").slice(0,80),key_prefix:secret.slice(0,14),key_hash:createHash("sha256").update(secret).digest("hex"),scopes,created_by:workspace.user.id,metadata:{product:"whatsapp_official",managed_company:target.organization_id}});
    if(result.error) throw new Error("Chave não criada.");
    return Response.json({ok:true,secret});
   } else if(body.action==="revoke_key") {

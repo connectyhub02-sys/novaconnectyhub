@@ -72,7 +72,7 @@ describe("capabilities with admin control", () => {
   it("opens every approved family that has an endpoint", () => {
     const map = Object.fromEntries(evaluateMetaCapabilities(ready).map((item) => [item.id, item.status]));
     for (const id of ["connections", "whatsapp_campaigns", "inbox", "comments", "publishing", "lead_ads", "pixel_conversions", "ads_read", "ads_manage"]) expect(map[id]).toBe("available");
-    expect(map.organic_insights).toBe("meta_review_pending");
+    expect(map.organic_insights).toBe("available");
   });
 
   it("closes a family turned off by the administration, and everything with the global switch", () => {

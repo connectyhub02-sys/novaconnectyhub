@@ -1,19 +1,20 @@
 import "server-only";
 
-import { requireClientCompanyAccess, type ClientCompany } from "@/lib/client-os/companies";
+import { managedMetaCompany, requireClientCompanyAccess, type ClientCompany } from "@/lib/client-os/companies";
 import { GatewayHttpError, type GatewayAuthContext } from "./gateway";
 
-/**
- * The public Meta API acts on behalf of the person who created the key, with that person's current
- * role: panel services keep enforcing plan, contract and billing exactly as they do on screen.
- * A key whose creator left the company or is no longer owner/admin cannot act.
- */
+/** The gateway validates the managed issuer on each request. Older keys require
+ * a current company membership. Both modes keep the real issuer in audit records. */
 export async function metaApiActor(auth: GatewayAuthContext, options: { publishing?: boolean } = {}): Promise<{ userId: string; company: ClientCompany }> {
   const userId = auth.apiKey.created_by;
   if (!userId) throw new GatewayHttpError(403, "key_owner_missing", "Esta chave não tem um responsável. Gere uma chave nova no painel, como proprietário ou administrador da empresa.");
   let company: ClientCompany;
   try {
-    company = await requireClientCompanyAccess({ client: auth.client, userId, companyId: auth.apiClient.organization_id, publishing: options.publishing });
+    company = auth.apiKey.metadata?.product === "whatsapp_official" &&
+      auth.apiKey.metadata.managed_company === auth.apiClient.organization_id &&
+      auth.apiKey.client_id === auth.apiClient.id && auth.apiKey.organization_id === auth.apiClient.organization_id
+      ? await managedMetaCompany(auth.client, auth.apiClient.organization_id, options.publishing)
+      : await requireClientCompanyAccess({ client: auth.client, userId, companyId: auth.apiClient.organization_id, publishing: options.publishing });
   } catch (error) {
     throw new GatewayHttpError(403, "key_owner_without_access", error instanceof Error && /contrat|plano|pagamento|assinatura/i.test(error.message) ? error.message : "Quem criou esta chave não tem mais acesso à empresa. Gere uma chave nova.");
   }

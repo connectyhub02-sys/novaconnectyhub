@@ -36,15 +36,20 @@ export function requireMetaScopes(ctx: AdsLeadsContext, scopes: string[]) {
   const missing = scopes.filter(s => !ctx.scopes.includes(s));
   if (missing.length) throw new Error(`Reconecte a Meta com as permissões: ${missing.join(", ")}.`);
 }
-export async function adsLeadsGraph(ctx: AdsLeadsContext, path: string, params: Record<string,string> = {}, page = true, method: "GET" | "POST" = "GET") {
+export async function adsLeadsGraph(ctx: AdsLeadsContext, path: string, params: Record<string,string> = {}, page = true, method: "GET" | "POST" = "GET", video?: Blob) {
   const token = page ? ctx.pageToken : ctx.token;
   if (!token || !/^(?:act_)?\d+(?:\/[a-z_]+)?$/.test(path)) throw new Error("Ativo ou credencial Meta indisponível.");
   const url = new URL(`https://graph.facebook.com/${ctx.config.graphVersion}/${path}`);
   url.searchParams.set("appsecret_proof", createHmac("sha256", ctx.config.appSecret).update(token).digest("hex"));
   if (method === "GET") for (const [k,v] of Object.entries(params)) url.searchParams.set(k,v);
+  const form = video ? new FormData() : null;
+  if (form && video) {
+    for(const [key,value] of Object.entries(params)) form.set(key,value);
+    form.set("source",video,"video.mp4");
+  }
   const response = await fetch(url, {method, cache:"no-store", redirect:"error", signal:AbortSignal.timeout(20000),
     headers:{Authorization:`Bearer ${token}`,Accept:"application/json"},
-    ...(method === "POST" ? {body:new URLSearchParams(params)} : {})});
+    ...(method === "POST" ? {body:form ?? new URLSearchParams(params)} : {})});
   const body = metaRecord(await response.json().catch(() => null));
   if (!response.ok || body.error) {
     const error=metaRecord(body.error),code=error.code;

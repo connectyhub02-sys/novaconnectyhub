@@ -152,6 +152,7 @@ type ApiKeyRow = {
   created_at: string;
   /** Person who created the key; the Meta API acts on that person's behalf. */
   created_by?: string | null;
+  metadata?: {product?: string; managed_company?: string} | null;
 };
 
 type ApiKeySafeRow = Omit<ApiKeyRow, "key_hash"> & {
@@ -407,7 +408,7 @@ export async function authenticateGatewayRequest(
   const keyHash = hashSecret(rawKey);
   const { data: apiKey, error: keyError } = await client
     .from("connectyhub_api_keys")
-    .select("id, client_id, organization_id, name, key_prefix, key_hash, scopes, status, last_used_at, expires_at, created_at, created_by")
+    .select("id, client_id, organization_id, name, key_prefix, key_hash, scopes, status, last_used_at, expires_at, created_at, created_by, metadata")
     .eq("key_hash", keyHash)
     .maybeSingle<ApiKeyRow>();
 
@@ -435,6 +436,14 @@ export async function authenticateGatewayRequest(
 
   if (!apiClient || !["active", "paused"].includes(apiClient.status)) {
     throw new GatewayHttpError(403, "api_client_inactive", "Cliente API pausado, arquivado ou inexistente.");
+  }
+
+  if (apiKey.organization_id !== apiClient.organization_id) throw new GatewayHttpError(403,"key_project_mismatch","Chave de outra empresa.");
+  if (apiKey.metadata?.managed_company) {
+    if (apiKey.metadata.product !== "whatsapp_official" || apiKey.metadata.managed_company !== apiClient.organization_id || !apiKey.created_by)
+      throw new GatewayHttpError(403,"invalid_delegation","Delegação inválida.");
+    const issuer = await client.from("profiles").select("is_platform_admin").eq("id",apiKey.created_by).maybeSingle();
+    if (issuer.error || !issuer.data?.is_platform_admin) throw new GatewayHttpError(403,"issuer_inactive","Responsável administrativo sem autorização.");
   }
 
   await assertOrganizationFeatureAccess({

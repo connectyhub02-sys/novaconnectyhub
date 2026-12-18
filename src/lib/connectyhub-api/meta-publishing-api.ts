@@ -17,7 +17,13 @@ async function publishingActor(context: MetaGuardContext, write: boolean) {
   const { entitlement } = await panelCall(() => assertOrganicPublishingAccess(context.auth.client, organizationId));
   if (!entitlement.allowed) throw new GatewayHttpError(403, "plan_without_publishing", entitlement.description);
   if (write) await panelCall(() => assertPublishingWrite({ client: context.auth.client, organizationId }));
-  return { ...actor, organizationId };
+  // Pass a server-only, single-operation resolver, never a role or user id from JSON.
+  const resolvePublishingCompany = async (input:{userId:string;companyId:string}) => {
+    if(input.userId!==actor.userId || input.companyId!==organizationId || actor.company.id!==organizationId)
+      throw new GatewayHttpError(403,"company_mismatch","Acesso restrito ao projeto da chave.");
+    return actor.company;
+  };
+  return { ...actor, organizationId, resolvePublishingCompany };
 }
 
 const dateParam = (value: string | null, label: string) => {
@@ -27,14 +33,14 @@ const dateParam = (value: string | null, label: string) => {
 
 export async function listPublishingPosts(context: MetaGuardContext, params: URLSearchParams) {
   const actor = await publishingActor(context, false);
-  return panelCall(() => getClientMetaOrganicOverview({ client: context.auth.client, userId: actor.userId, organizationId: actor.organizationId, from: dateParam(params.get("from"), "from"), until: dateParam(params.get("until"), "until") }));
+  return panelCall(() => getClientMetaOrganicOverview({ client: context.auth.client, resolvePublishingCompany:actor.resolvePublishingCompany, userId: actor.userId, organizationId: actor.organizationId, from: dateParam(params.get("from"), "from"), until: dateParam(params.get("until"), "until") }));
 }
 
 /** Draft with caption, media and optional schedule; approve to schedule, publish to post now. */
 export async function createPublishingPost(context: MetaGuardContext, body: Record<string, unknown>) {
   const actor = await publishingActor(context, true);
   const post = await panelCall(() => createClientMetaOrganicDraft({
-    client: context.auth.client, userId: actor.userId, organizationId: actor.organizationId,
+    client: context.auth.client, resolvePublishingCompany:actor.resolvePublishingCompany, userId: actor.userId, organizationId: actor.organizationId,
     title: body.title, caption: body.caption, mediaUrl: body.media_url, media: body.media, format: body.format,
     linkUrl: body.link_url, scheduledFor: body.scheduled_for, surfaces: body.surfaces,
   }));
@@ -46,11 +52,11 @@ export async function changePublishingPost(context: MetaGuardContext, id: string
   if (!Object.hasOwn(actions, action)) throw new GatewayHttpError(404, "action_not_found", "Use approve, publish ou archive.");
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new GatewayHttpError(404, "post_not_found", "Publicação não encontrada.");
   const actor = await publishingActor(context, action !== "archive");
-  return panelCall(() => actions[action as keyof typeof actions]({ client: context.auth.client, userId: actor.userId, organizationId: actor.organizationId, itemId: id }));
+  return panelCall(() => actions[action as keyof typeof actions]({ client: context.auth.client, resolvePublishingCompany:actor.resolvePublishingCompany, userId: actor.userId, organizationId: actor.organizationId, itemId: id }));
 }
 
 export const publishingMediaLimit = 100 * 1024 * 1024;
 export async function uploadPublishingMedia(context: MetaGuardContext, file: { name: string; type: string; bytes: Uint8Array }) {
   const actor = await publishingActor(context, true);
-  return panelCall(() => uploadClientMetaOrganicMedia({ client: context.auth.client, userId: actor.userId, organizationId: actor.organizationId, fileName: file.name || "meta-api.jpg", contentType: file.type, bytes: file.bytes, keepFile: true }));
+  return panelCall(() => uploadClientMetaOrganicMedia({ client: context.auth.client, resolvePublishingCompany:actor.resolvePublishingCompany, userId: actor.userId, organizationId: actor.organizationId, fileName: file.name || "meta-api.jpg", contentType: file.type, bytes: file.bytes, keepFile: true }));
 }

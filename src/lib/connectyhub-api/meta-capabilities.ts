@@ -6,8 +6,7 @@
  * docs/meta-api-permissoes-e-revisao-2026-12-07.md: implemented here → approved for our app →
  * consented in the customer's token → asset selected → enabled for the project.
  *
- * `appReview` mirrors the App Review state observed on 07/12/2026. Update it when Meta decides;
- * the API then reports the family as available without a new contract.
+ * App Review conferido em 17/12/2026. Permissões do aplicativo e do cliente são independentes.
  */
 
 export type MetaAppReview = "approved" | "in_review" | "testing_only" | "not_requested";
@@ -30,12 +29,12 @@ export const metaCapabilityFamilies: readonly MetaCapabilityFamily[] = [
   { id: "inbox", label: "Caixa de entrada: Messenger e Instagram Direct", permissions: ["pages_messaging", "instagram_manage_messages", "pages_manage_metadata"], appReview: "approved", endpoint: "/api/v1/meta/conversations", asset: "page_or_instagram" },
   { id: "comments", label: "Comentários do Facebook e do Instagram", permissions: ["pages_read_user_content", "pages_manage_engagement", "instagram_manage_comments"], appReview: "approved", endpoint: "/api/v1/meta/posts", asset: "page_or_instagram" },
   { id: "publishing", label: "Publicação e calendário no Facebook e no Instagram", permissions: ["pages_manage_posts", "instagram_content_publish"], appReview: "approved", endpoint: "/api/v1/meta/publishing/posts", asset: "page_or_instagram" },
-  { id: "organic_insights", label: "Métricas orgânicas de página, perfil e posts", permissions: ["read_insights", "instagram_manage_insights"], appReview: "in_review", endpoint: null, asset: "page_or_instagram" },
+  { id: "organic_insights", label: "Métricas orgânicas de página, perfil e posts", permissions: ["read_insights", "instagram_manage_insights"], appReview: "approved", endpoint: "/api/v1/meta/insights", asset: "page_or_instagram" },
   { id: "lead_ads", label: "Leads de anúncios", permissions: ["leads_retrieval", "pages_manage_metadata", "pages_manage_ads"], appReview: "approved", endpoint: "/api/v1/meta/lead-forms", asset: "facebook_page" },
   { id: "pixel_conversions", label: "Pixel e API de Conversões do site", permissions: ["ads_read", "ads_management"], appReview: "approved", endpoint: "/api/v1/meta/pixel/events", asset: "ad_account" },
   { id: "ads_read", label: "Anúncios: contas, campanhas e relatórios", permissions: ["ads_read"], appReview: "approved", endpoint: "/api/v1/meta/ads/report", asset: "ad_account" },
-  { id: "ads_manage", label: "Anúncios: pausar, ativar e ajustar orçamento com teto", permissions: ["ads_management"], appReview: "approved", endpoint: "/api/v1/meta/ads/objects", asset: "ad_account" },
-  { id: "whatsapp_conversion_events", label: "Eventos de conversão do WhatsApp", permissions: ["whatsapp_business_manage_events"], appReview: "not_requested", endpoint: "/api/v1/meta/whatsapp/conversion-events", asset: "whatsapp_number" },
+  { id: "ads_manage", label: "Anúncios: criar em pausa, enviar mídia e controlar orçamento", permissions: ["ads_management"], appReview: "approved", endpoint: "/api/v1/meta/ads/campaigns", asset: "ad_account" },
+  { id: "whatsapp_conversion_events", label: "Eventos de conversão do WhatsApp", permissions: ["whatsapp_business_manage_events"], appReview: "testing_only", endpoint: "/api/v1/meta/whatsapp/conversion-events", asset: "whatsapp_number" },
   { id: "catalog", label: "Catálogo de produtos", permissions: ["catalog_management"], appReview: "testing_only", endpoint: "/api/v1/meta/catalogs", asset: "whatsapp_number" },
 ];
 
@@ -59,6 +58,7 @@ export type MetaCapability = {
   next_action: string | null;
   endpoint: string | null;
   missing_permissions?: string[];
+  networks?: string[];
 };
 
 export type MetaCapabilityInput = {
@@ -135,7 +135,10 @@ export function evaluateMetaCapability(family: MetaCapabilityFamily, input: Meta
     }
     const granted = new Set(input.oauth.grantedPermissions);
     const missing = family.permissions.filter((permission) => !granted.has(permission));
-    if (missing.length) {
+    const insights = family.id === "organic_insights";
+    const oneNetwork = insights && ((input.oauth.facebookPageId && granted.has("read_insights")) ||
+      (input.oauth.instagramBusinessId && granted.has("instagram_manage_insights")));
+    if (missing.length && !oneNetwork && (!insights || hasAsset(family.asset,input))) {
       return result(family, "authorization_missing", "A conexão Meta não inclui todas as permissões deste recurso.", "Reconecte a Meta em Contas conectadas e aceite todas as permissões.", { missing_permissions: missing });
     }
   }
@@ -152,6 +155,13 @@ export function evaluateMetaCapability(family: MetaCapabilityFamily, input: Meta
     return result(family, "coming_soon", "Recurso pronto do lado da Meta; o acesso pela API ConnectyHub está em desenvolvimento.", "Use pelo painel enquanto isso.");
   }
 
+  if(family.id==="organic_insights" && input.oauth){
+    const {facebookPageId,instagramBusinessId,grantedPermissions:grants}=input.oauth;
+    return result(family,"available",null,null,{networks:[
+      ...(facebookPageId&&grants.includes("read_insights")?["facebook"]:[]),
+      ...(instagramBusinessId&&grants.includes("instagram_manage_insights")?["instagram"]:[])
+    ]});
+  }
   return result(family, "available", null, null);
 }
 

@@ -199,7 +199,8 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
           catch { result.warning = "Alteração confirmada. A atualização dos contadores está atrasada; o painel tentará novamente automaticamente."; }
         } else {
           try { await latestLoad.current(); } catch(refreshError) {
-            if(body.action==="create_template"&&result.id) result.warning="O modelo foi recebido pela Meta. A biblioteca não pôde ser atualizada agora; atualize Meus modelos em instantes.";
+            if(["edit_template","delete_template"].includes(String(body.action)) &&result.success)result.warning="A Meta aceitou a alteração. Atualize a lista para conferir.";
+            else if(body.action==="create_template"&&result.id) result.warning="O modelo foi recebido pela Meta. A biblioteca não pôde ser atualizada agora; atualize Meus modelos em instantes.";
             else throw refreshError;
           }
         }
@@ -694,6 +695,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
           libraryDestination={`${connection?.verified_name || "Conta selecionada"} · ${connection?.display_phone || ""}`}
           onLibraryCreated={() => { void load(); }}
           templates={currentTemplates}
+          onManage={perform}
           connected={Boolean(connected)}
           busy={busy}
           onError={data?.templateError ?? null}

@@ -1,4 +1,5 @@
 "use client";
+import { MetaAdBuilder } from "./meta-ad-builder";
 import { useEffect, useState } from "react";
 import { RefreshCw, BarChart3, ShieldCheck, CircleDollarSign, Megaphone, MousePointerClick, Sparkles, Target, Users } from "lucide-react";
 import { EmptyState, StatCard, uiPrimaryButton } from "./ui-kit";
@@ -56,6 +57,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   return <div className="space-y-5">
     <PageHeader eyebrow="Anúncios e resultados" title="Meta Ads" description="Anúncios no Instagram e Facebook, e os clientes que eles trazem."
       actions={notConnected ? undefined : <a href="#criativos-ia" className={uiPrimaryButton}><Sparkles size={16}/>Criar anúncio com IA</a>} />
+    {report && report.connectedAccountId===report.selectedAccountId && <MetaAdBuilder key={companyId+":"+report.selectedAccountId} companyId={companyId}/>}
     {notConnected ? <EmptyState icon={Megaphone} tone="blue" title="Conecte o Facebook para ver seus anúncios" description="Gasto, alcance e clientes de cada campanha, e criação de anúncios com IA." action={{ label: "Conectar Facebook", href: integrationHref }}>
       <p className="mt-3 text-xs text-slate-500">{error}</p>
     </EmptyState> : null}

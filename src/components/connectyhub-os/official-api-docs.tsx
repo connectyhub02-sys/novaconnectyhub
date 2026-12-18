@@ -1,4 +1,5 @@
 import { Check, Clipboard, Download, ExternalLink } from "lucide-react";
+import { extendedKeys, extendedMeta, extendedNotes } from "@/lib/meta/expanded-contract";
 import { useState } from "react";
 import { MetaLogo } from "@/components/brand/meta-logo";
 import { FacebookBrandIcon, InstagramBrandIcon, MessengerBrandIcon, WhatsAppBrandIcon } from "@/components/marketing/brand-icons";
@@ -19,7 +20,7 @@ const topics = [
 
 const sectionStyle = "scroll-mt-44! space-y-3 text-sm leading-6";
 const heading = "text-xl font-bold tracking-tight text-white";
-const methods = { GET: "bg-emerald-400/10 text-emerald-300", POST: "bg-sky-400/10 text-sky-300", DELETE: "bg-rose-400/10 text-rose-300" };
+const methods = { PATCH:"bg-amber-500/10 text-amber-300", GET: "bg-emerald-400/10 text-emerald-300", POST: "bg-sky-400/10 text-sky-300", DELETE: "bg-rose-400/10 text-rose-300" };
 type Row = readonly [keyof typeof methods, string, string, string];
 
 function Endpoints({ rows, base }: { rows: readonly Row[]; base: string }) {
@@ -96,9 +97,9 @@ export function OfficialApiDocs({ selected }: { selected: string }) {
     <section hidden={current!=="oficial/inicio"} id="oficial/inicio" className={`${sectionStyle} rounded-2xl border border-blue-400/25 bg-blue-400/5 p-5`}>
       <h3 className="text-base font-bold text-white">Primeiros passos</h3>
       <ol className="list-decimal space-y-2 pl-5 marker:font-semibold marker:text-sky-300">
-        <li>Entre como proprietário ou administrador da empresa. Em <strong>API oficial Meta</strong>, escolha o projeto e abra <strong>Recursos Meta</strong>.</li>
+        <li>Entre no administrativo da ConnectyHub. Em <strong>API oficial Meta</strong>, escolha o projeto e abra <strong>Recursos Meta</strong>.</li>
         <li>Selecione a Página, o Instagram ou a conta de anúncios. Para WhatsApp Business, conecte o número no Chat Meta, confira o pagamento e autorize o número no projeto.</li>
-        <li>Gere uma chave da empresa com os escopos necessários. Guarde-a no servidor em <code className="inline-block max-w-full break-all">CONNECTYHUB_API_KEY</code>. A chave do administrativo da plataforma não dá acesso aos ativos do cliente.</li>
+        <li>Gere uma chave da empresa com os escopos necessários. Guarde-a no servidor em <code className="inline-block max-w-full break-all">CONNECTYHUB_API_KEY</code>. {extendedNotes[0]}</li>
       </ol>
       <a className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-500" href="/admin/api-oficial">Abrir painel da API oficial <ExternalLink size={15}/></a>
     </section>
@@ -121,6 +122,14 @@ export function OfficialApiDocs({ selected }: { selected: string }) {
     {metaSections.map(section => <section hidden={current!==`oficial/${section.id}`} key={section.id} id={`oficial/${section.id}`} className={sectionStyle}>
       <h3 className={heading}>{section.title}</h3>
       <p>{guidance[section.id]}</p>
+      {section.id==="modelos" && <p>{extendedNotes[2]}</p>}
+      {section.id==="insights" && <p>{extendedNotes[3]}</p>}
+      {section.id==="anuncios" && extendedNotes.slice(4).map(note=><p key={note}>{note}</p>)}
+      {extendedKeys.filter(key=>section.routes.some(([m,p])=>extendedMeta[key].path===p&&extendedMeta[key].method===m)).map(key=>
+        <details key={key}><summary className="cursor-pointer font-medium">{extendedMeta[key].title} · parâmetros</summary>
+        <p>MCP <code>meta_{key}</code> · {extendedNotes[1]} No MCP use idempotency_key para alterações e id para o modelo.</p>
+        <Example label="Parâmetros" value={JSON.stringify({required:extendedMeta[key].required,properties:extendedMeta[key].properties},null,2)}/></details>)}
+
       {section.id === "catalogo" && pendingAreas.filter(area => area.id === "catalog" || area.id === "whatsapp_conversion_events").map(area =>
         <p key={area.id} className="text-amber-200">{area.label} · {area.status}. Indisponível em produção.</p>)}
       <Endpoints base={metaBase} rows={section.routes}/>
@@ -131,7 +140,7 @@ export function OfficialApiDocs({ selected }: { selected: string }) {
       <p>Com o MCP habilitado no projeto, configure o cliente para usar <code className="break-all">POST https://www.connectyhub.com.br/api/mcp</code> com <code>Authorization: Bearer SUA_CHAVE</code> e <code>Content-Type: application/json</code>.</p>
       <p>Após <code>initialize</code> e <code>notifications/initialized</code>, consulte <code>tools/list</code> para descobrir as ferramentas da chave. Use <code>tools/call</code> para executar uma delas.</p>
       <Example label="Consultar recursos pelo MCP · JSON-RPC" value={mcpExample}/>
-      <p>É possível preparar rascunhos de campanhas de WhatsApp e pausar anúncios. Para iniciar campanhas, ativar anúncios ou alterar orçamentos, use o painel ou a API REST.</p>
+      <p>É possível consultar métricas, gerenciar modelos, preparar campanhas e criar anúncios em pausa. Para iniciar campanhas, ativar anúncios ou alterar orçamentos, use o painel ou a API REST.</p>
     </section>
     <section hidden={current!=="oficial/autenticacao"} id="oficial/autenticacao" className={sectionStyle}>
       <h3 className={heading}>Códigos de autenticação</h3>

@@ -131,7 +131,7 @@ function requireScopes(ctx: Awaited<ReturnType<typeof loadAdsLeadsContext>>, sco
   try { requireMetaScopes(ctx, scopes); } catch (error) { throw new GatewayHttpError(409, "authorization_missing", (error as Error).message); }
 }
 
-async function adsCap(context: MetaGuardContext) {
+export async function adsCap(context: MetaGuardContext) {
   const settings = await context.auth.client.from("connectyhub_meta_api_settings").select("ads_daily_budget_cap_brl").eq("client_id", context.auth.apiClient.id).maybeSingle();
   if (settings.error) throw new GatewayHttpError(503, "settings_unavailable", "Não foi possível consultar os limites do projeto.");
   const cap = settings.data?.ads_daily_budget_cap_brl;

@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const auth = await authenticateGatewayRequest(request, ["meta:read"]);
     const capabilities = evaluateMetaCapabilities(await loadMetaCapabilityInput(auth));
     return NextResponse.json(
-      { data: capabilities, checked_at: new Date().toISOString() },
+      { data: capabilities, key_scopes: auth.apiKey.scopes ?? [], organization_id: auth.apiClient.organization_id, checked_at: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {

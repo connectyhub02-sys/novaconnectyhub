@@ -25,6 +25,19 @@ const names = async (scopes: string[]) => ((await handleMcpMessage(auth(scopes),
 const call = (scopes: string[], name: string, args: Record<string, unknown>) => handleMcpMessage(auth(scopes), { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: args } });
 
 describe("ferramentas Meta no MCP", () => {
+  it("separa análise, manutenção dos modelos e criação de anúncios", async () => {
+    const reads = (await names(["meta:read"])).map(tool => tool.name);
+    expect(reads).toEqual(expect.arrayContaining(["meta_insights", "meta_post_insights"]));
+    expect(reads).not.toContain("meta_delete_template");
+    expect(reads).not.toContain("meta_create_ad");
+    const edits = await names(["whatsapp:templates:write"]);
+    for (const name of ["meta_edit_template", "meta_delete_template"]) {
+      expect(edits.find(t => t.name === name)?.annotations.destructiveHint).toBe(true);
+    }
+    const ads = (await names(["meta:ads:write"])).map(tool => tool.name);
+    expect(ads).toEqual(expect.arrayContaining(["meta_create_ad", "meta_create_campaign", "meta_create_creative", "meta_create_adset", "meta_upload_ad_media"]));
+    expect(ads).not.toContain("meta_edit_template");
+  });
   it("lista só o que os escopos da chave permitem, e a chave oficial de leitura vê o mapa", async () => {
     const readOnly = await names(["whatsapp:read"]);
     expect(readOnly.map((tool) => tool.name)).toEqual(expect.arrayContaining(["meta_capabilities", "meta_list_catalogs", "meta_connections", "meta_leads", "meta_ads_report"]));

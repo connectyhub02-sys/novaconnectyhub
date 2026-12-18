@@ -1,0 +1,240 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+const mock = vi.hoisted(() => ({
+  graph: vi.fn(),
+  list: vi.fn(),
+  cloud: vi.fn(),
+  expire: vi.fn(),
+  inbox: vi.fn(),
+  posts: vi.fn(),
+  profile: vi.fn(),
+  managed: vi.fn(),
+  member: vi.fn(),
+  sender: vi.fn(),
+}));
+vi.mock("@/lib/meta/ads-leads-context", () => ({
+  adsLeadsGraph: mock.graph,
+  requireMetaScopes: vi.fn(),
+  metaRecord: (v: unknown) => v ?? {},
+  MetaGraphError: class extends Error {},
+}));
+vi.mock("@/lib/meta/inbox-content", () => ({
+  loadInboxContext: mock.profile,
+  inboxGraph: mock.inbox,
+  inboxAsset: () => "777777",
+  readInboxPosts: mock.posts,
+  graphId: (id: string) => /^\d+$/.test(id),
+  readInboxPost: vi.fn(),
+}));
+vi.mock("@/lib/social/insights", () => ({ readSocialInsights: vi.fn() }));
+vi.mock("@/lib/meta/whatsapp-cloud", () => ({
+  officialConnection: mock.sender,
+  cloudList: mock.list,
+  cloudRequest: mock.cloud,
+  officialSettings: async () => ({}),
+}));
+vi.mock("@/lib/meta/template-cache", () => ({ invalidateOfficialTemplates: mock.expire }));
+vi.mock("@/lib/security/credentials-crypto", () => ({ decryptCredentialValue: () => "fake" }));
+vi.mock("@/lib/client-os/companies", () => ({
+  managedMetaCompany: mock.managed,
+  requireClientCompanyAccess: mock.member,
+}));
+vi.mock("@/lib/connectyhub-api/gateway", () => ({
+  GatewayHttpError: class extends Error {
+    constructor(
+      public status: number,
+      public code: string,
+      message: string,
+    ) {
+      super(message);
+    }
+  },
+}));
+import { manageTemplate } from "@/lib/meta/template-management";
+import { expandedInsights } from "@/lib/meta/expanded-insights";
+import { createAdPart, mediaBytes } from "@/lib/meta/expanded-ads";
+import { metaApiActor } from "@/lib/connectyhub-api/meta-actor";
+import { extendedKeys, extendedMeta } from "@/lib/meta/expanded-contract";
+import { officialOpenApi, officialApiGuide } from "@/lib/connectyhub-api/official-documentation";
+
+const db = {} as never;
+const connection = {
+  permissions: ["whatsapp_business_management"],
+  organization_id: "org",
+  waba_id: "123456",
+  status: "connected",
+} as never;
+const identity = {
+  apiClient: { id: "app", organization_id: "org" },
+  apiKey: {
+    created_by: "issuer",
+    client_id: "app",
+    organization_id: "org",
+    metadata: { product: "whatsapp_official", managed_company: "org" },
+  },
+  client: db,
+};
+const ctx = {
+  adAccountId: "act_123456",
+  pageId: "777777",
+  config: { appSecret: "fixture" },
+  scopes: ["read_insights"],
+};
+const account = { id: ctx.adAccountId, currency: "BRL", account_status: 1 };
+const object = { id: "444444", status: "PAUSED", account_id: "123456", objective: "OUTCOME_ENGAGEMENT" };
+beforeEach(() => {
+  vi.resetAllMocks();
+  mock.profile.mockResolvedValue(ctx);
+  mock.managed.mockResolvedValue({ id: "org", role: "admin" });
+  mock.member.mockRejectedValue(Error("unlinked"));
+  mock.list.mockResolvedValue([{ id: "333333", name: "modelo", language: "pt_BR" }]);
+  mock.cloud.mockResolvedValue({ success: true });
+  mock.expire.mockResolvedValue(null);
+});
+describe("delegação restrita ao projeto", () => {
+  it("keeps issuer identity in audit records", async () => {
+    expect((await metaApiActor(identity as never)).userId).toBe("issuer");
+    expect(mock.managed).toHaveBeenCalledWith(db, "org", undefined);
+  });
+  it("does not reuse delegation across organizations or projects", async () => {
+    for (const change of [
+      { client_id: "other" },
+      { organization_id: "other" },
+      { metadata: { managed_company: "other", product: "whatsapp_official" } },
+      { metadata: {} },
+    ]) {
+      await expect(
+        metaApiActor({ ...identity, apiKey: { ...identity.apiKey, ...change } } as never),
+      ).rejects.toMatchObject({ status: 403 });
+    }
+    expect(mock.managed).not.toHaveBeenCalled();
+  });
+});
+describe("variantes do WhatsApp", () => {
+  it("checks ownership and name before touching the Graph node", async () => {
+    await expect(manageTemplate(db, connection, "edit_template", "666666", {})).rejects.toThrow(
+      "não pertence",
+    );
+    await expect(
+      manageTemplate(db, connection, "delete_template", "333333", { name: "outro" }),
+    ).rejects.toThrow("nome");
+    expect(mock.cloud).not.toHaveBeenCalled();
+  });
+  it("excludes only one language and expires its cache", async () => {
+    await manageTemplate(db, connection, "delete_template", "333333", { name: "modelo" });
+    expect(mock.cloud).toHaveBeenCalledWith(
+      {},
+      "fake",
+      "123456/message_templates",
+      undefined,
+      { name: "modelo", hsm_id: "333333" },
+      [],
+      true,
+    );
+    expect(mock.expire).toHaveBeenCalledWith(db, "123456", "org");
+  });
+  it("edits only template components and never forwards an arbitrary token", async () => {
+    const components = [{ type: "BODY", text: "Novo" }];
+    await manageTemplate(db, connection, "edit_template", "333333", { components, access_token: "bad" });
+    expect(mock.cloud).toHaveBeenCalledWith({}, "fake", "333333", { components });
+  });
+});
+describe("métricas", () => {
+  it("keeps missing values distinct from zero", async () => {
+    mock.inbox.mockImplementation(async (_ctx, _network, _id, params) =>
+      params.metric === "page_media_view" ? { data: [{ values: [{ value: 0 }] }] } : {},
+    );
+    mock.posts.mockResolvedValue({ posts: [] });
+    expect(await expandedInsights(db, "org", { network: "facebook" })).toMatchObject({
+      values: { views: 0, reach: null, net_followers: null },
+    });
+  });
+  it("requires specific consent and limits comparison size", async () => {
+    await expect(expandedInsights(db, "org", { network: "instagram" })).rejects.toThrow("Reconecte");
+    await expect(
+      expandedInsights(db, "org", { network: "facebook", ids: "1,2,3,4,5,6,7" }, true),
+    ).rejects.toThrow("6 IDs");
+  });
+});
+describe("criação de anúncios", () => {
+  const run = (
+    action: Parameters<typeof createAdPart>[2],
+    b: Record<string, unknown>,
+    cap: number | null = 30,
+  ) =>
+    createAdPart(db, "org", action, { name: "Campanha", destination: "WHATSAPP", country: "BR", ...b }, cap);
+  it("keeps HOUSING paused even when caller asks for ACTIVE", async () => {
+    mock.graph
+      .mockResolvedValueOnce(account)
+      .mockResolvedValueOnce({ id: object.id })
+      .mockResolvedValueOnce(object);
+    await expect(run("create_campaign", { category: "HOUSING", status: "ACTIVE" })).resolves.toMatchObject({
+      status: "PAUSED",
+    });
+    expect(mock.graph.mock.calls[1][2]).toMatchObject({
+      status: "PAUSED",
+      special_ad_categories: '["HOUSING"]',
+      objective: "OUTCOME_ENGAGEMENT",
+    });
+  });
+  it("rejects foreign account, no ceiling and excess budget", async () => {
+    const input = {
+      campaign_id: object.id,
+      connection_id: "222222",
+      daily_budget_brl: 50,
+      end_time: new Date(Date.now() + 86400000).toISOString(),
+    };
+    mock.sender.mockResolvedValue({ display_phone: "+5511000000000" });
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce({ ...object, account_id: "321" });
+    await expect(run("create_adset", input)).rejects.toThrow("fora");
+    for (const cap of [null, 30]) {
+      mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce(object);
+      await expect(run("create_adset", input, cap)).rejects.toThrow("teto");
+    }
+    expect(mock.graph.mock.calls.some((args) => args[4] === "POST")).toBe(false);
+  });
+  it("creates a paused WhatsApp ad set from the selected number", async () => {
+    mock.sender.mockResolvedValue({ display_phone: "+5511000000000" });
+    mock.graph
+      .mockResolvedValueOnce(account)
+      .mockResolvedValueOnce(object)
+      .mockResolvedValueOnce({ id: object.id })
+      .mockResolvedValueOnce(object);
+    await run("create_adset", {
+      campaign_id: object.id,
+      connection_id: "222222",
+      daily_budget_brl: 20,
+      end_time: new Date(Date.now() + 86400000).toISOString(),
+    });
+    expect(mock.graph.mock.calls[2][2]).toMatchObject({
+      daily_budget: "2000",
+      status: "PAUSED",
+      destination_type: "WHATSAPP",
+      optimization_goal: "CONVERSATIONS",
+    });
+  });
+  it("never retries an uncertain Graph write", async () => {
+    mock.graph.mockResolvedValueOnce(account).mockRejectedValueOnce(Error("timeout"));
+    await expect(run("create_campaign", { category: "NONE" })).rejects.toMatchObject({ uncertain: true });
+    expect(mock.graph).toHaveBeenCalledTimes(2);
+  });
+  it("refuses forged receipts and invalid files", async () => {
+    expect(() => mediaBytes("image/png", "ZmFrZQ==")).toThrow();
+    mock.graph.mockResolvedValueOnce(account);
+    await expect(
+      run("create_creative", { destination: "WEBSITE", image_hash: "fake", image_receipt: "x" }),
+    ).rejects.toThrow("comprovantes");
+  });
+});
+it("documents each API extension and MCP tool with its required arguments", () => {
+  for (const key of extendedKeys) {
+    const spec = extendedMeta[key];
+    const op = officialOpenApi.paths["/meta" + spec.path][spec.method.toLowerCase()] as Record<
+      string,
+      unknown
+    >;
+    expect(op.operationId).toBe("meta_" + key);
+    expect(officialApiGuide).toContain("meta_" + key);
+    for (const k of spec.required) expect(JSON.stringify(op)).toContain('"' + k + '"');
+  }
+});

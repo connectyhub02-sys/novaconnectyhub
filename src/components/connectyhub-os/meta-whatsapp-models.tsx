@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModelActions, type ModelAction } from "./meta-model-actions";
 import type {TemplateSubmissionReceipt} from "@/lib/meta/template-review-policy";
 import {TemplateSubmissionDialog} from "./meta-template-submission";
 import { MetaTemplateLibrary } from "./meta-template-library";
@@ -77,7 +78,7 @@ export function OfficialModels({
   templates,
   connected,
   busy,
-  onCreate,
+  onCreate, onManage,
   onError,
   librarySender = "",
   libraryAdmin = false,
@@ -87,6 +88,7 @@ export function OfficialModels({
   templates: OfficialTemplate[];
   connected: boolean;
   busy: boolean;
+  onManage?: ModelAction;
   onCreate: (body: Record<string, unknown>) => Promise<TemplateSubmissionReceipt | void>;
   onError: string | null;
   librarySender?: string;
@@ -121,7 +123,7 @@ export function OfficialModels({
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{templates.map(t => <article key={t.id} className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-slate-50/60 p-4"><div className="mb-4 flex items-start justify-between gap-2"><strong className="break-all text-sm font-semibold text-slate-800">{t.name}</strong><span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${t.status === "APPROVED" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{officialStatus[t.status] || t.status}</span></div><div className="max-h-64 overflow-y-auto"><OfficialTemplatePreview template={t}/></div><p className="mt-3 text-xs text-slate-400">{t.language}</p><div className="mt-auto flex flex-wrap gap-2 pt-4"><button className={secondary} onClick={() => { setSelected(t); requestAnimationFrame(() => document.querySelector('[aria-label="Prévia no celular"]')?.scrollIntoView({ behavior: "smooth", block: "center" })); }}><Smartphone size={14}/>Ver no celular</button><button className={secondary} onClick={() => {
         const url = URL.createObjectURL(new Blob([JSON.stringify(t, null, 2)], { type: "application/json" }));
         const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${t.name.replace(/[^a-z0-9_]/gi, "_")}.json`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }}><Download size={14}/>Baixar detalhes</button></div></article>)}</div>
+      }}><Download size={14}/>Baixar detalhes</button></div>{connected&&onManage&&<ModelActions key={JSON.stringify(t.components)} model={t} busy={busy} save={onManage}/>}</article>)}</div>
       {!templates.length && <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/40 p-10 text-center"><FolderOpen className="mx-auto mb-3 text-blue-400" size={30}/><p className="text-sm font-medium text-slate-700">{connected ? "Seus modelos começam aqui" : "Conecte seu WhatsApp para ver os modelos"}</p><p className="mt-2 text-sm text-slate-500">{connected ? "Crie uma mensagem ou escolha uma das bibliotecas acima." : "Selecione um número conectado para consultar a conta."}</p></div>}
     </>}
   </div>;

@@ -156,6 +156,7 @@ const allowedOrganicMediaTypes = new Map([
 
 export async function getClientMetaOrganicOverview(input: {
   userId: string;
+  resolvePublishingCompany?: typeof requireClientCompanyAccess;
   organizationId: string;
   client?: SupabaseClient;
   limit?: number;
@@ -163,7 +164,7 @@ export async function getClientMetaOrganicOverview(input: {
   until?: string;
 }): Promise<ClientMetaOrganicOverview> {
   const client = input.client ?? createServiceClient();
-  const company = await requireClientCompanyAccess({publishing:true,
+  const company = await (input.resolvePublishingCompany ?? requireClientCompanyAccess)({publishing:true,
     userId: input.userId,
     companyId: input.organizationId,
     client,
@@ -230,6 +231,7 @@ export async function getClientMetaOrganicOverview(input: {
 
 export async function createClientMetaOrganicDraft(input: {
   userId: string;
+  resolvePublishingCompany?: typeof requireClientCompanyAccess;
   organizationId: string;
   title?: unknown;
   caption?: unknown;
@@ -242,7 +244,7 @@ export async function createClientMetaOrganicDraft(input: {
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
-  const company = await requireClientCompanyAccess({publishing:true,
+  const company = await (input.resolvePublishingCompany ?? requireClientCompanyAccess)({publishing:true,
     userId: input.userId,
     companyId: input.organizationId,
     client,
@@ -293,6 +295,7 @@ export async function createClientMetaOrganicDraft(input: {
 
 export async function uploadClientMetaOrganicMedia(input: {
   userId: string;
+  resolvePublishingCompany?: typeof requireClientCompanyAccess;
   organizationId: string;
   fileName: string;
   contentType: string;
@@ -301,7 +304,7 @@ export async function uploadClientMetaOrganicMedia(input: {
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
-  const company = await requireClientCompanyAccess({publishing:true,
+  const company = await (input.resolvePublishingCompany ?? requireClientCompanyAccess)({publishing:true,
     userId: input.userId,
     companyId: input.organizationId,
     client,
@@ -403,6 +406,7 @@ export async function uploadClientMetaOrganicMedia(input: {
 
 export async function approveClientMetaOrganicPost(input: {
   userId: string;
+  resolvePublishingCompany?: typeof requireClientCompanyAccess;
   organizationId: string;
   itemId: string;
   client?: SupabaseClient;
@@ -456,6 +460,7 @@ export async function approveClientMetaOrganicPost(input: {
 
 export async function archiveClientMetaOrganicPost(input: {
   userId: string;
+  resolvePublishingCompany?: typeof requireClientCompanyAccess;
   organizationId: string;
   itemId: string;
   client?: SupabaseClient;
@@ -499,6 +504,7 @@ export async function archiveClientMetaOrganicPost(input: {
 
 export async function publishClientMetaOrganicPost(input: {
   userId: string;
+  resolvePublishingCompany?: typeof requireClientCompanyAccess;
   organizationId: string;
   itemId: string;
   client?: SupabaseClient;
@@ -778,11 +784,12 @@ async function loadClientMetaOrganicItem(
   client: SupabaseClient,
   input: {
     userId: string;
+    resolvePublishingCompany?: typeof requireClientCompanyAccess;
     organizationId: string;
     itemId: string;
   },
 ) {
-  const company = await requireClientCompanyAccess({publishing:true,
+  const company = await (input.resolvePublishingCompany ?? requireClientCompanyAccess)({publishing:true,
     userId: input.userId,
     companyId: input.organizationId,
     client,

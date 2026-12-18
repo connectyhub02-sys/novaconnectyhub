@@ -25,7 +25,7 @@ describe("Meta capability map", () => {
     const ids = metaCapabilityFamilies.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
     const supported = evaluateMetaCapabilities(ready).filter((item) => item.supported).map((item) => item.id);
-    expect([...supported].sort()).toEqual(["connections", "whatsapp_messaging", "whatsapp_campaigns", "whatsapp_conversion_events", "catalog", "inbox", "comments", "publishing", "lead_ads", "pixel_conversions", "ads_read", "ads_manage"].sort());
+    expect([...supported].sort()).toEqual(["connections", "whatsapp_messaging", "whatsapp_campaigns", "whatsapp_conversion_events", "catalog", "inbox", "comments", "publishing", "lead_ads", "pixel_conversions", "ads_read", "ads_manage", "organic_insights"].sort());
   });
 
   it("marks the official WhatsApp API available when a number is granted and the project is enabled", () => {
@@ -59,9 +59,9 @@ describe("Meta capability map", () => {
 
   it("keeps families waiting on Meta closed even when the customer granted everything", () => {
     const map = byId(ready);
-    expect(map.organic_insights).toMatchObject({ available: false, status: "meta_review_pending" });
+    expect(map.organic_insights).toMatchObject({ available: true, status: "available" });
     expect(map.catalog).toMatchObject({ available: false, status: "meta_review_pending" });
-    expect(map.whatsapp_conversion_events).toMatchObject({ available: false, status: "meta_not_requested" });
+    expect(map.whatsapp_conversion_events).toMatchObject({ available: false, status: "meta_review_pending" });
   });
 
   it("asks to connect Meta before anything else for page, Instagram and ads families", () => {
@@ -91,8 +91,12 @@ describe("Meta capability map", () => {
     expect(evaluateMetaCapability(family("publishing"), pageOnly).status).toBe("available");
   });
 
-  it("marks families without a public endpoint as coming soon, never as available", () => {
-    expect(byId(ready).organic_insights).toMatchObject({ supported: false, available: false });
+  it("allows approved insights only on a selected network with its own consent", () => {
+    expect(byId(ready).organic_insights).toMatchObject({ supported: true, available: true });
+    const single={...ready,oauth:{...ready.oauth!,instagramBusinessId:null,grantedPermissions:["read_insights"]}};
+    expect(byId(single).organic_insights.available).toBe(true);
+    single.oauth.grantedPermissions=["instagram_manage_insights"];
+    expect(byId(single).organic_insights.status).toBe("authorization_missing");
   });
 
   it("limits actions to the company's own chosen assets", () => {

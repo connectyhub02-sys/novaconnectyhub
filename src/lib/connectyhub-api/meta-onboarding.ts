@@ -52,7 +52,11 @@ export async function createOnboardingSession(auth: GatewayAuthContext, input: {
 async function completion(client: SupabaseClient, session: SessionRow) {
   if (session.completed_at) return session.completed_at;
   if (session.kind === "whatsapp") {
-    const row = await client.from("meta_whatsapp_connections").select("connected_at,status").eq("organization_id", session.organization_id).maybeSingle();
+    // More than one sender can already belong to this company.
+    const row = await client.from("meta_whatsapp_connections").select("connected_at,status")
+      .eq("organization_id", session.organization_id).eq("status", "connected")
+      .gt("connected_at", session.baseline_at).order("connected_at", { ascending: false }).limit(1).maybeSingle();
+    if (row.error) throw new GatewayHttpError(503, "connections_unavailable", "Não foi possível confirmar o cadastro agora.");
     const at = row.data?.connected_at;
     return row.data?.status === "connected" && at && Date.parse(at) > Date.parse(session.baseline_at) ? at : null;
   }

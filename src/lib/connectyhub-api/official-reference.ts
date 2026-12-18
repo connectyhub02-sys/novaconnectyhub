@@ -1,3 +1,4 @@
+import { extendedKeys, extendedMeta } from "@/lib/meta/expanded-contract";
 import { metaCapabilityFamilies } from "./meta-capabilities";
 
 export const metaBase = "https://www.connectyhub.com.br/api/v1/meta";
@@ -35,7 +36,7 @@ export const officialEndpoints = [
 ] as const;
 export const officialAuthenticationExample={connection_id:"123456789012345",to:"+5511999990000",template_name:"codigo_de_acesso",language:"pt_BR",code:"483921",code_expires_at:"CALCULE_AGORA_MAIS_10_MINUTOS_EM_ISO_8601",consent:true,consent_note:"Código solicitado pelo titular na tela de login"};
 
-export const metaApiRoutes:Array<[method:"GET"|"POST"|"DELETE",path:string,scope:string,summary:string]>=[
+export const metaApiRoutes:Array<[method:"GET"|"POST"|"DELETE"|"PATCH",path:string,scope:string,summary:string]>=[
  ["GET","/connections","meta:read","Contas Meta conectadas: página, Instagram, conta de anúncios e números de WhatsApp"],
  ["POST","/onboarding-sessions","meta:connect","Cria link de conexão (kind: meta_assets ou whatsapp; return_url opcional). O link aparece uma vez e vale 7 dias"],
  ["GET","/onboarding-sessions/{id}","meta:read","Situação do link: pending, opened, completed, expired ou cancelled"],
@@ -89,10 +90,16 @@ export const specialMetaRoutes = [
   ["GET", "/catalogs/{catalogId}/batches/{batchId}", "meta:read", "Consultar processamento e erros do lote"],
 ] as const;
 
+for(const key of extendedKeys) {
+  const {method,path,scope,title}=extendedMeta[key];
+  metaApiRoutes.push([method,path,scope,title]);
+}
 const routes = [...specialMetaRoutes, ...metaApiRoutes];
 const sections = [
   ["conexoes", "Conexões e permissões", /^\/(capabilities|connections|onboarding-sessions)/],
-  ["campanhas", "Campanhas e contatos", /^\/whatsapp\/(?!conversion-events)/],
+  ["modelos", "Gestão de modelos", /^\/whatsapp\/templates/],
+  ["insights", "Métricas orgânicas", /^\/insights/],
+  ["campanhas", "Campanhas e contatos", /^\/whatsapp\/(?!conversion-events|templates)/],
   ["mensagens", "Direct e Messenger", /^\/conversations/],
   ["comentarios", "Posts e comentários", /^\/(posts|comments)/],
   ["publicacoes", "Publicação e calendário", /^\/publishing/],

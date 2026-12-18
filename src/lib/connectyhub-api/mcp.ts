@@ -11,6 +11,7 @@ import {
   type GatewayAuthContext,
 } from "./gateway";
 import { listCatalogProducts } from "./catalog";
+import { extendedTools } from "./meta-extended";
 import { metaMcpPhaseTools, metaMcpTools } from "./mcp-meta";
 
 /**
@@ -25,7 +26,7 @@ type Tool = {
   name: string;
   title: string;
   description: string;
-  scope: "instances:read" | "messages:send" | "provider:proxy" | `meta:${string}`;
+  scope: "instances:read" | "messages:send" | "provider:proxy" | `meta:${string}` | "whatsapp:read" | "whatsapp:templates:write";
   destructive?: boolean;
   readOnly: boolean;
   inputSchema: Json;
@@ -133,6 +134,7 @@ export const mcpTools: Tool[] = [
   },
   ...metaMcpTools,
   ...metaMcpPhaseTools,
+  ...extendedTools,
 ];
 
 function scopesOf(auth: GatewayAuthContext) {

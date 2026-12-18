@@ -1,6 +1,7 @@
 import {campaignAttempts} from "@/lib/meta/campaign-groups";
 import {campaignQueueContext} from '@/lib/meta/campaign-queue';
 import { NextResponse, type NextRequest } from "next/server";
+import { manageTemplate } from "@/lib/meta/template-management";
 import { officialAccess, OfficialAccessError } from "@/lib/meta/whatsapp-auth";
 import {
   connectOfficial,
@@ -335,6 +336,9 @@ export async function POST(request: NextRequest) {
       officialAssetId(body.sender),
     );
     if (!connection) throw new Error("Conecte o número oficial primeiro.");
+    if (body.action === "edit_template" || body.action === "delete_template") {
+      return json(await manageTemplate(auth.client,connection,body.action,String(body.id),body));
+    }
     if (body.action === "create_template")
       return json(await createOfficialTemplate(auth.client, connection, body, auth.actorId));
     if (body.action === "send") {

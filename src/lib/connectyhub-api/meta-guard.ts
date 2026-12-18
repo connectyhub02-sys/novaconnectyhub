@@ -22,13 +22,14 @@ export async function loadMetaCapabilityInput(auth: GatewayAuthContext): Promise
   }
   const row = integration.data;
   const metadata = (row?.metadata && typeof row.metadata === "object" ? row.metadata : {}) as Record<string, unknown>;
+  const pick = (key:string) => text(Object.hasOwn(metadata,"selected_"+key)?metadata["selected_"+key]:metadata[key]);
   return {
     oauth: row ? {
       connected: row.status === "connected",
       grantedPermissions: Array.isArray(row.scopes) ? row.scopes.filter((scope): scope is string => typeof scope === "string") : [],
-      facebookPageId: text(metadata.selected_facebook_page_id) ?? text(metadata.facebook_page_id),
-      instagramBusinessId: text(metadata.selected_instagram_business_id) ?? text(metadata.instagram_business_id),
-      adAccountId: text(metadata.selected_ad_account_id) ?? text(metadata.ad_account_id),
+      facebookPageId: pick("facebook_page_id"),
+      instagramBusinessId: pick("instagram_business_id"),
+      adAccountId: pick("ad_account_id"),
     } : null,
     whatsappGrantCount: grants.count ?? 0,
     officialProjectEnabled: project.data?.enabled === true,
@@ -205,7 +206,7 @@ export async function assertMetaNumberGranted(auth: GatewayAuthContext, phoneNum
   if (typeof phoneNumberId !== "string" || !/^\d{5,30}$/.test(phoneNumberId)) throw new GatewayHttpError(400, "invalid_request", "Informe connection_id (número oficial).");
   const grant = await auth.client.from("connectyhub_official_api_grants").select("phone_number_id").eq("client_id", auth.apiClient.id).eq("phone_number_id", phoneNumberId).maybeSingle();
   if (grant.error) throw new GatewayHttpError(503, "grant_lookup_failed", "Não foi possível conferir o número agora.");
-  if (!grant.data) throw new GatewayHttpError(403, "connection_not_granted", "Este número não está autorizado para o projeto. Vincule em Desenvolvedores › API oficial.");
+  if (!grant.data) throw new GatewayHttpError(403, "connection_not_granted", "Este número não está autorizado para o projeto. Solicite o vínculo em Administração › API oficial Meta.");
   return phoneNumberId;
 }
 

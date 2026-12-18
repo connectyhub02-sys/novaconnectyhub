@@ -1,9 +1,10 @@
+import { extendedKeys, extendedMeta, extendedNotes } from "@/lib/meta/expanded-contract";
 import { officialEndpoints, officialAuthenticationExample, metaApiRoutes, metaBase, whatsappBase, capabilitiesExample, mcpExample, metaEvents, pendingAreas, metaSections } from "./official-reference";
 export { officialEndpoints, officialAuthenticationExample, metaApiRoutes } from "./official-reference";
 
 const string={type:"string"};
 const messageProperties={connection_id:string,to:string,type:{type:"string",enum:["text","template","image","audio","video","document","interactive"]},text:string,template_name:string,language:string,parameters:{type:"array",items:string},media_id:string,consent:{type:"boolean"},consent_note:string,buttons:{type:"array",items:string},list:{type:"object",description:"Lista de opções da conversa; até dez itens. Consulte o guia."}};
-export const officialOpenApi={openapi:"3.1.0",info:{title:"ConnectyHub — API oficial Meta",version:"1.1.0",description:"WhatsApp Business, Instagram, Messenger, Facebook e anúncios. Cada rota usa o servidor indicado no caminho ou a base padrão do WhatsApp. Consulte GET /api/v1/meta/capabilities antes de integrar. Seu sistema gera e valida os códigos de acesso."},servers:[{url:whatsappBase}],security:[{bearerAuth:[]}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer"}},schemas:{
+export const officialOpenApi={openapi:"3.1.0",info:{title:"ConnectyHub — API oficial Meta",version:"1.2.0",description:"WhatsApp Business, Instagram, Messenger, Facebook e anúncios. Cada rota usa o servidor indicado no caminho ou a base padrão do WhatsApp. Consulte GET /api/v1/meta/capabilities antes de integrar. Seu sistema gera e valida os códigos de acesso."},servers:[{url:whatsappBase}],security:[{bearerAuth:[]}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer"}},schemas:{
  Message:{type:"object",required:["connection_id","to","type"],properties:messageProperties},
  Authentication:{type:"object",additionalProperties:false,required:["connection_id","to","template_name","language","code","code_expires_at","consent","consent_note"],properties:{connection_id:string,to:string,template_name:string,language:string,code:{type:"string",pattern:"^[A-Za-z0-9]{4,15}$",writeOnly:true},code_expires_at:{type:"string",format:"date-time"},consent:{const:true},consent_note:{type:"string",minLength:5,maxLength:500}}},
  Template:{type:"object",required:["connection_id","name","category","language"],properties:{connection_id:string,name:string,category:{enum:["MARKETING","UTILITY","AUTHENTICATION"]},language:{enum:["pt_BR","en_US","es"]},format:{enum:["text","image","carousel","survey"]},text:string,examples:{type:"array",items:string},buttons:{type:"array",items:string,maxItems:3},signature:{type:"string",maxLength:60},actions:{type:"array",maxItems:3,items:{type:"object",required:["type","text"],properties:{type:{enum:["QUICK_REPLY","URL","PHONE_NUMBER"]},text:string,url:string,phone_number:string}}},cardActions:{type:"array",maxItems:2,items:{type:"object",properties:{type:string,text:string,url:string,phone_number:string}}},survey:{type:"object",required:["title","button","questions"],properties:{title:string,button:string,questions:{type:"array",minItems:1,maxItems:5,items:{type:"object",required:["title","type"],properties:{title:string,type:{enum:["choice","text"]},required:{type:"boolean"},options:{type:"array",items:string}}}}}},assetId:string,cards:{type:"array",minItems:2,maxItems:10,items:{type:"object",properties:{assetId:string,text:string},required:["assetId","text"]}},cardButtons:{type:"array",items:string,maxItems:2},codeExpirationMinutes:{type:"integer",minimum:1,maximum:90,default:10},securityRecommendation:{type:"boolean",default:true}}},
@@ -21,7 +22,7 @@ for (const [method,path,summary,scope] of officialEndpoints) {
 officialOpenApi.paths["/capabilities"]={
  servers:[{url:metaBase}],
  get:{summary:"O que este projeto pode usar da Meta agora",description:"Scope: meta:read (chaves com whatsapp:read também podem consultar). Para cada área retorna supported (existe na API ConnectyHub), available, status, reason e next_action. Status: available, coming_soon, meta_review_pending, meta_not_requested, authorization_missing, asset_missing, project_disabled, admin_disabled.",
-  responses:{"200":{description:"Mapa de capacidades",content:{"application/json":{schema:{type:"object",properties:{checked_at:{type:"string",format:"date-time"},data:{type:"array",items:{type:"object",required:["id","label","supported","available","status"],properties:{id:string,label:string,supported:{type:"boolean"},available:{type:"boolean"},status:{enum:["available","coming_soon","meta_review_pending","meta_not_requested","authorization_missing","asset_missing","project_disabled","admin_disabled"]},reason:{type:["string","null"]},next_action:{type:["string","null"]},endpoint:{type:["string","null"]},missing_permissions:{type:"array",items:string}}}}}}}}},"401":{description:"Chave inválida"},"403":{description:"Acesso negado"},"503":{description:"Consulta indisponível; tente de novo"}}},
+  responses:{"200":{description:"Mapa de capacidades",content:{"application/json":{schema:{type:"object",properties:{organization_id:{type:"string",format:"uuid"},key_scopes:{type:"array",items:string},checked_at:{type:"string",format:"date-time"},data:{type:"array",items:{type:"object",required:["id","label","supported","available","status"],properties:{id:string,label:string,supported:{type:"boolean"},available:{type:"boolean"},status:{enum:["available","coming_soon","meta_review_pending","meta_not_requested","authorization_missing","asset_missing","project_disabled","admin_disabled"]},reason:{type:["string","null"]},next_action:{type:["string","null"]},endpoint:{type:["string","null"]},networks:{type:"array",items:string},missing_permissions:{type:"array",items:string}}}}}}}}},"401":{description:"Chave inválida"},"403":{description:"Acesso negado"},"503":{description:"Consulta indisponível; tente de novo"}}},
 };
 // Meta families beyond the WhatsApp official API, ready before Meta grants their permissions.
 {
@@ -46,11 +47,36 @@ officialOpenApi.paths["/capabilities"]={
  // Keys carry /meta: the WhatsApp API already documents paths such as /connections.
  const metaServer=[{url:"https://www.connectyhub.com.br/api/v1"}];
  const responses={"200":{description:"Resultado"},"201":{description:"Criado"},"400":{description:"Entrada inválida"},"401":{description:"Chave inválida"},"403":{description:"Escopo, conta ou responsável da chave sem acesso"},"404":{description:"Não encontrado nesta empresa"},"409":{description:"Recurso não liberado (veja /capabilities) ou conta não escolhida"},"422":{description:"Recusado pelas regras do painel ou pela Meta"},"429":{description:"Limite do projeto"}};
+ const templateResult={type:"object",properties:{success:{const:true},id:string,name:string,language:string,action:string,warning:{type:["string","null"]}}};
+ const pausedResult={type:"object",properties:{id:string,account_id:string,status:{const:"PAUSED"}}};
  for(const [method,path,scope,summary] of metaApiRoutes){
   const parameters:Record<string,unknown>[]=[...path.matchAll(/\{(\w+)\}/g)].map(match=>({in:"path",name:match[1],required:true,schema:{type:"string"}}));
   if(method!=="GET") parameters.push({in:"header",name:"Idempotency-Key",required:true,schema:{type:"string",minLength:8,maxLength:128}});
-  const operation:Record<string,unknown>={summary,description:`Scope: ${scope}. A operação usa o acesso atual de quem criou a chave (proprietário ou administrador da empresa).`,parameters,responses};
+  const operation:Record<string,unknown>={summary,description:`Scope: ${scope}. ${extendedNotes[0]}`,parameters,responses};
   if(method!=="GET") operation.requestBody={required:true,content:path==="/publishing/media"?{"multipart/form-data":{schema:{type:"object",required:["file"],properties:{file:{type:"string",format:"binary"}}}}}:{"application/json":{schema:{type:"object"}}}};
+  const extra = extendedKeys.find(k=>extendedMeta[k].method===method && extendedMeta[k].path===path);
+  if(extra){
+    const {properties,required}=extendedMeta[extra];
+    operation.operationId="meta_"+extra;
+    const media = {type:"object",required:["receipt"],properties:{receipt:string,image_hash:string,video_id:string}};
+    const schemas: Record<typeof extra,Record<string,unknown>>={
+      upload_ad_media:media,
+      insights:{type:"object",properties:{network:string,account_id:string,since:{type:"integer"},until:{type:"integer"},days:{type:"integer"},reach_method:{enum:["period","daily_sum"]},values:{type:"object",additionalProperties:{type:["number","null"]}},unavailable:{type:"array",items:string},posts:{type:"array",items:{type:"object",properties:{id:string,caption:string,timestamp:string}}}}},
+      post_insights:{type:"object",properties:{network:string,account_id:string,period:{const:"lifetime"},data:{type:"array",items:{type:"object",properties:{id:string,caption:string,permalink:{type:["string","null"]},values:{type:["object","null"]}}}}}},
+      template:{type:"object",properties:{id:string,name:string,language:string,status:string,category:string,components:{type:"array",items:{type:"object"}}}},
+      edit_template:templateResult,delete_template:templateResult,
+      create_campaign:pausedResult,create_adset:pausedResult,create_ad:pausedResult,
+      create_creative:{type:"object",properties:{id:string,account_id:string}},
+    };
+    operation.responses={...responses,"200":{description:summary,content:{"application/json":{schema:schemas[extra]}}}};
+    if(method==="GET") {
+      for(const [name,schema] of Object.entries(properties)) parameters.push({in:"query",name,schema,required:(required as readonly string[]).includes(name)});
+    } else {
+      operation.requestBody={required:true,content:{"application/json":{schema:{type:"object",properties,required}}}};
+    }
+    operation.description += " " + (path.startsWith("/ads")?extendedNotes.slice(4).join(" "):extendedNotes[path.startsWith("/insights")?3:2]);
+
+  }
   officialOpenApi.paths[`/meta${path}`]??={servers:metaServer};
   officialOpenApi.paths[`/meta${path}`][method.toLowerCase()]=operation;
  }
@@ -75,14 +101,14 @@ export const officialApiGuide=`# API oficial Meta — ConnectyHub
 
 ## Primeiros passos
 
-1. Acesse o painel da empresa como proprietário ou administrador. Em API oficial Meta, selecione o projeto e confira Recursos Meta. A chave do administrativo da plataforma não substitui a chave da empresa.
+1. No administrativo, escolha a empresa em API oficial Meta e confira Recursos Meta.
 2. Para Instagram e Facebook, conecte as contas e selecione os ativos. Para WhatsApp Business, conecte o número no Chat Meta, confira o pagamento e autorize o número no projeto.
 3. Gere uma chave com os escopos necessários. Guarde no servidor como CONNECTYHUB_API_KEY. As chaves de conexão por QR não recebem acesso oficial automaticamente.
 4. Use Authorization: Bearer SUA_CHAVE. Consulte GET /capabilities na base Meta antes de iniciar a integração.
 
     ${capabilitiesExample}
 
-Cada item de data informa a área (id), se a operação existe (supported) e se pode ser usada (available). Se available for false, consulte status, reason, missing_permissions e next_action. Os escopos da chave e as autorizações da empresa continuam obrigatórios.
+key_scopes lista os escopos gravados na chave. Por compatibilidade, whatsapp:read também concede meta:read. Em organic_insights, networks indica quais redes têm consentimento e ativo selecionado. Cada item de data informa a área (id), se a operação existe (supported) e se pode ser usada (available). Se available for false, consulte status, reason, missing_permissions e next_action. Os escopos da chave e as autorizações da empresa continuam obrigatórios.
 
 ## Disponibilidade
 
@@ -92,9 +118,15 @@ ${pendingAreas.map(area => `- ${area.label} — ${area.status}. Indisponível pe
 
 Base Meta — ${metaBase}
 
+### Gestão de modelos, publicidade e análise
+
+${extendedNotes.join("\n\n")}
+
+${extendedKeys.map(k=>{const spec=extendedMeta[k];return "- MCP meta_"+k+" · "+spec.method+" "+spec.path+" · campos obrigatórios "+spec.required.join(", ")+". "+(spec.path.includes("{id}")?"Informe também id. ":"")+(spec.method!=="GET"?"No MCP envie idempotency_key.":"")}).join("\n")}
+
 GET /connections lista os ativos conectados. Para solicitar uma conexão por link, envie POST /onboarding-sessions com {"kind":"meta_assets"} ou {"kind":"whatsapp"}. Guarde o link na criação e acompanhe o estado pelo ID da sessão.
 
-Envie Idempotency-Key em cada POST ou DELETE. Repita a mesma chave apenas para o mesmo pedido e alvo. Use JSON em POST e DELETE, inclusive {} quando não houver outros campos. Para upload de mídia, use multipart/form-data.
+Envie Idempotency-Key em cada POST, PATCH ou DELETE. Repita a mesma chave apenas para o mesmo pedido e alvo. Use JSON nas alterações, inclusive {} quando não houver outros campos. Em /ads/media envie JSON com base64. Em /publishing/media e na mídia de WhatsApp use multipart/form-data.
 
 ${metaSections.map(section => `### ${section.title}\n\n${section.routes.map(([method,path,scope,summary])=>`- ${method} ${path} (${scope}) — ${summary}.`).join("\n")}`).join("\n\n")}
 
@@ -108,7 +140,7 @@ Envie JSON-RPC 2.0 por POST para https://www.connectyhub.com.br/api/mcp com Auth
 
 ${mcpExample.split("\n").map(line => "    " + line).join("\n")}
 
-O MCP permite preparar uma campanha do WhatsApp, mas o início exige aprovação fora do MCP. Para anúncios, a ferramenta permite pausar. Ativação e alteração de orçamento ficam na API REST ou no painel.
+O MCP permite preparar uma campanha do WhatsApp, mas o início exige aprovação fora do MCP. Para anúncios, as ferramentas permitem preparar mídia, campanha, conjunto, criativo e anúncio pausado, além de pausar itens existentes. Ativação e alteração de orçamento ficam na API REST ou no painel.
 
 ## Eventos da Meta
 

@@ -33,16 +33,16 @@ export async function officialSettings(client: SupabaseClient) {
   return { ...config, signupConfigId: values.get("META_WHATSAPP_LOGIN_CONFIG_ID") ?? "", pilotToken: values.get("META_WHATSAPP_ACCESS_TOKEN") ?? "", pilotWaba: values.get("META_WHATSAPP_WABA_ID") ?? "", pilotPhone: values.get("META_WHATSAPP_PHONE_NUMBER_ID") ?? "" };
 }
 
-export async function cloudRequest<T>(config: {graphVersion:string;appSecret:string}, token: string, path: string, body?: unknown, query: Record<string,string> = {}, privateValues:string[] = []): Promise<T> {
+export async function cloudRequest<T>(config: {graphVersion:string;appSecret:string}, token: string, path: string, body?: unknown, query: Record<string,string> = {}, privateValues:string[] = [], remove = false): Promise<T> {
   if (!/^(?:\d{5,30}|debug_token|oauth)(?:\/[a-z_]+)?$/.test(path)) throw new Error("Caminho Meta inválido.");
   const url = new URL(`https://graph.facebook.com/${config.graphVersion}/${path}`);
   for (const [key,value] of Object.entries(query)) url.searchParams.set(key,value);
   url.searchParams.set("appsecret_proof", createHmac("sha256", config.appSecret).update(token).digest("hex"));
   let response: Response;
-  try { response = await fetch(url, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${token}`, "Content-Type":"application/json" }, ...(body ? {body:JSON.stringify(body)} : {}), cache:"no-store", signal:AbortSignal.timeout(20000) }); }
+  try { response = await fetch(url, { method: remove ? "DELETE" : body ? "POST" : "GET", redirect:"error", headers: { Authorization: `Bearer ${token}`, "Content-Type":"application/json" }, ...(body ? {body:JSON.stringify(body)} : {}), cache:"no-store", signal:AbortSignal.timeout(20000) }); }
   catch { throw new MetaCloudError("conexão_indeterminada", true); }
   const data = await response.json().catch(() => null);
-  if (!response.ok || data?.error || !data) throw new MetaCloudError(String(data?.error?.code ?? response.status), response.status >= 500 || response.status === 408 || !data, metaRetryDelay(response.headers),metaErrorDiagnostic(data?.error,{httpStatus:response.status,endpoint:path,method:body?'POST':'GET',secrets:[token,config.appSecret,query.input_token||'',query.access_token||'',url.searchParams.get('appsecret_proof')||'',...privateValues]}));
+  if (!response.ok || data?.error || !data) throw new MetaCloudError(String(data?.error?.code ?? response.status), response.status >= 500 || response.status === 408 || !data, metaRetryDelay(response.headers),metaErrorDiagnostic(data?.error,{httpStatus:response.status,endpoint:path,method:remove?'DELETE':body?'POST':'GET',secrets:[token,config.appSecret,query.input_token||'',query.access_token||'',url.searchParams.get('appsecret_proof')||'',...privateValues]}));
   return data as T;
 }
 
@@ -56,7 +56,7 @@ export function metaRetryDelay(headers:Headers,now=Date.now()) {
   return Math.max(60,Math.min(86400,Number.isFinite(seconds)&&seconds>0?seconds:300));
 }
 
-async function cloudList<T>(config: {graphVersion:string;appSecret:string}, token: string, path: string, query: Record<string,string> = {}) {
+export async function cloudList<T>(config: {graphVersion:string;appSecret:string}, token: string, path: string, query: Record<string,string> = {}) {
   const all: T[] = []; let after = "";
   for (let page = 0; page < 20; page++) {
     const result = await cloudRequest<{data:T[];paging?:{next?:string;cursors?:{after?:string}}}>(config,token,path,undefined,{...query,limit:"100",...(after ? {after} : {})});
