@@ -1,5 +1,6 @@
 import { validateAgentChannelSelection } from "@/lib/agents/channel-availability-server";
 import "server-only";
+import { officeAvatar, type OfficeAvatar } from "./office";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
@@ -46,6 +47,7 @@ export type ClientAgent = {
   avatarAlt: string | null;
   whatsappStatus: string | null;
   personaName: string;
+  officeAvatar?: OfficeAvatar;
   roleTitle: string;
   description: string | null;
   prompt: string;
@@ -195,6 +197,7 @@ export async function createClientAgent(input: {
   companyId: string;
   name: string;
   sectorName?: string;
+  officeAvatar?: unknown;
   roleTitle?: string;
   prompt?: string;
   promptTemplateConfig?: unknown;
@@ -266,6 +269,7 @@ export async function createClientAgent(input: {
       metadata: {
         client_created: true,
         agent_kind: "whatsapp",
+        office_avatar: officeAvatar(input.officeAvatar),
         multichannel_config: channelConfig,
         company_id: company.id,
         company_name: company.name,
@@ -297,6 +301,7 @@ export async function updateClientAgent(input: {
   organizationId?: string | null;
   name: string;
   sectorName?: string;
+  officeAvatar?: unknown;
   roleTitle?: string;
   prompt?: string;
   promptTemplateConfig?: unknown;
@@ -358,6 +363,7 @@ export async function updateClientAgent(input: {
   if (setup.cloneProfile.useAgentName) setup.cloneProfile.displayName = name;
   const channelConfig = await validateAgentChannelSelection(client, targetCompany.id, input.channelConfig ?? agent.metadata?.multichannel_config, targetCompany.id === agent.organization_id ? agent.metadata?.multichannel_config : undefined);
   const metadata = mergeAgentMetadata(agent.metadata, targetCompany, sectorCode, sectorName, {
+    ...(input.officeAvatar !== undefined ? { office_avatar: officeAvatar(input.officeAvatar) } : {}),
     [agentResponsibleHumanMetadataKey]: serializeAgentResponsibleHuman(responsibleHuman),
     [agentResponsibleHumansMetadataKey]: serializeAgentResponsibleHumans(responsibleHumans),
     whatsapp_behavior_config: mergeResponsibleHumansIntoBehaviorConfig(setup.behavior, responsibleHumans),
@@ -733,6 +739,7 @@ function mapAgent(agent: AgentRow, companyById: Map<string, ClientCompany>) {
     avatarAlt: agent.avatar_alt ?? null,
     whatsappStatus: null as string | null,
     personaName: agent.persona_name ?? agent.name,
+    officeAvatar: officeAvatar(agent.metadata?.office_avatar),
     roleTitle: agent.role_title,
     description: agent.description,
     prompt: agent.prompt,

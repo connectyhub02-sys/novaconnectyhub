@@ -413,6 +413,12 @@ export async function getClientDashboardOverview(input: {
     });
   }
 
+  // The trusted workspace may omit the brand. Only enrich it from the same membership.
+  const selectedId = company.id;
+  const brand = companies.find(item => item.id === selectedId);
+  if (brand?.brandLogoUrl) {
+    company = { ...company, brandLogoUrl: brand.brandLogoUrl, brandLogoAlt: brand.brandLogoAlt };
+  }
   const customTerms = await loadAcceptedCustomTerms(client, company.id);
   if (customTerms) {
     company = { ...company, planLabel: "Personalizado" };

@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { Activity, ArrowUpRight, CalendarDays, ChevronRight, Download, Globe, Headset,
-  Share2, Maximize2, Megaphone, Network, PlugZap, Search, ShoppingBag, Store, Users, type LucideIcon } from "lucide-react";
+import { CircleDollarSign, MessagesSquare, ShoppingBag, UserRoundPlus, ArrowUpRight, CalendarDays, ChevronRight, Download, Globe, Headset,
+  Share2, Maximize2, Megaphone, Network, PlugZap, Search, Store, Users, type LucideIcon } from "lucide-react";
 import type { ClientDashboardOverview } from "@/lib/client-os/dashboard-overview";
 import type { OfficeView } from "@/lib/client-os/coordination";
 import { sources, type Visits } from "@/lib/client-os/home-summary";
-import { TeamDesk } from "./team-desk";
+import { PanelTabs } from "./panel-tabs";
+import { ChartNoAxesCombined } from "lucide-react";
+import { rooms, TeamDesk } from "./team-desk";
 import { CompanyOffice } from "./company-office";
 import s from "./client-pulse.module.css";
 
 type Props = {
-  companyId:string; companyName:string; firstName?:string; adminView:boolean; generatedAt:string;
+  conversations:ReactNode; reports:ReactNode;
+  companyId:string; companyName:string; logo?:string; firstName?:string; adminView:boolean; generatedAt:string;
   home:ClientDashboardOverview["home"];
   whatsapp: ClientDashboardOverview["metrics"]["whatsapp"];
   automation: ClientDashboardOverview["metrics"]["automation"];
@@ -88,55 +92,69 @@ function VisitsPanel({home,google}:{home:NonNullable<Props["home"]>;google:Visit
   </div>;
 }
 
+function DashboardSections({props,marketing}:{props:Props;marketing?:ReactNode}){
+  const [tab,select]=useState("conversas");
+  useEffect(()=>{
+    const jump=()=>{
+      const id=location.hash.slice(1);
+      if(["relatorios","crm","agentes","leads"].includes(id)){
+        select("relatorios");
+        requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView());
+      }
+    };
+    jump();
+    window.addEventListener("hashchange",jump);
+    return ()=>window.removeEventListener("hashchange",jump);
+  },[]);
+  return <section className={s.sections}>
+    <PanelTabs label="Painel da empresa" value={tab} onChange={select} items={[
+      {id:"conversas",label:"Conversas e próximos passos",shortLabel:"Conversas",icon:MessagesSquare,iconColor:"#07866b"},
+      {id:"divulgacao",label:"Visitas, anúncios e redes sociais",shortLabel:"Divulgação",icon:Globe,iconColor:"#8744cf",hidden:!marketing},
+      {id:"relatorios",label:"Relatórios e armazenamento",shortLabel:"Relatórios",icon:ChartNoAxesCombined,iconColor:"#2463ed"},
+      {id:"equipe",label:"7 setores",icon:Users,iconColor:"#087bad"}
+    ]}/>
+    {tab==="conversas"&&props.conversations}
+    {tab==="divulgacao"&&marketing}
+    {tab==="relatorios"&&<div id="relatorios">{props.reports}</div>}
+    {tab==="equipe"&&<CompanyOffice companyId={props.companyId}/>}
+  </section>;
+}
+
 function Overview({props,view,google}:{props:Props;view:OfficeView|null;google:Visits|null}){
   const {home:h,whatsapp,automation}=props;
-  if(!h)return <p role="status">Não foi possível reunir os indicadores. Consulte os relatórios abaixo.</p>;
+  if(!h)return <><p role="status">Não foi possível reunir os indicadores. Consulte os relatórios abaixo.</p><DashboardSections props={props}/></>;
+  const icons=[MessagesSquare,UserRoundPlus,Globe,ShoppingBag,CircleDollarSign];
   const steps = [
     ["Atendimentos",h.conversations,"/dashboard/atendimento","#0b996d","Conversas movimentadas no período"],
-    ["Novos leads",h.leads,"#leads","#2463ed","Leads cadastrados"],
+    ["Novos leads",h.leads,"/dashboard/atendimento","#2463ed","Leads cadastrados"],
     [google?"Visitas ao site":"Novos visitantes",google?.series??h.visitors?.series,google?analytics:visitors,"#8445ef",google?"Sessões da propriedade conectada":"Primeira visita registrada"],
     ["Pedidos pagos",h.orders,"/dashboard/links","#008e9d","Pedidos criados no período com pagamento confirmado"],
     ["Vendas",h.sales,"/dashboard/links","#0b996d","Total dos pedidos pagos criados no período"],
   ] as const;
   const people=view?.members.filter(m=>m.human);
-  const working=view?.members.filter(m=>m.working);
   return <>
     <div className={s.strip}>{steps.map(([label,points,href,color,help],i)=>{
+      const Icon=icons[i];
       const total=points?sum(points):i===2?h.visitorCount:null;
       return <Link prefetch={false} href={href} key={label} title={i===4&&total!=null?help+" · "+money(total):help}>
-        <span>{label}</span><div><strong>{i===4&&total!=null?compactMoney(total):number(total)}</strong>
+        <span className={s.metric}><Icon size={16} color={color}/>{label}</span><div><strong>{i===4&&total!=null?compactMoney(total):number(total)}</strong>
         {points&&total? <Trend values={points} color={color}/>:null}</div>
       </Link>;
     })}</div>
     {h.partial&&<small role="status">Alguns indicadores usam os registros mais recentes disponíveis. Confira os totais nos respectivos setores.</small>}
-    <VisitsPanel home={h} google={google}/>
     <div className={s.trio}>
       <section>
-        <Title icon={Megaphone} title="Tráfego pago" href={ads[0]} color="#7734de"/>
-        {["Meta Ads","Google Ads"].map((name,i)=>{
-          const data=h.ads?.[i];
-          return <Row label={name} key={name} href={ads[i]} value={data?.campaigns?
-            number(data.campaigns)+(data.campaigns===1?" campanha":" campanhas"):"Ver conta ↗"}/>;
-        })}
-        <Row label="Cliques registrados" value={h.ads?.some(d=>d.campaigns)?number(sum(h.ads.map(d=>d.clicks))):"—"}/>
-        <Row label="Investimento" value={h.ads?.some(d=>d.campaigns)&&h.ads.every(d=>!d.campaigns||d.spend!=null)?money(sum(h.ads.map(d=>d.spend??0))):"Ver nas contas acima"}/>
-      </section>
-      <section>
-        <Title icon={Share2} title="Social e orgânico" href={social} color="#db3588"/>
-        <Row label="Publicações por destino" value={number(h.published)} href={social}/>
-        <Row label="Agendadas" value={number(h.scheduled)} href="/dashboard/redes-sociais/calendario"/>
-        <Row label="Rascunhos" value={number(h.drafts)} href={social}/>
-        <Row label={h.reach?"Alcance somado · Instagram":"Desempenho orgânico"} href="/dashboard/meta/analise" value={h.reach?number(h.reach):"Ver análise ↗"}/>
-      </section>
-      <section>
-        <Title icon={Headset} title="Equipe e atendimento" href="/dashboard/atendimento" color="#008565"/>
-        <Row label="Funcionários digitais" value={number(view?.members.length)} href="#setores"/>
+        <Title icon={Headset} title="Atendimento agora" href="/dashboard/atendimento" color="#008565"/>
         <Row label="Atendentes conectados" value={people?number(people.filter(m=>m.working||m.state==="Conectado").length)+" de "+people.length:"—"} href="/dashboard/whatsapp"/>
-        <Row label="Em atendimento agora" value={people?number(people.filter(m=>m.working).length):"—"}/>
+        <Row label="Em atendimento" value={people?number(people.filter(m=>m.working).length):"—"}/>
         <Row label="Conversas na fila" value={number(h.queue)} href="/dashboard/atendimento"/>
       </section>
-    </div>
-    <div className={s.pair}>
+      <section>
+        <Title icon={Share2} title="Divulgação" href={social} color="#db3588"/>
+        <Row label="Publicações por destino" value={number(h.published)} href={social}/>
+        <Row label="Agendadas" value={number(h.scheduled)} href="/dashboard/redes-sociais/calendario"/>
+        <Row label="Campanhas com dados" value={h.ads?.some(d=>d.campaigns)?number(sum(h.ads.map(d=>d.campaigns))):"Sem dados"}/>
+      </section>
       <section>
         <Title icon={PlugZap} title="Conexões e automações" href="/dashboard/integracoes" color="#7c3aed"/>
         <Row label="Integrações conectadas" value={number(h.connections)} href="/dashboard/integracoes"/>
@@ -144,19 +162,35 @@ function Overview({props,view,google}:{props:Props;view:OfficeView|null;google:V
         <Row label="Execuções de agentes" value={h.runs?number(sum(h.runs)):"—"} href="/dashboard/automacoes"/>
         {automation.failed30d>0&&<Row label="Falhas em 30 dias" value={number(automation.failed30d)} href="/dashboard/automacoes"/>}
       </section>
-      <section>
-        <Title icon={Activity} title="Agora na equipe" href="#setores" color="#07945e"/>
-        {working?.length?working.slice(0,3).map(m=><Row key={m.id} label={m.name} value={m.state}/>):<p className={s.empty}>{view?"Nenhuma atividade em andamento confirmada.":"Sem leitura da equipe neste momento."}</p>}
-        {view&&<small>{view.partial?"Leitura parcial":"Atualizado"} às {new Date(view.observedAt).toLocaleTimeString("pt-BR")}</small>}
-      </section>
     </div>
+    <DashboardSections props={props} marketing={<>
+      <VisitsPanel home={h} google={google}/>
+      <div className={s.pair}>
+        <section>
+          <Title icon={Megaphone} title="Tráfego pago" href={ads[0]} color="#7734de"/>
+          {["Meta Ads","Google Ads"].map((name,i)=>{
+            const data=h.ads?.[i];
+            return <Row label={name} key={name} href={ads[i]} value={data?.campaigns?
+              number(data.campaigns)+(data.campaigns===1?" campanha":" campanhas"):"Ver conta ↗"}/>;
+          })}
+          <Row label="Cliques registrados" value={h.ads?.some(d=>d.campaigns)?number(sum(h.ads.map(d=>d.clicks))):"—"}/>
+          <Row label="Investimento" value={h.ads?.some(d=>d.campaigns)&&h.ads.every(d=>!d.campaigns||d.spend!=null)?money(sum(h.ads.map(d=>d.spend??0))):"Sem valor consolidado"}/>
+        </section>
+        <section>
+          <Title icon={Share2} title="Redes sociais" href={social} color="#db3588"/>
+          <Row label="Rascunhos" value={number(h.drafts)} href={social}/>
+          <Row label={h.reach?"Alcance somado · Instagram":"Desempenho orgânico"} href="/dashboard/meta/analise" value={h.reach?number(h.reach):"Ver análise ↗"}/>
+        </section>
+      </div>
+    </>}/>
   </>;
 }
 
 export function ClientPulse(props:Props){
   const {companyId,companyName,home,firstName,adminView}=props;
   const days=home?.days.length??7;
-  const [expanded,expand]=useState(false);
+  const [unavailable,hideLogo]=useState(false);
+  const logo=unavailable?undefined:props.logo;
   const [report,save]=useState<{url:string;data:Visits}|null>(null);
   const url=home?.analytics?"/api/dashboard/analytics?home=1&companyId="+encodeURIComponent(companyId)+"&days="+days+"&date="+home.days.at(-1):"";
   useEffect(()=>{
@@ -179,32 +213,34 @@ export function ClientPulse(props:Props){
           href={"/dashboard?"+(adminView?"view=client&":"")+"dias="+n} scroll={false}>{n} dias</Link>)}
       </nav>
     </header>
-    <TeamDesk shell="client" companyId={companyId} home={(view,failed,open)=>{
-      const count=view?.members.filter(m=>m.working).length;
+    <TeamDesk brand={companyName} logo={logo} shell="client" companyId={companyId} home={(view,failed,open,scene,visit,currentRoom)=>{
+      const active=view?.members.filter(m=>m.working);
       return <>
         <section className={s.office} aria-label="Meu escritório">
+          <div className={s.surface}>{scene}</div>
           <div className={s.caption}>
-            <small data-online={!!view&&!view.partial}><i/>{view?view.partial?"LEITURA PARCIAL":"AO VIVO":failed?"SEM CONEXÃO":"ATUALIZANDO"}</small>
-            <h2>Meu escritório</h2>
-            <span>ConnectyHub Tower{view?.floor?" · "+view.floor+"º andar":""}</span>
+            {logo&&<Image src={logo} alt="" width={32} height={32} unoptimized onError={()=>hideLogo(true)}/>}
+            <h2 title={companyName}>{companyName}</h2>
+            <small data-online={!!view&&!view.partial}><i/>{view?view.partial?"Leitura parcial":view.floor?view.floor+"º andar":"Equipe conectada":failed?"Sem conexão":"Atualizando"}</small>
           </div>
-          <button type="button" className={s.expand} aria-label="Ampliar escritório 3D" onClick={()=>open("tower")}><Maximize2 size={17}/></button>
-          {([["Atendimento","support","support"],["Vendas","sales","accounting"],["Social Media","social","accounting"]] as const).map(([name,team,room],i)=>
-            <button key={team} type="button" className={s.pin} data-zone={i} data-busy={view?.members.some(m=>m.sector===team&&m.working)} onClick={()=>open("tower",room)}><i/>{name}</button>)}
+          <button type="button" className={s.expand} aria-label="Ampliar escritório 3D" onClick={()=>open("tower")}><Maximize2 size={16}/><span>Ampliar</span></button>
           <div className={s.base}>
-            <span>{view?<>{number(count)} em atividade · {view.members.length} na equipe</>:"Equipe digital"}</span>
-            <button type="button" onClick={()=>open("tower")}>Entrar no escritório <ArrowUpRight size={17}/></button>
+            <span>{view?<>{view.members.length} na equipe · {active?.length} em atividade</>:"Equipe digital"}</span>
+            <span>Arraste para olhar · Toque no chão para andar</span>
           </div>
         </section>
-        <Overview props={props} view={view} google={report?.url===url?report.data:null}/>
-        <div className={s.actions} id="setores">
-          <button type="button" aria-controls="equipe-cliente" aria-expanded={expanded} onClick={()=>expand(!expanded)}><Users size={16}/>{expanded?"Recolher setores":"Ver os 7 setores"} <ChevronRight size={15}/></button>
-          <button type="button" onClick={()=>open("work")}><Network size={16}/>Coordenar tarefas</button>
-          <Link href="#crm"><ShoppingBag size={16}/>Relatórios</Link>
-          {windowsUrl?.startsWith("https://")&&<a href={windowsUrl}><Download size={16}/>Baixar Max para Windows</a>}
+        <div className={s.tools} id="setores">
+          <nav aria-label="Explorar escritório">
+            {rooms.map(([room,name])=>
+              <button type="button" key={room} aria-pressed={room===currentRoom} onClick={()=>visit(room)}>{name}</button>)}
+          </nav>
+          <div className={s.actions}>
+            <button type="button" onClick={()=>open("work")}><Network size={16}/>Coordenar tarefas</button>
+            {windowsUrl?.startsWith("https://")&&<a href={windowsUrl}><Download size={16}/>Baixar Max para Windows</a>}
+          </div>
         </div>
+        <Overview props={props} view={view} google={report?.url===url?report.data:null}/>
       </>;
     }}/>
-    <div id="equipe-cliente" hidden={!expanded}>{expanded&&<CompanyOffice companyId={companyId}/>}</div>
   </div>;
 }

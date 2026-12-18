@@ -7,7 +7,7 @@ import {
   statusForAccountCompletionError,
 } from "@/lib/account/signup-completion";
 import { requireClientCompanyAccess } from "@/lib/client-os/companies";
-import { loadR2Config, putR2Object } from "@/lib/storage/r2";
+import { buildPublicObjectUrl, loadR2Config, putR2Object, resolveR2ObjectKeyFromPublicUrl } from "@/lib/storage/r2";
 import { assertStorageUploadAllowed, recordOrganizationStorageUsage } from "@/lib/storage/quotas";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -23,6 +23,40 @@ const allowedLogoMimeTypes = new Map([
   ["image/png", "png"],
   ["image/webp", "webp"],
 ]);
+
+// Serve only the current organization's own uploaded logo as a same-origin WebGL texture.
+export async function GET(request: NextRequest) {
+  const workspace = await getCurrentWorkspace();
+  const id = workspace?.organization?.id;
+  if (!id || request.nextUrl.searchParams.get("companyId") !== id) {
+    return new Response(null, { status: workspace ? 403 : 401 });
+  }
+  const client = createServiceClient();
+  const { data } = await client.from("organizations").select("metadata").eq("id", id).maybeSingle();
+  const metadata = readRecord(data?.metadata);
+  const url = readString(metadata.brand_logo_url);
+  if (!url) return new Response(null, { status: 404 });
+
+  const storage = await loadR2Config(client);
+  if (!storage.ok) return new Response(null, { status: 503 });
+  const base = storage.config.publicUrl;
+  const key = resolveR2ObjectKeyFromPublicUrl(base, url);
+  const prefix = `organizations/${id}/branding/`;
+  if (!key?.startsWith(prefix) || !/^[\w-]+\.(?:png|webp|jpe?g)$/i.test(key.slice(prefix.length))) {
+    return new Response(null, { status: 404 });
+  }
+  const file = await fetch(buildPublicObjectUrl(base, key), {
+    redirect: "error", cache: "no-store", signal: AbortSignal.timeout(6000),
+  }).catch(() => null);
+  const mime = file?.headers.get("content-type")?.split(";")[0] ?? "";
+  const size = Number(file?.headers.get("content-length"));
+  if (!file?.ok || !allowedLogoMimeTypes.has(mime) || !(size > 0 && size <= maxLogoBytes)) {
+    return new Response(null, { status: 502 });
+  }
+  return new Response(file.body, { headers: {
+    "Content-Type": mime, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+  } });
+}
 
 export async function POST(request: NextRequest) {
   const workspace = await getCurrentWorkspace();
@@ -152,6 +186,7 @@ export async function POST(request: NextRequest) {
     });
 
     revalidatePath("/dashboard/empresa");
+    revalidatePath("/dashboard");
     revalidatePath("/produto/[productId]", "page");
     revalidatePath("/checkout/[sessionId]", "page");
 

@@ -1,13 +1,13 @@
 .home {
   --ink:#111f38; --secondary:#53637c; --edge:#dfe5ef; --accent:#244bd9;
-  color:var(--ink);display:grid;gap:14px;min-width:0;margin-bottom:18px;
+  color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;margin-bottom:12px;
   font-size:14px;font-variant-numeric:tabular-nums;container-type:inline-size;
 }
 .home :is(a,button){text-decoration:none;cursor:pointer;transition:color .15s,background-color .15s}
 .home :is(a,button):focus-visible{outline:3px solid #5099ff;outline-offset:3px}
 .home svg:not(.chart,.spark){flex:none}
 .home small{font-size:12px;color:var(--secondary)}
-.heading,.base,.legend,.title,.row,.actions,.heading nav,.actions :is(a,button),.base button,.pin,.caption small,.more,.strip a div {
+.heading,.base,.legend,.title,.row,.actions,.heading nav,.actions :is(a,button),.caption small,.more,.strip a div {
   display:flex;align-items:center;gap:8px;
 }
 .heading,.base,.row,.strip a div {justify-content:space-between}
@@ -20,31 +20,47 @@
 .heading nav svg{margin-right:6px}
 .heading nav a{font-weight:600;font-size:13px;padding:6px 10px;border-radius:8px}
 .heading nav a:hover,.heading nav a[aria-current]{background:#ebf1ff;color:var(--accent)}
-.office {
-  min-height:262px;aspect-ratio:2.9;width:100%;border-radius:18px;position:relative;color:white;
-  background:linear-gradient(0deg,#041325d9,transparent 30%),radial-gradient(ellipse 50% 55% at top left,#021126ed,transparent),
-    #101b32 url("/tower/client-office.webp") center center/cover no-repeat;
-  isolation:isolate;box-shadow:inset 0 0 0 1px #04112822;
+.office{
+  position:relative;isolation:isolate;overflow:hidden;border-radius:18px 18px 0 0;height:clamp(312px,32cqw,402px);
+  color:white;background:#102342;
 }
-.caption,.expand,.pin,.base{position:absolute}
-.caption{top:4%;left:1.45%;font-size:13px;text-shadow:0 1px 5px #020b20;border-radius:12px;padding:9px 13px;background:#051224ab;backdrop-filter:blur(8px)}
-.caption h2{color:white;font-weight:650;font-size:clamp(23px,2.6cqw,32px);letter-spacing:-.04em;line-height:1.2;margin:3px 0}
-.caption small{font-size:11px;font-weight:700;letter-spacing:.08em;color:#fff}
-.pin i,.caption i{display:block;width:8px;height:8px;border-radius:100%;background:#c3d2e7}
-.caption [data-online=true] i,.pin[data-busy=true] i{background:#33ee9e;box-shadow:0 0 0 4px #42ffa52b}
-@media(prefers-reduced-motion:no-preference){
-  .caption [data-online=true] i,.pin[data-busy=true] i{animation:pulse 2.6s ease-out infinite}
-  @keyframes pulse{from{box-shadow:0 0 0 0 #42ffa57a}to{box-shadow:0 0 0 9px #42ffa500}}
-}
-.pin,.expand{background:#07101fd9;border:1px solid #ffffff35;backdrop-filter:blur(6px);border-radius:10px;color:#fff}
-.pin{padding:6px 11px;font-size:12px;font-weight:600;transform:translate(-50%,-50%)}
-.pin[data-zone="0"]{top:42%;left:26%}
-.pin[data-zone="1"]{top:32%;left:57%}
-.pin[data-zone="2"]{top:31%;left:85%}
-.expand{right:16px;top:16px;padding:10px}
-.base{left:2.2%;right:1.7%;bottom:5%;font-size:14px;font-weight:600;text-shadow:0 1px 5px #020b20}
-.base button{background:#2452e6;color:white;border-radius:10px;padding:11px 15px;font-weight:600;box-shadow:0 2px 5px #0002}
-.office button:hover{background:#183fc4}
+.surface{width:100%;height:100%;display:grid;place-items:center;grid-template:100% / 100%}
+.surface>span{padding:12px 20px;background:#0c1c32c9;border-radius:12px}
+.caption,.base,.expand,.metric,.tools,.tools nav{display:flex;align-items:center;gap:8px}
+.caption,.base,.expand{position:absolute;z-index:1}
+.caption,.base{pointer-events:none}
+.caption,.expand{top:14px;padding:9px 13px;background:#07162dd9;backdrop-filter:blur(8px);border:1px solid #ffffff2b;border-radius:11px}
+.caption{left:14px;gap:10px;max-width:calc(100% - 146px)}
+.caption img{object-fit:contain;flex:none;background:#fff;border-radius:7px;width:30px;height:30px;padding:2px}
+.caption small{flex:none}
+.caption h2{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:36cqw}
+.caption h2{font-size:15px;color:white;letter-spacing:-.02em;font-weight:650}
+.caption small{color:white;font-weight:500;border-left:1px solid #ffffff52;padding-left:14px}
+.caption i{display:block;width:7px;height:7px;border-radius:50%;background:#afbbcb}
+.caption [data-online=true] i{background:#33ee9e;box-shadow:0 0 0 4px #42ffa52b}
+.expand{right:14px;color:white;font-size:13px;font-weight:600}
+.expand:hover{background:#1849d8}
+.base{bottom:0;width:100%;padding:44px 19px 14px;font-weight:550;font-size:13px;text-shadow:0 1px 4px #020a18;background:linear-gradient(transparent,#04132bec)}
+.base span:last-child{font-size:12px;font-weight:450}
+.tools{min-width:0;background:#fff;border:1px solid var(--edge);border-radius:0 0 16px 16px;padding:9px 12px;margin-top:-14px;justify-content:space-between;flex-wrap:wrap;scroll-margin-top:80px}
+.tools nav{max-width:100%;gap:2px;flex-wrap:wrap}
+
+.tools nav button[aria-pressed=true]{background:#eaf0ff;color:#2149ce}
+.tools nav button{font-size:13px;font-weight:550;padding:8px 10px;border-radius:8px}
+.tools nav button:hover,.tools nav button:focus-visible{color:var(--accent);background:#ecf3ff}
+.tools .actions :is(button,a){padding:8px 12px}
+.tools .actions button:first-child{background:#254cdb;color:white;border-color:#254cdb}
+.tools .actions button:first-child:hover{background:#173bbd;color:white}
+.tools .actions button:first-child svg{color:white}
+.metric{gap:6px;color:#40506a}
+
+
+
+
+
+
+
+
 .strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 0}
 .strip a{min-width:0;padding:2px clamp(10px,1.3cqw,19px);font-size:13px;font-weight:500}
 .strip a+a{border-left:1px solid var(--edge)}
@@ -57,9 +73,9 @@
 .pair,.trio{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .trio{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pair>section,.trio>section{min-width:0;padding:15px clamp(12px,1.45cqw,22px) 10px;display:flex;flex-direction:column}
-.title{font-size:16px;font-weight:650;letter-spacing:-.02em;margin-bottom:10px}
+.title{font-size:15px;font-weight:650;letter-spacing:-.02em;margin-bottom:5px}
 .title svg:last-child{margin-left:auto;color:var(--secondary)}
-.row{font-size:13px;min-height:35px;padding:6px 0;line-height:1.35;overflow-wrap:anywhere}
+.row{font-size:13px;min-height:31px;padding:5px 0;line-height:1.35;overflow-wrap:anywhere}
 .row+.row{border-top:1px solid #eff2f6}
 .row span{color:var(--secondary)}
 .row strong{font-weight:600;text-align:right}
@@ -89,23 +105,37 @@
 }
 @container(max-width:690px){
   .home .pair,.home .trio{grid-template-columns:minmax(0,1fr);gap:10px}
+
   .strip{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:14px}
   .strip a{grid-column:span 2;display:flex;flex-direction:column;justify-content:space-between}
   .strip a:nth-child(n+4){grid-column:span 3}
   .strip a:nth-child(4){border:0}
   .strip a:nth-child(n+4) .spark{display:block;width:28%}
-  .office{background-position:center;min-height:276px}
-  .pin{display:none}
+  .office{height:302px}
+  .caption h2{font-size:13px}
+  .caption{gap:7px;max-width:calc(100% - 72px)}
+  .caption img{width:24px;height:24px}
+  .caption small{padding-left:7px}
+  .expand{padding:9px;top:10px;right:10px}
+  .expand span{display:none}
+  .tools{padding:8px;gap:5px}
+  .tools nav{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
+
+  .tools .actions{width:100%}
+  .tools .actions button{font-size:12px;padding:8px}
+  .metric{flex-wrap:wrap}
+  .metric svg{display:none}
   .caption{top:10px;left:10px;padding:6px 8px}
-  .base{left:14px;right:14px;font-size:12px;flex-wrap:wrap;gap:6px}
-  .base button{font-size:13px;padding:10px 12px}
+  .base{padding:38px 12px 12px;flex-direction:column;align-items:flex-start;gap:2px;font-size:12px}
+  .base span:last-child{font-size:11px}
   .actions :is(button,a){flex:1 1 auto;justify-content:center}
   .legend small{margin-left:0}
 }
 @container(max-width:420px){
-  .office{background-image:linear-gradient(0deg,#041325ec,transparent 55%,#041325ab),url("/tower/client-office.webp")}
   .base{flex-direction:column;align-items:flex-start}
   .strip a{padding-inline:7px;font-size:11px}
   .heading nav a{font-size:12px}
   .ticks{font-size:10px}
 }
+.sections{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0}
+.sections [id]{scroll-margin-top:80px}

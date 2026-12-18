@@ -5,7 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { getOrganizationBillingAccess } from "@/lib/billing/trial";
 import { getInternalRoster } from "@/lib/admin/operation-roster";
 import { readOffice } from "./read-office";
-import { availableSkills, teamMembers, type Assignment, type OfficeView, type Space, type TeamMember } from "./coordination";
+import { availableSkills, teamMembers, whatsappAttendant, type Assignment, type OfficeView, type Space, type TeamMember } from "./coordination";
 
 export type Scope={org:string;actor:string;plan:string|null;shell:Space;canManage:boolean};
 export async function officeScope(request:Request):Promise<Scope|null>{
@@ -56,10 +56,7 @@ export async function officeView(scope:Scope,includeTasks=true):Promise<OfficeVi
   ]);
   const active=new Set(runs?.data?.map(row=>row.agent_id));
   const people:TeamMember[]=internal?(staff??[]).map(a=>({id:a.id,name:a.name,sector:"support",human:true,
-    state:active.has(a.id)?"Em atendimento":a.paused?"Pausado":a.channel,working:active.has(a.id)})):(snapshot?.attendants??[]).map(a=>({
-      id:a.id,name:a.name,sector:"support",human:true,working:a.running===true,
-      state:a.running?"Em atendimento":a.status==="paused"?"Pausado":a.channel==="connected"?"Conectado":"Sem conexão confirmada"
-    }));
+    state:active.has(a.id)?"Em atendimento":a.paused?"Pausado":a.channel,working:active.has(a.id)})):(snapshot?.attendants??[]).map(whatsappAttendant);
   return {organizationId:org,observedAt:new Date().toISOString(),floor:internal?29:snapshot?.floor??null,
     plan:scope.plan,canManage:scope.canManage,tasks:pauses.error?null:work?.data??null,
     paused:pauses.data?.map(row=>row.skill)??availableSkills(scope.plan,scope.shell).map(s=>s.id),

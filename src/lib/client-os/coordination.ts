@@ -1,9 +1,10 @@
 import { skillsFor, teamTier } from "./team";
+import type { OfficeAvatar, OfficeSnapshot } from "./office";
 import { operationTools } from "@/lib/admin/operation-model";
 
 export type Space="admin"|"client";
 export type Assignment={id:string;skill:string;version:string;brief:string;status:"prepared"|"reviewed"|"cancelled";created_at:string;origin:string};
-export type TeamMember={id:string;name:string;sector:string;human:boolean;state:string;working:boolean};
+export type TeamMember={id:string;name:string;sector:string;human:boolean;officeAvatar?:OfficeAvatar;state:string;working:boolean};
 export type OfficeView={
   organizationId:string;floor:number|null;observedAt:string;partial:boolean;members:TeamMember[];
   tasks:Assignment[]|null;plan:string|null;canManage:boolean;paused:string[];
@@ -26,6 +27,14 @@ export function recommendSkill(text:string,plan:string|null,shell:Space){
   ];
   const id=rules.find(([pattern])=>pattern.test(input))?.[1];
   return availableSkills(plan,shell).find(s=>s.id===id);
+}
+
+export function whatsappAttendant(a: OfficeSnapshot["attendants"][number]): TeamMember {
+  return {
+    id:a.id, name:a.name, sector:"support", human:true, officeAvatar:a.officeAvatar,
+    working:a.running===true,
+    state:a.running?"Em atendimento":a.status==="paused"?"Pausado":a.channel==="connected"?"Conectado":"Sem conexão confirmada",
+  };
 }
 
 export function teamMembers(plan:string|null,attendants:TeamMember[],generating:boolean){

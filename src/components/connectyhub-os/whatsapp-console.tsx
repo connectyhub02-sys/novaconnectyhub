@@ -1,4 +1,5 @@
 "use client";
+import { officeAvatar, type OfficeAvatar } from "@/lib/client-os/office";
 import { QuestionVerificationPicker, UnlinkedVerifications, useAgentVerifications, type AgentVerificationsState } from "./agent-question-verifications";
 import { AgentVoiceControls } from "./agent-voice-controls";
 import { DialogFrame } from "@/components/ui/dialog-frame";
@@ -240,6 +241,7 @@ type ClientCompany = {
 };
 
 type ClientWhatsappAgent = {
+  officeAvatar?: OfficeAvatar;
   id: string;
   companyId: string;
   companyName: string;
@@ -634,6 +636,7 @@ export function WhatsAppConsole({
   const [newAgentCompanyId, setNewAgentCompanyId] = useState("");
   const [agentRoleTitle, setAgentRoleTitle] = useState(agentPromptTemplates[0].roleTitle);
   const [agentName, setAgentName] = useState("Assistente");
+  const [newAvatar, setNewAvatar] = useState<OfficeAvatar>("neutral");
   const [agentSectorName, setAgentSectorName] = useState(agentPromptTemplates[0].sectorName);
   const [agentResponsibles, setAgentResponsibles] = useState<ResponsibleHumanDraft[]>(() => [createResponsibleHumanDraft()]);
   const [agentTemplateId, setAgentTemplateId] = useState<AgentPromptTemplateId>(defaultAgentPromptTemplateId);
@@ -1359,6 +1362,7 @@ export function WhatsAppConsole({
           action: "create_agent",
           [variant.entityIdKey]: newAgentCompanyId,
           name: agentName.trim() || "Assistente",
+          officeAvatar: newAvatar,
           sectorName: agentSectorName.trim() || "Atendimento WhatsApp",
           roleTitle: agentRoleTitle.trim() || template.roleTitle || variant.agentRoleTitle,
           responsibleHumans: responsiblePayload,
@@ -1377,6 +1381,7 @@ export function WhatsAppConsole({
       const nextState = await fetchWhatsappState(variant, data?.agent?.id ?? selectedWhatsappEntityId);
       applyWhatsappState(nextState);
       setAgentName("Assistente");
+      setNewAvatar("neutral");
       setAgentSectorName(agentPromptTemplates[0].sectorName);
       setAgentRoleTitle(agentPromptTemplates[0].roleTitle);
       setAgentResponsibles([createResponsibleHumanDraft(nextState.defaultResponsible)]);
@@ -1437,6 +1442,7 @@ export function WhatsAppConsole({
   }
 
   async function updateWhatsappAgent(agentId: string, input: {
+    officeAvatar: OfficeAvatar;
     companyId: string;
     name: string;
     sectorName: string;
@@ -1464,6 +1470,7 @@ export function WhatsAppConsole({
           name: input.name.trim(),
           sectorName: input.sectorName.trim(),
           roleTitle: input.roleTitle.trim(),
+          officeAvatar: input.officeAvatar,
           prompt: input.prompt,
           ...(input.companyId === selectedCompanyId ? { channelConfig: channelConfigDraft } : {}),
           responsibleHumans: responsiblePayload,
@@ -1890,6 +1897,7 @@ export function WhatsAppConsole({
             newChannels={<AgentChannelSelector companyId={newAgentCompanyId || selectedCompanyId} config={newAgentChannels} onChange={setNewAgentChannels} disabled={creatingAgent} />}
             editChannels={<AgentChannelSelector companyId={selectedCompanyId} config={channelConfigDraft} onChange={setChannelConfigDraft} whatsappConnected={isConnected} disabled={Boolean(updatingClientAgentId)} />}
             agentName={agentName}
+            avatarField={<OfficeAvatarSelect value={newAvatar} onChange={setNewAvatar} disabled={creatingAgent} />}
             agentRoleTitle={agentRoleTitle}
             newCompanyId={newAgentCompanyId || selectedCompanyId}
             editingAgentId={editingClientAgentId}
@@ -2786,6 +2794,7 @@ function ClientAgentsManager({
   setupSteps,
   agentPower,
   newChannels, editChannels,
+  avatarField,
   agentName,
   agentRoleTitle,
   newCompanyId,
@@ -2826,6 +2835,7 @@ function ClientAgentsManager({
   setupSteps?: ReactNode;
   agentPower?: AgentPowerState | null;
   newChannels: ReactNode; editChannels: ReactNode;
+  avatarField: ReactNode;
   agentName: string;
   agentRoleTitle: string;
   newCompanyId: string;
@@ -2861,6 +2871,7 @@ function ClientAgentsManager({
   onStart: () => void;
   onTestResponsibles: (agent: ClientWhatsappAgent, drafts?: ResponsibleHumanDraft[]) => Promise<void>;
   onUpdate: (agentId: string, input: {
+    officeAvatar: OfficeAvatar;
     companyId: string;
     name: string;
     sectorName: string;
@@ -3069,10 +3080,13 @@ function ClientAgentsManager({
               </datalist>
             </label>
           </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+          {avatarField}
           <label className="block">
             <span className="mb-1.5 block text-sm text-slate-500">Função</span>
             <input className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" value={agentRoleTitle} onChange={(event) => onAgentRoleTitleChange(event.target.value)} />
           </label>
+          </div>
           <div className="mt-3">
             <AgentResponsiblesEditor
               drafts={responsibleHumans}
@@ -3185,13 +3199,28 @@ function PendingAgentConnection() {
   </div>;
 }
 
+function OfficeAvatarSelect({ value, onChange, disabled }: {
+  value: OfficeAvatar; onChange: (value: OfficeAvatar) => void; disabled: boolean;
+}) {
+  return <label className="block">
+    <span className="mb-1.5 block text-sm text-slate-500">Avatar no escritório 3D</span>
+    <select className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+      disabled={disabled} value={value} onChange={event => onChange(officeAvatar(event.target.value))}>
+      <option value="neutral">Indefinido</option>
+      <option value="female">Feminino</option>
+      <option value="male">Masculino</option>
+    </select>
+  </label>;
+}
+
 function ClientAgentSetupModal({ agent, companies, busy, testing, notice, connection, channels, onClose, onSave, onTest }: {
   agent: ClientWhatsappAgent; companies: ClientCompany[]; busy: boolean; testing: boolean;
   notice: Notice | null; connection: ReactNode; channels: ReactNode; onClose: () => void;
-  onSave: (id: string, input: { companyId: string; name: string; sectorName: string; roleTitle: string; prompt: string; responsibleHumans: ResponsibleHumanDraft[] }) => Promise<void>;
+  onSave: (id: string, input: { companyId: string; name: string; sectorName: string; roleTitle: string; prompt: string; responsibleHumans: ResponsibleHumanDraft[]; officeAvatar: OfficeAvatar }) => Promise<void>;
   onTest: (agent: ClientWhatsappAgent, drafts?: ResponsibleHumanDraft[]) => Promise<void>;
 }) {
   const [companyId, setCompanyId] = useState(agent.companyId);
+  const [avatar, setAvatar] = useState<OfficeAvatar>(officeAvatar(agent.officeAvatar));
   const [name, setName] = useState(agent.name);
   const [sectorName, setSectorName] = useState(agent.sectorName);
   const [roleTitle, setRoleTitle] = useState(agent.roleTitle);
@@ -3200,10 +3229,11 @@ function ClientAgentSetupModal({ agent, companies, busy, testing, notice, connec
   return <AgentSetupDialog title="Editar agente" busy={busy || testing} notice={notice} onClose={onClose}>
     <div className="space-y-4">
       <ClientAgentInlineEditor companies={companies} companyId={companyId} name={name}
+        avatarField={<OfficeAvatarSelect value={avatar} onChange={setAvatar} disabled={busy} />}
         sectorName={sectorName} roleTitle={roleTitle} responsibleHumans={responsibles} disabled={busy} testing={testing}
         onCompanyChange={setCompanyId} onNameChange={setName} onSectorNameChange={setSectorName} onRoleTitleChange={setRoleTitle}
         onResponsibleHumansChange={setResponsibles} onCancel={onClose}
-        onSave={() => onSave(agent.id, { companyId, name, sectorName, roleTitle, prompt: agent.prompt, responsibleHumans: responsibles })}
+        onSave={() => onSave(agent.id, { companyId, name, sectorName, roleTitle, prompt: agent.prompt, responsibleHumans: responsibles, officeAvatar: avatar })}
         onTest={() => onTest(agent, responsibles)} />
       <div className="min-w-0">
         {changedCompany ? <p className="mb-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Salve a alteração da empresa antes de gerenciar a conexão.</p> : null}
@@ -3214,6 +3244,7 @@ function ClientAgentSetupModal({ agent, companies, busy, testing, notice, connec
 }
 
 function ClientAgentInlineEditor({
+  avatarField,
   companies,
   companyId,
   disabled,
@@ -3231,6 +3262,7 @@ function ClientAgentInlineEditor({
   onSectorNameChange,
   onTest,
 }: {
+  avatarField: ReactNode;
   companies: ClientCompany[];
   companyId: string;
   disabled: boolean;
@@ -3261,7 +3293,7 @@ function ClientAgentInlineEditor({
       className="rounded-xl border p-3"
       style={{ background: "rgba(var(--ch-accent-rgb),0.06)", borderColor: "rgba(var(--ch-accent-rgb),0.24)" }}
     >
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <label className="block">
           <span className="mb-1.5 block text-sm text-slate-500">Empresa</span>
           <select
@@ -3286,6 +3318,7 @@ function ClientAgentInlineEditor({
             onChange={(event) => onNameChange(event.target.value)}
           />
         </label>
+        {avatarField}
         <label className="block">
           <span className="mb-1.5 block text-sm text-slate-500">Setor</span>
           <input

@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { departments, officeRoster } from "../src/lib/client-os/office";
+import { teamMembers, whatsappAttendant } from "../src/lib/client-os/coordination";
 import { panelNavigation } from "../src/lib/ui/panel-navigation";
 vi.mock("server-only", () => ({}));
 const stub = vi.hoisted(() => ({ workspace: vi.fn(), db: vi.fn() }));
@@ -21,6 +22,20 @@ it("keeps roles separate from real people and preserves distinct agents with ide
   expect(result.map(a => [a.id,a.name,a.channel,a.running])).toEqual([["a","Luna","connected",true],["b","Luna","unlinked",false]]);
   expect(JSON.stringify(result)).not.toContain("metadata");
 });
+it("preserves the chosen human avatar even when disconnected and leaves specialists as robots", () => {
+  const rows = ["female", "male", undefined, "robot"].map((office_avatar,i) => ({
+    ...agent, id: String(i), metadata: { ...agent.metadata, office_avatar },
+  }));
+  const people = officeRoster("one", rows, [], [], now).map(whatsappAttendant);
+  expect(people.map(p => p.officeAvatar)).toEqual(["female", "male", "neutral", "neutral"]);
+  for (const plan of ["starter", "pro", "scale"]) {
+    const team = teamMembers(plan, people, false);
+    expect(team.filter(m => m.human)).toEqual(people);
+    expect(team.filter(m => m.sector === "support")).toEqual(people);
+    expect(team.some(m => !m.human)).toBe(true);
+  }
+});
+
 it("does not infer activity from an open channel or an expired run", () => {
   expect(officeRoster("one",[agent],[link],[run],now+300001)[0].running).toBe(false);
   expect(officeRoster("one",[agent],[link],[{...run,organization_id:"two"}],now)[0].running).toBe(false);

@@ -1,11 +1,9 @@
 import { ClientPulse } from "./client-pulse";
 import Link from "next/link";
-import { DashboardDetails } from "./dashboard-details";
 import { ClientHomeStart } from "./panel-home";
 import { HardDrive } from "lucide-react";
 import type { ClientDashboardOverview } from "@/lib/client-os/dashboard-overview";
 import { ConnectyShell } from "./connecty-shell";
-import { AreaChartPanel } from "./charts";
 import {
   AgentCard,
   KpiStat,
@@ -81,42 +79,11 @@ export function ClientDashboard({
     },
   ];
 
-  return (
-    <ConnectyShell
-      mode="client"
-      isPlatformAdmin={isPlatformAdmin}
-      userAvatarUrl={userAvatarUrl}
-      userLabel={userLabel}
-      workspaceName={workspaceName}
-    >
-      <div className="ch-dashboard">
-        {overview.company && <ClientPulse key={overview.company.id}
-          companyId={overview.company.id} companyName={workspaceName} firstName={firstName}
-          adminView={isPlatformAdmin} home={overview.home}
-          whatsapp={metrics.whatsapp} automation={metrics.automation}
-          generatedAt={overview.generatedAt} />}
-
-        {overview.warnings.length ? (
-          <p className="ch-notice" data-tone="warn" role="status">
-            Alguns indicadores não puderam ser atualizados agora. Os dados exibidos continuam limitados a esta empresa.
-          </p>
-        ) : null}
-
-        <ClientHomeStart overview={overview} name={workspaceName} compact={!!overview.company} />
-        <DashboardDetails>
+  const reports = (
+          <div className="px-3 pb-3">
           {overview.storage ? <StorageUsageBanner storage={overview.storage} /> : null}
 
-          <div className="ch-report-row">
-            <AreaChartPanel
-              title="Novos leads"
-              eyebrow="Últimos 7 dias"
-              value={`${formatInteger(metrics.leads.last7d)} novos leads`}
-              trend={metrics.leads.last7d > 0 ? `+${formatInteger(metrics.leads.last7d)} em 7 dias` : undefined}
-              data={overview.leadSeries}
-              color="var(--ch-accent)"
-              compact
-            />
-
+          <div className="my-4">
             <section id="crm" className="ch-report-card" aria-labelledby="ch-funnel-title">
               <header><h3 id="ch-funnel-title">Funil de leads</h3><span className="ch-meta">{formatInteger(metrics.leads.total)} no total</span></header>
               <div className="ch-funnel">
@@ -209,7 +176,32 @@ export function ClientDashboard({
               </ul>
             </section>
           ) : null}
-        </DashboardDetails>
+          </div>
+  );
+  return (
+    <ConnectyShell
+      mode="client"
+      isPlatformAdmin={isPlatformAdmin}
+      userAvatarUrl={userAvatarUrl}
+      userLabel={userLabel}
+      workspaceName={workspaceName}
+    >
+      <div className="ch-dashboard">
+        {overview.company && <ClientPulse key={overview.company.id}
+          companyId={overview.company.id} companyName={overview.company.name}
+          logo={overview.company.brandLogoUrl ? "/api/dashboard/companies/logo?companyId="+encodeURIComponent(overview.company.id) : undefined} firstName={firstName}
+          adminView={isPlatformAdmin} home={overview.home}
+          whatsapp={metrics.whatsapp} automation={metrics.automation}
+          generatedAt={overview.generatedAt} reports={reports}
+          conversations={<ClientHomeStart overview={overview} name={workspaceName} compact />} />}
+
+        {overview.warnings.length ? (
+          <p className="ch-notice" data-tone="warn" role="status">
+            Alguns indicadores não puderam ser atualizados agora. Os dados exibidos continuam limitados a esta empresa.
+          </p>
+        ) : null}
+
+        {!overview.company && <><ClientHomeStart overview={overview} name={workspaceName} />{reports}</>}
         <p className="ch-meta mt-3">Atualizado em {generatedAt}.</p>
       </div>
     </ConnectyShell>
@@ -347,6 +339,7 @@ function formatDateTime(value: string) {
   }
 
   return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",

@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
     companyId?: unknown;
     name?: unknown;
     sectorName?: unknown;
+    officeAvatar?: unknown;
     roleTitle?: unknown;
     prompt?: unknown;
     promptTemplateConfig?: unknown;
@@ -84,6 +85,7 @@ export async function POST(request: NextRequest) {
 
     const activate = await preparePrivateSend({userId:workspace.user.id, companyId, channelConfig:body?.channelConfig});
     const agent = await createClientAgent({
+      officeAvatar: body?.officeAvatar,
       userId: workspace.user.id,
       companyId,
       name: typeof body?.name === "string" ? body.name : "",
@@ -116,6 +118,7 @@ export async function PATCH(request: NextRequest) {
     companyId?: unknown;
     name?: unknown;
     sectorName?: unknown;
+    officeAvatar?: unknown;
     roleTitle?: unknown;
     prompt?: unknown;
     promptTemplateConfig?: unknown;
@@ -135,6 +138,7 @@ export async function PATCH(request: NextRequest) {
 
     const activate = await preparePrivateSend({userId:workspace.user.id, companyId, channelConfig:body?.channelConfig});
     const agent = await updateClientAgent({
+      officeAvatar: body?.officeAvatar,
       userId: workspace.user.id,
       agentId: typeof body?.agentId === "string" ? body.agentId : "",
       companyId,

@@ -44,7 +44,10 @@ const now = new Date("2026-08-01T15:00:00.000Z");
 
 describe("buildClientDashboardOverviewFromRows", () => {
   it("keeps the second selected workspace for all dashboard reads and both periods",async()=>{
-    vi.mocked(listClientCompanies).mockResolvedValue([companyA, companyB]);
+    vi.mocked(listClientCompanies).mockResolvedValue([
+      {...companyA,brandLogoUrl:"https://example.test/a.png"},
+      {...companyB,brandLogoUrl:"https://example.test/b.png"},
+    ]);
     for (const days of [7,30] as const){
       const filters=new Map<string,string>();
       const client={from(table:string){
@@ -55,6 +58,7 @@ describe("buildClientDashboardOverviewFromRows", () => {
       }};
       const overview=await getClientDashboardOverview({company:companyB,organizationId:companyB.id,userId:"test",days,now,client:client as never});
       expect(overview.company?.id).toBe(companyB.id);
+      expect(overview.company?.brandLogoUrl).toBe("https://example.test/b.png");
       expect(overview.home?.days).toHaveLength(days);
       expect([...filters.keys()]).toEqual(expect.arrayContaining(["social_posts","site_visitors","leads","organization_integrations"]));
       expect(new Set(filters.values())).toEqual(new Set([companyB.id]));
