@@ -19,7 +19,7 @@ export const internalDepartments = [
 // Empty destinations are explicit gaps pending operational parity.
 export const operationTools: Record<string,{href:string|null; note:string}> = {
   coordination:{href:"/admin/operacao#equipe",note:"O Max interno pode consultar a equipe e preparar tarefas para revisão com permissão do dispositivo."},
-  support:{href:"/admin/agentes",note:"Atendentes internos e respectivos canais."},
+  support:{href:"/admin/whatsapp/agentes",note:"Atendentes internos e respectivos canais."},
   orders:{href:null,note:"Falta uma visão operacional de pedidos equivalente à do cliente."},
   catalog:{href:"/admin/produtos-connectyhub",note:"Produtos da própria ConnectyHub."},
   publish:{href:"/admin/redes-sociais/publicacoes",note:"Publicações, agendamento e entregas."},

@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { AdminWhatsappAgentsConsole } from "@/components/connectyhub-os/admin-whatsapp-agents-console";
 import { AccessDenied } from "@/components/connectyhub-os/access-denied";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 
 export const metadata: Metadata = {
-  title: "WhatsApp Interno | ConnectyHub",
+  title: "Agentes WhatsApp | ConnectyHub",
 };
 
-export default async function LegacyAdminWhatsappAgentsPage() {
+export default async function AdminWhatsappAgentsPage() {
   const workspace = await getCurrentWorkspace();
 
   if (!workspace?.profile.isPlatformAdmin) {
     return <AccessDenied />;
   }
 
-  redirect("/admin/whatsapp/atendimento");
+  return <AdminWhatsappAgentsConsole />;
 }

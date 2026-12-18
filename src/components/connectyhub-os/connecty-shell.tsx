@@ -4,7 +4,7 @@ import { panelTheme, panelGroupToneForHref, toneTint } from "@/lib/ui/panel-them
 import { groupPanelNavigation, matchesMenuSearch, panelContextLinks, panelDockHrefs, sidebarActiveHref, sidebarNavigation } from "@/lib/ui/panel-navigation";
 import { AttendanceChannelIconMark } from "./attendance-channel-icon";
 import { CompanySwitcher } from "./company-switcher";
-import { adminAreaSections, isOwnOperation, operationsHome } from "@/lib/ui/admin-areas";
+import { isOwnOperation, operationsHome } from "@/lib/ui/admin-areas";
 import { metaWorkspaceItems } from "@/lib/meta/workspace-navigation";
 import { socialNavigation } from "@/lib/social/policy";
 import { DialogFrame } from "@/components/ui/dialog-frame";
@@ -191,7 +191,11 @@ const adminSections: NavSection[] = [
       { label: "Nosso escritório", href: "/admin/operacao", icon: Building2, tone: "sky" },
       { label: "Estúdio de criativos", href: "/admin/criativos", icon: Camera, tone: "violet" },
       { label: "Conexões", href: "/admin/conexoes", icon: PlugZap, tone: "teal" },
-      { label: "Agentes",     href: "/admin/agentes",      icon: Bot, tone: "violet" },
+      { label: "Agentes WhatsApp", href: "/admin/whatsapp/agentes", icon: Bot, tone: "teal" },
+      { label: "WhatsApp Business", href: "/admin/whatsapp-business", icon: BadgeCheck, tone: "teal" },
+      { label: "Instagram e Facebook", href: "/admin/meta/social", icon: Camera, tone: "fuchsia" },
+      { label: "Análise orgânica", href: "/admin/meta/analise", icon: TrendingUp, tone: "violet" },
+      { label: "Agentes de sistema", href: "/admin/agentes",      icon: Bot, tone: "violet" },
 
       { label: "WhatsApp Interno", href: "/admin/whatsapp/atendimento", icon: MessageCircle, tone: "emerald" },
       { label: "Inteligencia",href: "/admin/inteligencia", icon: BrainCircuit, tone: "violet" },
@@ -370,19 +374,6 @@ function NestedConnectyShell({
   return <>{children}</>;
 }
 
-function AdminAreaSwitcher({ active, close }: { active: string; close?: () => void }) {
-  const own = isOwnOperation(active);
-  return <nav aria-label="Ambiente administrativo" className="mx-3 mb-2 grid gap-1 rounded-xl border border-slate-200 bg-white p-1 text-sm text-slate-700">
-    {[[operationsHome, "Nossa operação"], ["/admin", "Gestão da plataforma"]].map(([href, label]) => (
-      <Link key={href} href={href} prefetch={false} onClick={close}
-        aria-current={(href === operationsHome) === own ? "true" : undefined}
-        className="flex min-h-10 items-center gap-2 rounded-lg px-2 font-medium aria-current:bg-blue-100 aria-current:text-blue-800 hover:bg-slate-100">
-        {href === operationsHome ? <Building2 size={16}/> : <BrainCircuit size={16}/>}{label}
-      </Link>
-    ))}
-  </nav>;
-}
-
 function ConnectyShellRoot({
   mode,
   children,
@@ -411,8 +402,7 @@ function ConnectyShellRoot({
     .map(section => mode !== "client" ? section : { ...section, label: section.label === "Conta" ? "Meu escritório" : section.label === "Redes sociais" ? "Social Media" : section.label });
   const activeItem = resolveActiveItem(sections, active);
   // Restricted (expired) accounts keep their few account links visible.
-  const areaSections = mode === "admin" ? adminAreaSections(sections, active) : sections;
-  const sidebarSections = restricted ? areaSections : sidebarNavigation(areaSections, mode);
+  const sidebarSections = restricted ? sections : sidebarNavigation(sections, mode);
   const sidebarActive = resolveActiveItem(sidebarSections, sidebarActiveHref(active, mode));
   const activeTone: AccentTone = activeItem?.tone ?? "blue";
   const name      = mode === "admin" ? "ConnectyHub" : (workspaceName ?? "Minha empresa");
@@ -421,7 +411,7 @@ function ConnectyShellRoot({
   const switchLbl = "Ir para a administração";
   const canSwitch = mode === "client" && isPlatformAdmin;
   const pageLabel = activeItem?.label ?? "Dashboard";
-  const mobileDockItems = getMobileDockItems(areaSections, mode);
+  const mobileDockItems = getMobileDockItems(sections, mode, active);
   const contextNavigation = panelContextLinks(active, mode);
   // A tab is shown only when its page is in the authorized menu; "Visitantes da loja" lives under the
   // Atendimento page itself, so it follows that page's access.
@@ -824,7 +814,6 @@ function ConnectyShellRoot({
         {/* Empresa em que o painel trabalha: vem antes de tudo, porque tudo aponta para ela. */}
         {mode === "client" && !workspaceRequired && !restricted ? <div className="shrink-0 px-3 pb-2"><CompanySwitcher fallbackName={workspaceName} /></div> : null}
 
-        {mode === "admin" && <AdminAreaSwitcher active={active}/>}
         <nav aria-label="Navegação principal" className="ch-sidebar-nav flex-1 overflow-y-auto px-3 pb-4 pt-1">
           {sidebarSections.map((section) => (
             <div key={section.label} className="ch-sidebar-section">
@@ -2456,7 +2445,7 @@ const navIconByPath: Record<string, LucideIcon> = {
   "/dashboard/infraestrutura": Server, "/dashboard/voz": AudioLines, "/dashboard/consultas": FileSearch,
 };
 function NavIcon({ item, className }: { item: NavItem; className?: string }) {
-  if (item.href.endsWith("/api-oficial")) return <MetaLogo className={className} aria-hidden="true" />;
+  if (item.href === "/admin/meta" || item.href.endsWith("/api-oficial")) return <MetaLogo className={className} aria-hidden="true" />;
   const Icon = navIconByPath[item.href.split(/[?#]/)[0]] ?? item.icon;
   return <Icon className={className} aria-hidden="true" />;
 }
@@ -2519,10 +2508,9 @@ function MobileAppMenu({ active, mode, sections, onComingSoonClick, onClose, sto
     const next = favorites.includes(href) ? favorites.filter(item => item !== href) : [...favorites.slice(-3), href];
     setFavorites(next); try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Session-only if storage is unavailable. */ }
   }
-  const area = mode === "admin" ? adminAreaSections(sections, active) : sections;
-  const favoriteItems = area.flatMap(section => section.items).filter(item => favorites.includes(item.href));
+  const favoriteItems = sections.flatMap(section => section.items).filter(item => favorites.includes(item.href));
   const current = sidebarActiveHref(active, mode);
-  const filtered = (query || restricted ? sections : sidebarNavigation(area, mode)).map(section => ({ ...section, items: section.items.filter(item =>
+  const filtered = (query || restricted ? sections : sidebarNavigation(sections, mode)).map(section => ({ ...section, items: section.items.filter(item =>
     matchesMenuSearch(section.label, item, query)
   ) })).filter(section => section.items.length);
   return <>
@@ -2538,7 +2526,6 @@ function MobileAppMenu({ active, mode, sections, onComingSoonClick, onClose, sto
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar uma área ou função" />
       </label>
       {mode === "client" && !restricted && !query ? <div className="px-4 pb-2"><CompanySwitcher /></div> : null}
-      {mode === "admin" && !query && <AdminAreaSwitcher active={active} close={onClose}/>}
       {!query && favoriteItems.length > 0 && <nav aria-label="Favoritos" className="ch-sheet-section"><p className="ch-sidebar-heading">Favoritos</p><div className="ch-sheet-list">{favoriteItems.map(item => <MobileMenuLink key={item.href} item={item} isActive={isActive(item.href, active)} onComingSoonClick={onComingSoonClick} onClick={onClose} />)}</div></nav>}
       <nav aria-label="Todas as funções">
         {filtered.map(section => <section key={section.label} className="ch-sheet-section">{section.label !== "Início" ? <p className="ch-sidebar-heading">{section.label}</p> : null}
@@ -2721,10 +2708,10 @@ function MobileDockLink({
   );
 }
 
-function getMobileDockItems(sections: NavSection[], mode: "admin" | "client") {
+function getMobileDockItems(sections: NavSection[], mode: "admin" | "client", active: string) {
   const items = sections.flatMap((section) => section.items);
-  const dockHrefs = mode === "admin" && items.some(i=>i.href===operationsHome)
-    ? [operationsHome, "/admin/whatsapp/atendimento", "/admin/agentes", "/admin/redes-sociais/publicacoes"]
+  const dockHrefs = mode === "admin" && isOwnOperation(active)
+    ? [operationsHome, "/admin/whatsapp/atendimento", "/admin/whatsapp/agentes", "/admin/redes-sociais/publicacoes"]
     : panelDockHrefs(mode);
 
   const preferred = dockHrefs.map(href => items.find(item => item.href === href)).filter((item): item is NavItem => Boolean(item));
@@ -2733,7 +2720,7 @@ function getMobileDockItems(sections: NavSection[], mode: "admin" | "client") {
 
 function dockLabel(item: NavItem, mode: "admin" | "client") {
   if (item.href === operationsHome) return "Escritório";
-  if (item.href === "/admin/agentes") return "Agentes";
+  if (item.href === "/admin/whatsapp/agentes") return "Agentes";
   if (item.href === "/admin" || item.href === "/dashboard") {
     return "Início";
   }

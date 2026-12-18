@@ -1369,7 +1369,7 @@ export function SocialVideoStudioComposer({
                     const filteredWaTargets = normalizedWaQuery
                       ? typedTargets.filter(t => t.name.toLocaleLowerCase('pt-BR').includes(normalizedWaQuery))
                       : typedTargets;
-                    const whatsappConnectHref = shell === 'admin' ? '/admin/agentes' : '/dashboard/whatsapp';
+                    const whatsappConnectHref = shell === 'admin' ? '/admin/whatsapp/agentes' : '/dashboard/whatsapp';
 
                     const toggleWaTargetItem = (targetId: string) => {
                       const exists = selectedWaTargetIds.includes(targetId);

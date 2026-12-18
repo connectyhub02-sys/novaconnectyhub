@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { adminAreaSections, isOwnOperation } from "@/lib/ui/admin-areas";
-import { panelNavigation } from "@/lib/ui/panel-navigation";
+import { isOwnOperation } from "@/lib/ui/admin-areas";
+import { groupPanelNavigation, sidebarNavigation, panelNavigation } from "@/lib/ui/panel-navigation";
 import { skills, teamSectors } from "@/lib/client-os/team";
 import { internalDepartments, operationTools, plannedSeats } from "@/lib/admin/operation-model";
 import { internalRoster } from "@/lib/admin/operation-roster";
@@ -9,14 +9,15 @@ import { selectCreativeImages } from "@/lib/social/creative-selection";
 vi.mock("server-only",()=>({}));
 vi.mock("@/lib/supabase/service",()=>({createServiceClient:vi.fn()}));
 
-it("partitions the navigation without losing or duplicating any entries",()=>{
-  const items=Object.keys(panelNavigation).filter(href=>href.startsWith("/admin")).map(href=>({href}));
-  const sections=[{label:"Admin",items}];
-  const own=adminAreaSections(sections,"/admin/operacao")[0].items;
-  const platform=adminAreaSections(sections,"/admin")[0].items;
-  expect([...own,...platform].map(i=>i.href).sort()).toEqual(items.map(i=>i.href).sort());
-  expect(own.map(i=>i.href)).toEqual(expect.arrayContaining(["/admin/operacao","/admin/criativos","/admin/trafego/meta-ads"]));
-  expect(platform.map(i=>i.href)).toEqual(expect.arrayContaining(["/admin/automacoes","/admin/skills","/admin/planos"]));
+it("keeps the internal team, Meta and management together with no repeated sidebar routes",()=>{
+  const items=Object.entries(panelNavigation).filter(([href])=>href.startsWith("/admin")).map(([href,item])=>({href,label:item.label}));
+  const sections=groupPanelNavigation([{label:"Admin",items}], "admin");
+  const visible=sidebarNavigation(sections,"admin").flatMap(s=>s.items.map(i=>i.href));
+  expect(visible).toEqual(expect.arrayContaining(["/admin","/admin/operacao","/admin/whatsapp/agentes",
+    "/admin/whatsapp/atendimento","/admin/whatsapp-business","/admin/meta","/admin/meta/social","/admin/meta/analise",
+    "/admin/agentes","/admin/clientes","/admin/trafego/meta-ads","/admin/skills","/admin/planos"]));
+  expect(new Set(visible).size).toBe(visible.length);
+  expect(operationTools.support.href).toBe("/admin/whatsapp/agentes");
   expect(isOwnOperation("/admin/redes-sociais/publicacoes?artes=a,b")).toBe(true);
   expect(isOwnOperation("/admin/metadados")).toBe(false);
 });

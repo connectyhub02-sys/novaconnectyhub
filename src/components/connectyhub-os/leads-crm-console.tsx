@@ -1844,7 +1844,7 @@ function AttendanceCenterView({
             <div className="ch-inbox-toolbar">
               <div className="ch-inbox-title"><div><h1>Atendimento</h1><span>{queueThreads.length} conversas{conversationPanelScope ? " · interno" : ""}</span></div>
                 <button type="button" aria-label="Filtros de atendimento" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}><Filter size={18}/></button>
-                <Link aria-label="Configurar agentes" href={conversationPanelScope ? "/admin/agentes" : "/dashboard/whatsapp"}><Bot size={19}/></Link>
+                <Link aria-label="Configurar agentes" href={conversationPanelScope ? "/admin/whatsapp/agentes" : "/dashboard/whatsapp"}><Bot size={19}/></Link>
               </div>
               <label className="ch-inbox-search"><Search size={17}/><input aria-label="Buscar conversas" type="search" placeholder="Buscar conversa…" value={search} onChange={event => setSearch(event.target.value)}/></label>
               <select className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs font-medium text-slate-700" aria-label="Canal de atendimento" value={channelFilter} onChange={event => {

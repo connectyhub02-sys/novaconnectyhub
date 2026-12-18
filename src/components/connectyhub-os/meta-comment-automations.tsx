@@ -202,7 +202,7 @@ export function MetaCommentAutomations({
           </select>
         </label>
         {!ownAgents.length && (
-          <Link href={internal ? "/admin/agentes" : "/dashboard/whatsapp"} className="text-sm text-blue-600">
+          <Link href={internal ? "/admin/whatsapp/agentes" : "/dashboard/whatsapp"} className="text-sm text-blue-600">
             Crie seu agente para configurar automações →
           </Link>
         )}
@@ -423,7 +423,7 @@ export function MetaCommentAutomations({
                         ? "Autorize as respostas nesta rede para ativar a regra."
                         : !availability?.[directChannel]?.available ? availability?.[directChannel]?.reason
                         : "Para continuar a conversa, habilite o canal privado em Agentes."}{" "}
-                      <Link href={internal ? "/admin/agentes" : "/dashboard/whatsapp"} className="underline">Ver canais</Link>
+                      <Link href={internal ? "/admin/whatsapp/agentes" : "/dashboard/whatsapp"} className="underline">Ver canais</Link>
                     </p>
                   )}
                   <div className="rounded-lg bg-slate-50 p-3 text-sm">

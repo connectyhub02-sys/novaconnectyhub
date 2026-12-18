@@ -512,9 +512,9 @@ export async function getAdminDashboardOverview(
   const connectedWhatsapps = instancesResult.rows.filter((instance) => instance.status === "connected").length;
   const problemWhatsapps = instancesResult.rows.filter((instance) => ["error", "blocked", "disconnected"].includes(instance.status ?? "")).length;
   const platformAgents = agentsResult.rows
-    .filter((agent) => agent.scope === "platform" || !agent.organization_id)
+    .filter((agent) => agent.scope === "platform" && !agent.organization_id)
+    .sort((a,b) => Number(b.metadata?.admin_whatsapp === true) - Number(a.metadata?.admin_whatsapp === true))
     .slice(0, 8);
-  const organizationAgents = agentsResult.rows.filter((agent) => agent.organization_id);
   const pendingApprovals = runsResult.rows.filter((run) => run.run_status === "needs_approval").length + approvals.length;
   const leadSeries = bucketByDays(lastDays(now, 7), leadsResult.rows, (lead) => lead.created_at);
   const activationSeries = bucketByDays(lastDays(now, 7), clientOrganizations, (organization) => organization.created_at);
@@ -603,7 +603,7 @@ export async function getAdminDashboardOverview(
       subscriptionByOrg,
       walletsByOrg: walletByOrg,
     }),
-    internalAgents: buildInternalAgents(platformAgents, organizationAgents),
+    internalAgents: buildInternalAgents(platformAgents),
     ceoInsight: buildCeoInsight({
       activeClients,
       integrationErrors,
@@ -883,8 +883,7 @@ function buildPlatformHealth(input: {
   ];
 }
 
-function buildInternalAgents(platformAgents: AgentRow[], organizationAgents: AgentRow[]): InternalAgent[] {
-  const source = platformAgents.length ? platformAgents : organizationAgents.slice(0, 4);
+function buildInternalAgents(source: AgentRow[]): InternalAgent[] {
 
   return source.slice(0, 4).map((agent) => ({
     name: agent.name ?? "Agente sem nome",

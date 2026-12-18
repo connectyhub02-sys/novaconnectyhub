@@ -20,6 +20,9 @@ const sectors: Record<string,[typeof Building2,string]> = {
   research:[FlaskConical,"bg-purple-50 text-purple-700"],
 };
 const actions = [
+  ["Agentes WhatsApp","/admin/whatsapp/agentes",Headset],
+  ["Conversas","/admin/whatsapp/atendimento",Handshake],
+  ["WhatsApp oficial","/admin/meta",Network],
   ["Montar criativo","/admin/criativos",Images],
   ["Biblioteca","/admin/redes-sociais/biblioteca",Library],
   ["Publicações","/admin/redes-sociais/publicacoes",Megaphone],
@@ -47,7 +50,7 @@ export default async function OperationsPage() {
     <section className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Atendentes internos{staff && " · "+staff.length}</h2>
-        <Link href="/admin/agentes" className="text-sm font-medium text-blue-700">Gerenciar agentes</Link>
+        <Link href="/admin/whatsapp/agentes" className="text-sm font-medium text-blue-700">Gerenciar agentes</Link>
       </div>
       {staff?.length ? <ul className="mt-3 grid max-h-52 gap-3 overflow-auto sm:grid-cols-2 lg:grid-cols-3">
         {staff.map(a=><li className="flex min-w-0 items-center gap-2" key={a.id}>

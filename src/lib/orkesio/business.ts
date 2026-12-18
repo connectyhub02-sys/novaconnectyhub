@@ -52,6 +52,7 @@ export async function listOrganizationNumbers(client: SupabaseClient, organizati
     .eq("organization_id", organizationId)
     .not("instance_token_encrypted", "is", null)
     .neq("status", "deleted")
+    .neq("status", "archived")
     .order("created_at");
   return (data ?? []).map((row) => ({
     id: row.id as string,

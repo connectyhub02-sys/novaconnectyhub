@@ -38,9 +38,9 @@ const dateTime = (value: string | null) => value
   ? new Date(value).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })
   : null;
 
-function href(selectedId: string | null, tab: string, extra: Record<string, string> = {}) {
-  const params = new URLSearchParams({ ...(selectedId ? { n: selectedId } : {}), aba: tab, ...extra });
-  return `/dashboard/whatsapp-business?${params.toString()}`;
+function href(selectedId: string | null, tab: string) {
+  const params = new URLSearchParams({ ...(selectedId ? { n: selectedId } : {}), aba: tab });
+  return `?${params.toString()}`;
 }
 
 function formatContact(jid: string) {
@@ -52,6 +52,7 @@ function formatContact(jid: string) {
 }
 
 export function WhatsappBusinessConsole(props: {
+  admin: boolean;
   numbers: OrgNumber[];
   selectedId: string | null;
   tab: string;
@@ -74,7 +75,7 @@ export function WhatsappBusinessConsole(props: {
 
       {numbers.length === 0 ? (
         <section className={card}>
-          <p className="text-sm text-slate-600">Nenhum WhatsApp conectado ainda. Conecte seu número em <Link className="font-semibold text-blue-700 underline" href="/dashboard/whatsapp">Agentes</Link>.</p>
+          <p className="text-sm text-slate-600">Nenhum WhatsApp conectado ainda. Conecte seu número em <Link className="font-semibold text-blue-700 underline" href={props.admin ? "/admin/whatsapp/agentes" : "/dashboard/whatsapp"}>Agentes</Link>.</p>
         </section>
       ) : (
         <div className="space-y-4">
@@ -120,7 +121,7 @@ export function WhatsappBusinessConsole(props: {
           </nav>
 
           {!selected?.connected ? (
-            <section className={card}><p className="text-sm text-slate-600">Este número está desconectado. Conecte o WhatsApp em <Link className="font-semibold text-blue-700 underline" href="/dashboard/whatsapp">Agentes</Link> para ver e editar.</p></section>
+            <section className={card}><p className="text-sm text-slate-600">Este número está desconectado. Conecte o WhatsApp em <Link className="font-semibold text-blue-700 underline" href={props.admin ? "/admin/whatsapp/agentes" : "/dashboard/whatsapp"}>Agentes</Link> para ver e editar.</p></section>
           ) : props.loadError || !overview ? (
             <section className={card}><p className="text-sm text-red-700">{props.loadError ?? "Não foi possível carregar."}</p></section>
           ) : tab === "perfil" ? (
@@ -265,7 +266,7 @@ function ProtectionTab({ overview, cities, selectedState }: { overview: Business
           Escolher a cidade da sua loja deixa o acesso ainda mais natural.
         </p>
         {protection?.lastTestError ? <p className="text-sm text-amber-800">O último teste da proteção falhou; o WhatsApp segue funcionando pela rota reserva.</p> : null}
-        <form method="get" action="/dashboard/whatsapp-business" className="grid gap-2 sm:grid-cols-[1fr_auto]">
+        <form method="get" className="grid gap-2 sm:grid-cols-[1fr_auto]">
           <input type="hidden" name="n" value={overview.number.id} />
           <input type="hidden" name="aba" value="protecao" />
           <label className="grid gap-1 text-sm font-semibold text-slate-900">Estado

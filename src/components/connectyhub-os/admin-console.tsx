@@ -110,7 +110,7 @@ export function AdminConsole({
 
           <div className="ch-report-row">
             <section id="agentes" className="ch-report-card" aria-labelledby="ch-internal-agents-title">
-              <header><h3 id="ch-internal-agents-title">Agentes internos</h3><Link href="/admin/agentes" className="ch-link">Abrir agentes</Link></header>
+              <header><h3 id="ch-internal-agents-title">Agentes internos</h3><div className="flex flex-wrap gap-2"><Link href="/admin/whatsapp/agentes" className="ch-btn ch-btn-secondary">Agentes WhatsApp</Link><Link href="/admin/agentes" className="ch-btn ch-btn-secondary">Agentes de sistema</Link></div></header>
               <AgentList agents={overview.internalAgents.slice(0, 4)} />
             </section>
             <section id="ceo" className="ch-report-card" aria-labelledby="ch-ceo-title">

@@ -17,9 +17,13 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Início",
     "aliases": "Dashboard Operação"
   },
+  "/admin/whatsapp/agentes": { group: "Atendimento", label: "Agentes WhatsApp", aliases: "Atendentes internos WhatsApp QR Code configurar agente" },
+  "/admin/whatsapp-business": { group: "Operação", label: "WhatsApp Business", aliases: "Perfil comercial respostas rápidas proteção" },
+  "/admin/meta/social": { group: "Operação", label: "Instagram e Facebook", aliases: "Meta contas conectadas" },
+  "/admin/meta/analise": { group: "Divulgação", label: "Análise orgânica", aliases: "Instagram alcance Meta" },
   "/admin/agentes": {
     "group": "Operação",
-    "label": "Agentes internos",
+    "label": "Agentes de sistema",
     "aliases": "Agentes Operação"
   },
   "/admin/whatsapp/atendimento/visitantes": {
@@ -28,8 +32,8 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Leads frios visitantes site painel acessos"
   },
   "/admin/whatsapp/atendimento": {
-    "group": "Operação",
-    "label": "Atendimento",
+    "group": "Atendimento",
+    "label": "Conversas",
     "aliases": "WhatsApp Interno Operação Instagram Direct Facebook Messenger"
   },
   "/admin/inteligencia": {
@@ -83,8 +87,8 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Meta Ads Meta e tráfego"
   },
   "/admin/meta": {
-    "group": "Operação",
-    "label": "WhatsApp oficial",
+    "group": "Atendimento",
+    "label": "WhatsApp oficial · Meta",
     "aliases": "Meta e WhatsApp oficial Meta e tráfego"
   },
   "/admin/trafego/google-ads": {
@@ -372,7 +376,7 @@ export function groupPanelNavigation<T extends { href: string; label: string }>(
     const group=definition?.group ?? (mode==="admin"?"Sistema":"Conta");
     groups.set(group,[...(groups.get(group)??[]),{...item,label:definition?.label??item.label}]);
   }
-  const order=mode==="admin"?["Início","Clientes","Operação","Redes sociais","Comercial","Divulgação","Financeiro","Desenvolvimento","Sistema","Conta"]:["Início","Conta","Atendimento","Vendas","Redes sociais","Anúncios e resultados","Automações","Ferramentas de IA"];
+  const order=mode==="admin"?["Início","Atendimento","Operação","Clientes","Redes sociais","Comercial","Divulgação","Financeiro","Desenvolvimento","Sistema","Conta"]:["Início","Conta","Atendimento","Vendas","Redes sociais","Anúncios e resultados","Automações","Ferramentas de IA"];
   return order.filter(label=>groups.has(label)).map(label=>({label,items:groups.get(label)!}));
 }
 
@@ -409,7 +413,7 @@ export const clientConnectionTabs: PanelContextLink[] = [
   { href: "/dashboard/whatsapp-business", label: "WhatsApp Business" },
 ];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
-export const adminSidebarHidden = ["/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/leads", "/dashboard/meus-produtos"];
+export const adminSidebarHidden = ["/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/dashboard/meus-produtos"];
 /** Social areas live as tabs inside Publicações; the first one is the sidebar entry. */
 export function socialAreaHrefs(mode: PanelMode) {
   const base = mode === "admin" ? "/admin/redes-sociais" : "/dashboard/redes-sociais";
@@ -421,7 +425,7 @@ export function sidebarNavigation<T extends { href: string }>(sections: { label:
   // Admin: Início already summarizes executive view and approvals; sectors are created with internal agents.
   const hidden = new Set<string>(mode === "client" ? [...clientAccountTabs.map(t => t.href), "/dashboard/seo", "/dashboard/google", "/dashboard/whatsapp-business"] : adminSidebarHidden);
   hidden.add(`/${mode === "admin" ? "admin" : "dashboard"}/meta/atendimento`);
-  if (sections.some(s => s.items.some(i => i.href === primary))) secondary.forEach(h => hidden.add(h));
+  if (sections.some(s => s.items.some(i => i.href === primary))) secondary.forEach(h => { if (h !== "/admin/meta") hidden.add(h); });
   const [socialPrimary, ...socialSecondary] = socialAreaHrefs(mode);
   if (sections.some(s => s.items.some(i => i.href === socialPrimary))) socialSecondary.forEach(h => hidden.add(h));
   return sections.map(s => ({ ...s, items: s.items.filter(i => !hidden.has(i.href)) })).filter(s => s.items.length);
@@ -433,6 +437,7 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
   if (social.includes(active)) return social[0];
   if (mode === "client" && active === "/dashboard/seo") return "/dashboard/analytics";
   if (mode === "client" && (active === "/dashboard/google" || active === "/dashboard/whatsapp-business")) return "/dashboard/integracoes";
+  if (mode === "admin" && active === "/admin/meta") return active;
   const channels = attendanceChannels(mode).map(c => c.href);
   // Exact match only: /admin/meta/publicacoes is not an attendance channel.
   return channels.includes(active) || active === (mode === "admin" ? "/admin/meta/atendimento" : "/dashboard/meta/atendimento") ? channels[0] : active;
@@ -443,6 +448,10 @@ export function panelContextLinks(active: string, mode: PanelMode): { label: str
   if(channels.some(x=>x.href===active))return {label:"Canais de atendimento",items:channels};
   if(mode==="client"&&clientAccountTabs.some(x=>x.href===active))return {label:"Minha conta",items:clientAccountTabs};
   if(mode==="client"&&clientSiteTabs.some(x=>x.href===active))return {label:"Site e buscas",items:clientSiteTabs};
+  if(mode==="admin" && ["/admin/conexoes","/admin/meta/social","/admin/whatsapp-business"].includes(active)) return {label:"Contas conectadas",items:[
+    {href:"/admin/conexoes",label:"Todas as contas"}, {href:"/admin/meta/social",label:"Instagram e Facebook"},
+    {href:"/admin/whatsapp-business",label:"WhatsApp Business"}, {href:"/admin/meta",label:"WhatsApp oficial"},
+  ]};
   if(mode==="client"&&clientConnectionTabs.some(x=>x.href===active))return {label:"Contas conectadas",items:clientConnectionTabs};
   if(mode==="admin"&&["/admin/financeiro","/admin/planos"].includes(active))return {label:"Financeiro",items:[{href:"/admin/financeiro",label:"Visão geral"},{href:"/admin/planos",label:"Planos"},{href:"/admin/automacoes#financeiro",label:"Cobrança e renovação"}]};
   return null;

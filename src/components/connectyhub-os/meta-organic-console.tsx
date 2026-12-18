@@ -473,7 +473,7 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
                   <p className="text-xs text-slate-600">
                     Nenhuma instância WhatsApp conectada. Conecte em{" "}
                     <Link
-                      href={socialShell === "admin" ? "/admin/agentes" : "/dashboard/whatsapp"}
+                      href={socialShell === "admin" ? "/admin/whatsapp/agentes" : "/dashboard/whatsapp"}
                       className="font-semibold text-[#2F5BEA] underline"
                     >
                       {socialShell === "admin" ? "Agentes internos" : "Conexão WhatsApp"}

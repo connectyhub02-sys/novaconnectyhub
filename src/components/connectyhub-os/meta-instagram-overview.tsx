@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 const mediaTypeLabels: Record<string, string> = { IMAGE: "Foto", VIDEO: "Vídeo", CAROUSEL_ALBUM: "Carrossel", REELS: "Reels" };
 
-export async function MetaInstagramOverview({ userId, organizationId }: { userId: string; organizationId: string }) {
+export async function MetaInstagramOverview({ userId, organizationId, admin = false }: { userId: string; organizationId: string; admin?: boolean }) {
   const overview = await getInstagramOverview(userId, organizationId);
   if (overview.error) {
     return <p role="status" className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{overview.error}</p>;
@@ -18,7 +18,7 @@ export async function MetaInstagramOverview({ userId, organizationId }: { userId
       tone="pink"
       title="Conecte seu Instagram profissional"
       description="Veja o perfil e as publicações recentes da sua empresa."
-      action={{ label: "Conectar Instagram", href: "/dashboard/integracoes" }}
+      action={{ label: "Conectar Instagram", href: admin ? "/admin/meta/social" : "/dashboard/integracoes" }}
     />;
   }
   const profile = overview.profile;
