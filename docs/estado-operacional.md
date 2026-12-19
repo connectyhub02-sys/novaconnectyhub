@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Ramo de atuação por empresa, Escola de Agentes, tour e Central de inteligência
+
+A release 1ab16cc4e990e8c767fe6f261f136333f498ac41 está ativa no slot a. O slot b, com d2e97794, fica para rollback. Antes da troca foram conferidos: health, páginas, rotas novas (401 sem sessão) e Inngest com 78 funções.
+
+- A migração 0317 foi ensaiada com rollback e depois aplicada em transação. Ela foi registrada em schema_migrations. Cria organizations.business_activity e a tabela agent_school_formations, só para service_role. O ramo foi preenchido em 4 empresas cujos agentes usavam um único ramo.
+- O ramo de atuação é pedido no cadastro e na janela de finalizar cadastro, onde fica em user_metadata até a empresa existir. Também é obrigatório em Nova empresa. Empresas sem ramo recebem a pergunta uma vez, feita só ao dono ou administrador. O Novo agente usa o ramo da empresa. Os agentes que já existem mantêm o próprio ramo.
+- Escola de Agentes em /admin/escola: uma formação para cada combinação de função e ramo. Todas são criadas vazias, e novas funções ou ramos aparecem sozinhos. Cada formação tem skills, conhecimento, situação e versão, e "Formado" exige skill e conhecimento. Pendente: os agentes ainda não usam a formação em execução.
+- Agentes do escritório tem as abas Equipe e Central de inteligência. A Equipe mostra o selo do ramo e um tour por agente, que abre sozinho na primeira visita. A Central mostra o relatório por agente a partir de office_work e do estado atual. Pendente: a memória compartilhada da empresa e o Max do cliente.
+
 ## 19/12/2026 — Exclusão de empresa com arquivamento, setores e sala de reuniões
 
 Release d2e9779495383bb6956a7c277b1d7a8a944a8a5a ativa no slot b; o slot a (21844f5a) fica para rollback. Conferido antes da troca: health, páginas, arquivos 3D, rota de restauração (401 sem sessão) e Inngest com 78 funções.
