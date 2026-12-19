@@ -1,21 +1,19 @@
 import "server-only";
 import { cache } from "react";
 import { getCurrentWorkspace, type CurrentWorkspace } from "@/lib/supabase/profile";
-import { createServiceClient } from "@/lib/supabase/service";
+import { selectedOperationUnit } from "@/lib/admin/operation-units";
 import { listClientCompanies, requireClientCompanyAccess, type ClientCompany } from "@/lib/client-os/companies";
 
 // Resolve the operator from the authenticated request. No tenant identifier from
-// the URL, body, first membership or company switcher can select the head office.
+// the URL, body or first membership can select it. Administrators work in the head
+// office or in one of its own units (Mentoria and other ConnectyHub companies),
+// chosen in the admin switcher and validated against the head office contract.
 const headOffice = cache(async (): Promise<ClientCompany> => {
-  const {data, error} = await createServiceClient().from("organizations")
-    .select("id,name,slug,status,plan_code,created_at,metadata")
-    .eq("slug", "connectyhub-platform-whatsapp").eq("plan_code", "internal").eq("status", "active").single();
-  if (error || !data || data.plan_code !== "internal" || data.status !== "active" || data.slug !== "connectyhub-platform-whatsapp")
-    throw new Error("Operação interna da ConnectyHub indisponível.");
+  const data = await selectedOperationUnit();
   return {
     id: data.id, name: data.name, slug: data.slug, status: data.status, planCode: data.plan_code,
-    role: "owner", createdAt: data.created_at, brandLogoUrl: data.metadata?.brand_logo_url ?? null,
-    brandLogoAlt: data.metadata?.brand_logo_alt ?? data.name,
+    role: "owner", createdAt: data.created_at, brandLogoUrl: (data.metadata?.brand_logo_url as string | undefined) ?? null,
+    brandLogoAlt: (data.metadata?.brand_logo_alt as string | undefined) ?? data.name,
   };
 });
 

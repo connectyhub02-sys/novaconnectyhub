@@ -816,7 +816,8 @@ function ConnectyShellRoot({
         </div>
 
         {/* Empresa em que o painel trabalha: vem antes de tudo, porque tudo aponta para ela. */}
-        {mode === "client" && !workspaceRequired && !restricted ? <div className="shrink-0 px-3 pb-2"><CompanySwitcher fallbackName={workspaceName} /></div> : null}
+        {isPlatformAdmin && !restricted ? <div className="shrink-0 px-3 pb-2"><CompanySwitcher operation fallbackName={workspaceName} /></div>
+          : mode === "client" && !workspaceRequired && !restricted ? <div className="shrink-0 px-3 pb-2"><CompanySwitcher fallbackName={workspaceName} /></div> : null}
 
         <nav aria-label="Navegação principal" className="ch-sidebar-nav flex-1 overflow-y-auto px-3 pb-4 pt-1">
           {sidebarSections.map((section) => (

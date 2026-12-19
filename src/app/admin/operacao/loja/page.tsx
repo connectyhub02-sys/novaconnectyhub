@@ -5,6 +5,8 @@ import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { solutionPages } from "@/lib/seo/solution-pages";
 import { listStorefrontProducts } from "@/lib/platform-products-storefront";
 import { createServiceClient } from "@/lib/supabase/service";
+import { selectedOperationUnit } from "@/lib/admin/operation-units";
+import UnitStorePage from "@/app/dashboard/loja/page";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Site e páginas | ConnectyHub" };
@@ -31,6 +33,8 @@ function Row({ path, title, note }: { path: string; title: string; note?: string
 export default async function SitePagesPage() {
   const workspace = await getOperationWorkspace();
   if (!workspace?.profile.isPlatformAdmin || workspace.organization?.planCode !== "internal") notFound();
+  // A ConnectyHub company (Mentoria and others) has its own store page; the head office has the site.
+  if (!(await selectedOperationUnit()).head) return <UnitStorePage />;
   const products = await listStorefrontProducts(createServiceClient(), 50).catch(() => []);
   return <div className="mx-auto max-w-5xl space-y-5 text-slate-900">
     <header className="flex flex-wrap items-end justify-between gap-3">

@@ -14,6 +14,10 @@ function setup(admin: boolean, companyId = "internal", active = true) {
     "@/lib/client-os/companies": {requireClientCompanyAccess: scoped},
     "@/lib/supabase/profile": {getCurrentWorkspace: async () => ({user:{id:"owner"},profile:{isPlatformAdmin:admin},organization:{id:companyId}})},
     "@/lib/supabase/service": {createServiceClient: () => client},
+    "@/lib/admin/operation-units": {
+      listOperationUnits: async () => active ? [{id: "internal", name: "Internal", slug: "connectyhub-platform-whatsapp", status: "active", created_at: null, head: true}] : [],
+      selectedOperationUnit: async () => ({id: "internal", name: "Internal", slug: "connectyhub-platform-whatsapp", status: "active", created_at: null, head: true}),
+    },
   });
   return {accessModule,scoped};
 }

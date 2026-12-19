@@ -71,7 +71,11 @@ function scope(admin:boolean, missing=false){
   const api=serverModuleHarness<typeof import("@/lib/admin/operation-workspace")>("src/lib/admin/operation-workspace.ts",{
     react:{cache:(fn:unknown)=>fn},
     "@/lib/supabase/profile":{getCurrentWorkspace:async()=>auth},
-    "@/lib/supabase/service":{createServiceClient:()=>db},
+    "@/lib/admin/operation-units":{selectedOperationUnit:async()=>{
+      const r=(await db.from("organizations").select().eq("slug",row.slug).single()).data;
+      if(!r)throw new Error("Operação interna da ConnectyHub indisponível.");
+      return {...r,created_at:null,metadata:null,head:true};
+    }},
     "@/lib/client-os/companies":{requireClientCompanyAccess:async()=>clientCompany,listClientCompanies:async()=>[clientCompany]},
   });
   return {api,auth,db};
