@@ -32,7 +32,7 @@ export const maxActions: Record<string,string> = {
   social_publish:'Redes · enviar rascunho da ConnectyHub revisado',
   plans:'Planos, preços e limites', pricing:'Custos e tarifas', logs:'Falhas e auditoria',
   agents:'Listar agentes',prompt:'Ler prompts',compliance:'Regras de compliance',operations:'Recibos deste dispositivo',
-  marketing:'Divulgação',analytics:'Analytics',seo:'Busca orgânica',meta_ads:'Meta Ads · o que falta para anunciar',
+  marketing:'Divulgação',analytics:'Analytics',seo:'Busca orgânica',meta_ads:'Meta Ads · o que falta para anunciar',hire_agent:'Contratar agente em Nosso escritório',
   grant:'Adicionar créditos de IA',agent_power:'Ligar ou desligar atendimento',block_access:'Suspender acesso pago',
   unblock_access:'Reativar acesso pago',edit_price:'Ajustar tarifa',edit_rule:'Editar compliance',edit_prompt:'Editar prompt',
 };
@@ -88,7 +88,7 @@ export function parseMaxOperation(body:string,digest:string){
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
       'clients','balance','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','edit_rule','confirm','receipt','operations',
-      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','dashboard','resources','office','office_prepare'
+      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','hire_agent','dashboard','resources','office','office_prepare'
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
     if(input.action==='office'||input.action==='office_prepare'){
@@ -99,6 +99,9 @@ export function parseMaxOperation(body:string,digest:string){
     }
     if(input.organizationId&&['dashboard','analytics','seo','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','pricing','edit_price','confirm_price','price_receipt','compliance','edit_rule','operations'].includes(input.action))return null;
     if(['block_access','unblock_access','customer_state'].includes(input.action)&&!input.organizationId)return null;
+    if(input.action==='hire_agent'&&(input.organizationId!==undefined||typeof input.sector!=='string'||typeof input.name!=='string'||
+      input.name.length>80||(input.skills!==undefined&&(!Array.isArray(input.skills)||input.skills.length>8))||
+      (input.receiptId!==undefined&&!deviceId.test(input.receiptId))))return null;
     if(input.action==='agent_power'&&(!/^[0-9a-f-]{36}$/.test(input.agentId??'')||typeof input.enabled!=='boolean'))return null;
     if(['confirm_control','control_receipt'].includes(input.action)&&(!/^[0-9a-f-]{36}$/.test(input.receiptId??'')||input.organizationId))return null;
     if(input.action.startsWith('social_')){

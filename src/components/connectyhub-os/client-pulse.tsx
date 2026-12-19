@@ -15,7 +15,7 @@ import { CompanyOffice } from "./company-office";
 import s from "./client-pulse.module.css";
 
 type Props = {
-  conversations:ReactNode; reports:ReactNode;
+  conversations:ReactNode; reports:ReactNode; platform?:ReactNode;
   companyId:string; companyName:string; logo?:string; firstName?:string; adminView:boolean; generatedAt:string;
   home:ClientDashboardOverview["home"];
   whatsapp: ClientDashboardOverview["metrics"]["whatsapp"];
@@ -111,7 +111,7 @@ function DashboardSections({props,marketing}:{props:Props;marketing?:ReactNode})
       {id:"conversas",label:"Conversas e próximos passos",shortLabel:"Conversas",icon:MessagesSquare,iconColor:"#07866b"},
       {id:"divulgacao",label:"Visitas, anúncios e redes sociais",shortLabel:"Divulgação",icon:Globe,iconColor:"#8744cf",hidden:!marketing},
       {id:"relatorios",label:"Relatórios e armazenamento",shortLabel:"Relatórios",icon:ChartNoAxesCombined,iconColor:"#2463ed"},
-      {id:"equipe",label:props.adminView?"Equipe da sede":"7 setores",icon:Users,iconColor:"#087bad"}
+      {id:"equipe",label:"7 setores",icon:Users,iconColor:"#087bad",hidden:props.adminView}
     ]}/>
     {tab==="conversas"&&props.conversations}
     {tab==="divulgacao"&&marketing}
@@ -143,6 +143,8 @@ function Overview({props,view,google}:{props:Props;view:OfficeView|null;google:V
         {points&&total? <Trend values={points} color={color}/>:null}</div>
       </Link>;
     })}</div>
+    {props.platform}
+    {props.adminView&&<h2 className="ch-admin-home__sub">Sede · atendimento e divulgação</h2>}
     {h.partial&&<small role="status">Alguns indicadores usam os registros mais recentes disponíveis. Confira os totais nos respectivos setores.</small>}
     <div className={s.trio}>
       <section>

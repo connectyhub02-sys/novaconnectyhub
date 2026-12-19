@@ -378,7 +378,7 @@
     },
     "/admin/operacao/loja": {
       "removed": false,
-      "title": "Página da loja",
+      "title": "Site e páginas",
       "apiReferences": []
     },
     "/admin/operacao/meus-produtos/[purchaseId]": {
@@ -403,9 +403,9 @@
     },
     "/admin/operacao": {
       "removed": false,
-      "title": "Nossa operação",
+      "title": "Nosso escritório",
       "apiReferences": [
-        "/api/dashboard/office/work"
+        "/api/admin/office/agents"
       ]
     },
     "/admin/operacao/planos": {
@@ -1352,6 +1352,10 @@
       "POST"
     ],
     "/api/admin/office-skills": [
+      "GET",
+      "POST"
+    ],
+    "/api/admin/office/agents": [
       "GET",
       "POST"
     ],

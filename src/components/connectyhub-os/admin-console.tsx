@@ -5,6 +5,7 @@ import { DashboardDetails } from "./dashboard-details";
 import { AdminHomeStart } from "./panel-home";
 import { Check, DatabaseZap, KeyRound, LockKeyhole, ServerCog, Wrench } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import type { AdminDashboardOverview } from "@/lib/admin/dashboard-overview";
 import type { StatusTone, Tone } from "@/lib/connectyhub-os-data";
 import type { AdminMarketingBucket, AdminMarketingOverview } from "@/lib/tracking/admin-marketing";
@@ -51,8 +52,7 @@ export function AdminConsole({
 
   const body = (
       <>
-        {embedded ? <h2 className="mb-3 mt-6 text-lg font-semibold" style={{ color: "var(--ch-text)" }}>Plataforma ConnectyHub</h2> : null}
-        <AdminHomeStart overview={overview} />
+        {embedded ? null : <AdminHomeStart overview={overview} />}
 
         {overview.warnings.length ? (
           <p className="ch-notice" data-tone="warn" role="status" title={overview.warnings.join("\n")}>
@@ -60,8 +60,8 @@ export function AdminConsole({
           </p>
         ) : null}
 
-        <DashboardDetails>
-          <section className="ch-report-card mb-4" aria-labelledby="ch-platform-title">
+        <Details plain={embedded}>
+          {embedded ? null : <section className="ch-report-card mb-4" aria-labelledby="ch-platform-title">
             <header>
               <h3 id="ch-platform-title">Indicadores da plataforma</h3>
               <span className="ch-meta">{overview.approvals.length ? `${overview.approvals.length} aprovação pendente` : "Sem aprovações pendentes"}</span>
@@ -75,7 +75,7 @@ export function AdminConsole({
                 </div>
               ))}
             </dl>
-          </section>
+          </section>}
 
           <div className="ch-report-row">
             <AreaChartPanel
@@ -143,7 +143,7 @@ export function AdminConsole({
               <InfraList stats={overview.infraStats} />
             </div>
           </Panel>
-        </DashboardDetails>
+        </Details>
         <p className="ch-meta mt-3">Atualizado em {formatShortDate(overview.generatedAt)}.</p>
       </>
   );
@@ -363,4 +363,9 @@ function formatNumber(value: number) {
 function formatShortDate(value: string | null) {
   if (!value) return "--";
   return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+}
+
+/** Embedded in the admin Início the caller already wraps these details. */
+function Details({ plain, children }: { plain: boolean; children: ReactNode }) {
+  return plain ? <>{children}</> : <DashboardDetails>{children}</DashboardDetails>;
 }

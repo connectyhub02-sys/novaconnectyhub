@@ -1,6 +1,7 @@
 import { isPilotCode, pilotLimits, pilotVersion, publishingBenefit } from "@/lib/billing/commercial-pilot";
 import {deviceId,maxAllows,maxControlActions,maxPriceActions,maxResources} from '@/lib/max-internal';
 import {maxReport} from '@/lib/max-reports';
+import {hireOfficeAgent} from '@/lib/admin/office-hiring';
 import {signedRequest,matchesProof,maxContext,parseMaxOperation} from '@/lib/max-internal';
 import {createServiceClient} from '@/lib/supabase/service';
 export const runtime='nodejs';
@@ -63,6 +64,9 @@ export async function POST(request:Request){
         .order('sort_order').order('name')
       : input.action==='resources'&&!input.query
       ? {data:{available:['plans',...Object.keys(maxResources)].filter(k=>maxAllows(receipt,'resources',k))},error:null}
+      : input.action==='hire_agent'
+      ? {data:await hireOfficeAgent(createServiceClient(),{sector:String(input.sector??''),name:String(input.name??''),role:typeof input.role==='string'?input.role:undefined,
+          skills:Array.isArray(input.skills)?input.skills.map(String):[],newSkill:typeof input.newSkill==='string'?input.newSkill:undefined,receiptId:input.receiptId},{origin:'max'}),error:null}
       : ['dashboard','seo','analytics','meta_ads'].includes(input.action)
       ? {data:await maxReport(input.action,input.query,input.organizationId),error:null}
       : await client.rpc(maxControlActions.includes(input.action)?'max_internal_control':

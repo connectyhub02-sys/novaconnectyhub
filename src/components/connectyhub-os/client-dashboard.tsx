@@ -201,8 +201,8 @@ export function ClientDashboard({
           adminView={isPlatformAdmin} home={overview.home}
           whatsapp={metrics.whatsapp} automation={metrics.automation}
           generatedAt={overview.generatedAt} reports={reports}
-          conversations={<ClientHomeStart overview={overview} name={workspaceName} compact />} />}
-        {platform}
+          conversations={<ClientHomeStart overview={overview} name={workspaceName} compact />} platform={platform} />}
+        {!overview.company && platform}
 
         {overview.warnings.length ? (
           <p className="ch-notice" data-tone="warn" role="status">
