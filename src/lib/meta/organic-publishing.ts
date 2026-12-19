@@ -1,4 +1,5 @@
 import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/lib/compliance/product-compliance";
+import { recordAgentWork } from "@/lib/client-os/agent-journal";
 import "server-only";
 import sharp from "sharp";
 import { advanceOrganicDelivery, OrganicGraphRejected, type OrganicDelivery } from "./organic-publishing-runner";
@@ -768,7 +769,10 @@ async function publishClaimedMetaOrganicPost(
     pending ||= !done;
   }
   if (pending) return persist({ processing_started_at: metadata.processing_started_at ?? metadata.publish_started_at, publish_lease_until: new Date(Date.now() + 60000).toISOString() });
-  return persist({ publish_status: "published", publish_error: null, published_by: actorId, published_at: new Date().toISOString() }, true);
+  const published = await persist({ publish_status: "published", publish_error: null, published_by: actorId, published_at: new Date().toISOString() }, true);
+  await recordAgentWork(client, { organizationId, roleId: "publish", kind: "post_published", dedupeKey: `post:${item.id}`,
+    summary: `Publicou "${(item.title || "publicação").slice(0, 120)}" em ${surfaces.map((s) => s === "facebook_page" ? "Facebook" : "Instagram").join(" e ")}.`, ref: { contentId: item.id } });
+  return published;
 }
 
 async function latestMetadata(client: SupabaseClient, id: string): Promise<JsonRecord> {

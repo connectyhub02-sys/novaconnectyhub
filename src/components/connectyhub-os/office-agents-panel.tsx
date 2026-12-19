@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Activity, BrainCircuit, Building2, ChevronLeft, ChevronRight, Crown, GraduationCap, Headset, Images, Loader2, Megaphone, ShoppingBag, Sparkles, Users, Workflow, X, type LucideIcon } from "lucide-react";
-import type { Assignment, OfficeView, TeamMember } from "@/lib/client-os/coordination";
+import type { OfficeView, TeamMember } from "@/lib/client-os/coordination";
 import { skills, teamSectors } from "@/lib/client-os/team";
 
 const look: Record<string, [LucideIcon, string]> = {
@@ -150,43 +150,57 @@ function TeamTour({ members, index, activity, sectorName, onMove, onClose }: {
   </div>;
 }
 
-const statusName: Record<Assignment["status"], string> = { prepared: "Preparada", reviewed: "Revisada", cancelled: "Cancelada" };
 
-/** What each agent did and how it is doing. Max reads the same records to coordinate the team. */
+/** What each agent did and how it is doing: the team's shared memory. Max reads the same records to coordinate the team. */
 function IntelligenceCenter({ view }: { view: OfficeView }) {
   const tasks = view.tasks ?? [];
+  const journal = view.journal ?? [];
+  const names = new Map(view.members.map(m => [m.human ? "support" : m.id, m.name]));
   const reports = view.members.map(m => {
+    const role = m.human ? "support" : m.id;
+    const notes = journal.filter(e => e.roleId === role);
     const own = tasks.filter(t => t.skill === m.id);
-    return { m, own, last: own[0] ?? null };
+    return { m, notes, own, last: notes[0]?.summary ?? own[0]?.brief ?? null, when: notes[0]?.createdAt ?? own[0]?.created_at ?? null };
   });
   const active = view.members.filter(m => m.working).length;
-  const withWork = reports.filter(r => r.own.length).length;
+  const reporting = reports.filter(r => r.notes.length || r.own.length).length;
+  const day = (v: string) => new Date(v).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
   return <div className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-3">
-      {([["Agentes na equipe", view.members.length], ["Trabalhando agora", active], ["Com tarefas registradas", withWork]] as const).map(([label, value]) =>
+      {([["Agentes na equipe", view.members.length], ["Trabalhando agora", active], ["Com relatório", reporting]] as const).map(([label, value]) =>
         <div key={label} className="rounded-xl border border-slate-200 bg-white px-4 py-3"><p className="text-xs text-slate-500">{label}</p><p className="text-2xl font-semibold tabular-nums text-slate-900">{value}</p></div>)}
     </div>
     <p className="flex items-start gap-2 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600"><BrainCircuit size={15} className="mt-0.5 shrink-0 text-blue-700" aria-hidden/>
-      Cada agente registra aqui o que fez e como está trabalhando. O Max usa esses registros para coordenar a equipe e distribuir as próximas tarefas.</p>
-    {view.tasks === null ? <p className="text-sm text-slate-600">Os relatórios de tarefas aparecem para o dono e os administradores da empresa.</p> : null}
-    <ul className="space-y-2">
-      {reports.map(({ m, own, last }) => {
-        const [Icon, tone] = look[m.sector] ?? [Building2, "bg-slate-50 text-slate-700 ring-slate-100"];
-        return <li key={m.id} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className={"flex size-9 shrink-0 items-center justify-center rounded-full ring-4 " + tone}><Icon size={16} aria-hidden/></span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-slate-900">{m.name}</p>
-              <p className="truncate text-xs text-slate-500">{m.working ? "Trabalhando agora" : m.state}</p>
+      Cada agente registra aqui o que fez. Os outros agentes leem estes registros antes de trabalhar, e o Max usa o mesmo relatório para coordenar a equipe.</p>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <ul className="space-y-2">
+        {reports.map(({ m, notes, own, last, when }) => {
+          const [Icon, tone] = look[m.sector] ?? [Building2, "bg-slate-50 text-slate-700 ring-slate-100"];
+          const count = notes.length + own.length;
+          return <li key={m.id} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span className={"flex size-9 shrink-0 items-center justify-center rounded-full ring-4 " + tone}><Icon size={16} aria-hidden/></span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-slate-900">{m.name}</p>
+                <p className="truncate text-xs text-slate-500">{m.working ? "Trabalhando agora" : m.state}</p>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600"><Activity size={12} aria-hidden/>{count} {count === 1 ? "registro" : "registros"}</span>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600"><Activity size={12} aria-hidden/>{own.length} {own.length === 1 ? "tarefa" : "tarefas"}</span>
-          </div>
-          {last ? <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-600">
-            <span className="font-medium text-slate-800">Última: </span>{last.brief}
-            <span className="text-slate-400"> · {statusName[last.status]} em {new Date(last.created_at).toLocaleDateString("pt-BR")}</span></p>
-            : <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-400">Ainda sem tarefas registradas.</p>}
-        </li>;
-      })}
-    </ul>
+            <p className={"mt-2 border-t border-slate-100 pt-2 text-xs " + (last ? "text-slate-600" : "text-slate-400")}>
+              {last ? <><span className="font-medium text-slate-800">Último: </span>{last}{when ? <span className="text-slate-400"> · {day(when)}</span> : null}</> : "Ainda sem registros."}
+            </p>
+          </li>;
+        })}
+      </ul>
+      <section aria-labelledby="team-timeline" className="h-fit rounded-xl border border-slate-200 bg-white">
+        <h3 id="team-timeline" className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">Linha do tempo da equipe</h3>
+        {journal.length ? <ol className="max-h-[32rem] space-y-3 overflow-y-auto px-4 py-3">
+          {journal.slice(0, 25).map(e => <li key={e.id} className="border-l-2 border-blue-200 pl-3 text-xs">
+            <p className="text-slate-400">{day(e.createdAt)} · <span className="font-medium text-slate-700">{names.get(e.roleId) ?? roleInfo.get(e.roleId)?.specialist ?? e.roleId}</span></p>
+            <p className="mt-0.5 text-slate-600">{e.summary}</p>
+          </li>)}
+        </ol> : <p className="px-4 py-4 text-xs text-slate-500">Quando a equipe publicar, criar peças, analisar campanhas ou receber tarefas, tudo aparece aqui.</p>}
+      </section>
+    </div>
   </div>;
 }

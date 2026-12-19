@@ -115,6 +115,7 @@ function fixture(
     "./social-scope": { isInternalSocialCompany: async () => false },
       "@/lib/whatsapp/agent-prompt-templates": {normalizeAgentPromptBuilderConfig:()=>({templateId:"sales"})},
       "@/lib/whatsapp/activity-profile": {buildActivityProfileInstruction:()=>[]},
+      "@/lib/client-os/formation-context": {loadFormationLines:async()=>[]},
       "@/lib/gemini/credentials": {
         loadGeminiCredentials: async () => ({
           apiKey: "test-secret",

@@ -4,7 +4,7 @@ import {
   formatAccountCompletionError,
   statusForAccountCompletionError,
 } from "@/lib/account/signup-completion";
-import { createClientCompany, deleteClientCompany, listClientCompanies, updateClientCompany } from "@/lib/client-os/companies";
+import { createClientCompany, deleteClientCompany, listClientCompanies, requireClientCompanyAccess, updateClientCompany } from "@/lib/client-os/companies";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { readBusinessActivity, setCompanyActivity } from "@/lib/client-os/business-activity";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -62,10 +62,21 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
   }
 
-  const body = await readJson<{ companyId?: unknown; name?: unknown }>(request);
+  const body = await readJson<{ companyId?: unknown; name?: unknown; businessActivity?: unknown }>(request);
 
   try {
     await assertAccountComplete({ userId: workspace.user.id, client: createServiceClient() });
+
+    // Changing only the business activity of a company the user owns or administers.
+    if (body?.businessActivity !== undefined && body?.name === undefined) {
+      const activity = readBusinessActivity(body.businessActivity);
+      if (!activity) throw new Error("Escolha um ramo de atuação da lista.");
+      const client = createServiceClient();
+      const company = await requireClientCompanyAccess({ userId: workspace.user.id, companyId: typeof body.companyId === "string" ? body.companyId : "", client });
+      if (company.role !== "owner" && company.role !== "admin") throw new Error("Só o dono ou um administrador da empresa muda o ramo.");
+      await setCompanyActivity(client, company.id, activity);
+      return NextResponse.json({ company: { ...company, businessActivity: activity } });
+    }
 
     const company = await updateClientCompany({
       userId: workspace.user.id,

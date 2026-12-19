@@ -11,6 +11,8 @@ export type OfficeView={
   organizationId:string;floor:number|null;observedAt:string;partial:boolean;members:TeamMember[];
   tasks:Assignment[]|null;plan:string|null;canManage:boolean;paused:string[];
   activity?:{id:string;label:string}|null;
+  /** Shared memory of the team: what each agent did. */
+  journal?:{id:string;roleId:string;kind:string;summary:string;createdAt:string}[];
 };
 
 export function availableSkills(plan:string|null,shell:Space) {

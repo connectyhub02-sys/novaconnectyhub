@@ -1,4 +1,6 @@
 import "server-only";
+import { recordAgentWork, teamJournalLines } from "@/lib/client-os/agent-journal";
+import { loadFormationLines } from "@/lib/client-os/formation-context";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadGeminiCredentials } from "@/lib/gemini/credentials";
@@ -109,7 +111,10 @@ export async function runCreativeJob(client: SupabaseClient, org: string, userId
   let productContext:unknown=null, priorAnalysis:unknown=null;
   if(brief.productId){const p=await client.from("intelligence_memory").select("title,content").eq("organization_id",org).eq("memory_type","sales_catalog_item").eq("id",brief.productId).single();if(p.error||!p.data)throw Error("Selecione um produto desta empresa.");productContext={title:p.data.title,description:String(p.data.content||"").slice(0,4000)};}
   if(brief.sourceAnalysisId){const p=await client.from("meta_creative_jobs").select("brief,result,status,mode").eq("organization_id",org).eq("id",brief.sourceAnalysisId).single();if(p.error||!p.data||p.data.status!=="completed"||p.data.mode!=="analysis"||JSON.stringify(creativeMediaIds(p.data.brief))!==JSON.stringify(creativeMediaIds(brief)))throw Error("O diagnóstico não corresponde ao criativo desta empresa.");priorAnalysis=p.data.result;}
-  const credentials = await loadGeminiCredentials(client), prompt = creativePrompt(brief,productContext,priorAnalysis);
+  const credentials = await loadGeminiCredentials(client);
+  // Formation of the creatives specialist for the company's business activity.
+  const prompt = [creativePrompt(brief,productContext,priorAnalysis), ...(await loadFormationLines(client, org, "design").catch(() => [] as string[])),
+    ...(await teamJournalLines(client, org, "design").catch(() => [] as string[]))].join("\n");
   let feature = "ai_traffic_manager";
   const inserted = await client.from("meta_creative_jobs").insert({ id, organization_id: org, user_id: userId, input_hash: hash, mode: brief.mode, brief, model: credentials.model });
   if (inserted.error) throw Error("Já existe uma análise em andamento. Atualize o histórico antes de repetir.");
@@ -147,6 +152,8 @@ export async function runCreativeJob(client: SupabaseClient, org: string, userId
     try { parsed = JSON.parse(text); } catch { throw Error("A IA retornou um formato incompleto. O resultado e o consumo foram preservados para conferência."); }
     const result = parseCreativeReport(parsed, brief);
     await update({ status: "completed", result, usage_event_id: receipt.usageEventId, charge_credits: receipt.chargeCredits });
+    await recordAgentWork(client, { organizationId: org, roleId: "design", kind: "creative_completed", dedupeKey: `creative:${id}`,
+      summary: `Concluiu criativo com objetivo "${brief.goal.slice(0, 120)}"${brief.audience ? ` para ${brief.audience.slice(0, 100)}` : ""}.`, ref: { jobId: id } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Não foi possível concluir a análise.";
     const charge=await client.from("meta_ai_charges").select("status").eq("organization_id",org).eq("id",id).maybeSingle();

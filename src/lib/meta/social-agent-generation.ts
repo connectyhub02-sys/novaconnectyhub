@@ -1,4 +1,5 @@
 import { privateAgentInstructions, isWithinSchedule } from "./private-behavior";
+import { loadFormationLines } from "@/lib/client-os/formation-context";
 import { buildLeadQualificationInstruction,normalizeLeadQualificationConfig } from "@/lib/leads/qualification";
 import { memorySummary, sharedPrivateContext } from "@/lib/leads/private-channels";
 import { updateLeadMetadata } from "@/lib/leads/metadata-update";
@@ -168,6 +169,8 @@ export async function generateMetaAgentReply(input: {
     (agent.data.metadata as RecordValue | null)?.[promptBuilderMetadataKey],
   );
   const activityInstruction = buildActivityProfileInstruction(promptBuilder.templateId, promptBuilder.professionalIdentity).join("\n");
+  // The Agent School formation of the attendant for the company's business activity.
+  const formationInstruction = (await loadFormationLines(client, org, "support").catch(() => [] as string[])).join("\n");
   const knowledgeBlock = ((knowledgeRes?.data ?? []) as Array<{ title?: string; content?: string }>)
     .filter(item=>!policy.match([item.title,item.content].join(" ")))
     .map((item) => `- ${item.title ?? "Informação"}: ${String(item.content ?? "").slice(0, 350)}`)
@@ -219,6 +222,7 @@ export async function generateMetaAgentReply(input: {
       "Atenda com clareza e peça os dados necessários, sem inventar informações.",
     `Identidade configurada: ${agent.data.persona_name || agent.data.name}.`,
     chat?.greetingOnly ? "" : activityInstruction,
+    chat?.greetingOnly ? "" : formationInstruction,
     !chat?.greetingOnly && knowledgeBlock ? `BASE DE CONHECIMENTO DA EMPRESA:\n${knowledgeBlock}` : "",
     !chat?.greetingOnly && catalogBlock ? `CATÁLOGO ATIVO DA EMPRESA (use somente itens e preços reais):\n${catalogBlock}` : "",
     clone?.enabled?"Estilo configurado pelo responsável: "+JSON.stringify(clone):"",

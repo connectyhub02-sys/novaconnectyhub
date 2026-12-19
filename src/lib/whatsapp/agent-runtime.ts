@@ -1,4 +1,6 @@
 import { geminiLowThinkingConfig } from "@/lib/gemini/models";
+import { loadFormationLines } from "@/lib/client-os/formation-context";
+import { teamJournalLines } from "@/lib/client-os/agent-journal";
 import { activeLessonLists, appendCloneLesson, readLessonCandidate } from "./clone-lessons";
 import { buildStoreInsightLines, loadStoreInsights, type StoreInsights } from "@/lib/sales-catalog/store-intelligence";
 import { correctFreeShippingClaim, readFreeShippingThresholds } from "./shipping-claims";
@@ -1384,7 +1386,7 @@ async function processWhatsappAgentRunWithScope(input: {
       knowledge: context.knowledge, linkButtons: context.linkButtons, companyLocations: context.companyLocations,
       salesCatalog: context.salesCatalog, salesCatalogSettings: context.salesCatalogSettings,
       salesCatalogShippingSettings: context.salesCatalogShippingSettings, salesCatalogShippingQuotes,
-      salesCatalogOrders: context.salesCatalogOrders, storeInsights: context.storeInsights, learnings: context.learnings,
+      salesCatalogOrders: context.salesCatalogOrders, storeInsights: context.storeInsights, learnings: context.learnings, formation: context.formation,
       crossAgentContext: context.crossAgentContext, commerceStoreContext: context.commerceStoreContext,
       registeredClientContext, messages: context.messages, latestInbound,
       userText: agentClosing ? `${userText}\n${agentClosing.agentClosingNote}` : userText,
@@ -1968,6 +1970,10 @@ async function loadRunContext(client: SupabaseClient, runId: string) {
     salesCatalogOrders,
     storeInsights,
     learnings,
+    formation: isPlatformWhatsapp ? [] : [
+      ...await loadFormationLines(client, run.organization_id, "support").catch(() => [] as string[]),
+      ...await teamJournalLines(client, run.organization_id, "support", 5).catch(() => [] as string[]),
+    ],
     crossAgentContext,
     commerceStoreContext,
     behavior,
@@ -4997,6 +5003,7 @@ async function generateAgentResponse(input: {
   salesCatalogShippingQuotes: RuntimeSalesCatalogShippingQuote[];
   salesCatalogOrders: RuntimeSalesCatalogOrder[];
   learnings: KnowledgeMemoryRow[];
+  formation?: string[];
   socialMemory?: string[];
   crossAgentContext: CrossAgentConversationContext | null;
   commerceStoreContext: CommerceStoreContext | null;
@@ -5429,6 +5436,7 @@ function buildSystemInstructionSections(input: {
   salesCatalogOrders: RuntimeSalesCatalogOrder[];
   storeInsights?: StoreInsights | null;
   learnings: KnowledgeMemoryRow[];
+  formation?: string[];
   socialMemory?: string[];
   crossAgentContext: CrossAgentConversationContext | null;
   commerceStoreContext: CommerceStoreContext | null;
@@ -5530,6 +5538,9 @@ function buildSystemInstructionSections(input: {
     ] },
     { key: "activity_profile", lines: [
       ...buildActivityProfileInstruction(normalizeAgentPromptBuilderConfig(readRecord(input.agent.metadata)?.[promptBuilderMetadataKey]).templateId, normalizeAgentPromptBuilderConfig(readRecord(input.agent.metadata)?.[promptBuilderMetadataKey]).professionalIdentity),
+    ] },
+    { key: "formation", lines: [
+      ...(input.formation ?? []),
     ] },
     { key: "checkout_rules", lines: [
       ...(checkoutAllowed ? [

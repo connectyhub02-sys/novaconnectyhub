@@ -8,7 +8,7 @@ import { PageHeader, Panel } from "./panel-primitives";
 import { InfinityLoader } from "./infinity-loader";
 import { cn } from "@/lib/utils";
 import { ActivitySelect } from "./activity-select";
-import type { AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
+import { agentPromptTemplates, type AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
 
 type ClientCompany = {
   id: string;
@@ -20,6 +20,7 @@ type ClientCompany = {
   status: string;
   role: string;
   createdAt: string | null;
+  businessActivity?: string | null;
 };
 
 type ClientAgent = {
@@ -585,6 +586,7 @@ function CompanyBlock({
               <p className="mt-1 text-sm text-slate-500">
                 {agents.length === 1 ? "1 setor cadastrado" : `${agents.length} setores cadastrados`}
               </p>
+              {company.planCode !== "internal" ? <CompanyActivity company={company} /> : null}
             </>
           )}
         </div>
@@ -794,6 +796,45 @@ function NoticeBar({ notice }: { notice: Notice }) {
   return (
     <div className={cn("mb-5 rounded-xl border px-4 py-3 text-sm leading-5", colors[notice.tone])}>
       {notice.message}
+    </div>
+  );
+}
+
+/** The company's business activity: the team of agents is trained for it. Owners and admins change it here. */
+function CompanyActivity({ company }: { company: ClientCompany }) {
+  const [activity, setActivity] = useState(company.businessActivity ?? "");
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const canEdit = company.role === "owner" || company.role === "admin";
+  const label = agentPromptTemplates.find((item) => item.id === activity)?.label;
+  async function choose(next: AgentPromptTemplateId) {
+    setSaving(true); setError(null);
+    const response = await fetch("/api/dashboard/companies", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId: company.id, businessActivity: next }) }).catch(() => null);
+    const data = (await response?.json().catch(() => null)) as { error?: string } | null;
+    setSaving(false);
+    if (!response?.ok) { setError(data?.error ?? "Não foi possível mudar o ramo agora."); return; }
+    setActivity(next); setOpen(false);
+  }
+  return (
+    <div className="mt-2 text-sm">
+      {open ? (
+        <div className="max-w-sm space-y-1">
+          <ActivitySelect value={(activity || "") as AgentPromptTemplateId | ""} onChange={(next) => void choose(next)} placeholder="Escolha o ramo da empresa" label="Ramo de atuação" />
+          <div className="flex items-center gap-2 text-xs">
+            {saving ? <span className="inline-flex items-center gap-1 text-slate-500"><Loader2 className="h-3 w-3 animate-spin" />Salvando…</span> : null}
+            <button type="button" onClick={() => setOpen(false)} className="text-slate-500 hover:underline">Cancelar</button>
+          </div>
+        </div>
+      ) : (
+        <p className="flex flex-wrap items-center gap-2">
+          <span className={label ? "rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800" : "rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800"}>
+            {label ? `Ramo: ${label}` : "Ramo de atuação não definido"}
+          </span>
+          {canEdit ? <button type="button" onClick={() => setOpen(true)} className="text-xs font-semibold text-blue-700 hover:underline">{label ? "Alterar ramo" : "Definir ramo"}</button> : null}
+        </p>
+      )}
+      {error ? <p role="alert" className="mt-1 text-xs text-red-600">{error}</p> : null}
     </div>
   );
 }

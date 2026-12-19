@@ -6,6 +6,7 @@ import { getOrganizationBillingAccess } from "@/lib/billing/trial";
 import { getInternalRoster } from "@/lib/admin/operation-roster";
 import { readOffice } from "./read-office";
 import { getCompanyActivity } from "./business-activity";
+import { companyJournal, recordAgentWork } from "./agent-journal";
 import { activityFormations } from "@/lib/admin/agent-school";
 import { activityLabel } from "@/lib/whatsapp/activity-profile";
 import { availableSkills, teamMembers, whatsappAttendant, type Assignment, type OfficeView, type Space, type TeamMember } from "./coordination";
@@ -35,6 +36,8 @@ export async function changeWork(scope:Scope, body:Record<string,unknown>, nativ
     const row={id:body.id,organization_id:scope.org,actor_id:scope.actor,origin:native?"max":scope.shell,skill:skill.id,version:skill.version,brief};
     const result=await db.from("office_work").upsert(row,{onConflict:"id",ignoreDuplicates:true});
     if(result.error)throw Error("Falha ao preparar");
+    if(scope.shell==="client")await recordAgentWork(db,{organizationId:scope.org,roleId:skill.id,kind:"task_received",dedupeKey:`work:${row.id}`,
+      summary:`Recebeu tarefa${native?" do Max":""}: ${brief.slice(0,300)}`});
     const {data}=await db.from("office_work").select(fields).eq("organization_id",scope.org).eq("actor_id",scope.actor).eq("id",row.id).maybeSingle();
     if(data?.brief===brief && data.skill===skill.id && data.version===skill.version && data.origin===row.origin)return data as Assignment;
     return null;
@@ -88,9 +91,9 @@ export async function internalOffice(input:Record<string,unknown>,actor:string) 
 
 /** Decorates the team with the company's business activity and each role's formation for it. */
 async function withFormations(db:ReturnType<typeof createServiceClient>,org:string,members:TeamMember[]){
-  const activity=await getCompanyActivity(db,org).catch(()=>null);
-  if(!activity)return {activity:null,members};
+  const [activity,journal]=await Promise.all([getCompanyActivity(db,org).catch(()=>null),companyJournal(db,org,40).catch(()=>[])]);
+  if(!activity)return {activity:null,journal,members};
   const formations=await activityFormations(db,activity).catch(()=>new Map());
-  return {activity:{id:activity,label:activityLabel(activity)??activity},
+  return {activity:{id:activity,label:activityLabel(activity)??activity},journal,
     members:members.map(m=>({...m,formation:formations.get(m.human?"support":m.id)}))};
 }

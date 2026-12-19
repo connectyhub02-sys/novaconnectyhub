@@ -20,6 +20,8 @@ export type ClientCompany = {
   status: string;
   role: string;
   createdAt: string | null;
+  /** The company's business activity: its team is trained for it. */
+  businessActivity?: string | null;
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -32,6 +34,7 @@ type OrganizationRow = {
   status: string;
   metadata?: JsonRecord | null;
   created_at: string | null;
+  business_activity?: string | null;
 };
 
 type MembershipRow = {
@@ -41,7 +44,7 @@ type MembershipRow = {
 
 const maxCompanyNameLength = 120;
 const clientCompanySlugPrefix = "empresa-cliente-";
-const organizationSelect = "id, name, slug, plan_code, status, metadata, created_at";
+const organizationSelect = "id, name, slug, plan_code, status, metadata, created_at, business_activity";
 const organizationMembershipSelect = `role, organizations(${organizationSelect})`;
 
 export async function listClientCompanies(
@@ -126,6 +129,7 @@ export async function createClientCompany(input: {
     brandLogoUrl: readString(readRecord(organization.metadata).brand_logo_url),
     brandLogoAlt: readString(readRecord(organization.metadata).brand_logo_alt) ?? organization.name,
     planCode: organization.plan_code,
+    businessActivity: organization.business_activity ?? null,
     status: organization.status,
     role: "owner",
     createdAt: organization.created_at,
@@ -236,6 +240,7 @@ export async function updateClientCompany(input: {
     brandLogoUrl: readString(readRecord(data.metadata).brand_logo_url),
     brandLogoAlt: readString(readRecord(data.metadata).brand_logo_alt) ?? data.name,
     planCode: data.plan_code,
+    businessActivity: data.business_activity ?? null,
     status: data.status,
     role: company.role,
     createdAt: data.created_at,
@@ -298,6 +303,7 @@ function mapCompany(row: MembershipRow): ClientCompany | null {
     brandLogoUrl: readString(readRecord(organization.metadata).brand_logo_url),
     brandLogoAlt: readString(readRecord(organization.metadata).brand_logo_alt) ?? organization.name,
     planCode: organization.plan_code,
+    businessActivity: organization.business_activity ?? null,
     status: organization.status,
     role: row.role,
     createdAt: organization.created_at,
