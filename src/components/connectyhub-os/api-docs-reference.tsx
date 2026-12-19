@@ -4,6 +4,7 @@ import ui from "./docs-workspace.module.css";
 import { useRef, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AiApiDocs, AiDocsNavigation, isAiDocSection } from "./ai-api-docs";
 import { OfficialApiDocs, OfficialApiDocsDownloads, OfficialDocsNavigation } from "./official-api-docs";
+import { IntegrationApiDocs, IntegrationNavigation } from "./integration-api-docs";
 import { ApiDocsProductNavigation } from "./api-docs-navigation";
 import { IntelligenceDocs, IntelligenceDocsNavigation } from "./intelligence-docs";
 import { VoiceApiDocs, VoiceDocsNavigation } from "./voice-api-docs";
@@ -83,7 +84,8 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
   const voiceSection = hash === "voz" || hash.startsWith("voz/");
   const officialSection = hash === "oficial" || hash.startsWith("oficial/");
   const consultationSection = hash === "consultas" || hash.startsWith("consultas/");
-  const activeProduct = aiSection ? "ia" : voiceSection ? "voz" : officialSection ? "oficial" : consultationSection ? "consultas" : "whatsapp";
+  const integrations = hash === "integracoes" || hash.startsWith("integracoes/");
+  const activeProduct = integrations ? "integracoes" : aiSection ? "ia" : voiceSection ? "voz" : officialSection ? "oficial" : consultationSection ? "consultas" : "whatsapp";
   const reader = useRef<HTMLDivElement>(null);
   const [indexOpen, setIndexOpen] = useState(false);
   const [consoleOpen, setConsoleOpen] = useState(false);
@@ -106,7 +108,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
     setConsoleOpen(false);
     setIndexOpen(false);
     setSideTab("try");
-    if (aiSection || voiceSection || officialSection || consultationSection) window.location.hash = "whatsapp";
+    if (integrations || aiSection || voiceSection || officialSection || consultationSection) window.location.hash = "whatsapp";
   }
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -160,6 +162,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
         <div className={ui.body} data-index-open={indexOpen}>
         <aside id="docs-index" key={activeProduct} aria-label="Navegação da documentação" className={ui.index}>
           {aiSection ? <AiDocsNavigation selected={aiSection} /> : null}
+          {integrations && <IntegrationNavigation selected={hash}/>}
           {officialSection ? <OfficialDocsNavigation selected={hash} /> : null}
           {voiceSection ? <VoiceDocsNavigation selected={hash} /> : null}
           {consultationSection ? <IntelligenceDocsNavigation selected={hash} /> : null}
@@ -234,6 +237,7 @@ export function ApiDocsReference({ catalog }: { catalog: ApiDocsCatalog }) {
           {aiSection && <AiApiDocs section={aiSection}/>}
           {consultationSection && <IntelligenceDocs selected={hash}/>}
           {voiceSection && <VoiceApiDocs selected={hash}/>}
+          {integrations && <IntegrationApiDocs selected={hash}/>}
           {officialSection && (hash==="oficial/arquivos"?<OfficialApiDocsDownloads/>:<OfficialApiDocs selected={hash}/>)}
           {activeProduct==="whatsapp" && <>
             {selected.type!=="overview" && <div className={ui.context}>

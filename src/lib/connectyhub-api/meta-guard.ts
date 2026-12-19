@@ -94,6 +94,13 @@ export async function claimMetaOperation(auth: GatewayAuthContext, idempotencyKe
     throw new GatewayHttpError(403, "asset_not_connected", "Esta conta não está conectada à sua empresa na ConnectyHub.");
   }
 
+  const claim = await reserveProjectOperation(auth, idempotencyKey, options);
+  return { auth, input, ...claim };
+}
+
+/** Shared project budget. Only call after validating the service, scope and company access. */
+export async function reserveProjectOperation(auth: GatewayAuthContext, idempotencyKey: string | null, options: MetaOperationOptions) {
+  const assetId = options.assetId ?? null;
   let idempotency: string | null = null, hash: string | null = null;
   if (options.write) {
     try { idempotency = officialIdempotency(idempotencyKey); }
@@ -105,7 +112,7 @@ export async function claimMetaOperation(auth: GatewayAuthContext, idempotencyKe
     p_client: auth.apiClient.id,
     p_key: auth.apiKey.id,
     p_org: auth.apiClient.organization_id,
-    p_family: family.id,
+    p_family: options.family,
     p_operation: options.operation,
     p_asset: assetId,
     p_write: options.write,
@@ -121,11 +128,11 @@ export async function claimMetaOperation(auth: GatewayAuthContext, idempotencyKe
     throw new GatewayHttpError(503, "operation_not_registered", "Não foi possível registrar a operação agora. Tente de novo em instantes.");
   }
   const op = claimed.data as { id: string; replay: boolean; result?: unknown };
-  return { auth, input, operationId: op.id, write: options.write, replay: op.replay === true, previousResult: op.result ?? null };
+  return { operationId: op.id, write: options.write, replay: op.replay === true, previousResult: op.result ?? null };
 }
 
 /** Records the outcome of a write. "uncertain" means Meta may have applied it: never retried automatically. */
-export async function finishMetaOperation(context: MetaGuardContext, status: "succeeded" | "failed" | "uncertain", result: unknown) {
+export async function finishMetaOperation(context: Pick<MetaGuardContext, "auth" | "operationId">, status: "succeeded" | "failed" | "uncertain", result: unknown) {
   const finished = await context.auth.client.rpc("finish_meta_api_operation", {
     p_client: context.auth.apiClient.id,
     p_id: context.operationId,

@@ -4,6 +4,7 @@ import {getCurrentWorkspace} from "@/lib/supabase/profile";
 import {createServiceClient} from "@/lib/supabase/service";
 import {assertUserFeatureAccess} from "@/lib/billing/access-control";
 import {createClientWebhookEndpoint,ensureClientApiClient,GatewayHttpError} from "@/lib/connectyhub-api/gateway";
+import {integrationScopes, selectedIntegrationScopes} from "@/lib/connectyhub-api/integration-policy";
 import {officialApiScopes} from "@/lib/connectyhub-api/official-policy";
 import {publicWebhookUrl} from "@/lib/ai-api/webhook-transport";
 export const runtime="nodejs";
@@ -35,7 +36,7 @@ async function handle(request:Request) {
    let projectsQ=db.from("connectyhub_official_api_projects").select("*");
    let connectionsQ=db.from("meta_whatsapp_connections").select("organization_id,phone_number_id,display_phone,verified_name,status,webhook_subscribed,billing_mode");
    let grantsQ=db.from("connectyhub_official_api_grants").select("*");
-   let keysQ=db.from("connectyhub_api_keys").select("id,client_id,name,key_prefix,status,scopes,created_at").contains("scopes",["whatsapp:read"]);
+   let keysQ=db.from("connectyhub_api_keys").select("id,client_id,name,key_prefix,status,scopes,created_at").overlaps("scopes",["whatsapp:read",...Object.keys(integrationScopes)]);
    let operationsQ=db.from("connectyhub_official_api_operations").select("id,client_id,phone_number_id,operation,status,created_at");
    let webhooksQ=db.from("connectyhub_webhook_endpoints").select("id,client_id,url,status").contains("events",["whatsapp.*"]);
    let deliveriesQ=db.from("connectyhub_webhook_deliveries").select("id,client_id,event_type,status,attempt_count,created_at").like("event_type","whatsapp.%");
@@ -47,7 +48,7 @@ async function handle(request:Request) {
    const failed=results.find(r=>r.error)?.error;
    if(failed){console.error("official_api_load_failed",{admin,message:failed.message});throw new GatewayHttpError(503,"official_api_unavailable","Não foi possível carregar a API oficial agora. Tente de novo em instantes.");}
    const [projects,connections,grants,keys,operations,webhooks,deliveries]=results.map(r=>r.data);
-   return Response.json({clients:list,projects,connections,grants,keys,operations,webhooks,deliveries,admin});
+   return Response.json({clients:list,projects,connections,grants,keys,operations,webhooks,deliveries,admin},{headers:{"Cache-Control":"private, no-store"}});
   }
   const expected=new URL(process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "https://www.connectyhub.com.br").origin;
   if(request.headers.get("origin")!==expected && !(process.env.NODE_ENV==="development" && request.headers.get("origin")===new URL(request.url).origin)) throw new GatewayHttpError(403,"invalid_origin","Origem inválida.");
@@ -69,13 +70,23 @@ async function handle(request:Request) {
   } else if(body.action==="create_key") {
    const config=await db.from("connectyhub_official_api_projects").select("enabled").eq("client_id",target.id).maybeSingle();
    if(config.error || !config.data?.enabled || target.status!=="active") throw new Error("Projeto pausado ou não habilitado.");
-   const scopes=body.read_only===true?["whatsapp:read"]:[...officialApiScopes];
+   let scopes: string[];
+   try {
+     scopes = body.integration_scopes !== undefined
+       ? selectedIntegrationScopes(body.integration_scopes, body.read_only === true)
+       : body.read_only === true ? ["whatsapp:read"] : [...officialApiScopes];
+   } catch { throw new GatewayHttpError(400,"invalid_scopes","Permissões inválidas para esta chave."); }
    const secret=`ch_live_${randomBytes(32).toString("hex")}`;
    const result=await db.from("connectyhub_api_keys").insert({client_id:target.id,organization_id:target.organization_id,name:String(body.name||"API oficial").slice(0,80),key_prefix:secret.slice(0,14),key_hash:createHash("sha256").update(secret).digest("hex"),scopes,created_by:workspace.user.id,metadata:{product:"whatsapp_official",managed_company:target.organization_id}});
    if(result.error) throw new Error("Chave não criada.");
-   return Response.json({ok:true,secret});
+   const audit=await db.from("maintenance_audit_logs").insert({
+     actor_id:workspace.user.id,event_type:"official_api.create_key",target_table:"connectyhub_api_clients",
+     target_id:target.id,metadata:{scopes,organization_id:target.organization_id},
+   });
+   return Response.json({ok:true,secret,...(audit.error?{warning:"Chave criada com auditoria pendente."}:{})},
+     {headers:{"Cache-Control":"private, no-store"}});
   } else if(body.action==="revoke_key") {
-   const result=await db.from("connectyhub_api_keys").update({status:"revoked",revoked_at:new Date().toISOString()}).eq("client_id",target.id).eq("id",String(body.key_id)).contains("scopes",["whatsapp:read"]);if(result.error) throw new Error("Chave não revogada.");
+   const result=await db.from("connectyhub_api_keys").update({status:"revoked",revoked_at:new Date().toISOString()}).eq("client_id",target.id).eq("id",String(body.key_id)).overlaps("scopes",["whatsapp:read",...Object.keys(integrationScopes)]);if(result.error) throw new Error("Chave não revogada.");
   } else if(body.action==="create_webhook") {
    publicWebhookUrl(body.url);
    const result=await createClientWebhookEndpoint({organizationId:target.organization_id,clientId:target.id,url:String(body.url),events:["whatsapp.*"],actorId:workspace.user.id,client:db});

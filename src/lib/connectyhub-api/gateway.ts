@@ -42,6 +42,7 @@ const ADMIN_GATEWAY_PROVIDER_EVENT_LOOKBACK_DAYS = 14;
 const CONNECTYHUB_API_ACCESS_GUARD_KEY = "connectyhub_api_access_guard";
 
 export type GatewayScope =
+  | import("./integration-policy").IntegrationScope
   | "whatsapp:read"
   | "whatsapp:templates:write"
   | "whatsapp:media:write"

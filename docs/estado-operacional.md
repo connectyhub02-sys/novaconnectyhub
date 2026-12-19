@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 18/12/2026 — Integrações do painel e API v1, desenvolvimento local
+
+- [Matriz de acesso, pendências e validação](integracoes-painel-api-2026-12-18.md). Produção observada em 0885ed7b e depois b88e8838. Dos dois projetos oficiais habilitados, um cliente de API estava pausado. Sem chaves de leitura Meta/WhatsApp oficial ou concessões de números. Quatro empresas comerciais ativas com WhatsApp por aparelho, duas com Cloud API, uma com ativos Meta selecionados e uma com Google conectado sem selecionar GA4, Search Console ou anunciante. YouTube comercial com uma conexão em estado de reconexão.
+- Implementação isolada na branch codex/integracoes-api-1812. Quinze operações Google, YouTube e Bing. Chaves dedicadas por serviço, controle de projeto e empresa, idempotência, leitura dos ativos selecionados e revisão antes da aprovação. Documentação interna em /admin/documentacao#integracoes, com downloads protegidos.
+- Validação local de 242 testes em 36 arquivos, ESLint e TypeScript no escopo alterado. Provedores simulados nos testes. Sem alteração de produção, emissão de chaves reais, concessões, postagem ou novas solicitações. Faltam implantação e homologação por empresa. X permanece restrito ao admin. Pilotos e permissões em análise mantidos.
+
 ## 18/12/2026 — Revisão Meta e acesso ao Perfil da Empresa
 
 - AdSense do domínio connectyhub.com.br reativado para configuração. Propriedade verificada e revisão solicitada em 18/12 às 13h38 BRT. Painel recarregado com estado Preparando, todas as etapas concluídas e sem pedido de documentação. Aguardar decisão. Nenhuma ativação de anúncios ou aprovação do programa AdSense for Platforms. O ads.txt continua indicado como não encontrado.

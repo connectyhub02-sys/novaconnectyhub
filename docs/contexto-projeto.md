@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Integrações Google, YouTube e Bing na API v1 — 18/12/2026
+
+O contrato de /api/v1/integrations usa escopos dedicados em integration-policy.ts. Os parâmetros ficam em integration-contract.ts e alimentam a validação e a referência em integration-documentation.ts. O projeto oficial, os limites e a administração privada da ConnectyHub são compartilhados. As chaves anteriores conservam o escopo. A empresa conecta e seleciona seus ativos no painel. A API nunca escolhe outra organização pelo corpo ou pela URL. A aprovação de vídeo exige revisão de canal e versão e o estado da fila é distinto da confirmação externa. Conferir o [estado por canal de acesso](integracoes-painel-api-2026-12-18.md) antes de anunciar disponibilidade.
+
 ## Consultas e Pesquisa — decisão de 17/12/2026
 
 - Exibir em reais o saldo, a compra, os limites, as tarifas e o extrato de consultas para o cliente e o administrador. Preservar custos, tarifas publicadas, sugestões de venda e descontos dos pacotes. Sem aplicação de acréscimo linear de 70%.

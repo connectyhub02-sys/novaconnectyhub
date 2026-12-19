@@ -58,6 +58,7 @@ export async function readProviderContent(client: SupabaseClient, org: string, p
   return { posts: rows(videos.items).filter(v => record(v.snippet).channelId === auth.accountId).map(v => youtubePost(v, auth.accountId)), after: text(page.nextPageToken) || null };
 }
 
+export const missingVideoReason = 'Publicação indisponível nesta conta.';
 export async function readProviderInsights(client: SupabaseClient, org: string, provider: SocialProvider, ids: string[], detailed = false) {
   if(isExtendedProvider(provider))return extendedInsights(client,org,provider,ids);
   const auth = await socialToken(client, org, provider);
@@ -65,7 +66,7 @@ export async function readProviderInsights(client: SupabaseClient, org: string, 
   const missing = missingSocialInsightScopes(provider, auth.scopes);
   const result: Record<string, SocialInsight> = {};
   const make = (id: string): SocialInsight => ({ network: provider, id, accountId: auth.accountId, fetchedAt: new Date().toISOString(), values: emptyInsightValues(), period: 'lifetime', missingPermissions: missing, ...(provider === 'youtube' && detailed ? { youtubeAnalyticsVersion: 1 as const } : {}) });
-  for (const id of unique) result[id] = { ...make(id), unavailableReason: 'Publicação indisponível nesta conta.' };
+  for (const id of unique) result[id] = { ...make(id), unavailableReason: missingVideoReason };
   if (!unique.length || (provider === 'tiktok' && missing.length)) return result;
   if (provider === 'tiktok') {
     const url = new URL('https://open.tiktokapis.com/v2/video/query/'); url.searchParams.set('fields', tiktokFields);
