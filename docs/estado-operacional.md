@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Menu da operação da ConnectyHub
+
+- Às 00h12 de Brasília, versão 7c002d380fee84dfd74437957f48cfe036a31903 ativada no slot B. Slot A cb691414 preservado para retorno. Sem migração ou alteração dos registros de compras e projetos.
+- No Chrome com sessão administrativa em produção, confirmei a retirada de Meus projetos e Minhas compras da barra lateral e da busca. Infraestrutura e Projetos e chaves continuam no menu. Os antigos links de projetos e da lista de compras redirecionaram para /admin/infrastructure e /admin/operacao/inicio, respectivamente. A rota de detalhe de compra também redireciona por código. Menu cliente conferido por teste automatizado, sem login de cliente nesta rodada.
+- Build com 171 páginas. Saúde pública, 28 arquivos da página inicial, proteção das rotas e consulta autenticada ao Inngest com 78 funções conferidas. Passaram 39 testes direcionados após alinhar a expectativa da tela de recuperação de cobrança ao fluxo de publicações existente. A suíte geral teve 6.234 aprovações, 69 testes ignorados e 13 falhas. As 13 falhas se repetiram com os mesmos erros nos oito arquivos afetados em cb691414 e ficaram pendentes.
+
 ## 18/12/2026 — Versão publicada das integrações e referência da API
 
 - Às 23h17 de Brasília, cb691414499ae1c98bf2c55c36b39170b3d45a0b ativada na VPS no slot A. Slot B b88e8838 mantido para retorno. Sem migrações. Build completo e 171 páginas geradas. Saúde, 25 arquivos da página inicial, rotas protegidas e GET assinado do Inngest com 78 funções conferidos. IndexNow aceitou o aviso. O aviso de cobrança e recarga no Inngest já aparecia no slot antigo e não foi tratado nesta implantação.

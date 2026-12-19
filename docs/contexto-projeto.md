@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Menu da operação própria — 19/12/2026
+
+O primeiro bloco do administrador espelha as ferramentas do cliente, com duas exceções no grupo Meu escritório. “Meus projetos” e “Minhas compras” são exclusivos do painel do cliente, inclusive na busca. Mantenha a regra de visibilidade dos projetos contratados no cliente. No administrativo, a gestão permanece em Infraestrutura e em Projetos e chaves. Links antigos de projetos levam a Infraestrutura, e os de compras levam ao início da operação.
+
 ## Integrações Google, YouTube e Bing na API v1 — 18/12/2026
 
 O contrato de /api/v1/integrations usa escopos dedicados em integration-policy.ts. Os parâmetros ficam em integration-contract.ts e alimentam a validação e a referência em integration-documentation.ts. O projeto oficial, os limites e a administração privada da ConnectyHub são compartilhados. As chaves anteriores conservam o escopo. A empresa conecta e seleciona seus ativos no painel. A API nunca escolhe outra organização pelo corpo ou pela URL. A aprovação de vídeo exige revisão de canal e versão e o estado da fila é distinto da confirmação externa. Conferir o [estado por canal de acesso](integracoes-painel-api-2026-12-18.md) antes de anunciar disponibilidade.

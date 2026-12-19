@@ -78,7 +78,10 @@ describe("Connecty shell responsive layout", () => {
   });
 
   it("lets blocked clients reach the plan checkout instead of covering it with the billing lock", () => {
-    expect(shellSource).toContain('const isBillingRecoveryPage = isClientBillingRecoveryPage(active) || (workspaceRequired && active === "/dashboard/empresa");');
+    // The publishing-only exception precedes the common checkout and onboarding paths.
+    const recovery = shellSource.split("const isBillingRecoveryPage = ")[1]?.split(";")[0];
+    expect(recovery).toContain('(publishingService && ');
+    expect(recovery).toContain('|| isClientBillingRecoveryPage(active) || (workspaceRequired && active === "/dashboard/empresa")');
     expect(shellSource).toContain("!isAttendancePage && !isBillingRecoveryPage ? <BillingStatusBanner");
     expect(shellSource).toContain("!accountCompletionGateActive && !isBillingRecoveryPage ? (");
     expect(isClientBillingRecoveryPage("/dashboard/planos")).toBe(true);
