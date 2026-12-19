@@ -1,8 +1,23 @@
 # Integrações da ConnectyHub por canal de acesso
 
-**Conferência de 18/12/2026, 22h43–22h59 de Brasília.** A produção consultada passou da versão 0885ed7b para b88e8838. A alteração entre as duas versões foi na Torre. A auditoria cruzou regras de acesso, configuração e consultas somente de leitura no banco. O histórico de aprovação usa o levantamento de 18/12. Os portais dos provedores não foram todos reabertos. A presença de um vínculo no banco não comprova que o token continua válido.
+**Conferência de 18/12/2026, 22h43–23h20 de Brasília.** A base em produção passou de 0885ed7b para b88e8838 e recebeu a implantação cb691414 às 23h17. A auditoria cruzou regras de acesso, configuração e consultas somente de leitura no banco. O histórico de aprovação usa o levantamento de 18/12. Os portais dos provedores não foram todos reabertos. A presença de um vínculo no banco não comprova que o token continua válido.
 
 **Conclusão** — Não há liberação integral para todos os usuários. A aprovação do aplicativo permite oferecer o recurso. Cada empresa precisa ter acesso ao módulo, aceitar as condições aplicáveis, autorizar sua conta e escolher os ativos. A API v1 exige ainda projeto ativo, permissão e chave adequada. A administração de credenciais e a documentação continuam privadas da ConnectyHub.
+
+## 18/12/2026 — Versão publicada das integrações e referência da API
+
+- Às 23h17 de Brasília, cb691414499ae1c98bf2c55c36b39170b3d45a0b ativada na VPS no slot A. Slot B b88e8838 mantido para retorno. Sem migrações. Build completo e 171 páginas geradas. Saúde, 25 arquivos da página inicial, rotas protegidas e GET assinado do Inngest com 78 funções conferidos. IndexNow aceitou o aviso. O aviso de cobrança e recarga no Inngest já aparecia no slot antigo e não foi tratado nesta implantação.
+- [Referência administrativa](https://www.connectyhub.com.br/admin/documentacao#integracoes) aberta no Chrome. O primeiro carregamento foi lento. O exemplo de aprovação e os dois downloads autenticados foram verificados. Markdown e OpenAPI 3.1 têm 15 operações. Confirmada na interface a emissão por escopos e a desativação das escritas quando a chave é somente leitura.
+- Teste HTTPS com chave de leitura autorizada no projeto IVAN MONTIBELLER. Revogada após quatro segundos e confirmada a recusa 401. Meta capabilities e WhatsApp connections retornaram 200 com a organização correta, 13 famílias e nenhum número concedido. Analytics e YouTube responderam 422 por ausência de conexão no projeto, sem retorno de dados de outra empresa. Troca de empresa por parâmetro recusada com 400, escopos ausentes com 403, X com 404. Nenhum vínculo criado. O teste via API pública não comprova retorno de dados de Google ou YouTube em projeto de cliente conectado.
+- [Matriz de acessos atualizada](integracoes-painel-api-2026-12-18.md). As consultas aos conectores principais foram repetidas após a ativação usando o ambiente do slot A.
+
+### Consultas reais de 18/12
+
+- Renovado o consentimento do Merchant Center e das quatro permissões do Tag Manager na conta Google da sede confirmada pelo titular. Conferidas as dez permissões Google resultantes. Domínio multicliente confirmado. Uma fonte no Merchant, nenhum produto e nenhuma pendência no relatório de itens. A verificação de conta, domínio e fonte passou. Entrega ainda sem configuração. Contêiner do Tag Manager e versão publicada reconhecidos. Não houve publicação de tags nem sincronização de produtos.
+- Sede com GA4, Search Console e Bing retornando dados. Google Ads consultado, sem campanhas no relatório do período. YouTube listou 25 vídeos e devolveu métricas básicas e avançadas da amostra. Na Buffalo Mass o YouTube continua pedindo reconexão. O Google desta empresa listou apenas uma propriedade chamada connectyhub, nenhum site verificado e nenhum anunciante disponível. Nenhuma seleção foi feita em nome dela.
+- Na sede e na Buffalo Mass foram lidos posts e métricas de duas publicações por rede em Facebook e Instagram. Perfil de sete dias com sete indicadores no Facebook e quatro no Instagram. O Instagram não retornou linhas para ganhos, perdas e saldo em 7 ou 28 dias. Relatórios Meta Ads sem campanhas no período e sem erro de leitura.
+- WhatsApp por aparelho com uma instância verificada por organização na sede e nas quatro empresas comerciais ativas. WhatsApp oficial com número e webhook confirmados na sede e em duas empresas comerciais. Consultas de modelos feitas, uma das duas empresas sem modelo retornado. Nenhum envio de mensagem, campanha, postagem, alteração de orçamento ou troca de conta de cliente.
+- Os testes dos conectores utilizaram as funções da revisão da aplicação com credenciais das integrações na VPS. Sem validação de cada papel por login individual ou de escrita externa. A sede mantém o caminho administrativo próprio. A política da plataforma impede cadastrá-la como cliente da API.
 
 ## Clientes em produção
 
@@ -19,11 +34,11 @@ Há quatro organizações com plano comercial e cadastro ativo, além de duas in
 | TikTok | 1 piloto | Sem acesso geral. |
 | Threads, LinkedIn e X | 0 de 4 | As conexões observadas são internas. X permanece exclusivo do admin. |
 
-Em toda a base, três organizações têm as permissões de insights do Facebook e Instagram e ativos selecionados, incluindo uma interna e uma em teste. Há quatro com WhatsApp oficial conectado. Dois projetos oficiais estão habilitados, mas um cliente de API está pausado. Nenhuma chave encontrada com `whatsapp:read` ou `meta:read` e nenhuma concessão de número. Não foram criadas chaves nem alterados planos ou delegações.
+Em toda a base, três organizações têm as permissões de insights do Facebook e Instagram e ativos selecionados, incluindo uma interna e uma em teste. Há quatro com WhatsApp oficial conectado. Dois projetos oficiais estão habilitados, mas um cliente de API está pausado. Antes do teste, nenhuma chave encontrada com `whatsapp:read` ou `meta:read` e nenhuma concessão de número. Não restou nenhuma chave de teste ativa. Não foram alterados planos ou delegações.
 
 ## O que está implementado
 
-| Serviço | Painel do cliente | API v1 na produção consultada | Mudança desenvolvida neste trabalho |
+| Serviço | Painel do cliente | API v1 antes da implantação | Mudança publicada nesta versão |
 |---|---|---|---|
 | Facebook e Instagram | Publicações, gestão, comentários e métricas conforme conta e formato | Meta oferece conexão, publicação, calendário, comentários e insights por perfil e post | Mantida. O projeto precisa de autorização efetiva. |
 | Messenger e Instagram Direct | Atendimento conforme conexão, eventos e permissões | Conversas e respostas com escopo próprio | Mantida |
@@ -38,7 +53,7 @@ Em toda a base, três organizações têm as permissões de insights do Facebook
 | Bing Webmaster Tools | Site verificado, leitura e pesquisa orgânica | Sem rota dedicada | GET bing para o site selecionado. |
 | IndexNow | Notificação automática de atualizações da plataforma | Sem endpoint de uso direto pelo cliente | Mantida a automação interna. Aceite não garante indexação. |
 
-As 15 novas operações em `/api/v1/integrations` estão implementadas e testadas localmente. O contrato foi documentado em HTML interno, Markdown e OpenAPI 3.1. Não foram publicadas em produção nem homologadas com chaves e contas reais. A autorização OAuth, a seleção de contas, a preparação da fonte e das tags e o consentimento continuam no painel. O administrador da plataforma pode emitir chaves separadas por serviço após a implantação. Nenhuma chave antiga recebe permissões adicionais.
+As 15 novas operações em `/api/v1/integrations` estão publicadas. O contrato foi documentado em HTML interno, Markdown e OpenAPI 3.1. A validação de acessos e leituras está descrita acima. As escritas externas não foram executadas. A autorização OAuth, a seleção de contas, a preparação da fonte e das tags e o consentimento continuam no painel. O administrador da plataforma pode emitir chaves separadas por serviço após a implantação. Nenhuma chave antiga recebe permissões adicionais.
 
 ## Pendências que impedem a liberação geral
 
@@ -60,9 +75,9 @@ As 15 novas operações em `/api/v1/integrations` estão implementadas e testada
 
 Consultas e Pesquisa, Gemini e ElevenLabs têm módulos da plataforma e famílias de API próprias, sujeitos a projeto, credenciais, crédito, disponibilidade e plano. O cadastro de APIBrasil, SerpApi, BrasilAPI ou ViaCEP não demonstra que todos estejam disponíveis ao mesmo tempo. Maps e PageSpeed apoiam funções específicas. Asaas, PagBank e Mercado Pago dependem do meio de cobrança escolhido. Não foi feita transação para homologá-los. O checkout WhatsApp do Mercado Pago segue sem confirmação de liberação. Supabase, Cloudflare R2, Inngest e VAPID são infraestrutura interna. Esta auditoria não concede chaves de fornecedores aos usuários.
 
-## Verificação antes da ativação
+## Próximas ativações por empresa
 
-1. Implantar a versão revisada e verificar as rotas protegidas e os downloads como administrador da plataforma.
+1. Conferir a identidade do titular e os ativos conectados. Usar a documentação interna para identificar os escopos mínimos.
 2. Validar a organização do projeto, situação de cobrança e autorização da empresa. Emitir apenas os escopos necessários. Vincular número oficial somente quando aplicável.
 3. Testar leitura com uma empresa autorizada, verificar bloqueio cruzado e conferir a seleção dos ativos. Usar conta de teste autorizada para a sequência de aprovação de vídeo e confirmar a entrega pelo status.
 4. Para Merchant e Tag Manager, revisar a fonte e a versão antes de qualquer escrita externa. Conferir recibos e possíveis erros parciais.
