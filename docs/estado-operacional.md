@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Barra de empresas, empresas da ConnectyHub e abas de agentes
+
+Release 21844f5aa0375f4b0468c6b8e0bf11f13700d83b ativa no slot a. O slot b (256055b4) fica para rollback. Conferido antes da troca: health, home, login, redirecionamento do painel e Inngest assinado com 78 funções.
+
+- Com duas ou mais empresas, cada menu do cliente abre com a barra "Trabalhando na empresa" (exceto planos, créditos, conta, compras e gestão de empresas). Trocar usa a mesma escolha do seletor do topo.
+- Administrativo: a sede cria e troca entre empresas próprias (organizações com billing_organization_id da sede e plano internal). Só essas organizações podem ser escolhidas; o cookie é validado contra a lista.
+- Tela Agentes: abas "Agentes de WhatsApp" e "Agentes do escritório" com ícones; a aba do escritório mostra só a equipe.
+- Asaas, PagBank e Mercado Pago já conectam na empresa escolhida. Pendente: novo app do Mercado Pago na conta PJ e conferir assinaturas do faturamento próprio antes de trocar as chaves.
+
 ## 19/12/2026 — Empresas por plano e agentes compartilhados no contrato
 
 Release c1f5ba35c1a3eb680dfc9b8debeb49ecc7fb5641 ativa no slot a às 11h55 (Brasília). O slot b (167a77f3) fica para rollback. Conferido antes da troca: health com a versão, home e login 200, CSS 200, painéis redirecionando para login, POST de empresas com 401 sem sessão, Inngest assinado com 78 funções.
