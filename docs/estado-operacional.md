@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Empresas por plano e agentes compartilhados no contrato
+
+Release c1f5ba35c1a3eb680dfc9b8debeb49ecc7fb5641 ativa no slot a às 11h55 (Brasília). O slot b (167a77f3) fica para rollback. Conferido antes da troca: health com a versão, home e login 200, CSS 200, painéis redirecionando para login, POST de empresas com 401 sem sessão, Inngest assinado com 78 funções.
+
+- Regra decidida por Magno: os agentes do plano são um total do contrato, divididos entre as empresas como o cliente quiser. O número de empresas tem o mesmo teto (Teste e Start 1, Pro 4, Scale 8; interno sem limite). Créditos de IA e de consultas já saem da carteira do contrato.
+- Criar empresa ou agente acima do limite responde 402 com planLimit, e o painel abre o aviso "Subir de plano agora" (/dashboard/planos). Empresas que já existem não são afetadas.
+- Planos mostram "Até N empresas no mesmo painel".
+- Tela Agentes ganhou a aba "Agentes do escritório" da empresa escolhida.
+- Empresas do mesmo contrato ficam no andar da empresa principal, com seletor de empresa no Início.
+- Revisão: as seções do painel do cliente já usam a empresa escolhida no topo.
+- Pendente: empresas da própria ConnectyHub (Mentoria e outras) no administrativo. O administrativo hoje fica preso à sede por segurança.
+
 ## 19/12/2026 — Escritório com contratação, Site e páginas e Início limpo
 
 Release 167a77f3022d89306fc246dc23f6db36761a2d3a ativa no slot b às 11h02 (Brasília). O slot a (786eec4d) fica para rollback. Conferido antes da troca: health com a versão, home 200, CSS 200, rotas /admin redirecionando para login, `/api/admin/office/agents` e `/api/internal/max/context` com 401 sem sessão, Inngest assinado autenticado com 78 funções (HMAC com a chave como texto, sem o prefixo signkey). IndexNow aceito.
