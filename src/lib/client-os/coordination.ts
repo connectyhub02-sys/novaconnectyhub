@@ -4,7 +4,7 @@ import { operationTools } from "@/lib/admin/operation-model";
 
 export type Space="admin"|"client";
 export type Assignment={id:string;skill:string;version:string;brief:string;status:"prepared"|"reviewed"|"cancelled";created_at:string;origin:string};
-export type TeamMember={id:string;name:string;sector:string;human:boolean;officeAvatar?:OfficeAvatar;state:string;working:boolean};
+export type TeamMember={id:string;name:string;sector:string;human:boolean;officeAvatar?:OfficeAvatar;state:string;working:boolean;idle?:boolean};
 export type OfficeView={
   organizationId:string;floor:number|null;observedAt:string;partial:boolean;members:TeamMember[];
   tasks:Assignment[]|null;plan:string|null;canManage:boolean;paused:string[];
@@ -33,14 +33,17 @@ export function whatsappAttendant(a: OfficeSnapshot["attendants"][number]): Team
   return {
     id:a.id, name:a.name, sector:"support", human:true, officeAvatar:a.officeAvatar,
     working:a.running===true,
+    // Not put to work yet (paused or without a channel): waits in the meeting room of the 3D office.
+    idle:a.running!==true&&(a.status==="paused"||a.channel!=="connected"),
     state:a.running?"Em atendimento":a.status==="paused"?"Pausado":a.channel==="connected"?"Conectado":"Sem conexão confirmada",
   };
 }
 
-export function teamMembers(plan:string|null,attendants:TeamMember[],generating:boolean){
+export function teamMembers(plan:string|null,attendants:TeamMember[],generating:boolean,started=true){
   const roles=skillsFor(teamTier(plan)).filter(s=>s.sector!=="support");
   return [...attendants,...roles.map(s=>{
     const working=generating && s.id===(roles.some(r=>r.id==="design")?"design":"publish");
-    return {id:s.id,sector:s.sector,human:false,name:s.specialist,working,state:working?"Gerando imagem":"Sem atividade confirmada"};
+    const idle=!working&&!started;
+    return {id:s.id,sector:s.sector,human:false,name:s.specialist,working,idle,state:working?"Gerando imagem":idle?"Na sala de reuniões · ainda sem trabalho":"Sem atividade confirmada"};
   })];
 }

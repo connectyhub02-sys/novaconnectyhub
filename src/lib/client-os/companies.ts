@@ -154,17 +154,34 @@ export async function deleteClientCompany(input: {
     companyId: input.companyId,
     client,
   });
-  const linkedAgentsCount = await countLinkedCompanyAgents(client, company.id);
+  // The company that pays for the others, and the account's last company, stay: they hold the plan and credits.
+  const closed = "(archived,cancelled,canceled,deleted)";
+  const [{ count: billed }, { count: owned }] = await Promise.all([
+    client.from("organizations").select("id", { count: "exact", head: true })
+      .eq("billing_organization_id", company.id).neq("id", company.id).not("status", "in", closed),
+    client.from("organizations").select("id", { count: "exact", head: true })
+      .eq("owner_id", input.userId).neq("plan_code", "internal").not("status", "in", closed),
+  ]);
+  if ((billed ?? 0) > 0) {
+    throw new Error("Esta é a empresa principal da conta: ela guarda o plano e os créditos das outras empresas. Exclua as outras primeiro.");
+  }
+  if ((owned ?? 0) <= 1) {
+    throw new Error("Esta é a única empresa da conta e não pode ser excluída.");
+  }
 
-  if (linkedAgentsCount > 0) {
-    throw new Error(linkedAgentsCount === 1
-      ? "Esta empresa possui 1 agente vinculado. Exclua ou mova o agente para outra empresa antes de excluir."
-      : `Esta empresa possui ${linkedAgentsCount} agentes vinculados. Exclua ou mova os agentes para outra empresa antes de excluir.`);
+  // For the client the company and everything in it is gone; for the ConnectyHub it is archived
+  // and can be restored. Agents are archived with it so they stop answering and free the plan.
+  const now = new Date().toISOString();
+  const { data: agents } = await client.from("agent_registry").select("id,status,metadata")
+    .eq("organization_id", company.id).neq("status", "archived");
+  for (const agent of agents ?? []) {
+    await client.from("agent_registry").update({ status: "archived", updated_at: now,
+      metadata: { ...(agent.metadata ?? {}), archived_with_company: true, archived_previous_status: agent.status, archived_at: now } }).eq("id", agent.id);
   }
 
   const { data, error } = await client
     .from("organizations")
-    .update({ status: "archived", updated_at: new Date().toISOString() })
+    .update({ status: "archived", updated_at: now })
     .eq("id", company.id)
     .eq("owner_id", input.userId)
     .select(organizationSelect)
@@ -265,24 +282,6 @@ async function validateCompany(data: MembershipRow | null, client: SupabaseClien
   const terms=await loadAcceptedCustomTerms(client,company.id);
   if(terms)company.featureOverrides=terms.features;
   return company;
-}
-
-async function countLinkedCompanyAgents(client: SupabaseClient, companyId: string) {
-  const { count, error } = await client
-    .from("agent_registry")
-    .select("id", { count: "exact", head: true })
-    .eq("scope", "organization")
-    .eq("organization_id", companyId)
-    .neq("status", "archived")
-    // O agente global é criado sozinho ao abrir Agentes e não aparece para o cliente,
-    // então não pode impedir a exclusão da empresa.
-    .neq("agent_code", "agente-whatsapp-global");
-
-  if (error) {
-    throw new Error(`Nao foi possivel validar agentes vinculados: ${error.message}`);
-  }
-
-  return count ?? 0;
 }
 
 function mapCompany(row: MembershipRow): ClientCompany | null {

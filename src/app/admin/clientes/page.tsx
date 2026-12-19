@@ -5,6 +5,9 @@ import { AdminUsersConsole } from "@/components/connectyhub-os/admin-users-conso
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { getAdminUsersSnapshot } from "@/lib/admin/users";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { ArchivedCompaniesPanel } from "@/components/connectyhub-os/archived-companies-panel";
+import { listArchivedCompanies } from "@/lib/admin/archived-companies";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export const metadata: Metadata = {
   title: "Usuarios | Admin OS",
@@ -19,7 +22,7 @@ export default async function AdminClientesPage() {
     return <AccessDenied />;
   }
 
-  const snapshot = await getAdminUsersSnapshot();
+  const [snapshot, archived] = await Promise.all([getAdminUsersSnapshot(), listArchivedCompanies(createServiceClient()).catch(() => [])]);
 
   return (
     <ConnectyShell
@@ -30,6 +33,7 @@ export default async function AdminClientesPage() {
       userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"}
     >
       <AdminUsersConsole initialSnapshot={snapshot} />
+      <ArchivedCompaniesPanel companies={archived} />
     </ConnectyShell>
   );
 }

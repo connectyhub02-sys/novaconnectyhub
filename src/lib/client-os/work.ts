@@ -44,7 +44,7 @@ export async function changeWork(scope:Scope, body:Record<string,unknown>, nativ
 
 export async function officeView(scope:Scope,includeTasks=true):Promise<OfficeView>{
   const db=createServiceClient(), internal=scope.shell==="admin", org=scope.org;
-  const [staff,snapshot,runs,work,ai,pauses]=await Promise.all([
+  const [staff,snapshot,runs,work,ai,pauses,started_]=await Promise.all([
     internal?getInternalRoster(org):null,
     internal?null:readOffice(org),
     internal?db.from("agent_runs").select("agent_id").eq("organization_id",org).eq("run_status","running").is("finished_at",null)
@@ -53,15 +53,19 @@ export async function officeView(scope:Scope,includeTasks=true):Promise<OfficeVi
     db.from("ai_requests").select("id").eq("organization_id",org).like("idempotency_key","studio:%")
       .eq("status","processing").gte("created_at",new Date(Date.now()-180000).toISOString()).limit(1),
     db.from("office_skill_pauses").select("skill"),
+    // Whether the company ever gave the office a job: until then the team waits in the meeting room.
+    db.from("office_work").select("id").eq("organization_id",org).limit(1),
   ]);
   const active=new Set(runs?.data?.map(row=>row.agent_id));
   const people:TeamMember[]=internal?(staff??[]).map(a=>({id:a.id,name:a.name,sector:"support",human:true,
-    state:active.has(a.id)?"Em atendimento":a.paused?"Pausado":a.channel,working:active.has(a.id)})):(snapshot?.attendants??[]).map(whatsappAttendant);
+    state:active.has(a.id)?"Em atendimento":a.paused?"Pausado":a.channel,working:active.has(a.id),idle:!active.has(a.id)&&!!a.paused})):(snapshot?.attendants??[]).map(whatsappAttendant);
+  const started=!!started_?.data?.length||people.some(p=>p.working||!p.idle);
+  const pausedSkills=pauses.data?.map(row=>row.skill)??availableSkills(scope.plan,scope.shell).map(s=>s.id);
   return {organizationId:org,observedAt:new Date().toISOString(),floor:internal?29:snapshot?.floor??null,
     plan:scope.plan,canManage:scope.canManage,tasks:pauses.error?null:work?.data??null,
-    paused:pauses.data?.map(row=>row.skill)??availableSkills(scope.plan,scope.shell).map(s=>s.id),
+    paused:pausedSkills,
     partial:(internal?!staff||!!runs?.error:!snapshot?.floor||snapshot.partial)||!!ai.error||!!work?.error||!!pauses.error,
-    members:teamMembers(scope.plan,people,!!ai.data?.length)};
+    members:teamMembers(scope.plan,people,!!ai.data?.length,started)};
 }
 
 export async function internalOffice(input:Record<string,unknown>,actor:string) {

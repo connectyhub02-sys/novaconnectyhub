@@ -65,6 +65,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
   const [sectorRoleTitle, setSectorRoleTitle] = useState("Agente de WhatsApp");
   const [creatingSector, setCreatingSector] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleteTyped, setDeleteTyped] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [logoUploadingId, setLogoUploadingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -214,21 +215,10 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
   }
 
   async function deleteCompany(company: ClientCompany) {
-    const linkedAgents = agentsByCompanyId.get(company.id) ?? [];
-
-    if (linkedAgents.length > 0) {
-      setConfirmDeleteId(null);
-      setNotice({
-        tone: "warning",
-        message: linkedAgents.length === 1
-          ? "Esta empresa possui 1 agente vinculado. Exclua ou mova o agente para outra empresa antes de excluir."
-          : `Esta empresa possui ${linkedAgents.length} agentes vinculados. Exclua ou mova os agentes para outra empresa antes de excluir.`,
-      });
-      return;
-    }
-
+    // First click opens the warning; the modal confirms with the company name.
     if (confirmDeleteId !== company.id) {
       setConfirmDeleteId(company.id);
+      setDeleteTyped("");
       return;
     }
 
@@ -250,7 +240,8 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
       setCompanies((current) => current.filter((item) => item.id !== company.id));
       setAgents((current) => current.filter((agent) => agent.companyId !== company.id));
       setConfirmDeleteId(null);
-      setNotice({ tone: "success", message: "Empresa excluida." });
+      setNotice({ tone: "success", message: "Empresa excluída. A vaga do plano foi liberada." });
+      window.dispatchEvent(new Event("connectyhub:billing-refresh"));
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao excluir empresa." });
     } finally {
@@ -372,7 +363,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
                 key={company.id}
                 company={company}
                 agents={agentsByCompanyId.get(company.id) ?? []}
-                confirmDelete={confirmDeleteId === company.id}
+                confirmDelete={false}
                 deleting={deletingId === company.id}
                 editing={editCompanyId === company.id}
                 editName={editName}
@@ -438,6 +429,36 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
         </Panel>
       ) : null}
       </div>
+      {(() => {
+        const target = companies.find((item) => item.id === confirmDeleteId);
+        if (!target) return null;
+        const linked = agentsByCompanyId.get(target.id)?.length ?? 0;
+        const matches = deleteTyped.trim().toLowerCase() === target.name.trim().toLowerCase();
+        return (
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4" onClick={() => deletingId ? null : setConfirmDeleteId(null)}>
+            <div role="alertdialog" aria-modal="true" aria-labelledby="delete-company-title" className="w-full max-w-lg rounded-2xl bg-white p-6 text-slate-900 shadow-xl" onClick={(event) => event.stopPropagation()}>
+              <h2 id="delete-company-title" className="text-lg font-semibold">Excluir {target.name}?</h2>
+              <p className="mt-2 text-sm text-slate-600">A empresa e tudo o que pertence a ela saem do seu painel. Isso não pode ser desfeito por você:</p>
+              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">
+                <li>{linked ? `${linked} ${linked === 1 ? "agente para" : "agentes param"} de atender e ${linked === 1 ? "é excluído" : "são excluídos"}`: "Os agentes da empresa"}</li>
+                <li>Contas conectadas (WhatsApp, Instagram, Facebook, Google e pagamentos)</li>
+                <li>Leads, conversas, atendimentos e agenda</li>
+                <li>Loja, catálogo, pedidos, ofertas e publicações</li>
+              </ul>
+              <p className="mt-3 text-sm text-slate-600">A vaga da empresa no seu plano fica livre para você criar outra. Os créditos continuam na conta.</p>
+              <label className="mt-4 block text-sm font-medium">Para confirmar, digite <b>{target.name}</b>
+                <input autoFocus value={deleteTyped} onChange={(event) => setDeleteTyped(event.target.value)}
+                  className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20" />
+              </label>
+              <div className="mt-5 flex justify-end gap-2">
+                <button type="button" onClick={() => setConfirmDeleteId(null)} disabled={Boolean(deletingId)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Cancelar</button>
+                <button type="button" disabled={!matches || Boolean(deletingId)} onClick={() => void deleteCompany(target)}
+                  className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50">{deletingId ? "Excluindo…" : "Excluir empresa"}</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </>
   );
 }

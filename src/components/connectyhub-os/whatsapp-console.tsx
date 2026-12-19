@@ -2835,7 +2835,6 @@ function ClientAgentsManager({
   onResponsibleHumansChange,
   onSectorNameChange,
   onSelectAgent,
-  onSelectCompany,
   onStart,
   onTestResponsibles,
   onUpdate,
@@ -2939,7 +2938,7 @@ function ClientAgentsManager({
       className="mb-3 sm:mb-4"
     >
       {team === "office" ? <OfficeAgentsPanel companyId={selectedCompanyId || null} /> : <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start">
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] items-start gap-2">
+        <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] items-start gap-3">
           {agents.length > 0 ? agents.map((agent) => {
             const active = agent.id === selectedAgentId;
             const connectionIndicator = getAgentConnectionIndicator(agent.whatsappStatus);
@@ -2948,9 +2947,9 @@ function ClientAgentsManager({
             const updating = updatingAgentId === agent.id;
 
             return (
-              <div key={agent.id} className="grid gap-2">
+              <div key={agent.id} className="grid min-w-0 gap-2">
                 <div
-                  className="relative rounded-xl border p-2 transition"
+                  className="relative min-w-0 overflow-hidden rounded-xl border p-2.5 transition"
                   style={{
                     background: active ? "rgba(var(--ch-accent-rgb),0.12)" : "var(--ch-panel-2)",
                     borderColor: active ? "rgba(var(--ch-accent-rgb),0.58)" : "var(--ch-border)",
@@ -2988,7 +2987,7 @@ function ClientAgentsManager({
                       </span>
                     ) : null}
                   </div>
-                  <div className="relative mt-1.5 grid grid-cols-4 gap-1">
+                  <div className="relative mt-2 grid min-w-0 grid-cols-2 gap-1 sm:grid-cols-4">
                     <SecondaryAction
                       compact
                       icon={PenLine}
@@ -3047,28 +3046,14 @@ function ClientAgentsManager({
         <div className="space-y-4">
         <fieldset disabled={busy || creating || busy} className="min-w-0 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block">
+            {/* The agent belongs to the company the panel is working on; switching companies happens at the top. */}
+            <div className="block">
               <span className="mb-1.5 block text-sm text-slate-500">{variant.agentGateSelectLabel}</span>
-              <select
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                value={newCompanyId}
-                onChange={(event) => {
-                  if (event.target.value === "__nova_empresa__") {
-                    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- leaves the agent form for the company form.
-                    window.location.href = "/dashboard/empresa?nova=1&voltar=agentes";
-                    return;
-                  }
-                  onSelectCompany(event.target.value);
-                }}
-              >
-                {companies.map((company) => (
-                  <option key={company.id} value={company.id}>
-                    {company.name}
-                  </option>
-                ))}
-                {variant.entityIdKey === "companyId" ? <option value="__nova_empresa__">+ Criar nova empresa</option> : null}
-              </select>
-            </label>
+              <div className="flex h-11 w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-900">
+                <Building2 className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+                <span className="truncate">{companies.find((company) => company.id === newCompanyId)?.name ?? "Empresa atual"}</span>
+              </div>
+            </div>
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Profissão ou atividade</span>
               <ActivitySelect value={agentTemplateId} onChange={onAgentTemplateChange} />
@@ -3082,20 +3067,11 @@ function ClientAgentsManager({
                 onChange={(event) => onAgentNameChange(event.target.value)}
               />
             </label>
-            <label className="block">
-              <span className="mb-1.5 block text-sm text-slate-500">Setor</span>
-              <input
-                className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                placeholder="Escolha um setor ou digite um novo"
-                list="internal-agent-sectors"
-                value={sectorName}
-                onChange={(event) => onSectorNameChange(event.target.value)}
-              />
-              {/* Existing sectors are suggested; a new name creates the sector with the agent. */}
-              <datalist id="internal-agent-sectors">
-                {companies.map((sector) => <option key={sector.id} value={sector.name} />)}
-              </datalist>
-            </label>
+            <SectorPicker
+              sectors={companySectors(agents, newCompanyId)}
+              value={sectorName}
+              onChange={onSectorNameChange}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
           {avatarField}
@@ -6636,4 +6612,44 @@ function getHumanizationMetricBarColor(status: CloneHumanizationMetric["status"]
   if (status === "good") return "bg-emerald-400";
   if (status === "warning") return "bg-amber-400";
   return "bg-rose-400";
+}
+
+const defaultSectors = ["Atendimento", "Vendas", "Suporte", "Financeiro"];
+
+/** Sectors already used by the company's agents, followed by the usual ones. */
+function companySectors(agents: ClientWhatsappAgent[], companyId: string) {
+  const used = agents.filter((agent) => agent.companyId === companyId).map((agent) => agent.sectorName.trim()).filter(Boolean);
+  return [...new Set([...used, ...defaultSectors])];
+}
+
+/** Choose one of the company's sectors or create a new one, instead of typing over a free field. */
+function SectorPicker({ sectors, value, onChange }: { sectors: string[]; value: string; onChange: (value: string) => void }) {
+  const known = sectors.some((sector) => sector.toLowerCase() === value.trim().toLowerCase());
+  const [creating, setCreating] = useState(!known && value.trim().length > 0);
+  const [draft, setDraft] = useState("");
+  const options = known || !value.trim() ? sectors : [value, ...sectors];
+  return (
+    <div className="block">
+      <span className="mb-1.5 flex items-center justify-between text-sm text-slate-500">
+        Setor
+        {!creating ? <button type="button" onClick={() => { setCreating(true); setDraft(""); }} className="inline-flex items-center gap-1 text-[13px] font-semibold text-blue-700 hover:underline"><Plus className="size-3.5" aria-hidden="true" />Criar novo setor</button> : null}
+      </span>
+      {creating ? (
+        <div className="flex gap-2">
+          <input autoFocus value={draft} maxLength={60} onChange={(event) => setDraft(event.target.value)} placeholder="Nome do novo setor, ex.: Financeiro"
+            onKeyDown={(event) => { if (event.key === "Enter" && draft.trim()) { event.preventDefault(); onChange(draft.trim()); setCreating(false); } }}
+            className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" />
+          <button type="button" disabled={!draft.trim()} onClick={() => { onChange(draft.trim()); setCreating(false); }}
+            className="h-11 rounded-xl bg-blue-600 px-3 text-sm font-semibold text-white disabled:opacity-50">Criar</button>
+          <button type="button" onClick={() => setCreating(false)} className="h-11 rounded-xl border border-slate-200 px-3 text-sm text-slate-600">Cancelar</button>
+        </div>
+      ) : (
+        <select value={value} onChange={(event) => onChange(event.target.value)}
+          className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
+          {!value.trim() ? <option value="">Escolha o setor</option> : null}
+          {options.map((sector) => <option key={sector} value={sector}>{sector}</option>)}
+        </select>
+      )}
+    </div>
+  );
 }
