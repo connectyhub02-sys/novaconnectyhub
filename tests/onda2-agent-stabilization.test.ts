@@ -274,7 +274,7 @@ describe("Onda 2 — Checkout Asaas, Logistics, Addresses, Agenda & 33 Professio
 
       const thirdPersonContradiction = /\b(corretor responsável|advogado responsável|contador responsável|dentista responsável|personal responsável|com o advogado|com o dentista|com o arquiteto|com o professor|pela profissional|com a profissional|visita do eletricista|visita do encanador|agenda do técnico|análise do corretor|para o corretor avaliar)\b/i;
       const professionals = (Object.keys(activityPresets) as AgentActivityId[]).filter(id => activityPresets[id].kind === "professional");
-      expect(professionals).toHaveLength(12);
+      expect(professionals).toHaveLength(17);
       for (const id of professionals) {
         const instruction = buildActivityProfileInstruction(id).join("\n");
         expect([id, thirdPersonContradiction.test(instruction)]).toEqual([id, false]);

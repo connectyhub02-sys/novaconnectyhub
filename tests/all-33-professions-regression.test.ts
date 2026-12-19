@@ -46,11 +46,22 @@ const domainNaturalPhrases: Record<string, string> = {
   corretora_seguros: "se meu carro parar na estrada o guincho atende 24h?",
   educacao_cursos: "o curso tem certificado e parcela em ate 6 vezes no cartao?",
   generic_sales: "qual o horario de funcionamento e vcs aceitam pix?",
+  empresa_eletrica: "preciso trocar o quadro de luz do condominio, fazem orcamento?",
+  empresa_hidraulica: "a pia da cozinha entupiu, vcs atendem hoje?",
+  empresa_climatizacao: "quero instalar dois splits no escritorio",
+  barbeiro: "tem horario pra corte e barba amanha a tarde?",
+  mecanico: "meu carro ta fazendo barulho no freio, quando posso levar?",
+  psicologo: "gostaria de iniciar terapia online, como funciona?",
+  clinica_psicologia: "vcs atendem adolescente? queria marcar pro meu filho",
+  nutricionista: "quero fazer reeducacao alimentar, como e a consulta?",
+  fotografo: "quanto custa um ensaio de gestante?",
+  agencia_marketing: "quero anunciar no instagram, vcs fazem gestao de trafego?",
+  empresa_software: "o sistema tem teste gratis? quero automatizar o whatsapp",
 };
 
 describe("Suíte Permanente de Regressão — Todas as 33 Profissões ConnectyHub", () => {
   it("covers all 33 registered activity presets", () => {
-    expect(allPresets).toHaveLength(33);
+    expect(allPresets).toHaveLength(44);
     for (const [id] of allPresets) {
       expect(domainNaturalPhrases[id], `Missing domain test phrase for ${id}`).toBeTruthy();
     }
@@ -81,7 +92,7 @@ describe("Suíte Permanente de Regressão — Todas as 33 Profissões ConnectyHu
 
   it("keeps all 12 individual professional presets strictly in 1st person and academia_suplementos off national shipping", () => {
     const individualPresets = allPresets.filter(([, preset]) => preset.kind === "professional");
-    expect(individualPresets).toHaveLength(12);
+    expect(individualPresets).toHaveLength(17);
     for (const [id, preset] of individualPresets) {
       const combined = [preset.identity, preset.tone, preset.objective, ...preset.playbook].join("\n");
       expect([id, /\b(?:corretor|advogado|dentista|médico|eletricista|profissional)\s+respons[áa]vel\b/i.test(combined)]).toEqual([id, false]);

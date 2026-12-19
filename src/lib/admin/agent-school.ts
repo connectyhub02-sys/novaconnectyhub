@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { skills } from "@/lib/client-os/team";
+import { agencyRoles } from "@/lib/agent-catalog/roles";
 import { agentPromptTemplates } from "@/lib/whatsapp/agent-prompt-templates";
 
 export type FormationStatus = "empty" | "training" | "trained";
@@ -11,8 +12,11 @@ export type Formation = {
 };
 
 /** Office roles trained per business activity. Max coordinates them and has no formation of his own. */
-export const schoolRoles = skills.filter((s) => s.id !== "coordination")
-  .map((s) => ({ id: s.id, name: s.specialist, sector: s.sector, title: s.title }));
+export const schoolRoles = [
+  ...skills.filter((s) => s.id !== "coordination")
+    .map((s) => ({ id: s.id, name: s.specialist, sector: s.sector, title: s.title, operational: true })),
+  ...agencyRoles,
+];
 export const schoolActivities = agentPromptTemplates.map((a) => ({ id: a.id, label: a.label, kind: a.kind }));
 
 const statuses = new Set<FormationStatus>(["empty", "training", "trained"]);

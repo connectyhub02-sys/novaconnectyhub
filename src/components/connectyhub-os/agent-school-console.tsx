@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { GraduationCap, Loader2, Plus, Search, Trash2, X } from "lucide-react";
 import { PageHeader } from "./panel-primitives";
+import { AgentCatalogPanel } from "./agent-catalog-panel";
 import type { Formation, FormationSkill, FormationStatus } from "@/lib/admin/agent-school";
 
-type Role = { id: string; name: string; sector: string; title: string };
+type Role = { id: string; name: string; sector: string; title: string; operational?: boolean };
 type Activity = { id: string; label: string; kind: string };
 
 const statusLook: Record<FormationStatus, { label: string; cell: string; pill: string }> = {
@@ -21,6 +22,7 @@ export function AgentSchoolConsole({ roles, activities, initialFormations }: { r
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [tab, setTab] = useState<"formacoes" | "catalogo">("formacoes");
   const byKey = useMemo(() => new Map(formations.map((f) => [`${f.activityId}:${f.roleId}`, f])), [formations]);
   const counts = useMemo(() => formations.reduce((acc, f) => ({ ...acc, [f.status]: acc[f.status] + 1 }), { empty: 0, training: 0, trained: 0 } as Record<FormationStatus, number>), [formations]);
   const shownActivities = activities.filter((a) => normalize(a.label).includes(normalize(search.trim())));
@@ -30,6 +32,12 @@ export function AgentSchoolConsole({ roles, activities, initialFormations }: { r
   return (
     <div className="space-y-5">
       <PageHeader title="Escola de Agentes" description="A ConnectyHub forma cada função para cada ramo de atuação. Quando um cliente escolhe o ramo da empresa, a equipe dele vem com estas formações. Max coordena a equipe formada." actions={<Link href="/admin/skills" className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Pausar ou retomar funções</Link>} />
+      <nav aria-label="Escola" className="flex gap-5 border-b border-slate-200">
+        {([["formacoes", "Formações"], ["catalogo", "Catálogo e pacotes"]] as const).map(([id, label]) =>
+          <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined}
+            className={`-mb-px border-b-2 pb-2.5 text-sm font-semibold ${tab === id ? "border-blue-700 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>{label}</button>)}
+      </nav>
+      {tab === "catalogo" ? <AgentCatalogPanel roles={roles} /> : <>
       <section className="grid gap-3 sm:grid-cols-4" aria-label="Resumo da escola">
         {([["Formações", formations.length, "text-slate-900"], ["Formados", counts.trained, "text-emerald-700"], ["Em formação", counts.training, "text-amber-700"], ["Vazias", counts.empty, "text-slate-500"]] as const).map(([label, value, tone]) => (
           <div key={label} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -58,13 +66,13 @@ export function AgentSchoolConsole({ roles, activities, initialFormations }: { r
             <thead>
               <tr>
                 <th className="sticky left-0 z-10 min-w-48 bg-white px-2 text-left font-medium text-slate-500">Ramo de atuação</th>
-                {shownRoles.map((r) => <th key={r.id} className="min-w-24 px-1 text-center align-bottom font-medium text-slate-600" title={r.title}>{r.name}</th>)}
+                {shownRoles.map((r) => <th key={r.id} className="min-w-24 px-1 text-center align-bottom font-medium text-slate-600" title={r.title}>{r.name}{r.operational === false && <span className="block text-[10px] font-normal text-amber-700">em preparação</span>}</th>)}
               </tr>
             </thead>
             <tbody>
               {shownActivities.map((a) => (
                 <tr key={a.id}>
-                  <th scope="row" className="sticky left-0 z-10 bg-white px-2 py-1 text-left font-medium text-slate-800">{a.label}</th>
+                  <th scope="row" className="sticky left-0 z-10 bg-white px-2 py-1 text-left font-medium text-slate-800">{a.label}<span className="ml-1 text-[10px] font-normal text-slate-400">{a.kind === "professional" ? "profissional" : a.kind === "company" ? "empresa" : ""}</span></th>
                   {shownRoles.map((r) => {
                     const f = byKey.get(`${a.id}:${r.id}`);
                     if (!f) return <td key={r.id} />;
@@ -83,6 +91,7 @@ export function AgentSchoolConsole({ roles, activities, initialFormations }: { r
           </table>
         </div>
       </section>
+      </>}
       {open ? (
         <FormationEditor key={open.id} formation={open} role={roles.find((r) => r.id === open.roleId)} activity={activities.find((a) => a.id === open.activityId)}
           onClose={() => setOpenId(null)} onSaved={(next) => setFormations((list) => list.map((f) => f.id === next.id ? next : f))} />

@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { listFormations, saveFormation, schoolActivities, schoolRoles } from "@/lib/admin/agent-school";
 import { companyJournal } from "@/lib/client-os/agent-journal";
+import { listCatalog, saveOffer, savePackage } from "@/lib/admin/agent-catalog";
 
 // Max as director of the Agent School, supervisor of the agents working for clients and
 // operator of the head office's paid traffic. Every write goes through the same rules as the panel.
@@ -144,6 +145,8 @@ async function runAgency(client: SupabaseClient, input: Input, actorId: string) 
   switch (input.action) {
     case "school": return maxSchool(client, input);
     case "school_save": return maxSchoolSave(client, input, actorId);
+    case "catalog": return listCatalog(client);
+    case "catalog_save": return input.kind === "package" ? { package: await savePackage(client, input, actorId) } : { offer: await saveOffer(client, input, actorId) };
     case "agents_watch": return maxAgentsWatch(client, input);
     case "meta_ads": return maxMetaAds(client, input);
     case "meta_campaign": return maxMetaCampaign(client, input, actorId);

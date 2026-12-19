@@ -34,6 +34,7 @@ export const maxActions: Record<string,string> = {
   agents:'Listar agentes',prompt:'Ler prompts',compliance:'Regras de compliance',operations:'Recibos deste dispositivo',
   marketing:'Divulgação',analytics:'Analytics',seo:'Busca orgânica',meta_ads:'Meta Ads · prontidão, campanhas e resultados',hire_agent:'Contratar agente em Nosso escritório',
   school:'Escola de Agentes · ler formações',school_save:'Escola de Agentes · escrever e publicar formações',
+  catalog:'Catálogo de agentes · ofertas e pacotes',catalog_save:'Catálogo de agentes · preço, plano mínimo, teto e venda',
   agents_watch:'Agentes dos clientes · funcionamento e falhas',meta_campaign:'Meta Ads · preparar e criar campanha pausada',google_ads:'Google Ads · contas e resultados',
   grant:'Adicionar créditos de IA',agent_power:'Ligar ou desligar atendimento',block_access:'Suspender acesso pago',
   unblock_access:'Reativar acesso pago',edit_price:'Ajustar tarifa',edit_rule:'Editar compliance',edit_prompt:'Editar prompt',
@@ -90,7 +91,7 @@ export function parseMaxOperation(body:string,digest:string){
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
       'clients','balance','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','edit_rule','confirm','receipt','operations',
-      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','hire_agent','dashboard','resources','office','office_prepare','school','school_save','agents_watch','meta_campaign','google_ads'
+      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','hire_agent','dashboard','resources','office','office_prepare','school','school_save','catalog','catalog_save','agents_watch','meta_campaign','google_ads'
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
     if(input.action==='office'||input.action==='office_prepare'){
@@ -111,6 +112,11 @@ export function parseMaxOperation(body:string,digest:string){
         (input.knowledge!==undefined&&(typeof input.knowledge!=='string'||input.knowledge.length>20000))||
         (input.skills!==undefined&&(!Array.isArray(input.skills)||input.skills.length>30))))return null;
     }
+    if(['catalog','catalog_save'].includes(input.action)&&input.organizationId!==undefined)return null;
+    if(input.action==='catalog_save'&&(!['offer','package'].includes(input.kind??'offer')||
+      (input.kind==='package'?!/^[a-z0-9_]{2,40}$/.test(input.slug??''):(!/^[a-z_]{2,40}$/.test(input.roleId??'')||!['junior','pleno','senior'].includes(input.level)))||
+      !['starter','pro','scale'].includes(input.minPlan)||typeof input.monthlyCreditCap!=='number'||
+      (input.forSale!==undefined&&typeof input.forSale!=='boolean')))return null;
     if(input.action==='meta_ads'&&input.query!==undefined&&!['readiness','campaigns','insights','history','opportunities'].includes(input.query))return null;
     if(input.action==='meta_campaign'&&(!['prepare','create_paused','pause'].includes(input.op)||
       (input.op==='prepare'?!/^[0-9a-f-]{36}$/.test(input.proposalId??''):!/^[0-9a-f-]{36}$/.test(input.executionId??''))))return null;
