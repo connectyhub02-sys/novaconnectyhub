@@ -296,7 +296,7 @@ const clientSections: NavSection[] = [
   {
     label: "Meta",
     // The old Central Meta home now opens Conexões, so it is not listed.
-    items: metaWorkspaceItems.filter(item => item.key !== "overview" && item.key !== "atendimento").map(item => ({ label: item.label, href: item.href, icon: item.key === "ads" ? Megaphone : item.key === "chat" ? MessageCircle : item.key === "analise" ? BarChart3 : Globe2, tone: "blue" })),
+    items: metaWorkspaceItems.filter(item => item.key !== "overview" && item.key !== "atendimento" && item.key !== "analise").map(item => ({ label: item.label, href: item.href, icon: item.key === "ads" ? Megaphone : item.key === "chat" ? MessageCircle : item.key === "analise" ? BarChart3 : Globe2, tone: "blue" })),
   },
   {
     label: "Crescimento",

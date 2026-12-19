@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Max na Escola, nos agentes dos clientes e no tráfego pago
+
+- Release 72fec8f0, ativada no slot a. Conferidos saúde, páginas, a recusa do Max sem assinatura (401) e o Inngest (78 funções).
+- O Max interno ganhou as ações school, school_save, agents_watch, meta_campaign e google_ads, e o meta_ads passou a ler campanhas, resultados, histórico e oportunidades. O dispositivo do Max tem acesso total.
+- Escrever na Escola e preparar ou criar campanhas exige um administrador reconhecido. Campanhas são criadas pausadas; ativar e gastar continua no painel com Magno.
+- O comportamento real das novas ações ainda não foi testado pelo Max: falta reiniciar o Max com a compilação nova (commit 0536734 do repositório Max).
+- Menu: a Análise orgânica saiu do menu e fica no botão "Desempenho do Instagram e Facebook", em Publicações. A Central de skills saiu do menu e fica no botão "Pausar ou retomar funções", na Escola.
+- O plano completo, com a agência de agentes, o enxame e os limites de captação, está em docs/plano-max-admin-e-enxame-2026-12-19.md.
+
 ## 19/12/2026 — Formação nos agentes, memória compartilhada e ramo editável
 
 A release b9eef60ddcafa730c4e0804814cbc5003e737844 está ativa no slot b. O slot a, com 1ab16cc4, fica para rollback. Antes da troca foram conferidos: health, páginas e Inngest com 78 funções. A Escola de Agentes foi conferida no navegador, logado como admin.
