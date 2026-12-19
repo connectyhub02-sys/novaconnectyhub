@@ -24,9 +24,19 @@ describe("Operação própria",()=>{
   it("mirrors labels, icons and order of the real client menu before management",()=>{
     const {clientSections,adminSections}=menus();
     const client = sidebarNavigation(groupPanelNavigation(clientSections,"client"),"client");
-    const admin = sidebarNavigation(operationNavigation(clientSections,adminSections),"admin");
+    const office = operationNavigation(clientSections,adminSections);
+    const admin = sidebarNavigation(office,"admin");
+    const clientOnly = ["/dashboard/meus-produtos", "/dashboard/infraestrutura"];
+    const clientPaths = client.flatMap(g=>g.items.map(i=>i.href));
+    const searchable = office.flatMap(g=>g.items.map(i=>i.href));
+    expect(clientPaths).toEqual(expect.arrayContaining(clientOnly));
+    for (const path of clientOnly) {
+      expect(searchable).not.toContain(operationHref(path));
+      expect(searchable).not.toContain(path);
+    }
+    expect(searchable.filter(h=>h==="/admin/infrastructure")).toHaveLength(1);
     expect(admin.slice(0,client.length)).toEqual(client.map(group=>({
-      label:clientSectionLabel(group.label), items:group.items.map(item=>({...item,href:operationHref(item.href)})),
+      label:clientSectionLabel(group.label), items:group.items.filter(item=>!clientOnly.includes(item.href)).map(item=>({...item,href:operationHref(item.href)})),
     })));
     expect(admin[client.length].label).toBe("Administração da plataforma");
     const routes=admin.flatMap(s=>s.items.map(i=>i.href));

@@ -381,14 +381,18 @@ export function groupPanelNavigation<T extends { href: string; label: string }>(
   return order.filter(label=>groups.has(label)).map(label=>({label,items:groups.get(label)!}));
 }
 
-/** The first block is the same tree clients see. Only the authorized destination changes. */
+// These are client purchases and contracted projects. The platform has its own infrastructure.
+const clientOnly = new Set(["/dashboard/meus-produtos", "/dashboard/infraestrutura"]);
+
+/** Build the office menu and command search from the same filtered client tree. */
 export function operationNavigation<T extends { href: string; label: string }>(
   client: {label:string; items:T[]}[], admin: {label:string; items:T[]}[],
 ) {
   const mirrored = groupPanelNavigation(client, "client").map(group => ({
     label: clientSectionLabel(group.label),
-    items: group.items.map(item => ({ ...item, href: operationHref(item.href) })),
-  }));
+    items: group.items.filter(item => !clientOnly.has(item.href))
+      .map(item => ({ ...item, href: operationHref(item.href) })),
+  })).filter(group => group.items.length);
   const used = new Set(Object.values(operationRoutes));
   const management = groupPanelNavigation(admin, "admin").map(section => ({
     label: section.label === "Início" ? "Administração da plataforma" : section.label,
