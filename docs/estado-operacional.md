@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Administrativo reorganizado, loja ConnectyHub e Meta Ads no Max
+
+- Às 03h22 de Brasília, versão 786eec4ddfc4a9670c1adfcdf4a1b8e7314ddd21 ativada no slot A. Slot B 7c002d38 preservado para retorno. Sem migração. Candidato conferido antes da ativação: health, página inicial com a metatag do AdSense, 28 arquivos estáticos, rotas protegidas e Inngest assinado com 78 funções. Domínio com www na versão esperada. IndexNow aceitou o aviso.
+- Início (/admin/operacao/inicio) é o painel único do administrativo. Ele abre o nosso escritório na Tower com seletor dos andares 29 (Operações) e 30 (Diretoria, com o Max), os números da sede, o quadro de lojas, pedidos e agentes da plataforma e os indicadores da plataforma. /admin redireciona para ele. Saíram do menu Visão da plataforma, Agentes de sistema e Afiliados. /admin/agentes leva a Nosso escritório. /admin/operacao/produtos leva a Produtos ConnectyHub. Página da loja aparece como Site e páginas no espelho da sede.
+- Cadastro de Produtos ConnectyHub com a escolha entre "Vender aos usuários" e "Para afiliação". Produtos de venda visíveis aparecem na nova vitrine /dashboard/produtos-connectyhub e na seção Loja ConnectyHub da página inicial, que se atualiza a cada 5 minutos. Os produtos de afiliação continuam em Afiliados. Créditos, saldo do WhatsApp e serviços com product_kind continuam fora da vitrine. Na publicação não havia produto de venda visível, por isso a seção da home não aparece.
+- 14 agentes de plataforma antigos arquivados (status archived, motivo e status anterior no metadata). A Eliane continua no status needs_review. Nenhum deles tinha execução nos últimos 30 dias. Cópia privada em /opt/connectyhub/app/private-backups/agent-registry-platform-20261219.csv.
+- Max: nova leitura meta_ads, que só lê e não cria nem gasta. Teste real no Max do titular para a conta da sede: conexão, permissões, token, conta ativa (em USD), página e WhatsApp oficial em dia. A forma de pagamento não foi confirmada pela Meta. O último evento do pixel foi em 23/02/2025. Há 1 campanha e nenhuma ativa.
+- Testes: 117 de 118 nos arquivos afetados. A falha restante, em tests/private-development.test.ts (contagem de especificações OpenAPI), já existia antes desta alteração. TypeScript e ESLint sem erros.
+- Pendente: o titular conferir os dois painéis, cadastrar um produto de venda visível para validar a vitrine e a home, e confirmar a forma de pagamento e o pixel na Meta antes de anunciar.
+
 ## 19/12/2026 — Menu da operação da ConnectyHub
 
 - Às 00h12 de Brasília, versão 7c002d380fee84dfd74437957f48cfe036a31903 ativada no slot B. Slot A cb691414 preservado para retorno. Sem migração ou alteração dos registros de compras e projetos.
