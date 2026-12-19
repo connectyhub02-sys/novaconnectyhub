@@ -1,4 +1,4 @@
-import {generateKeyPairSync,randomUUID,sign} from 'node:crypto';
+import {createHash,generateKeyPairSync,randomUUID,sign} from 'node:crypto';
 import {describe,it,expect,vi} from 'vitest';
 import * as api from '@/lib/max-internal';
 import {serverModuleHarness} from './helpers/server-module-harness';
@@ -77,5 +77,29 @@ describe("Controle por computador",()=>{
       expect(api.maxAllows({...restricted,full_access:true},action)).toBe(true);
       expect(api.maxAllows({operations_enabled:false,full_access:true},action)).toBe(false);
     }
+  });
+});
+
+describe('Max na Escola, nos agentes e no tráfego',()=>{
+  const parse=(input:Record<string,unknown>)=>{
+    const body=JSON.stringify(input);
+    return api.parseMaxOperation(body,createHash('sha256').update(body).digest('base64url'));
+  };
+  it('aceita as novas operações com os campos esperados',()=>{
+    expect(parse({action:'school',activityId:'corretor_imoveis'})).not.toBeNull();
+    expect(parse({action:'school_save',roleId:'support',activityId:'pizzaria_delivery',status:'training',skills:[],knowledge:'x'})).not.toBeNull();
+    expect(parse({action:'agents_watch'})).not.toBeNull();
+    expect(parse({action:'meta_ads',query:'campaigns'})).not.toBeNull();
+    expect(parse({action:'meta_campaign',op:'create_paused',executionId:randomUUID()})).not.toBeNull();
+    expect(parse({action:'google_ads'})).not.toBeNull();
+  });
+  it('recusa ativar campanha, situação inválida e Escola por empresa',()=>{
+    expect(parse({action:'meta_campaign',op:'activate',executionId:randomUUID()})).toBeNull();
+    expect(parse({action:'school_save',roleId:'support',activityId:'pizzaria_delivery',status:'publicado'})).toBeNull();
+    expect(parse({action:'school',organizationId:randomUUID()})).toBeNull();
+    expect(parse({action:'meta_ads',query:'delete'})).toBeNull();
+  });
+  it('lista as permissões novas para o painel Max interno',()=>{
+    for(const k of ['school','school_save','agents_watch','meta_campaign','google_ads'])expect(api.maxActions[k]).toBeTruthy();
   });
 });

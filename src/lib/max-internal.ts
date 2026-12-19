@@ -32,7 +32,9 @@ export const maxActions: Record<string,string> = {
   social_publish:'Redes · enviar rascunho da ConnectyHub revisado',
   plans:'Planos, preços e limites', pricing:'Custos e tarifas', logs:'Falhas e auditoria',
   agents:'Listar agentes',prompt:'Ler prompts',compliance:'Regras de compliance',operations:'Recibos deste dispositivo',
-  marketing:'Divulgação',analytics:'Analytics',seo:'Busca orgânica',meta_ads:'Meta Ads · o que falta para anunciar',hire_agent:'Contratar agente em Nosso escritório',
+  marketing:'Divulgação',analytics:'Analytics',seo:'Busca orgânica',meta_ads:'Meta Ads · prontidão, campanhas e resultados',hire_agent:'Contratar agente em Nosso escritório',
+  school:'Escola de Agentes · ler formações',school_save:'Escola de Agentes · escrever e publicar formações',
+  agents_watch:'Agentes dos clientes · funcionamento e falhas',meta_campaign:'Meta Ads · preparar e criar campanha pausada',google_ads:'Google Ads · contas e resultados',
   grant:'Adicionar créditos de IA',agent_power:'Ligar ou desligar atendimento',block_access:'Suspender acesso pago',
   unblock_access:'Reativar acesso pago',edit_price:'Ajustar tarifa',edit_rule:'Editar compliance',edit_prompt:'Editar prompt',
 };
@@ -88,7 +90,7 @@ export function parseMaxOperation(body:string,digest:string){
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
       'clients','balance','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','edit_rule','confirm','receipt','operations',
-      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','hire_agent','dashboard','resources','office','office_prepare'
+      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','hire_agent','dashboard','resources','office','office_prepare','school','school_save','agents_watch','meta_campaign','google_ads'
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
     if(input.action==='office'||input.action==='office_prepare'){
@@ -102,6 +104,16 @@ export function parseMaxOperation(body:string,digest:string){
     if(input.action==='hire_agent'&&(input.organizationId!==undefined||typeof input.sector!=='string'||typeof input.name!=='string'||
       input.name.length>80||(input.skills!==undefined&&(!Array.isArray(input.skills)||input.skills.length>8))||
       (input.receiptId!==undefined&&!deviceId.test(input.receiptId))))return null;
+    if(['school','school_save'].includes(input.action)){
+      if(input.organizationId!==undefined)return null;
+      for(const k of ['roleId','activityId'])if(input[k]!==undefined&&(typeof input[k]!=='string'||!/^[a-z0-9_]{2,60}$/.test(input[k])))return null;
+      if(input.action==='school_save'&&(!input.roleId||!input.activityId||!['empty','training','trained'].includes(input.status)||
+        (input.knowledge!==undefined&&(typeof input.knowledge!=='string'||input.knowledge.length>20000))||
+        (input.skills!==undefined&&(!Array.isArray(input.skills)||input.skills.length>30))))return null;
+    }
+    if(input.action==='meta_ads'&&input.query!==undefined&&!['readiness','campaigns','insights','history','opportunities'].includes(input.query))return null;
+    if(input.action==='meta_campaign'&&(!['prepare','create_paused','pause'].includes(input.op)||
+      (input.op==='prepare'?!/^[0-9a-f-]{36}$/.test(input.proposalId??''):!/^[0-9a-f-]{36}$/.test(input.executionId??''))))return null;
     if(input.action==='agent_power'&&(!/^[0-9a-f-]{36}$/.test(input.agentId??'')||typeof input.enabled!=='boolean'))return null;
     if(['confirm_control','control_receipt'].includes(input.action)&&(!/^[0-9a-f-]{36}$/.test(input.receiptId??'')||input.organizationId))return null;
     if(input.action.startsWith('social_')){

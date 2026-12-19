@@ -202,7 +202,6 @@ const adminSections: NavSection[] = [
       { label: "Agentes WhatsApp", href: "/admin/whatsapp/agentes", icon: Bot, tone: "teal" },
       { label: "WhatsApp Business", href: "/admin/whatsapp-business", icon: BadgeCheck, tone: "teal" },
       { label: "Instagram e Facebook", href: "/admin/meta/social", icon: Camera, tone: "fuchsia" },
-      { label: "Análise orgânica", href: "/admin/meta/analise", icon: TrendingUp, tone: "violet" },
 
       { label: "WhatsApp Interno", href: "/admin/whatsapp/atendimento", icon: MessageCircle, tone: "emerald" },
       { label: "Inteligencia",href: "/admin/inteligencia", icon: BrainCircuit, tone: "violet" },
@@ -247,7 +246,6 @@ const adminSections: NavSection[] = [
     label: "Desenvolvimento",
     items: [
       { label: "Max interno", href: "/admin/max", icon: Bot, tone: "violet" },
-      { label: "Central de skills", href: "/admin/skills", icon: BrainCircuit, tone: "sky" },
       { label: "Projetos e chaves", href: "/admin/desenvolvedores", icon: CodeXml, tone: "blue" },
       { label: "Documentação interna", href: "/admin/documentacao", icon: BookOpen, tone: "teal" },
       { label: "API WhatsApp",      href: "/admin/api-whatsapp",      icon: PlugZap, tone: "emerald" },

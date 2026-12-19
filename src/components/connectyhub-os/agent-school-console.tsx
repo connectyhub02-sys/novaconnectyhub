@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { GraduationCap, Loader2, Plus, Search, Trash2, X } from "lucide-react";
 import { PageHeader } from "./panel-primitives";
@@ -28,7 +29,7 @@ export function AgentSchoolConsole({ roles, activities, initialFormations }: { r
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Escola de Agentes" description="A ConnectyHub forma cada função para cada ramo de atuação. Quando um cliente escolhe o ramo da empresa, a equipe dele vem com estas formações. Max coordena a equipe formada." />
+      <PageHeader title="Escola de Agentes" description="A ConnectyHub forma cada função para cada ramo de atuação. Quando um cliente escolhe o ramo da empresa, a equipe dele vem com estas formações. Max coordena a equipe formada." actions={<Link href="/admin/skills" className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Pausar ou retomar funções</Link>} />
       <section className="grid gap-3 sm:grid-cols-4" aria-label="Resumo da escola">
         {([["Formações", formations.length, "text-slate-900"], ["Formados", counts.trained, "text-emerald-700"], ["Em formação", counts.training, "text-amber-700"], ["Vazias", counts.empty, "text-slate-500"]] as const).map(([label, value, tone]) => (
           <div key={label} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
