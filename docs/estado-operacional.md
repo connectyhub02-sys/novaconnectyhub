@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Max reabrindo, estrutura dos planos e piloto do cache
+
+- O Max não abria. As duas compilações do dia usaram cargo build, sem a interface embutida (35 MB). A versão foi refeita com `npm run build -- --debug --no-bundle` (235 MB) e o Max abriu e respondeu. A compilação quebrada foi apagada, e a versão de 10:44 continua guardada.
+- A estrutura dos planos foi aprovada pelo Magno: equipe do escritório com cada empresa, um atendente por empresa, limites de empresas 1, 4 e 8. O registro está em docs/proposta-precos-agentes-2026-12-19.md.
+- Custo por resposta no WhatsApp: o atendente típico gasta de 17 a 22 créditos. A pizzaria gasta 60, por causa de 58 mil tokens de cardápio e regras.
+- O piloto do cache explícito (cost_center_settings.agent_cost_optimizations) passou do agente aa799252, que não existe mais, para a Eliane (b24d0860). O cacheFriendlyPrompt continua em "all". Falta medir o piloto antes de estender a todos.
+
 ## 19/12/2026 — Escola como catálogo da agência de agentes
 
 - Release 7bcb1d05, ativada no slot b. Conferidos saúde, páginas, a recusa do catálogo sem sessão e do Max sem assinatura (401) e o Inngest (78 funções).
