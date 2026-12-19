@@ -1,4 +1,5 @@
 import "server-only";
+import { assertCanCreateCompany } from "@/lib/billing/contract-capacity";
 import { assertContractAccess } from "@/lib/billing/contract-access";
 import {loadAcceptedCustomTerms} from "@/lib/billing/custom-contracts";
 
@@ -88,6 +89,7 @@ export async function createClientCompany(input: {
   if (existingCompany) {
     return existingCompany;
   }
+  await assertCanCreateCompany(memberships[0].organization_id, client);
 
   const { data: organization, error: organizationError } = await client
     .from("organizations")

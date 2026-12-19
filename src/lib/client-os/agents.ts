@@ -1,4 +1,5 @@
 import { requireHeadOffice } from "@/lib/admin/operation-workspace";
+import { assertCanCreateAgent } from "@/lib/billing/contract-capacity";
 import { validateAgentChannelSelection } from "@/lib/agents/channel-availability-server";
 import "server-only";
 import { officeAvatar, type OfficeAvatar } from "./office";
@@ -19,7 +20,7 @@ import {
   type AgentResponsibleHuman,
 } from "@/lib/agents/responsible-human";
 import { normalizeAgentChannelConfig, disableMetaAgentChannels } from "@/lib/agents/multichannel";
-import { assertBillableAccess, getOrganizationPlanLimits } from "@/lib/billing/trial";
+import { assertBillableAccess } from "@/lib/billing/trial";
 import { defaultWhatsappAgentPrompt, defaultWhatsappCloneMemory, normalizeWhatsappBehaviorSettings } from "@/lib/whatsapp/agent-behavior";
 import {
   buildAgentPromptFromTemplate,
@@ -701,30 +702,9 @@ async function requireClientAgentAccess(input: {
 }
 
 async function assertClientCanCreateAgent(client: SupabaseClient, organizationId: string) {
-  const [limits] = await Promise.all([
-    getOrganizationPlanLimits({ organizationId, client }),
-    assertBillableAccess({ organizationId, client }),
-  ]);
-
-  const { count, error } = await client
-    .from("agent_registry")
-    .select("id", { count: "exact", head: true })
-    .eq("scope", "organization")
-    .eq("organization_id", organizationId)
-    .contains("metadata", { client_created: true, agent_kind: "whatsapp" })
-    .neq("status", "archived");
-
-  if (error) {
-    throw new Error(`Nao foi possivel validar limite de agentes: ${error.message}`);
-  }
-
-  const currentCount = count ?? 0;
-
-  if (currentCount >= limits.agentLimit) {
-    throw new Error(
-      `Seu plano permite ${limits.agentLimit} agente${limits.agentLimit === 1 ? "" : "s"} IA. Para criar outro agente, escolha um plano maior.`,
-    );
-  }
+  await assertBillableAccess({ organizationId, client });
+  // The plan's agents are one pool shared by every company of the contract.
+  await assertCanCreateAgent(organizationId, client);
 }
 
 function mapAgent(agent: AgentRow, companyById: Map<string, ClientCompany>) {

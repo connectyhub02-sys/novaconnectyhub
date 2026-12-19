@@ -139,7 +139,8 @@ function buildIncludedItems(plan: PublicPricingBillingPlan, isTrial: boolean) {
     return [
       isTrial && plan.trialDays > 0 ? "Teste guiado por " + plan.trialDays + " dias" : null,
       plan.includedCredits > 0 ? formatCredits(plan.includedCredits) + " créditos de IA e voz" : null,
-      plan.agentLimit !== null ? pluralize(plan.agentLimit, "agente de IA", "agentes de IA") : null,
+      plan.agentLimit !== null ? pluralize(plan.agentLimit, "agente de IA", "agentes de IA") + (plan.agentLimit > 1 ? " para dividir entre as empresas" : "") : null,
+      plan.agentLimit !== null ? "Até " + pluralize(plan.agentLimit, "empresa", "empresas") + " no mesmo painel" : null,
       plan.whatsappInstanceLimit !== null ? pluralize(plan.whatsappInstanceLimit, "WhatsApp conectado", "WhatsApps conectados") : null,
       plan.userLimit !== null ? pluralize(plan.userLimit, "usuário no painel", "usuários no painel") : null,
       "Loja com página de vendas e checkout",
@@ -155,6 +156,7 @@ function buildIncludedItems(plan: PublicPricingBillingPlan, isTrial: boolean) {
     plan.includedCredits > 0 ? `${formatCredits(plan.includedCredits)} creditos inclusos` : null,
     plan.whatsappInstanceLimit !== null ? pluralize(plan.whatsappInstanceLimit, "WhatsApp conectado", "WhatsApps conectados") : null,
     plan.agentLimit !== null ? pluralize(plan.agentLimit, "agente IA", "agentes IA") : null,
+    plan.agentLimit !== null ? `Ate ${pluralize(plan.agentLimit, "empresa", "empresas")} no mesmo painel` : null,
     plan.userLimit !== null ? pluralize(plan.userLimit, "usuario no painel", "usuarios no painel") : null,
     ...plan.moduleCodes.filter(code=>code!=="api_whatsapp").map((code) => moduleLabels[code]?.included ?? formatModuleCode(code)),
     plan.overageCreditPriceBrl > 0 ? `Credito extra a ${formatBrl(plan.overageCreditPriceBrl)}` : null,

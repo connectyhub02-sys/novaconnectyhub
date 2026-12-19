@@ -1,4 +1,5 @@
 import { fetchWhatsappOutbound, type WhatsappOutboundScope } from "@/lib/whatsapp/outbound-delivery";
+import { PlanLimitError } from "@/lib/billing/plan-limit-error";
 import "server-only";
 
 import { randomInt } from "node:crypto";
@@ -723,11 +724,12 @@ export function formatAccountCompletionError(error: unknown) {
   return {
     error: error instanceof Error ? error.message : "Erro inesperado.",
     ...(error instanceof AccountCompletionRequiredError ? { accountCompletion: error.status } : {}),
+    ...(error instanceof PlanLimitError ? { planLimit: error.detail } : {}),
   };
 }
 
 export function statusForAccountCompletionError(error: unknown, fallback: number) {
-  return error instanceof AccountCompletionRequiredError ? 428 : fallback;
+  return error instanceof AccountCompletionRequiredError ? 428 : error instanceof PlanLimitError ? 402 : fallback;
 }
 
 export function normalizeCpf(value: string) {

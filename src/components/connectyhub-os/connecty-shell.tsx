@@ -1,4 +1,5 @@
 "use client";
+import { PlanLimitDialog } from "./plan-limit-dialog";
 import {consultationMoney} from '@/lib/intelligence/money';
 import { clientPresentationPath } from "@/lib/ui/operation-routes";
 import { panelTheme, panelGroupToneForHref, toneTint } from "@/lib/ui/panel-theme";
@@ -1201,6 +1202,7 @@ function ConnectyShellRoot({
               {contextLinks.map(item => <Link key={item.href} href={item.href} aria-current={active === item.href ? "page" : undefined} className="ch-context-tab"><AttendanceChannelIconMark icon={item.icon} />{item.label}</Link>)}
             </nav>}
             {children}
+            {mode === "client" && <PlanLimitDialog />}
           </div>
         </main>
       </div>

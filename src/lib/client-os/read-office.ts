@@ -18,7 +18,7 @@ export async function readOffice(org:string) {
       .eq("organization_id", org).eq("run_status", "running").is("finished_at", null)
       .gte("started_at", new Date(now - 300_000).toISOString()).limit(501),
     getOrganizationPlanLimits({ organizationId: org, client }).catch(() => null),
-    client.from("office_floors").select("floor").eq("organization_id",org).maybeSingle(),
+    contractFloor(client, org),
   ]);
   if (agents.error || !agents.data) return null;
   const links = channels.error || (channels.data?.length ?? 0) > 500 ? null : channels.data;
@@ -30,7 +30,7 @@ export async function readOffice(org:string) {
     if (image) portraits.set(link.metadata.agent_id, image);
   }
   const snapshot: OfficeSnapshot = {
-    floor:floor.data?.floor??null,
+    floor,
     organizationId: org, observedAt: new Date(now).toISOString(),
     plan: limits ? { code: limits.planCode, agentLimit: limits.agentLimit } : null,
     attendants: officeRoster(org, agents.data.slice(0, 500), links, activity, now)
@@ -38,4 +38,14 @@ export async function readOffice(org:string) {
     partial: agents.data.length > 500 || !links || !activity,
   };
   return snapshot;
+}
+
+/** Every company of one contract shares the floor of the main company. */
+async function contractFloor(client: ReturnType<typeof createServiceClient>, org: string) {
+  const { data: company } = await client.from("organizations").select("billing_organization_id").eq("id", org).maybeSingle();
+  const main = company?.billing_organization_id ?? org;
+  const { data } = await client.from("office_floors").select("floor").eq("organization_id", main).maybeSingle();
+  if (data?.floor) return data.floor as number;
+  const own = main === org ? null : await client.from("office_floors").select("floor").eq("organization_id", org).maybeSingle();
+  return (own?.data?.floor as number | undefined) ?? null;
 }

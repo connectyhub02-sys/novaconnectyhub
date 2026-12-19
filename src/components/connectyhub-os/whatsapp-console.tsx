@@ -1,4 +1,5 @@
 "use client";
+import { OfficeAgentsPanel } from "./office-agents-panel";
 import { officeAvatar, type OfficeAvatar } from "@/lib/client-os/office";
 import { QuestionVerificationPicker, UnlinkedVerifications, useAgentVerifications, type AgentVerificationsState } from "./agent-question-verifications";
 import { AgentVoiceControls } from "./agent-voice-controls";
@@ -2882,6 +2883,7 @@ function ClientAgentsManager({
   variant: WhatsappConsoleVariant;
 }) {
   const [cloneSourceId, setCloneSourceId] = useState<string | null>(null);
+  const [team, setTeam] = useState<"attendants" | "office">("attendants");
   const [cloneCompanyId, setCloneCompanyId] = useState(selectedCompanyId);
   const [cloneName, setCloneName] = useState("");
   const [cloneSectorName, setCloneSectorName] = useState("");
@@ -2918,10 +2920,15 @@ function ClientAgentsManager({
     <Panel
       title="Agentes"
       eyebrow="escolher / criar / clonar"
-      action={<div className="flex min-w-0 flex-wrap items-center justify-end gap-2">{setupSteps}<NeonBadge tone="cyan">{agents.length === 1 ? "1 agente" : `${agents.length.toLocaleString("pt-BR")} agentes`}</NeonBadge></div>}
+      titleAside={<div role="tablist" aria-label="Equipe" className="flex items-center gap-1">
+        {([["attendants", "Agentes"], ["office", "Agentes do escritório"]] as const).map(([id, label]) =>
+          <button key={id} type="button" role="tab" aria-selected={team === id} onClick={() => setTeam(id)}
+            className={"rounded-lg px-2.5 py-1 text-[15px] font-semibold " + (team === id ? "bg-blue-50 text-blue-800" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800")}>{label}</button>)}
+      </div>}
+      action={team === "office" ? undefined : <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">{setupSteps}<NeonBadge tone="cyan">{agents.length === 1 ? "1 agente" : `${agents.length.toLocaleString("pt-BR")} agentes`}</NeonBadge></div>}
       className="mb-3 sm:mb-4"
     >
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start">
+      {team === "office" ? <OfficeAgentsPanel companyId={selectedCompanyId || null} /> : <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start">
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] items-start gap-2">
           {agents.length > 0 ? agents.map((agent) => {
             const active = agent.id === selectedAgentId;
@@ -3023,7 +3030,7 @@ function ClientAgentsManager({
           tone="ai"
           onClick={onStart}
         />
-      </div>
+      </div>}
 
       {showForm ? (
         <AgentSetupDialog title="Novo agente" busy={creating || busy} notice={notice} onClose={onCancel}>

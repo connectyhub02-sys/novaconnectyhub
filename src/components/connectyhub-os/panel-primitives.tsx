@@ -82,9 +82,12 @@ export function Panel({
   className,
   compact = false,
   collapsible = false,
+  titleAside,
 }: {
   id?: string;
   title: string;
+  /** Rendered beside the title, e.g. a second tab. */
+  titleAside?: ReactNode;
   eyebrow?: string;
   action?: ReactNode;
   children: ReactNode;
@@ -107,7 +110,7 @@ export function Panel({
     <>
       <div className="min-w-0">
         {label && <p className="ch-eyebrow">{label}</p>}
-        <p className="ch-panel-title truncate">{title}</p>
+        {titleAside ? <div className="flex flex-wrap items-center gap-2">{titleAside}</div> : <p className="ch-panel-title truncate">{title}</p>}
       </div>
       {action && <div className="min-w-0 w-full shrink-0 overflow-x-auto sm:w-auto sm:overflow-visible">{action}</div>}
     </>
