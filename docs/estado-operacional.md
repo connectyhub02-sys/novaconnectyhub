@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Escritório com contratação, Site e páginas e Início limpo
+
+Release 167a77f3022d89306fc246dc23f6db36761a2d3a ativa no slot b às 11h02 (Brasília). O slot a (786eec4d) fica para rollback. Conferido antes da troca: health com a versão, home 200, CSS 200, rotas /admin redirecionando para login, `/api/admin/office/agents` e `/api/internal/max/context` com 401 sem sessão, Inngest assinado autenticado com 78 funções (HMAC com a chave como texto, sem o prefixo signkey). IndexNow aceito.
+
+- Nosso escritório (/admin/operacao) sem o 3D e sem a fila de atalhos: equipe interna por setor, skills de cada setor, contratar e desligar (arquiva). O 3D da Tower com os dois andares fica só no Início.
+- Contratação em `agent_registry` (scope platform, status draft, metadata.office_hire, skills, new_skill, hired_by, hire_receipt), com limite de posições por setor e recibo idempotente. Max usa `hire_agent` (repositório do Max, commit de39602).
+- Site e páginas no administrativo lista as páginas públicas de connectyhub.com.br em vez da loja da organização interna.
+- Início: Tower no topo, uma linha de indicadores da plataforma, Precisa de você, Clientes, atalhos de lojas e agentes e detalhes recolhidos.
+- Pendente: nenhum agente foi contratado em produção ainda; o primeiro teste fica com Magno.
+
 ## 19/12/2026 — Administrativo reorganizado, loja ConnectyHub e Meta Ads no Max
 
 - Às 03h03 de Brasília, versão 786eec4ddfc4a9670c1adfcdf4a1b8e7314ddd21 ativada no slot A. Slot B 7c002d38 preservado para retorno. Sem migração. Candidato conferido antes da ativação: health, página inicial com a metatag do AdSense, 28 arquivos estáticos, rotas protegidas e Inngest assinado com 78 funções. Domínio com www na versão esperada. IndexNow aceitou o aviso.
