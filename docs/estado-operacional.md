@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Formação nos agentes, memória compartilhada e ramo editável
+
+A release b9eef60ddcafa730c4e0804814cbc5003e737844 está ativa no slot b. O slot a, com 1ab16cc4, fica para rollback. Antes da troca foram conferidos: health, páginas e Inngest com 78 funções. A Escola de Agentes foi conferida no navegador, logado como admin.
+
+- A migração 0318 foi aplicada em transação e registrada. Ela cria company_agent_journal, só para service_role, com dedupe_key por empresa.
+- As formações marcadas como "Formado" no ramo da empresa entram nas instruções destes agentes: atendente de WhatsApp, atendente de Instagram e Messenger, análise de tráfego (formação meta ou google) e estúdio de criativos (formação design). Formações vazias ou em formação não acrescentam nada. Há cache de 60 s.
+- Memória compartilhada: registram ali as publicações orgânicas concluídas, os criativos concluídos, as análises de tráfego e as tarefas recebidas no escritório. Atendentes, criativos e tráfego leem os registros recentes dos outros agentes. A Central de inteligência mostra os registros por agente e a linha do tempo.
+- O ramo pode ser trocado no cartão da empresa, só pelo dono ou administrador.
+- Mercado Pago, só leitura: não há assinatura ativa no Mercado Pago (7 canceladas; as ativas são admin_manual e Asaas). Existem 2 conexões de loja com o Mercado Pago, ambas pendentes e nenhuma concluída. Trocar o app para a conta PJ não interrompe cobranças. Pendente com o Magno: criar o app na conta PJ e trocar as chaves.
+
 ## 19/12/2026 — Ramo de atuação por empresa, Escola de Agentes, tour e Central de inteligência
 
 A release 1ab16cc4e990e8c767fe6f261f136333f498ac41 está ativa no slot a. O slot b, com d2e97794, fica para rollback. Antes da troca foram conferidos: health, páginas, rotas novas (401 sem sessão) e Inngest com 78 funções.
