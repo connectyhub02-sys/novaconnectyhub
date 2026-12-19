@@ -1,5 +1,8 @@
 "use client";
+import { ActivitySelect } from "@/components/connectyhub-os/activity-select";
+import type { AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
 import { PlanLimitDialog } from "./plan-limit-dialog";
+import { BusinessActivityPrompt } from "./business-activity-prompt";
 import { CompanyScopeBar } from "./company-scope-bar";
 import {consultationMoney} from '@/lib/intelligence/money';
 import { clientPresentationPath } from "@/lib/ui/operation-routes";
@@ -66,6 +69,7 @@ import {
   BookOpen,
   FileSearch,
   Globe,
+  GraduationCap,
   Handshake,
   Images,
   LayoutDashboard,
@@ -192,6 +196,7 @@ const adminSections: NavSection[] = [
     items: [
       { label: "Dashboard",   href: "/admin",              icon: BarChart3, tone: "blue" },
       { label: "Nosso escritório", href: "/admin/operacao", icon: Building2, tone: "sky" },
+      { label: "Escola de Agentes", href: "/admin/escola", icon: GraduationCap, tone: "violet" },
       { label: "Estúdio de criativos", href: "/admin/criativos", icon: Camera, tone: "violet" },
       { label: "Conexões", href: "/admin/conexoes", icon: PlugZap, tone: "teal" },
       { label: "Agentes WhatsApp", href: "/admin/whatsapp/agentes", icon: Bot, tone: "teal" },
@@ -1206,6 +1211,7 @@ function ConnectyShellRoot({
             {mode === "client" && !isPlatformAdmin && !restricted ? <CompanyScopeBar pathname={pathname} /> : null}
             {children}
             {mode === "client" && <PlanLimitDialog />}
+            {mode === "client" && !isPlatformAdmin && !restricted ? <BusinessActivityPrompt /> : null}
           </div>
         </main>
       </div>
@@ -1422,6 +1428,7 @@ function AccountCompletionModal({
   const [fullName, setFullName] = useState(status?.fullName ?? "");
   const [accountType, setAccountType] = useState<AccountCompletionAccountType>(status?.accountType === "company" ? "company" : "person");
   const [companyName, setCompanyName] = useState(status?.companyName ?? "");
+  const [businessActivity, setBusinessActivity] = useState<AgentPromptTemplateId | "">("");
   const [phone, setPhone] = useState(formatBrazilPhoneInput(status?.phone ?? ""));
   const [documentValue, setDocumentValue] = useState("");
   const [code, setCode] = useState("");
@@ -1578,6 +1585,10 @@ function AccountCompletionModal({
         throw new Error("Informe o nome da empresa.");
       }
 
+      if (!businessActivity) {
+        throw new Error("Escolha o ramo de atuação. A equipe de agentes é formada para ele.");
+      }
+
       if (whatsappCheck.state !== "valid" || whatsappCheck.phoneNormalized !== phoneForVerification) {
         throw new Error("Valide um WhatsApp ativo antes de enviar o codigo.");
       }
@@ -1589,6 +1600,7 @@ function AccountCompletionModal({
         body: JSON.stringify({
           fullName,
           companyName: accountType === "company" ? companyName : null,
+          businessActivity,
           accountType,
           document: documentValue,
           documentType,
@@ -1728,6 +1740,11 @@ function AccountCompletionModal({
                 value={companyName}
               />
             ) : null}
+            <div className="block">
+              <span className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Ramo de atuação</span>
+              <ActivitySelect value={businessActivity} onChange={setBusinessActivity} placeholder="Escolha o ramo do seu negócio" label="Ramo de atuação" />
+              <span className="mt-1 block text-xs text-slate-500">Sua equipe de agentes vem formada para esse ramo.</span>
+            </div>
             <AccountCompletionInput
               inputMode="tel"
               label="WhatsApp"

@@ -6,6 +6,7 @@ import {
 } from "@/lib/account/signup-completion";
 import { createClientCompany, deleteClientCompany, listClientCompanies, updateClientCompany } from "@/lib/client-os/companies";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { readBusinessActivity, setCompanyActivity } from "@/lib/client-os/business-activity";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -35,14 +36,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
   }
 
-  const body = await readJson<{ name?: unknown }>(request);
+  const body = await readJson<{ name?: unknown; businessActivity?: unknown }>(request);
 
   try {
-    await assertAccountComplete({ userId: workspace.user.id, client: createServiceClient() });
+    const client = createServiceClient();
+    await assertAccountComplete({ userId: workspace.user.id, client });
+    const activity = readBusinessActivity(body?.businessActivity);
+    if (!activity) throw new Error("Escolha o ramo de atuação da empresa.");
     const company = await createClientCompany({
       userId: workspace.user.id,
       name: typeof body?.name === "string" ? body.name : "",
     });
+    await setCompanyActivity(client, company.id, activity);
 
     return NextResponse.json({ company }, { status: 201 });
   } catch (error) {

@@ -1,5 +1,8 @@
 "use client";
 
+import { ActivitySelect } from "@/components/connectyhub-os/activity-select";
+import type { AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
+
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -38,6 +41,7 @@ export function AuthCard({
   const [fullName, setFullName] = useState("");
   const [accountType, setAccountType] = useState<SignupAccountType>("person");
   const [companyName, setCompanyName] = useState("");
+  const [businessActivity, setBusinessActivity] = useState<AgentPromptTemplateId | "">("");
   const [phone, setPhone] = useState("");
   const [documentValue, setDocumentValue] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
@@ -211,6 +215,12 @@ export function AuthCard({
           return;
         }
 
+        if (purpose === "platform" && !businessActivity) {
+          setStatus("error");
+          setMessage("Escolha o ramo de atuação. A equipe de agentes é formada para ele.");
+          return;
+        }
+
         if (!phoneForVerification) {
           setStatus("error");
           setMessage("Informe um WhatsApp valido com DDD. Ex.: (47) 99999-9999.");
@@ -234,6 +244,7 @@ export function AuthCard({
               full_name: fullName,
               account_type: accountType,
               company_name: accountType === "company" ? companyName : null,
+              business_activity: businessActivity || null,
               password_set_at: new Date().toISOString(),
               trial_whatsapp_opt_in: trialWhatsappOptIn,
               trial_whatsapp_opt_in_at: trialWhatsappOptIn ? new Date().toISOString() : null,
@@ -262,6 +273,7 @@ export function AuthCard({
           await saveSignupCompletion({
             fullName,
             companyName: accountType === "company" ? companyName : null,
+            businessActivity: businessActivity || null,
             accountType,
             document: documentValue,
             documentType,
@@ -489,6 +501,15 @@ export function AuthCard({
                           required
                           value={companyName}
                         />
+                      ) : null}
+                      {purpose === "platform" ? (
+                        <div className="block">
+                          <span className="mb-2 block font-mono text-[10px] uppercase text-zinc-500">Ramo de atuação</span>
+                          <div className="text-sm text-white [&>button]:rounded-md [&>button]:border-white/[0.08] [&>button]:bg-black/30">
+                            <ActivitySelect value={businessActivity} onChange={setBusinessActivity} placeholder="Escolha o ramo do seu negócio" label="Ramo de atuação" />
+                          </div>
+                          <span className="mt-1.5 block text-[11px] text-zinc-500">Sua equipe de agentes vem formada para esse ramo.</span>
+                        </div>
                       ) : null}
                       <FormField
                         icon={Phone}
@@ -736,6 +757,7 @@ async function bootstrapAccount() {
 async function saveSignupCompletion(input: {
   fullName: string;
   companyName: string | null;
+  businessActivity?: string | null;
   accountType: SignupAccountType;
   document: string;
   documentType: "cpf" | "cnpj";

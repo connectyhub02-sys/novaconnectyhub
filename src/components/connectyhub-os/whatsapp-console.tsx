@@ -38,6 +38,7 @@ import {
   Store,
   Bot,
   Brain,
+  Briefcase,
   Building2,
   Check,
   CheckCircle2,
@@ -990,6 +991,24 @@ export function WhatsAppConsole({
     setPromptDraft(value.slice(0, agentPromptMaxLength));
   }
 
+  // The business activity belongs to the company: a new agent is trained for it.
+  const [companyActivity, setCompanyActivity] = useState<AgentPromptTemplateId | null>(null);
+  useEffect(() => {
+    if (variant.entityIdKey !== "companyId") return;
+    let alive = true;
+    fetch("/api/dashboard/business-activity", { cache: "no-store" }).then((r) => r.ok ? r.json() : null)
+      .then((data: { activity?: string | null } | null) => {
+        const found = agentPromptTemplates.find((item) => item.id === data?.activity);
+        if (alive && found) setCompanyActivity(found.id);
+      }).catch(() => {});
+    return () => { alive = false; };
+  }, [variant.entityIdKey]);
+  useEffect(() => {
+    if (showAgentForm && companyActivity && agentTemplateId !== companyActivity) updateNewAgentTemplate(companyActivity);
+    // Only when the form opens or the activity arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showAgentForm, companyActivity]);
+
   function updateNewAgentTemplate(templateId: string) {
     const template = agentPromptTemplates.find((item) => item.id === templateId) ?? agentPromptTemplates[0];
 
@@ -1925,6 +1944,7 @@ export function WhatsAppConsole({
             updatingAgentId={updatingClientAgentId}
             onAgentNameChange={setAgentName}
             onAgentTemplateChange={updateNewAgentTemplate}
+            companyActivityLocked={Boolean(companyActivity)}
             onCancel={() => setShowAgentForm(false)}
             onClone={cloneWhatsappAgent}
             onCreate={createWhatsappAgent}
@@ -2828,6 +2848,7 @@ function ClientAgentsManager({
   updatingAgentId,
   onAgentNameChange,
   onAgentTemplateChange,
+  companyActivityLocked = false,
   onCancel,
   onClone,
   onCreate,
@@ -2870,6 +2891,7 @@ function ClientAgentsManager({
   updatingAgentId: string | null;
   onAgentNameChange: (value: string) => void;
   onAgentTemplateChange: (value: string) => void;
+  companyActivityLocked?: boolean;
   onCancel: () => void;
   onClone: (sourceAgentId: string, input: { companyId: string; name: string; sectorName: string }) => Promise<void>;
   onCreate: () => void;
@@ -3055,8 +3077,13 @@ function ClientAgentsManager({
               </div>
             </div>
             <label className="block">
-              <span className="mb-1.5 block text-sm text-slate-500">Profissão ou atividade</span>
-              <ActivitySelect value={agentTemplateId} onChange={onAgentTemplateChange} />
+              <span className="mb-1.5 block text-sm text-slate-500">{companyActivityLocked ? "Ramo de atuação da empresa" : "Profissão ou atividade"}</span>
+              {companyActivityLocked ? (
+                <div className="flex h-11 w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-900" title="O ramo é da empresa. Para mudar, edite a empresa.">
+                  <Briefcase className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+                  <span className="truncate">{agentPromptTemplates.find((item) => item.id === agentTemplateId)?.label ?? "Ramo da empresa"}</span>
+                </div>
+              ) : <ActivitySelect value={agentTemplateId} onChange={onAgentTemplateChange} />}
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm text-slate-500">Nome do agente</span>

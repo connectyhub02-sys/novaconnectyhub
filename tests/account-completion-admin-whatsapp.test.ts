@@ -15,7 +15,8 @@ it('mantém CPF e validação do WhatsApp sem enviar senha ao completar o perfil
     'next/server':{NextResponse},
     '@/lib/supabase/profile':{getCurrentWorkspace:async()=>({user:{id:'user',app_metadata:{provider:'google'}}}),ensureStarterOrganization},
     '@/lib/account/signup-completion':{saveAccountCompletionProfile},
-    '@/lib/supabase/service':{createServiceClient:()=>({})}
+    '@/lib/supabase/service':{createServiceClient:()=>({})},
+    '@/lib/client-os/business-activity':{readBusinessActivity:()=>null,applyAccountActivity:vi.fn()}
   });
   const r=await POST(new NextRequest('https://example.org/api/account/completion',{method:'POST',body:JSON.stringify({passwordSet:true,document:'test-id'})}));
   expect(r.status).toBe(200);

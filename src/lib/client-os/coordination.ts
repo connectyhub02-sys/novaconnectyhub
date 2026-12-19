@@ -4,10 +4,13 @@ import { operationTools } from "@/lib/admin/operation-model";
 
 export type Space="admin"|"client";
 export type Assignment={id:string;skill:string;version:string;brief:string;status:"prepared"|"reviewed"|"cancelled";created_at:string;origin:string};
-export type TeamMember={id:string;name:string;sector:string;human:boolean;officeAvatar?:OfficeAvatar;state:string;working:boolean;idle?:boolean};
+export type TeamMember={id:string;name:string;sector:string;human:boolean;officeAvatar?:OfficeAvatar;state:string;working:boolean;idle?:boolean;
+  /** What the role does and its formation for the company's business activity. */
+  title?:string;formation?:{status:"empty"|"training"|"trained";version:number}};
 export type OfficeView={
   organizationId:string;floor:number|null;observedAt:string;partial:boolean;members:TeamMember[];
   tasks:Assignment[]|null;plan:string|null;canManage:boolean;paused:string[];
+  activity?:{id:string;label:string}|null;
 };
 
 export function availableSkills(plan:string|null,shell:Space) {
@@ -44,6 +47,6 @@ export function teamMembers(plan:string|null,attendants:TeamMember[],generating:
   return [...attendants,...roles.map(s=>{
     const working=generating && s.id===(roles.some(r=>r.id==="design")?"design":"publish");
     const idle=!working&&!started;
-    return {id:s.id,sector:s.sector,human:false,name:s.specialist,working,idle,state:working?"Gerando imagem":idle?"Na sala de reuniões · ainda sem trabalho":"Sem atividade confirmada"};
+    return {id:s.id,sector:s.sector,human:false,name:s.specialist,title:s.title,working,idle,state:working?"Gerando imagem":idle?"Na sala de reuniões · ainda sem trabalho":"Sem atividade confirmada"};
   })];
 }

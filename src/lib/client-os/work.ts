@@ -5,6 +5,9 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { getOrganizationBillingAccess } from "@/lib/billing/trial";
 import { getInternalRoster } from "@/lib/admin/operation-roster";
 import { readOffice } from "./read-office";
+import { getCompanyActivity } from "./business-activity";
+import { activityFormations } from "@/lib/admin/agent-school";
+import { activityLabel } from "@/lib/whatsapp/activity-profile";
 import { availableSkills, teamMembers, whatsappAttendant, type Assignment, type OfficeView, type Space, type TeamMember } from "./coordination";
 
 export type Scope={org:string;actor:string;plan:string|null;shell:Space;canManage:boolean};
@@ -65,7 +68,7 @@ export async function officeView(scope:Scope,includeTasks=true):Promise<OfficeVi
     plan:scope.plan,canManage:scope.canManage,tasks:pauses.error?null:work?.data??null,
     paused:pausedSkills,
     partial:(internal?!staff||!!runs?.error:!snapshot?.floor||snapshot.partial)||!!ai.error||!!work?.error||!!pauses.error,
-    members:teamMembers(scope.plan,people,!!ai.data?.length,started)};
+    ...await withFormations(db,org,teamMembers(scope.plan,people,!!ai.data?.length,started))};
 }
 
 export async function internalOffice(input:Record<string,unknown>,actor:string) {
@@ -81,4 +84,13 @@ export async function internalOffice(input:Record<string,unknown>,actor:string) 
   const result=await officeView(scope);
   return {...result,tasks:result.tasks?.map(t=>({id:t.id,skill:t.skill,status:t.status,version:t.version}))??null,
     skills:availableSkills(scope.plan,"admin").filter(s=>!result.paused.includes(s.id)).map(s=>({id:s.id,title:s.title,version:s.version}))};
+}
+
+/** Decorates the team with the company's business activity and each role's formation for it. */
+async function withFormations(db:ReturnType<typeof createServiceClient>,org:string,members:TeamMember[]){
+  const activity=await getCompanyActivity(db,org).catch(()=>null);
+  if(!activity)return {activity:null,members};
+  const formations=await activityFormations(db,activity).catch(()=>new Map());
+  return {activity:{id:activity,label:activityLabel(activity)??activity},
+    members:members.map(m=>({...m,formation:formations.get(m.human?"support":m.id)}))};
 }

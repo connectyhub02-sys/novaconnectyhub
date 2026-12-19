@@ -7,6 +7,8 @@ import { Building2, Camera, GitBranch, Loader2, Pencil, Plus, Save, Trash2, User
 import { PageHeader, Panel } from "./panel-primitives";
 import { InfinityLoader } from "./infinity-loader";
 import { cn } from "@/lib/utils";
+import { ActivitySelect } from "./activity-select";
+import type { AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
 
 type ClientCompany = {
   id: string;
@@ -65,6 +67,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
   const [sectorRoleTitle, setSectorRoleTitle] = useState("Agente de WhatsApp");
   const [creatingSector, setCreatingSector] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [newActivity, setNewActivity] = useState<AgentPromptTemplateId | "">("");
   const [deleteTyped, setDeleteTyped] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [logoUploadingId, setLogoUploadingId] = useState<string | null>(null);
@@ -115,6 +118,10 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
   }, [agents]);
 
   async function createCompany() {
+    if (!newActivity) {
+      setNotice({ tone: "warning", message: "Escolha o ramo de atuação da empresa. A equipe de agentes é formada para ele." });
+      return;
+    }
     setCreating(true);
     setNotice(null);
 
@@ -122,7 +129,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
       const response = await fetch("/api/dashboard/companies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, businessActivity: newActivity }),
       });
       const data = (await response.json().catch(() => null)) as { company?: ClientCompany; error?: string } | null;
 
@@ -133,6 +140,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
       const company = data.company;
 
       setName("");
+      setNewActivity("");
       setShowForm(false);
       setCompanies((current) => [company, ...current.filter((item) => item.id !== company.id)]);
       setNotice({ tone: "success", message: "Empresa cadastrada." });
@@ -397,8 +405,12 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
           title="Nova empresa"
           action={creating ? <Loader2 className="h-4 w-4 animate-spin text-blue-700" /> : null}
         >
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
-            <label className="block">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <div className="block">
+              <span className="mb-1.5 block text-sm text-slate-500">Ramo de atuação</span>
+              <ActivitySelect value={newActivity} onChange={setNewActivity} placeholder="Escolha o ramo da empresa" label="Ramo de atuação" />
+            </div>
+            <label className="block lg:order-first">
               <span className="mb-1.5 block text-sm text-slate-500">Nome da empresa</span>
               <input
                 value={name}

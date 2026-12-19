@@ -6,19 +6,25 @@ import { Check, ChevronDown, Search } from "lucide-react";
 import { agentPromptTemplates, type AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
 
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-export function ActivitySelect({ value, onChange }: { value: AgentPromptTemplateId; onChange: (value: AgentPromptTemplateId) => void }) {
+export function ActivitySelect({ value, onChange, placeholder, label = "Atividade e forma de atuação" }: {
+  value: AgentPromptTemplateId | "";
+  onChange: (value: AgentPromptTemplateId) => void;
+  /** Shown while nothing is chosen; without it the first activity is shown. */
+  placeholder?: string;
+  label?: string;
+}) {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const matches = agentPromptTemplates.filter((item) => normalize(`${item.label} ${item.sectorName}`).includes(normalize(search.trim())));
-  const selected = agentPromptTemplates.find((item) => item.id === value) ?? agentPromptTemplates[0];
+  const selected = agentPromptTemplates.find((item) => item.id === value) ?? (placeholder ? null : agentPromptTemplates[0]);
   const choose = (id: AgentPromptTemplateId) => { onChange(id); setOpen(false); setSearch(""); };
   return (
     <Popover.Root open={open} onOpenChange={(next) => { setOpen(next); setSearch(""); }}>
       <Popover.Trigger asChild>
-        <button type="button" aria-label="Atividade e forma de atuação" className="flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border bg-transparent px-3 text-left text-[13px]">
-          <span className="truncate">{selected.label}</span><ChevronDown className="h-4 w-4 shrink-0" />
+        <button type="button" aria-label={label} className="flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border bg-transparent px-3 text-left text-[13px]">
+          <span className={selected ? "truncate" : "truncate text-slate-400"}>{selected?.label ?? placeholder}</span><ChevronDown className="h-4 w-4 shrink-0" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
