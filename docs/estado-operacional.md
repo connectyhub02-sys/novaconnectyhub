@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Exclusão de empresa com arquivamento, setores e sala de reuniões
+
+Release d2e9779495383bb6956a7c277b1d7a8a944a8a5a ativa no slot b; o slot a (21844f5a) fica para rollback. Conferido antes da troca: health, páginas, arquivos 3D, rota de restauração (401 sem sessão) e Inngest com 78 funções.
+
+- Excluir empresa: um aviso lista o que sai do painel. Para confirmar, o cliente digita o nome da empresa. A organização vai para archived, e os agentes também, com archived_with_company e o status anterior em metadata. Nada é apagado e a vaga do plano fica livre. Não pode ser excluída a empresa que paga as outras nem a única empresa da conta.
+- Admin, em Usuários: o painel "Empresas excluídas pelos clientes" lista as empresas arquivadas e permite restaurar a empresa com os agentes arquivados junto, que voltam ao status anterior.
+- Novo agente: a empresa fica fixa (a do topo) e o setor é escolhido da lista ou criado pelo botão "Criar novo setor".
+- Escritório 3D: agentes sem trabalho ficam na mesa da sala de reuniões. Isso vale para atendentes pausados ou sem canal e para a equipe do escritório enquanto a empresa nunca recebeu uma tarefa. O tower-explore.js publicado recebeu só essa alteração, porque o Max tem mudanças da cidade ainda não publicadas (som ambiente, mapa do passeio). Antes de exportar o explore inteiro de novo, revisar essas mudanças.
+
 ## 19/12/2026 — Barra de empresas, empresas da ConnectyHub e abas de agentes
 
 Release 21844f5aa0375f4b0468c6b8e0bf11f13700d83b ativa no slot a. O slot b (256055b4) fica para rollback. Conferido antes da troca: health, home, login, redirecionamento do painel e Inngest assinado com 78 funções.
