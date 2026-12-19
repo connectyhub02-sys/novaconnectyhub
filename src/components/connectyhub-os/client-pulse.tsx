@@ -234,7 +234,6 @@ export function ClientPulse(props:Props){
           </div>
         </section>
         <div className={s.tools} id="setores">
-          {!adminView&&<FloorCompanies currentId={companyId}/>}
           {floors&&<nav aria-label="Andares da ConnectyHub">
             {headOfficeFloors.map(([floor,label])=>
               <button type="button" key={floor} aria-pressed={floors.current===floor} onClick={()=>floors.choose(floor)}>{floor}º andar · {label}</button>)}
@@ -254,24 +253,3 @@ export function ClientPulse(props:Props){
   </div>;
 }
 
-/** All companies of a contract share one floor; each one is a room the client can switch to. */
-function FloorCompanies({currentId}:{currentId:string}){
-  const [companies,setCompanies]=useState<Array<{id:string;name:string}>>([]);
-  const [busy,setBusy]=useState<string|null>(null);
-  useEffect(()=>{
-    const request=new AbortController();
-    fetch("/api/dashboard/company-selection",{cache:"no-store",signal:request.signal}).then(r=>r.ok?r.json():null)
-      .then(data=>{if(Array.isArray(data?.companies))setCompanies(data.companies);}).catch(()=>{});
-    return ()=>request.abort();
-  },[]);
-  if(companies.length<2)return null;
-  async function choose(id:string){
-    if(id===currentId||busy)return;
-    setBusy(id);
-    const res=await fetch("/api/dashboard/company-selection",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({companyId:id})}).catch(()=>null);
-    if(res?.ok)window.location.reload();else setBusy(null);
-  }
-  return <nav aria-label="Empresas neste andar">
-    {companies.map(c=><button type="button" key={c.id} aria-pressed={c.id===currentId} disabled={!!busy} onClick={()=>choose(c.id)}>{busy===c.id?"Abrindo…":c.name}</button>)}
-  </nav>;
-}

@@ -1,5 +1,6 @@
 "use client";
 import { PlanLimitDialog } from "./plan-limit-dialog";
+import { CompanyScopeBar } from "./company-scope-bar";
 import {consultationMoney} from '@/lib/intelligence/money';
 import { clientPresentationPath } from "@/lib/ui/operation-routes";
 import { panelTheme, panelGroupToneForHref, toneTint } from "@/lib/ui/panel-theme";
@@ -1202,6 +1203,7 @@ function ConnectyShellRoot({
             {contextLinks.length > 1 && <nav aria-label={contextNavigation?.label} data-panel-context-nav className="ch-context-tabs">
               {contextLinks.map(item => <Link key={item.href} href={item.href} aria-current={active === item.href ? "page" : undefined} className="ch-context-tab"><AttendanceChannelIconMark icon={item.icon} />{item.label}</Link>)}
             </nav>}
+            {mode === "client" && !isPlatformAdmin && !restricted ? <CompanyScopeBar pathname={pathname} /> : null}
             {children}
             {mode === "client" && <PlanLimitDialog />}
           </div>
