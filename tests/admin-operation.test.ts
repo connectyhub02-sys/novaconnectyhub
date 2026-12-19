@@ -13,9 +13,12 @@ it("keeps the internal team, Meta and management together with no repeated sideb
   const items=Object.entries(panelNavigation).filter(([href])=>href.startsWith("/admin")).map(([href,item])=>({href,label:item.label}));
   const sections=groupPanelNavigation([{label:"Admin",items}], "admin");
   const visible=sidebarNavigation(sections,"admin").flatMap(s=>s.items.map(i=>i.href));
-  expect(visible).toEqual(expect.arrayContaining(["/admin","/admin/operacao","/admin/whatsapp/agentes",
+  expect(visible).toEqual(expect.arrayContaining(["/admin/operacao","/admin/whatsapp/agentes",
     "/admin/whatsapp/atendimento","/admin/conexoes","/admin/meta/analise",
-    "/admin/agentes","/admin/clientes","/admin/trafego/meta-ads","/admin/skills","/admin/planos"]));
+    "/admin/clientes","/admin/trafego/meta-ads","/admin/skills","/admin/planos"]));
+  // Início is the single home and Nosso escritório the single office.
+  expect(visible).not.toContain("/admin");
+  expect(visible).not.toContain("/admin/agentes");
   expect(new Set(visible).size).toBe(visible.length);
   expect(operationTools.support.href).toBe("/admin/whatsapp/agentes");
   expect(isOwnOperation("/admin/redes-sociais/publicacoes?artes=a,b")).toBe(true);

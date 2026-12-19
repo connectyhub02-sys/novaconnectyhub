@@ -36,7 +36,8 @@ describe("panel navigation", () => {
     // Setores is created from the internal agent form, so it leaves the admin sidebar too.
     expect(sidebarNavigation(admin,"admin").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/admin/whatsapp/atendimento"]);
     expect(sidebarActiveHref("/admin/meta","admin")).toBe("/admin/conexoes");
-    expect(sidebarNavigation([{label:"Início",items:["/admin","/admin/ceo","/admin/aprovacoes"].map(href=>({href,label:href}))}],"admin")[0].items.map(i=>i.href)).toEqual(["/admin"]);
+    // Início (/admin/operacao/inicio) replaced the platform overview, CEO and approvals entries.
+    expect(sidebarNavigation([{label:"Início",items:["/admin","/admin/ceo","/admin/aprovacoes"].map(href=>({href,label:href}))}],"admin")).toEqual([]);
     // Without the main entry, the other channels stay visible instead of disappearing.
     expect(sidebarNavigation([{label:"Atendimento",items:[{href:"/dashboard/chat-meta",label:"WhatsApp oficial"}]}],"client")[0].items).toHaveLength(1);
     expect(sidebarActiveHref("/dashboard/chat-meta","client")).toBe("/dashboard/atendimento");

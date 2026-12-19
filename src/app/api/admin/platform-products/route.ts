@@ -334,7 +334,8 @@ async function savePlatformProduct(request: NextRequest, mode: "create" | "updat
       commercial_description: description,
       category,
       status: normalizeProductStatus(readFormString(formData.get("status"))),
-      marketplace_status: directSale ? "hidden" : normalizeMarketplaceStatus(readFormString(formData.get("marketplaceStatus"))),
+      // Direct products show in the client store Produtos ConnectyHub when visible; affiliation ones in Afiliados.
+      marketplace_status: normalizeMarketplaceStatus(readFormString(formData.get("marketplaceStatus"))),
       owner_type: ownerType,
       sales_channel_type: salesChannelType,
       revenue_owner_type: revenueOwnerType,

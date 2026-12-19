@@ -315,6 +315,11 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Automações",
     "aliases": "Automações Crescimento"
   },
+  "/dashboard/produtos-connectyhub": {
+    "group": "Vendas",
+    "label": "Produtos ConnectyHub",
+    "aliases": "Comprar cursos métodos eventos serviços da ConnectyHub loja vitrine"
+  },
   "/dashboard/produtos": {
     "group": "Vendas",
     "label": "Afiliados",
@@ -382,7 +387,8 @@ export function groupPanelNavigation<T extends { href: string; label: string }>(
 }
 
 // These are client purchases and contracted projects. The platform has its own infrastructure.
-const clientOnly = new Set(["/dashboard/meus-produtos", "/dashboard/infraestrutura"]);
+// Afiliados is the client side of products: the head office registers them in Produtos ConnectyHub.
+const clientOnly = new Set(["/dashboard/meus-produtos", "/dashboard/infraestrutura", "/dashboard/produtos", "/dashboard/produtos-connectyhub"]);
 
 /** Build the office menu and command search from the same filtered client tree. */
 export function operationNavigation<T extends { href: string; label: string }>(
@@ -391,7 +397,7 @@ export function operationNavigation<T extends { href: string; label: string }>(
   const mirrored = groupPanelNavigation(client, "client").map(group => ({
     label: clientSectionLabel(group.label),
     items: group.items.filter(item => !clientOnly.has(item.href))
-      .map(item => ({ ...item, href: operationHref(item.href) })),
+      .map(item => ({ ...item, label: item.href === "/dashboard/loja" ? "Site e páginas" : item.label, href: operationHref(item.href) })),
   })).filter(group => group.items.length);
   const used = new Set(Object.values(operationRoutes));
   const management = groupPanelNavigation(admin, "admin").map(section => ({
@@ -447,7 +453,7 @@ export const clientConnectionTabs: PanelContextLink[] = [
   { href: "/dashboard/whatsapp-business", label: "WhatsApp Business" },
 ];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
-export const adminSidebarHidden = ["/dashboard/meus-produtos", "/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/meta", "/admin/meta/social", "/admin/google", "/admin/seo", "/admin/whatsapp-business", ...clientAccountTabs.map(t => operationHref(t.href))];
+export const adminSidebarHidden = ["/admin", "/admin/agentes", "/dashboard/meus-produtos", "/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/meta", "/admin/meta/social", "/admin/google", "/admin/seo", "/admin/whatsapp-business", ...clientAccountTabs.map(t => operationHref(t.href))];
 /** Social areas live as tabs inside Publicações; the first one is the sidebar entry. */
 export function socialAreaHrefs(mode: PanelMode) {
   const base = mode === "admin" ? "/admin/redes-sociais" : "/dashboard/redes-sociais";

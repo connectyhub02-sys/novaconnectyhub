@@ -2,16 +2,21 @@
   "pages": {
     "/admin/agentes": {
       "removed": false,
-      "title": "Agentes IA",
-      "apiReferences": [
-        "/api/admin/whatsapp/sync"
-      ]
+      "title": "",
+      "apiReferences": []
     },
     "/admin/analytics": {
       "removed": false,
       "title": "Analytics do site",
       "apiReferences": [
         "/api/admin/analytics/explorer"
+      ]
+    },
+    "/admin/api-consultas": {
+      "removed": false,
+      "title": "API de Consultas e Pesquisa",
+      "apiReferences": [
+        "/api/admin/intelligence/preview"
       ]
     },
     "/admin/api-ia/operacao": {
@@ -23,7 +28,7 @@
     },
     "/admin/api-ia": {
       "removed": false,
-      "title": "API de AI",
+      "title": "API de IA",
       "apiReferences": [
         "/api/admin/ai-operations",
         "/api/admin/ai-projects"
@@ -41,7 +46,9 @@
       "removed": false,
       "title": "API WhatsApp",
       "apiReferences": [
-        "/api/admin/connectyhub-api"
+        "/api/admin/connectyhub-api",
+        "/api/admin/desenvolvedores/whatsapp",
+        "/api/dashboard/connectyhub-api"
       ]
     },
     "/admin/aprovacoes": {
@@ -161,6 +168,13 @@
         "/api/admin/custom-contracts/activate"
       ]
     },
+    "/admin/criativos": {
+      "removed": false,
+      "title": "Estúdio de criativos",
+      "apiReferences": [
+        "/api/dashboard/meta-organic/media"
+      ]
+    },
     "/admin/desenvolvedores": {
       "removed": false,
       "title": "Central de desenvolvimento",
@@ -257,7 +271,6 @@
         "/api/admin/billing/mercado-pago/connect",
         "/api/admin/credentials",
         "/api/admin/integrations/gemini/models",
-        "/api/admin/intelligence/preview",
         "/api/dashboard/sales-catalog/payments/mercado-pago/callback"
       ]
     },
@@ -265,6 +278,13 @@
       "removed": false,
       "title": "Max interno",
       "apiReferences": []
+    },
+    "/admin/meta/analise": {
+      "removed": false,
+      "title": "Análise orgânica",
+      "apiReferences": [
+        "/api/dashboard/meta-tools"
+      ]
     },
     "/admin/meta/atendimento": {
       "removed": false,
@@ -296,6 +316,113 @@
         "/api/dashboard/social/meta-connection"
       ]
     },
+    "/admin/operacao/agenda": {
+      "removed": false,
+      "title": "Agenda",
+      "apiReferences": []
+    },
+    "/admin/operacao/automacoes": {
+      "removed": false,
+      "title": "Automações",
+      "apiReferences": []
+    },
+    "/admin/operacao/campanhas-comerciais": {
+      "removed": false,
+      "title": "Ofertas e benefícios",
+      "apiReferences": []
+    },
+    "/admin/operacao/consultas": {
+      "removed": false,
+      "title": "Consultas e pesquisa",
+      "apiReferences": []
+    },
+    "/admin/operacao/creditos": {
+      "removed": false,
+      "title": "Saldo e créditos",
+      "apiReferences": []
+    },
+    "/admin/operacao/empresa": {
+      "removed": false,
+      "title": "Empresa",
+      "apiReferences": [
+        "/api/dashboard/agents",
+        "/api/dashboard/companies",
+        "/api/dashboard/companies/logo",
+        "/api/dashboard/company-selection"
+      ]
+    },
+    "/admin/operacao/infraestrutura": {
+      "removed": false,
+      "title": "",
+      "apiReferences": []
+    },
+    "/admin/operacao/inicio": {
+      "removed": false,
+      "title": "Início",
+      "apiReferences": [
+        "/api/dashboard/analytics",
+        "/api/dashboard/companies/logo",
+        "/api/dashboard/office",
+        "/api/dashboard/office/work"
+      ]
+    },
+    "/admin/operacao/links": {
+      "removed": false,
+      "title": "Catálogo e pedidos",
+      "apiReferences": []
+    },
+    "/admin/operacao/loja-editor": {
+      "removed": false,
+      "title": "Editor da loja",
+      "apiReferences": []
+    },
+    "/admin/operacao/loja": {
+      "removed": false,
+      "title": "Página da loja",
+      "apiReferences": []
+    },
+    "/admin/operacao/meus-produtos/[purchaseId]": {
+      "removed": false,
+      "title": "",
+      "apiReferences": []
+    },
+    "/admin/operacao/meus-produtos": {
+      "removed": false,
+      "title": "",
+      "apiReferences": []
+    },
+    "/admin/operacao/minha-conta/faturas/[invoiceId]": {
+      "removed": false,
+      "title": "Fatura",
+      "apiReferences": []
+    },
+    "/admin/operacao/minha-conta": {
+      "removed": false,
+      "title": "Dados e cobrança",
+      "apiReferences": []
+    },
+    "/admin/operacao": {
+      "removed": false,
+      "title": "Nossa operação",
+      "apiReferences": [
+        "/api/dashboard/office/work"
+      ]
+    },
+    "/admin/operacao/planos": {
+      "removed": false,
+      "title": "Planos",
+      "apiReferences": []
+    },
+    "/admin/operacao/produtos": {
+      "removed": false,
+      "title": "",
+      "apiReferences": []
+    },
+    "/admin/operacao/voz": {
+      "removed": false,
+      "title": "Estúdio de voz e áudio",
+      "apiReferences": []
+    },
     "/admin": {
       "removed": false,
       "title": "Admin OS",
@@ -306,6 +433,7 @@
       "title": "Planos",
       "apiReferences": [
         "/api/admin/billing/plans",
+        "/api/admin/billing/plans/pilot",
         "/api/admin/billing/plans/presets",
         "/api/admin/intelligence",
         "/api/admin/intelligence/apibrasil",
@@ -317,7 +445,7 @@
     },
     "/admin/producao-videos": {
       "removed": false,
-      "title": "",
+      "title": "Pedidos anteriores de vídeo",
       "apiReferences": []
     },
     "/admin/produtos-connectyhub/[productId]/conteudo": {
@@ -389,6 +517,14 @@
         "/api/admin/whatsapp/agents"
       ]
     },
+    "/admin/skills": {
+      "removed": false,
+      "title": "Central de skills",
+      "apiReferences": [
+        "/api/admin/office-images",
+        "/api/admin/office-skills"
+      ]
+    },
     "/admin/trafego/google-ads": {
       "removed": false,
       "title": "Google Ads",
@@ -420,6 +556,7 @@
         "/api/dashboard/meta-organic",
         "/api/dashboard/meta-organic/media",
         "/api/dashboard/meta-pixel",
+        "/api/dashboard/meta-tools",
         "/api/dashboard/meta-trends",
         "/api/dashboard/traffic/ai-analysis"
       ]
@@ -439,10 +576,33 @@
         "/api/dashboard/voice-agents"
       ]
     },
+    "/admin/whatsapp-business": {
+      "removed": false,
+      "title": "WhatsApp Business",
+      "apiReferences": []
+    },
     "/admin/whatsapp/agentes": {
       "removed": false,
-      "title": "WhatsApp Interno",
-      "apiReferences": []
+      "title": "Agentes WhatsApp",
+      "apiReferences": [
+        "/api/admin/whatsapp/internal",
+        "/api/admin/whatsapp/internal/channels",
+        "/api/admin/whatsapp/internal/knowledge",
+        "/api/admin/whatsapp/internal/links",
+        "/api/admin/whatsapp/internal/prompt-assistant",
+        "/api/admin/whatsapp/internal/voices",
+        "/api/dashboard/agents",
+        "/api/dashboard/agents/channels",
+        "/api/dashboard/integrations/meta/webhooks",
+        "/api/dashboard/intelligence",
+        "/api/dashboard/intelligence/agents",
+        "/api/dashboard/knowledge",
+        "/api/dashboard/voices",
+        "/api/dashboard/whatsapp",
+        "/api/dashboard/whatsapp/channels",
+        "/api/dashboard/whatsapp/links",
+        "/api/dashboard/whatsapp/prompt-assistant"
+      ]
     },
     "/admin/whatsapp/atendimento": {
       "removed": false,
@@ -617,6 +777,13 @@
         "/api/dashboard/meus-produtos/comprar"
       ]
     },
+    "/dashboard/criativos": {
+      "removed": false,
+      "title": "Estúdio de criativos",
+      "apiReferences": [
+        "/api/dashboard/meta-organic/media"
+      ]
+    },
     "/dashboard/crm": {
       "removed": false,
       "title": "CRM",
@@ -713,7 +880,9 @@
     "/dashboard/meta/[area]": {
       "removed": false,
       "title": "",
-      "apiReferences": []
+      "apiReferences": [
+        "/api/dashboard/meta-tools"
+      ]
     },
     "/dashboard/meta": {
       "removed": false,
@@ -755,6 +924,11 @@
       "title": "",
       "apiReferences": []
     },
+    "/dashboard/meus-produtos/assinatura-publicacao": {
+      "removed": false,
+      "title": "",
+      "apiReferences": []
+    },
     "/dashboard/meus-produtos/checkout/[subscriptionId]": {
       "removed": false,
       "title": "Pagamento da compra",
@@ -776,7 +950,7 @@
     },
     "/dashboard/meus-videos": {
       "removed": false,
-      "title": "Meus vídeos",
+      "title": "Pedidos anteriores de vídeo",
       "apiReferences": []
     },
     "/dashboard/meus-videos/publicacao": {
@@ -813,7 +987,12 @@
     "/dashboard": {
       "removed": false,
       "title": "Dashboard",
-      "apiReferences": []
+      "apiReferences": [
+        "/api/dashboard/analytics",
+        "/api/dashboard/companies/logo",
+        "/api/dashboard/office",
+        "/api/dashboard/office/work"
+      ]
     },
     "/dashboard/planos/checkout/[subscriptionId]": {
       "removed": false,
@@ -834,6 +1013,11 @@
         "/api/dashboard/billing/plan-intent",
         "/api/dashboard/meus-produtos/comprar"
       ]
+    },
+    "/dashboard/produtos-connectyhub": {
+      "removed": false,
+      "title": "Produtos ConnectyHub",
+      "apiReferences": []
     },
     "/dashboard/produtos": {
       "removed": false,
@@ -918,6 +1102,7 @@
         "/api/dashboard/meta-organic",
         "/api/dashboard/meta-organic/media",
         "/api/dashboard/meta-pixel",
+        "/api/dashboard/meta-tools",
         "/api/dashboard/meta-trends",
         "/api/dashboard/traffic/ai-analysis"
       ]
@@ -1016,6 +1201,9 @@
       "GET",
       "POST"
     ],
+    "/api/admin/billing/plans/pilot": [
+      "GET"
+    ],
     "/api/admin/billing/plans/presets": [
       "POST"
     ],
@@ -1087,6 +1275,9 @@
       "GET",
       "POST"
     ],
+    "/api/admin/desenvolvedores/whatsapp": [
+      "POST"
+    ],
     "/api/admin/infrastructure/[project]/actions": [
       "POST"
     ],
@@ -1153,6 +1344,14 @@
       "POST"
     ],
     "/api/admin/meta/social-agent": [
+      "GET",
+      "POST"
+    ],
+    "/api/admin/office-images": [
+      "GET",
+      "POST"
+    ],
+    "/api/admin/office-skills": [
       "GET",
       "POST"
     ],
@@ -1338,6 +1537,7 @@
       "POST"
     ],
     "/api/dashboard/companies/logo": [
+      "GET",
       "POST"
     ],
     "/api/dashboard/companies": [
@@ -1554,6 +1754,10 @@
     "/api/dashboard/meta-social": [
       "GET"
     ],
+    "/api/dashboard/meta-tools": [
+      "GET",
+      "POST"
+    ],
     "/api/dashboard/meta-trends": [
       "GET",
       "POST"
@@ -1565,6 +1769,16 @@
       "POST"
     ],
     "/api/dashboard/notification-sender": [
+      "GET",
+      "POST"
+    ],
+    "/api/dashboard/office/image": [
+      "POST"
+    ],
+    "/api/dashboard/office": [
+      "GET"
+    ],
+    "/api/dashboard/office/work": [
       "GET",
       "POST"
     ],

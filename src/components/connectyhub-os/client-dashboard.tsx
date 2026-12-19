@@ -1,9 +1,11 @@
 import { ClientPulse } from "./client-pulse";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ClientHomeStart } from "./panel-home";
 import { HardDrive } from "lucide-react";
 import type { ClientDashboardOverview } from "@/lib/client-os/dashboard-overview";
 import { ConnectyShell } from "./connecty-shell";
+import { operationRedirect } from "@/lib/ui/operation-routes";
 import {
   AgentCard,
   KpiStat,
@@ -21,6 +23,8 @@ export function ClientDashboard({
   userAvatarUrl = null,
   workspaceName = "Minha empresa",
   userLabel = "workspace_cliente",
+  headOffice = false,
+  platform = null,
 }: {
   overview: ClientDashboardOverview;
   firstName?: string;
@@ -28,7 +32,11 @@ export function ClientDashboard({
   userAvatarUrl?: string | null;
   workspaceName?: string;
   userLabel?: string;
+  /** Admin Início: our office, platform indicators and links into the admin mirror. */
+  headOffice?: boolean;
+  platform?: ReactNode;
 }) {
+  const go = (href: string) => headOffice ? operationRedirect(href) : href;
   const metrics = overview.metrics;
   const generatedAt = formatDateTime(overview.generatedAt);
   const recommendation = buildRecommendation(overview);
@@ -46,7 +54,7 @@ export function ClientDashboard({
     {
       id: "operacao-whatsapp",
       title: "Atendimento",
-      href: "/dashboard/whatsapp",
+      href: go("/dashboard/whatsapp"),
       note: recommendation,
       stats: [
         { label: "Agentes", value: formatInteger(metrics.agents.total) },
@@ -58,7 +66,7 @@ export function ClientDashboard({
     {
       id: "vendas-checkout",
       title: "Vendas em 30 dias",
-      href: "/dashboard/links",
+      href: go("/dashboard/links"),
       stats: [
         { label: "Pedidos", value: formatInteger(metrics.sales.orders30d) },
         { label: "Pagos", value: formatInteger(metrics.sales.paidOrders30d), tone: metrics.sales.paidOrders30d ? "good" : undefined },
@@ -69,7 +77,7 @@ export function ClientDashboard({
     {
       id: "creditos-automacoes",
       title: "Créditos e automações",
-      href: "/dashboard/creditos",
+      href: go("/dashboard/creditos"),
       stats: [
         { label: "Créditos disponíveis", value: formatInteger(metrics.credits.available), tone: metrics.credits.available <= 0 ? "bad" : undefined },
         { label: "Usados em 30 dias", value: formatInteger(metrics.credits.used30d) },
@@ -141,7 +149,7 @@ export function ClientDashboard({
             </section>
 
             <section id="leads" className="ch-report-card" aria-labelledby="ch-leads-title">
-              <header><h3 id="ch-leads-title">Leads recentes</h3><Link href="/dashboard/atendimento" className="ch-link">Ver todos</Link></header>
+              <header><h3 id="ch-leads-title">Leads recentes</h3><Link href={go("/dashboard/atendimento")} className="ch-link">Ver todos</Link></header>
               {overview.recentLeads.length ? (
                 <ul className="ch-lead-list">
                   {overview.recentLeads.map((lead) => (
@@ -160,7 +168,7 @@ export function ClientDashboard({
             </section>
           </div>
 
-          {overview.companies.length > 1 ? (
+          {overview.companies.length > 1 && !headOffice ? (
             <section className="ch-report-card" aria-labelledby="ch-companies-title">
               <header><h3 id="ch-companies-title">Suas empresas</h3></header>
               <ul className="ch-lead-list">
@@ -194,6 +202,7 @@ export function ClientDashboard({
           whatsapp={metrics.whatsapp} automation={metrics.automation}
           generatedAt={overview.generatedAt} reports={reports}
           conversations={<ClientHomeStart overview={overview} name={workspaceName} compact />} />}
+        {platform}
 
         {overview.warnings.length ? (
           <p className="ch-notice" data-tone="warn" role="status">

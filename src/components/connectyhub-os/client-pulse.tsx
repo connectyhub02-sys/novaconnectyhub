@@ -10,7 +10,7 @@ import type { OfficeView } from "@/lib/client-os/coordination";
 import { sources, type Visits } from "@/lib/client-os/home-summary";
 import { PanelTabs } from "./panel-tabs";
 import { ChartNoAxesCombined } from "lucide-react";
-import { rooms, TeamDesk } from "./team-desk";
+import { headOfficeFloors, rooms, TeamDesk } from "./team-desk";
 import { CompanyOffice } from "./company-office";
 import s from "./client-pulse.module.css";
 
@@ -215,7 +215,7 @@ export function ClientPulse(props:Props){
           href={(adminView?"/admin/operacao/inicio":"/dashboard")+"?dias="+n} scroll={false}>{n} dias</Link>)}
       </nav>
     </header>
-    <TeamDesk brand={companyName} logo={logo} shell={adminView?"admin":"client"} companyId={companyId} home={(view,failed,open,scene,visit,currentRoom)=>{
+    <TeamDesk brand={companyName} logo={logo} shell={adminView?"admin":"client"} companyId={companyId} home={(view,failed,open,scene,visit,currentRoom,floors)=>{
       const active=view?.members.filter(m=>m.working);
       return <>
         <section className={s.office} aria-label="Meu escritório">
@@ -223,7 +223,7 @@ export function ClientPulse(props:Props){
           <div className={s.caption}>
             {logo&&<Image src={logo} alt="" width={32} height={32} unoptimized onError={()=>hideLogo(true)}/>}
             <h2 title={companyName}>{companyName}</h2>
-            <small data-online={!!view&&!view.partial}><i/>{view?view.partial?"Leitura parcial":view.floor?view.floor+"º andar":"Equipe conectada":failed?"Sem conexão":"Atualizando"}</small>
+            <small data-online={!!view&&!view.partial}><i/>{view?view.partial?"Leitura parcial":floors?floors.current+"º andar":view.floor?view.floor+"º andar":"Equipe conectada":failed?"Sem conexão":"Atualizando"}</small>
           </div>
           <button type="button" className={s.expand} aria-label="Ampliar escritório 3D" onClick={()=>open("tower")}><Maximize2 size={16}/><span>Ampliar</span></button>
           <div className={s.base}>
@@ -232,6 +232,10 @@ export function ClientPulse(props:Props){
           </div>
         </section>
         <div className={s.tools} id="setores">
+          {floors&&<nav aria-label="Andares da ConnectyHub">
+            {headOfficeFloors.map(([floor,label])=>
+              <button type="button" key={floor} aria-pressed={floors.current===floor} onClick={()=>floors.choose(floor)}>{floor}º andar · {label}</button>)}
+          </nav>}
           <nav aria-label="Explorar escritório">
             {rooms.map(([room,name])=>
               <button type="button" key={room} aria-pressed={room===currentRoom} onClick={()=>visit(room)}>{name}</button>)}

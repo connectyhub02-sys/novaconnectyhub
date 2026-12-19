@@ -63,8 +63,8 @@ export async function POST(request:Request){
         .order('sort_order').order('name')
       : input.action==='resources'&&!input.query
       ? {data:{available:['plans',...Object.keys(maxResources)].filter(k=>maxAllows(receipt,'resources',k))},error:null}
-      : ['dashboard','seo','analytics'].includes(input.action)
-      ? {data:await maxReport(input.action,input.query),error:null}
+      : ['dashboard','seo','analytics','meta_ads'].includes(input.action)
+      ? {data:await maxReport(input.action,input.query,input.organizationId),error:null}
       : await client.rpc(maxControlActions.includes(input.action)?'max_internal_control':
         maxPriceActions.includes(input.action)?'max_internal_prices':'max_internal_operation',{
       p_device:proof.id,p_stamp:proof.stamp,p_input:input

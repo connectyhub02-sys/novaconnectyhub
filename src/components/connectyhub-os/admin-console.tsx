@@ -27,7 +27,10 @@ export function AdminConsole({
   overview,
   marketing,
   analytics,
+  embedded = false,
 }: {
+  /** Inside the admin Início, below our office: no shell and no second greeting. */
+  embedded?: boolean;
   userLabel?: string;
   overview: AdminDashboardOverview;
   marketing?: AdminMarketingOverview;
@@ -46,9 +49,9 @@ export function AdminConsole({
     })),
   ];
 
-  return (
-    <ConnectyShell mode="admin" isPlatformAdmin userLabel={userLabel}>
-      <div className="ch-dashboard">
+  const body = (
+      <>
+        {embedded ? <h2 className="mb-3 mt-6 text-lg font-semibold" style={{ color: "var(--ch-text)" }}>Plataforma ConnectyHub</h2> : null}
         <AdminHomeStart overview={overview} />
 
         {overview.warnings.length ? (
@@ -110,7 +113,7 @@ export function AdminConsole({
 
           <div className="ch-report-row">
             <section id="agentes" className="ch-report-card" aria-labelledby="ch-internal-agents-title">
-              <header><h3 id="ch-internal-agents-title">Agentes internos</h3><div className="flex flex-wrap gap-2"><Link href="/admin/whatsapp/agentes" className="ch-btn ch-btn-secondary">Agentes WhatsApp</Link><Link href="/admin/agentes" className="ch-btn ch-btn-secondary">Agentes de sistema</Link></div></header>
+              <header><h3 id="ch-internal-agents-title">Agentes internos</h3><div className="flex flex-wrap gap-2"><Link href="/admin/whatsapp/agentes" className="ch-btn ch-btn-secondary">Agentes WhatsApp</Link><Link href="/admin/operacao" className="ch-btn ch-btn-secondary">Nosso escritório</Link></div></header>
               <AgentList agents={overview.internalAgents.slice(0, 4)} />
             </section>
             <section id="ceo" className="ch-report-card" aria-labelledby="ch-ceo-title">
@@ -142,7 +145,12 @@ export function AdminConsole({
           </Panel>
         </DashboardDetails>
         <p className="ch-meta mt-3">Atualizado em {formatShortDate(overview.generatedAt)}.</p>
-      </div>
+      </>
+  );
+  if (embedded) return body;
+  return (
+    <ConnectyShell mode="admin" isPlatformAdmin userLabel={userLabel}>
+      <div className="ch-dashboard">{body}</div>
     </ConnectyShell>
   );
 }

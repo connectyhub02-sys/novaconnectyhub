@@ -561,7 +561,7 @@ export function PlatformProductsConsole({
     setDraft((current) => ({
       ...current,
       status: visible ? "active" : current.status === "archived" ? "archived" : "active",
-      marketplaceStatus: visible && current.salesChannelType !== "direct"
+      marketplaceStatus: visible
         ? current.marketplaceStatus === "featured" ? "featured" : "visible"
         : "hidden",
     }));
@@ -887,16 +887,42 @@ export function PlatformProductsConsole({
 
                       {productFormTab === "essential" ? (
                         <>
+                      <Block id="platform-products-tour-destination" icon={ShoppingBag} title="Para quem é este produto" tone="amber">
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {([
+                            ["direct", "Vender aos usuários", "O cliente compra da ConnectyHub em Produtos ConnectyHub, no painel dele."],
+                            ["resale", "Para afiliação", "O cliente se afilia em Afiliados e revende com comissão."],
+                          ] as const).map(([value, title, detail]) => {
+                            const chosen = value === "direct" ? draft.salesChannelType === "direct" : draft.salesChannelType !== "direct";
+                            return (
+                              <button
+                                key={value}
+                                type="button"
+                                aria-pressed={chosen}
+                                onClick={() => patchDraft(value === "direct"
+                                  ? { salesChannelType: "direct", revenueOwnerType: "connectyhub", commissionPolicyType: "none", payoutTargetType: "connectyhub", commissionPercentage: "0" }
+                                  : { salesChannelType: draft.salesChannelType === "direct" ? "resale" : draft.salesChannelType, commissionPolicyType: draft.commissionPolicyType === "none" ? "percentage" : draft.commissionPolicyType })}
+                                className="flex min-h-20 items-start gap-3 rounded-xl border px-3 py-3 text-left transition hover:bg-amber-400/10"
+                                style={{
+                                  borderColor: chosen ? "rgba(251,191,36,0.6)" : "var(--ch-border)",
+                                  background: chosen ? "rgba(251,191,36,0.12)" : "var(--ch-surface-2)",
+                                }}
+                              >
+                                <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" />
+                                <span>
+                                  <span className="block text-[12px] font-semibold text-slate-100">{title}</span>
+                                  <span className="mt-1 block text-[11px] leading-5 text-slate-500">{detail}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </Block>
+
                       <Block id="platform-products-tour-visibility" icon={draft.marketplaceStatus !== "hidden" && draft.status === "active" ? Eye : EyeOff} title="Visibilidade no painel do usuario" tone="cyan">
-                        {draft.salesChannelType === "direct" ? (
-                          <div className="mb-3 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-[11px] leading-5 text-amber-100">
-                            Venda direta ConnectyHub fica fora da importacao dos usuarios e sera vendida por checkout/campanha propria.
-                          </div>
-                        ) : null}
                         <div className="grid gap-2 sm:grid-cols-2">
                           <button
                             type="button"
-                            disabled={draft.salesChannelType === "direct"}
                             onClick={() => setUserPanelVisibility(true)}
                             className="flex min-h-20 items-start gap-3 rounded-xl border px-3 py-3 text-left transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
                             style={{
@@ -907,7 +933,7 @@ export function PlatformProductsConsole({
                             <Eye className="mt-0.5 h-4 w-4 shrink-0 text-cyan-200" />
                             <span>
                               <span className="block text-[12px] font-semibold text-slate-100">Aparecer para usuarios</span>
-                              <span className="mt-1 block text-[11px] leading-5 text-slate-500">O cliente ve em Produtos e pode importar para revender.</span>
+                              <span className="mt-1 block text-[11px] leading-5 text-slate-500">{draft.salesChannelType === "direct" ? "Aparece em Produtos ConnectyHub para o cliente comprar." : "Aparece em Afiliados para o cliente importar e revender."}</span>
                             </span>
                           </button>
                           <button
@@ -1293,7 +1319,6 @@ export function PlatformProductsConsole({
                                       commissionPolicyType: "none",
                                       payoutTargetType: "connectyhub",
                                       commissionPercentage: "0",
-                                      marketplaceStatus: "hidden",
                                     }
                                   : {
                                       salesChannelType: value,
@@ -1305,8 +1330,8 @@ export function PlatformProductsConsole({
                               className="h-10 w-full rounded-xl px-3 text-[13px] outline-none"
                               style={inputStyle}
                             >
-                              <option value="resale">Revenda com comissao</option>
-                              <option value="direct">Venda direta ConnectyHub</option>
+                              <option value="resale">Afiliação com comissão</option>
+                              <option value="direct">Venda aos usuários</option>
                               <option value="affiliate">Afiliado</option>
                               <option value="marketplace">Marketplace</option>
                             </select>
@@ -1546,7 +1571,7 @@ function ProductCard({
   onPublish: () => void;
 }) {
   const cover = product.media.find((media) => media.kind === "image");
-  const isVisibleToClients = product.status === "active" && product.marketplaceStatus !== "hidden" && product.salesChannelType !== "direct";
+  const isVisibleToClients = product.status === "active" && product.marketplaceStatus !== "hidden";
 
   return (
     <div className="grid gap-3 rounded-xl border p-3 sm:grid-cols-[96px_minmax(0,1fr)]" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
@@ -2340,7 +2365,7 @@ function formatCommissionStatus(status: PlatformProductCommissionStatus) {
 }
 
 function formatSalesChannel(value: PlatformProductSalesChannelType) {
-  if (value === "direct") return "venda direta";
+  if (value === "direct") return "venda aos usuários";
   if (value === "affiliate") return "afiliado";
   if (value === "marketplace") return "marketplace";
   return "revenda";

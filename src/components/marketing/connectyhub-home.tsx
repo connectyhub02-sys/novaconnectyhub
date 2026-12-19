@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { storefrontPurchaseHref, type StorefrontProduct } from "@/lib/platform-products-storefront-shared";
 import { motion, AnimatePresence, useInView } from "framer-motion";
 import {
   ArrowRight,
@@ -330,7 +331,7 @@ const fadeUp = {
 
 /* ── PAGE ─────────────────────────────────────────── */
 
-export default function Home() {
+export default function Home({ products = [] }: { products?: StorefrontProduct[] }) {
   const [activeToolIdx, setActiveToolIdx] = React.useState(0);
   const [autoPlay, setAutoPlay] = React.useState(true);
   const [videoTab, setVideoTab] = React.useState<"demo" | "mercado">("demo");
@@ -1034,6 +1035,29 @@ export default function Home() {
           </div>
         </div>
       </PageSection>
+
+      {products.length ? (
+        <PageSection id="loja" bg="#0a0a0a">
+          <GreenPill>{"// Loja ConnectyHub"}</GreenPill>
+          <h2 className="section-heading mt-3">Cursos, métodos e eventos.</h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-400">Produtos da ConnectyHub para fazer sua empresa vender mais.</p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {products.map((product) => (
+              <Link key={product.id} href={storefrontPurchaseHref(product.id)} className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition hover:border-white/30">
+                {product.image ? <img src={product.image} alt="" className="aspect-video w-full object-cover" loading="lazy" /> : null}
+                <div className="flex flex-1 flex-col gap-2 p-5">
+                  <h3 className="font-semibold text-white">{product.name}</h3>
+                  {product.description ? <p className="line-clamp-3 text-sm leading-6 text-zinc-400">{product.description}</p> : null}
+                  <div className="mt-auto flex items-center justify-between pt-3 text-sm">
+                    <b className="text-white">{product.price ? product.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Consultar"}</b>
+                    <span className="inline-flex items-center gap-1 text-zinc-300">{product.recurring ? "Assinar" : "Comprar"} <ArrowRight className="h-4 w-4" /></span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </PageSection>
+      ) : null}
 
       {/* ── 8. PLANOS ────────────────────────────────── */}
       <PageSection id="planos" bg="#0d0d0d">

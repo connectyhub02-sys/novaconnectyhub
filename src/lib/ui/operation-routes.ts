@@ -17,7 +17,7 @@ export const operationRoutes: Readonly<Record<string, string>> = {
   "/dashboard/campanhas-comerciais": "/admin/operacao/campanhas-comerciais",
   ...Object.fromEntries(["publicacoes", "biblioteca", "calendario", "whatsapp", "contas"].map(area =>
     ["/dashboard/redes-sociais/" + area, "/admin/redes-sociais/" + area])),
-  ...Object.fromEntries(["empresa", "agenda", "links", "loja", "loja-editor", "produtos", "automacoes",
+  ...Object.fromEntries(["empresa", "agenda", "links", "loja", "loja-editor", "automacoes",
     "voz", "consultas", "infraestrutura", "meus-produtos", "minha-conta", "creditos", "planos"].map(area =>
     ["/dashboard/" + area, "/admin/operacao/" + area])),
 };

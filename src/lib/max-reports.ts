@@ -3,8 +3,18 @@ import { getAdminDashboardOverview } from "@/lib/admin/dashboard-overview";
 import { getPlatformAnalytics, platformGoogleReaderAccount, platformGoogleReadToken } from "@/lib/analytics/platform-analytics";
 import { platformGoogleConnection } from "@/lib/analytics/platform-google-connection";
 import { searchExplorer } from "@/lib/analytics/search-explorer";
+import { metaAdsReadiness } from "@/lib/meta/ads-readiness";
+import { createServiceClient } from "@/lib/supabase/service";
 
-export async function maxReport(action:string,query?:string){
+export async function maxReport(action:string,query?:string,organizationId?:string){
+  if(action==='meta_ads'){
+    // Without a company, read the head office account that runs ConnectyHub's own ads.
+    const client=createServiceClient();
+    const org=organizationId??(await client.from('organizations').select('id').eq('slug','connectyhub-platform-whatsapp')
+      .eq('plan_code','internal').eq('status','active').single()).data?.id;
+    if(!org)return {error:'Sede da ConnectyHub não encontrada.'};
+    return {organizationId:org,...await metaAdsReadiness(client,org)};
+  }
   if(action==='dashboard'){
     const {generatedAt,hero,revenue,retention,metrics,clientStatus,infraStats,warnings}=await getAdminDashboardOverview();
     return {generatedAt,hero,revenue,retention,metrics,clientStatus,infraStats,partial:warnings.length>0};
