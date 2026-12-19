@@ -1,5 +1,16 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Escola como catálogo da agência de agentes
+
+- Release 7bcb1d05, ativada no slot b. Conferidos saúde, páginas, a recusa do catálogo sem sessão e do Max sem assinatura (401) e o Inngest (78 funções).
+- Incidente na release anterior: a efccfcf7 falhou no build por um erro de tipo e a ativação do slot b colocou a b9eef60d no ar por cerca de um minuto. A 72fec8f0 foi reativada em seguida. Regra a partir de agora: ler o resultado do prepare e rodar o tsc antes de ativar.
+- Migração 0319 aplicada: agent_catalog_offers (função × nível com preço, plano mínimo, teto mensal de créditos, tarefas por dia e venda) e agent_catalog_packages, com 6 pacotes criados fora de venda.
+- 13 funções novas na Escola, marcadas como "em preparação" porque ainda não têm execução: não podem ser vendidas nem contratadas.
+- 11 ramos novos, separando profissional e empresa, incluindo "Empresa de software e SaaS". Agora são 44 ramos e 1144 formações.
+- O ramo da sede ConnectyHub Interno foi definido como empresa_software.
+- Nosso escritório contrata só funções formadas para o ramo da sede e em funcionamento. Hoje há 0 prontas, porque todas as formações estão vazias.
+- Max: ações catalog e catalog_save (commit 6cea5f7 no repositório Max). A compilação está pronta e entra em uso ao reiniciar o Max.
+
 ## 19/12/2026 — Max na Escola, nos agentes dos clientes e no tráfego pago
 
 - Release 72fec8f0, ativada no slot a. Conferidos saúde, páginas, a recusa do Max sem assinatura (401) e o Inngest (78 funções).
