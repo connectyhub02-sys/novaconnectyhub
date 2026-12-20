@@ -114,6 +114,8 @@ export async function runCreativeJob(client: SupabaseClient, org: string, userId
   const credentials = await loadGeminiCredentials(client);
   // Formation of the creatives specialist for the company's business activity.
   const prompt = [creativePrompt(brief,productContext,priorAnalysis), ...(await loadFormationLines(client, org, "design").catch(() => [] as string[])),
+    // Campaigns also follow the Meta Ads specialist's formation for the company's activity (structure, audience, offers, care).
+    ...(brief.mode === "campaign" ? await loadFormationLines(client, org, "meta").catch(() => [] as string[]) : []),
     ...(await teamJournalLines(client, org, "design").catch(() => [] as string[]))].join("\n");
   let feature = "ai_traffic_manager";
   const inserted = await client.from("meta_creative_jobs").insert({ id, organization_id: org, user_id: userId, input_hash: hash, mode: brief.mode, brief, model: credentials.model });

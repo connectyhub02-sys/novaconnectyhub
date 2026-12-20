@@ -104,15 +104,17 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
         <div className="leading-tight"><p className="flex items-center gap-1 text-sm font-semibold text-slate-900">Seu gestor de Meta Ads
           <span className="group relative inline-flex">
             <button type="button" aria-label="Formação do gestor" className="rounded-full text-blue-600 hover:text-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"><Info size={14}/></button>
-            <span role="tooltip" className="pointer-events-none invisible absolute left-0 top-6 z-30 w-72 rounded-xl border border-slate-200 bg-white p-3 text-left text-xs font-normal leading-5 text-slate-600 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-              <strong className="block text-sm text-slate-900">{manager?.activityLabel ? `Gestor de Meta Ads com formação em ${manager.activityLabel}` : "Gestor de Meta Ads"}</strong>
-              {manager?.activityLabel ? `Especialista em campanhas de alto desempenho para ${manager.activityLabel.toLowerCase()}: estrutura de campanha, públicos, criativos e verba pensados para esse ramo.` : "Defina o ramo de atuação da empresa para o gestor receber a formação do seu mercado."}
-              {manager?.skills.length ? <span className="mt-1 block">Habilidades: {manager.skills.join(", ")}.</span> : null}
+            <span role="tooltip" className="pointer-events-none invisible absolute left-0 top-6 z-30 w-80 max-w-[85vw] rounded-xl border border-slate-200 bg-white p-3 text-left text-xs font-normal leading-5 text-slate-600 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+              <strong className="block text-sm text-slate-900">{manager?.activityLabel ? `Gestor de Meta Ads com formação em ${manager.focus ?? manager.activityLabel.toLowerCase()}` : "Gestor de Meta Ads"}</strong>
+              {manager?.activityLabel ? `Especialista em campanhas de alto desempenho para ${manager.focus ?? manager.activityLabel.toLowerCase()}: estrutura de campanha, públicos, criativos e verba pensados para esse ramo.` : "Defina o ramo de atuação da empresa para o gestor receber a formação do seu mercado."}
+              {manager?.goal ? <span className="mt-1.5 block"><b className="text-slate-800">Objetivo:</b> {manager.goal}</span> : null}
+              {manager?.structure ? <span className="mt-1 block"><b className="text-slate-800">Estrutura:</b> {manager.structure}</span> : null}
+              {manager?.skills.length ? <span className="mt-1 block"><b className="text-slate-800">Habilidades:</b> {manager.skills.join(", ")}.</span> : null}
               <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${manager?.status === "trained" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{manager?.status === "trained" ? `Formado · versão ${manager.version}` : manager?.status === "training" ? "Em formação na Escola de Agentes" : "Formação em preparação na Escola de Agentes"}</span>
               <span className="mt-2 block text-[11px] text-slate-500">Cria campanhas pausadas. Ativar e mudar verba sempre dependem da sua aprovação.</span>
             </span>
           </span></p>
-          <p className="text-[11px] text-slate-500">{manager?.activityLabel ? `Formação em ${manager.activityLabel}` : "Ramo de atuação não definido"}</p></div>
+          <p className="text-[11px] text-slate-500">{manager?.activityLabel ? `Formação em ${manager.focus ?? manager.activityLabel}` : "Ramo de atuação não definido"}</p></div>
       </div>
       <div role="group" aria-label="Como trabalhar" className="ml-auto flex flex-wrap gap-1 rounded-lg bg-white p-0.5 ring-1 ring-slate-200">
         {([["agent", Sparkles, "Deixa com o gestor"], ["assisted", MessagesSquare, "Campanha assistida"], ["full", SlidersHorizontal, "Modo completo"]] as const).map(([id, Icon, label]) =>

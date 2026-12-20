@@ -1,5 +1,18 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — Gestor de Meta Ads formado nos 44 ramos
+
+- A migração `0323_meta_ads_formations.sql`, já aplicada, preencheu na Escola de Agentes a formação da função `meta` para os 44 ramos de atuação. Ficou como versão 1, marcada como formada. Só preencheu formações vazias e nunca editadas; o que já estava escrito na Escola foi mantido.
+- Cada formação traz:
+  - regras comuns: campanha sempre pausada, créditos informados antes, estrutura de teste em ABO e escala em CBO ou Advantage+, destino, leitura, criativos, políticas e categorias especiais;
+  - a estratégia do ramo: objetivo, estrutura CBO/ABO, público, criativos, ofertas, indicadores e cuidados do conselho profissional (OAB, CFO, CFP, CFN, CAU, CFC, ANVISA);
+  - de 11 a 12 habilidades.
+- Onde a formação é usada:
+  - análise de tráfego com IA (já usava);
+  - estúdio, quando cria campanhas (novo, junto da formação de design);
+  - balão de informação do gestor no painel, que agora mostra o foco, o objetivo, a estrutura e as habilidades.
+- Pode ser editada pela Escola de Agentes, no admin, ou pelo Max; cada nova publicação gera uma versão nova.
+
 ## 20/12/2026 — Meta Ads no estilo do Gerenciador, com o gestor de Meta Ads
 
 - A tela de Meta Ads (admin e cliente usam o mesmo painel) foi reorganizada:

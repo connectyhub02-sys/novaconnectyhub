@@ -96,10 +96,14 @@ async function readCampaignList(ctx: AdsLeadsContext) {
 async function readMetaManager(client: SupabaseClient, organizationId: string) {
   const activity = await getCompanyActivity(client, organizationId);
   const label = activity ? activityPresets[activity].label : null;
-  const formation = activity ? (await client.from("agent_school_formations").select("status,skills,version").eq("role_id", "meta").eq("activity_id", activity).maybeSingle()).data : null;
+  const formation = activity ? (await client.from("agent_school_formations").select("status,skills,version,knowledge").eq("role_id", "meta").eq("activity_id", activity).maybeSingle()).data : null;
   const skills = Array.isArray(formation?.skills) ? formation.skills.map(metaRecord).map(s => String(s.name || "")).filter(Boolean).slice(0, 6) : [];
   const status = formation?.status === "trained" || formation?.status === "training" ? formation.status as "trained" | "training" : "empty" as const;
-  return { activity, activityLabel: label, status, version: Number(formation?.version) || 0, skills };
+  // Short lines of the niche strategy for the formation tooltip.
+  const line = (prefix: string) => String(formation?.knowledge ?? "").split("\n").find(l => l.startsWith(prefix))?.slice(prefix.length).trim() || null;
+  return { activity, activityLabel: label, status, version: Number(formation?.version) || 0, skills,
+    focus: String(formation?.knowledge ?? "").match(/Estratégia para ([^:\n]+):/)?.[1] ?? null,
+    structure: line("- Estrutura (CBO/ABO):"), goal: line("- Objetivo e destino:") };
 }
 type Period = ReturnType<typeof analyticsPeriod>;
 async function readPixelDiagnostics(client: SupabaseClient, org: string, account: string, period: Period) {
