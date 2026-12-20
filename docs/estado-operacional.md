@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — Seletor de contas do Meta Ads limpo e atualizado
+
+- O seletor de contas usava só a lista gravada no dia da conexão. Agora, ao abrir o relatório, o painel consulta a Meta (`me/adaccounts`) e atualiza nomes e situação das contas.
+- Ficam escondidas as contas desativadas e as contas sem nome que o perfil só pode ver ("unknown (Read-Only)"). A Meta cria essas contas sozinha, principalmente para mensagens de marketing do WhatsApp. O nome "unknown" vem da própria Meta, não da integração.
+- A conta conectada aparece sempre. Uma conta sem nome passa a se chamar "Conta automática da Meta (somente leitura)".
+- Nenhuma conta nova é acrescentada sem passar pela conexão: o painel só filtra e renomeia as contas autorizadas no momento da conexão. A conta pedida é validada antes de qualquer consulta à Meta, e o acesso do revisor da Meta continua restrito à conta de teste.
+- Se a Meta não responder, o seletor usa a lista gravada.
+
 ## 20/12/2026 — Meta Ads sem sanfonas: menu horizontal
 
 - Por decisão do Magno, as telas do painel usam menu horizontal, como na configuração do agente (`PanelTabs` e `SectionGroup`), e não sanfonas (`<details>`).

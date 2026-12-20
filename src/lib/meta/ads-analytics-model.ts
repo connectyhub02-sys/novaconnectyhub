@@ -13,6 +13,25 @@ export function analyticsAccounts(metadata: Record<string, unknown>, selected: s
   if (/^act_\d+$/.test(selected) && !accounts.some(a => a.id === selected)) accounts.push({ id: selected, label: selected });
   return accounts.filter((a, i) => accounts.findIndex(b => b.id === a.id) === i);
 }
+export type LiveAdAccount = { id?: unknown; name?: unknown; account_status?: unknown; user_tasks?: unknown };
+const unnamed = (name: string) => !name.trim() || /^unknown\b/i.test(name.trim());
+export const AUTOMATIC_ACCOUNT_LABEL = "Conta automática da Meta (somente leitura)";
+// The stored list is a snapshot from the moment of connection. Refresh it with what Meta reports now:
+// hide disabled accounts and the unnamed read-only accounts Meta creates on its own (e.g. for WhatsApp),
+// keep the connected account always, and never add accounts that were not authorized at connection time.
+export function refineAccounts(stored: AdsAccountOption[], live: LiveAdAccount[] | null, selected: string): AdsAccountOption[] {
+  const byId = new Map((live ?? []).filter(a => typeof a.id === "string").map(a => [String(a.id), a]));
+  return stored.flatMap(account => {
+    const now = byId.get(account.id);
+    const name = now && typeof now.name === "string" ? now.name : account.label;
+    const tasks = Array.isArray(now?.user_tasks) ? now.user_tasks.map(String) : [];
+    const readOnly = now ? !tasks.some(t => t === "ADVERTISE" || t === "MANAGE") : /read-only/i.test(account.label);
+    if (account.id === selected) return [{ id: account.id, label: unnamed(name) || name === account.id ? (readOnly ? AUTOMATIC_ACCOUNT_LABEL : "Conta conectada") : name }];
+    if (now && Number(now.account_status) !== 1) return [];
+    if (unnamed(name) && readOnly) return [];
+    return [{ id: account.id, label: unnamed(name) ? "Conta sem nome na Meta" : name }];
+  });
+}
 export function selectAnalyticsAccount(accounts: AdsAccountOption[], selected: string, requested?: string | null) {
   const id = requested || selected;
   if (!accounts.some(a => a.id === id)) throw new Error("Selecione uma conta autorizada na conexão desta empresa.");

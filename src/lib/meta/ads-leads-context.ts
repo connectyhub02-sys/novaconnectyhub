@@ -38,7 +38,7 @@ export function requireMetaScopes(ctx: AdsLeadsContext, scopes: string[]) {
 }
 export async function adsLeadsGraph(ctx: AdsLeadsContext, path: string, params: Record<string,string> = {}, page = true, method: "GET" | "POST" = "GET", video?: Blob) {
   const token = page ? ctx.pageToken : ctx.token;
-  if (!token || !/^(?:(?:act_)?\d+(?:\/[a-z_]+)?|search)$/.test(path)) throw new Error("Ativo ou credencial Meta indisponível.");
+  if (!token || !/^(?:(?:act_)?\d+(?:\/[a-z_]+)?|search|me\/adaccounts)$/.test(path)) throw new Error("Ativo ou credencial Meta indisponível.");
   const url = new URL(`https://graph.facebook.com/${ctx.config.graphVersion}/${path}`);
   url.searchParams.set("appsecret_proof", createHmac("sha256", ctx.config.appSecret).update(token).digest("hex"));
   if (method === "GET") for (const [k,v] of Object.entries(params)) url.searchParams.set(k,v);

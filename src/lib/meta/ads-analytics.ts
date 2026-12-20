@@ -2,7 +2,7 @@ import "server-only";
 import { checkAdsPayment } from "./ads-payment";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, type AdsLeadsContext } from "./ads-leads-context";
-import { analyticsAccounts, analyticsPeriod, selectAnalyticsAccount, insightMetrics, sumInsights, type AdsCampaignMetrics, type AdsMetrics } from "./ads-analytics-model";
+import { analyticsAccounts, refineAccounts, type LiveAdAccount, analyticsPeriod, selectAnalyticsAccount, insightMetrics, sumInsights, type AdsCampaignMetrics, type AdsMetrics } from "./ads-analytics-model";
 import { pixelConfiguration } from "./pixel-conversions";
 import { getCompanyActivity } from "@/lib/client-os/business-activity";
 import { activityPresets } from "@/lib/whatsapp/activity-presets";
@@ -31,8 +31,18 @@ export async function getMetaAdsAnalytics(client: SupabaseClient, organizationId
   // A USER grant used for App Review may enumerate personal/production assets.
   // Reviewers can read only the expressly selected test account, including
   // after reconnection; the server derives this restriction from app_metadata.
-  const accounts = input.selectedAccountOnly ? authorizedAccounts.filter(a => a.id === ctx.adAccountId) : authorizedAccounts;
+  let accounts = input.selectedAccountOnly ? authorizedAccounts.filter(a => a.id === ctx.adAccountId) : authorizedAccounts;
   const accountId = selectAnalyticsAccount(accounts, ctx.adAccountId, input.accountId);
+  // Only after the requested account was validated against the authorized list: refresh names and hide
+  // disabled or automatic accounts in the selector, keeping the one being viewed.
+  if (!input.selectedAccountOnly && ctx.scopes.some(s => s === "ads_read" || s === "ads_management")) {
+    const live = await adsLeadsGraph(ctx, "me/adaccounts", { fields: "id,name,account_status,user_tasks", limit: "200" }, false)
+      .then(body => Array.isArray(metaRecord(body).data) ? metaRecord(body).data as LiveAdAccount[] : null).catch(() => null);
+    const refined = refineAccounts(accounts, live, ctx.adAccountId);
+    const viewing = accounts.find(a => a.id === accountId);
+    if (viewing && !refined.some(a => a.id === accountId)) refined.push(viewing);
+    accounts = refined;
+  }
   const reportCtx = { ...ctx, adAccountId: accountId };
   if (!ctx.scopes.some(s => s === "ads_read" || s === "ads_management")) throw new Error("Reconecte a Meta com acesso de leitura de anúncios.");
   // Verify live access before loading account-specific reports. Metadata alone

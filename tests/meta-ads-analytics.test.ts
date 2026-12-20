@@ -63,3 +63,24 @@ describe("Meta reporting transport", () => {
     expect(() => analyticsPlan({ status: "error", totals: null } as MetaAdsAnalytics)).toThrow();
   });
 });
+
+describe("refineAccounts", () => {
+  it("hides disabled and unnamed read-only accounts, keeps the connected one and never adds new ones", async () => {
+    const { refineAccounts, AUTOMATIC_ACCOUNT_LABEL } = await import("../src/lib/meta/ads-analytics-model");
+    const stored = [
+      { id: "act_1", label: "Connecty" }, { id: "act_2", label: "unknown (Read-Only)" }, { id: "act_3", label: "Old name" },
+      { id: "act_4", label: "unknown (Read-Only)" }, { id: "act_5", label: "Betel" }, { id: "act_6", label: "Disabled" },
+    ];
+    const live = [
+      { id: "act_2", name: "unknown (Read-Only)", account_status: 1, user_tasks: ["ANALYZE"] },
+      { id: "act_3", name: "New name", account_status: 1, user_tasks: ["ADVERTISE", "MANAGE"] },
+      { id: "act_6", name: "Disabled", account_status: 2, user_tasks: ["MANAGE"] },
+      { id: "act_9", name: "Not authorized", account_status: 1, user_tasks: ["MANAGE"] },
+    ];
+    expect(refineAccounts(stored, live, "act_1")).toEqual([
+      { id: "act_1", label: "Connecty" }, { id: "act_3", label: "New name" }, { id: "act_5", label: "Betel" },
+    ]);
+    expect(refineAccounts(stored, null, "act_4")[2]).toEqual({ id: "act_4", label: AUTOMATIC_ACCOUNT_LABEL });
+    expect(refineAccounts(stored, null, "act_1").map(a => a.id)).toEqual(["act_1", "act_3", "act_5", "act_6"]);
+  });
+});
