@@ -143,7 +143,7 @@ export function MetaAdBuilder({ companyId }: { companyId?: string }) {
     >
       <summary className="cursor-pointer p-5 font-semibold">
         <Megaphone className="mx-2 inline text-blue-600" size={18} />
-        Criar campanha manual
+        Modo completo · criar campanha manual
       </summary>
       <div className="space-y-4 border-t border-slate-100 p-5">
         {setup && (

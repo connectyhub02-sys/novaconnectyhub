@@ -9,6 +9,7 @@ import { limitedOfficialBody } from "@/lib/connectyhub-api/official-request";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { isSameOriginRequest } from "@/lib/security/same-origin-request";
 import { loadInboxContext } from "@/lib/meta/inbox-content";
+import { adsLeadsGraph, loadAdsLeadsContext, metaRecord } from "@/lib/meta/ads-leads-context";
 
 export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) =>
@@ -55,6 +56,18 @@ export async function GET(request: Request) {
         .eq("status", "connected");
       if (numbers.error) throw Error("Não foi possível carregar os números.");
       return json({ account: ctx.adAccountId, page: ctx.pageId, numbers: numbers.data });
+    }
+    if (params.get("view") === "cities") {
+      // City search for ad targeting: the owner types a name instead of a Meta location code.
+      const { client, organizationId } = await manager(request);
+      const q = (params.get("q") ?? "").trim();
+      if (q.length < 2 || q.length > 80) return json({ cities: [] });
+      const ctx = await loadAdsLeadsContext(client, organizationId);
+      const body = await adsLeadsGraph(ctx, "search", { type: "adgeolocation", location_types: JSON.stringify(["city"]), q, country_code: "BR", limit: "8" }, false);
+      const cities = (Array.isArray(body.data) ? body.data : []).map(metaRecord)
+        .filter(c => typeof c.key === "string" && /^\d{1,30}$/.test(c.key) && typeof c.name === "string")
+        .map(c => ({ key: String(c.key), name: String(c.name), region: typeof c.region === "string" ? c.region : "" }));
+      return json({ cities });
     }
     const { client, organizationId, company, workspace } = await metaOrganicAccess(request);
     const entitlement = resolvePlanFeatureEntitlement("meta_organic_insights", {

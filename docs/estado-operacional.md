@@ -1,5 +1,18 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — Campanha assistida no Meta Ads
+
+- O botão "Campanha assistida" abre um assistente de 6 passos com uma pergunta por tela:
+  - objetivo: WhatsApp da empresa ou site;
+  - o que anunciar: produto do catálogo ou texto livre, mais a oferta;
+  - onde: busca da cidade pelo nome, que inclui 25 km ao redor, ou o Brasil inteiro;
+  - investimento: valor por dia e número de dias, com o total máximo;
+  - anúncio: foto e vídeo, texto sugerido e editável, categoria especial pré-marcada para imóveis;
+  - revisão.
+- O assistente cria campanha, conjunto, criativo e anúncio sempre pausados, pelas mesmas ações de `meta-tools` do montador. Ativar fica com o dono, pelo botão "Revisar e ativar na Meta". Não usa créditos de IA.
+- Novo `GET /api/dashboard/meta-tools?view=cities&q=` (rota interna do painel, só para gestor autorizado): busca cidades pela Graph `search?type=adgeolocation`. O `adsLeadsGraph` agora aceita o caminho `search`.
+- O montador antigo virou "Modo completo · criar campanha manual".
+
 ## 20/12/2026 — Gestor de Meta Ads formado nos 44 ramos
 
 - A migração `0323_meta_ads_formations.sql`, já aplicada, preencheu na Escola de Agentes a formação da função `meta` para os 44 ramos de atuação. Ficou como versão 1, marcada como formada. Só preencheu formações vazias e nunca editadas; o que já estava escrito na Escola foi mantido.

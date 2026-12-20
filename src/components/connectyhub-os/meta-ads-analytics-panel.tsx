@@ -1,5 +1,6 @@
 "use client";
 import { MetaAdBuilder } from "./meta-ad-builder";
+import { MetaAssistedCampaign } from "./meta-assisted-campaign";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpDown, Building2, CalendarDays, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users } from "lucide-react";
 import { EmptyState } from "./ui-kit";
@@ -57,12 +58,13 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const [mode, setMode] = useState<"agent" | "assisted" | "full">("full");
   const [filter, setFilter] = useState<"all" | "active" | "off">("all"), [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "spend", desc: true });
-  const builder = useRef<HTMLDivElement>(null);
+  const builder = useRef<HTMLDivElement>(null), assisted = useRef<HTMLElement>(null);
   function openMode(next: "agent" | "assisted" | "full") {
     setMode(next);
     requestAnimationFrame(() => {
       if (next === "agent" && studio.current) { studio.current.open = true; studio.current.scrollIntoView({ block: "start", behavior: "smooth" }); }
-      if (next === "assisted") builder.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+      if (next === "assisted") assisted.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+      if (next === "full") builder.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     });
   }
   const rows = (report?.campaignList ?? [])
@@ -121,6 +123,12 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
           <button key={id} type="button" aria-pressed={mode === id} onClick={() => openMode(id)} className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${mode === id ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`}><Icon size={13}/>{label}</button>)}
       </div>
     </section></>}
+    {mode === "assisted" && !notConnected && <section ref={assisted} aria-label="Campanha assistida" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MessagesSquare size={16} className="text-blue-600"/>Campanha assistida</h2>
+        <button type="button" onClick={() => setMode("full")} className="text-xs text-slate-500 hover:text-slate-800">Fechar</button></div>
+      {report && report.connectedAccountId !== report.selectedAccountId ? <p className="text-sm text-slate-600">Selecione a conta conectada para criar uma campanha.</p>
+        : report ? <MetaAssistedCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} manager={report.manager}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
+    </section>}
     {loading && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">Consultando a conta e os registros desta empresa…</p>}
     {error && !notConnected && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{error} <a className="underline" href={integrationHref}>Ver conexão Meta</a></p>}
     {report && <>
