@@ -2,6 +2,8 @@ import {parseSpeechEffects,validateEffectsFormat,validateLongFormat,studioFormat
 import {parseDictionaryIds} from './studio-dictionaries';
 import {prepareSpeech,splitSpeechText,performancePrefix,type SpeechScript} from './performance';
 import {VoiceError} from './contract';
+// 2.5 e 3.1 são desligados pelo Google em 30/01/2027; seguem aceitos até lá.
+export const geminiStudioTtsModels=['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts','gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts','gemini-2.5-pro-preview-tts'] as const;
 export const studioDefinitions={
  transcription:{name:'Transcrição',model:'scribe_v2',provider:'elevenlabs',feature:'studio_transcription',unit:'minute',audio:true},
  audio_isolation:{name:'Limpeza de áudio',model:'audio-isolation-v1',provider:'elevenlabs',feature:'studio_audio_isolation',unit:'minute',audio:true},
@@ -12,7 +14,7 @@ export const studioDefinitions={
  voice_design_save:{name:'Salvar voz desenhada',model:'voice-design-save',provider:'elevenlabs',feature:'studio_voice_design_save',unit:'request',audio:false},
  dictionary_create:{name:'Dicionário de pronúncia',model:'pronunciation-dictionary',provider:'elevenlabs',feature:'studio_dictionary',unit:'request',audio:false},
  dubbing:{name:'Dublagem',model:'dubbing-v1',provider:'elevenlabs',feature:'studio_dubbing',unit:'minute',audio:true},
- gemini_tts:{name:'Voz nativa Gemini',model:'gemini-3.1-flash-tts-preview',provider:'gemini',feature:'voice_generation_audio',unit:'token',audio:false},
+ gemini_tts:{name:'Voz nativa Gemini',model:'gemini-3.8-flash-tts',provider:'gemini',feature:'voice_generation_audio',unit:'token',audio:false},
  long_tts:{name:'Texto longo (e-book)',model:'eleven_multilingual_v2',provider:'elevenlabs',feature:'text_to_speech',unit:'character',audio:false},
  sound_effects:{name:'Efeitos sonoros',model:'eleven_text_to_sound_v2',provider:'elevenlabs',feature:'studio_sound_effects',unit:'minute',audio:false},
  music:{name:'Música',model:'music_v1',provider:'elevenlabs',feature:'studio_music',unit:'minute',audio:false},
@@ -51,7 +53,7 @@ export function parseStudioInput(raw:unknown):StudioInput{
  const result:StudioInput={operation,model_id:b.model_id===undefined?d.model:text(b.model_id,1,100)};
  if(operation==='long_tts'){if(!(longTextModels as readonly string[]).includes(result.model_id))throw fail('Modelo não suportado para esta operação.');}
  else if(operation!=='gemini_tts'&&result.model_id!==d.model)throw fail('Modelo não suportado para esta operação.');
- if(operation==='gemini_tts'&&!['gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts','gemini-2.5-pro-preview-tts'].includes(result.model_id))throw fail('Modelo de voz não suportado.');
+ if(operation==='gemini_tts'&&!(geminiStudioTtsModels as readonly string[]).includes(result.model_id))throw fail('Modelo de voz não suportado.');
  const allowed=['operation','model_id'];
  if(d.audio){allowed.push('asset_id');result.asset_id=uuid(b.asset_id);}
  switch(operation){

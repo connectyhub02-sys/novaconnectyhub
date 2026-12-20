@@ -6,6 +6,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { loadR2Config, putR2Object } from "@/lib/storage/r2";
 import { assertStorageUploadAllowed, recordOrganizationStorageUsage } from "@/lib/storage/quotas";
 import { loadGeminiCredentials } from "./credentials";
+import { geminiTtsPcm, isTranscriptOnlyGeminiTts } from "./tts-audio";
 import { billableGeminiUnits, estimateTokensFromText, extractGeminiUsageMetadata } from "@/lib/billing/metered-usage";
 
 type JsonRecord = Record<string, unknown>;
@@ -200,7 +201,7 @@ async function requestGeminiPcmAudio(input: {
       body: JSON.stringify({
         contents: [{
           parts: [{
-            text: buildGeminiTtsPrompt(input.text),
+            text: buildGeminiTtsPrompt(input.text, input.modelId),
           }],
         }],
         generationConfig: {
@@ -220,13 +221,14 @@ async function requestGeminiPcmAudio(input: {
     const data = await readProviderResponse(response);
 
     if (response.ok) {
-      const base64Audio = extractGeminiInlineAudio(data);
+      const inlineAudio = extractGeminiInlineAudio(data);
 
-      if (base64Audio) {
-        const bytes = Uint8Array.from(Buffer.from(base64Audio, "base64"));
+      if (inlineAudio) {
+        // 3.8 returns a WAV file, older models raw PCM: keep PCM so one header is added later.
+        const bytes = Uint8Array.from(geminiTtsPcm(inlineAudio.mimeType, Buffer.from(inlineAudio.data, "base64")));
         const metadata = extractGeminiUsageMetadata(data);
         // A fallback remains explicitly marked; audio duration is measured from PCM.
-        const inputTokens = estimateTokensFromText(buildGeminiTtsPrompt(input.text));
+        const inputTokens = estimateTokensFromText(buildGeminiTtsPrompt(input.text, input.modelId));
         const outputTokens = Math.ceil(bytes.byteLength / (pcmSampleRate * pcmChannels * pcmSampleWidthBytes) * 25);
         const usage = metadata ? billableGeminiUnits(metadata) : { inputTokens, outputTokens, totalTokens: inputTokens + outputTokens };
         return { bytes, usage: { ...usage, estimated: !metadata } };
@@ -248,7 +250,9 @@ async function requestGeminiPcmAudio(input: {
   throw new Error(lastError ?? "Nao foi possivel gerar audio com Gemini.");
 }
 
-function buildGeminiTtsPrompt(text: string) {
+function buildGeminiTtsPrompt(text: string, modelId: string) {
+  // 3.8+ voices read the whole text aloud, instructions included: send the transcript only.
+  if (isTranscriptOnlyGeminiTts(modelId)) return text;
   return [
     "Synthesize speech for the transcript below. Read only the transcript; do not read these instructions.",
     "Use natural Brazilian Portuguese pacing, warm commercial tone, and short WhatsApp-style delivery.",
@@ -275,9 +279,10 @@ function extractGeminiInlineAudio(value: unknown) {
       const record = readRecord(part);
       const inlineData = readRecord(record?.inlineData) ?? readRecord(record?.inline_data);
       const data = inlineData?.data;
+      const mimeType = inlineData?.mimeType ?? inlineData?.mime_type;
 
       if (typeof data === "string" && data.trim()) {
-        return data.trim();
+        return { data: data.trim(), mimeType: typeof mimeType === "string" ? mimeType : null };
       }
     }
   }

@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — Voz Gemini 3.8 no lugar dos modelos que o Google desliga em 30/01/2027
+
+- A voz padrão passou de `gemini-3.1-flash-tts-preview` para `gemini-3.8-flash-tts`. Valores antigos gravados (2.5 e 3.1) são trocados pelo padrão. Fica disponível também o `gemini-3.8-flash-lite-tts`, de menor custo.
+- Testado na API real em 20/12/2026, com a mesma frase e a voz Kore: os modelos 3.8 devolvem um arquivo `audio/wav` com cabeçalho (os anteriores devolviam PCM cru) e leem em voz alta qualquer instrução enviada junto do texto (o áudio ficou 2,5x mais longo). O código passou a extrair o PCM do WAV (`src/lib/gemini/tts-audio.ts`) e a mandar só o texto para os modelos 3.8.
+- Preço (2x, câmbio de R$ 6): 3.8 Flash TTS custa US$ 0,50 por milhão de tokens de texto e US$ 9 de áudio até 31/12, e o dobro a partir de 01/01/2027. O 3.1 custava US$ 1 e US$ 20. O Lite sai por US$ 0,50 e US$ 6. Migração `0322_gemini_38_tts`: modelos, tarifas do painel (tokens e caracteres), API pública (`flash-3.8-tts` e `flash-lite-3.8-tts`) e aviso de desligamento nos modelos antigos.
+- APIs e documentação: catálogo público, guia `docs/guia-integracao-api-llm.md` e contrato da API de voz (`gemini_tts`: `model_id` opcional, padrão 3.8, texto falado literalmente).
+
 ## 19/12/2026 — Modelos Gemini atualizados para a tabela atual do Google
 
 - Conferido na tabela oficial (19/12/2026): o `gemini-3.5-flash` saiu do AI Studio e o Google executa os pedidos a ele no `gemini-3.6-flash`. O `gemini-2.5-flash` e o `gemini-2.5-pro` foram desligados em 01/12/2026. Os TTS `gemini-2.5-*-preview-tts` e `gemini-3.1-flash-tts-preview` serão desligados em 30/01/2027 (substituto: `gemini-3.8-flash-tts`). O padrão recomendado pelo Google agora é a família Gemini 4 (`gemini-helium`, US$ 1,50/US$ 7,50), que não aceita temperatura nem cache explícito e pensa em nível alto por padrão.

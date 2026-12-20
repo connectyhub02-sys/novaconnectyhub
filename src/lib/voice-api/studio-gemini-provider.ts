@@ -1,5 +1,7 @@
 import 'server-only';
 import { geminiTtsVoices } from '@/lib/gemini/tts';
+import { geminiTtsPcm } from '@/lib/gemini/tts-audio';
+import { geminiStudioTtsModels } from './studio-contract';
 import { VoiceError } from './contract';
 import { voiceBody } from './contract';
 
@@ -8,7 +10,7 @@ import { voiceBody } from './contract';
 // and settles exactly one tariff before exposing the private audio.
 const audioLimit = 20_000_000;
 const jsonLimit = 28_000_000;
-const models = new Set(['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts']);
+const models = new Set<string>(geminiStudioTtsModels);
 export function studioGeminiRequest(input: { text: string; voiceId: string; modelId: string }) {
   const voice = geminiTtsVoices.find(v => v.voiceId === input.voiceId);
   if (!voice) throw new VoiceError('voice_unavailable', 422, 'Escolha uma voz nativa disponível para este modelo.');
@@ -49,15 +51,18 @@ export async function readStudioGeminiResult(response: Response) {
   if (data?.candidates?.length !== 1 || candidate?.finishReason !== 'STOP' || parts?.length !== 1 || !inline || typeof inline.data !== 'string') {
     throw new VoiceError('provider_result_incomplete', 502, 'A geração de voz não terminou corretamente.');
   }
-  // The documented output is mono signed 16-bit little-endian PCM at 24 kHz.
+  // 2.5/3.1 return mono 16-bit PCM at 24 kHz; 3.8 returns the same PCM inside a WAV.
   // Refuse other rates/codecs rather than silently producing corrupt WAV files.
   const mime = inline.mimeType?.toLowerCase().replace(/\s/g, '');
-  if (!mime || !/^audio\/l16;(?:codec=pcm;)?rate=24000(?:;channels=1)?$/.test(mime)) throw new VoiceError('audio_format', 502, 'Formato de voz inesperado.');
+  if (!mime || !(/^audio\/l16;(?:codec=pcm;)?rate=24000(?:;channels=1)?$/.test(mime) || /^audio\/(?:x-)?wav$/.test(mime))) throw new VoiceError('audio_format', 502, 'Formato de voz inesperado.');
   if (inline.data.length > Math.ceil(audioLimit / 3) * 4 || (inline.data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(inline.data))) {
     throw new VoiceError('audio_limit', 502, 'Resultado de voz inválido ou acima do limite.');
   }
-  const pcm = Buffer.from(inline.data, 'base64');
-  if (!pcm.length || pcm.length % 2 || pcm.length > audioLimit || pcm.toString('base64') !== inline.data) throw new VoiceError('audio_format', 502, 'Áudio incompleto.');
+  const raw = Buffer.from(inline.data, 'base64');
+  if (!raw.length || raw.length > audioLimit || raw.toString('base64') !== inline.data) throw new VoiceError('audio_format', 502, 'Áudio incompleto.');
+  let pcm: Buffer;
+  try { pcm = geminiTtsPcm(mime, raw); } catch { throw new VoiceError('audio_format', 502, 'Formato de voz inesperado.'); }
+  if (!pcm.length || pcm.length % 2) throw new VoiceError('audio_format', 502, 'Áudio incompleto.');
   const inputTokens = data.usageMetadata?.promptTokenCount, outputTokens = data.usageMetadata?.candidatesTokenCount;
   const usage = Number.isSafeInteger(inputTokens) && Number.isSafeInteger(outputTokens) && inputTokens! >= 0 && outputTokens! > 0
     ? { inputTokens: inputTokens!, outputTokens: outputTokens! } : null;

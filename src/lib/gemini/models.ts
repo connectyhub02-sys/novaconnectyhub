@@ -1,5 +1,5 @@
 export const defaultGeminiModel = "gemini-3.8-flash";
-export const defaultGeminiTtsModel = "gemini-3.1-flash-tts-preview";
+export const defaultGeminiTtsModel = "gemini-3.8-flash-tts";
 
 // Google desligou ou redireciona estes modelos; todos os agentes usam o padrão atual
 // (mesmo preço do 3.6). Atualizado em 19/12/2026 pela tabela oficial de descontinuação.
@@ -9,6 +9,10 @@ const modelReplacements: Record<string, string> = {
   "gemini-3.5-flash": defaultGeminiModel,
   "gemini-3.6-flash": defaultGeminiModel,
   "gemini-3.7-flash": defaultGeminiModel,
+  // Vozes desligadas pelo Google em 30/01/2027.
+  "gemini-2.5-flash-preview-tts": defaultGeminiTtsModel,
+  "gemini-2.5-pro-preview-tts": defaultGeminiTtsModel,
+  "gemini-3.1-flash-tts-preview": defaultGeminiTtsModel,
 };
 
 export function normalizeGeminiModel(value: string | null | undefined) {

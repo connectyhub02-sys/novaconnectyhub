@@ -41,7 +41,7 @@ export const publicAiModelDefinitions = [
     "id": "flash-2.5-preview-tts",
     "name": "Flash 2.5 Preview Voz",
     "family": "voice",
-    "profile": "Geração de fala a partir de texto.",
+    "profile": "Geração de fala a partir de texto. Desligado pelo Google em 30/01/2027; use o Flash 3.8 Voz.",
     "consumption": "Conforme o conteúdo processado",
     "recommended": false,
     "capabilities": [
@@ -52,7 +52,7 @@ export const publicAiModelDefinitions = [
     "id": "pro-2.5-preview-tts",
     "name": "Pro 2.5 Preview Voz",
     "family": "voice",
-    "profile": "Geração de fala a partir de texto.",
+    "profile": "Geração de fala a partir de texto. Desligado pelo Google em 30/01/2027; use o Flash 3.8 Voz.",
     "consumption": "Maior conforme a tarefa",
     "recommended": false,
     "capabilities": [
@@ -525,7 +525,31 @@ export const publicAiModelDefinitions = [
     "id": "flash-3.1-tts-preview",
     "name": "Flash 3.1 Voz Preview",
     "family": "voice",
-    "profile": "Geração de fala a partir de texto.",
+    "profile": "Geração de fala a partir de texto. Desligado pelo Google em 30/01/2027; use o Flash 3.8 Voz.",
+    "consumption": "Conforme o conteúdo processado",
+    "recommended": false,
+    "capabilities": [
+      "audio_output",
+      "batch"
+    ]
+  },
+  {
+    "id": "flash-3.8-tts",
+    "name": "Flash 3.8 Voz",
+    "family": "voice",
+    "profile": "Voz natural em 130 idiomas, incluindo português. Recomendado para fala. Devolve audio/wav (24 kHz, mono, 16 bits); envie só o texto a ser falado.",
+    "consumption": "Conforme o conteúdo processado",
+    "recommended": false,
+    "capabilities": [
+      "audio_output",
+      "batch"
+    ]
+  },
+  {
+    "id": "flash-lite-3.8-tts",
+    "name": "Flash-Lite 3.8 Voz",
+    "family": "voice",
+    "profile": "Voz em grande volume e menor custo, 101 idiomas, incluindo português. Devolve audio/wav (24 kHz, mono, 16 bits); envie só o texto a ser falado.",
     "consumption": "Conforme o conteúdo processado",
     "recommended": false,
     "capabilities": [
