@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Megaphone } from "lucide-react";
 import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
 
@@ -27,21 +27,19 @@ export function MetaAdBuilder({ companyId }: { companyId?: string }) {
   const [done, setDone] = useState<Record<string, Receipt>>({});
   const [version, setVersion] = useState(0);
   const started = Object.keys(done).length > 0;
-  async function load() {
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch(url + "&view=setup", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw Error(data.error);
-      setDest(data.numbers?.length ? "WHATSAPP" : "WEBSITE");
-      setSetup(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Confira a conexão Meta.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  // The form opens already loaded (no accordion to expand).
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch(url + "&view=setup", { cache: "no-store", signal: abort.signal })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error);
+        setDest(data.numbers?.length ? "WHATSAPP" : "WEBSITE");
+        setSetup(data);
+      })
+      .catch((e) => { if (!abort.signal.aborted) setError(e instanceof Error ? e.message : "Confira a conexão Meta."); });
+    return () => abort.abort();
+  }, [url]);
   async function submit(form: HTMLFormElement) {
     if (busy || uncertain || done.ad || !setup) return;
     const data = new FormData(form);
@@ -135,16 +133,11 @@ export function MetaAdBuilder({ companyId }: { companyId?: string }) {
     }
   }
   return (
-    <details
-      className="rounded-2xl border border-slate-200 bg-white text-slate-900"
-      onToggle={(e) => {
-        if (e.currentTarget.open && !setup && !busy) void load();
-      }}
-    >
-      <summary className="cursor-pointer p-5 font-semibold">
-        <Megaphone className="mx-2 inline text-blue-600" size={18} />
-        Modo completo · criar campanha manual
-      </summary>
+    <section className="rounded-2xl border border-slate-200 bg-white text-slate-900">
+      <h2 className="flex items-center gap-2 p-5 font-semibold">
+        <Megaphone className="text-blue-600" size={18} />
+        Criar campanha manual
+      </h2>
       <div className="space-y-4 border-t border-slate-100 p-5">
         {setup && (
           <form
@@ -299,13 +292,13 @@ export function MetaAdBuilder({ companyId }: { companyId?: string }) {
             )}
           </form>
         )}
-        {!setup && busy && <p role="status">Verificando conta…</p>}
+        {!setup && !error && <p role="status">Verificando conta…</p>}
         {error && (
           <p className="text-sm text-rose-700" role="alert">
             {error}
           </p>
         )}
       </div>
-    </details>
+    </section>
   );
 }

@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — Meta Ads sem sanfonas: menu horizontal
+
+- Por decisão do Magno, as telas do painel usam menu horizontal, como na configuração do agente (`PanelTabs` e `SectionGroup`), e não sanfonas (`<details>`).
+- O Meta Ads agora tem um menu horizontal com as abas Campanhas, Deixa com o gestor, Campanha assistida, Criar manual, Estúdio de criativos, Medição e pixel e Formulários Lead Ads. Saíram os botões de modo da faixa do gestor e as duas sanfonas do fim da tela.
+- O montador manual abre já carregado. O estúdio separa "Criar e analisar" de "Tendências e ideias" num submenu, e os slides do carrossel aparecem sem sanfona.
+- Ainda há sanfona em `meta-campaign-results.tsx` (recuperações das campanhas de WhatsApp), que fica fora do Meta Ads. A de `meta-whatsapp-message.tsx` foi mantida de propósito: ela imita a lista de opções do próprio WhatsApp.
+
 ## 20/12/2026 — Ligar, desligar e mudar orçamento na tabela do Meta Ads
 
 - A tabela de campanhas ganhou o botão azul de ligar e desligar e um lápis no orçamento diário. Os dois só funcionam na conta de anúncios conectada à empresa, e nada muda sem a janela de confirmação.

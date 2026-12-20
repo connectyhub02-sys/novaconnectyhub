@@ -3,11 +3,12 @@ import { MetaAdBuilder } from "./meta-ad-builder";
 import { MetaAssistedCampaign } from "./meta-assisted-campaign";
 import { MetaManagerCampaign } from "./meta-manager-campaign";
 import { BudgetEditButton, CampaignControlDialog, CampaignSwitch, type ControlRequest } from "./meta-campaign-controls";
-import { useEffect, useRef, useState } from "react";
-import { ArrowUpDown, Building2, CalendarDays, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowUpDown, Building2, CalendarDays, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users, Palette, Gauge, ClipboardList } from "lucide-react";
 import { EmptyState } from "./ui-kit";
 import type { MetaAdsAnalytics } from "@/lib/meta/ads-analytics";
 import { PageHeader, Panel } from "./panel-primitives";
+import { PanelTabs } from "./panel-tabs";
 import { MetaPixelPanel } from "./meta-pixel-panel";
 import { MetaAdsLeadsPanel } from "./meta-ads-leads-panel";
 import { MetaCreativeStudio } from "./meta-creative-studio";
@@ -20,8 +21,6 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const [account, setAccount] = useState(""), [days, setDays] = useState("30"), [since, setSince] = useState(""), [until, setUntil] = useState("");
   const [query, setQuery] = useState("days=30"), [revision, setRevision] = useState(0), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const [ai, setAi] = useState(""), [aiBusy, setAiBusy] = useState(false);
-  const [advanced, setAdvanced] = useState<"medicao" | "leads" | null>(null);
-  const studio = useRef<HTMLDetailsElement>(null);
   const endpoint = `/api/dashboard/meta-analytics?${query}${companyId ? `&companyId=${encodeURIComponent(companyId)}` : ""}`;
   const integrationHref = admin ? "/admin/meta" : "/dashboard/integracoes#meta-ads-guiado";
   useEffect(() => {
@@ -57,18 +56,10 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const t = report?.totals;
   const notConnected = !loading && !report && Boolean(error);
   const maxSpend = Math.max(1, ...(report?.daily.map(d => d.spend) || []));
-  const [mode, setMode] = useState<"agent" | "assisted" | "full">("full");
+  const [tab, setTab] = useState<MetaAdsTab>("campaigns");
   const [filter, setFilter] = useState<"all" | "active" | "off">("all"), [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "spend", desc: true });
-  const builder = useRef<HTMLDivElement>(null), assisted = useRef<HTMLElement>(null), agent = useRef<HTMLElement>(null);
-  function openMode(next: "agent" | "assisted" | "full") {
-    setMode(next);
-    requestAnimationFrame(() => {
-      if (next === "agent") agent.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-      if (next === "assisted") assisted.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-      if (next === "full") builder.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-    });
-  }
+  function openMode(next: MetaAdsTab) { setTab(next); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" })); }
   const rows = (report?.campaignList ?? [])
     .filter(c => filter === "all" || (filter === "active" ? c.status === "ACTIVE" : c.status !== "ACTIVE"))
     .filter(c => !search.trim() || c.name.toLowerCase().includes(search.trim().toLowerCase()))
@@ -123,23 +114,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
           </span></p>
           <p className="text-[11px] text-slate-500">{manager?.activityLabel ? `Formação em ${manager.focus ?? manager.activityLabel}` : "Ramo de atuação não definido"}</p></div>
       </div>
-      <div role="group" aria-label="Como trabalhar" className="ml-auto flex flex-wrap gap-1 rounded-lg bg-white p-0.5 ring-1 ring-slate-200">
-        {([["agent", Sparkles, "Deixa com o gestor"], ["assisted", MessagesSquare, "Campanha assistida"], ["full", SlidersHorizontal, "Modo completo"]] as const).map(([id, Icon, label]) =>
-          <button key={id} type="button" aria-pressed={mode === id} onClick={() => openMode(id)} className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${mode === id ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`}><Icon size={13}/>{label}</button>)}
-      </div>
     </section></>}
-    {mode === "agent" && !notConnected && <section ref={agent} aria-label="Deixa com o gestor" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Sparkles size={16} className="text-blue-600"/>Deixa com o gestor</h2>
-        <button type="button" onClick={() => setMode("full")} className="text-xs text-slate-500 hover:text-slate-800">Fechar</button></div>
-      {report && report.connectedAccountId !== report.selectedAccountId ? <p className="text-sm text-slate-600">Selecione a conta conectada para o gestor criar uma campanha.</p>
-        : report ? <MetaManagerCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} organizationId={report.organizationId} admin={admin} manager={report.manager} currency={report.account.currency}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
-    </section>}
-    {mode === "assisted" && !notConnected && <section ref={assisted} aria-label="Campanha assistida" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MessagesSquare size={16} className="text-blue-600"/>Campanha assistida</h2>
-        <button type="button" onClick={() => setMode("full")} className="text-xs text-slate-500 hover:text-slate-800">Fechar</button></div>
-      {report && report.connectedAccountId !== report.selectedAccountId ? <p className="text-sm text-slate-600">Selecione a conta conectada para criar uma campanha.</p>
-        : report ? <MetaAssistedCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} manager={report.manager} currency={report.account.currency}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
-    </section>}
     {loading && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">Consultando a conta e os registros desta empresa…</p>}
     {error && !notConnected && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{error} <a className="underline" href={integrationHref}>Ver conexão Meta</a></p>}
     {report && <>
@@ -152,13 +127,17 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
         <Kpi tone="indigo" icon={Users} label="Leads" value={number(t?.leads, 2)} hint={report.crm?.imported ? `${number(report.crm.imported)} no CRM` : "atribuídos pela Meta"}/>
         <Kpi tone="amber" icon={Target} label="Custo por lead" value={money(t?.cpl)} hint={t?.roas ? `ROAS ${number(t.roas, 2)}×` : "investido ÷ leads"}/>
       </div>
+    </>}
+    {!notConnected && <PanelTabs variant="menu" label="Meta Ads" value={tab} onChange={setTab} items={[
+      { id: "campaigns", label: "Campanhas", icon: Megaphone }, { id: "agent", label: "Deixa com o gestor", shortLabel: "Gestor", icon: Sparkles },
+      { id: "assisted", label: "Campanha assistida", shortLabel: "Assistida", icon: MessagesSquare }, { id: "manual", label: "Criar manual", shortLabel: "Manual", icon: SlidersHorizontal },
+      { id: "studio", label: "Estúdio de criativos", shortLabel: "Estúdio", icon: Palette }, { id: "measurement", label: "Medição e pixel", shortLabel: "Pixel", icon: Gauge },
+      { id: "leads", label: "Formulários Lead Ads", shortLabel: "Lead Ads", icon: ClipboardList },
+    ]}/>}
+    {tab === "campaigns" && report && <>
       <section aria-label="Campanhas" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 pt-2">
-          <span className="-mb-px inline-flex items-center gap-1.5 border-b-2 border-blue-600 px-1 pb-2 text-sm font-semibold text-blue-700"><Megaphone size={15}/>Campanhas <span className="rounded-full bg-blue-50 px-1.5 text-[11px]">{report.campaignList.length}</span></span>
-          {([["medicao", "Medição e pixel"], ["leads", "Formulários Lead Ads"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={advanced === id} onClick={() => setAdvanced(advanced === id ? null : id)} className={`-mb-px border-b-2 px-1 pb-2 text-sm font-medium ${advanced === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>{label}</button>)}
-        </div>
         <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-          <button type="button" onClick={() => openMode("agent")} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"><Plus size={14}/>Criar</button>
+          <button type="button" onClick={() => openMode("assisted")} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"><Plus size={14}/>Criar</button>
           <div role="group" aria-label="Filtrar campanhas" className="flex rounded-lg ring-1 ring-slate-200">
             {([["all", "Todas"], ["active", `Ativas · ${activeCount}`], ["off", "Desativadas"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={`px-2.5 py-1 text-xs first:rounded-l-lg last:rounded-r-lg ${filter === id ? "bg-blue-50 font-semibold text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}>{label}</button>)}
           </div>
@@ -187,8 +166,6 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
           </tr>; })}</tbody>
           <tfoot className="sticky bottom-0 border-t border-slate-200 bg-white font-medium"><tr><td className="px-3 py-2" colSpan={7}>Resultados de {rows.length} campanha(s)</td><td className="px-3 py-2 text-right">{money(t?.spend)}</td><td className="px-3 py-2 text-right">{number(t?.impressions)}</td><td className="px-3 py-2 text-right">{number(t?.clicks)}</td></tr></tfoot>
         </table></div>}
-        {advanced === "medicao" ? <div className="border-t border-slate-200 p-3"><MetaPixelPanel companyId={companyId}/></div> : null}
-        {advanced === "leads" ? <div className="border-t border-slate-200 p-3"><MetaAdsLeadsPanel companyId={companyId}/></div> : null}
       </section>
       <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
         <Panel title="Investimento por dia" eyebrow="Meta Insights">
@@ -208,16 +185,26 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       </div>
       <p className="text-[11px] leading-4 text-slate-500">Meta Insights usa a atribuição da conta e a data da conversão. Leads do CRM vêm dos formulários da Página {report.pageId || "não selecionada"}, incluindo testes, e não entram no custo por lead. Ads MCP: {report.mcpAuthorized ? "autorizado" : "requer autorização"}. CRM: {number(report.crm?.imported)} importados, {number(report.crm?.failed)} falhas.</p>
     </>}
+    {tab === "agent" && <section aria-label="Deixa com o gestor" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex items-center gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Sparkles size={16} className="text-blue-600"/>Deixa com o gestor</h2></div>
+      {report && report.connectedAccountId !== report.selectedAccountId ? <p className="text-sm text-slate-600">Selecione a conta conectada para o gestor criar uma campanha.</p>
+        : report ? <MetaManagerCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} organizationId={report.organizationId} admin={admin} manager={report.manager} currency={report.account.currency}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
+    </section>}
+    {tab === "assisted" && <section aria-label="Campanha assistida" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex items-center gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MessagesSquare size={16} className="text-blue-600"/>Campanha assistida</h2></div>
+      {report && report.connectedAccountId !== report.selectedAccountId ? <p className="text-sm text-slate-600">Selecione a conta conectada para criar uma campanha.</p>
+        : report ? <MetaAssistedCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} manager={report.manager} currency={report.account.currency}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
+    </section>}
+    {tab === "manual" && (report && report.connectedAccountId === report.selectedAccountId ? <div><MetaAdBuilder key={companyId+":"+report.selectedAccountId} companyId={companyId}/></div> : <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{report ? "Selecione a conta conectada para criar uma campanha." : "Carregando a conta…"}</p>)}
+    {tab === "studio" && (report && report.connectedAccountId !== report.selectedAccountId
+      ? <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Selecione a conta conectada para preparar uma campanha.</p>
+      : <MetaCreativeStudio key={companyId} companyId={companyId} accountCurrency={report?.account.currency}/>)}
+    {tab === "measurement" && <MetaPixelPanel companyId={companyId}/>}
+    {tab === "leads" && <MetaAdsLeadsPanel companyId={companyId}/>}
     {control && <CampaignControlDialog request={control} companyId={companyId} onClose={() => setControl(null)} onDone={message => { setControl(null); setControlNotice(message); refresh(); }}/>}
-    <details id="criativos-ia" ref={studio} className="scroll-mt-20 rounded-xl border border-slate-200 bg-white">
-      <summary className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-sm font-semibold"><Sparkles size={15} className="text-blue-600"/>Estúdio completo de criativos · análises, propostas e histórico</summary>
-      {report && report.connectedAccountId !== report.selectedAccountId
-        ? <p className="p-4 text-sm">Selecione a conta conectada para preparar uma campanha.</p>
-        : <MetaCreativeStudio key={companyId} companyId={companyId} accountCurrency={report?.account.currency}/>}
-    </details>
-    {report && report.connectedAccountId===report.selectedAccountId && <div ref={builder} className="scroll-mt-20"><MetaAdBuilder key={companyId+":"+report.selectedAccountId} companyId={companyId}/></div>}
   </div>;
 }
+type MetaAdsTab = "campaigns" | "agent" | "assisted" | "manual" | "studio" | "measurement" | "leads";
 type SortKey = "name" | "budget" | "results" | "cost" | "spend" | "impressions" | "clicks";
 type CampaignRow = MetaAdsAnalytics["campaignList"][number];
 function result(c: CampaignRow) {

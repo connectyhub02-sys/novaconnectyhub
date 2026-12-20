@@ -7,6 +7,7 @@ import { CreativeMediaPreview } from "./creative-media-preview";
 import { MetaTrendResearch } from "./meta-trend-research";
 import { MetaCampaignLaunch } from "./meta-campaign-launch";
 import { SectionGroup, SubSection } from "./section-tabs";
+import { PanelTabs } from "./panel-tabs";
 type Media = { id: string; fileName: string; storageUrl: string; contentType: string };
 type Job = { proposal_approval?: { approvedAt: string; scope: string } | null; id: string; mode: CreativeMode; status: string; brief: CreativeBrief; result: CreativeReport | null; charge_credits: number | null; created_at: string; error_message: string | null };
 const field = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900";
@@ -23,6 +24,7 @@ export function MetaCreativeStudio({ companyId, accountCurrency, publicationsHre
   const [assistance, setAssistance] = useState<"automatic" | "guided">("automatic");
   const [localPreview, setLocalPreview] = useState<Media | null>(null);
   const [approvalCheck, setApprovalCheck] = useState(false);
+  const [view, setView] = useState<"create" | "trends">("create");
   const [tariffs,setTariffs]=useState<{feature:string;inputPerThousand:number;outputPerThousand:number;perMedia:number;minimum:number}[]>([]);
   useEffect(() => () => { if (localPreview) URL.revokeObjectURL(localPreview.storageUrl); }, [localPreview]);
   const automatic = mode === "campaign" && assistance === "automatic";
@@ -112,8 +114,9 @@ export function MetaCreativeStudio({ companyId, accountCurrency, publicationsHre
         setAnalyze(true); setApprovalCheck(false);
         setNotice("Confira o criativo e a verba. Gerar a proposta usa créditos de IA.");
       }}/></fieldset>}
-      <details><summary className="cursor-pointer text-sm text-blue-700">Tendências e ideias</summary><MetaTrendResearch companyId={companyId} onUse={text=>{setMode("analysis");setPrompt(text);setNotice("Pesquisa adicionada como contexto. Selecione seu criativo para analisar.");}}/>
-      </details>
+      <PanelTabs variant="sub" label="Estúdio de criativos" value={view} onChange={setView} items={[{ id: "create", label: "Criar e analisar" }, { id: "trends", label: "Tendências e ideias" }]}/>
+      {view==="trends"&&<MetaTrendResearch companyId={companyId} onUse={text=>{setView("create");setMode("analysis");setPrompt(text);setNotice("Pesquisa adicionada como contexto. Selecione seu criativo para analisar.");}}/>}
+      <div className={view==="trends"?"hidden":"space-y-5"}>
       <p className="text-sm font-semibold">{mode==="analysis"?"1. Envie o criativo · 2. Confira o diagnóstico":"3. Prepare o tráfego pago"}</p>
       {mode==="campaign"&&<button className={button} disabled={busy} onClick={()=>{setMode("analysis");setSourceAnalysisId(null);}}>Voltar à análise do criativo</button>}
       {mode === "campaign" && <fieldset className="rounded-xl bg-blue-50 p-3">
@@ -126,7 +129,7 @@ export function MetaCreativeStudio({ companyId, accountCurrency, publicationsHre
           <label className="block text-sm">Criativo da empresa<select className={field} value={mediaId} disabled={busy} onChange={e => { setMediaId(e.target.value); setExtraMediaIds([]);setSourceAnalysisId(null);setLocalPreview(null); }}><option value="">{mode === "analysis" || automatic ? "Selecione ou envie um arquivo" : "Selecione ou envie um arquivo"}</option>{media.map(m => <option key={m.id} value={m.id}>{m.fileName}</option>)}</select></label>
           <label className={`${button} cursor-pointer`}><Upload size={16}/>Enviar foto, carrossel ou vídeo<input aria-label="Enviar criativo para IA" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4" className="sr-only" disabled={busy} onChange={e => { uploadFiles(Array.from(e.target.files??[])); e.target.value = ""; }}/></label>
           {selectedMedia && <CreativeMediaPreview key={selectedMedia.storageUrl} url={selectedMedia.storageUrl} contentType={selectedMedia.contentType} name={selectedMedia.fileName} pending={Boolean(localPreview)}/>}
-          {extraMediaIds.map((id,i)=>{const m=media.find(a=>a.id===id);return m&&<details key={id} className="rounded-lg border p-2"><summary>Slide {i+2} · {m.fileName}</summary><CreativeMediaPreview url={m.storageUrl} contentType={m.contentType} name={m.fileName}/></details>;})}
+          {extraMediaIds.map((id,i)=>{const m=media.find(a=>a.id===id);return m&&<div key={id} className="rounded-lg border p-2"><p className="text-xs text-slate-600">Slide {i+2} · {m.fileName}</p><CreativeMediaPreview url={m.storageUrl} contentType={m.contentType} name={m.fileName}/></div>;})}
           {mediaId&&media.find(m=>m.id===mediaId)?.contentType.startsWith("image/")&&<label className="block text-sm">Adicionar slide da biblioteca<select aria-label="Adicionar slide do carrossel" className={field} value="" disabled={busy||extraMediaIds.length>=9} onChange={e=>{setExtraMediaIds(ids=>[...ids,e.target.value]);setSourceAnalysisId(null);}}><option value="">Opcional · até 10 imagens na ordem escolhida</option>{media.filter(m=>m.contentType.startsWith("image/")&&m.id!==mediaId&&!extraMediaIds.includes(m.id)).map(m=><option key={m.id} value={m.id}>{m.fileName}</option>)}</select></label>}
           {extraMediaIds.length>0&&<button className={button} disabled={busy} onClick={()=>{setExtraMediaIds([]);setSourceAnalysisId(null);}}>Usar somente a primeira imagem</button>}
           <label className="block text-sm">Produto ou serviço<select className={field} value={productId} disabled={busy} onChange={e=>setProductId(e.target.value)}><option value="">Descrever nas instruções abaixo</option>{products.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
@@ -179,6 +182,7 @@ export function MetaCreativeStudio({ companyId, accountCurrency, publicationsHre
             <p className="text-xs text-slate-500">Créditos utilizados: {current?.charge_credits ?? "Em conferência"}</p>
           </SectionGroup></article>}
         </div>
+      </div>
       </div>
       {error && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}{notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
     </div>}
