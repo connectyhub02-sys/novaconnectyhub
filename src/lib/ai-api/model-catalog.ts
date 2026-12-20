@@ -4,6 +4,6 @@ export type PublicAiModel = {
   consumption: string; recommended: boolean; capabilities: string[]; available: boolean;
   unavailable_reason: string | null;
 };
-export const recommendedAiModel = "flash-3.5";
+export const recommendedAiModel = "flash-3.8";
 export function aiModelDefinition(id: string) { return aiModelDefinitions.find(model => model.id === id); }
 export function publicModelId(providerId: string) { return aiModelDefinitions.find(model => model.providerId === providerId)?.id ?? "connectyhub-auto"; }

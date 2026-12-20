@@ -183,7 +183,7 @@ export const maintenanceIntegrations: IntegrationDefinition[] = [
         env: "GEMINI_DEFAULT_MODEL",
         kind: "identifier",
         requirement: "recommended",
-        help: "Modelo padrao usado pelos agentes. Recomendado: gemini-3.6-flash.",
+        help: "Modelo padrao usado pelos agentes. Recomendado: gemini-3.8-flash.",
       },
       {
         label: "Modelo Gemini de voz",

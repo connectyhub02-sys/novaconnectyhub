@@ -200,7 +200,7 @@ export async function processWhatsappCloneProfileImport(input: {
 
     const generatedProfile = await generateCloneProfileFromSamples({
       apiKey: geminiCredentials.apiKey,
-      model: agent.model_id || geminiCredentials.model,
+      model: normalizeGeminiModel(agent.model_id || geminiCredentials.model),
       agentName: agent.persona_name?.trim() || agent.name,
       samples: sample.outboundTexts,
     });

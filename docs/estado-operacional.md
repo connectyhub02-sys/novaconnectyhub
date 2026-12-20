@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 19/12/2026 — Modelos Gemini atualizados para a tabela atual do Google
+
+- Conferido na tabela oficial (19/12/2026): o `gemini-3.5-flash` saiu do AI Studio e o Google executa os pedidos a ele no `gemini-3.6-flash`. O `gemini-2.5-flash` e o `gemini-2.5-pro` foram desligados em 01/12/2026. Os TTS `gemini-2.5-*-preview-tts` e `gemini-3.1-flash-tts-preview` serão desligados em 30/01/2027 (substituto: `gemini-3.8-flash-tts`). O padrão recomendado pelo Google agora é a família Gemini 4 (`gemini-helium`, US$ 1,50/US$ 7,50), que não aceita temperatura nem cache explícito e pensa em nível alto por padrão.
+- Agentes: o padrão passou do `gemini-3.6-flash` para o `gemini-3.8-flash`, que tem o mesmo preço e é o Flash mais recente da geração 3. Os modelos 2.5, 3.5, 3.6 e 3.7 gravados em agentes são trocados pelo padrão. Antes, transcrição de áudio, análise de imagem, follow-up e clone usavam o `model_id` cru do agente (2.5) sem essa troca. A chave `GEMINI_DEFAULT_MODEL` do cofre (3.6) também passa pela troca.
+- API pública: `flash-3.8` passa a ser o recomendado e o padrão. A chave da Vision está presa ao `flash-3.5` e não foi alterada. Migração `0321_gemini_models_current`: as tarifas do 3.5 (painel e API) passaram a seguir as do 3.6, incluindo o reajuste de 2027, porque é esse o modelo que o Google executa e cobra. Antes, a Vision era cobrada como se o 3.5 custasse US$ 1,50/US$ 9,00.
+- Pendente: migrar a voz para o `gemini-3.8-flash-tts` antes de 30/01/2027 e avaliar o `gemini-helium` com testes de qualidade e custo.
+
 ## 19/12/2026 — IA vendida por 2x o custo e agentes padronizados
 
 - Decisão do titular: a IA passa a ser vendida por 2x o custo do fornecedor, não mais 4x. Migração `0320_ai_markup_2x` aplicada em produção: 477 tarifas de `billing_rates` e 180 de `ai_operation_rates` que estavam em 4x foram encerradas agora e substituídas por cópias com metade do preço. Nada foi apagado. As tarifas futuras (reajuste do Google em 01/01/2027) também ficaram em 2x. Mínimos por chamada e as 3 tarifas fora de 4x (voz por caractere e embeddings) não mudaram. `credit_target_markup` = 2.

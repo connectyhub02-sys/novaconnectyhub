@@ -1,8 +1,14 @@
-export const defaultGeminiModel = "gemini-3.6-flash";
+export const defaultGeminiModel = "gemini-3.8-flash";
 export const defaultGeminiTtsModel = "gemini-3.1-flash-tts-preview";
 
+// Google desligou ou redireciona estes modelos; todos os agentes usam o padrão atual
+// (mesmo preço do 3.6). Atualizado em 19/12/2026 pela tabela oficial de descontinuação.
 const modelReplacements: Record<string, string> = {
   "gemini-2.5-flash": defaultGeminiModel,
+  "gemini-2.5-pro": defaultGeminiModel,
+  "gemini-3.5-flash": defaultGeminiModel,
+  "gemini-3.6-flash": defaultGeminiModel,
+  "gemini-3.7-flash": defaultGeminiModel,
 };
 
 export function normalizeGeminiModel(value: string | null | undefined) {

@@ -1,4 +1,4 @@
-import { geminiLowThinkingConfig } from "@/lib/gemini/models";
+import { geminiLowThinkingConfig, normalizeGeminiModel } from "@/lib/gemini/models";
 import { fetchWhatsappOutbound, type WhatsappOutboundScope } from "@/lib/whatsapp/outbound-delivery";
 import { prepareLeadContact } from "@/lib/automations/lead-contact-preferences";
 import { leadContactMessage, sendLeadContactMessage } from "@/lib/automations/lead-contact-message";
@@ -669,7 +669,7 @@ async function generateFollowUpMessage(
     "Retorne o objeto JSON solicitado: action send com message contendo apenas uma mensagem completa para o cliente, ou action skip com message vazio. Não inclua análise, cabeçalho, links, placeholders ou explicações de formatação.",
   ].join("\n");
 
-  const modelId = agent.model_id || geminiCredentials.model;
+  const modelId = normalizeGeminiModel(agent.model_id || geminiCredentials.model);
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
   url.searchParams.set("key", geminiCredentials.apiKey);
 

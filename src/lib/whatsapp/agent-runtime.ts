@@ -1,4 +1,4 @@
-import { geminiLowThinkingConfig } from "@/lib/gemini/models";
+import { geminiLowThinkingConfig, normalizeGeminiModel } from "@/lib/gemini/models";
 import { loadFormationLines } from "@/lib/client-os/formation-context";
 import { teamJournalLines } from "@/lib/client-os/agent-journal";
 import { activeLessonLists, appendCloneLesson, readLessonCandidate } from "./clone-lessons";
@@ -105,7 +105,6 @@ import {
 import {
   defaultGeminiModel,
   loadGeminiCredentials,
-  normalizeGeminiModel,
   type GeminiCredentials,
 } from "@/lib/gemini/credentials";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
@@ -6674,7 +6673,7 @@ async function analyzeAndPersistLeadQualification(
     conversationText: combinedConversationText,
     leadMetadata: context.lead.metadata,
   });
-  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(context.agent.model_id || context.geminiCredentials.model)}:generateContent`);
+  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model))}:generateContent`);
   url.searchParams.set("key", context.geminiCredentials.apiKey);
 
   await outboundBillingScope.getStore()?.assertAttendance?.();
@@ -6689,7 +6688,7 @@ async function analyzeAndPersistLeadQualification(
         },
       ],
       generationConfig: {
-        ...geminiLowThinkingConfig(context.agent.model_id || context.geminiCredentials.model),
+        ...geminiLowThinkingConfig(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model)),
         temperature: 0.1,
         topP: 0.8,
         maxOutputTokens: 2400,
@@ -6710,7 +6709,7 @@ async function analyzeAndPersistLeadQualification(
     client,
     organizationId: context.organization.id,
     featureCode: "lead_analysis",
-    modelId: context.agent.model_id || context.geminiCredentials.model,
+    modelId: normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model),
     agentId: context.agent.id,
     agentRunId: context.run.id,
     conversationId: context.conversationId,
@@ -9366,7 +9365,7 @@ async function transcribeAndPersistInboundAudio(input: {
     message: input.latestInbound,
     providerChatId: input.context.providerChatId,
   });
-  const transcriptionModel = input.context.agent.model_id || input.context.geminiCredentials.model;
+  const transcriptionModel = normalizeGeminiModel(input.context.agent.model_id || input.context.geminiCredentials.model);
   const geminiTranscription = downloaded.transcript
     ? null
     : await transcribeDownloadedAudioWithGemini({
@@ -9467,7 +9466,7 @@ async function analyzeAndPersistInboundMedia(input: {
   latestInbound: ConversationMessageRow;
   kind: InboundMediaKind;
 }) {
-  const modelId = input.context.agent.model_id || input.context.geminiCredentials.model;
+  const modelId = normalizeGeminiModel(input.context.agent.model_id || input.context.geminiCredentials.model);
   const caption = extractMessageCaption(input.latestInbound);
   const downloaded = await downloadInboundMedia({
     credentials: input.context.credentials,
@@ -17497,7 +17496,7 @@ async function classifySmartReplyTargets(input: {
   candidates: ConversationMessageRow[];
   chunks: string[];
 }): Promise<Array<ConversationMessageRow | null> | null> {
-  const model = input.context.agent.model_id || input.context.geminiCredentials.model;
+  const model = normalizeGeminiModel(input.context.agent.model_id || input.context.geminiCredentials.model);
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`);
   url.searchParams.set("key", input.context.geminiCredentials.apiKey);
   const promptText = [
@@ -18687,7 +18686,7 @@ async function evaluateTuringScore(
     '{"score": <0-100>, "strengths": ["..."], "weaknesses": ["..."], "verdict": "human|suspicious|bot"}',
   ].join("\n");
 
-  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(context.agent.model_id || context.geminiCredentials.model)}:generateContent`);
+  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model))}:generateContent`);
   url.searchParams.set("key", context.geminiCredentials.apiKey);
 
   await outboundBillingScope.getStore()?.assertAttendance?.();
@@ -18697,7 +18696,7 @@ async function evaluateTuringScore(
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
-        ...geminiLowThinkingConfig(context.agent.model_id || context.geminiCredentials.model),
+        ...geminiLowThinkingConfig(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model)),
         temperature: 0.15,
         topP: 0.8,
         maxOutputTokens: 600,
@@ -18718,7 +18717,7 @@ async function evaluateTuringScore(
     client,
     organizationId: context.organization.id,
     featureCode: "conversation_state",
-    modelId: context.agent.model_id || context.geminiCredentials.model,
+    modelId: normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model),
     agentId: context.agent.id,
     agentRunId: context.run.id,
     conversationId: context.conversationId,
@@ -19751,7 +19750,7 @@ async function extractConversationLearning(
     conversationText,
   ].join("\n");
 
-  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(context.agent.model_id || context.geminiCredentials.model)}:generateContent`);
+  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model))}:generateContent`);
   url.searchParams.set("key", context.geminiCredentials.apiKey);
 
   await outboundBillingScope.getStore()?.assertAttendance?.();
@@ -19760,7 +19759,7 @@ async function extractConversationLearning(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { ...geminiLowThinkingConfig(context.agent.model_id || context.geminiCredentials.model), temperature: 0.3, maxOutputTokens: 200 },
+      generationConfig: { ...geminiLowThinkingConfig(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model)), temperature: 0.3, maxOutputTokens: 200 },
       safetySettings: geminiSafetySettings,
     }),
     cache: "no-store",
@@ -19774,7 +19773,7 @@ async function extractConversationLearning(
     client,
     organizationId: context.organization.id,
     featureCode: "conversation_learning",
-    modelId: context.agent.model_id || context.geminiCredentials.model,
+    modelId: normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model),
     agentId: context.agent.id,
     agentRunId: context.run.id,
     conversationId: context.conversationId,
@@ -19898,7 +19897,7 @@ async function extractLeadMemory(
     }),
   ].join("\n");
 
-  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(context.agent.model_id || context.geminiCredentials.model)}:generateContent`);
+  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model))}:generateContent`);
   url.searchParams.set("key", context.geminiCredentials.apiKey);
 
   await outboundBillingScope.getStore()?.assertAttendance?.();
@@ -19908,7 +19907,7 @@ async function extractLeadMemory(
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
-        ...geminiLowThinkingConfig(context.agent.model_id || context.geminiCredentials.model),
+        ...geminiLowThinkingConfig(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model)),
         temperature: 0.15,
         topP: 0.8,
         maxOutputTokens: 700,
@@ -19927,7 +19926,7 @@ async function extractLeadMemory(
     client,
     organizationId: context.organization.id,
     featureCode: "lead_memory",
-    modelId: context.agent.model_id || context.geminiCredentials.model,
+    modelId: normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model),
     agentId: context.agent.id,
     agentRunId: context.run.id,
     conversationId: context.conversationId,
@@ -20053,7 +20052,7 @@ async function extractCloneMemory(
     }),
   ].join("\n");
 
-  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(context.agent.model_id || context.geminiCredentials.model)}:generateContent`);
+  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model))}:generateContent`);
   url.searchParams.set("key", context.geminiCredentials.apiKey);
 
   await outboundBillingScope.getStore()?.assertAttendance?.();
@@ -20063,7 +20062,7 @@ async function extractCloneMemory(
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
-        ...geminiLowThinkingConfig(context.agent.model_id || context.geminiCredentials.model),
+        ...geminiLowThinkingConfig(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model)),
         temperature: 0.12,
         topP: 0.8,
         maxOutputTokens: 700,
@@ -20082,7 +20081,7 @@ async function extractCloneMemory(
     client,
     organizationId: context.organization.id,
     featureCode: "clone_memory",
-    modelId: context.agent.model_id || context.geminiCredentials.model,
+    modelId: normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model),
     agentId: context.agent.id,
     agentRunId: context.run.id,
     conversationId: context.conversationId,
@@ -20164,7 +20163,7 @@ async function extractConversationArcSummary(
     conversationText,
   ].join("\n");
 
-  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(context.agent.model_id || context.geminiCredentials.model)}:generateContent`);
+  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model))}:generateContent`);
   url.searchParams.set("key", context.geminiCredentials.apiKey);
 
   await outboundBillingScope.getStore()?.assertAttendance?.();
@@ -20174,7 +20173,7 @@ async function extractConversationArcSummary(
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
-        ...geminiLowThinkingConfig(context.agent.model_id || context.geminiCredentials.model),
+        ...geminiLowThinkingConfig(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model)),
         temperature: 0.15,
         topP: 0.8,
         maxOutputTokens: 400,
@@ -20193,7 +20192,7 @@ async function extractConversationArcSummary(
     client,
     organizationId: context.organization.id,
     featureCode: "conversation_state",
-    modelId: context.agent.model_id || context.geminiCredentials.model,
+    modelId: normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model),
     agentId: context.agent.id,
     agentRunId: context.run.id,
     conversationId: context.conversationId,
@@ -20255,7 +20254,7 @@ async function extractNegotiationState(
     conversationText,
   ].join("\n");
 
-  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(context.agent.model_id || context.geminiCredentials.model)}:generateContent`);
+  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model))}:generateContent`);
   url.searchParams.set("key", context.geminiCredentials.apiKey);
 
   await outboundBillingScope.getStore()?.assertAttendance?.();
@@ -20265,7 +20264,7 @@ async function extractNegotiationState(
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
-        ...geminiLowThinkingConfig(context.agent.model_id || context.geminiCredentials.model),
+        ...geminiLowThinkingConfig(normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model)),
         temperature: 0.1,
         topP: 0.8,
         maxOutputTokens: 200,
@@ -20284,7 +20283,7 @@ async function extractNegotiationState(
     client,
     organizationId: context.organization.id,
     featureCode: "conversation_state",
-    modelId: context.agent.model_id || context.geminiCredentials.model,
+    modelId: normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model),
     agentId: context.agent.id,
     agentRunId: context.run.id,
     conversationId: context.conversationId,
@@ -21474,7 +21473,7 @@ async function resolveStatusReplyContext(client: SupabaseClient, context: NonNul
   });
   const fileUrl = response.ok ? extractProviderDownloadUrl(response.data) : null;
   if (!fileUrl) return "[O cliente está respondendo ao SEU status (sem texto). Pergunte qual produto do status chamou a atenção.]";
-  const modelId = context.agent.model_id || context.geminiCredentials.model;
+  const modelId = normalizeGeminiModel(context.agent.model_id || context.geminiCredentials.model);
   const analyzed = await analyzeDownloadedMediaWithGemini({ credentials: context.geminiCredentials, model: modelId, fileUrl,
     mimeType: extractMimeType(response.data) ?? (quoted.kind === "video" ? "video/mp4" : "image/jpeg"), kind: quoted.kind, caption: null });
   await meterGeminiGenerationUsage({
@@ -22038,7 +22037,7 @@ async function classifyHumanHandoffIntentWithGemini(input: {
   context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
   text: string;
 }): Promise<HumanHandoffIntent> {
-  const model = input.context.agent.model_id || input.context.geminiCredentials.model;
+  const model = normalizeGeminiModel(input.context.agent.model_id || input.context.geminiCredentials.model);
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`);
   url.searchParams.set("key", input.context.geminiCredentials.apiKey);
   const promptText = [

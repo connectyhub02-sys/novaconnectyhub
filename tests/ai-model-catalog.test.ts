@@ -8,7 +8,7 @@ import {serverModuleHarness} from "./helpers/server-module-harness";
 import type * as Service from "../src/lib/ai-api/model-service";
 it("keeps public model IDs unique and private routing out of the browser catalog",()=>{
   expect(new Set(publicAiModelDefinitions.map(model=>model.id)).size).toBe(55);
-  expect(publicAiModelDefinitions.filter(model=>model.recommended).map(model=>model.id)).toEqual(["flash-3.5"]);
+  expect(publicAiModelDefinitions.filter(model=>model.recommended).map(model=>model.id)).toEqual(["flash-3.8"]);
   expect(JSON.stringify(publicAiModelDefinitions)).not.toMatch(/gemini|google|providerId|apiKey/);
   for(const model of publicAiModelDefinitions)expect(aiModelDefinition(model.id)).toMatchObject(model);
 });

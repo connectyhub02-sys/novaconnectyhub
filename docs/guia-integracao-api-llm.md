@@ -357,14 +357,14 @@ curl 'https://www.connectyhub.com.br/api/v1/ai/models' \
 | Flash 3.1 Image Preview · flash-3.1-image-preview | Criação e edição de imagens. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
 | Flash 3.1 Image · flash-3.1-image | Criação e edição de imagens. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
 | Flash Lite 3.1 Image · flash-lite-3.1-image | Criação e edição de imagens. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
-| Flash 3.5 · flash-3.5 | Uso geral, conversas e raciocínio, com equilíbrio entre rapidez e profundidade. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
+| Flash 3.5 · flash-3.5 | Versão anterior. O Google executa estes pedidos no Flash 3.6 e cobra o preço dele; prefira o Flash 3.8. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
 | Flash Lite 3.5 · flash-lite-3.5 | Tarefas simples e alto volume, priorizando economia e rapidez. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
 | Omni Flash Preview · omni-flash-preview | Criação e transformação de vídeos. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
 | Omni 1.1 Flash · omni-1.1-flash | Criação e transformação de vídeos. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
 | 3.5 Transcribe · 3.5-transcribe | Transcrição de áudio para texto. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
 | Flash 3.6 · flash-3.6 | Conversas e análise multimodal para tarefas do dia a dia. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
 | Flash 3.7 · flash-3.7 | Programação e execução de tarefas em várias etapas. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
-| Flash 3.8 · flash-3.8 | Tarefas complexas de programação, agentes e fluxos empresariais extensos. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
+| Flash 3.8 · flash-3.8 | Uso geral, conversas, agentes e raciocínio. Modelo Flash mais recente, com o mesmo preço do 3.6. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
 | Music 3 Clip Preview · music-3-clip-preview | Composição musical. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
 | Music 3 Pro Preview · music-3-pro-preview | Composição musical. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |
 | Music 3.5 · music-3.5 | Composição musical. | Consulte available e capabilities em GET /models; acesso e tarifa precisam estar ativos. |

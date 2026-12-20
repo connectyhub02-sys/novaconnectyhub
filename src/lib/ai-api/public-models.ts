@@ -348,9 +348,9 @@ export const publicAiModelDefinitions = [
     "id": "flash-3.5",
     "name": "Flash 3.5",
     "family": "text",
-    "profile": "Uso geral, conversas e raciocínio, com equilíbrio entre rapidez e profundidade.",
+    "profile": "Versão anterior. O Google executa estes pedidos no Flash 3.6 e cobra o preço dele; prefira o Flash 3.8.",
     "consumption": "Conforme o conteúdo processado",
-    "recommended": true,
+    "recommended": false,
     "capabilities": [
       "chat",
       "image_input",
@@ -469,9 +469,9 @@ export const publicAiModelDefinitions = [
     "id": "flash-3.8",
     "name": "Flash 3.8",
     "family": "text",
-    "profile": "Tarefas complexas de programação, agentes e fluxos empresariais extensos.",
+    "profile": "Uso geral, conversas, agentes e raciocínio. Modelo Flash mais recente, com o mesmo preço do 3.6.",
     "consumption": "Conforme o conteúdo processado",
-    "recommended": false,
+    "recommended": true,
     "capabilities": [
       "chat",
       "image_input",
