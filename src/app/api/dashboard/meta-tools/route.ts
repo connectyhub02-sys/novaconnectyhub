@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { metaAnalyticsAccess, AnalyticsAccessError } from "@/lib/meta/analytics-access";
+import { AnalyticsAccessError } from "@/lib/meta/analytics-access";
 import { metaOrganicAccess, OrganicAccessError } from "@/lib/meta/organic-access";
 import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
+import { requireAdsManager } from "@/lib/meta/ads-manager-access";
 import { expandedInsights } from "@/lib/meta/expanded-insights";
 import { createAdPart } from "@/lib/meta/expanded-ads";
 import { extendedKeys, extendedMeta, adBodyLimit } from "@/lib/meta/expanded-contract";
@@ -25,19 +26,7 @@ function failure(e: unknown) {
     status,
   );
 }
-async function manager(request: Request) {
-  const access = await metaAnalyticsAccess(request);
-  const { company, workspace } = access;
-  const entitlement = resolvePlanFeatureEntitlement("ai_traffic_manager", {
-    isPlatformAdmin: workspace.profile.isPlatformAdmin,
-    organizationStatus: company.status,
-    planCode: company.planCode,
-    featureOverrides: company.featureOverrides,
-  });
-  if (!entitlement.allowed || !["owner", "admin"].includes(company.role))
-    throw new AnalyticsAccessError("A gestão de anúncios exige um gestor autorizado da empresa.", 403);
-  return access;
-}
+const manager = requireAdsManager;
 
 export async function GET(request: Request) {
   try {

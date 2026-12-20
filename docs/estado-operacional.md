@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — Ligar, desligar e mudar orçamento na tabela do Meta Ads
+
+- A tabela de campanhas ganhou o botão azul de ligar e desligar e um lápis no orçamento diário. Os dois só funcionam na conta de anúncios conectada à empresa, e nada muda sem a janela de confirmação.
+- Nova rota interna `POST /api/dashboard/meta-campaign-control` (`src/lib/meta/campaign-control.ts`), só para dono ou admin com plano de gestor de tráfego. Ações:
+  - `preview`: lê na Meta o status, o orçamento da campanha (CBO) ou a soma dos conjuntos ativos (ABO) e o orçamento total;
+  - `pause`: sempre permitida;
+  - `activate`: exige `confirm` e o gasto aprovado igual ao lido na hora; recusa se a conta não estiver ativa (pagamento);
+  - `budget`: só para orçamento na campanha, exige `confirm` e o valor anterior igual ao atual, com teto de 100.000 por dia.
+- Depois de cada mudança, o sistema confere na Meta se ela aconteceu e grava em `maintenance_audit_logs` (`meta_campaign_*`): usuário, antes e depois.
+- O Max continua sem poder ativar campanhas.
+- Testes em `tests/meta-campaign-control.test.ts`. Nenhuma campanha real foi ligada no teste.
+
 ## 20/12/2026 — "Deixa com o gestor" no Meta Ads
 
 - O botão "Deixa com o gestor" abre um fluxo de 4 passos:

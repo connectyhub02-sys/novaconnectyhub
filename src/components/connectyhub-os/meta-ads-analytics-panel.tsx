@@ -2,6 +2,7 @@
 import { MetaAdBuilder } from "./meta-ad-builder";
 import { MetaAssistedCampaign } from "./meta-assisted-campaign";
 import { MetaManagerCampaign } from "./meta-manager-campaign";
+import { BudgetEditButton, CampaignControlDialog, CampaignSwitch, type ControlRequest } from "./meta-campaign-controls";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpDown, Building2, CalendarDays, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users } from "lucide-react";
 import { EmptyState } from "./ui-kit";
@@ -77,6 +78,9 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const header = (key: SortKey, label: string, right = true) => <th scope="col" className={`whitespace-nowrap px-3 py-2 font-medium ${right ? "text-right" : ""}`}>
     <button type="button" className="inline-flex items-center gap-1 hover:text-slate-900" onClick={() => setSort(s => ({ key, desc: s.key === key ? !s.desc : true }))}>{label}{sort.key === key ? <span aria-hidden className="text-blue-600">{sort.desc ? "↓" : "↑"}</span> : <ArrowUpDown size={11} className="text-slate-300"/>}</button></th>;
   const manager = report?.manager;
+  const [control, setControl] = useState<ControlRequest | null>(null), [controlNotice, setControlNotice] = useState("");
+  // Changes are allowed only on the ad account connected to the company (the one the server writes to).
+  const canControl = Boolean(report && report.connectedAccountId === report.selectedAccountId);
   return <div className="space-y-3">
     {notConnected ? <><PageHeader eyebrow="Anúncios e resultados" title="Meta Ads" description="Anúncios no Instagram e Facebook, e os clientes que eles trazem."/>
       <EmptyState icon={Megaphone} tone="blue" title="Conecte o Facebook para ver seus anúncios" description="Gasto, alcance e clientes de cada campanha, e criação de anúncios com seu gestor de Meta Ads." action={{ label: "Conectar Facebook", href: integrationHref }}>
@@ -161,24 +165,27 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
           <label className="flex min-w-40 flex-1 items-center gap-1.5 rounded-lg border border-slate-200 px-2 py-1 text-xs"><Search size={13} className="text-slate-400"/><span className="sr-only">Buscar campanha</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar campanha" className="w-full bg-transparent outline-none"/></label>
           <span className="text-[11px] text-slate-500">{date(report.period.since)} a {date(report.period.until)}</span>
         </div>
+        {controlNotice && <p role="status" className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{controlNotice}<button type="button" className="text-emerald-700 underline" onClick={() => setControlNotice("")}>OK</button></p>}
+        {!canControl && report.campaignList.length > 0 && <p className="mx-3 mb-2 text-[11px] text-slate-500">Para ligar, desligar ou mudar orçamento, selecione a conta conectada a esta empresa.</p>}
         {!report.campaignList.length ? <p className="px-3 pb-4 text-sm text-slate-500">{report.status === "error" ? "Métricas indisponíveis. Atualize após corrigir o aviso acima." : "Nenhuma campanha nesta conta ainda. Use Criar ou peça ao seu gestor."}</p> :
         <div className="max-h-[520px] overflow-auto"><table className="w-full min-w-[860px] text-left text-xs">
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500"><tr>
-            <th scope="col" className="px-3 py-2 font-medium">Status</th>{header("name", "Campanha", false)}<th scope="col" className="px-3 py-2 font-medium">Objetivo</th>
+            <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">Ligar ou desligar</span></th><th scope="col" className="px-3 py-2 font-medium">Status</th>{header("name", "Campanha", false)}<th scope="col" className="px-3 py-2 font-medium">Objetivo</th>
             {header("budget", "Orçamento")}{header("results", "Resultados")}{header("cost", "Custo por resultado")}{header("spend", "Valor gasto")}{header("impressions", "Impressões")}{header("clicks", "Cliques")}
           </tr></thead>
           <tbody>{rows.map(c => { const m = c.metrics, r = result(c); return <tr key={c.id} className="border-t border-slate-100 odd:bg-white even:bg-slate-50/50 hover:bg-blue-50/40">
+            <td className="px-3 py-2"><CampaignSwitch on={c.status === "ACTIVE"} disabled={!canControl || !c.status || ["ARCHIVED", "DELETED"].includes(c.status)} label={c.status === "ACTIVE" ? `Pausar ${c.name}` : `Ativar ${c.name}`} onClick={() => setControl({ kind: c.status === "ACTIVE" ? "pause" : "activate", campaignId: c.id, name: c.name })}/></td>
             <td className="whitespace-nowrap px-3 py-2"><StatusPill status={c.status}/></td>
             <td className="max-w-72 px-3 py-2"><p className="truncate font-medium text-blue-700" title={c.name}>{c.name}</p><p className="text-[10px] text-slate-400">{c.id}</p></td>
             <td className="whitespace-nowrap px-3 py-2 text-slate-600">{objective(c.objective)}</td>
-            <td className="whitespace-nowrap px-3 py-2 text-right">{c.dailyBudget != null ? <>{money(c.dailyBudget)}<p className="text-[10px] text-slate-400">Diário</p></> : c.lifetimeBudget != null ? <>{money(c.lifetimeBudget)}<p className="text-[10px] text-slate-400">Total</p></> : <span className="text-slate-400">No conjunto</span>}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right">{c.dailyBudget != null ? <>{money(c.dailyBudget)}<BudgetEditButton disabled={!canControl} onClick={() => setControl({ kind: "budget", campaignId: c.id, name: c.name })}/><p className="text-[10px] text-slate-400">Diário</p></> : c.lifetimeBudget != null ? <>{money(c.lifetimeBudget)}<p className="text-[10px] text-slate-400">Total</p></> : <span className="text-slate-400">No conjunto</span>}</td>
             <td className="whitespace-nowrap px-3 py-2 text-right">{r ? <><strong className="font-semibold text-slate-900">{number(r.value, 0)}</strong><p className="text-[10px] text-slate-400">{r.label}</p></> : "—"}</td>
             <td className="whitespace-nowrap px-3 py-2 text-right">{r && m?.spend ? money(m.spend / r.value) : "—"}</td>
             <td className="whitespace-nowrap px-3 py-2 text-right font-medium text-slate-900">{m ? money(m.spend) : "—"}</td>
             <td className="whitespace-nowrap px-3 py-2 text-right">{m ? number(m.impressions) : "—"}</td>
             <td className="whitespace-nowrap px-3 py-2 text-right">{m ? number(m.clicks) : "—"}</td>
           </tr>; })}</tbody>
-          <tfoot className="sticky bottom-0 border-t border-slate-200 bg-white font-medium"><tr><td className="px-3 py-2" colSpan={6}>Resultados de {rows.length} campanha(s)</td><td className="px-3 py-2 text-right">{money(t?.spend)}</td><td className="px-3 py-2 text-right">{number(t?.impressions)}</td><td className="px-3 py-2 text-right">{number(t?.clicks)}</td></tr></tfoot>
+          <tfoot className="sticky bottom-0 border-t border-slate-200 bg-white font-medium"><tr><td className="px-3 py-2" colSpan={7}>Resultados de {rows.length} campanha(s)</td><td className="px-3 py-2 text-right">{money(t?.spend)}</td><td className="px-3 py-2 text-right">{number(t?.impressions)}</td><td className="px-3 py-2 text-right">{number(t?.clicks)}</td></tr></tfoot>
         </table></div>}
         {advanced === "medicao" ? <div className="border-t border-slate-200 p-3"><MetaPixelPanel companyId={companyId}/></div> : null}
         {advanced === "leads" ? <div className="border-t border-slate-200 p-3"><MetaAdsLeadsPanel companyId={companyId}/></div> : null}
@@ -201,6 +208,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       </div>
       <p className="text-[11px] leading-4 text-slate-500">Meta Insights usa a atribuição da conta e a data da conversão. Leads do CRM vêm dos formulários da Página {report.pageId || "não selecionada"}, incluindo testes, e não entram no custo por lead. Ads MCP: {report.mcpAuthorized ? "autorizado" : "requer autorização"}. CRM: {number(report.crm?.imported)} importados, {number(report.crm?.failed)} falhas.</p>
     </>}
+    {control && <CampaignControlDialog request={control} companyId={companyId} onClose={() => setControl(null)} onDone={message => { setControl(null); setControlNotice(message); refresh(); }}/>}
     <details id="criativos-ia" ref={studio} className="scroll-mt-20 rounded-xl border border-slate-200 bg-white">
       <summary className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-sm font-semibold"><Sparkles size={15} className="text-blue-600"/>Estúdio completo de criativos · análises, propostas e histórico</summary>
       {report && report.connectedAccountId !== report.selectedAccountId
