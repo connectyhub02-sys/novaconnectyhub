@@ -9,6 +9,7 @@
 
 ## 19/12/2026 — IA vendida por 2x o custo e agentes padronizados
 
+- 20/12/2026: o titular avaliou 1,5x e a opção 2x no Start com 1,5x nos planos maiores, e decidiu por **2x para todos**. A configuração atual já é essa; não há tarifa diferenciada por plano.
 - Decisão do titular: a IA passa a ser vendida por 2x o custo do fornecedor, não mais 4x. Migração `0320_ai_markup_2x` aplicada em produção: 477 tarifas de `billing_rates` e 180 de `ai_operation_rates` que estavam em 4x foram encerradas agora e substituídas por cópias com metade do preço. Nada foi apagado. As tarifas futuras (reajuste do Google em 01/01/2027) também ficaram em 2x. Mínimos por chamada e as 3 tarifas fora de 4x (voz por caractere e embeddings) não mudaram. `credit_target_markup` = 2.
 - O custo continua registrado a R$ 6/US$, contra a cotação cadastrada de R$ 5,23. Por isso, o preço novo fica em cerca de 2,3x o custo real em dólar, com folga para câmbio e impostos. Antes, a margem real era de cerca de 4,6x.
 - Histórico do registro (estimativa pelas tarifas, desde jul/2026): custo de cerca de R$ 4.909 e cobrança de R$ 19.796 em créditos. A Vision responde por 95% do valor, e a cobrança foi feita fora da plataforma, por contrato. O custo real precisa ser conferido na fatura do Google, porque o registro só repete a tabela.
