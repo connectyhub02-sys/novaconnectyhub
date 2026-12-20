@@ -1,5 +1,7 @@
 "use client";
-import {CheckCheck,ChevronDown,Download,Pause,Send,Activity} from 'lucide-react';
+import {useState} from 'react';
+import {CheckCheck,Download,Pause,Send,Activity} from 'lucide-react';
+import {PanelTabs} from './panel-tabs';
 import {type Campaign,officialPrimary,officialSecondary,officialStatus} from './meta-whatsapp-types';
 
 export function CampaignResultSummary({campaign:c}:{campaign:Campaign}) {
@@ -24,28 +26,31 @@ export function CampaignResultSummary({campaign:c}:{campaign:Campaign}) {
 }
 
 export function CampaignRecoveryHistory({campaign,busy,onReview,onTrack,onAction,onExport}:{campaign:Campaign;busy:boolean;onReview:(id:string)=>void;onTrack:(id:string)=>void;onAction:(id:string,action:string)=>void;onExport:(id:string)=>void}) {
-  if(!campaign.recoveries?.length)return null;
-  const active=campaign.recoveries.some(c=>['draft','running','paused'].includes(c.status));
-  return <details className="mb-3 rounded-xl border border-blue-100 bg-blue-50/30" open={active?true:undefined}>
-    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-blue-700"><span>Recuperações ({campaign.recoveries.length}){active?' · em andamento':''}</span><ChevronDown size={16}/></summary>
-    <div className="space-y-3 border-t border-blue-100 p-3">
-      <p className="text-[11px] leading-relaxed text-slate-600">Uma recuperação por contato desta campanha. Abrir a revisão não inicia envios. Pausas continuam a mesma tentativa.</p>
-      {campaign.recoveries.map((c,i)=>{
-        const delivered=(c.counts.delivered??0)+(c.counts.read??0),failed=(c.counts.failed??0)+(c.counts.skipped??0)+(c.counts.uncertain??0);
-        const label=c.status==='draft'?'Aguardando confirmação':c.status==='running'&&c.queue_entered_at&&!c.queue_started_at?'Na fila':c.status==='paused'&&c.auto_resume?'Retomada automática':officialStatus[c.status]??c.status;
-        return <div key={c.id} className="rounded-lg border border-slate-200 bg-white p-3">
-          <p className="text-xs font-semibold text-slate-800">Recuperação {i+1}</p><p className="mt-1 text-[11px] text-blue-700">{label}</p>
-          <p className="mt-2 text-[11px] leading-relaxed text-slate-600">{c.total} contatos · {delivered} entregues · {c.counts.read??0} lidas · {failed} falhas / revisão</p>
-          {c.pause_reason&&c.status==='paused'&&<p className="mt-2 text-xs text-amber-800">{c.pause_reason}</p>}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {['draft','paused'].includes(c.status)&&!c.auto_resume&&<button className={`${officialPrimary} !px-3 !text-xs`} disabled={busy} onClick={()=>onReview(c.id)}><Send size={14}/>{c.status==='paused'?'Revisar e retomar':'Revisar e enviar'}</button>}
-            {c.status!=='draft'&&<button className={`${officialSecondary} !px-3 !text-xs`} onClick={()=>onTrack(c.id)}><Activity size={14}/>Acompanhar</button>}
-            {(c.status==='running'||c.auto_resume)&&<button className={`${officialSecondary} !px-3 !text-xs`} disabled={busy} onClick={()=>onAction(c.id,'pause')}><Pause size={14}/>Pausar</button>}
-            {['draft','paused','running'].includes(c.status)&&<button className={`${officialSecondary} !px-3 !text-xs`} disabled={busy} onClick={()=>onAction(c.id,'cancel')}>Cancelar pendentes</button>}
-            <button className={`${officialSecondary} !px-3 !text-xs`} onClick={()=>onExport(c.id)}><Download size={14}/>CSV da recuperação</button>
-          </div>
-        </div>;
-      })}
+  const recoveries=campaign.recoveries??[];
+  const running=recoveries.findIndex(c=>['draft','running','paused'].includes(c.status));
+  const [chosen,setChosen]=useState<string|null>(null);
+  if(!recoveries.length)return null;
+  // One recovery at a time, chosen in a horizontal menu (no accordion). Opens on the one in progress, else the latest.
+  const current=recoveries.find(c=>c.id===chosen)??recoveries[running>=0?running:recoveries.length-1];
+  const i=recoveries.indexOf(current);
+  const c=current;
+  const delivered=(c.counts.delivered??0)+(c.counts.read??0),failed=(c.counts.failed??0)+(c.counts.skipped??0)+(c.counts.uncertain??0);
+  const label=c.status==='draft'?'Aguardando confirmação':c.status==='running'&&c.queue_entered_at&&!c.queue_started_at?'Na fila':c.status==='paused'&&c.auto_resume?'Retomada automática':officialStatus[c.status]??c.status;
+  return <section aria-label="Recuperações" className="mb-3 space-y-3 rounded-xl border border-blue-100 bg-blue-50/30 p-3">
+    <p className="text-xs font-semibold text-blue-700">Recuperações ({recoveries.length}){running>=0?' · em andamento':''}</p>
+    {recoveries.length>1&&<PanelTabs variant="sub" label="Recuperações da campanha" value={c.id} onChange={setChosen} items={recoveries.map((r,n)=>({id:r.id,label:`Recuperação ${n+1}`}))}/>}
+    <p className="text-[11px] leading-relaxed text-slate-600">Uma recuperação por contato desta campanha. Abrir a revisão não inicia envios. Pausas continuam a mesma tentativa.</p>
+    <div className="rounded-lg border border-slate-200 bg-white p-3">
+      <p className="text-xs font-semibold text-slate-800">Recuperação {i+1}</p><p className="mt-1 text-[11px] text-blue-700">{label}</p>
+      <p className="mt-2 text-[11px] leading-relaxed text-slate-600">{c.total} contatos · {delivered} entregues · {c.counts.read??0} lidas · {failed} falhas / revisão</p>
+      {c.pause_reason&&c.status==='paused'&&<p className="mt-2 text-xs text-amber-800">{c.pause_reason}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {['draft','paused'].includes(c.status)&&!c.auto_resume&&<button className={`${officialPrimary} !px-3 !text-xs`} disabled={busy} onClick={()=>onReview(c.id)}><Send size={14}/>{c.status==='paused'?'Revisar e retomar':'Revisar e enviar'}</button>}
+        {c.status!=='draft'&&<button className={`${officialSecondary} !px-3 !text-xs`} onClick={()=>onTrack(c.id)}><Activity size={14}/>Acompanhar</button>}
+        {(c.status==='running'||c.auto_resume)&&<button className={`${officialSecondary} !px-3 !text-xs`} disabled={busy} onClick={()=>onAction(c.id,'pause')}><Pause size={14}/>Pausar</button>}
+        {['draft','paused','running'].includes(c.status)&&<button className={`${officialSecondary} !px-3 !text-xs`} disabled={busy} onClick={()=>onAction(c.id,'cancel')}>Cancelar pendentes</button>}
+        <button className={`${officialSecondary} !px-3 !text-xs`} onClick={()=>onExport(c.id)}><Download size={14}/>CSV da recuperação</button>
+      </div>
     </div>
-  </details>;
+  </section>;
 }
