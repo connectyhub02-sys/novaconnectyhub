@@ -1,6 +1,7 @@
 "use client";
 import { MetaAdBuilder } from "./meta-ad-builder";
 import { MetaAssistedCampaign } from "./meta-assisted-campaign";
+import { MetaManagerCampaign } from "./meta-manager-campaign";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpDown, Building2, CalendarDays, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users } from "lucide-react";
 import { EmptyState } from "./ui-kit";
@@ -58,11 +59,11 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const [mode, setMode] = useState<"agent" | "assisted" | "full">("full");
   const [filter, setFilter] = useState<"all" | "active" | "off">("all"), [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "spend", desc: true });
-  const builder = useRef<HTMLDivElement>(null), assisted = useRef<HTMLElement>(null);
+  const builder = useRef<HTMLDivElement>(null), assisted = useRef<HTMLElement>(null), agent = useRef<HTMLElement>(null);
   function openMode(next: "agent" | "assisted" | "full") {
     setMode(next);
     requestAnimationFrame(() => {
-      if (next === "agent" && studio.current) { studio.current.open = true; studio.current.scrollIntoView({ block: "start", behavior: "smooth" }); }
+      if (next === "agent") agent.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       if (next === "assisted") assisted.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       if (next === "full") builder.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     });
@@ -123,6 +124,12 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
           <button key={id} type="button" aria-pressed={mode === id} onClick={() => openMode(id)} className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${mode === id ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`}><Icon size={13}/>{label}</button>)}
       </div>
     </section></>}
+    {mode === "agent" && !notConnected && <section ref={agent} aria-label="Deixa com o gestor" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Sparkles size={16} className="text-blue-600"/>Deixa com o gestor</h2>
+        <button type="button" onClick={() => setMode("full")} className="text-xs text-slate-500 hover:text-slate-800">Fechar</button></div>
+      {report && report.connectedAccountId !== report.selectedAccountId ? <p className="text-sm text-slate-600">Selecione a conta conectada para o gestor criar uma campanha.</p>
+        : report ? <MetaManagerCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} organizationId={report.organizationId} admin={admin} manager={report.manager} currency={report.account.currency}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
+    </section>}
     {mode === "assisted" && !notConnected && <section ref={assisted} aria-label="Campanha assistida" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MessagesSquare size={16} className="text-blue-600"/>Campanha assistida</h2>
         <button type="button" onClick={() => setMode("full")} className="text-xs text-slate-500 hover:text-slate-800">Fechar</button></div>
@@ -195,7 +202,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       <p className="text-[11px] leading-4 text-slate-500">Meta Insights usa a atribuição da conta e a data da conversão. Leads do CRM vêm dos formulários da Página {report.pageId || "não selecionada"}, incluindo testes, e não entram no custo por lead. Ads MCP: {report.mcpAuthorized ? "autorizado" : "requer autorização"}. CRM: {number(report.crm?.imported)} importados, {number(report.crm?.failed)} falhas.</p>
     </>}
     <details id="criativos-ia" ref={studio} className="scroll-mt-20 rounded-xl border border-slate-200 bg-white">
-      <summary className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-sm font-semibold"><Sparkles size={15} className="text-blue-600"/>Deixa com o gestor · campanha criada pela IA, com sua aprovação</summary>
+      <summary className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-sm font-semibold"><Sparkles size={15} className="text-blue-600"/>Estúdio completo de criativos · análises, propostas e histórico</summary>
       {report && report.connectedAccountId !== report.selectedAccountId
         ? <p className="p-4 text-sm">Selecione a conta conectada para preparar uma campanha.</p>
         : <MetaCreativeStudio key={companyId} companyId={companyId} accountCurrency={report?.account.currency}/>}

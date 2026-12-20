@@ -1,5 +1,23 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — "Deixa com o gestor" no Meta Ads
+
+- O botão "Deixa com o gestor" abre um fluxo de 4 passos:
+  - produto do catálogo ou objetivo;
+  - formato (foto, vídeo ou carrossel de 2 a 10 imagens) e origem do material;
+  - verba diária e site de destino;
+  - proposta do gestor.
+- O material pode vir de três lugares:
+  - a biblioteca, com as mídias já usadas em publicações publicadas aparecendo primeiro e marcadas "Publicado";
+  - um envio feito na hora;
+  - uma imagem criada com IA pelo `office/image`, com reserva de créditos mostrada antes de gerar; a imagem vai para a biblioteca.
+- A proposta usa o estúdio existente (`meta-creative`, modo campaign automático, que já segue a formação `meta` do ramo). Antes de gerar, a tela mostra a estimativa de créditos. Depois vêm a aprovação da proposta e o `MetaCampaignLaunch`: criação pausada e ativação só com confirmação explícita de gasto.
+- O antigo "Deixa com o gestor" virou "Estúdio completo de criativos" (análises, propostas e histórico).
+- Limitações:
+  - o lançamento do estúdio leva para site (tráfego), sem WhatsApp;
+  - a criação de imagem depende de o admin habilitar um modelo de imagem para a empresa na Central de skills;
+  - não foi gerada nenhuma proposta real no teste, para não gastar créditos.
+
 ## 20/12/2026 — Campanha assistida no Meta Ads
 
 - O botão "Campanha assistida" abre um assistente de 6 passos com uma pergunta por tela:
