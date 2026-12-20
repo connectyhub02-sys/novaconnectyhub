@@ -34,11 +34,14 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       .finally(() => { if (!abort.signal.aborted) setLoading(false); });
     return () => abort.abort();
   }, [endpoint, revision]);
-  function refresh() {
+  // Changing the account or the period reloads the report by itself; the refresh button repeats the current query.
+  function refresh(next: { account?: string; days?: string; since?: string; until?: string } = {}) {
+    const a = next.account ?? account, d = next.days ?? days, from = next.since ?? since, to = next.until ?? until;
+    if (d === "custom" && (!from || !to || from > to)) return;
     const p = new URLSearchParams();
-    if (account) p.set("accountId", account);
-    if (days === "custom") { p.set("since", since); p.set("until", until); }
-    else p.set("days", days);
+    if (a) p.set("accountId", a);
+    if (d === "custom") { p.set("since", from); p.set("until", to); }
+    else p.set("days", d);
     setQuery(p.toString()); setLoading(true); setError(""); setAi(""); setReport(null); setRevision(n => n + 1);
   }
   async function analyze() {
@@ -80,15 +83,15 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     <form className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm" onSubmit={e => { e.preventDefault(); refresh(); }}>
       <h1 className="mr-1 text-lg font-semibold text-slate-900">Meta Ads</h1>
       <label className="flex min-w-44 max-w-xs flex-1 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"><Building2 size={14} className="shrink-0 text-blue-600"/><span className="sr-only">Conta de anúncios</span>
-        <select aria-label="Conta de anúncios" className="min-w-0 flex-1 truncate bg-transparent outline-none" value={account} disabled={loading || aiBusy} onChange={e => setAccount(e.target.value)}>
+        <select aria-label="Conta de anúncios" className="min-w-0 flex-1 truncate bg-transparent outline-none" value={account} disabled={loading || aiBusy} onChange={e => { setAccount(e.target.value); refresh({ account: e.target.value }); }}>
           {!report?.accounts.length && <option value={account}>{account || "Conta da conexão Meta"}</option>}
           {report?.accounts.map(a => <option key={a.id} value={a.id}>{a.label} · {a.id.replace("act_", "")}</option>)}
         </select></label>
       <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"><CalendarDays size={14} className="text-blue-600"/><span className="sr-only">Período</span>
-        <select aria-label="Período" className="bg-transparent outline-none" value={days} disabled={loading || aiBusy} onChange={e => setDays(e.target.value)}>
+        <select aria-label="Período" className="bg-transparent outline-none" value={days} disabled={loading || aiBusy} onChange={e => { setDays(e.target.value); refresh({ days: e.target.value }); }}>
           <option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="custom">Personalizado</option>
         </select></label>
-      {days === "custom" && <><input aria-label="De" required type="date" className="rounded-lg border border-slate-200 px-2 py-1 text-xs" value={since} onChange={e => setSince(e.target.value)}/><input aria-label="Até" required type="date" className="rounded-lg border border-slate-200 px-2 py-1 text-xs" value={until} onChange={e => setUntil(e.target.value)}/></>}
+      {days === "custom" && <><input aria-label="De" required type="date" className="rounded-lg border border-slate-200 px-2 py-1 text-xs" value={since} onChange={e => { setSince(e.target.value); refresh({ since: e.target.value }); }}/><input aria-label="Até" required type="date" className="rounded-lg border border-slate-200 px-2 py-1 text-xs" value={until} onChange={e => { setUntil(e.target.value); refresh({ until: e.target.value }); }}/></>}
       <button aria-label="Atualizar relatório" title="Atualizar relatório" className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-50" disabled={loading || aiBusy}><RefreshCw size={14} className={loading ? "animate-spin" : ""}/></button>
       {report && <span className="hidden text-[11px] text-slate-500 md:inline">Atualizado {new Date(report.fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
       <span className="flex-1"/>
