@@ -66,7 +66,7 @@ export async function GET(request: Request) {
       const body = await adsLeadsGraph(ctx, "search", { type: "adgeolocation", location_types: JSON.stringify(["city"]), q, country_code: "BR", limit: "8" }, false);
       const cities = (Array.isArray(body.data) ? body.data : []).map(metaRecord)
         .filter(c => typeof c.key === "string" && /^\d{1,30}$/.test(c.key) && typeof c.name === "string")
-        .map(c => ({ key: String(c.key), name: String(c.name), region: typeof c.region === "string" ? c.region : "" }));
+        .map(c => ({ key: String(c.key), name: String(c.name), region: typeof c.region === "string" ? c.region.replace(/\s*\((state|estado)\)$/i, "") : "" }));
       return json({ cities });
     }
     const { client, organizationId, company, workspace } = await metaOrganicAccess(request);

@@ -26,7 +26,7 @@ function encode(file: File) {
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Assisted campaign: one simple question per screen, a suggested ad text, and a campaign created PAUSED. */
-export function MetaAssistedCampaign({ companyId, manager }: { companyId?: string; manager: AssistedManager }) {
+export function MetaAssistedCampaign({ companyId, manager, currency }: { companyId?: string; manager: AssistedManager; currency?: string | null }) {
   const suffix = companyId ? `companyId=${encodeURIComponent(companyId)}` : "";
   const url = "/api/dashboard/meta-tools?" + suffix;
   const [setup, setSetup] = useState<Setup>();
@@ -129,6 +129,8 @@ export function MetaAssistedCampaign({ companyId, manager }: { companyId?: strin
 
   if (loadError) return <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{loadError}</p>;
   if (!setup) return <p role="status" className="p-3 text-sm text-slate-500">Verificando a conta de anúncios…</p>;
+  // Campaign creation accepts only ad accounts billed in reais; say so before the owner answers anything.
+  if (currency && currency !== "BRL") return <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Esta conta de anúncios cobra em {currency}. A criação pelo painel funciona com contas em reais (BRL). Escolha uma conta em reais no seletor de conta ou crie uma na Meta.</p>;
   const option = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
   const locked = busy || Object.keys(done).length > 0;
 

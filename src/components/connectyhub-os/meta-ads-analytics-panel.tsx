@@ -127,7 +127,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       <div className="mb-3 flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MessagesSquare size={16} className="text-blue-600"/>Campanha assistida</h2>
         <button type="button" onClick={() => setMode("full")} className="text-xs text-slate-500 hover:text-slate-800">Fechar</button></div>
       {report && report.connectedAccountId !== report.selectedAccountId ? <p className="text-sm text-slate-600">Selecione a conta conectada para criar uma campanha.</p>
-        : report ? <MetaAssistedCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} manager={report.manager}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
+        : report ? <MetaAssistedCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} manager={report.manager} currency={report.account.currency}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
     </section>}
     {loading && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">Consultando a conta e os registros desta empresa…</p>}
     {error && !notConnected && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{error} <a className="underline" href={integrationHref}>Ver conexão Meta</a></p>}
