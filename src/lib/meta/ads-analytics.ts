@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, type AdsLeadsContext } from "./ads-leads-context";
 import { analyticsAccounts, analyticsPeriod, selectAnalyticsAccount, insightMetrics, sumInsights, type AdsCampaignMetrics, type AdsMetrics } from "./ads-analytics-model";
 import { pixelConfiguration } from "./pixel-conversions";
+import { getCompanyActivity } from "@/lib/client-os/business-activity";
+import { activityPresets } from "@/lib/whatsapp/activity-presets";
 
 export type AnalyticsInput = { accountId?: string | null; days?: string | null; since?: string | null; until?: string | null; selectedAccountOnly?: boolean };
 export async function readInsights(ctx: AdsLeadsContext, params: Record<string, string>) {
@@ -42,12 +44,14 @@ export async function getMetaAdsAnalytics(client: SupabaseClient, organizationId
   const params = { time_range: JSON.stringify({ since: period.since, until: period.until }), use_unified_attribution_setting: "true", action_report_time: "conversion" };
   const fields = "spend,impressions,clicks,actions,action_values";
   const errors: string[] = [];
-  const [campaignResult, dailyResult, pixelResult, crmResult, payment] = await Promise.allSettled([
+  const [campaignResult, dailyResult, pixelResult, crmResult, payment, listResult, managerResult] = await Promise.allSettled([
     readInsights(reportCtx, { ...params, level: "campaign", fields: `campaign_id,campaign_name,${fields}` }),
     readInsights(reportCtx, { ...params, level: "account", fields: `date_start,${fields}`, time_increment: "1" }),
     readPixelDiagnostics(client, organizationId, accountId, period),
     readLeadDiagnostics(client, organizationId, ctx.pageId, period),
     checkAdsPayment(reportCtx),
+    readCampaignList(reportCtx),
+    readMetaManager(client, organizationId),
   ]);
   const campaigns: AdsCampaignMetrics[] = campaignResult.status === "fulfilled" ? campaignResult.value.map(r => ({ id: String(r.campaign_id), name: String(r.campaign_name || r.campaign_id), ...insightMetrics(r) })).sort((a, b) => b.spend - a.spend) : [];
   const daily = dailyResult.status === "fulfilled" ? dailyResult.value.map(r => ({ date: String(r.date_start), ...insightMetrics(r) })).sort((a, b) => a.date.localeCompare(b.date)) : [];
@@ -56,6 +60,12 @@ export async function getMetaAdsAnalytics(client: SupabaseClient, organizationId
   if (dailyResult.status === "rejected") failure("Evolução diária", dailyResult);
   if (pixelResult.status === "rejected") failure("Pixel", pixelResult);
   if (crmResult.status === "rejected") failure("CRM", crmResult);
+  if (listResult.status === "rejected") failure("Lista de campanhas", listResult);
+  // Ads Manager view: every campaign of the account (also without delivery in the period), with its metrics merged.
+  const metricsById = new Map(campaigns.map(c => [c.id, c]));
+  const campaignList = listResult.status === "fulfilled"
+    ? listResult.value.map(c => ({ ...c, metrics: metricsById.get(c.id) ?? null }))
+    : campaigns.map(c => ({ id: c.id, name: c.name, status: null, objective: null, dailyBudget: null, lifetimeBudget: null, metrics: c }));
   const totals: AdsMetrics | null = campaignResult.status === "fulfilled" ? sumInsights(campaigns) : null;
   return { organizationId, accounts, selectedAccountId: accountId, connectedAccountId: ctx.adAccountId, pageId: ctx.pageId,
     account: { id: accountId, name: String(account.name || accountId), currency: typeof account.currency === "string" && /^[A-Z]{3}$/.test(account.currency) ? account.currency : null, timezone, status: Number(account.account_status) },
@@ -64,7 +74,32 @@ export async function getMetaAdsAnalytics(client: SupabaseClient, organizationId
     totals, campaigns, daily, dailyAvailable: dailyResult.status === "fulfilled", errors,
     pixel: pixelResult.status === "fulfilled" ? pixelResult.value : null, crm: crmResult.status === "fulfilled" ? crmResult.value : null,
     mcpAuthorized: ctx.scopes.includes("ads_mcp_management"),
+    campaignList, manager: managerResult.status === "fulfilled" ? managerResult.value : null,
   };
+}
+/** Campaign settings as the Ads Manager lists them. Budgets come in the account's minor unit. */
+async function readCampaignList(ctx: AdsLeadsContext) {
+  const rows: Record<string, unknown>[] = [];
+  let after = "";
+  for (let page = 0; page < 5; page++) {
+    const body = await adsLeadsGraph(ctx, `${ctx.adAccountId}/campaigns`, { fields: "id,name,effective_status,objective,daily_budget,lifetime_budget", limit: "100", ...(after ? { after } : {}) }, false);
+    if (!Array.isArray(body.data)) throw new Error("Resposta de campanhas incompleta. Atualize a consulta.");
+    rows.push(...body.data.map(metaRecord));
+    after = String(metaRecord(metaRecord(body.paging).cursors).after || "");
+    if (!metaRecord(body.paging).next || !after) break;
+  }
+  const budget = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n / 100 : null; };
+  return rows.map(r => ({ id: String(r.id), name: String(r.name || r.id), status: typeof r.effective_status === "string" ? r.effective_status : null,
+    objective: typeof r.objective === "string" ? r.objective : null, dailyBudget: budget(r.daily_budget), lifetimeBudget: budget(r.lifetime_budget) }));
+}
+/** The company's Meta Ads specialist: trained by the Agent School for the company's business activity. */
+async function readMetaManager(client: SupabaseClient, organizationId: string) {
+  const activity = await getCompanyActivity(client, organizationId);
+  const label = activity ? activityPresets[activity].label : null;
+  const formation = activity ? (await client.from("agent_school_formations").select("status,skills,version").eq("role_id", "meta").eq("activity_id", activity).maybeSingle()).data : null;
+  const skills = Array.isArray(formation?.skills) ? formation.skills.map(metaRecord).map(s => String(s.name || "")).filter(Boolean).slice(0, 6) : [];
+  const status = formation?.status === "trained" || formation?.status === "training" ? formation.status as "trained" | "training" : "empty" as const;
+  return { activity, activityLabel: label, status, version: Number(formation?.version) || 0, skills };
 }
 type Period = ReturnType<typeof analyticsPeriod>;
 async function readPixelDiagnostics(client: SupabaseClient, org: string, account: string, period: Period) {

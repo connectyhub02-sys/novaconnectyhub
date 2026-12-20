@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — Meta Ads no estilo do Gerenciador, com o gestor de Meta Ads
+
+- A tela de Meta Ads (admin e cliente usam o mesmo painel) foi reorganizada:
+  - barra única e compacta com conta, período, atualização, situação do pagamento e o botão "Criar campanha";
+  - faixa "Seu gestor de Meta Ads" com um botão de informação que mostra a formação no ramo da empresa, as habilidades e a situação na Escola, e a regra de criar sempre pausado;
+  - três modos: Deixa com o gestor (estúdio de IA), Campanha assistida (montador) e Modo completo;
+  - seis indicadores, incluindo conversas por mensagem;
+  - tabela de campanhas no estilo do Gerenciador, com status, objetivo, orçamento, resultados, custo por resultado, gasto, impressões e cliques, além de filtros, busca e ordenação;
+  - abas de medição e pixel e de formulários Lead Ads.
+- O relatório agora traz `campaignList` (campanhas da conta pela Graph API, inclusive as sem entrega no período, com o orçamento convertido da unidade mínima), `manager` (ramo da empresa e formação `meta` em `agent_school_formations`) e `conversations` (`onsite_conversion.messaging_conversation_started_7d`).
+- Ligar e desligar campanha e editar orçamento pela tabela ainda não foram feitos: dependem de uma ação de escrita com aprovação. As formações `meta` estão todas vazias; o preenchimento por ramo é a próxima etapa.
+
 ## 20/12/2026 — Voz Gemini 3.8 no lugar dos modelos que o Google desliga em 30/01/2027
 
 - A voz padrão passou de `gemini-3.1-flash-tts-preview` para `gemini-3.8-flash-tts`. Valores antigos gravados (2.5 e 3.1) são trocados pelo padrão. Fica disponível também o `gemini-3.8-flash-lite-tts`, de menor custo.

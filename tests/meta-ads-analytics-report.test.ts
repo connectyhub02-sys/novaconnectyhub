@@ -31,7 +31,9 @@ describe("unified report sources", () => {
     const db = database(); const r = await getMetaAdsAnalytics(db.client, "org-a");
     expect(r.status).toBe("ready"); expect(r.totals?.spend).toBe(100); expect(r.totals?.leads).toBe(0); expect(r.totals?.cpl).toBeNull(); expect(r.crm?.imported).toBe(3);
     expect(r.pixel?.counts?.test).toBe(3); expect(r.pixel?.testMode).toBe(true); expect(JSON.stringify(r)).not.toContain("TEST_PRIVATE");
-    for (const q of db.queries) expect(q.filters).toContainEqual(["eq", "organization_id", "org-a"]);
+    // The company row is read by its own id; the Agent School formation is a shared catalog, not tenant data.
+    for (const q of db.queries.filter(q => q.table === "organizations")) expect(q.filters).toContainEqual(["eq", "id", "org-a"]);
+    for (const q of db.queries.filter(q => !["organizations", "agent_school_formations"].includes(q.table))) expect(q.filters).toContainEqual(["eq", "organization_id", "org-a"]);
     for (const q of db.queries.filter(q => q.table === "meta_conversion_events")) expect(q.filters).toContainEqual(["eq", "pixel_id", "pixel-a"]);
     for (const q of db.queries.filter(q => q.table === "meta_lead_deliveries")) expect(q.filters).toContainEqual(["eq", "page_id", "page-a"]);
     expect(mocks.context).toHaveBeenCalledWith(db.client, "org-a");
@@ -43,7 +45,7 @@ describe("unified report sources", () => {
   it("keeps Graph failures distinct from valid empty responses", async () => {
     mocks.graph.mockImplementation(async (_ctx, path) => { if (path.endsWith("/insights")) throw new Error("Denied"); return { id: "act_1", timezone_name: "UTC" }; });
     const r = await getMetaAdsAnalytics(database().client, "org-a");
-    expect(r.status).toBe("error"); expect(r.totals).toBeNull(); expect(r.errors).toHaveLength(2);
+    expect(r.status).toBe("error"); expect(r.totals).toBeNull(); expect(r.errors.filter(e => !e.startsWith("Lista de campanhas"))).toHaveLength(2);
     mocks.graph.mockImplementation(async (_ctx, path) => path.endsWith("/insights") ? { data: [] } : { id: "act_1", timezone_name: "UTC" });
     const empty = await getMetaAdsAnalytics(database().client, "org-a"); expect(empty.status).toBe("empty"); expect(empty.totals?.spend).toBe(0);
   });

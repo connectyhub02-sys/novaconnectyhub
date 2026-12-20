@@ -1,5 +1,5 @@
 export type AdsPeriod = { since: string; until: string; start: string; end: string; timezone: string };
-export type AdsMetrics = { spend: number; impressions: number; clicks: number; leads: number; purchases: number; purchaseValue: number; ctr: number | null; cpc: number | null; cpm: number | null; cpl: number | null; roas: number | null };
+export type AdsMetrics = { spend: number; impressions: number; clicks: number; leads: number; purchases: number; purchaseValue: number; conversations?: number; ctr: number | null; cpc: number | null; cpm: number | null; cpl: number | null; roas: number | null };
 export type AdsCampaignMetrics = AdsMetrics & { id: string; name: string };
 export type AdsAccountOption = { id: string; label: string };
 const record = (v: unknown): Record<string, unknown> => v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {};
@@ -66,10 +66,11 @@ export function withRatios(m: Omit<AdsMetrics, "ctr" | "cpc" | "cpm" | "cpl" | "
 export function insightMetrics(raw: unknown): AdsMetrics {
   const row = record(raw), purchases = ["omni_purchase", "purchase", "offsite_conversion.fb_pixel_purchase"];
   return withRatios({ spend: number(row.spend), impressions: number(row.impressions), clicks: number(row.clicks),
-    leads: action(row.actions, ["lead", "omni_lead", "offsite_conversion.fb_pixel_lead"]), purchases: action(row.actions, purchases), purchaseValue: action(row.action_values, purchases) });
+    leads: action(row.actions, ["lead", "omni_lead", "offsite_conversion.fb_pixel_lead"]), purchases: action(row.actions, purchases), purchaseValue: action(row.action_values, purchases),
+    conversations: action(row.actions, ["onsite_conversion.messaging_conversation_started_7d"]) });
 }
 export function sumInsights(rows: AdsMetrics[]): AdsMetrics {
   return withRatios(rows.reduce((sum, row) => ({ spend: sum.spend + row.spend, impressions: sum.impressions + row.impressions,
-    clicks: sum.clicks + row.clicks, leads: sum.leads + row.leads, purchases: sum.purchases + row.purchases, purchaseValue: sum.purchaseValue + row.purchaseValue }),
-  { spend: 0, impressions: 0, clicks: 0, leads: 0, purchases: 0, purchaseValue: 0 }));
+    clicks: sum.clicks + row.clicks, leads: sum.leads + row.leads, purchases: sum.purchases + row.purchases, purchaseValue: sum.purchaseValue + row.purchaseValue, conversations: (sum.conversations ?? 0) + (row.conversations ?? 0) }),
+  { spend: 0, impressions: 0, clicks: 0, leads: 0, purchases: 0, purchaseValue: 0, conversations: 0 }));
 }

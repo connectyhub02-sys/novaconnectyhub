@@ -1,15 +1,14 @@
 "use client";
 import { MetaAdBuilder } from "./meta-ad-builder";
 import { useEffect, useRef, useState } from "react";
-import { RefreshCw, BarChart3, ShieldCheck, CircleDollarSign, Megaphone, MousePointerClick, Sparkles, Target, Users } from "lucide-react";
-import { EmptyState, StatCard, uiPrimaryButton } from "./ui-kit";
+import { ArrowUpDown, Building2, CalendarDays, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users } from "lucide-react";
+import { EmptyState } from "./ui-kit";
 import type { MetaAdsAnalytics } from "@/lib/meta/ads-analytics";
 import { PageHeader, Panel } from "./panel-primitives";
 import { MetaPixelPanel } from "./meta-pixel-panel";
 import { MetaAdsLeadsPanel } from "./meta-ads-leads-panel";
 import { MetaCreativeStudio } from "./meta-creative-studio";
 
-const field = "rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900";
 const number = (n: number | null | undefined, digits = 0) => n == null ? "—" : n.toLocaleString("pt-BR", { maximumFractionDigits: digits });
 const date = (value: string) => value.split("-").reverse().join("/");
 
@@ -55,103 +54,173 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const t = report?.totals;
   const notConnected = !loading && !report && Boolean(error);
   const maxSpend = Math.max(1, ...(report?.daily.map(d => d.spend) || []));
+  const [mode, setMode] = useState<"agent" | "assisted" | "full">("full");
+  const [filter, setFilter] = useState<"all" | "active" | "off">("all"), [search, setSearch] = useState("");
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "spend", desc: true });
+  const builder = useRef<HTMLDivElement>(null);
+  function openMode(next: "agent" | "assisted" | "full") {
+    setMode(next);
+    requestAnimationFrame(() => {
+      if (next === "agent" && studio.current) { studio.current.open = true; studio.current.scrollIntoView({ block: "start", behavior: "smooth" }); }
+      if (next === "assisted") builder.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  }
+  const rows = (report?.campaignList ?? [])
+    .filter(c => filter === "all" || (filter === "active" ? c.status === "ACTIVE" : c.status !== "ACTIVE"))
+    .filter(c => !search.trim() || c.name.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => { const va = sortValue(a, sort.key), vb = sortValue(b, sort.key); return (va === vb ? 0 : va > vb ? 1 : -1) * (sort.desc ? -1 : 1); });
+  const activeCount = (report?.campaignList ?? []).filter(c => c.status === "ACTIVE").length;
+  const payOk = report?.adsPayment?.state === "on_file";
+  const header = (key: SortKey, label: string, right = true) => <th scope="col" className={`whitespace-nowrap px-3 py-2 font-medium ${right ? "text-right" : ""}`}>
+    <button type="button" className="inline-flex items-center gap-1 hover:text-slate-900" onClick={() => setSort(s => ({ key, desc: s.key === key ? !s.desc : true }))}>{label}{sort.key === key ? <span aria-hidden className="text-blue-600">{sort.desc ? "↓" : "↑"}</span> : <ArrowUpDown size={11} className="text-slate-300"/>}</button></th>;
+  const manager = report?.manager;
   return <div className="space-y-3">
-    <PageHeader eyebrow="Anúncios e resultados" title="Meta Ads" description="Anúncios no Instagram e Facebook, e os clientes que eles trazem."
-      actions={notConnected ? undefined : <button type="button" className={uiPrimaryButton} onClick={() => {
-        if(studio.current) { studio.current.open = true; studio.current.scrollIntoView({block: "start"}); }
-      }}><Sparkles size={16}/>Criar campanha com IA</button>} />
-    {notConnected ? <EmptyState icon={Megaphone} tone="blue" title="Conecte o Facebook para ver seus anúncios" description="Gasto, alcance e clientes de cada campanha, e criação de anúncios com IA." action={{ label: "Conectar Facebook", href: integrationHref }}>
-      <p className="mt-3 text-xs text-slate-500">{error}</p>
-    </EmptyState> : null}
-    {!notConnected && <form className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" onSubmit={e => { e.preventDefault(); refresh(); }}>
-      <label className="min-w-52 flex-1 text-xs text-slate-500">Conta de anúncios<select aria-label="Conta de anúncios" className={`${field} mt-1 w-full`} value={account} disabled={loading || aiBusy} onChange={e => setAccount(e.target.value)}>
-        {!report?.accounts.length && <option value={account}>{account || "Conta da conexão Meta"}</option>}
-        {report?.accounts.map(a => <option key={a.id} value={a.id}>{a.label} · {a.id.replace("act_", "")}</option>)}
-      </select></label>
-      <label className="text-xs text-slate-500">Período<select aria-label="Período" className={`${field} ml-0 mt-1 block`} value={days} disabled={loading || aiBusy} onChange={e => setDays(e.target.value)}>
-        <option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="custom">Personalizado</option>
-      </select></label>
-      {days === "custom" && <><label className="text-xs text-slate-500">De<input required type="date" className={`${field} mt-1 block`} value={since} onChange={e => setSince(e.target.value)}/></label><label className="text-xs text-slate-500">Até<input required type="date" className={`${field} mt-1 block`} value={until} onChange={e => setUntil(e.target.value)}/></label></>}
-      <button className="flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={loading || aiBusy}><RefreshCw size={15} className={loading ? "animate-spin" : ""}/>{loading ? "Consultando…" : "Atualizar relatório"}</button>
-    </form>}
-    {loading && <p role="status" className="rounded-xl bg-blue-50 p-4 text-sm text-blue-800">Consultando a conta e os registros desta empresa…</p>}
-    {error && !notConnected && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error} <a className="underline" href={integrationHref}>Ver conexão Meta</a></p>}
+    {notConnected ? <><PageHeader eyebrow="Anúncios e resultados" title="Meta Ads" description="Anúncios no Instagram e Facebook, e os clientes que eles trazem."/>
+      <EmptyState icon={Megaphone} tone="blue" title="Conecte o Facebook para ver seus anúncios" description="Gasto, alcance e clientes de cada campanha, e criação de anúncios com seu gestor de Meta Ads." action={{ label: "Conectar Facebook", href: integrationHref }}>
+        <p className="mt-3 text-xs text-slate-500">{error}</p>
+      </EmptyState></> : <>
+    <form className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm" onSubmit={e => { e.preventDefault(); refresh(); }}>
+      <h1 className="mr-1 text-lg font-semibold text-slate-900">Meta Ads</h1>
+      <label className="flex min-w-0 max-w-xs flex-1 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"><Building2 size={14} className="shrink-0 text-blue-600"/><span className="sr-only">Conta de anúncios</span>
+        <select aria-label="Conta de anúncios" className="min-w-0 flex-1 truncate bg-transparent outline-none" value={account} disabled={loading || aiBusy} onChange={e => setAccount(e.target.value)}>
+          {!report?.accounts.length && <option value={account}>{account || "Conta da conexão Meta"}</option>}
+          {report?.accounts.map(a => <option key={a.id} value={a.id}>{a.label} · {a.id.replace("act_", "")}</option>)}
+        </select></label>
+      <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"><CalendarDays size={14} className="text-blue-600"/><span className="sr-only">Período</span>
+        <select aria-label="Período" className="bg-transparent outline-none" value={days} disabled={loading || aiBusy} onChange={e => setDays(e.target.value)}>
+          <option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="custom">Personalizado</option>
+        </select></label>
+      {days === "custom" && <><input aria-label="De" required type="date" className="rounded-lg border border-slate-200 px-2 py-1 text-xs" value={since} onChange={e => setSince(e.target.value)}/><input aria-label="Até" required type="date" className="rounded-lg border border-slate-200 px-2 py-1 text-xs" value={until} onChange={e => setUntil(e.target.value)}/></>}
+      <button aria-label="Atualizar relatório" title="Atualizar relatório" className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-50" disabled={loading || aiBusy}><RefreshCw size={14} className={loading ? "animate-spin" : ""}/></button>
+      {report && <span className="hidden text-[11px] text-slate-500 md:inline">Atualizado {new Date(report.fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
+      <span className="flex-1"/>
+      {report && <a href="https://business.facebook.com/billing_hub/payment_settings" target="_blank" rel="noopener noreferrer" title={report.adsPayment?.message || "Confira a cobrança na Meta."}
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${payOk ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"}`}><CircleDollarSign size={13}/>{payOk ? "Pagamento ok" : "Pagamento pendente"} ↗</a>}
+      <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700" onClick={() => openMode("agent")}><Sparkles size={14}/>Criar campanha</button>
+    </form>
+    <section aria-label="Gestor de Meta Ads" className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white px-3 py-2">
+      <div className="flex items-center gap-2">
+        <span className="flex size-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">GM</span>
+        <div className="leading-tight"><p className="flex items-center gap-1 text-sm font-semibold text-slate-900">Seu gestor de Meta Ads
+          <span className="group relative inline-flex">
+            <button type="button" aria-label="Formação do gestor" className="rounded-full text-blue-600 hover:text-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"><Info size={14}/></button>
+            <span role="tooltip" className="pointer-events-none invisible absolute left-0 top-6 z-30 w-72 rounded-xl border border-slate-200 bg-white p-3 text-left text-xs font-normal leading-5 text-slate-600 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+              <strong className="block text-sm text-slate-900">{manager?.activityLabel ? `Gestor de Meta Ads com formação em ${manager.activityLabel}` : "Gestor de Meta Ads"}</strong>
+              {manager?.activityLabel ? `Especialista em campanhas de alto desempenho para ${manager.activityLabel.toLowerCase()}: estrutura de campanha, públicos, criativos e verba pensados para esse ramo.` : "Defina o ramo de atuação da empresa para o gestor receber a formação do seu mercado."}
+              {manager?.skills.length ? <span className="mt-1 block">Habilidades: {manager.skills.join(", ")}.</span> : null}
+              <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${manager?.status === "trained" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{manager?.status === "trained" ? `Formado · versão ${manager.version}` : manager?.status === "training" ? "Em formação na Escola de Agentes" : "Formação em preparação na Escola de Agentes"}</span>
+              <span className="mt-2 block text-[11px] text-slate-500">Cria campanhas pausadas. Ativar e mudar verba sempre dependem da sua aprovação.</span>
+            </span>
+          </span></p>
+          <p className="text-[11px] text-slate-500">{manager?.activityLabel ? `Formação em ${manager.activityLabel}` : "Ramo de atuação não definido"}</p></div>
+      </div>
+      <div role="group" aria-label="Como trabalhar" className="ml-auto flex flex-wrap gap-1 rounded-lg bg-white p-0.5 ring-1 ring-slate-200">
+        {([["agent", Sparkles, "Deixa com o gestor"], ["assisted", MessagesSquare, "Campanha assistida"], ["full", SlidersHorizontal, "Modo completo"]] as const).map(([id, Icon, label]) =>
+          <button key={id} type="button" aria-pressed={mode === id} onClick={() => openMode(id)} className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${mode === id ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`}><Icon size={13}/>{label}</button>)}
+      </div>
+    </section></>}
+    {loading && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">Consultando a conta e os registros desta empresa…</p>}
+    {error && !notConnected && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{error} <a className="underline" href={integrationHref}>Ver conexão Meta</a></p>}
     {report && <>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><p>{report.account.name} · {date(report.period.since)} a {date(report.period.until)} · {report.period.timezone}</p><p>Consulta: {new Date(report.fetchedAt).toLocaleString("pt-BR")}</p></div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
-        <div><strong>Cobrança da conta {report.selectedAccountId.replace("act_", "")}</strong>
-          <p className={report.adsPayment?.state === "on_file" ? "text-slate-600" : "text-amber-800"}>{report.adsPayment?.message || "Confira a cobrança na Meta."}</p>
-          <p className="text-xs text-slate-500">Selecione essa conta na Meta. Ao voltar, atualize o relatório.</p>
+      {report.errors.map(e => <p key={e} role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{e}</p>)}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <Kpi tone="teal" icon={CircleDollarSign} label="Valor gasto" value={money(t?.spend)} hint={t?.cpm != null ? `CPM ${money(t.cpm)}` : "no período"}/>
+        <Kpi tone="sky" icon={Eye} label="Impressões" value={number(t?.impressions)} hint="exibições"/>
+        <Kpi tone="blue" icon={MousePointerClick} label="Cliques" value={number(t?.clicks)} hint={t?.ctr != null ? `CTR ${number(t.ctr, 2)}%` : "no período"}/>
+        <Kpi tone="violet" icon={MessagesSquare} label="Conversas" value={number(t?.conversations)} hint="iniciadas por mensagem"/>
+        <Kpi tone="indigo" icon={Users} label="Leads" value={number(t?.leads, 2)} hint={report.crm?.imported ? `${number(report.crm.imported)} no CRM` : "atribuídos pela Meta"}/>
+        <Kpi tone="amber" icon={Target} label="Custo por lead" value={money(t?.cpl)} hint={t?.roas ? `ROAS ${number(t.roas, 2)}×` : "investido ÷ leads"}/>
+      </div>
+      <section aria-label="Campanhas" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 pt-2">
+          <span className="-mb-px inline-flex items-center gap-1.5 border-b-2 border-blue-600 px-1 pb-2 text-sm font-semibold text-blue-700"><Megaphone size={15}/>Campanhas <span className="rounded-full bg-blue-50 px-1.5 text-[11px]">{report.campaignList.length}</span></span>
+          {([["medicao", "Medição e pixel"], ["leads", "Formulários Lead Ads"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={advanced === id} onClick={() => setAdvanced(advanced === id ? null : id)} className={`-mb-px border-b-2 px-1 pb-2 text-sm font-medium ${advanced === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>{label}</button>)}
         </div>
-        <a href="https://business.facebook.com/billing_hub/payment_settings" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-blue-200 px-3 py-2 font-medium text-blue-700 hover:bg-blue-50">
-          <CircleDollarSign size={16}/>Gerenciar pagamento na Meta ↗
-        </a>
-      </div>
-      {report.errors.map(e => <p key={e} role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{e}</p>)}
-      {report.status === "empty" && <div className="flex gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900"><BarChart3 size={22}/><div><strong>Conexão confirmada. Sem métricas de campanhas neste período.</strong><p className="mt-1">Você pode consultar outro período. Não é necessário criar anúncios para validar a integração.</p></div></div>}
-      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4 [&>div]:gap-2 [&>div]:px-3 [&>div]:py-2">
-        <StatCard icon={CircleDollarSign} tone="teal" label="Investido" value={money(t?.spend)} hint={t?.cpm != null ? `CPM ${money(t.cpm)}` : undefined}/>
-        <StatCard icon={MousePointerClick} tone="blue" label="Cliques" value={number(t?.clicks)} hint={t?.ctr != null ? `CTR ${number(t.ctr, 2)}%` : undefined}/>
-        <StatCard icon={Users} tone="indigo" label="Leads da Meta" value={number(t?.leads, 2)} hint={report.crm?.imported ? `${number(report.crm.imported)} recebidos no CRM` : "atribuídos pela Meta"}/>
-        <StatCard icon={Target} tone="amber" label="Custo por lead" value={money(t?.cpl)} hint="investido ÷ leads"/>
-      </div>
-      {(t?.purchases || t?.purchaseValue || t?.impressions) ? <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {t?.impressions ? <Metric title="Impressões" value={number(t.impressions)} detail="exibições dos anúncios"/> : null}
-        {t?.cpc != null ? <Metric title="Custo por clique" value={money(t.cpc)} detail="todos os cliques"/> : null}
-        {t?.purchases ? <Metric title="Compras atribuídas" value={number(t.purchases, 2)} detail="atribuição da Meta"/> : null}
-        {t?.purchaseValue ? <Metric title="Valor de compras" value={money(t.purchaseValue)} detail={`ROAS ${number(t?.roas, 2)}${t?.roas == null ? "" : "×"}`}/> : null}
-      </div> : null}
-      <p className="text-xs leading-5 text-slate-500">Meta Insights usa a atribuição da conta/conjuntos de anúncios e a data da conversão. Leads do CRM contam importações dos formulários da Página {report.pageId || "não selecionada"} no período, incluindo testes. Não representam conversões atribuídas à conta de anúncios e não entram no CPL ou ROAS.</p>
-      <Panel title="Investimento por dia" eyebrow="Meta Insights">
-        {!report.dailyAvailable ? <p className="text-sm text-amber-800">Evolução indisponível nesta consulta.</p> : !report.daily.length ? <p className="text-sm text-slate-500">Sem dados diários no período selecionado.</p> : <div className="flex h-40 items-end gap-1 overflow-x-auto" aria-label="Investimento diário">
-          {report.daily.map(d => <div key={d.date} className="flex h-full min-w-5 flex-1 flex-col justify-end" title={`${date(d.date)}: ${money(d.spend)} · ${d.clicks} cliques`}><div className="min-h-1 rounded-t bg-blue-500" style={{ height: `${Math.max(2, d.spend / maxSpend * 85)}%` }}/><span className="mt-1 truncate text-[9px] text-slate-500">{d.date.slice(8)}</span></div>)}
-        </div>}
-      </Panel>
-      <Panel title="Resultados por campanha" eyebrow="Somente campanhas com métricas no período">
-        {!report.totals ? <p className="text-sm text-amber-800">Métricas indisponíveis. Atualize após corrigir o aviso acima.</p> : !report.campaigns.length ? <p className="text-sm text-slate-500">Nenhuma campanha com resultados neste período.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b text-xs text-slate-500"><tr>{["Campanha", "Investimento", "Impressões", "Cliques", "Leads Meta", "Compras", "ROAS"].map(h => <th className="whitespace-nowrap px-3 py-3" key={h}>{h}</th>)}</tr></thead><tbody>{report.campaigns.map(c => <tr key={c.id} className="border-b last:border-0"><td className="min-w-48 px-3 py-3"><strong>{c.name}</strong><p className="text-xs text-slate-500">{c.id}</p></td>{[money(c.spend), number(c.impressions), number(c.clicks), number(c.leads, 2), number(c.purchases, 2), number(c.roas, 2)].map((v, i) => <td key={i} className="whitespace-nowrap px-3 py-3">{v}</td>)}</tr>)}</tbody></table></div>}
-      </Panel>
-      <details className="rounded-xl border border-slate-200 bg-white">
-        <summary className="cursor-pointer p-4 text-sm font-semibold">Conexões e medição · Pixel, CRM e MCP</summary>
-        <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Pixel e conversões" eyebrow="Recibos do servidor · período selecionado">
-          {!report.pixel ? <p className="text-sm text-amber-800">Diagnóstico indisponível.</p> : <div className="space-y-2 text-sm"><p className="font-semibold">{report.pixel.name || "Pixel não configurado"}</p><p className="text-xs text-slate-500">{report.pixel.id || "Selecione um Pixel abaixo."}</p>
-            {report.pixel.configured && !report.pixel.matches ? <p className="text-amber-800">O Pixel salvo pertence a outra conta. Consulte a conta da conexão ou altere a configuração nas Integrações.</p> : <><p>{report.pixel.enabled ? report.pixel.testMode ? "Ativo em modo de teste" : "Medição ativa" : "Medição não ativa"}</p><p>Recebidos: <strong>{number(report.pixel.counts?.sent)}</strong> em produção · <strong>{number(report.pixel.counts?.test)}</strong> em teste</p><p className="text-slate-500">Na fila: {number(report.pixel.counts?.pending)} · Falhas: {number(report.pixel.counts?.failed)} · Cancelados: {number(report.pixel.counts?.cancelled)}</p></>}
-            <p className="text-xs leading-5 text-slate-500">Recibo CAPI confirma recebimento do evento. Não comprova atribuição a anúncios nem soma eventos do navegador.</p>
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+          <button type="button" onClick={() => openMode("agent")} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"><Plus size={14}/>Criar</button>
+          <div role="group" aria-label="Filtrar campanhas" className="flex rounded-lg ring-1 ring-slate-200">
+            {([["all", "Todas"], ["active", `Ativas · ${activeCount}`], ["off", "Desativadas"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={`px-2.5 py-1 text-xs first:rounded-l-lg last:rounded-r-lg ${filter === id ? "bg-blue-50 font-semibold text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}>{label}</button>)}
+          </div>
+          <label className="flex min-w-40 flex-1 items-center gap-1.5 rounded-lg border border-slate-200 px-2 py-1 text-xs"><Search size={13} className="text-slate-400"/><span className="sr-only">Buscar campanha</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar campanha" className="w-full bg-transparent outline-none"/></label>
+          <span className="text-[11px] text-slate-500">{date(report.period.since)} a {date(report.period.until)}</span>
+        </div>
+        {!report.campaignList.length ? <p className="px-3 pb-4 text-sm text-slate-500">{report.status === "error" ? "Métricas indisponíveis. Atualize após corrigir o aviso acima." : "Nenhuma campanha nesta conta ainda. Use Criar ou peça ao seu gestor."}</p> :
+        <div className="max-h-[520px] overflow-auto"><table className="w-full min-w-[860px] text-left text-xs">
+          <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500"><tr>
+            <th scope="col" className="px-3 py-2 font-medium">Status</th>{header("name", "Campanha", false)}<th scope="col" className="px-3 py-2 font-medium">Objetivo</th>
+            {header("budget", "Orçamento")}{header("results", "Resultados")}{header("cost", "Custo por resultado")}{header("spend", "Valor gasto")}{header("impressions", "Impressões")}{header("clicks", "Cliques")}
+          </tr></thead>
+          <tbody>{rows.map(c => { const m = c.metrics, r = result(c); return <tr key={c.id} className="border-t border-slate-100 odd:bg-white even:bg-slate-50/50 hover:bg-blue-50/40">
+            <td className="whitespace-nowrap px-3 py-2"><StatusPill status={c.status}/></td>
+            <td className="max-w-72 px-3 py-2"><p className="truncate font-medium text-blue-700" title={c.name}>{c.name}</p><p className="text-[10px] text-slate-400">{c.id}</p></td>
+            <td className="whitespace-nowrap px-3 py-2 text-slate-600">{objective(c.objective)}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right">{c.dailyBudget != null ? <>{money(c.dailyBudget)}<p className="text-[10px] text-slate-400">Diário</p></> : c.lifetimeBudget != null ? <>{money(c.lifetimeBudget)}<p className="text-[10px] text-slate-400">Total</p></> : <span className="text-slate-400">No conjunto</span>}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right">{r ? <><strong className="font-semibold text-slate-900">{number(r.value, 0)}</strong><p className="text-[10px] text-slate-400">{r.label}</p></> : "—"}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right">{r && m?.spend ? money(m.spend / r.value) : "—"}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right font-medium text-slate-900">{m ? money(m.spend) : "—"}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right">{m ? number(m.impressions) : "—"}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right">{m ? number(m.clicks) : "—"}</td>
+          </tr>; })}</tbody>
+          <tfoot className="sticky bottom-0 border-t border-slate-200 bg-white font-medium"><tr><td className="px-3 py-2" colSpan={6}>Resultados de {rows.length} campanha(s)</td><td className="px-3 py-2 text-right">{money(t?.spend)}</td><td className="px-3 py-2 text-right">{number(t?.impressions)}</td><td className="px-3 py-2 text-right">{number(t?.clicks)}</td></tr></tfoot>
+        </table></div>}
+        {advanced === "medicao" ? <div className="border-t border-slate-200 p-3"><MetaPixelPanel companyId={companyId}/></div> : null}
+        {advanced === "leads" ? <div className="border-t border-slate-200 p-3"><MetaAdsLeadsPanel companyId={companyId}/></div> : null}
+      </section>
+      <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
+        <Panel title="Investimento por dia" eyebrow="Meta Insights">
+          {!report.dailyAvailable ? <p className="text-sm text-amber-800">Evolução indisponível nesta consulta.</p> : !report.daily.length ? <p className="text-sm text-slate-500">Sem dados diários no período selecionado.</p> : <div className="flex h-32 items-end gap-1 overflow-x-auto" aria-label="Investimento diário">
+            {report.daily.map(d => <div key={d.date} className="flex h-full min-w-4 flex-1 flex-col justify-end" title={`${date(d.date)}: ${money(d.spend)} · ${d.clicks} cliques`}><div className="min-h-1 rounded-t bg-gradient-to-t from-blue-600 to-sky-400" style={{ height: `${Math.max(2, d.spend / maxSpend * 85)}%` }}/><span className="mt-1 truncate text-[9px] text-slate-500">{d.date.slice(8)}</span></div>)}
           </div>}
         </Panel>
-        <Panel title="Lead Ads e conexão" eyebrow="CRM da empresa">
-          <div className="space-y-2 text-sm"><p>Importados: <strong>{number(report.crm?.imported)}</strong> · Na fila: {number(report.crm?.pending)} · Falhas: {number(report.crm?.failed)}</p><p>Ads MCP: {report.mcpAuthorized ? "autorizado nesta conexão" : "requer autorização"}</p><p className="text-xs leading-5 text-slate-500">A autorização da conexão não substitui a aprovação do app para empresas externas. As consultas MCP e os formulários ficam no painel abaixo.</p><p className="flex items-center gap-2 text-xs text-emerald-700"><ShieldCheck size={16}/>Consultar relatórios não cria anúncios nem altera orçamento.</p></div>
+        <Panel title="Análise do gestor" eyebrow="Baseado neste relatório">
+          <ul className="list-disc space-y-1.5 pl-4 text-xs text-slate-600">
+            <li>{report.status === "ready" ? `${report.campaigns.length} campanha(s) com métricas. Compare dentro do mesmo objetivo e período.` : "Sem dados suficientes para recomendar mudanças de investimento."}</li>
+            <li>{report.pixel?.enabled ? report.pixel.testMode ? "O Pixel está em teste; esses eventos não são vendas atribuídas." : "Acompanhe falhas e recebimento de eventos antes de avaliar conversões." : "Configure e valide a medição antes de analisar conversões."}</li>
+          </ul>
+          <button className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50" disabled={aiBusy || loading || report.status !== "ready"} onClick={analyze}><Sparkles size={13}/>{aiBusy ? "Analisando…" : "Pedir análise ao gestor"}</button>
+          <p className="mt-1.5 text-[11px] text-slate-500">Usa créditos de IA do seu plano. Nada é executado sem sua aprovação.</p>
+          {ai && <p role="status" className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs">{ai}</p>}
         </Panel>
       </div>
-      </details>
-      <Panel title="Diagnóstico e análise" eyebrow="Baseado neste relatório" collapsible>
-        <ul className="list-disc space-y-2 pl-5 text-sm text-slate-600">
-          <li>{report.status === "ready" ? `${report.campaigns.length} campanha(s) com métricas. Compare resultados dentro do mesmo objetivo e período.` : "Sem dados suficientes para recomendar mudanças de investimento."}</li>
-          <li>{report.pixel?.enabled ? report.pixel.testMode ? "O Pixel está em teste; esses eventos não são vendas atribuídas." : "Acompanhe falhas e recebimento de eventos antes de avaliar conversões." : "Configure e valide a medição antes de analisar conversões."}</li>
-          <li>CRM e Meta medem etapas diferentes. Não some os dois totais nem trate eventos de teste como retorno financeiro.</li>
-        </ul>
-        <button className={`${field} mt-4 text-blue-700 disabled:opacity-50`} disabled={aiBusy || loading || report.status !== "ready"} onClick={analyze}>{aiBusy ? "Analisando…" : "Analisar resultados com IA"}</button>
-        <p className="mt-2 text-xs text-slate-500">A análise usa créditos de IA conforme seu plano. Nenhuma recomendação é executada automaticamente.</p>
-        {ai && <p role="status" className="mt-4 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm">{ai}</p>}
-      </Panel>
+      <p className="text-[11px] leading-4 text-slate-500">Meta Insights usa a atribuição da conta e a data da conversão. Leads do CRM vêm dos formulários da Página {report.pageId || "não selecionada"}, incluindo testes, e não entram no custo por lead. Ads MCP: {report.mcpAuthorized ? "autorizado" : "requer autorização"}. CRM: {number(report.crm?.imported)} importados, {number(report.crm?.failed)} falhas.</p>
     </>}
     <details id="criativos-ia" ref={studio} className="scroll-mt-20 rounded-xl border border-slate-200 bg-white">
-      <summary className="cursor-pointer p-4 text-sm font-semibold">Criar campanha com IA · Estúdio e histórico</summary>
+      <summary className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-sm font-semibold"><Sparkles size={15} className="text-blue-600"/>Deixa com o gestor · campanha criada pela IA, com sua aprovação</summary>
       {report && report.connectedAccountId !== report.selectedAccountId
         ? <p className="p-4 text-sm">Selecione a conta conectada para preparar uma campanha.</p>
         : <MetaCreativeStudio key={companyId} companyId={companyId} accountCurrency={report?.account.currency}/>}
     </details>
-    {report && report.connectedAccountId===report.selectedAccountId && <MetaAdBuilder key={companyId+":"+report.selectedAccountId} companyId={companyId}/>}
-    <section className="space-y-4">
-      <nav aria-label="Configurações avançadas" className="flex gap-5 overflow-x-auto border-b border-slate-200 text-sm">
-        <span className="pb-3 font-medium text-slate-400">Avançado</span>
-        {([["medicao", "Medição de resultados"], ["leads", "Formulários Lead Ads"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={advanced === id} onClick={() => setAdvanced(advanced === id ? null : id)} className={`-mb-px whitespace-nowrap border-b-2 pb-3 font-medium transition ${advanced === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-600 hover:text-slate-900"}`}>{label}</button>)}
-      </nav>
-      {advanced === "medicao" ? <MetaPixelPanel companyId={companyId}/> : null}
-      {advanced === "leads" ? <MetaAdsLeadsPanel companyId={companyId}/> : null}
-    </section>
+    {report && report.connectedAccountId===report.selectedAccountId && <div ref={builder} className="scroll-mt-20"><MetaAdBuilder key={companyId+":"+report.selectedAccountId} companyId={companyId}/></div>}
   </div>;
 }
-function Metric({ title, value, detail }: { title: string; value: string; detail: string }) {
-  return <div className="rounded-xl border border-slate-200 bg-white px-3 py-2"><p className="text-xs text-slate-500">{title}</p><p className="my-0.5 break-words text-xl font-semibold tracking-tight text-slate-900">{value}</p><p className="text-[11px] text-slate-500">{detail}</p></div>;
+type SortKey = "name" | "budget" | "results" | "cost" | "spend" | "impressions" | "clicks";
+type CampaignRow = MetaAdsAnalytics["campaignList"][number];
+function result(c: CampaignRow) {
+  const m = c.metrics; if (!m) return null;
+  if (m.leads) return { value: m.leads, label: "Leads" };
+  if (m.conversations) return { value: m.conversations, label: "Conversas" };
+  if (m.purchases) return { value: m.purchases, label: "Compras" };
+  return null;
+}
+function sortValue(c: CampaignRow, key: SortKey): number | string {
+  const m = c.metrics, r = result(c);
+  if (key === "name") return c.name.toLowerCase();
+  if (key === "budget") return c.dailyBudget ?? c.lifetimeBudget ?? -1;
+  if (key === "results") return r?.value ?? -1;
+  if (key === "cost") return r && m?.spend ? m.spend / r.value : Number.MAX_SAFE_INTEGER;
+  return m ? m[key] : -1;
+}
+const objectives: Record<string, string> = { OUTCOME_LEADS: "Leads", OUTCOME_SALES: "Vendas", OUTCOME_ENGAGEMENT: "Engajamento", OUTCOME_TRAFFIC: "Tráfego", OUTCOME_AWARENESS: "Reconhecimento", OUTCOME_APP_PROMOTION: "App", MESSAGES: "Mensagens", LEAD_GENERATION: "Leads", CONVERSIONS: "Conversões", LINK_CLICKS: "Tráfego" };
+const objective = (o: string | null) => o ? objectives[o] ?? o.toLowerCase().replace(/_/g, " ") : "—";
+function StatusPill({ status }: { status: string | null }) {
+  const map: Record<string, [string, string]> = { ACTIVE: ["Ativa", "bg-emerald-500"], PAUSED: ["Desativada", "bg-slate-300"], CAMPAIGN_PAUSED: ["Desativada", "bg-slate-300"], ARCHIVED: ["Arquivada", "bg-slate-300"], DELETED: ["Excluída", "bg-slate-300"], IN_PROCESS: ["Em análise", "bg-sky-400"], WITH_ISSUES: ["Com problemas", "bg-rose-500"], PENDING_REVIEW: ["Em revisão", "bg-amber-400"], DISAPPROVED: ["Reprovada", "bg-rose-500"] };
+  const [label, dot] = status ? map[status] ?? [status.toLowerCase().replace(/_/g, " "), "bg-slate-300"] : ["—", "bg-slate-200"];
+  return <span className="inline-flex items-center gap-1.5 text-slate-700"><span className={`size-2 rounded-full ${dot}`}/>{label}</span>;
+}
+const kpiTones = { teal: "bg-teal-50 text-teal-600", sky: "bg-sky-50 text-sky-600", blue: "bg-blue-50 text-blue-600", violet: "bg-violet-50 text-violet-600", indigo: "bg-indigo-50 text-indigo-600", amber: "bg-amber-50 text-amber-600" } as const;
+function Kpi({ tone, icon: Icon, label, value, hint }: { tone: keyof typeof kpiTones; icon: typeof Eye; label: string; value: string; hint: string }) {
+  return <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 shadow-sm">
+    <span className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${kpiTones[tone]}`}><Icon size={15}/></span>
+    <div className="min-w-0"><p className="truncate text-[11px] text-slate-500">{label}</p><p className="truncate text-base font-semibold leading-5 text-slate-900">{value}</p><p className="truncate text-[10px] text-slate-400">{hint}</p></div>
+  </div>;
 }
