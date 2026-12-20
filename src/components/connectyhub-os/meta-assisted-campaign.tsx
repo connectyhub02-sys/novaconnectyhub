@@ -3,7 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ClipboardList, Globe2, ImagePlus, MapPin, MessageCircle, Search, ShieldCheck, Sparkles } from "lucide-react";
 import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
 
-type Setup = { account: string; page: string; numbers: { phone_number_id: string; display_phone: string }[] };
+type Setup = { account: string; page: string; numbers: { phone_number_id: string; display_phone: string }[]; scanned?: { id: string; phone: string; name: string }[] };
+const scannedKey = "wi:";
+const formatPhone = (p: string) => p.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "+55 $1 $2-$3");
 type Receipt = { id?: string; image_hash?: string; video_id?: string; receipt?: string };
 type City = { key: string; name: string; region: string };
 type Product = { id: string; title: string };
@@ -63,7 +65,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
     fetch(url + "&view=setup", { cache: "no-store", signal: abort.signal }).then(async r => {
       const data = await r.json(); if (!r.ok) throw Error(data.error || "Confira a conexão Meta.");
       setSetup(data);
-      setA(v => ({ ...v, destination: v.destination || (data.numbers?.length ? "WHATSAPP" : "LEAD_FORM"), sender: data.numbers?.[0]?.phone_number_id ?? "" }));
+      setA(v => ({ ...v, destination: v.destination || (data.numbers?.length ? "WHATSAPP" : "LEAD_FORM"), sender: data.numbers?.[0]?.phone_number_id ?? (data.scanned?.[0] ? scannedKey + data.scanned[0].id : "") }));
     }).catch(e => { if (!abort.signal.aborted) setLoadError(e instanceof Error ? e.message : "Confira a conexão Meta."); });
     fetch(`/api/dashboard/meta-creative${suffix ? "?" + suffix : ""}`, { cache: "no-store", signal: abort.signal })
       .then(r => r.ok ? r.json() : null).then(d => { if (d && Array.isArray(d.products)) setProducts(d.products); }).catch(() => {});
@@ -127,7 +129,9 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
     setBusy(true); setError("");
     try {
       if (!image || image.size > 8388608 || (video && video.size > 26214400)) throw Error("Use uma imagem de até 8 MB e um vídeo de até 25 MB.");
-      let target: Record<string, string> = a.destination === "WHATSAPP" ? { connection_id: a.sender } : { link: a.site.trim() };
+      let target: Record<string, string> = a.destination === "WHATSAPP"
+        ? (a.sender.startsWith(scannedKey) ? { whatsapp_instance_id: a.sender.slice(scannedKey.length) } : { connection_id: a.sender })
+        : { link: a.site.trim() };
       if (a.destination === "LEAD_FORM") {
         const form = await run("form", "Criando o formulário de cadastro", "create_lead_form", { name: `Cadastro · ${name}`.slice(0, 150), privacy_url: a.privacy.trim(), questions: a.questions });
         target = { lead_gen_form_id: String(form.id), lead_form_receipt: String(form.receipt) };
@@ -136,7 +140,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
       const clip = video ? await run("clip", "Enviando o vídeo", "upload_ad_media", { mime_type: video.type, base64: await encode(video) }) : undefined;
       const campaign = await run("campaign", "Criando a campanha pausada", "create_campaign", { name, country: "BR", category: a.category, destination: a.destination });
       const set = await run("set", "Preparando o público", "create_adset", { name, country: "BR", city_key: a.where === "city" ? a.city?.key : undefined, destination: a.destination,
-        ...(a.destination === "WHATSAPP" ? { connection_id: target.connection_id } : {}), campaign_id: campaign.id, daily_budget_brl: Math.round(a.budget * 100) / 100, end_time: new Date(Date.now() + a.days * 86400000).toISOString() });
+        ...(a.destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, daily_budget_brl: Math.round(a.budget * 100) / 100, end_time: new Date(Date.now() + a.days * 86400000).toISOString() });
       await run("creative", "Montando o anúncio", "create_creative", { name, message: message.trim(), destination: a.destination, ...target,
         image_hash: cover.image_hash, image_receipt: cover.receipt, video_id: clip?.video_id, video_receipt: clip?.receipt });
       await run("ad", "Conferindo o anúncio pausado", "create_ad", { name, adset_id: set.id, creative_id: current.creative.id });
@@ -152,6 +156,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
   const option = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
   const locked = busy || Object.keys(done).length > 0;
   const recommended = recommendedDestination(manager?.goal);
+  const scanned = setup.scanned ?? [];
   const badge = <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 align-middle text-[10px] font-semibold text-blue-700">Recomendado pelo gestor</span>;
 
   return <div className="space-y-4">
@@ -167,9 +172,12 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
     <fieldset disabled={locked} className="space-y-3">
       {step === 0 && <>
         <legend className="text-base font-semibold text-slate-900">O que você quer que as pessoas façam?</legend>
-        <button type="button" disabled={!setup.numbers.length} onClick={() => setA({ ...a, destination: "WHATSAPP" })} className={option(a.destination === "WHATSAPP")}>
-          <MessageCircle className="mt-0.5 text-emerald-600" size={20}/><span><b className="block text-sm">Chamar no WhatsApp{recommended === "WHATSAPP" && badge}</b><span className="text-xs text-slate-500">{setup.numbers.length ? "A conversa chega no WhatsApp da empresa e o seu atendente recebe." : "Conecte um número de WhatsApp oficial para usar esta opção."}</span></span></button>
-        {a.destination === "WHATSAPP" && setup.numbers.length > 1 && <label className="block text-xs font-medium text-slate-600">Número que vai receber<select className={input} value={a.sender} onChange={e => setA({ ...a, sender: e.target.value })}>{setup.numbers.map(n => <option key={n.phone_number_id} value={n.phone_number_id}>{n.display_phone}</option>)}</select></label>}
+        <button type="button" disabled={!setup.numbers.length && !scanned.length} onClick={() => setA({ ...a, destination: "WHATSAPP", sender: a.sender || (setup.numbers[0]?.phone_number_id ?? (scanned[0] ? scannedKey + scanned[0].id : "")) })} className={option(a.destination === "WHATSAPP")}>
+          <MessageCircle className="mt-0.5 text-emerald-600" size={20}/><span><b className="block text-sm">Chamar no WhatsApp{recommended === "WHATSAPP" && badge}</b><span className="text-xs text-slate-500">{setup.numbers.length || scanned.length ? "A conversa chega no WhatsApp da empresa e o seu atendente recebe." : "Conecte um WhatsApp em Atendimento para usar esta opção."}</span></span></button>
+        {a.destination === "WHATSAPP" && setup.numbers.length + scanned.length > 1 && <label className="block text-xs font-medium text-slate-600">Número que vai receber<select className={input} value={a.sender} onChange={e => setA({ ...a, sender: e.target.value })}>
+          {setup.numbers.map(n => <option key={n.phone_number_id} value={n.phone_number_id}>{n.display_phone} · API oficial</option>)}
+          {scanned.map(n => <option key={n.id} value={scannedKey + n.id}>{formatPhone(n.phone)}{n.name ? ` · ${n.name}` : ""} · WhatsApp dos agentes</option>)}</select></label>}
+        {a.destination === "WHATSAPP" && a.sender.startsWith(scannedKey) && <LinkScannedNumber url={url} page={setup.page} instance={a.sender.slice(scannedKey.length)} phone={scanned.find(n => scannedKey + n.id === a.sender)?.phone ?? ""}/>}
         <button type="button" onClick={() => setA({ ...a, destination: "WEBSITE" })} className={option(a.destination === "WEBSITE")}>
           <Globe2 className="mt-0.5 text-blue-600" size={20}/><span><b className="block text-sm">Visitar meu site ou loja{recommended === "WEBSITE" && badge}</b><span className="text-xs text-slate-500">Leva a pessoa para uma página sua. Precisa do Pixel medindo de verdade.</span></span></button>
         {a.destination === "WEBSITE" && (pixelProblem
@@ -235,7 +243,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
       {step === 5 && <>
         <legend className="text-base font-semibold text-slate-900">Confira antes de criar</legend>
         <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm">
-          {[["Objetivo", a.destination === "WHATSAPP" ? `Conversas no WhatsApp (${setup.numbers.find(n => n.phone_number_id === a.sender)?.display_phone ?? ""})` : a.destination === "LEAD_FORM" ? `Cadastros no formulário (${a.questions.map(q => questionLabels[q]).join(", ")}), direto para o CRM` : `Visitas em ${a.site}`],
+          {[["Objetivo", a.destination === "WHATSAPP" ? `Conversas no WhatsApp (${setup.numbers.find(n => n.phone_number_id === a.sender)?.display_phone ?? formatPhone(scanned.find(n => scannedKey + n.id === a.sender)?.phone ?? "")})` : a.destination === "LEAD_FORM" ? `Cadastros no formulário (${a.questions.map(q => questionLabels[q]).join(", ")}), direto para o CRM` : `Visitas em ${a.site}`],
             ["Anúncio de", subject], ["Onde", a.where === "city" && a.city ? `${a.city.name} e 25 km ao redor` : "Brasil inteiro"],
             ["Investimento", `${brl(a.budget)} por dia, ${a.days} dia(s), até ${brl(total)}`],
             ["Mídia", [image?.name, video?.name].filter(Boolean).join(" + ")], ["Texto", message]].map(([k, v]) =>
@@ -254,5 +262,35 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
       {step < 5 ? <button type="button" disabled={!canGo(step)} onClick={() => setStep(step + 1)} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-40">Continuar<ArrowRight size={15}/></button>
         : <button type="button" disabled={busy || uncertain} onClick={create} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">{busy ? progress : Object.keys(done).length ? "Retomar criação" : "Criar campanha pausada"}</button>}
     </div>}
+  </div>;
+}
+
+/** Scanned WhatsApp (not the official API): Meta needs it linked to the Page. Shows the steps and the code Meta sends to it. */
+function LinkScannedNumber({ url, page, instance, phone }: { url: string; page: string; instance: string; phone: string }) {
+  const [watching, setWatching] = useState(false), [code, setCode] = useState<string | null>(null);
+  useEffect(() => {
+    if (!watching) return;
+    const abort = new AbortController();
+    const read = () => fetch(`${url}&view=whatsapp_code&instance=${encodeURIComponent(instance)}`, { cache: "no-store", signal: abort.signal })
+      .then(r => r.json()).then(d => { if (typeof d.code === "string") setCode(d.code); }).catch(() => {});
+    void read();
+    const timer = setInterval(read, 5000);
+    const stop = setTimeout(() => setWatching(false), 15 * 60000);
+    return () => { abort.abort(); clearInterval(timer); clearTimeout(stop); };
+  }, [watching, url, instance]);
+  return <div className="space-y-2 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs text-slate-700">
+    <p><b>WhatsApp dos agentes (sem API oficial).</b> Para receber anúncios, a Meta pede que este número esteja vinculado à sua Página do Facebook. Se já estiver, é só continuar.</p>
+    <ol className="list-decimal space-y-0.5 pl-4">
+      <li>Abra a sua Página na Meta → <b>Configurações</b> → <b>Contas vinculadas</b> → <b>WhatsApp</b>.</li>
+      <li>Digite o número <b>{formatPhone(phone)}</b> e peça o código.</li>
+      <li>O código chega neste WhatsApp e aparece aqui embaixo. Copie e confirme na Meta.</li>
+    </ol>
+    <div className="flex flex-wrap items-center gap-2">
+      <a href={`https://www.facebook.com/${page}`} target="_blank" rel="noopener noreferrer" onClick={() => setWatching(true)} className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700">Vincular na Meta ↗</a>
+      {!watching && !code && <button type="button" className="rounded-lg border border-emerald-300 px-3 py-1.5" onClick={() => setWatching(true)}>Mostrar o código aqui</button>}
+      {watching && !code && <span className="text-slate-500">Esperando o código chegar no WhatsApp…</span>}
+      {code && <span className="rounded-lg bg-white px-3 py-1.5 font-mono text-base font-bold tracking-widest text-emerald-800 ring-1 ring-emerald-200">{code}</span>}
+    </div>
+    <p className="text-[11px] text-slate-500">Sem a API oficial, a Meta conta as conversas iniciadas, mas não recebe as vendas de volta para otimizar a campanha.</p>
   </div>;
 }

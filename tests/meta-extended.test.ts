@@ -233,6 +233,18 @@ describe("criação de anúncios", () => {
     await expect(run("create_campaign", { destination: "WEBSITE", category: "NONE" })).rejects.toThrow("modo de teste");
     expect(mock.graph.mock.calls.some((args) => args[4] === "POST")).toBe(false);
   });
+  it("uses a scanned WhatsApp only from the owner's panel and only when connected to this company", async () => {
+    const instance = "11111111-2222-3333-4444-555555555555";
+    const rows: Record<string, unknown> = { phone_number: "5511912345678", status: "connected" };
+    const scannedDb = { from: () => { const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: rows, error: null }) }; return q; } } as never;
+    const input = { name: "Campanha", destination: "WHATSAPP", country: "BR", campaign_id: object.id, whatsapp_instance_id: instance, daily_budget_brl: 20, end_time: new Date(Date.now() + 86400000).toISOString() };
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce(object).mockResolvedValueOnce({ id: object.id }).mockResolvedValueOnce(object);
+    await createAdPart(scannedDb, "org", "create_adset", input, 30, { allowScannedNumbers: true });
+    expect(JSON.parse(mock.graph.mock.calls[2][2].promoted_object)).toEqual({ page_id: "777777", whatsapp_phone_number: "5511912345678" });
+    // The public API path never accepts a scanned number in place of an authorized official connection.
+    mock.graph.mockResolvedValueOnce(account);
+    await expect(createAdPart(scannedDb, "org", "create_adset", input, 30)).rejects.toThrow("Identificador");
+  });
   it("never retries an uncertain Graph write", async () => {
     mock.graph.mockResolvedValueOnce(account).mockRejectedValueOnce(Error("timeout"));
     await expect(run("create_campaign", { category: "NONE" })).rejects.toMatchObject({ uncertain: true });

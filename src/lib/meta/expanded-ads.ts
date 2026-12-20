@@ -49,6 +49,8 @@ export async function createAdPart(
   action: ExtendedOperation,
   b: Data,
   cap: number | null,
+  // Only the owner's panel may point ads to a number scanned in our WhatsApp (not the official API).
+  options: { allowScannedNumbers?: boolean } = {},
 ) {
   const base = await loadInboxContext(client, org);
   const ctx = { ...base, pageToken: base.pageToken ?? "" };
@@ -85,6 +87,8 @@ export async function createAdPart(
       }
       return { id, account_id: account, ...(args.status ? { status: "PAUSED" } : {}) };
     } catch (e) {
+      if (e instanceof MetaGraphError && e.definitive && path === "adsets" && args.destination_type === "WHATSAPP" && /whatsapp|phone|n[uú]mero/i.test(e.message))
+        throw new MetaGraphError(LINK_WHATSAPP_TO_PAGE + " (Meta: " + e.message.slice(0, 160) + ")", true);
       if (e instanceof MetaGraphError && e.definitive) throw e;
       throw Object.assign(Error("Resposta incerta. Confira a conta de anúncios antes de repetir."), {
         uncertain: true,
@@ -162,7 +166,9 @@ export async function createAdPart(
     });
   }
   let phone = "";
-  if (whatsapp) {
+  if (whatsapp && options.allowScannedNumbers && b.whatsapp_instance_id !== undefined) {
+    phone = await scannedPhone(client, org, b.whatsapp_instance_id);
+  } else if (whatsapp) {
     const sender = await officialConnection(client, org, graphId(b.connection_id));
     phone = sender?.display_phone?.replace(/\D/g, "") ?? "";
     if (!/^\d{8,15}$/.test(phone)) throw Error("Número de WhatsApp indisponível para esta empresa.");
@@ -245,3 +251,16 @@ export async function createAdPart(
   };
   return write("adcreatives", { name, object_story_spec: JSON.stringify(spec) });
 }
+
+/** Phone of a WhatsApp scanned in this company's attendance (connected, not archived). */
+export async function scannedPhone(client: SupabaseClient, org: string, instanceId: unknown) {
+  if (typeof instanceId !== "string" || !/^[0-9a-f-]{36}$/i.test(instanceId)) throw Error("Escolha um número de WhatsApp desta empresa.");
+  const row = await client.from("whatsapp_instances").select("phone_number,status")
+    .eq("organization_id", org).eq("id", instanceId).eq("status", "connected").maybeSingle();
+  if (row.error) throw Error("Não foi possível conferir o número de WhatsApp.");
+  const phone = String(row.data?.phone_number ?? "").replace(/\D/g, "");
+  if (!/^\d{8,15}$/.test(phone)) throw Error("Este WhatsApp não está conectado. Escaneie o QR Code em Atendimento.");
+  return phone;
+}
+/** Meta refuses click-to-WhatsApp ads when the number is not linked to the Page; explain how to link it. */
+export const LINK_WHATSAPP_TO_PAGE = "Este número ainda não está vinculado à sua Página do Facebook. Na Meta, abra a Página → Configurações → Contas vinculadas → WhatsApp, digite o número e confirme com o código que chega no WhatsApp. O código aparece aqui no painel.";

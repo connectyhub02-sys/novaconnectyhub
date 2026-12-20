@@ -44,7 +44,28 @@ export async function GET(request: Request) {
         .eq("organization_id", organizationId)
         .eq("status", "connected");
       if (numbers.error) throw Error("Não foi possível carregar os números.");
-      return json({ account: ctx.adAccountId, page: ctx.pageId, numbers: numbers.data });
+      // WhatsApp scanned in Atendimento (not the official API) can also receive ads, once linked to the Page.
+      const instances = await client.from("whatsapp_instances").select("id,phone_number,display_name")
+        .eq("organization_id", organizationId).eq("status", "connected");
+      const official = new Set((numbers.data ?? []).map(n => String(n.display_phone ?? "").replace(/\D/g, "")));
+      const scanned = (instances.data ?? []).map(i => ({ id: String(i.id), phone: String(i.phone_number ?? "").replace(/\D/g, ""), name: typeof i.display_name === "string" ? i.display_name : "" }))
+        .filter(i => /^\d{8,15}$/.test(i.phone) && !official.has(i.phone));
+      return json({ account: ctx.adAccountId, page: ctx.pageId, numbers: numbers.data, scanned });
+    }
+    if (params.get("view") === "whatsapp_code") {
+      // The Page-link confirmation code Meta sends to the scanned WhatsApp, shown so the owner does not need the phone.
+      const { client, organizationId } = await manager(request);
+      const instance = params.get("instance") ?? "";
+      if (!/^[0-9a-f-]{36}$/i.test(instance)) return json({ code: null });
+      const since = new Date(Date.now() - 15 * 60000).toISOString();
+      const recent = await client.from("conversation_messages").select("text_content,occurred_at")
+        .eq("organization_id", organizationId).eq("whatsapp_instance_id", instance).eq("direction", "inbound")
+        .gte("occurred_at", since).order("occurred_at", { ascending: false }).limit(30);
+      if (recent.error) throw Error("Não foi possível ler as mensagens recentes.");
+      const found = (recent.data ?? []).map(m => String(m.text_content ?? ""))
+        .filter(t => /facebook|meta|instagram|whatsapp/i.test(t) && /c[oó]digo|code/i.test(t))
+        .map(t => t.match(/\b(\d{3})[\s-]?(\d{3})\b/)).find(Boolean);
+      return json({ code: found ? found[1] + found[2] : null });
     }
     if (params.get("view") === "cities") {
       // City search for ad targeting: the owner types a name instead of a Meta location code.
@@ -92,7 +113,7 @@ export async function POST(request: Request) {
     const body = JSON.parse(new TextDecoder().decode(await limitedOfficialBody(request, limit)));
     if (!body || typeof body !== "object" || Array.isArray(body)) throw Error("Dados inválidos.");
     // This session can only prepare paused objects. There is no activation action here.
-    return json(await createAdPart(client, organizationId, action, body, 100000));
+    return json(await createAdPart(client, organizationId, action, body, 100000, { allowScannedNumbers: true }));
   } catch (e) {
     return failure(e);
   }

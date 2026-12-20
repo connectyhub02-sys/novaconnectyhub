@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — Anúncios para o WhatsApp escaneado (sem API oficial)
+
+- A campanha assistida lista também os WhatsApp escaneados em Atendimento (`whatsapp_instances` conectados), com a etiqueta "WhatsApp dos agentes", ao lado dos números da API oficial. Números que já existem na API oficial não se repetem.
+- A Meta não permite vincular um número a uma Página por API. O painel mostra o passo a passo (Página → Configurações → Contas vinculadas → WhatsApp) e um botão para abrir a Página. Depois mostra o código de confirmação que a Meta manda ao WhatsApp, lendo as mensagens recebidas pela instância nos últimos 15 minutos (`view=whatsapp_code`, só o código).
+- O servidor só aceita `whatsapp_instance_id` pela rota do painel (`allowScannedNumbers`), apenas para instância conectada da própria empresa. A API pública continua exigindo `connection_id` oficial autorizado.
+- Se a Meta recusar por número não vinculado, o erro explica como vincular.
+- Sem a API oficial, a Meta conta as conversas iniciadas, mas não recebe vendas de volta.
+- Ainda não confirmado: se o WhatsApp Business comum vinculado à Página é aceito pela Meta nesse tipo de anúncio, e se o código chega como mensagem legível. Ambos dependem do primeiro uso real.
+
 ## 20/12/2026 — Pixel buscado automaticamente
 
 - **Causa do caso Buffalo Mass.** A conexão estava certa: a Meta devolve o Pixel "BuffaloMass" (3238629089675785) na conta act_38906178892358750. Mas o Pixel só estava salvo na empresa "ConnectyHub — Revisão Meta", e a empresa "Buffalo Mass" nunca teve Pixel salvo. A tela exigia clicar em "Buscar Pixels da conta".
