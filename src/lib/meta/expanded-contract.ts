@@ -4,7 +4,7 @@ const id = { ...text, pattern: "^[0-9]{5,30}$" };
 const name = { ...text, maxLength: 150 };
 const network = { type: "string", enum: ["facebook", "instagram"] };
 const connection = { connection_id: id };
-const destination = { type: "string", enum: ["WEBSITE", "WHATSAPP"] };
+const destination = { type: "string", enum: ["WEBSITE", "WHATSAPP", "LEAD_FORM"] };
 const scope = "meta:ads:write";
 const family = "ads_manage";
 const ads = { scope, family, method: "POST" } as const;
@@ -57,7 +57,7 @@ export const extendedMeta = {
   create_campaign: {
     ...ads,
     path: "/ads/campaigns",
-    title: "Criar campanha pausada para site ou WhatsApp",
+    title: "Criar campanha pausada para site, WhatsApp ou formulário de cadastro",
     properties: {
       name,
       destination,
@@ -81,6 +81,18 @@ export const extendedMeta = {
       connection_id: id,
     },
     required: ["name", "campaign_id", "destination", "country", "daily_budget_brl", "end_time"],
+  },
+  create_lead_form: {
+    ...ads,
+    path: "/ads/lead-forms",
+    title: "Criar formulário de cadastro na Página e ligar os cadastros ao CRM",
+    properties: {
+      name,
+      privacy_url: { type: "string", format: "uri" },
+      thank_you_url: { type: "string", format: "uri" },
+      questions: { type: "array", minItems: 1, maxItems: 4, items: { type: "string", enum: ["FULL_NAME", "PHONE", "EMAIL", "CITY"] } },
+    },
+    required: ["name", "privacy_url", "questions"],
   },
   upload_ad_media: {
     ...ads,
@@ -106,6 +118,8 @@ export const extendedMeta = {
       video_id: id,
       video_receipt: text,
       connection_id: id,
+      lead_gen_form_id: id,
+      lead_form_receipt: text,
     },
     required: ["name", "destination", "message", "image_hash", "image_receipt"],
   },
@@ -127,5 +141,6 @@ export const extendedNotes = [
   "A Meta aprovou read_insights para a Página do Facebook e instagram_manage_insights para o perfil profissional do Instagram. Use uma chave com meta:read. Em GET /api/v1/meta/capabilities, consulte organic_insights e use somente as redes em networks quando available for true. Em network_access, authorization_missing pede reconexão e consentimento, asset_missing pede seleção da Página ou perfil. Uma rede pode estar disponível sozinha. Consulte de 1 a 28 dias completos em UTC (padrão 7). O intervalo inclui since e exclui until, em segundos Unix. Em daily_sum, o alcance pode contar a mesma pessoa em dias diferentes. Seguidores atuais são uma leitura do momento. Métricas ausentes ficam nulas. Para comparar, use até seis IDs de posts da mesma conta. Os valores por publicação são acumulados e independem de days.",
   "Crie campanha, conjunto, mídia, criativo e anúncio nessa ordem. Reutilize os IDs recebidos. A campanha, o conjunto e o anúncio nascem PAUSED. A ativação é separada e exige teto configurado na API.",
   "Escolha a categoria aplicável, incluindo HOUSING para habitação quando exigida. Informe country em ISO de duas letras, city_key da Meta opcional, fim de 1 hora a 90 dias em ISO 8601 e daily_budget_brl dentro do teto. A conta deve estar ativa em BRL.",
+  "LEAD_FORM: crie antes o formulário em POST /ads/lead-forms com o link HTTPS da política de privacidade da empresa. Use o id e o receipt devolvidos em lead_gen_form_id e lead_form_receipt no criativo. A campanha usa OUTCOME_LEADS, e o conjunto otimiza para cadastros no próprio anúncio. Os cadastros chegam ao CRM. A Página precisa ter aceitado os Termos de Anúncios de Cadastro da Meta. LEAD_FORM não depende de Pixel. WEBSITE exige Pixel ativo, fora do modo de teste, da mesma conta de anúncios.",
   "WEBSITE exige link HTTPS no criativo. WHATSAPP exige o mesmo connection_id autorizado no conjunto e no criativo e um número vinculado à Página na Meta. Envie JPG ou PNG de até 8 MiB para image_hash. Vídeo exige outro envio MP4 de até 25 MiB, aguarde o processamento e use video_id com a capa. Envie o receipt de cada upload como image_receipt ou video_receipt.",
 ];

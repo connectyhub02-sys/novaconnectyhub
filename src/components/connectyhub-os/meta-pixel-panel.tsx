@@ -1,7 +1,7 @@
 "use client";
 import { useEffect,useState } from "react";
 type Config={pixel_id:string;pixel_name:string;enabled:boolean;test_event_code:string|null;ad_account_id:string};
-type Snapshot={config:Config|null;adAccountId:string;events:{id:string;event_name:string;status:string;error_message:string|null;test_event_code:string|null;created_at:string}[]};
+type Snapshot={store:{name:string;url:string;available:boolean}|null;websiteProblem:string|null;config:Config|null;adAccountId:string;events:{id:string;event_name:string;status:string;error_message:string|null;test_event_code:string|null;created_at:string}[]};
 const field="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900";
 const button="rounded-lg border border-blue-200 px-3 py-2 text-sm text-blue-700 disabled:opacity-40";
 export function MetaPixelPanel({companyId}:{companyId?:string}) {
@@ -26,9 +26,20 @@ export function MetaPixelPanel({companyId}:{companyId?:string}) {
     }catch(e){setMessage(e instanceof Error?e.message:"Não foi possível concluir.");}finally{setBusy(false);}
   }
   return <div className="my-3 rounded-xl border border-blue-100 bg-white p-4 text-slate-900">
+    {data&&<div className={`mb-4 rounded-xl border p-3 text-sm ${data.websiteProblem?"border-amber-200 bg-amber-50":"border-emerald-200 bg-emerald-50"}`}>
+      <p className="font-semibold">{data.config?`Pixel da loja: ${data.config.pixel_name}`:"Nenhum Pixel escolhido"}</p>
+      <dl className="mt-2 grid gap-1 text-xs text-slate-700 sm:grid-cols-2">
+        <div><dt className="inline text-slate-500">Número do Pixel: </dt><dd className="inline">{data.config?.pixel_id||"—"}</dd></div>
+        <div><dt className="inline text-slate-500">Conta de anúncios do Pixel: </dt><dd className="inline">{data.config?.ad_account_id?.replace("act_","")||"—"}{data.config&&(data.config.ad_account_id===data.adAccountId?" · a mesma que cria campanhas":" · diferente da que cria campanhas")}</dd></div>
+        <div><dt className="inline text-slate-500">Situação: </dt><dd className="inline">{!data.config?"sem Pixel":!data.config.enabled?"medição pausada":data.config.test_event_code?"modo de teste (visitas reais não contam)":"medindo de verdade"}</dd></div>
+        <div><dt className="inline text-slate-500">Mede em: </dt><dd className="inline">{data.store?<><a className="text-blue-700 underline" href={data.store.url} target="_blank" rel="noopener noreferrer">loja {data.store.name}</a>, páginas de produto, carrinho e pagamento{data.store.available?"":" · loja ainda não publicada"}</>:"loja da empresa"}</dd></div>
+      </dl>
+      <p className={`mt-2 text-xs font-medium ${data.websiteProblem?"text-amber-900":"text-emerald-800"}`}>{data.websiteProblem??"Pronto: campanhas para o site e a loja serão medidas por este Pixel."}</p>
+      <p className="mt-1 text-[11px] text-slate-500">Campanhas para o WhatsApp e para formulário não dependem do Pixel: a Meta mede as conversas e os cadastros.</p>
+    </div>}
     <div className="text-sm font-semibold">Pixel e API de Conversões {data?.config?.enabled?"· ativado":"· configurar"}</div>
     <p className="my-3 text-sm text-slate-500">Meça visitas, produtos, carrinho, início de checkout e compras confirmadas nas lojas e páginas desta empresa. O visitante escolhe se autoriza a medição.</p>
-    <p className="mb-3 text-xs text-slate-500">Conta de anúncios: {data?.adAccountId||"salve a conexão Meta primeiro"}</p>
+    <p className="mb-3 text-xs text-slate-500">Conta que cria campanhas: {data?.adAccountId?.replace("act_","")||"salve a conexão Meta primeiro"}</p>
     {data?.config&&data.config.ad_account_id!==data.adAccountId&&<p className="my-2 text-sm text-amber-700">A conta mudou. A medição está suspensa até salvar um Pixel da nova conta.</p>}
     <button className={button} disabled={busy} onClick={()=>run("list")}>Buscar Pixels da conta</button>
     <label className="my-3 block text-sm">Pixel / Dataset<select className={field} value={pixelId} onChange={e=>setPixelId(e.target.value)}>
@@ -36,7 +47,7 @@ export function MetaPixelPanel({companyId}:{companyId?:string}) {
       {pixels.map(p=><option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}
     </select></label>
     <label className="my-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/>Ativar medição nas lojas e páginas da empresa</label>
-    <label className="my-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={test} onChange={e=>setTest(e.target.checked)}/>Modo de teste</label>
+    <label className="my-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={test} onChange={e=>setTest(e.target.checked)}/>Modo de teste <span className="text-xs text-slate-500">(os eventos só aparecem em Eventos de teste e não contam para campanhas)</span></label>
     {test&&<label className="mb-3 block text-sm">Código de Eventos de teste<input className={field} value={code} onChange={e=>setCode(e.target.value)} placeholder="TEST…"/><span className="text-xs text-slate-500">Gerenciador de Eventos → selecione o Pixel → Eventos de teste. Neste modo, os eventos são enviados somente pelo servidor e marcados como teste.</span></label>}
     <div className="flex flex-wrap gap-2"><button className={button} disabled={busy||!pixelId} onClick={()=>run("save")}>Salvar Pixel</button><button className={button} disabled={busy||!data?.config?.enabled||!data.config.test_event_code} onClick={()=>run("test")}>Enviar evento de teste</button><button className={button} disabled={busy} onClick={()=>run("disable")}>Pausar medição</button></div>
     {message&&<p role="status" className="my-3 text-sm">{message}</p>}

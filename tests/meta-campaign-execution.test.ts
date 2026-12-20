@@ -3,6 +3,8 @@ vi.mock("server-only",()=>({}));
 const m=vi.hoisted(()=>({graph:vi.fn(),context:vi.fn()}));
 vi.mock("@/lib/meta/ads-leads-context",()=>({MetaGraphError:class extends Error{constructor(message:string,public definitive:boolean){super(message);}},adsLeadsGraph:m.graph,loadAdsLeadsContext:m.context,requireMetaScopes:()=>{},metaRecord:(v:unknown)=>v&&typeof v==="object"?v:{},selectedMetaAsset:()=>""}));
 vi.mock("@/lib/billing/contract-access",()=>({assertContractAccess:async()=>({})}));
+// Pixel readiness is covered in meta-website-pixel.test.ts; these tests exercise the creation flow itself.
+vi.mock("@/lib/meta/pixel-conversions",()=>({assertWebsitePixel:async()=>undefined}));
 vi.mock("@/lib/storage/r2",()=>({loadR2Config:vi.fn(),buildPublicObjectUrl:vi.fn()}));
 import {MetaGraphError} from "../src/lib/meta/ads-leads-context";
 import {executeCampaign} from "../src/lib/meta/campaign-execution";

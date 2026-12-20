@@ -16,7 +16,7 @@ function encode(file: File) {
     reader.readAsDataURL(file);
   });
 }
-export function MetaAdBuilder({ companyId }: { companyId?: string }) {
+export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel }: { companyId?: string; currency?: string | null; pixelProblem?: string | null; onOpenPixel?: () => void }) {
   const url = "/api/dashboard/meta-tools?" + new URLSearchParams(companyId ? { companyId } : {});
   const [setup, setSetup] = useState<Setup>();
   const [destination, setDest] = useState("WEBSITE");
@@ -132,6 +132,13 @@ export function MetaAdBuilder({ companyId }: { companyId?: string }) {
       setProgress("");
     }
   }
+  // Creation works only on ad accounts billed in reais; say so before the form is filled in.
+  if (currency && currency !== "BRL")
+    return (
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-amber-900">
+        <p className="rounded-lg bg-amber-50 p-3">Esta conta de anúncios cobra em {currency}. A criação pelo painel funciona com contas em reais (BRL). Escolha uma conta em reais no seletor de conta ou crie uma na Meta.</p>
+      </section>
+    );
   return (
     <section className="rounded-2xl border border-slate-200 bg-white text-slate-900">
       <h2 className="flex items-center gap-2 p-5 font-semibold">
@@ -149,9 +156,14 @@ export function MetaAdBuilder({ companyId }: { companyId?: string }) {
             className="space-y-4"
           >
             <p className="text-sm text-slate-600">
-              Conta {setup.account} · Página {setup.page} · A campanha nasce pausada. Revise e ative no
-              Gerenciador de Anúncios da Meta.
+              A campanha nasce pausada e não gasta nada. Depois, ligue o botão azul dela na aba Campanhas.
             </p>
+            {destination === "WEBSITE" && pixelProblem && (
+              <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                {pixelProblem}{" "}
+                {onOpenPixel && <button type="button" className="font-semibold underline" onClick={onOpenPixel}>Abrir Medição e pixel</button>}
+              </p>
+            )}
             <fieldset
               disabled={busy || uncertain || !!done.ad}
               className="grid gap-4 text-sm font-medium sm:grid-cols-2 lg:grid-cols-3"
@@ -211,16 +223,7 @@ export function MetaAdBuilder({ companyId }: { companyId?: string }) {
                   readOnly={!!done.campaign}
                 />
               </label>
-              <label>
-                Código da cidade na Meta (opcional)
-                <input
-                  className={field}
-                  name="city"
-                  pattern="[0-9]{1,30}"
-                  placeholder="País inteiro"
-                  readOnly={!!done.set}
-                />
-              </label>
+              <CityPicker url={url} locked={!!done.set} />
               <label>
                 Orçamento diário (R$)
                 <input
@@ -271,7 +274,7 @@ export function MetaAdBuilder({ companyId }: { companyId?: string }) {
                 Anúncio {done.ad.id} criado e pausado.
               </p>
             ) : (
-              <button className={primary} disabled={busy || uncertain}>
+              <button className={primary} disabled={busy || uncertain || (destination === "WEBSITE" && !!pixelProblem)}>
                 {busy ? progress : started ? "Retomar criação" : "Criar campanha pausada"}
               </button>
             )}
@@ -300,5 +303,43 @@ export function MetaAdBuilder({ companyId }: { companyId?: string }) {
         )}
       </div>
     </section>
+  );
+}
+
+type City = { key: string; name: string; region: string };
+/** City search by name (Meta's location list); sends the chosen city's key in the hidden "city" field. */
+function CityPicker({ url, locked }: { url: string; locked: boolean }) {
+  const [query, setQuery] = useState(""), [cities, setCities] = useState<City[]>([]), [city, setCity] = useState<City | null>(null);
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2 || (city && q === city.name)) return;
+    const abort = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`${url}&view=cities&q=${encodeURIComponent(q)}`, { cache: "no-store", signal: abort.signal })
+        .then((r) => r.json()).then((d) => setCities(Array.isArray(d.cities) ? d.cities : [])).catch(() => {});
+    }, 350);
+    return () => { clearTimeout(timer); abort.abort(); };
+  }, [query, url, city]);
+  return (
+    <div className="relative">
+      <label>
+        Cidade (opcional)
+        <input className={field} placeholder="País inteiro" value={query} readOnly={locked}
+          onChange={(e) => { setQuery(e.target.value); setCity(null); if (e.target.value.trim().length < 2) setCities([]); }} />
+      </label>
+      <input type="hidden" name="city" value={city?.key ?? ""} />
+      {city && <p className="mt-1 text-xs font-normal text-emerald-700">{city.name}{city.region ? ` · ${city.region}` : ""} e 25 km ao redor</p>}
+      {!city && cities.length > 0 && (
+        <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-slate-200 bg-white shadow-lg">
+          {cities.map((c) => (
+            <li key={c.key}>
+              <button type="button" className="w-full px-3 py-2 text-left text-sm font-normal hover:bg-blue-50" onClick={() => { setCity(c); setQuery(c.name); setCities([]); }}>
+                {c.name}<span className="text-xs text-slate-400">{c.region ? ` · ${c.region}` : ""}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 vi.mock("server-only", () => ({}));
 const mocks = vi.hoisted(() => ({ context: vi.fn(), graph: vi.fn(), pixel: vi.fn() }));
-vi.mock("../src/lib/meta/ads-leads-context", () => ({ loadAdsLeadsContext: mocks.context, adsLeadsGraph: mocks.graph, metaRecord: (v: unknown) => v && typeof v === "object" ? v : {} }));
-vi.mock("../src/lib/meta/pixel-conversions", () => ({ pixelConfiguration: mocks.pixel }));
+vi.mock("../src/lib/meta/ads-leads-context", () => ({ loadAdsLeadsContext: mocks.context, adsLeadsGraph: mocks.graph, metaRecord: (v: unknown) => v && typeof v === "object" ? v : {}, selectedMetaAsset: () => "" }));
+vi.mock("../src/lib/meta/pixel-conversions", () => ({ pixelConfiguration: mocks.pixel, websitePixelProblem: () => null }));
 import { getMetaAdsAnalytics } from "../src/lib/meta/ads-analytics";
 
 function database(failTable = "") {

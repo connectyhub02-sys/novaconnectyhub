@@ -6,9 +6,11 @@ import { resolveDashboardCompanyId } from "@/lib/client-os/dashboard-route-scope
 import { createServiceClient } from "@/lib/supabase/service";
 import { assertBillableAccess } from "@/lib/billing/trial";
 import { loadAdsLeadsContext } from "@/lib/meta/ads-leads-context";
-import { listMetaPixels,pixelConfiguration,savePixelConfiguration,queueConversion,processConversions } from "@/lib/meta/pixel-conversions";
+import { websitePixelProblem,listMetaPixels,pixelConfiguration,savePixelConfiguration,queueConversion,processConversions } from "@/lib/meta/pixel-conversions";
 import { conversionUserData,conversionOrigin } from "@/lib/meta/conversion-policy";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
+import { isPublicCommerceAvailable } from "@/lib/sales-catalog/public-commerce-access";
+import { getAppBaseUrl } from "@/lib/client-os/guided-oauth";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -31,7 +33,11 @@ export async function GET(request:Request) {
     const [config,events]=await Promise.all([pixelConfiguration(client,organizationId),client.from("meta_conversion_events")
       .select("id,event_name,event_id,status,attempts,error_message,created_at,sent_at,test_event_code,receipt").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(20)]);
     if(events.error)throw new Error("Falha ao consultar diagnóstico.");
-    return json({config,adAccountId:ctx.adAccountId,events:events.data});
+    // Where the Pixel runs: the company's public store, its product pages, cart and checkout.
+    const org=await client.from("organizations").select("name,slug").eq("id",organizationId).single();
+    const storeAvailable=await isPublicCommerceAvailable(organizationId,client).catch(()=>false);
+    const store=org.data?{name:org.data.name as string,url:`${getAppBaseUrl()}/loja/${encodeURIComponent(String(org.data.slug||organizationId))}`,available:storeAvailable}:null;
+    return json({config,adAccountId:ctx.adAccountId,events:events.data,store,websiteProblem:websitePixelProblem(config,ctx.adAccountId)});
   }catch(error){return json({error:error instanceof Error?error.message:"Falha de acesso."},403);}
 }
 export async function POST(request:Request) {

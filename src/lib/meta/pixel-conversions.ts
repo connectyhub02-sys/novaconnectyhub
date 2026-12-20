@@ -24,6 +24,18 @@ export async function pixelConfiguration(client:SupabaseClient,organizationId:st
   if(result.error)throw new Error("Não foi possível consultar o Pixel.");
   return result.data;
 }
+/** Why a website campaign cannot be measured, or null when the Pixel is ready: active, from the same ad account and out of test mode. */
+export function websitePixelProblem(config: Record<string, unknown> | null | undefined, adAccountId: string) {
+  if (!config?.pixel_id) return "Antes de anunciar para o site ou a loja, escolha o Pixel da conta em Medição e pixel.";
+  if (config.ad_account_id !== adAccountId) return "O Pixel salvo é de outra conta de anúncios. Escolha em Medição e pixel um Pixel desta conta.";
+  if (!config.enabled) return "A medição do Pixel está pausada. Ative em Medição e pixel antes de anunciar para o site ou a loja.";
+  if (config.test_event_code) return "O Pixel está em modo de teste: as visitas reais não contam para a campanha. Desligue o modo de teste em Medição e pixel.";
+  return null;
+}
+export async function assertWebsitePixel(client: SupabaseClient, organizationId: string, adAccountId: string) {
+  const problem = websitePixelProblem(await pixelConfiguration(client, organizationId), adAccountId);
+  if (problem) throw new Error(problem);
+}
 export async function savePixelConfiguration(ctx:AdsLeadsContext,input:{pixelId:string;enabled:boolean;testEventCode:string}) {
   const pixel=(await listMetaPixels(ctx)).find(p=>p.id===input.pixelId);
   if(!pixel)throw new Error("O Pixel não pertence à conta de anúncios selecionada ou não está acessível.");

@@ -1,8 +1,10 @@
 import "server-only";
+import { assertWebsitePixel } from "./pixel-conversions";
 import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, metaRecord, MetaGraphError, requireMetaScopes } from "./ads-leads-context";
 import { loadInboxContext } from "./inbox-content";
+import { setLeadForm } from "./lead-ads";
 import { officialConnection } from "./whatsapp-cloud";
 import { parseDailyBudget } from "../connectyhub-api/meta-api-policy";
 import type { ExtendedOperation } from "./expanded-contract";
@@ -110,10 +112,39 @@ export async function createAdPart(
       throw Error("Criativo de outra página.");
     return write("ads", { name, adset_id, creative: JSON.stringify({ creative_id }), status: "PAUSED" });
   }
+  if (action === "create_lead_form") {
+    requireMetaScopes(ctx, ["pages_manage_ads", "leads_retrieval"]);
+    const questions = Array.isArray(b.questions) ? [...new Set(b.questions)] : [];
+    if (!questions.length || questions.length > 4 || questions.some(q => !["FULL_NAME", "PHONE", "EMAIL", "CITY"].includes(String(q))))
+      throw Error("Escolha de 1 a 4 perguntas: nome, telefone, e-mail ou cidade.");
+    const privacy = website(b.privacy_url);
+    const thanks = b.thank_you_url === undefined || b.thank_you_url === "" ? null : website(b.thank_you_url);
+    let formId = "";
+    try {
+      const created = await adsLeadsGraph(ctx, ctx.pageId + "/leadgen_forms", {
+        name,
+        locale: "PT_BR",
+        questions: JSON.stringify(questions.map(type => ({ type }))),
+        privacy_policy: JSON.stringify({ url: privacy, link_text: "Política de privacidade" }),
+        ...(thanks ? { follow_up_action_url: thanks } : {}),
+      }, true, "POST");
+      formId = graphId(created.id);
+    } catch (e) {
+      if (e instanceof MetaGraphError && /terms|tos|termos/i.test(e.message))
+        throw new MetaGraphError("A Página ainda não aceitou os Termos de Anúncios de Cadastro da Meta. Aceite em https://www.facebook.com/ads/leadgen/tos e tente de novo.", true);
+      if (e instanceof MetaGraphError && e.definitive) throw e;
+      throw Object.assign(Error("Resposta incerta. Confira os formulários da Página antes de repetir."), { uncertain: true });
+    }
+    // New leads from this form go straight to the CRM; the form exists even if this link fails.
+    const crm = await setLeadForm(ctx, formId, true).then(() => true).catch(() => false);
+    return { id: formId, receipt: receipt("form", formId), crm_connected: crm };
+  }
   const destination = b.destination;
-  if (destination !== "WEBSITE" && destination !== "WHATSAPP") throw Error("Destino inválido.");
-  const whatsapp = destination === "WHATSAPP";
-  const objective = whatsapp ? "OUTCOME_ENGAGEMENT" : "OUTCOME_TRAFFIC";
+  if (destination !== "WEBSITE" && destination !== "WHATSAPP" && destination !== "LEAD_FORM") throw Error("Destino inválido.");
+  const whatsapp = destination === "WHATSAPP", leadForm = destination === "LEAD_FORM";
+  const objective = whatsapp ? "OUTCOME_ENGAGEMENT" : leadForm ? "OUTCOME_LEADS" : "OUTCOME_TRAFFIC";
+  // Website traffic must be measured by an active production Pixel of this same ad account.
+  if (destination === "WEBSITE" && (action === "create_campaign" || action === "create_adset")) await assertWebsitePixel(client, org, account);
   const country = String(b.country ?? "");
   if (action !== "create_creative" && !/^[A-Z]{2}$/.test(country))
     throw Error("Use a sigla do país com duas letras.");
@@ -176,13 +207,13 @@ export async function createAdPart(
       daily_budget,
       end_time: new Date(end).toISOString(),
       bid_strategy: "LOWEST_COST_WITHOUT_CAP",
-      optimization_goal: whatsapp ? "CONVERSATIONS" : "LINK_CLICKS",
+      optimization_goal: whatsapp ? "CONVERSATIONS" : leadForm ? "LEAD_GENERATION" : "LINK_CLICKS",
       billing_event: "IMPRESSIONS",
-      destination_type: destination,
+      destination_type: leadForm ? "ON_AD" : destination,
       targeting: JSON.stringify({ geo_locations }),
       ...(whatsapp
         ? { promoted_object: JSON.stringify({ page_id: ctx.pageId, whatsapp_phone_number: phone }) }
-        : {}),
+        : leadForm ? { promoted_object: JSON.stringify({ page_id: ctx.pageId }) } : {}),
     });
   }
   if (action !== "create_creative") throw Error("Operação inválida.");
@@ -193,11 +224,19 @@ export async function createAdPart(
     (video_id && receipt("video", video_id) !== b.video_receipt)
   )
     throw Error("Use os comprovantes de mídia desta empresa e conta.");
-  const link = whatsapp ? "https://wa.me/" + phone : website(b.link);
-  const call_to_action = {
-    type: whatsapp ? "WHATSAPP_MESSAGE" : "LEARN_MORE",
-    value: { link, ...(whatsapp ? { app_destination: "WHATSAPP" } : {}) },
-  };
+  let formId = "";
+  if (leadForm) {
+    formId = graphId(b.lead_gen_form_id);
+    if (receipt("form", formId) !== b.lead_form_receipt) throw Error("Use o formulário criado para esta empresa e conta.");
+  }
+  // Meta's documented placeholder link for ads that open an instant form.
+  const link = whatsapp ? "https://wa.me/" + phone : leadForm ? "http://fb.me/" : website(b.link);
+  const call_to_action = leadForm
+    ? { type: "SIGN_UP", value: { lead_gen_form_id: formId } }
+    : {
+        type: whatsapp ? "WHATSAPP_MESSAGE" : "LEARN_MORE",
+        value: { link, ...(whatsapp ? { app_destination: "WHATSAPP" } : {}) },
+      };
   const common = { message: field(b.message, 2200), image_hash, call_to_action };
   const spec = {
     page_id: ctx.pageId,

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Globe2, ImagePlus, MapPin, MessageCircle, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ClipboardList, Globe2, ImagePlus, MapPin, MessageCircle, Search, ShieldCheck, Sparkles } from "lucide-react";
 import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
 
 type Setup = { account: string; page: string; numbers: { phone_number_id: string; display_phone: string }[] };
@@ -23,10 +23,21 @@ function encode(file: File) {
     reader.readAsDataURL(file);
   });
 }
+type Destination = "WHATSAPP" | "WEBSITE" | "LEAD_FORM";
+const questionLabels = { FULL_NAME: "Nome", PHONE: "Telefone", EMAIL: "E-mail", CITY: "Cidade" } as const;
+type Question = keyof typeof questionLabels;
+/** Destination the manager's formation recommends for this kind of business, read from its "Objetivo e destino" line. */
+export function recommendedDestination(goal: string | null | undefined): Destination | null {
+  const text = (goal ?? "").toLowerCase();
+  const at = (pattern: RegExp) => { const m = text.search(pattern); return m < 0 ? Infinity : m; };
+  const options: [Destination, number][] = [["LEAD_FORM", at(/formul|cadastro|lead/)], ["WHATSAPP", at(/whatsapp|mensage|conversa/)], ["WEBSITE", at(/site|loja|landing|p[aá]gina de venda|checkout/)]];
+  const best = options.sort((x, y) => x[1] - y[1])[0];
+  return Number.isFinite(best[1]) ? best[0] : null;
+}
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Assisted campaign: one simple question per screen, a suggested ad text, and a campaign created PAUSED. */
-export function MetaAssistedCampaign({ companyId, manager, currency }: { companyId?: string; manager: AssistedManager; currency?: string | null }) {
+export function MetaAssistedCampaign({ companyId, manager, currency, pixelProblem, initialDestination, onOpenPixel }: { companyId?: string; manager: AssistedManager; currency?: string | null; pixelProblem?: string | null; initialDestination?: Destination; onOpenPixel?: () => void }) {
   const suffix = companyId ? `companyId=${encodeURIComponent(companyId)}` : "";
   const url = "/api/dashboard/meta-tools?" + suffix;
   const [setup, setSetup] = useState<Setup>();
@@ -35,7 +46,8 @@ export function MetaAssistedCampaign({ companyId, manager, currency }: { company
   const [loadError, setLoadError] = useState("");
   const activity = manager?.activity ?? "";
   const [a, setA] = useState({
-    destination: "" as "" | "WHATSAPP" | "WEBSITE", sender: "", site: "",
+    destination: (initialDestination ?? "") as "" | Destination, sender: "", site: "",
+    questions: ["FULL_NAME", "PHONE"] as Question[], privacy: typeof window === "undefined" ? "" : window.location.origin + "/privacidade",
     productId: "", subject: "", offer: "",
     where: "city" as "city" | "country", city: null as City | null,
     budget: budgetHint[activity] ?? 20, days: 7,
@@ -51,7 +63,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency }: { company
     fetch(url + "&view=setup", { cache: "no-store", signal: abort.signal }).then(async r => {
       const data = await r.json(); if (!r.ok) throw Error(data.error || "Confira a conexão Meta.");
       setSetup(data);
-      setA(v => ({ ...v, destination: v.destination || (data.numbers?.length ? "WHATSAPP" : "WEBSITE"), sender: data.numbers?.[0]?.phone_number_id ?? "" }));
+      setA(v => ({ ...v, destination: v.destination || (data.numbers?.length ? "WHATSAPP" : "LEAD_FORM"), sender: data.numbers?.[0]?.phone_number_id ?? "" }));
     }).catch(e => { if (!abort.signal.aborted) setLoadError(e instanceof Error ? e.message : "Confira a conexão Meta."); });
     fetch(`/api/dashboard/meta-creative${suffix ? "?" + suffix : ""}`, { cache: "no-store", signal: abort.signal })
       .then(r => r.ok ? r.json() : null).then(d => { if (d && Array.isArray(d.products)) setProducts(d.products); }).catch(() => {});
@@ -74,7 +86,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency }: { company
   const product = products.find(p => p.id === a.productId);
   const subject = (product?.title || a.subject).trim();
   const suggestion = useMemo(() => {
-    const cta = a.destination === "WHATSAPP" ? "👉 Toque em \"Enviar mensagem\" e fale com a gente pelo WhatsApp." : "👉 Toque em \"Saiba mais\" e confira.";
+    const cta = a.destination === "WHATSAPP" ? "👉 Toque em \"Enviar mensagem\" e fale com a gente pelo WhatsApp." : a.destination === "LEAD_FORM" ? "👉 Toque em \"Cadastre-se\" e deixe seu contato. A gente retorna rapidinho." : "👉 Toque em \"Saiba mais\" e confira.";
     const where = a.where === "city" && a.city ? ` em ${a.city.name}` : "";
     return [subject ? `${subject}${where}` : "", a.offer.trim(), cta].filter(Boolean).join("\n\n");
   }, [subject, a.offer, a.destination, a.where, a.city]);
@@ -84,7 +96,9 @@ export function MetaAssistedCampaign({ companyId, manager, currency }: { company
   const finished = Boolean(done.ad);
 
   function canGo(i: number) {
-    if (i === 0) return a.destination === "WHATSAPP" ? Boolean(a.sender) : /^https:\/\/\S+\.\S+/i.test(a.site);
+    if (i === 0) return a.destination === "WHATSAPP" ? Boolean(a.sender)
+      : a.destination === "LEAD_FORM" ? a.questions.length > 0 && /^https:\/\/\S+\.\S+/i.test(a.privacy)
+      : a.destination === "WEBSITE" && !pixelProblem && /^https:\/\/\S+\.\S+/i.test(a.site);
     if (i === 1) return Boolean(subject);
     if (i === 2) return a.where === "country" || Boolean(a.city);
     if (i === 3) return a.budget >= 1 && a.budget <= 100000 && a.days >= 1 && a.days <= 90;
@@ -113,12 +127,16 @@ export function MetaAssistedCampaign({ companyId, manager, currency }: { company
     setBusy(true); setError("");
     try {
       if (!image || image.size > 8388608 || (video && video.size > 26214400)) throw Error("Use uma imagem de até 8 MB e um vídeo de até 25 MB.");
-      const target = a.destination === "WHATSAPP" ? { connection_id: a.sender } : { link: a.site.trim() };
+      let target: Record<string, string> = a.destination === "WHATSAPP" ? { connection_id: a.sender } : { link: a.site.trim() };
+      if (a.destination === "LEAD_FORM") {
+        const form = await run("form", "Criando o formulário de cadastro", "create_lead_form", { name: `Cadastro · ${name}`.slice(0, 150), privacy_url: a.privacy.trim(), questions: a.questions });
+        target = { lead_gen_form_id: String(form.id), lead_form_receipt: String(form.receipt) };
+      }
       const cover = await run("cover", "Enviando a imagem", "upload_ad_media", { mime_type: image.type, base64: await encode(image) });
       const clip = video ? await run("clip", "Enviando o vídeo", "upload_ad_media", { mime_type: video.type, base64: await encode(video) }) : undefined;
       const campaign = await run("campaign", "Criando a campanha pausada", "create_campaign", { name, country: "BR", category: a.category, destination: a.destination });
       const set = await run("set", "Preparando o público", "create_adset", { name, country: "BR", city_key: a.where === "city" ? a.city?.key : undefined, destination: a.destination,
-        connection_id: target.connection_id, campaign_id: campaign.id, daily_budget_brl: Math.round(a.budget * 100) / 100, end_time: new Date(Date.now() + a.days * 86400000).toISOString() });
+        ...(a.destination === "WHATSAPP" ? { connection_id: target.connection_id } : {}), campaign_id: campaign.id, daily_budget_brl: Math.round(a.budget * 100) / 100, end_time: new Date(Date.now() + a.days * 86400000).toISOString() });
       await run("creative", "Montando o anúncio", "create_creative", { name, message: message.trim(), destination: a.destination, ...target,
         image_hash: cover.image_hash, image_receipt: cover.receipt, video_id: clip?.video_id, video_receipt: clip?.receipt });
       await run("ad", "Conferindo o anúncio pausado", "create_ad", { name, adset_id: set.id, creative_id: current.creative.id });
@@ -133,6 +151,8 @@ export function MetaAssistedCampaign({ companyId, manager, currency }: { company
   if (currency && currency !== "BRL") return <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Esta conta de anúncios cobra em {currency}. A criação pelo painel funciona com contas em reais (BRL). Escolha uma conta em reais no seletor de conta ou crie uma na Meta.</p>;
   const option = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
   const locked = busy || Object.keys(done).length > 0;
+  const recommended = recommendedDestination(manager?.goal);
+  const badge = <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 align-middle text-[10px] font-semibold text-blue-700">Recomendado pelo gestor</span>;
 
   return <div className="space-y-4">
     <ol aria-label="Etapas" className="flex gap-1">
@@ -148,11 +168,21 @@ export function MetaAssistedCampaign({ companyId, manager, currency }: { company
       {step === 0 && <>
         <legend className="text-base font-semibold text-slate-900">O que você quer que as pessoas façam?</legend>
         <button type="button" disabled={!setup.numbers.length} onClick={() => setA({ ...a, destination: "WHATSAPP" })} className={option(a.destination === "WHATSAPP")}>
-          <MessageCircle className="mt-0.5 text-emerald-600" size={20}/><span><b className="block text-sm">Chamar no WhatsApp</b><span className="text-xs text-slate-500">{setup.numbers.length ? "A conversa chega no WhatsApp da empresa e o seu atendente recebe." : "Conecte um número de WhatsApp oficial para usar esta opção."}</span></span></button>
+          <MessageCircle className="mt-0.5 text-emerald-600" size={20}/><span><b className="block text-sm">Chamar no WhatsApp{recommended === "WHATSAPP" && badge}</b><span className="text-xs text-slate-500">{setup.numbers.length ? "A conversa chega no WhatsApp da empresa e o seu atendente recebe." : "Conecte um número de WhatsApp oficial para usar esta opção."}</span></span></button>
         {a.destination === "WHATSAPP" && setup.numbers.length > 1 && <label className="block text-xs font-medium text-slate-600">Número que vai receber<select className={input} value={a.sender} onChange={e => setA({ ...a, sender: e.target.value })}>{setup.numbers.map(n => <option key={n.phone_number_id} value={n.phone_number_id}>{n.display_phone}</option>)}</select></label>}
         <button type="button" onClick={() => setA({ ...a, destination: "WEBSITE" })} className={option(a.destination === "WEBSITE")}>
-          <Globe2 className="mt-0.5 text-blue-600" size={20}/><span><b className="block text-sm">Visitar meu site ou loja</b><span className="text-xs text-slate-500">Leva a pessoa para uma página sua.</span></span></button>
-        {a.destination === "WEBSITE" && <label className="block text-xs font-medium text-slate-600">Endereço da página (começa com https://)<input className={input} type="url" placeholder="https://" value={a.site} onChange={e => setA({ ...a, site: e.target.value })}/></label>}
+          <Globe2 className="mt-0.5 text-blue-600" size={20}/><span><b className="block text-sm">Visitar meu site ou loja{recommended === "WEBSITE" && badge}</b><span className="text-xs text-slate-500">Leva a pessoa para uma página sua. Precisa do Pixel medindo de verdade.</span></span></button>
+        {a.destination === "WEBSITE" && (pixelProblem
+          ? <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{pixelProblem} {onOpenPixel && <button type="button" className="font-semibold underline" onClick={onOpenPixel}>Abrir Medição e pixel</button>}</p>
+          : <label className="block text-xs font-medium text-slate-600">Endereço da página (começa com https://)<input className={input} type="url" placeholder="https://" value={a.site} onChange={e => setA({ ...a, site: e.target.value })}/></label>)}
+        <button type="button" onClick={() => setA({ ...a, destination: "LEAD_FORM" })} className={option(a.destination === "LEAD_FORM")}>
+          <ClipboardList className="mt-0.5 text-violet-600" size={20}/><span><b className="block text-sm">Deixar o contato num formulário{recommended === "LEAD_FORM" && badge}</b><span className="text-xs text-slate-500">A pessoa preenche sem sair do Facebook ou do Instagram, e o cadastro chega no CRM.</span></span></button>
+        {a.destination === "LEAD_FORM" && <div className="space-y-2 rounded-xl border border-violet-100 bg-violet-50/50 p-3">
+          <p className="text-xs font-medium text-slate-600">O que perguntar</p>
+          <div className="flex flex-wrap gap-1.5">{(Object.keys(questionLabels) as Question[]).map(q => <button key={q} type="button" aria-pressed={a.questions.includes(q)} onClick={() => setA({ ...a, questions: a.questions.includes(q) ? a.questions.filter(x => x !== q) : [...a.questions, q] })} className={`rounded-full px-3 py-1 text-xs ${a.questions.includes(q) ? "bg-violet-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{questionLabels[q]}</button>)}</div>
+          <label className="block text-xs font-medium text-slate-600">Link da política de privacidade da empresa<input className={input} type="url" value={a.privacy} onChange={e => setA({ ...a, privacy: e.target.value })}/>
+            <span className="mt-1 block font-normal text-slate-400">A Meta exige esse link no formulário. Troque pelo da sua empresa, se tiver um.</span></label>
+        </div>}
       </>}
 
       {step === 1 && <>
@@ -205,7 +235,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency }: { company
       {step === 5 && <>
         <legend className="text-base font-semibold text-slate-900">Confira antes de criar</legend>
         <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm">
-          {[["Objetivo", a.destination === "WHATSAPP" ? `Conversas no WhatsApp (${setup.numbers.find(n => n.phone_number_id === a.sender)?.display_phone ?? ""})` : `Visitas em ${a.site}`],
+          {[["Objetivo", a.destination === "WHATSAPP" ? `Conversas no WhatsApp (${setup.numbers.find(n => n.phone_number_id === a.sender)?.display_phone ?? ""})` : a.destination === "LEAD_FORM" ? `Cadastros no formulário (${a.questions.map(q => questionLabels[q]).join(", ")}), direto para o CRM` : `Visitas em ${a.site}`],
             ["Anúncio de", subject], ["Onde", a.where === "city" && a.city ? `${a.city.name} e 25 km ao redor` : "Brasil inteiro"],
             ["Investimento", `${brl(a.budget)} por dia, ${a.days} dia(s), até ${brl(total)}`],
             ["Mídia", [image?.name, video?.name].filter(Boolean).join(" + ")], ["Texto", message]].map(([k, v]) =>
@@ -218,8 +248,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency }: { company
     {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
     {finished ? <div role="status" className="space-y-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
       <p className="font-semibold">Campanha criada e pausada.</p>
-      <p className="text-xs">Campanha {done.campaign?.id} · Anúncio {done.ad?.id}. Ela já aparece na tabela de campanhas. Para começar a rodar, revise e ative:</p>
-      <a className="inline-flex rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" target="_blank" rel="noopener noreferrer" href={`https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${setup.account.replace("act_", "")}`}>Revisar e ativar na Meta ↗</a>
+      <p className="text-xs">Campanha {done.campaign?.id} · Anúncio {done.ad?.id}{done.form ? ` · Formulário ${done.form.id}` : ""}. Ela já aparece na aba Campanhas. Para começar a rodar, ligue o botão azul da campanha na tabela.</p>
     </div> : <div className="flex items-center justify-between gap-2">
       <button type="button" disabled={step === 0 || locked} onClick={() => setStep(step - 1)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 disabled:opacity-40"><ArrowLeft size={15}/>Voltar</button>
       {step < 5 ? <button type="button" disabled={!canGo(step)} onClick={() => setStep(step + 1)} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-40">Continuar<ArrowRight size={15}/></button>

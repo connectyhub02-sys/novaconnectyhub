@@ -27,6 +27,8 @@ vi.mock("@/lib/meta/inbox-content", () => ({
   readInboxPost: vi.fn(),
 }));
 vi.mock("@/lib/social/insights", () => ({ readSocialInsights: vi.fn() }));
+vi.mock("@/lib/meta/lead-ads", () => ({ setLeadForm: vi.fn(async () => ({})) }));
+vi.mock("@/lib/meta/pixel-conversions", () => ({ assertWebsitePixel: vi.fn(async () => { throw Error("Pixel em modo de teste"); }) }));
 vi.mock("@/lib/meta/whatsapp-cloud", () => ({
   officialConnection: mock.sender,
   cloudList: mock.list,
@@ -212,6 +214,24 @@ describe("criação de anúncios", () => {
       destination_type: "WHATSAPP",
       optimization_goal: "CONVERSATIONS",
     });
+  });
+  it("creates a lead form linked to the CRM and a paused lead campaign without Pixel", async () => {
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce({ id: "555555" });
+    const form = await run("create_lead_form", { name: "Cadastro", privacy_url: "https://exemplo.com/privacidade", questions: ["FULL_NAME", "PHONE"] });
+    expect(form).toMatchObject({ id: "555555", crm_connected: true });
+    expect(mock.graph.mock.calls[1][1]).toBe("777777/leadgen_forms");
+    expect(mock.graph.mock.calls[1][3]).toBe(true);
+    expect(JSON.parse(mock.graph.mock.calls[1][2].questions)).toEqual([{ type: "FULL_NAME" }, { type: "PHONE" }]);
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce({ id: object.id }).mockResolvedValueOnce(object);
+    await run("create_campaign", { destination: "LEAD_FORM", category: "NONE" });
+    expect(mock.graph.mock.calls[3][2]).toMatchObject({ objective: "OUTCOME_LEADS", status: "PAUSED" });
+    mock.graph.mockResolvedValueOnce(account);
+    await expect(run("create_creative", { destination: "LEAD_FORM", lead_gen_form_id: "555555", lead_form_receipt: "forged", message: "Cadastre-se agora", image_hash: "h", image_receipt: "x" })).rejects.toThrow();
+  });
+  it("blocks website campaigns when the Pixel cannot measure them", async () => {
+    mock.graph.mockResolvedValueOnce(account);
+    await expect(run("create_campaign", { destination: "WEBSITE", category: "NONE" })).rejects.toThrow("modo de teste");
+    expect(mock.graph.mock.calls.some((args) => args[4] === "POST")).toBe(false);
   });
   it("never retries an uncertain Graph write", async () => {
     mock.graph.mockResolvedValueOnce(account).mockRejectedValueOnce(Error("timeout"));

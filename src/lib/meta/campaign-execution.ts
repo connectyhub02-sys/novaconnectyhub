@@ -1,6 +1,7 @@
 import { checkAdsPayment } from "./ads-payment";
 import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/lib/compliance/product-compliance";
 import "server-only";
+import { assertWebsitePixel } from "./pixel-conversions";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, loadAdsLeadsContext, requireMetaScopes, metaRecord, selectedMetaAsset, MetaGraphError, type AdsLeadsContext } from "./ads-leads-context";
@@ -33,6 +34,7 @@ export async function prepareCampaign(client: SupabaseClient, org: string, user:
   if(existing.data) return campaignHistory(client,org);
   const settings=campaignSettings(raw), {ctx,account}=await context(client,org);
   if(settings.currency!==account.currency) throw Error(`Use a moeda da conta Meta: ${String(account.currency)}.`);
+  await assertWebsitePixel(client,org,ctx.adAccountId);
   const job=await client.from("meta_creative_jobs").select("brief,result,proposal_approval,status").eq("organization_id",org).eq("id",proposalId).eq("mode","campaign").single();
   if(job.error || job.data.status!=="completed" || !job.data.proposal_approval) throw Error("Aprove primeiro uma proposta concluída desta empresa.");
   const storage=await loadR2Config(client); if(!storage.ok) throw Error("Biblioteca indisponível.");
@@ -82,6 +84,7 @@ export async function executeCampaign(client:SupabaseClient,org:string,user:stri
   if(ctx.adAccountId!==s.accountId || ctx.pageId!==s.pageId) throw Error("A conexão foi alterada. Reconecte os ativos originais antes de operar esta campanha.");
   const allowed=action==="create_paused"?["draft","awaiting_media","blocked"]:action==="activate"?["paused"]:["active","paused","blocked","uncertain"];
   if(!allowed.includes(e.status)) throw Error("Operação em andamento ou estado incompatível. Atualize o histórico; não recrie a campanha.");
+  if(action==="create_paused") await assertWebsitePixel(client,org,ctx.adAccountId);
   if(action==="activate") {
     assertBudgetApproval(s,e.snapshot_hash,approval);
     const payment = await checkAdsPayment(ctx);

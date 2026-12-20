@@ -3,7 +3,7 @@ import { SectionGroup, SubSection } from "./section-tabs";
 import { useEffect, useState } from "react";
 type State={pageId:string;adAccountId:string;scopes:string[];forms:{form_id:string;name:string;enabled:boolean}[];deliveries:{id:string;leadgen_id:string;status:string;error_message:string|null;created_at:string}[]};
 const button="rounded-lg border border-blue-200 px-3 py-2 text-sm text-blue-700 disabled:opacity-40";
-export function MetaAdsLeadsPanel({companyId}:{companyId?:string}) {
+export function MetaAdsLeadsPanel({companyId,admin=false,onCreate}:{companyId?:string;admin?:boolean;onCreate?:()=>void}) {
   const endpoint=`/api/dashboard/meta-ads-leads${companyId?`?companyId=${encodeURIComponent(companyId)}`:""}`;
   const [state,setState]=useState<State|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const [forms,setForms]=useState<{id:string;name:string;status:string}[]>([]),[result,setResult]=useState<unknown>(null);
@@ -21,18 +21,22 @@ export function MetaAdsLeadsPanel({companyId}:{companyId?:string}) {
       const data=await r.json();if(!r.ok)throw new Error(data.error);if(action==="forms")setForms(data.forms);else setResult(data);await refresh();
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível consultar a Meta.");}finally{setBusy(false);}
   }
-  const missing=["ads_mcp_management","ads_management","pages_manage_ads","leads_retrieval"].filter(s=>!state?.scopes.includes(s));
-  return <section className="mb-5 rounded-2xl border border-blue-100 bg-white p-5" aria-label="Ads MCP e Lead Ads">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Ads MCP e Lead Ads</h2><p className="mt-1 text-sm text-slate-500">Análise da conta e formulários conectados ao CRM.</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-700">Consultas sem gasto com anúncios</span></div>
+  const missing=[...(admin?["ads_mcp_management"]:[]),"ads_management","pages_manage_ads","leads_retrieval"].filter(s=>!state?.scopes.includes(s));
+  return <section className="mb-5 rounded-2xl border border-blue-100 bg-white p-5" aria-label="Formulários Lead Ads">
+    {onCreate&&<div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50/60 p-4">
+      <div><h3 className="text-sm font-semibold text-slate-900">Receber cadastros com formulário</h3><p className="mt-1 text-xs text-slate-600">O gestor cria o formulário e a campanha, pausados. Os cadastros chegam direto no CRM. Ele indica se o formulário é o melhor caminho para o seu tipo de negócio.</p></div>
+      <button type="button" className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-700" onClick={onCreate}>Criar formulário e campanha</button>
+    </div>}
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Formulários da Página</h2><p className="mt-1 text-sm text-slate-500">Escolha quais formulários mandam os cadastros para o CRM.</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-700">Consultas sem gasto com anúncios</span></div>
     <p className="my-3 text-xs text-slate-500">Conta: {state?.adAccountId||"não selecionada"} · Página: {state?.pageId||"não selecionada"}</p>
     {state&&missing.length>0&&<p className="my-3 rounded-lg bg-amber-50 p-3 text-sm">Autorizações pendentes na conexão: {missing.join(", ")}. <a className="text-blue-600 underline" href="/api/dashboard/integrations/meta/connect">Reconectar Meta</a></p>}
     {error&&<p role="alert" className="my-3 text-sm text-red-700">{error}</p>}
     <SectionGroup label="Partes de Ads MCP e Lead Ads">
-    <SubSection title="Ads MCP · conexão e relatórios" tabLabel="Ads MCP"><div className="mt-3 flex flex-wrap gap-2">
+    {admin&&<SubSection title="Ads MCP · conexão e relatórios (administração)" tabLabel="Ads MCP"><div className="mt-3 flex flex-wrap gap-2">
       <button className={button} disabled={busy} onClick={()=>run("mcp_connect")}>Testar MCP oficial</button>
       <button className={button} disabled={busy||!state?.adAccountId} onClick={()=>run("mcp_campaigns")}>Consultar campanhas</button>
       <button className={button} disabled={busy||!state?.adAccountId} onClick={()=>run("mcp_opportunities")}>Ver oportunidades</button>
-    </div></SubSection>
+    </div></SubSection>}
     <SubSection title="Lead Ads · formulários e recebimento" tabLabel="Lead Ads">
       <p className="my-3 text-sm text-slate-500">Escolha quais formulários devem enviar leads ao CRM. A importação não inicia mensagens automáticas.</p>
       <button className={button} disabled={busy} onClick={()=>run("forms")}>Buscar formulários da Página</button>

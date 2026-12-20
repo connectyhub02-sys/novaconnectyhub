@@ -1,5 +1,25 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — Meta Ads: conta que cria campanhas, Pixel obrigatório para site e formulário de cadastro
+
+- **Conta que cria campanhas.** O seletor marca a conta conectada com "cria campanhas". Nas abas de criação, outra conta mostra uma explicação clara com dois botões: voltar para a conta conectada ou "Usar esta conta para criar campanhas". A troca passa por confirmação, avisa que o Pixel da conta anterior para de medir e usa a rota existente `POST /api/dashboard/integrations/oauth/select`, que só aceita dono ou admin e registra a ação no histórico da integração.
+- **Pixel obrigatório para site e loja.** Campanha para o site ou a loja só é criada com Pixel da mesma conta de anúncios, ativo e fora do modo de teste (`websitePixelProblem`/`assertWebsitePixel` em `pixel-conversions.ts`). A regra vale no servidor, em `createAdPart` (destino WEBSITE) e em `prepareCampaign`/`executeCampaign` (fluxo do gestor), e as telas avisam antes. Campanhas para WhatsApp e formulário não dependem de Pixel.
+- **Aba Medição e pixel.** Ganhou um cartão com o nome e o número do Pixel, a conta dele (se é a mesma que cria campanhas), a situação (medindo de verdade, modo de teste ou pausado) e onde ele mede: loja da empresa, páginas de produto, carrinho e pagamento.
+- **Situação verificada em 20/12.** O Pixel da ConnectyHub Interno ("Connecty - Pixel da Meta") está em modo de teste. Enquanto continuar assim, campanhas para o site ficam bloqueadas.
+- **Formulário de cadastro (Lead Ads).**
+  - Nova operação `create_lead_form`: cria o formulário na Página, com perguntas e política de privacidade, e liga os cadastros ao CRM.
+  - Novo destino `LEAD_FORM`: campanha OUTCOME_LEADS, conjunto LEAD_GENERATION/ON_AD e criativo "Cadastre-se" com o formulário. Tudo nasce pausado.
+  - Na API pública: `POST /api/v1/meta/ads/lead-forms`, com documentação e MCP atualizados automaticamente pelo contrato.
+  - A Página precisa ter aceitado os Termos de Anúncios de Cadastro da Meta; o erro explica isso.
+  - Ainda não testado com criação real na Meta.
+- **Campanha assistida.** Ganhou a opção "Deixar o contato num formulário". Ela marca como "Recomendado pelo gestor" o destino indicado na formação do nicho (linha Objetivo e destino) e, ao terminar, manda ligar a campanha pela tabela.
+- **Aba Formulários Lead Ads.** Ganhou "Criar formulário e campanha", que abre a campanha assistida já no formulário. Os botões técnicos do Ads MCP ficaram só para o administrador.
+- **Criar manual.**
+  - Avisa antes quando a conta não é em reais.
+  - Busca a cidade pelo nome, no lugar do código.
+  - Avisa do Pixel quando o destino é o site.
+  - Os textos agora mandam ligar a campanha pela tabela.
+
 ## 20/12/2026 — Seletor de contas do Meta Ads limpo e atualizado
 
 - O seletor de contas usava só a lista gravada no dia da conexão. Agora, ao abrir o relatório, o painel consulta a Meta (`me/adaccounts`) e atualiza nomes e situação das contas.

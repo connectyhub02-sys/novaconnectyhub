@@ -60,6 +60,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const notConnected = !loading && !report && Boolean(error);
   const maxSpend = Math.max(1, ...(report?.daily.map(d => d.spend) || []));
   const [tab, setTab] = useState<MetaAdsTab>("campaigns");
+  const [assistedStart, setAssistedStart] = useState<"LEAD_FORM" | null>(null);
   const [filter, setFilter] = useState<"all" | "active" | "off">("all"), [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "spend", desc: true });
   function openMode(next: MetaAdsTab) { setTab(next); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" })); }
@@ -85,7 +86,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       <label className="flex min-w-44 max-w-xs flex-1 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"><Building2 size={14} className="shrink-0 text-blue-600"/><span className="sr-only">Conta de anúncios</span>
         <select aria-label="Conta de anúncios" className="min-w-0 flex-1 truncate bg-transparent outline-none" value={account} disabled={loading || aiBusy} onChange={e => { setAccount(e.target.value); refresh({ account: e.target.value }); }}>
           {!report?.accounts.length && <option value={account}>{account || "Conta da conexão Meta"}</option>}
-          {report?.accounts.map(a => <option key={a.id} value={a.id}>{a.label} · {a.id.replace("act_", "")}</option>)}
+          {report?.accounts.map(a => <option key={a.id} value={a.id}>{a.label} · {a.id.replace("act_", "")}{a.id === report.connectedAccountId ? " · cria campanhas" : ""}</option>)}
         </select></label>
       <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"><CalendarDays size={14} className="text-blue-600"/><span className="sr-only">Período</span>
         <select aria-label="Período" className="bg-transparent outline-none" value={days} disabled={loading || aiBusy} onChange={e => { setDays(e.target.value); refresh({ days: e.target.value }); }}>
@@ -186,24 +187,27 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
           {ai && <p role="status" className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs">{ai}</p>}
         </Panel>
       </div>
-      <p className="text-[11px] leading-4 text-slate-500">Meta Insights usa a atribuição da conta e a data da conversão. Leads do CRM vêm dos formulários da Página {report.pageId || "não selecionada"}, incluindo testes, e não entram no custo por lead. Ads MCP: {report.mcpAuthorized ? "autorizado" : "requer autorização"}. CRM: {number(report.crm?.imported)} importados, {number(report.crm?.failed)} falhas.</p>
+      <p className="text-[11px] leading-4 text-slate-500">Meta Insights usa a atribuição da conta e a data da conversão. Leads do CRM vêm dos formulários da Página {report.pageId || "não selecionada"}, incluindo testes, e não entram no custo por lead.{admin ? ` Ads MCP: ${report.mcpAuthorized ? "autorizado" : "requer autorização"}.` : ""} CRM: {number(report.crm?.imported)} importados, {number(report.crm?.failed)} falhas.</p>
     </>}
     {tab === "agent" && <section aria-label="Deixa com o gestor" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Sparkles size={16} className="text-blue-600"/>Deixa com o gestor</h2></div>
-      {report && report.connectedAccountId !== report.selectedAccountId ? <p className="text-sm text-slate-600">Selecione a conta conectada para o gestor criar uma campanha.</p>
-        : report ? <MetaManagerCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} organizationId={report.organizationId} admin={admin} manager={report.manager} currency={report.account.currency}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
+      {report && report.connectedAccountId !== report.selectedAccountId ? <OtherAccountNotice report={report} companyId={companyId} onBack={() => { setAccount(report.connectedAccountId); refresh({ account: report.connectedAccountId }); }} onSwitched={() => refresh()}/>
+        : report ? (report.pixel?.websiteProblem ? <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><p>O gestor cria campanhas para o site e a loja, e elas precisam do Pixel medindo. {report.pixel.websiteProblem}</p>
+          <div className="flex flex-wrap gap-2"><button type="button" className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" onClick={() => openMode("measurement")}>Abrir Medição e pixel</button>
+          <button type="button" className="rounded-lg border border-amber-300 px-3 py-1.5 text-xs" onClick={() => openMode("assisted")}>Criar para WhatsApp ou formulário na Campanha assistida</button></div></div>
+          : <MetaManagerCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} organizationId={report.organizationId} admin={admin} manager={report.manager} currency={report.account.currency}/>) : <p className="text-sm text-slate-500">Carregando a conta…</p>}
     </section>}
     {tab === "assisted" && <section aria-label="Campanha assistida" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MessagesSquare size={16} className="text-blue-600"/>Campanha assistida</h2></div>
-      {report && report.connectedAccountId !== report.selectedAccountId ? <p className="text-sm text-slate-600">Selecione a conta conectada para criar uma campanha.</p>
-        : report ? <MetaAssistedCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} manager={report.manager} currency={report.account.currency}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
+      {report && report.connectedAccountId !== report.selectedAccountId ? <OtherAccountNotice report={report} companyId={companyId} onBack={() => { setAccount(report.connectedAccountId); refresh({ account: report.connectedAccountId }); }} onSwitched={() => refresh()}/>
+        : report ? <MetaAssistedCampaign key={companyId + ":" + report.selectedAccountId + ":" + (assistedStart ?? "")} companyId={companyId} manager={report.manager} currency={report.account.currency} pixelProblem={report.pixel?.websiteProblem} initialDestination={assistedStart ?? undefined} onOpenPixel={() => openMode("measurement")}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
     </section>}
-    {tab === "manual" && (report && report.connectedAccountId === report.selectedAccountId ? <div><MetaAdBuilder key={companyId+":"+report.selectedAccountId} companyId={companyId}/></div> : <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{report ? "Selecione a conta conectada para criar uma campanha." : "Carregando a conta…"}</p>)}
+    {tab === "manual" && (report && report.connectedAccountId === report.selectedAccountId ? <div><MetaAdBuilder key={companyId+":"+report.selectedAccountId} companyId={companyId} currency={report.account.currency} pixelProblem={report.pixel?.websiteProblem} onOpenPixel={() => openMode("measurement")}/></div> : report ? <div className="rounded-xl border border-slate-200 bg-white p-4"><OtherAccountNotice report={report} companyId={companyId} onBack={() => { setAccount(report.connectedAccountId); refresh({ account: report.connectedAccountId }); }} onSwitched={() => refresh()}/></div> : <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Carregando a conta…</p>)}
     {tab === "studio" && (report && report.connectedAccountId !== report.selectedAccountId
-      ? <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Selecione a conta conectada para preparar uma campanha.</p>
+      ? <div className="rounded-xl border border-slate-200 bg-white p-4"><OtherAccountNotice report={report} companyId={companyId} onBack={() => { setAccount(report.connectedAccountId); refresh({ account: report.connectedAccountId }); }} onSwitched={() => refresh()}/></div>
       : <MetaCreativeStudio key={companyId} companyId={companyId} accountCurrency={report?.account.currency}/>)}
     {tab === "measurement" && <MetaPixelPanel companyId={companyId}/>}
-    {tab === "leads" && <MetaAdsLeadsPanel companyId={companyId}/>}
+    {tab === "leads" && <MetaAdsLeadsPanel companyId={companyId} admin={admin} onCreate={() => { setAssistedStart("LEAD_FORM"); openMode("assisted"); }}/>}
     {control && <CampaignControlDialog request={control} companyId={companyId} onClose={() => setControl(null)} onDone={message => { setControl(null); setControlNotice(message); refresh(); }}/>}
   </div>;
 }
@@ -237,5 +241,35 @@ function Kpi({ tone, icon: Icon, label, value, hint }: { tone: keyof typeof kpiT
   return <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 shadow-sm">
     <span className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${kpiTones[tone]}`}><Icon size={15}/></span>
     <div className="min-w-0"><p className="truncate text-[11px] text-slate-500">{label}</p><p className="truncate text-base font-semibold leading-5 text-slate-900">{value}</p><p className="truncate text-[10px] text-slate-400">{hint}</p></div>
+  </div>;
+}
+
+/** Shown in the creation tabs when the selector points to a report-only account. */
+function OtherAccountNotice({ report, companyId, onBack, onSwitched }: { report: MetaAdsAnalytics; companyId?: string; onBack: () => void; onSwitched: () => void }) {
+  const [confirming, setConfirming] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const label = (id: string) => report.accounts.find(a => a.id === id)?.label ?? id;
+  async function switchAccount() {
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/dashboard/integrations/oauth/select", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...(companyId ? { companyId } : {}), providerId: "meta-ads", selection: { adAccountId: report.selectedAccountId, pageId: report.pageId || "", instagramBusinessId: report.instagramBusinessId || "" } }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Não foi possível trocar a conta.");
+      onSwitched();
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível trocar a conta."); setBusy(false); }
+  }
+  return <div className="space-y-3 text-sm text-slate-700">
+    <p><strong>{label(report.selectedAccountId)}</strong> está aberta só para ver relatórios. As campanhas desta empresa são criadas na conta <strong>{label(report.connectedAccountId)}</strong>.</p>
+    {!confirming ? <div className="flex flex-wrap gap-2">
+      <button type="button" className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50" onClick={onBack}>Voltar para a conta que cria campanhas</button>
+      <button type="button" className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700" onClick={() => setConfirming(true)}>Usar esta conta para criar campanhas</button>
+    </div> : <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+      <p>A partir de agora, o gestor, a campanha assistida e a criação manual vão usar <strong>{label(report.selectedAccountId)}</strong>. O Pixel da conta anterior para de medir até você escolher um Pixel desta conta em Medição e pixel. Nenhuma campanha é criada, ligada ou apagada. A troca fica registrada com o seu usuário.</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" disabled={busy} className="rounded-lg bg-blue-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50" onClick={switchAccount}>{busy ? "Trocando…" : "Confirmar troca"}</button>
+        <button type="button" disabled={busy} className="rounded-lg border border-amber-300 px-3 py-1.5" onClick={() => setConfirming(false)}>Cancelar</button>
+      </div>
+    </div>}
+    {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
   </div>;
 }

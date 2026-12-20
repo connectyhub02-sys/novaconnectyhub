@@ -70,6 +70,7 @@ officialOpenApi.paths["/capabilities"]={
       template:{type:"object",properties:{id:string,name:string,language:string,status:string,category:string,components:{type:"array",items:{type:"object"}}}},
       edit_template:templateResult,delete_template:templateResult,
       create_campaign:pausedResult,create_adset:pausedResult,create_ad:pausedResult,
+      create_lead_form:{type:"object",properties:{id:string,receipt:string,crm_connected:{type:"boolean"}}},
       create_creative:{type:"object",properties:{id:string,account_id:string}},
     };
     operation.responses={...responses,"200":{description:summary,content:{"application/json":{schema:schemas[extra]}}}};

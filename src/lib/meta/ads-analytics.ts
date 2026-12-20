@@ -1,9 +1,9 @@
 import "server-only";
 import { checkAdsPayment } from "./ads-payment";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, type AdsLeadsContext } from "./ads-leads-context";
+import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, selectedMetaAsset, type AdsLeadsContext } from "./ads-leads-context";
 import { analyticsAccounts, refineAccounts, type LiveAdAccount, analyticsPeriod, selectAnalyticsAccount, insightMetrics, sumInsights, type AdsCampaignMetrics, type AdsMetrics } from "./ads-analytics-model";
-import { pixelConfiguration } from "./pixel-conversions";
+import { pixelConfiguration, websitePixelProblem } from "./pixel-conversions";
 import { getCompanyActivity } from "@/lib/client-os/business-activity";
 import { activityPresets } from "@/lib/whatsapp/activity-presets";
 
@@ -57,7 +57,7 @@ export async function getMetaAdsAnalytics(client: SupabaseClient, organizationId
   const [campaignResult, dailyResult, pixelResult, crmResult, payment, listResult, managerResult] = await Promise.allSettled([
     readInsights(reportCtx, { ...params, level: "campaign", fields: `campaign_id,campaign_name,${fields}` }),
     readInsights(reportCtx, { ...params, level: "account", fields: `date_start,${fields}`, time_increment: "1" }),
-    readPixelDiagnostics(client, organizationId, accountId, period),
+    readPixelDiagnostics(client, organizationId, accountId, period, ctx.adAccountId),
     readLeadDiagnostics(client, organizationId, ctx.pageId, period),
     checkAdsPayment(reportCtx),
     readCampaignList(reportCtx),
@@ -77,7 +77,7 @@ export async function getMetaAdsAnalytics(client: SupabaseClient, organizationId
     ? listResult.value.map(c => ({ ...c, metrics: metricsById.get(c.id) ?? null }))
     : campaigns.map(c => ({ id: c.id, name: c.name, status: null, objective: null, dailyBudget: null, lifetimeBudget: null, metrics: c }));
   const totals: AdsMetrics | null = campaignResult.status === "fulfilled" ? sumInsights(campaigns) : null;
-  return { organizationId, accounts, selectedAccountId: accountId, connectedAccountId: ctx.adAccountId, pageId: ctx.pageId,
+  return { organizationId, accounts, selectedAccountId: accountId, connectedAccountId: ctx.adAccountId, pageId: ctx.pageId, instagramBusinessId: selectedMetaAsset(metaRecord(integration.data.metadata), "instagram_business_id"),
     account: { id: accountId, name: String(account.name || accountId), currency: typeof account.currency === "string" && /^[A-Z]{3}$/.test(account.currency) ? account.currency : null, timezone, status: Number(account.account_status) },
     adsPayment: payment.status === "fulfilled" ? payment.value : null,
     period, fetchedAt: new Date().toISOString(), status: campaignResult.status === "rejected" ? "error" as const : campaigns.length ? "ready" as const : "empty" as const,
@@ -116,10 +116,12 @@ async function readMetaManager(client: SupabaseClient, organizationId: string) {
     structure: line("- Estrutura (CBO/ABO):"), goal: line("- Objetivo e destino:") };
 }
 type Period = ReturnType<typeof analyticsPeriod>;
-async function readPixelDiagnostics(client: SupabaseClient, org: string, account: string, period: Period) {
+async function readPixelDiagnostics(client: SupabaseClient, org: string, account: string, period: Period, connected: string) {
   const config = await pixelConfiguration(client, org);
   const matches = config?.ad_account_id === account;
   const base = { id: config?.pixel_id as string | undefined, name: config?.pixel_name as string | undefined,
+    // Same rule the server applies before creating website campaigns in the connected account.
+    websiteProblem: websitePixelProblem(config, connected),
     enabled: config?.enabled === true && matches, testMode: Boolean(config?.test_event_code), matches, configured: Boolean(config) };
   if (!config || !matches) return { ...base, counts: null, latest: [] };
   const query = () => client.from("meta_conversion_events").select("id", { count: "exact", head: true }).eq("organization_id", org)
