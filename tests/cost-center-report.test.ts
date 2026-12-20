@@ -68,7 +68,7 @@ describe("cost center monthly truth", () => {
   it("falls back to the tariff rate and target markup when settings are missing", () => {
     const month = buildCostCenterMonth("2026-09", raw({ settings: {}, fixed_costs: [] }));
     expect(month.fxUsdBrl).toBe(6);
-    expect(month.targetMarkup).toBe(4);
+    expect(month.targetMarkup).toBe(2);
     expect(month.variable.costUsd).toBeCloseTo(1.55, 6);
     expect(month.notes.some(note => note.includes("ElevenLabs"))).toBe(false);
   });

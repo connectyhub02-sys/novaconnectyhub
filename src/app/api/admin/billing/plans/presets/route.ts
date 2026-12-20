@@ -65,7 +65,7 @@ const COMMERCIAL_PLAN_PRESETS = [
       trial_full_access: true,
       trial_block_after_expiration: true,
       credit_unit_brl: 0.01,
-      target_markup: 4,
+      target_markup: 2,
       included_credit_value_brl: 10,
       target_provider_cost_brl: 2.5,
       credits_expire_with_trial: false,
@@ -104,7 +104,7 @@ const COMMERCIAL_PLAN_PRESETS = [
     metadata: {
       seed: "commercial_credit_catalog",
       credit_unit_brl: 0.01,
-      target_markup: 4,
+      target_markup: 2,
       included_credit_value_brl: 30,
       target_provider_cost_brl: 7.5,
       agent_whatsapp_ratio: "1:1",
@@ -143,7 +143,7 @@ const COMMERCIAL_PLAN_PRESETS = [
     metadata: {
       seed: "commercial_credit_catalog",
       credit_unit_brl: 0.01,
-      target_markup: 4,
+      target_markup: 2,
       included_credit_value_brl: 100,
       target_provider_cost_brl: 25,
       agent_whatsapp_ratio: "1:1",
@@ -183,7 +183,7 @@ const COMMERCIAL_PLAN_PRESETS = [
     metadata: {
       seed: "commercial_credit_catalog",
       credit_unit_brl: 0.01,
-      target_markup: 4,
+      target_markup: 2,
       included_credit_value_brl: 250,
       target_provider_cost_brl: 62.5,
       agent_whatsapp_ratio: "1:1",

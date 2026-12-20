@@ -12,11 +12,11 @@ describe("voice agents", () => {
     expect(voiceAgentCharge(1, null, rate).credits).toBe(5);
   });
 
-  it("uses the provider's total cost at the same 4x when it exceeds the per-minute base", () => {
-    // 1 minute, provider reported US$ 0.12 (speech + LLM): 0.12 x 6 x 4 / 0.01 = 288 credits.
-    const charge = voiceAgentCharge(60, 0.12, rate);
+  it("uses the provider's total cost at the same 2x when it exceeds the per-minute base", () => {
+    // 1 minute, provider reported US$ 0.24 (speech + LLM): 0.24 x 6 x 2 / 0.01 = 288 credits.
+    const charge = voiceAgentCharge(60, 0.24, rate);
     expect(charge.credits).toBeCloseTo(288, 6);
-    expect(charge.providerCostBrl).toBeCloseTo(0.72, 6);
+    expect(charge.providerCostBrl).toBeCloseTo(1.44, 6);
     expect(voiceAgentCharge(60, 0.02, rate).credits).toBe(192);
   });
 
