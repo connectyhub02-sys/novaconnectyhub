@@ -81,7 +81,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       </EmptyState></> : <>
     <form className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm" onSubmit={e => { e.preventDefault(); refresh(); }}>
       <h1 className="mr-1 text-lg font-semibold text-slate-900">Meta Ads</h1>
-      <label className="flex min-w-0 max-w-xs flex-1 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"><Building2 size={14} className="shrink-0 text-blue-600"/><span className="sr-only">Conta de anúncios</span>
+      <label className="flex min-w-44 max-w-xs flex-1 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"><Building2 size={14} className="shrink-0 text-blue-600"/><span className="sr-only">Conta de anúncios</span>
         <select aria-label="Conta de anúncios" className="min-w-0 flex-1 truncate bg-transparent outline-none" value={account} disabled={loading || aiBusy} onChange={e => setAccount(e.target.value)}>
           {!report?.accounts.length && <option value={account}>{account || "Conta da conexão Meta"}</option>}
           {report?.accounts.map(a => <option key={a.id} value={a.id}>{a.label} · {a.id.replace("act_", "")}</option>)}
