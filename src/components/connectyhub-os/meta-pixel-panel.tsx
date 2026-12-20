@@ -13,6 +13,23 @@ export function MetaPixelPanel({companyId}:{companyId?:string}) {
     const d=await r.json();if(controller.signal.aborted)return;if(!r.ok){setMessage(d.error);return;}
     setData(d);setPixelId(d.config?.pixel_id||"");setEnabled(d.config?.enabled||false);setCode(d.config?.test_event_code||"");setTest(!d.config||Boolean(d.config.test_event_code));
   }).catch(()=>{});return()=>controller.abort();},[endpoint]);
+  // The account's Pixels are looked up as soon as the tab opens (no button). Without a Pixel for the connected
+  // account and with a single one available, it comes already chosen, in production mode: the owner confirms with "Salvar Pixel".
+  const loaded=Boolean(data),needsPixel=Boolean(data&&(!data.config||data.config.ad_account_id!==data.adAccountId));
+  const [searched,setSearched]=useState(false);
+  useEffect(()=>{
+    if(!loaded)return;
+    const controller=new AbortController();
+    fetch(endpoint,{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list"})})
+      .then(r=>r.ok?r.json():null).then(d=>{
+        if(controller.signal.aborted)return;
+        setSearched(true);
+        if(!Array.isArray(d?.pixels))return;
+        setPixels(d.pixels);
+        if(needsPixel&&d.pixels.length===1){setPixelId(d.pixels[0].id);setEnabled(true);setTest(false);}
+      }).catch(()=>{if(!controller.signal.aborted)setSearched(true);});
+    return()=>controller.abort();
+  },[endpoint,loaded,needsPixel]);
   async function run(action:string) {
     setBusy(true);setMessage("");
     try {
@@ -41,8 +58,10 @@ export function MetaPixelPanel({companyId}:{companyId?:string}) {
     <p className="my-3 text-sm text-slate-500">Meça visitas, produtos, carrinho, início de checkout e compras confirmadas nas lojas e páginas desta empresa. O visitante escolhe se autoriza a medição.</p>
     <p className="mb-3 text-xs text-slate-500">Conta que cria campanhas: {data?.adAccountId?.replace("act_","")||"salve a conexão Meta primeiro"}</p>
     {data?.config&&data.config.ad_account_id!==data.adAccountId&&<p className="my-2 text-sm text-amber-700">A conta mudou. A medição está suspensa até salvar um Pixel da nova conta.</p>}
-    <button className={button} disabled={busy} onClick={()=>run("list")}>Buscar Pixels da conta</button>
-    <label className="my-3 block text-sm">Pixel / Dataset<select className={field} value={pixelId} onChange={e=>setPixelId(e.target.value)}>
+    {needsPixel&&pixels.length===1&&<p className="my-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Encontramos o Pixel <strong>{pixels[0].name}</strong> ({pixels[0].id}) nesta conta. Ele já está escolhido: confira as opções abaixo e clique em <strong>Salvar Pixel</strong>.</p>}
+    {!searched&&<p className="my-3 text-sm text-slate-500">Procurando os Pixels desta conta…</p>}
+    {searched&&!pixels.length&&!data?.config&&<p className="my-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Esta conta de anúncios não tem Pixel, ou ele não foi compartilhado na conexão com a Meta. Crie um no Gerenciador de Eventos da Meta ou reconecte marcando o conjunto de dados.</p>}
+    <label className={`my-3 block text-sm ${pixels.length>1?"":"hidden"}`}>Pixel / Dataset<select className={field} value={pixelId} onChange={e=>setPixelId(e.target.value)}>
       <option value="">Selecione um Pixel</option>{data?.config&&!pixels.some(p=>p.id===data.config?.pixel_id)&&<option value={data.config.pixel_id}>{data.config.pixel_name} · {data.config.pixel_id}</option>}
       {pixels.map(p=><option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}
     </select></label>

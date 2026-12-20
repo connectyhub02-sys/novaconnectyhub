@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — Pixel buscado automaticamente
+
+- **Causa do caso Buffalo Mass.** A conexão estava certa: a Meta devolve o Pixel "BuffaloMass" (3238629089675785) na conta act_38906178892358750. Mas o Pixel só estava salvo na empresa "ConnectyHub — Revisão Meta", e a empresa "Buffalo Mass" nunca teve Pixel salvo. A tela exigia clicar em "Buscar Pixels da conta".
+- **O botão saiu.** Ao abrir a aba Medição e pixel, o painel busca os Pixels da conta sozinho. O seletor só aparece quando a conta tem mais de um Pixel.
+- **Com um só Pixel e nenhum salvo**, ele já vem escolhido, com a medição ligada e fora do modo de teste. O dono só confirma em "Salvar Pixel", porque ligar a medição mostra o aviso de consentimento na loja.
+- **Sem Pixel**, a tela explica como criar o Pixel ou como reconectar marcando o conjunto de dados.
+
 ## 20/12/2026 — Meta Ads: conta que cria campanhas, Pixel obrigatório para site e formulário de cadastro
 
 - **Conta que cria campanhas.** O seletor marca a conta conectada com "cria campanhas". Nas abas de criação, outra conta mostra uma explicação clara com dois botões: voltar para a conta conectada ou "Usar esta conta para criar campanhas". A troca passa por confirmação, avisa que o Pixel da conta anterior para de medir e usa a rota existente `POST /api/dashboard/integrations/oauth/select`, que só aceita dono ou admin e registra a ação no histórico da integração.
