@@ -48,6 +48,15 @@ export async function savePixelConfiguration(ctx:AdsLeadsContext,input:{pixelId:
   if(saved.error)throw new Error("Não foi possível salvar o Pixel.");
   return pixelConfiguration(ctx.client,ctx.organizationId);
 }
+/** When the connected ad account has exactly one Pixel and the company has none saved for it, save it ready to measure. */
+export async function autoConnectSinglePixel(ctx: AdsLeadsContext) {
+  if (!ctx.adAccountId || !ctx.scopes.includes("ads_read") || !ctx.scopes.includes("ads_management")) return null;
+  const current = await pixelConfiguration(ctx.client, ctx.organizationId);
+  if (current && current.ad_account_id === ctx.adAccountId) return current;
+  const pixels = await listMetaPixels(ctx);
+  if (pixels.length !== 1) return current;
+  return savePixelConfiguration(ctx, { pixelId: pixels[0].id, enabled: true, testEventCode: "" });
+}
 export async function queueConversion(client:SupabaseClient,input:{organizationId:string;visitorId:string;config:Record<string,unknown>;name:string;eventId:string;sourceUrl:string;userData:Record<string,unknown>;customData?:Record<string,unknown>;eventTime?:number}) {
   const eventTime=input.eventTime??Math.floor(Date.now()/1000);
   const result=await client.from("meta_conversion_events").upsert({organization_id:input.organizationId,visitor_id:input.visitorId,

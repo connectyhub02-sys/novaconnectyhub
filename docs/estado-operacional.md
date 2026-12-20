@@ -4,7 +4,8 @@
 
 - **Causa do caso Buffalo Mass.** A conexão estava certa: a Meta devolve o Pixel "BuffaloMass" (3238629089675785) na conta act_38906178892358750. Mas o Pixel só estava salvo na empresa "ConnectyHub — Revisão Meta", e a empresa "Buffalo Mass" nunca teve Pixel salvo. A tela exigia clicar em "Buscar Pixels da conta".
 - **O botão saiu.** Ao abrir a aba Medição e pixel, o painel busca os Pixels da conta sozinho. O seletor só aparece quando a conta tem mais de um Pixel.
-- **Com um só Pixel e nenhum salvo**, ele já vem escolhido, com a medição ligada e fora do modo de teste. O dono só confirma em "Salvar Pixel", porque ligar a medição mostra o aviso de consentimento na loja.
+- **Com um só Pixel e nenhum salvo**, ele é salvo sozinho, com a medição ligada e fora do modo de teste (`autoConnectSinglePixel`). Isso acontece ao conectar a Meta (callback OAuth), ao trocar a conta de anúncios (`oauth/select`) e ao abrir a aba. O Magno decidiu que deve ser automático, sem clique. A loja mostra o aviso de consentimento ao visitante. Com dois ou mais Pixels, o dono escolhe.
+- **O Pixel só segura campanhas para o site ou a loja.** WhatsApp e formulário nunca dependem dele.
 - **Sem Pixel**, a tela explica como criar o Pixel ou como reconectar marcando o conjunto de dados.
 
 ## 20/12/2026 — Meta Ads: conta que cria campanhas, Pixel obrigatório para site e formulário de cadastro

@@ -26,7 +26,11 @@ export function MetaPixelPanel({companyId}:{companyId?:string}) {
         setSearched(true);
         if(!Array.isArray(d?.pixels))return;
         setPixels(d.pixels);
-        if(needsPixel&&d.pixels.length===1){setPixelId(d.pixels[0].id);setEnabled(true);setTest(false);}
+        // A single Pixel is saved by itself; the summary card refreshes to show it measuring.
+        if(needsPixel&&d.pixels.length===1)fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"auto"})})
+          .then(r=>r.ok?fetch(endpoint,{cache:"no-store"}):null).then(async r=>{if(!r?.ok)return;const fresh=await r.json();if(controller.signal.aborted)return;
+            setData(fresh);setPixelId(fresh.config?.pixel_id||"");setEnabled(fresh.config?.enabled||false);setCode(fresh.config?.test_event_code||"");setTest(Boolean(fresh.config?.test_event_code));})
+          .catch(()=>{});
       }).catch(()=>{if(!controller.signal.aborted)setSearched(true);});
     return()=>controller.abort();
   },[endpoint,loaded,needsPixel]);
@@ -58,7 +62,7 @@ export function MetaPixelPanel({companyId}:{companyId?:string}) {
     <p className="my-3 text-sm text-slate-500">Meça visitas, produtos, carrinho, início de checkout e compras confirmadas nas lojas e páginas desta empresa. O visitante escolhe se autoriza a medição.</p>
     <p className="mb-3 text-xs text-slate-500">Conta que cria campanhas: {data?.adAccountId?.replace("act_","")||"salve a conexão Meta primeiro"}</p>
     {data?.config&&data.config.ad_account_id!==data.adAccountId&&<p className="my-2 text-sm text-amber-700">A conta mudou. A medição está suspensa até salvar um Pixel da nova conta.</p>}
-    {needsPixel&&pixels.length===1&&<p className="my-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Encontramos o Pixel <strong>{pixels[0].name}</strong> ({pixels[0].id}) nesta conta. Ele já está escolhido: confira as opções abaixo e clique em <strong>Salvar Pixel</strong>.</p>}
+    {needsPixel&&pixels.length===1&&<p className="my-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Ligando o Pixel <strong>{pixels[0].name}</strong> ({pixels[0].id}) desta conta…</p>}
     {!searched&&<p className="my-3 text-sm text-slate-500">Procurando os Pixels desta conta…</p>}
     {searched&&!pixels.length&&!data?.config&&<p className="my-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Esta conta de anúncios não tem Pixel, ou ele não foi compartilhado na conexão com a Meta. Crie um no Gerenciador de Eventos da Meta ou reconecte marcando o conjunto de dados.</p>}
     <label className={`my-3 block text-sm ${pixels.length>1?"":"hidden"}`}>Pixel / Dataset<select className={field} value={pixelId} onChange={e=>setPixelId(e.target.value)}>

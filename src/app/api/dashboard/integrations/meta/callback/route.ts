@@ -17,6 +17,8 @@ import {
 import { queueGrowthIntegrationSyncJob, syncMetaOAuthAssets } from "@/lib/client-os/growth-integrations";
 import { getMetaWorkspace as getCurrentWorkspace } from "@/lib/meta/company-access";
 import { createServiceClient } from "@/lib/supabase/service";
+import { loadAdsLeadsContext } from "@/lib/meta/ads-leads-context";
+import { autoConnectSinglePixel } from "@/lib/meta/pixel-conversions";
 import { hashMetaOAuthState, isPendingMetaOAuthState, matchesMetaOAuthCookie, metaOAuthCookie } from "@/lib/meta/oauth-state";
 
 export const dynamic = "force-dynamic";
@@ -228,6 +230,9 @@ export async function GET(request: NextRequest) {
       integrationId,
       permissions: grantedPermissions,
     });
+
+    // A single Pixel in the connected ad account is saved automatically, so stores start measuring with no extra step.
+    await Promise.resolve().then(() => loadAdsLeadsContext(client, company.id)).then(autoConnectSinglePixel).catch(() => null);
 
     revalidatePath("/dashboard/integracoes");
     revalidatePath("/dashboard/trafego/meta-ads");

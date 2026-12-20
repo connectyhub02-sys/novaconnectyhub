@@ -6,7 +6,7 @@ import { resolveDashboardCompanyId } from "@/lib/client-os/dashboard-route-scope
 import { createServiceClient } from "@/lib/supabase/service";
 import { assertBillableAccess } from "@/lib/billing/trial";
 import { loadAdsLeadsContext } from "@/lib/meta/ads-leads-context";
-import { websitePixelProblem,listMetaPixels,pixelConfiguration,savePixelConfiguration,queueConversion,processConversions } from "@/lib/meta/pixel-conversions";
+import { autoConnectSinglePixel,websitePixelProblem,listMetaPixels,pixelConfiguration,savePixelConfiguration,queueConversion,processConversions } from "@/lib/meta/pixel-conversions";
 import { conversionUserData,conversionOrigin } from "@/lib/meta/conversion-policy";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { isPublicCommerceAvailable } from "@/lib/sales-catalog/public-commerce-access";
@@ -53,6 +53,7 @@ export async function POST(request:Request) {
     }
     const ctx=await loadAdsLeadsContext(client,organizationId);
     if(body.action==="list")return json({pixels:await listMetaPixels(ctx)});
+    if(body.action==="auto")return json({config:await autoConnectSinglePixel(ctx)});
     if(body.action==="save") {
       if(typeof body.pixelId!=="string"||typeof body.enabled!=="boolean"||typeof body.testEventCode!=="string")return json({error:"Configuração inválida."},422);
       return json({config:await savePixelConfiguration(ctx,body)});
