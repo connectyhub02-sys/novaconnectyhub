@@ -73,7 +73,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     .filter(c => !search.trim() || c.name.toLowerCase().includes(search.trim().toLowerCase()))
     .sort((a, b) => { const va = sortValue(a, sort.key), vb = sortValue(b, sort.key); return (va === vb ? 0 : va > vb ? 1 : -1) * (sort.desc ? -1 : 1); });
   const activeCount = (report?.campaignList ?? []).filter(c => c.status === "ACTIVE").length;
-  const payOk = report?.adsPayment?.state === "on_file";
+  const payOk = report?.adsPayment?.state === "on_file" && (!report.adsPayment.currency || report.adsPayment.currency === "BRL");
   const header = (key: SortKey, label: string, right = true) => <th scope="col" className={`whitespace-nowrap px-3 py-2 font-medium ${right ? "text-right" : ""}`}>
     <button type="button" className="inline-flex items-center gap-1 hover:text-slate-900" onClick={() => setSort(s => ({ key, desc: s.key === key ? !s.desc : true }))}>{label}{sort.key === key ? <span aria-hidden className="text-blue-600">{sort.desc ? "↓" : "↑"}</span> : <ArrowUpDown size={11} className="text-slate-300"/>}</button></th>;
   const manager = report?.manager;
@@ -100,8 +100,8 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       <button aria-label="Atualizar relatório" title="Atualizar relatório" className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-50" disabled={loading || aiBusy}><RefreshCw size={14} className={loading ? "animate-spin" : ""}/></button>
       {report && <span className="hidden text-[11px] text-slate-500 md:inline">Atualizado {new Date(report.fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
       <span className="flex-1"/>
-      {report && <a href="https://business.facebook.com/billing_hub/payment_settings" target="_blank" rel="noopener noreferrer" title={report.adsPayment?.message || "Confira a cobrança na Meta."}
-        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${payOk ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"}`}><CircleDollarSign size={13}/>{payOk ? "Pagamento ok" : "Pagamento pendente"} ↗</a>}
+      {report && <a href={report.adsPayment?.url || "https://business.facebook.com/billing_hub/payment_settings"} target="_blank" rel="noopener noreferrer" title={report.adsPayment?.message || "Confira a cobrança na Meta."}
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${payOk ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"}`}><CircleDollarSign size={13}/>{report.adsPayment?.label ?? (payOk ? "Pagamento ok" : "Conferir pagamento")} ↗</a>}
       <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700" onClick={() => openMode("agent")}><Sparkles size={14}/>Criar campanha</button>
     </form>
     <section aria-label="Gestor de Meta Ads" className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white px-3 py-2">

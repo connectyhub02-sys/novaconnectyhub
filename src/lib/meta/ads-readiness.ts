@@ -35,7 +35,7 @@ export async function metaAdsReadiness(client: SupabaseClient, organizationId: s
       checks.push({ item: "Conta de anúncios", ok: active, detail: active ? `${String(info.name ?? ctx.adAccountId)} ativa.` : `Conta com status ${String(info.account_status)} na Meta${Number(info.disable_reason) ? ` (motivo ${String(info.disable_reason)})` : ""}. Resolver em Qualidade da conta.` });
     } catch (error) { checks.push({ item: "Conta de anúncios", ok: null, detail: error instanceof Error ? error.message : "Leitura recusada." }); }
     const payment = await checkAdsPayment(ctx);
-    checks.push({ item: "Forma de pagamento", ok: payment.state === "on_file" ? true : payment.state === "restricted" ? false : payment.state === "prepaid" ? null : null, detail: payment.message });
+    checks.push({ item: "Forma de pagamento", ok: payment.state === "on_file" ? true : payment.state === "restricted" || payment.state === "missing" ? false : payment.state === "prepaid" ? null : null, detail: payment.message });
     try {
       const pixels = list(await adsLeadsGraph(ctx, ctx.adAccountId + "/adspixels", { fields: "id,name,last_fired_time", limit: "10" }, false)).map(metaRecord);
       const fired = pixels.find(p => typeof p.last_fired_time === "string");

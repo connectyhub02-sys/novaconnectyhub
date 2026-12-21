@@ -1,22 +1,42 @@
 import "server-only";
-import { adsLeadsGraph, type AdsLeadsContext } from "./ads-leads-context";
+import { adsLeadsGraph, metaRecord, type AdsLeadsContext } from "./ads-leads-context";
+
+/**
+ * Billing page of exactly this ad account (and its business), so the owner never lands on another account that the
+ * browser remembered. There Meta shows the payment method and the account currency.
+ */
+export function adsBillingUrl(adAccountId: string, businessId?: string | null) {
+  const asset = adAccountId.replace(/^act_/, "");
+  const params = new URLSearchParams({ asset_id: asset, ...(businessId && /^\d+$/.test(businessId) ? { business_id: businessId } : {}) });
+  return `https://business.facebook.com/billing_hub/payment_settings/?${params}`;
+}
 
 // A funding reference proves neither that it is a card nor that a charge will succeed.
 // Never return the reference, any payment details or a provider exception to callers.
 export async function checkAdsPayment(ctx: AdsLeadsContext) {
-  const unknown = { state: "unknown", message: "Não foi possível confirmar a cobrança. Confira a forma de pagamento na Meta." } as const;
+  const url = adsBillingUrl(ctx.adAccountId ?? "");
+  const unknown = { state: "unknown", label: "Conferir pagamento", message: "Não foi possível confirmar a cobrança. Confira a forma de pagamento desta conta na Meta.", url, currency: null as string | null } as const;
   try {
-    const info = await adsLeadsGraph(ctx, ctx.adAccountId, { fields: "id,account_status,is_prepay_account,funding_source" }, false);
+    const info = await adsLeadsGraph(ctx, ctx.adAccountId, { fields: "id,account_status,currency,is_prepay_account,funding_source" }, false);
     if (info.id !== ctx.adAccountId || !ctx.adAccountId) return unknown;
+    // Business that owns the account: opens the billing page already in the right business. Optional.
+    const business = await adsLeadsGraph(ctx, ctx.adAccountId, { fields: "business" }, false).then(r => String(metaRecord(r.business).id ?? "")).catch(() => "");
+    const link = adsBillingUrl(ctx.adAccountId, business);
+    const currency = typeof info.currency === "string" ? info.currency : null;
+    const base = { url: link, currency };
     if (Number(info.account_status) !== 1) {
-      if (!Number(info.account_status)) return unknown;
-      return { state: "restricted", message: "A conta de anúncios não está ativa. Verifique as restrições na Meta." } as const;
+      if (!Number(info.account_status)) return { ...unknown, ...base };
+      return { state: "restricted", label: "Conta de anúncios bloqueada", message: "A conta de anúncios não está ativa na Meta. Abra a conta e veja o que a Meta pede para liberar.", ...base } as const;
     }
+    // Creation from the panel needs an account billed in reais; say it plainly instead of a generic payment warning.
+    const notBrl = currency && currency !== "BRL";
+    const currencyNote = notBrl ? ` Esta conta cobra em ${currency === "USD" ? "dólar (USD)" : currency}; para criar campanhas pelo painel ela precisa ser em reais (BRL). Na página de pagamento da conta, em Moeda, a Meta permite trocar para Real (ela cria uma conta nova em reais com as mesmas configurações).` : "";
     if (info.is_prepay_account === true)
-      return { state: "prepaid", message: "Conta pré-paga. Confira o saldo e faça a ativação na Meta." } as const;
+      return { state: "prepaid", label: notBrl ? `Conta em ${currency}: mude para reais` : "Conta pré-paga: confira o saldo", message: "Conta pré-paga. Confira o saldo na Meta." + currencyNote, ...base } as const;
     if (typeof info.funding_source === "string" && /^[1-9]\d*$/.test(info.funding_source.trim()))
-      return { state: "on_file", message: "Forma de pagamento identificada. A Meta valida a cobrança." } as const;
-    return unknown;
+      return { state: "on_file", label: notBrl ? `Conta em ${currency}: mude para reais` : "Pagamento ok", message: "Forma de pagamento identificada. A Meta valida a cobrança." + currencyNote, ...base } as const;
+    return { state: "missing", label: notBrl ? `Conta em ${currency} e sem cartão` : "Falta cartão ou forma de pagamento",
+      message: "A conta de anúncios ainda não tem cartão ou outra forma de pagamento. Abra a conta na Meta e adicione." + currencyNote, ...base } as const;
   } catch {
     return unknown;
   }
