@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { AnalyticsAccessError } from "@/lib/meta/analytics-access";
 import { requireAdsManager } from "@/lib/meta/ads-manager-access";
-import { readAdsManager, readManagerDaily } from "@/lib/meta/ads-manager";
+import { readAdPreview, readAdsManager, readManagerDaily } from "@/lib/meta/ads-manager";
+import { listHistory } from "@/lib/meta/ads-history";
+import { archiveReport, listReports, saveReport } from "@/lib/meta/ads-reports";
 import { applyRecommendation, listRecommendations } from "@/lib/meta/ads-recommendations";
 import { parseManagerAction, runManagerAction } from "@/lib/meta/ads-manager-actions";
 import { createRule, createStudy, listRules, setRuleStatus } from "@/lib/meta/ads-rules";
@@ -24,6 +26,9 @@ export async function GET(request: Request) {
     const p = new URL(request.url).searchParams;
     if (p.get("view") === "rules") return json(await listRules(client, organizationId));
     if (p.get("view") === "recommendations") return json(await listRecommendations(client, organizationId));
+    if (p.get("view") === "history") return json(await listHistory(client, organizationId, p.get("before")));
+    if (p.get("view") === "reports") return json(await listReports(client, organizationId));
+    if (p.get("view") === "preview") return json(await readAdPreview(client, organizationId, String(p.get("id") ?? ""), String(p.get("format") ?? "MOBILE_FEED_STANDARD")));
     const level = (["campaign", "adset", "ad"] as const).find(l => l === p.get("level")) ?? "campaign";
     if (p.get("view") === "daily") return json(await readManagerDaily(client, organizationId, { level, id: String(p.get("id") ?? ""), days: p.get("days"), since: p.get("since"), until: p.get("until") }));
     const breakdown = (Object.keys(breakdownLabels) as Breakdown[]).find(b => b === p.get("breakdown")) ?? "none";
@@ -49,6 +54,8 @@ export async function POST(request: Request) {
       if (body.confirm !== true) throw Error("Confirme antes de aplicar.");
       return json(await applyRecommendation(client, organizationId, actor, String(body.signature ?? "")));
     }
+    if (body.action === "report_save") return json(await saveReport(client, organizationId, actor, body));
+    if (body.action === "report_archive") return json(await archiveReport(client, organizationId, actor, String(body.id ?? "")));
     if (body.action === "ab_test") return json(await createStudy(client, organizationId, actor, parseStudyInput(body)));
     return json(await runManagerAction(client, organizationId, actor, parseManagerAction(body)));
   } catch (e) { return failure(e); }

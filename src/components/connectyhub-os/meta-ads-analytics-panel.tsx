@@ -159,7 +159,8 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     ]}/>}
     {tab === "campaigns" && report && <>
       {/* The connected account gets the full Ads Manager (campaigns, ad sets, ads); other accounts are read-only. */}
-      {report.connectedAccountId === report.selectedAccountId ? <MetaAdsManager companyId={companyId} period={report.period} compare={range.compare} onCreate={() => openMode("assisted")}/> :
+      {report.connectedAccountId === report.selectedAccountId ? <MetaAdsManager companyId={companyId} period={report.period} compare={range.compare} datePreset={range.preset === "custom" ? "last_30d" : range.preset} onCreate={() => openMode("assisted")}
+        onDatePreset={p => { if (p === "custom") return; const r = { ...range, ...initialRange(p), compare: range.compare }; setRange(r); refresh({ range: r }); }}/> :
       <section aria-label="Campanhas" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center gap-2 px-3 py-2">
           <button type="button" onClick={() => openMode("assisted")} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"><Plus size={14}/>Criar</button>

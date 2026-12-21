@@ -9,10 +9,10 @@ import { officialConnection } from "./whatsapp-cloud";
 import { parseDailyBudget } from "../connectyhub-api/meta-api-policy";
 import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/lib/compliance/product-compliance";
 import { buildPublicObjectUrl, loadR2Config } from "@/lib/storage/r2";
-import { MAX_TEXT_OPTIONS, ctaAllowed, phoneE164, type AdDestination } from "./ad-options";
+import { BASE_URL_TAGS, MAX_TEXT_OPTIONS, ctaAllowed, parseExtraUrlTags, phoneE164, withUrlTags, type AdDestination } from "./ad-options";
 import { attributionChoices, type Attribution } from "./ads-rules-model";
 import { enhancementSpec } from "./creative-enhancements";
-import { bidStrategies, buildTargeting, defaultObjective, describeStart, findGoal, objectiveChoices, parseSchedule } from "./ad-structure";
+import { bidStrategies, buildTargeting, defaultObjective, describeStart, findGoal, objectiveChoices, parseDayparts, parseSchedule } from "./ad-structure";
 import { pixelConfiguration } from "./pixel-conversions";
 import { activateTree, readCampaignTree, treeSpend } from "./campaign-publish";
 import { recordCampaign } from "./lead-journey";
@@ -20,7 +20,7 @@ import { createAudience, listAudiences } from "./audiences";
 import type { ExtendedOperation } from "./expanded-contract";
 
 type Data = Record<string, unknown>;
-export const AD_URL_TAGS = "utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.id}}&utm_content={{ad.id}}";
+export const AD_URL_TAGS = BASE_URL_TAGS;
 function field(value: unknown, limit = 150) {
   if (typeof value !== "string" || !value.trim() || value.length > limit)
     throw Error("Campo obrigatório vazio ou muito longo.");
@@ -218,7 +218,7 @@ export async function createAdPart(
   if (typeof b.destination !== "string" || !Object.hasOwn(objectiveChoices, b.destination)) throw Error("Destino inválido.");
   const destination = b.destination as AdDestination;
   const whatsapp = destination === "WHATSAPP", leadForm = destination === "LEAD_FORM";
-  const messenger = destination === "MESSENGER", direct = destination === "INSTAGRAM_DIRECT", call = destination === "PHONE_CALL";
+  const messenger = destination === "MESSENGER", direct = destination === "INSTAGRAM_DIRECT", call = destination === "PHONE_CALL", canvas = destination === "INSTANT_EXPERIENCE";
   if (direct && !ctx.instagramId) throw Error("Conecte o Instagram da empresa em Contas conectadas para anunciar no Direct.");
   // Objective as in Meta's Ads Manager; each destination accepts only the objectives it can deliver.
   const objective = b.objective === undefined ? defaultObjective(destination) : String(b.objective);
@@ -314,6 +314,9 @@ export async function createAdPart(
     const bidAmount = b.bid_amount_brl === undefined ? null : cents(b.bid_amount_brl);
     if (strategy && strategy !== "LOWEST_COST_WITHOUT_CAP" && !bidAmount) throw Error("Informe o valor do custo-alvo ou do lance.");
     const end = schedule.end;
+    // Ad scheduling (days and hours): Meta accepts it only with a budget for the whole period.
+    const dayparts = parseDayparts(b.dayparts);
+    if (dayparts?.length && !(lifetime || Number(campaign.lifetime_budget) > 0)) throw Error("Para escolher dias e horários, use verba total do período (não diária).");
     const cityKeys = [...new Set([...(b.city_key !== undefined ? [b.city_key] : []), ...(Array.isArray(b.city_keys) ? b.city_keys : [])])];
     if (cityKeys.length > 25 || cityKeys.some(k => typeof k !== "string" || !/^\d{1,30}$/.test(k)))
       throw Error("Use de 1 a 25 cidades com o código fornecido pela Meta.");
@@ -321,6 +324,12 @@ export async function createAdPart(
       ? { cities: cityKeys.map(key => ({ key, radius: 25, distance_unit: "kilometer" })) }
       : { countries: [country] };
     const awareness = campaignObjective === "OUTCOME_AWARENESS";
+    // Advantage+ sales campaign: Meta turns it on by itself when the three automations are on together —
+    // budget in the campaign, Advantage+ audience and Advantage+ placements. Here the last two are forced.
+    const advantagePlus = b.advantage_plus === true;
+    if (advantagePlus && (campaignObjective !== "OUTCOME_SALES" || !campaignBudget)) throw Error("A campanha Advantage+ de vendas precisa do objetivo Vendas e da verba na campanha.");
+    if (advantagePlus && special) throw Error("Campanhas de categoria especial não usam Advantage+ de vendas.");
+    const audience = advantagePlus ? { ...metaRecord(b.audience), advantageAudience: true, placements: { automatic: true } } : b.audience;
     await recordCampaign(client, org, { campaign_id, ad_account_id: account, destination, whatsapp_phone: whatsapp && phone ? phone : null,
       start_at: schedule.start !== null ? new Date(schedule.start).toISOString() : null, end_at: end !== null ? new Date(end).toISOString() : null });
     return write("adsets", {
@@ -334,11 +343,12 @@ export async function createAdPart(
       ...(bidAmount ? { bid_amount: String(bidAmount) } : {}),
       optimization_goal: goal.value,
       billing_event: "IMPRESSIONS",
+      ...(dayparts?.length ? { pacing_type: JSON.stringify(["day_parting"]), adset_schedule: JSON.stringify(dayparts) } : {}),
       // Conversion window chosen by the advertiser; only website conversions measured by the Pixel accept it.
       ...(goal.pixelEvent && typeof b.attribution === "string" && Object.hasOwn(attributionChoices, b.attribution)
         ? { attribution_spec: JSON.stringify(attributionChoices[b.attribution as Attribution].spec) } : {}),
-      ...(awareness ? {} : { destination_type: leadForm ? "ON_AD" : destination }),
-      targeting: JSON.stringify(buildTargeting(geo_locations, b.audience, special)),
+      ...(awareness || canvas ? {} : { destination_type: leadForm ? "ON_AD" : destination }),
+      targeting: JSON.stringify(buildTargeting(geo_locations, audience, special)),
       ...(whatsapp
         ? { promoted_object: JSON.stringify({ page_id: ctx.pageId, whatsapp_phone_number: phone }) }
         : leadForm || messenger || direct || call ? { promoted_object: JSON.stringify({ page_id: ctx.pageId }) }
@@ -377,11 +387,19 @@ export async function createAdPart(
     formId = graphId(b.lead_gen_form_id);
     if (receipt("form", formId) !== b.lead_form_receipt) throw Error("Use o formulário criado para esta empresa e conta.");
   }
+  // Instant Experience: the ad opens a full-screen page made at Meta; only a published one of this Page is accepted.
+  let canvasLink = "";
+  if (canvas) {
+    const canvasId = graphId(b.canvas_id);
+    const found = (await listCanvases(ctx)).find(c => c.id === canvasId);
+    if (!found) throw Error("Escolha uma experiência instantânea publicada desta Página.");
+    canvasLink = found.link;
+  }
   const tel = call ? phoneE164(String(b.phone ?? "")) : "";
   if (call && !tel) throw Error("Informe o telefone que vai receber as ligações, com DDD.");
   // Meta's documented placeholder link for ads that open an instant form; message ads point at the Page.
   const pageLink = "https://www.facebook.com/" + ctx.pageId;
-  const link = whatsapp ? "https://wa.me/" + phone : leadForm ? "http://fb.me/" : messenger || direct || call ? pageLink : website(b.link);
+  const link = whatsapp ? "https://wa.me/" + phone : leadForm ? "http://fb.me/" : messenger || direct || call ? pageLink : canvas ? canvasLink : website(b.link);
   const call_to_action = leadForm
     ? { type: ctaType ?? "SIGN_UP", value: { lead_gen_form_id: formId } }
     : messenger ? { type: "MESSAGE_PAGE", value: { app_destination: "MESSENGER" } }
@@ -406,7 +424,7 @@ export async function createAdPart(
       : { link_data: { message, call_to_action, image_hash, link, ...(headline ? { name: headline } : {}), ...(description ? { description } : {}) } }),
   };
   // Website ads carry the campaign and ad ids, so the visit joins the lead file with a confirmed origin.
-  const creativeArgs = { name, object_story_spec: JSON.stringify(spec), ...(destination === "WEBSITE" ? { url_tags: AD_URL_TAGS } : {}) };
+  const creativeArgs = { name, object_story_spec: JSON.stringify(spec), ...(destination === "WEBSITE" ? { url_tags: withUrlTags(parseExtraUrlTags(b.url_tags_extra)) } : {}) };
   // Advantage+ enhancements chosen one by one (on or off); absent, Meta keeps its own defaults.
   const dof = enhancementSpec(b.enhancements, cards ? "carousel" : video_id ? "video" : "image");
   // Extra texts do not combine with a carousel: Meta varies the cards, not the texts.
@@ -464,3 +482,11 @@ export async function scannedPhone(client: SupabaseClient, org: string, instance
 }
 /** Meta refuses click-to-WhatsApp ads when the number is not linked to the Page; explain how to link it. */
 export const LINK_WHATSAPP_TO_PAGE = "Este número ainda não está vinculado à sua Página do Facebook. Na Meta, abra a Página → Configurações → Contas vinculadas → WhatsApp, digite o número e confirme com o código que chega no WhatsApp. O código aparece aqui no painel.";
+
+/** Published Instant Experiences of the connected Page, with the link an ad opens. */
+export async function listCanvases(ctx: Parameters<typeof adsLeadsGraph>[0]) {
+  const body = await adsLeadsGraph(ctx, `${ctx.pageId}/canvases`, { fields: "id,name,is_published,canvas_link,last_editor", limit: "100" }, true);
+  const rows = Array.isArray(body.data) ? body.data.map(metaRecord) : [];
+  return rows.filter(r => r.is_published === true && typeof r.canvas_link === "string" && /^https:\/\/(fb\.com|(www\.|business\.)?facebook\.com)\//.test(r.canvas_link) && /^\d{5,30}$/.test(String(r.id)))
+    .map(r => ({ id: String(r.id), name: String(r.name || "Sem nome"), link: String(r.canvas_link) }));
+}

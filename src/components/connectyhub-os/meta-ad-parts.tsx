@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, ClipboardList, Film, FolderOpen, Globe2, ImagePlus, Images, Loader2, MessageCircle, MessagesSquare, Phone, Plus, Search, Store, Upload, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Check, ClipboardList, ExternalLink, Smartphone, Film, FolderOpen, Globe2, ImagePlus, Images, Loader2, MessageCircle, MessagesSquare, Phone, Plus, Search, Store, Upload, X, type LucideIcon } from "lucide-react";
 import { FacebookBrandIcon, InstagramBrandIcon } from "@/components/marketing/brand-icons";
 import { MAX_TEXT_OPTIONS, brl, ctaLabel, ctaOptions, moneyFromDigits, normalizeHttps, phoneE164, type AdDestination } from "@/lib/meta/ad-options";
 import { PanelTabs } from "./panel-tabs";
@@ -54,7 +54,7 @@ export function UrlInput({ label, value, onChange }: { label: string; value: str
 
 /* ---------- Destination ---------- */
 
-export type DestinationKind = "STORE" | "WHATSAPP" | "LEAD_FORM" | "EXTERNAL" | "MESSENGER" | "INSTAGRAM_DIRECT" | "PHONE_CALL";
+export type DestinationKind = "STORE" | "WHATSAPP" | "LEAD_FORM" | "EXTERNAL" | "MESSENGER" | "INSTAGRAM_DIRECT" | "PHONE_CALL" | "INSTANT_EXPERIENCE";
 export const questionLabels = { FULL_NAME: "Nome", PHONE: "Telefone", EMAIL: "E-mail", CITY: "Cidade" } as const;
 export type Question = keyof typeof questionLabels;
 export type CustomQuestion = { label: string; options: string[] };
@@ -63,7 +63,9 @@ export type DestinationState = { kind: DestinationKind | ""; sender: string; sit
   /** What the thank-you screen offers: chat on WhatsApp, open a sales page, or "our team will call you". */
   after?: FormAfter; afterUrl?: string; formTemplate?: string;
   /** Phone that receives the calls (call ads). */
-  phone?: string };
+  phone?: string;
+  /** Published Instant Experience the ad opens (made in Meta's builder). */
+  canvas?: string; canvasName?: string };
 const afterTexts: Record<FormAfter, { title: string; body: string; button: string }> = {
   whatsapp: { title: "Recebemos seu cadastro!", body: "Toque no botão para falar agora com a gente no WhatsApp.", button: "Falar no WhatsApp" },
   site: { title: "Recebemos seu cadastro!", body: "Toque no botão para ver as condições e os detalhes.", button: "Ver agora" },
@@ -81,7 +83,7 @@ export function whatsappLink(setup: AdSetup) {
   return phone.length >= 10 ? `https://wa.me/${phone}` : "";
 }
 export const adDestination = (kind: DestinationKind | ""): AdDestination =>
-  kind === "WHATSAPP" || kind === "LEAD_FORM" || kind === "MESSENGER" || kind === "INSTAGRAM_DIRECT" || kind === "PHONE_CALL" ? kind : "WEBSITE";
+  kind === "WHATSAPP" || kind === "LEAD_FORM" || kind === "MESSENGER" || kind === "INSTAGRAM_DIRECT" || kind === "PHONE_CALL" || kind === "INSTANT_EXPERIENCE" ? kind : "WEBSITE";
 export function initialDestination(setup: AdSetup, preferred?: DestinationKind | ""): DestinationState {
   const sender = setup.numbers[0]?.phone_number_id ?? (setup.scanned?.[0] ? scannedKey + setup.scanned[0].id : "");
   const kind = preferred || (setup.store?.available ? "STORE" : sender ? "WHATSAPP" : "LEAD_FORM");
@@ -103,6 +105,7 @@ export function destinationReady(d: DestinationState, setup: AdSetup, pixelProbl
   if (d.kind === "MESSENGER") return Boolean(setup.page);
   if (d.kind === "INSTAGRAM_DIRECT") return Boolean(setup.instagram);
   if (d.kind === "PHONE_CALL") return Boolean(phoneE164(d.phone ?? ""));
+  if (d.kind === "INSTANT_EXPERIENCE") return Boolean(d.canvas);
   return false;
 }
 export function destinationSummary(d: DestinationState, setup: AdSetup, product?: AdProduct) {
@@ -112,6 +115,7 @@ export function destinationSummary(d: DestinationState, setup: AdSetup, product?
   if (d.kind === "MESSENGER") return "Conversas no Messenger da Página";
   if (d.kind === "INSTAGRAM_DIRECT") return "Conversas no Direct do Instagram";
   if (d.kind === "PHONE_CALL") return `Ligações para ${d.phone ?? ""}`;
+  if (d.kind === "INSTANT_EXPERIENCE") return `Experiência instantânea "${d.canvasName ?? ""}"`;
   return `Página externa · ${destinationLink(d, setup, product)}`;
 }
 /** What the server needs to point the ad at the chosen destination (before a lead form exists). */
@@ -119,6 +123,7 @@ export function destinationTarget(d: DestinationState, setup: AdSetup, product?:
   if (d.kind === "WHATSAPP") return d.sender.startsWith(scannedKey) ? { whatsapp_instance_id: d.sender.slice(scannedKey.length) } : { connection_id: d.sender };
   if (d.kind === "LEAD_FORM" || d.kind === "MESSENGER" || d.kind === "INSTAGRAM_DIRECT") return {};
   if (d.kind === "PHONE_CALL") return { phone: phoneE164(d.phone ?? "") };
+  if (d.kind === "INSTANT_EXPERIENCE") return { canvas_id: d.canvas ?? "" };
   return { link: destinationLink(d, setup, product) };
 }
 
@@ -185,6 +190,10 @@ export function DestinationPicker({ setup, value, onChange, url, pixelProblem, o
           <span className="text-xs text-slate-500">O botão &quot;Ligar agora&quot; liga direto para o seu telefone. Bom para atendimento rápido.</span></span></button>
       {value.kind === "PHONE_CALL" && <label className="block text-xs font-medium text-slate-600">Telefone que vai atender<input className={adInput} inputMode="tel" placeholder="(11) 99999-9999" value={value.phone ?? ""} onChange={e => set({ phone: e.target.value })}/>
         <span className={`mt-1 block font-normal ${value.phone && !phoneE164(value.phone) ? "text-rose-600" : "text-slate-400"}`}>{value.phone && !phoneE164(value.phone) ? "Confira o número com DDD." : "Com DDD. Deixe alguém atendendo no horário do anúncio."}</span></label>}
+      <button type="button" onClick={() => set({ kind: "INSTANT_EXPERIENCE" })} className={option(value.kind === "INSTANT_EXPERIENCE")}>
+        <Smartphone className="mt-0.5 text-indigo-600" size={20}/><span><b className="block text-sm">Experiência instantânea</b>
+          <span className="text-xs text-slate-500">Uma página em tela cheia que abre rápido dentro do Facebook e do Instagram, com fotos, vídeos e botões.</span></span></button>
+      {value.kind === "INSTANT_EXPERIENCE" && <CanvasPicker url={url} value={value.canvas ?? ""} onChange={(canvas, canvasName) => set({ canvas, canvasName })}/>}
     </>}
 
     <button type="button" onClick={() => value.kind === "EXTERNAL" ? undefined : setWarnExternal(true)} className={option(value.kind === "EXTERNAL")}>
@@ -526,4 +535,26 @@ function FormTemplatePicker({ url, value, onPick }: { url: string; value: string
   if (!list.length) return <p className="rounded-lg bg-white px-3 py-2 text-[11px] text-slate-600 ring-1 ring-violet-100">Dica: crie modelos de formulário na aba <b>Formulários Lead Ads</b> e escolha aqui, já com as perguntas e o que acontece depois.</p>;
   return <label className="block text-xs font-medium text-slate-600">Modelo de formulário<select className={adInput} value={value} onChange={e => { const t = list.find(x => x.id === e.target.value); if (t) onPick(t); }}>
     <option value="">Escolher um modelo salvo…</option>{list.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>;
+}
+
+/** Instant Experiences published on the company's Page. They are made in Meta's builder (its editor is not open to apps). */
+function CanvasPicker({ url, value, onChange }: { url: string; value: string; onChange: (id: string, name: string) => void }) {
+  const [data, setData] = useState<{ canvases: { id: string; name: string }[]; page: string; unavailable?: boolean } | null>(null), [error, setError] = useState(""), [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch(url + "&view=canvases", { cache: "no-store", signal: abort.signal }).then(async r => { const d = await r.json(); if (!r.ok) throw Error(d.error || "Não foi possível consultar."); setData(d); setError(""); })
+      .catch(e => { if (!abort.signal.aborted) setError(e instanceof Error ? e.message : "Falha de conexão."); });
+    return () => abort.abort();
+  }, [url, revision]);
+  const builder = data?.page ? `https://business.facebook.com/latest/instant_experiences?asset_id=${encodeURIComponent(data.page)}` : "https://business.facebook.com/latest/instant_experiences";
+  return <div className="space-y-2 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 text-xs">
+    {error && <p role="alert" className="text-rose-700">{error}</p>}
+    {!data && !error && <p className="flex items-center gap-2 text-slate-500"><Loader2 size={13} className="animate-spin"/>Buscando as experiências da Página…</p>}
+    {data && (data.canvases.length ? <label className="block font-medium text-slate-600">Qual experiência o anúncio abre<select className={adInput} value={value} onChange={e => onChange(e.target.value, data.canvases.find(c => c.id === e.target.value)?.name ?? "")}>
+      <option value="">Escolha…</option>{data.canvases.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      : <p className="text-slate-700">{data.unavailable ? "A Meta não liberou a lista de experiências desta Página. Reconecte a Meta com a permissão de anúncios da Página." : "A Página ainda não tem experiência instantânea publicada."}</p>)}
+    <p className="text-slate-500">A experiência é montada no construtor da Meta (fotos, vídeos, textos e botões). Depois de publicar lá, volte e atualize a lista.</p>
+    <div className="flex flex-wrap gap-2"><a href={builder} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 font-semibold text-indigo-700">Criar ou editar na Meta<ExternalLink size={12}/></a>
+      <button type="button" onClick={() => { setData(null); setRevision(n => n + 1); }} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold text-slate-700">Atualizar lista</button></div>
+  </div>;
 }
