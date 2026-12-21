@@ -1,5 +1,11 @@
 # Contexto da ConnectyHub
 
+## Consultas e Pesquisa — 21/12/2026
+
+O catálogo de referência da APIBrasil tem 650 produtos. O painel oferece por padrão os serviços executáveis e deixa o inventário de integrações para a administração. A operação interna usa a unidade ativa validada pelo servidor, o custo do fornecedor e o histórico exclusivo de `admin_internal`. O cliente usa a carteira de consultas, seus direitos por serviço e a tarifa de venda. Manter a simulação gratuita identificada e exigir revisão de preço e confirmação antes do envio pago. Respostas incertas exigem conferência no histórico e no fornecedor, sem reenvio automático.
+
+O contrato de operadora e portabilidade informa a prestadora de origem e os eventos retornados. Não comprova titularidade, vínculo empresarial ou linha ativa. Conferência cadastral compara dados já fornecidos com autorização. Para ampliar a cobertura, conferir finalidade, entradas, retorno permitido, tarifa e homologação por produto. A lista pública do fornecedor inclui também assinaturas, comunicação e operações fora do escopo de consulta. Consultar o [estado operacional](estado-operacional.md) para números publicados e evidências de execução.
+
 ## Menu da operação própria — 19/12/2026
 
 O primeiro bloco do administrador espelha as ferramentas do cliente, com duas exceções no grupo Meu escritório. “Meus projetos” e “Minhas compras” são exclusivos do painel do cliente, inclusive na busca. Mantenha a regra de visibilidade dos projetos contratados no cliente. No administrativo, a gestão permanece em Infraestrutura e em Projetos e chaves. Links antigos de projetos levam a Infraestrutura, e os de compras levam ao início da operação.
