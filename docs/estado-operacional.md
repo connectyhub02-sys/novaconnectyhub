@@ -1,6 +1,6 @@
 # Estado operacional da ConnectyHub
 
-## 21/12/2026 — Meta Ads, quinta leva: fórmulas, janelas de atribuição, rascunho, formato flexível, frequência, Pixel, comentários, todas as contas, prévia (em publicação)
+## 21/12/2026 — Meta Ads, quinta leva: fórmulas, janelas de atribuição, rascunho, formato flexível, frequência, Pixel, comentários, todas as contas, prévia (publicado, commit c0f6c1cb, slot b)
 
 - **Colunas com fórmula** (Colunas → Personalizar → "Criar métrica com fórmula"): + − × ÷ e parênteses sobre as métricas da tabela (`src/lib/meta/ads-formula.ts`, analisador próprio, sem `eval`); salvas no navegador (`ch-meta-formulas`), formato dinheiro, número ou porcentagem.
 - **Comparar janelas de atribuição**: colunas "Resultados · 1 dia após clique / 7 dias / 28 dias / 1 dia após visualização"; ao escolher uma, a tabela pede `attribution=1` e o servidor lê `action_attribution_windows` (sem `use_unified_attribution_setting`), pegando o valor de cada janela dentro de `actions[]`. Confirmar no uso real que a Meta devolve as chaves por janela.
