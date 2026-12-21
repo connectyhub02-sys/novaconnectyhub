@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, type AdsLeadsContext } from "./ads-leads-context";
+import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, MetaGraphError, type AdsLeadsContext } from "./ads-leads-context";
 import { analyticsPeriod } from "./ads-analytics-model";
 import { readInsights } from "./ads-analytics";
 import { breakdownKey, breakdownParams, insightFields, learningOf, managerMetrics, previousPeriod, reviewMessages, type Breakdown, type ManagerLevel, type ManagerMetrics } from "./ads-manager-model";
@@ -8,17 +8,25 @@ import { breakdownKey, breakdownParams, insightFields, learningOf, managerMetric
 export type ManagerInput = { level: ManagerLevel; campaignIds?: string[]; adsetIds?: string[]; days?: string | null; since?: string | null; until?: string | null; breakdown?: Breakdown; compare?: boolean; archived?: boolean };
 const edge: Record<ManagerLevel, string> = { campaign: "campaigns", adset: "adsets", ad: "ads" };
 const objectFields: Record<ManagerLevel, string> = {
-  campaign: "id,name,status,effective_status,objective,daily_budget,lifetime_budget,start_time,stop_time,bid_strategy,special_ad_categories,issues_info,created_time",
-  adset: "id,name,status,effective_status,campaign_id,campaign{name,objective},daily_budget,lifetime_budget,start_time,end_time,optimization_goal,bid_strategy,bid_amount,destination_type,targeting,learning_stage_info,issues_info,created_time",
-  ad: "id,name,status,effective_status,campaign_id,adset_id,campaign{name,objective},adset{name,optimization_goal},creative{id,thumbnail_url,image_url,title,body,object_story_spec,asset_feed_spec,call_to_action_type},ad_review_feedback,issues_info,preview_shareable_link,created_time",
+  campaign: "id,name,status,effective_status,objective,daily_budget,lifetime_budget,start_time,stop_time,bid_strategy,special_ad_categories,issues_info,advantage_state_info,created_time",
+  adset: "id,name,status,effective_status,campaign_id,campaign{name,objective},daily_budget,lifetime_budget,start_time,end_time,optimization_goal,bid_strategy,bid_amount,destination_type,targeting,learning_stage_info,issues_info,pacing_type,adset_schedule,created_time",
+  ad: "id,name,status,effective_status,campaign_id,adset_id,campaign{name,objective},adset{name,optimization_goal},creative{id,thumbnail_url,image_url,title,body,object_story_spec,asset_feed_spec,call_to_action_type,url_tags},ad_review_feedback,issues_info,preview_shareable_link,created_time",
 };
 const ids = (list: unknown) => (Array.isArray(list) ? list : []).map(String).filter(v => /^\d{5,30}$/.test(v)).slice(0, 50);
 
-async function listObjects(ctx: AdsLeadsContext, level: ManagerLevel, filtering: unknown[]) {
+async function listObjects(ctx: AdsLeadsContext, level: ManagerLevel, filtering: unknown[]): Promise<Record<string, unknown>[]> {
+  try { return await listPages(ctx, level, filtering, objectFields[level]); }
+  catch (e) {
+    // Newer read-only fields (Advantage+ state, scheduling) are optional: an older API answer still shows the table.
+    if (!(e instanceof MetaGraphError && e.definitive)) throw e;
+    return listPages(ctx, level, filtering, objectFields[level].replace(/,advantage_state_info|,pacing_type,adset_schedule/g, ""));
+  }
+}
+async function listPages(ctx: AdsLeadsContext, level: ManagerLevel, filtering: unknown[], fields: string) {
   const rows: Record<string, unknown>[] = [];
   let after = "";
   for (let page = 0; page < 5; page++) {
-    const body = await adsLeadsGraph(ctx, `${ctx.adAccountId}/${edge[level]}`, { fields: objectFields[level], limit: "100", ...(filtering.length ? { filtering: JSON.stringify(filtering) } : {}), ...(after ? { after } : {}) }, false);
+    const body = await adsLeadsGraph(ctx, `${ctx.adAccountId}/${edge[level]}`, { fields, limit: "100", ...(filtering.length ? { filtering: JSON.stringify(filtering) } : {}), ...(after ? { after } : {}) }, false);
     if (!Array.isArray(body.data)) throw Error("A Meta devolveu a lista incompleta. Atualize.");
     rows.push(...body.data.map(metaRecord));
     after = String(metaRecord(metaRecord(body.paging).cursors).after || "");
@@ -77,7 +85,10 @@ export async function readAdsManager(client: SupabaseClient, organizationId: str
         platforms: (Array.isArray(targeting.publisher_platforms) ? targeting.publisher_platforms : []).map(String) } : null,
       creative: level === "ad" ? { id: creative.id ? String(creative.id) : null, thumbnail: String(creative.thumbnail_url || creative.image_url || link.picture || video.image_url || "") || null,
         title: String(creative.title || link.name || video.title || "") || null, body: String(creative.body || link.message || video.message || "") || null,
-        editable: Boolean(story.page_id) && !creative.asset_feed_spec } : null,
+        editable: Boolean(story.page_id) && !creative.asset_feed_spec, urlTags: typeof creative.url_tags === "string" ? creative.url_tags : null,
+        link: String(link.link || metaRecord(metaRecord(video.call_to_action).value).link || "") || null } : null,
+      dayparts: level === "adset" && Array.isArray(o.adset_schedule) ? (o.adset_schedule as unknown[]).map(metaRecord).map(p => ({ days: (Array.isArray(p.days) ? p.days : []).map(Number), startHour: Math.floor(Number(p.start_minute) / 60), endHour: Math.ceil(Number(p.end_minute) / 60) })) : [],
+      advantage: level === "campaign" && metaRecord(o.advantage_state_info).advantage_state && metaRecord(o.advantage_state_info).advantage_state !== "DISABLED" ? String(metaRecord(o.advantage_state_info).advantage_state) : null,
       review: reviewMessages(o), learning: level === "adset" ? learningOf(o.learning_stage_info) : null, previewLink: typeof o.preview_shareable_link === "string" ? o.preview_shareable_link : null,
       metrics: now.get(id) ?? null, previous: previous ? then.get(id) ?? null : undefined, breakdown: details.get(id) ?? [],
     };
@@ -108,3 +119,14 @@ export async function readManagerDaily(client: SupabaseClient, organizationId: s
 export type ManagerDaily = Awaited<ReturnType<typeof readManagerDaily>>;
 export type AdsManagerReport = Awaited<ReturnType<typeof readAdsManager>>;
 export type AdsManagerRow = AdsManagerReport["rows"][number];
+
+/** Meta's own preview of a published ad, in one placement ("Prévia do anúncio" of the editor). Reads only. */
+export async function readAdPreview(client: SupabaseClient, organizationId: string, id: string, format: string) {
+  if (!/^\d{5,30}$/.test(id)) throw Error("Anúncio inválido.");
+  if (!/^[A-Z_]{4,60}$/.test(format)) throw Error("Posicionamento inválido.");
+  const ctx = await loadAdsLeadsContext(client, organizationId);
+  const ad = await adsLeadsGraph(ctx, id, { fields: "id,account_id" }, false);
+  if (ad.id !== id || String(ad.account_id) !== ctx.adAccountId.replace(/^act_/, "")) throw Error("Anúncio fora da conta de anúncios conectada.");
+  const { previewFromBody } = await import("./ad-preview");
+  return previewFromBody(await adsLeadsGraph(ctx, `${id}/previews`, { ad_format: format }, false));
+}

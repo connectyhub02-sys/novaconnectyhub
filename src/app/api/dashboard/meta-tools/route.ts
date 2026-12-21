@@ -4,7 +4,7 @@ import { metaOrganicAccess, OrganicAccessError } from "@/lib/meta/organic-access
 import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
 import { requireAdsManager } from "@/lib/meta/ads-manager-access";
 import { expandedInsights } from "@/lib/meta/expanded-insights";
-import { createAdPart } from "@/lib/meta/expanded-ads";
+import { createAdPart, listCanvases } from "@/lib/meta/expanded-ads";
 import { extendedKeys, extendedMeta, adBodyLimit } from "@/lib/meta/expanded-contract";
 import { limitedOfficialBody } from "@/lib/connectyhub-api/official-request";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
@@ -62,6 +62,14 @@ export async function GET(request: Request) {
       const pictureUrl = metaRecord(metaRecord(page.picture).data).url;
       const pagePicture = typeof pictureUrl === "string" && pictureUrl.startsWith("https://") ? pictureUrl : "";
       return json({ account: ctx.adAccountId, page: ctx.pageId, pageName, pagePicture, numbers: numbers.data, scanned, store, instagram: Boolean(ctx.instagramId) });
+    }
+    if (params.get("view") === "canvases") {
+      // Published Instant Experiences of the connected Page (made in Meta's builder), for the ad destination.
+      const { client, organizationId } = await manager(request);
+      const ctx = await loadInboxContext(client, organizationId);
+      if (!ctx.pageId) throw Error("Selecione a Página em Contas conectadas.");
+      try { return json({ canvases: await listCanvases({ ...ctx, pageToken: ctx.pageToken ?? "" }), page: ctx.pageId }); }
+      catch { return json({ canvases: [], page: ctx.pageId, unavailable: true }); }
     }
     if (params.get("view") === "whatsapp_code") {
       // The Page-link confirmation code Meta sends to the scanned WhatsApp, shown so the owner does not need the phone.

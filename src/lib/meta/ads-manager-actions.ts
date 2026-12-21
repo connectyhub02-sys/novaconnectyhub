@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, MetaGraphError, requireMetaScopes, type AdsLeadsContext } from "./ads-leads-context";
 import { panelDailyBudgetCap } from "./campaign-control";
 import { placementTargeting, type Placements } from "./placements";
+import { parseDayparts } from "./ad-structure";
+import { parseExtraUrlTags, withUrlTags } from "./ad-options";
 import type { ManagerLevel } from "./ads-manager-model";
 
 /**
@@ -20,7 +22,8 @@ export type ManagerAction =
   | { action: "budget"; level: "adset"; id: string; expectedMinor: number; amount: number; kind: "daily" | "lifetime" }
   | { action: "schedule"; level: "adset"; id: string; end: string | null }
   | { action: "audience"; level: "adset"; id: string; ageMin: number; ageMax: number; genders: number[]; placements?: Placements }
-  | { action: "texts"; level: "ad"; id: string; message: string; headline: string };
+  | { action: "texts"; level: "ad"; id: string; message: string; headline: string; urlTags?: string }
+  | { action: "dayparting"; level: "adset"; id: string; parts: Record<string, unknown>[] };
 
 const fail = (m: string): never => { throw Error(m); };
 const graphId = (v: unknown) => typeof v === "string" && /^\d{5,30}$/.test(v) ? v : fail("Item inválido.");
@@ -74,7 +77,12 @@ export function parseManagerAction(raw: unknown): ManagerAction {
       confirmed();
       const message = typeof b.message === "string" ? b.message.trim() : "", headline = typeof b.headline === "string" ? b.headline.trim() : "";
       if (message.length < 10 || message.length > 2200 || headline.length > 120) fail("Texto de 10 a 2.200 letras e título até 120.");
-      return { action: "texts", level: "ad", id, message, headline };
+      return { action: "texts", level: "ad", id, message, headline, ...(b.urlTags !== undefined ? { urlTags: parseExtraUrlTags(b.urlTags) } : {}) };
+    }
+    case "dayparting": {
+      if (level !== "adset") fail("Os horários ficam no conjunto de anúncios.");
+      confirmed();
+      return { action: "dayparting", level: "adset", id, parts: parseDayparts(b.parts) ?? [] };
     }
   }
   return fail("Ação inválida.");
@@ -125,6 +133,11 @@ export async function runManagerAction(client: SupabaseClient, organizationId: s
       write = { [input.kind === "daily" ? "daily_budget" : "lifetime_budget"]: String(Math.round(input.amount * 100)) }; break;
     }
     case "schedule": write = { end_time: input.end ?? "0" }; break;
+    case "dayparting": {
+      const set = await owned(ctx, input.id, "lifetime_budget,campaign{lifetime_budget}");
+      if (input.parts.length && !(minor(set.lifetime_budget) || minor(metaRecord(set.campaign).lifetime_budget))) fail("A Meta só aceita dias e horários em conjuntos com verba total do período, não diária.");
+      write = input.parts.length ? { pacing_type: JSON.stringify(["day_parting"]), adset_schedule: JSON.stringify(input.parts) } : { pacing_type: JSON.stringify(["standard"]), adset_schedule: "[]" }; break;
+    }
     case "audience": {
       const set = await owned(ctx, input.id, "targeting");
       const t = { ...metaRecord(set.targeting), age_min: input.ageMin, age_max: input.ageMax } as Record<string, unknown>;
@@ -144,8 +157,12 @@ export async function runManagerAction(client: SupabaseClient, organizationId: s
       if (spec.link_data) next.link_data = { ...metaRecord(spec.link_data), message: input.message, ...(input.headline ? { name: input.headline } : {}) };
       else if (spec.video_data) next.video_data = { ...metaRecord(spec.video_data), message: input.message, ...(input.headline ? { title: input.headline } : {}) };
       else fail("Este anúncio usa um formato que só pode ser editado no Gerenciador da Meta.");
+      // Link parameters: the owner's new ones on top of the base that identifies campaign and ad.
+      const tags = input.urlTags !== undefined ? withUrlTags(input.urlTags) : typeof creative.url_tags === "string" ? creative.url_tags : null;
+      const site = String(metaRecord(spec.link_data).link ?? metaRecord(metaRecord(metaRecord(spec.video_data).call_to_action).value).link ?? "");
+      if (input.urlTags !== undefined && (!/^https:\/\//.test(site) || /(^https:\/\/)([a-z0-9-]+\.)*(facebook\.com|fb\.me|wa\.me|instagram\.com)\//i.test(site))) fail("Este anúncio não leva a um site: ele não usa parâmetros de URL.");
       const made = await adsLeadsGraph(ctx, `${ctx.adAccountId}/adcreatives`, { name: `${before.name} · textos ${new Date().toISOString().slice(0, 10)}`, object_story_spec: JSON.stringify(next),
-        ...(typeof creative.url_tags === "string" ? { url_tags: creative.url_tags } : {}) }, false, "POST");
+        ...(tags ? { url_tags: tags } : {}) }, false, "POST");
       write = { creative: JSON.stringify({ creative_id: String(made.id) }) }; result = { creativeId: String(made.id) }; break;
     }
     case "duplicate": {

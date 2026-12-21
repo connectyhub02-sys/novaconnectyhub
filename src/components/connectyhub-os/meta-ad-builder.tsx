@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { ChevronRight, Film, GalleryHorizontal, Image as ImageIcon, Layers, Megaphone, Plus, Sparkles, X } from "lucide-react";
 import { enhancementChoices, enhancementKeys, type Enhancement } from "@/lib/meta/creative-enhancements";
 import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
-import { ctaAllowed } from "@/lib/meta/ad-options";
+import { BASE_URL_TAGS, ctaAllowed, parseExtraUrlTags } from "@/lib/meta/ad-options";
+import { DaypartEditor } from "./meta-daypart-editor";
 import { FormatIcon } from "./meta-ad-parts";
 import {
   AdPhonePreview, AdTextFields, BudgetChips, BudgetTotal, CityMultiPicker, DestinationPicker, MediaGallery, MoneyInput, ProductPicker,
@@ -12,9 +13,9 @@ import {
   type AdProduct, type AdSetup, type AdTexts, type City, type DestinationState, type GalleryMedia, whatsappLink } from "./meta-ad-parts";
 import { SpecialCategory } from "./meta-assisted-campaign";
 import type { CampaignTemplate } from "@/lib/meta/campaign-templates";
-import { objectiveChoices } from "@/lib/meta/ad-structure";
+import { VIDEO_VIEWS_GOAL, objectiveChoices, type DayPart } from "@/lib/meta/ad-structure";
 import {
-  AudienceFields, PublishChoice, ScheduleFields, StructureFields, adsetFields, approvedSpend, campaignFields, fitStructure, initialAudience, initialSchedule, initialStructure, scheduleTimes, spendText,
+  AudienceFields, PublishChoice, ScheduleFields, StructureFields, adsetFields, structureGoal, approvedSpend, campaignFields, fitStructure, initialAudience, initialSchedule, initialStructure, scheduleTimes, spendText,
   type AudienceState, type PublishMode, type ScheduleState, type Structure,
 } from "./meta-ad-advanced";
 
@@ -24,7 +25,7 @@ const section = "space-y-3 rounded-xl border border-slate-200 p-4";
 const heading = "text-sm font-semibold text-slate-900";
 
 type AdDraft = { name: string; format: "image" | "video" | "carousel"; media: GalleryMedia[]; texts: AdTexts; cardTitles?: string[]; enhancements?: Enhancement[] };
-type SetDraft = { name: string; where: "country" | "cities"; cities: City[]; budget: number; audience: AudienceState; ads: AdDraft[] };
+type SetDraft = { name: string; where: "country" | "cities"; cities: City[]; budget: number; audience: AudienceState; ads: AdDraft[]; dayparts?: DayPart[] };
 type Selection = { kind: "campaign" | "set" | "ad"; set: number; ad: number };
 const copyAd = (a: AdDraft): AdDraft => ({ ...a, name: a.name ? `${a.name} (cópia)` : "", media: [...a.media], cardTitles: [...(a.cardTitles ?? [])], enhancements: [...(a.enhancements ?? [])], texts: { ...a.texts, extraMessages: [...(a.texts.extraMessages ?? [])], extraHeadlines: [...(a.texts.extraHeadlines ?? [])] } });
 const copySet = (s: SetDraft): SetDraft => ({ ...s, name: s.name ? `${s.name} (cópia)` : "", cities: [...s.cities], audience: { ...s.audience }, ads: s.ads.map(copyAd) });
@@ -47,6 +48,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
     audience: { ...initialAudience, ...(preset?.ageMin ? { ageMin: preset.ageMin } : {}), ...(preset?.ageMax ? { ageMax: preset.ageMax } : {}) },
     ads: [{ name: "", format: "image", media: [], enhancements: [], texts: { message: preset?.message ?? "", headline: preset?.headline ?? "", description: preset?.description ?? "", cta: preset?.cta ?? "" } }] }]);
   const [sel, setSel] = useState<Selection>({ kind: "campaign", set: 0, ad: 0 });
+  const [advantagePlus, setAdvantagePlus] = useState(false), [urlTags, setUrlTags] = useState("");
   const [mode, setMode] = useState<PublishMode>("draft");
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [uncertain, setUncertain] = useState(false), [progress, setProgress] = useState("");
   const [done, setDone] = useState<Record<string, Receipt>>({});
@@ -72,9 +74,15 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
   const cur = sets[Math.min(sel.set, sets.length - 1)], curAd = cur.ads[Math.min(sel.ad, cur.ads.length - 1)];
   const patchSet = (p: Partial<SetDraft>) => setSets(v => v.map((s, i) => i === sel.set ? { ...s, ...p } : s));
   const patchAd = (p: Partial<AdDraft>) => setSets(v => v.map((s, i) => i === sel.set ? { ...s, ads: s.ads.map((a, j) => j === sel.ad ? { ...a, ...p } : a) } : s));
-  const setOk = (s: SetDraft) => (s.where === "country" || s.cities.length > 0) && (cbo || s.budget >= 1);
-  const adOk = (a: AdDraft) => (a.format === "carousel" ? a.media.length >= 2 && a.media.length <= 10 : a.media.length === 1) && a.texts.message.trim().length >= 10;
-  const campaignOk = Boolean(setup) && name.trim().length > 0 && destinationReady(dest, setup!, pixelProblem) && (!cbo || budget >= 1) &&
+  // Advantage+ sales: website sales with the budget in the campaign; audience and placements become automatic.
+  const salesPlus = advantagePlus && destination === "WEBSITE" && shape.objective === "OUTCOME_SALES";
+  const videoViews = structureGoal(destination, shape).value === VIDEO_VIEWS_GOAL;
+  let tagProblem = "";
+  try { if (destination === "WEBSITE") parseExtraUrlTags(urlTags); } catch (e) { tagProblem = e instanceof Error ? e.message : "Parâmetros inválidos."; }
+  const partsOk = (s: SetDraft) => shape.budgetType === "total" || !(s.dayparts?.length);
+  const setOk = (s: SetDraft) => (s.where === "country" || s.cities.length > 0) && (cbo || s.budget >= 1) && partsOk(s) && (s.dayparts ?? []).every(p => p.days.length > 0 && p.endHour - p.startHour >= 1);
+  const adOk = (a: AdDraft) => (a.format === "carousel" ? a.media.length >= 2 && a.media.length <= 10 : a.media.length === 1) && a.texts.message.trim().length >= 10 && (!videoViews || a.format === "video");
+  const campaignOk = Boolean(setup) && name.trim().length > 0 && destinationReady(dest, setup!, pixelProblem) && (!cbo || budget >= 1) && !tagProblem && (!salesPlus || cbo) &&
     (shape.bid === "LOWEST_COST_WITHOUT_CAP" || shape.bidAmount > 0) && (schedule.startMode === "now" || Boolean(schedule.startAt));
   const ready = campaignOk && sets.every(s => setOk(s) && s.ads.every(adOk));
   const total = cbo ? budget : sets.reduce((n, s) => n + s.budget, 0);
@@ -111,7 +119,8 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
       for (const [i, s] of sets.entries()) {
         const setName = (s.name.trim() || (sets.length > 1 ? `${title} · Conjunto ${i + 1}` : title)).slice(0, 150);
         const set = await step(`set:${i}`, `Criando o conjunto ${i + 1}`, "create_adset", { name: setName, country: "BR", city_keys: s.where === "cities" ? s.cities.map(c => c.key) : undefined, destination,
-          ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, ...adsetFields(destination, shape, s.budget, schedule, s.audience, special) });
+          ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, ...adsetFields(destination, shape, s.budget, schedule, s.audience, special),
+          ...(salesPlus ? { advantage_plus: true } : {}), ...(shape.budgetType === "total" && s.dayparts?.length ? { dayparts: s.dayparts } : {}) });
         for (const [j, a] of s.ads.entries()) {
           const adName = (a.name.trim() || (s.ads.length > 1 || sets.length > 1 ? `${setName} · Anúncio ${j + 1}` : title)).slice(0, 150);
           const carousel = a.format === "carousel", video = !carousel && a.media[0].contentType.startsWith("video/");
@@ -120,7 +129,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
             files.push(await step(carousel ? `media:${i}:${j}:${k}` : `media:${i}:${j}`, carousel ? `Enviando a imagem ${k + 1} do carrossel ${i + 1}.${j + 1}` : video ? `Enviando o vídeo do anúncio ${i + 1}.${j + 1}` : `Enviando a imagem do anúncio ${i + 1}.${j + 1}`, "upload_ad_media", { media_id: m.id }));
           const file = files[0];
           const creative = await step(`creative:${i}:${j}`, `Montando o anúncio ${i + 1}.${j + 1}`, "create_creative", { name: adName, message: a.texts.message.trim(), headline: a.texts.headline.trim(), description: a.texts.description.trim(),
-            call_to_action: ctaAllowed(destination, a.texts.cta) ? a.texts.cta : undefined, destination, ...target,
+            call_to_action: ctaAllowed(destination, a.texts.cta) ? a.texts.cta : undefined, destination, ...target, ...(destination === "WEBSITE" && urlTags.trim() ? { url_tags_extra: urlTags.trim() } : {}),
             extra_messages: (a.texts.extraMessages ?? []).map(t => t.trim()).filter(Boolean), extra_headlines: (a.texts.extraHeadlines ?? []).map(t => t.trim()).filter(Boolean),
             ...(a.enhancements ? { enhancements: a.enhancements } : {}),
             ...(carousel ? { carousel: files.map((x, k) => ({ image_hash: x.image_hash, image_receipt: x.receipt, headline: (a.cardTitles?.[k] ?? "").trim() || undefined })) }
@@ -180,6 +189,11 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
               </div>
               <div className={section}><p className={heading}>Objetivo, verba e duração</p>
                 <StructureFields destination={destination} value={shape} onChange={setStructure} pixelReady={!pixelProblem}/>
+                {destination === "WEBSITE" && shape.objective === "OUTCOME_SALES" && <label className={`flex items-start gap-2 rounded-lg border p-3 text-xs ${advantagePlus ? "border-violet-300 bg-violet-50" : "border-slate-200"}`}>
+                  <input type="checkbox" className="mt-0.5" checked={advantagePlus} disabled={special} onChange={e => { setAdvantagePlus(e.target.checked); if (e.target.checked) setStructure({ ...shape, budgetMode: "CAMPAIGN", bid: "LOWEST_COST_WITHOUT_CAP", bidAmount: 0 }); }}/>
+                  <span><b className="block text-sm text-slate-900">Campanha Advantage+ de vendas</b><span className="text-slate-600">A Meta automatiza público, posicionamentos e a divisão da verba para achar quem compra. A verba fica na campanha. {special ? "Não vale para categoria especial." : "Bom quando o Pixel já registra compras."}</span></span></label>}
+                {salesPlus && !cbo && <p className="text-xs text-amber-800">Para Advantage+ de vendas, deixe a verba na campanha.</p>}
+                {videoViews && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Visualizações do vídeo: cada anúncio precisa ser em vídeo. A Meta mostra para quem costuma assistir até 15 segundos ou até o fim.</p>}
                 {cbo ? <>
                   <MoneyInput label={shape.budgetType === "daily" ? "Verba da campanha por dia" : "Verba total da campanha"} value={budget} onChange={setBudget} hint={shape.budgetType === "daily" ? "No máximo R$ 100.000,00 por dia." : undefined}/>
                   {shape.budgetType === "daily" && <BudgetChips value={budget} onChange={setBudget}/>}
@@ -187,6 +201,11 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
                 <ScheduleFields value={schedule} onChange={setSchedule}/>
                 {shape.budgetType === "daily" ? <BudgetTotal daily={total} days={days}/> : <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">Verba: <b>{spendText(total, "total", days)}</b>.</p>}
               </div>
+              {destination === "WEBSITE" && <div className={section}><p className={heading}>Parâmetros de URL (opcional)</p>
+                <p className="text-xs text-slate-500">Sempre vão: <span className="font-mono">{BASE_URL_TAGS}</span>. Eles mostram de qual campanha e anúncio veio cada visita.</p>
+                <input className={`${adInput} font-mono`} value={urlTags} placeholder="utm_term=verao&cupom=PROMO10" onChange={e => setUrlTags(e.target.value)}/>
+                {tagProblem && <p className="text-xs text-rose-700">{tagProblem}</p>}
+              </div>}
               {next("Continuar para o conjunto de anúncios", { kind: "set", set: 0, ad: 0 })}
             </>}
             {sel.kind === "set" && <>
@@ -204,12 +223,17 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
                 </div>
                 {cur.where === "cities" && <CityMultiPicker url={url} value={cur.cities} onChange={cities => patchSet({ cities })}/>}
               </div>
+              <div className={section}><p className={heading}>Dias e horários (opcional)</p>
+                {shape.budgetType === "total" ? <DaypartEditor value={cur.dayparts ?? []} onChange={dayparts => patchSet({ dayparts })}/>
+                  : <p className="text-xs text-slate-600">Para escolher dias e horários, use a verba total do período (na campanha). Com verba diária, a Meta anuncia o dia todo.</p>}
+              </div>
+              {salesPlus ? <p className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-900">Advantage+ de vendas: a Meta escolhe o público e os posicionamentos sozinha. O público que você colocar abaixo serve de sugestão para a Meta.</p> : null}
               <div className={section}><p className={heading}>Público</p>
                 <AudienceFields url={url} value={cur.audience} onChange={audience => patchSet({ audience })} special={special}/>
               </div>
-              <div className={section}><p className={heading}>Posicionamentos</p>
+              {!salesPlus && <div className={section}><p className={heading}>Posicionamentos</p>
                 <PlacementPicker value={cur.audience.placements} onChange={placements => patchSet({ audience: { ...cur.audience, placements } })}/>
-              </div>
+              </div>}
               {next("Continuar para o anúncio", { kind: "ad", set: sel.set, ad: 0 })}
             </>}
             {sel.kind === "ad" && <>
@@ -219,6 +243,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
               <div className={section}><p className={heading}>Material (obrigatório)</p>
                 <div className="grid gap-2 sm:grid-cols-3">{([["image", ImageIcon, "Foto", "Uma imagem"], ["video", Film, "Vídeo", "Um vídeo MP4; a capa sai do próprio vídeo"], ["carousel", GalleryHorizontal, "Carrossel", "De 2 a 10 fotos que a pessoa desliza"]] as const).map(([id, Icon, label, hint]) =>
                   <button key={id} type="button" onClick={() => patchAd({ format: id, media: [], cardTitles: [] })} className={card(curAd.format === id)}><FormatIcon id={id} icon={Icon}/><span><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{hint}</span></span></button>)}</div>
+                {videoViews && curAd.format !== "video" && <p className="text-xs text-amber-800">O objetivo é visualizações do vídeo: escolha o formato Vídeo.</p>}
                 <MediaGallery key={`${sel.set}:${sel.ad}:${curAd.format}`} companyId={companyId} mode={curAd.format} picked={curAd.media} onChange={media => patchAd({ media })}/>
                 {curAd.format === "carousel" && curAd.media.length > 0 && <div className="space-y-2 rounded-lg bg-slate-50 p-3">
                   <p className="text-xs font-semibold text-slate-700">Título de cada cartão (opcional; vazio usa o título do anúncio)</p>
