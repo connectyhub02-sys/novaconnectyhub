@@ -29,6 +29,7 @@ import { consultationCategories } from '@/lib/intelligence/catalog-presentation'
 import { consultationFieldLabels, consultationErrorMessage } from '@/lib/intelligence/messages';
 import type { overview } from '@/lib/intelligence/panel';
 import { IntelligenceBatchPanel } from './intelligence-batch-panel';
+import { isPanelReport } from '@/lib/intelligence/report-access';
 import { ReportFields } from './consultation-report';
 import styles from './consultations.module.css';
 type Overview = Awaited<ReturnType<typeof overview>>;
@@ -72,6 +73,11 @@ const groups: Record<string, string> = {
   pessoas_contatos: 'Telefone e identidade',
 };
 const priority = [
+  'br.cpf.profile',
+  'br.phone.records',
+  'br.cpf.status',
+  'br.cpf.companies',
+  'br.phone.profile',
   'br.phone.operator',
   'br.address.ibge',
   'br.company.apibrasil',
@@ -156,24 +162,28 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
   }, [endpoint, internal]);
   useEffect(() => {
     let active = true;
-    void Promise.resolve().then(() => active ? load() : undefined).then((next) => {
-      if (!next || !active) return;
-      const p = new URLSearchParams(location.search),
-        selected = p.get('service');
-      if (selected && next.catalog.some((s) => s.code === selected && s.executable)) setCode(selected);
-      if (internal) return;
-      if (p.has('checkout')) {
-        setSelectedPlan(p.get('checkout') ?? '');
-        setTab('Saldo');
-      }
-      if (p.get('tab') === 'creditos') setTab('Saldo');
-      const ret = p.get('returnTo') ?? sessionStorage.getItem('intelligence-return');
-      if (ret?.startsWith('/dashboard/') && !ret.includes('\\')) {
-        sessionStorage.setItem('intelligence-return', ret);
-        setReturnTo(ret);
-      }
-    });
-    return () => { active = false };
+    void Promise.resolve()
+      .then(() => (active ? load() : undefined))
+      .then((next) => {
+        if (!next || !active) return;
+        const p = new URLSearchParams(location.search),
+          selected = p.get('service');
+        if (selected && next.catalog.some((s) => s.code === selected && s.executable)) setCode(selected);
+        if (internal) return;
+        if (p.has('checkout')) {
+          setSelectedPlan(p.get('checkout') ?? '');
+          setTab('Saldo');
+        }
+        if (p.get('tab') === 'creditos') setTab('Saldo');
+        const ret = p.get('returnTo') ?? sessionStorage.getItem('intelligence-return');
+        if (ret?.startsWith('/dashboard/') && !ret.includes('\\')) {
+          sessionStorage.setItem('intelligence-return', ret);
+          setReturnTo(ret);
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, [load, internal]);
   const services: Service[] = (summary?.catalog ?? []).filter((s) => s.executable);
   const service = services.find((s) => s.code === code);
@@ -500,6 +510,7 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
                       placeholder={
                         (
                           {
+                            cpf: '000.000.000-00',
                             phone: '(11) 90000-0000',
                             cep: '00000-000',
                             cnpj: '00.000.000/0000-00',
@@ -646,7 +657,31 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
           {result.warnings?.map((w) => (
             <p key={w}>{w}</p>
           ))}
-          <ReportFields data={result.result} />
+          <div className={styles.bar}>
+            <strong>Relatório detalhado</strong>
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={busy}
+              onClick={() =>
+                void act(async () => {
+                  const { buildConsultationPdf } = await import('@/lib/intelligence/report-pdf');
+                  const bytes = await buildConsultationPdf(name(result.serviceCode), result);
+                  const url = URL.createObjectURL(
+                    new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }),
+                  );
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = (result.sandbox ? 'simulacao-' : 'consulta-') + result.requestId + '.pdf';
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 30000);
+                })
+              }
+            >
+              <Download size={16} /> Baixar PDF
+            </button>
+          </div>
+          <ReportFields data={result.result} expanded={isPanelReport(result.serviceCode)} />
           <div className={styles.bar}>
             <button className={styles.primary} onClick={() => choose()}>
               Nova consulta

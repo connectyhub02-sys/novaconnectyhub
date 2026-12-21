@@ -1,4 +1,5 @@
 import 'server-only';
+import {isPanelReport} from '../report-access';
 import {reviewedApiBrasilRequest,reviewedApiBrasilResult} from './apibrasil-contract-execution';
 import type {IntelligenceServiceDefinition} from '../catalog';
 import {validateCpf,validateCnpj,validatePhone} from '../validators';
@@ -69,6 +70,19 @@ export function parseApiBrasilResult(raw:unknown,serviceCode:string,input:Record
   }
  }
  const reviewed=reviewedApiBrasilResult(serviceCode,payload);
+ if(reviewed && isPanelReport(serviceCode)){
+  const content=record(record(record(reviewed.content).nome).conteudo);
+  const document=reviewed.cpf??reviewed.documento??content.documento;
+  if(input.cpf && document!=null && digits(document)!==digits(input.cpf))throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
+  const phone=record(reviewed.entrada).celular??reviewed.telefone;
+  if(input.phone && phone!=null){
+   const number=digits(phone);
+   const full=number.length<=9?digits(reviewed.ddd)+number:number;
+   if(validatePhone(full).normalized!==validatePhone(String(input.phone)).normalized)throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
+  }
+  if(serviceCode==='br.cpf.status' && !Object.keys(content).length && record(record(reviewed.content).nome).existe_informacao!==false)throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
+  return {result:reviewed,actualCostBrl,warnings:['Uso restrito à finalidade autorizada. Vínculos cadastrais podem estar desatualizados e não comprovam titularidade da linha ou capacidade financeira.']};
+ }
  if(reviewed)return {result:reviewed,actualCostBrl,warnings:['Dados da fonte na data da consulta. Consulte as limitações descritas no serviço.']};
  switch(serviceCode){
  case 'br.vehicle.fipe':

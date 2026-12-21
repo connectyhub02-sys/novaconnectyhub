@@ -1,3 +1,4 @@
+import {isPanelReport} from './report-access';
 import {reviewedApiBrasilRequest} from './providers/apibrasil-contract-execution';
 import {assertConsultationServiceReady} from './availability';
 import {getPricedConsultationService} from './commercial';
@@ -35,6 +36,7 @@ export function requestFingerprint(value:unknown){
 }
 export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,client:SupabaseClient=createServiceClient()):Promise<ExecuteIntelligenceResponse>{
  let service=getIntelligenceService(req.serviceCode);if(!service)throw new Error('INTELLIGENCE_SERVICE_NOT_FOUND');
+ if(isPanelReport(service.code)&&req.channel!=='panel')throw Error('INTELLIGENCE_SERVICE_UNAVAILABLE');
  if(service.provider==='bigdatacorp')throw new Error('INTELLIGENCE_SERVICE_UNAVAILABLE');
  if(!req.input||Array.isArray(req.input)||typeof req.input!=='object'||JSON.stringify(req.input).length>16000)throw new Error('INTELLIGENCE_INPUT_INVALID');
  const missing=service.requiredFields.filter(f=>f==='purpose'?!req.purpose?.trim():!String(req.input[f]??'').trim());

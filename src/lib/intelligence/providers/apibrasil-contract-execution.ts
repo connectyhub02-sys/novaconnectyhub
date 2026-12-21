@@ -4,7 +4,7 @@ import {
   type ApiBrasilOutputShape,
   type ConsultationInputField,
 } from '../apibrasil-contracts';
-import { validateCnpj, validatePhone } from '../validators';
+import { validateCnpj, validatePhone, validateCpf } from '../validators';
 
 const invalid = (): never => {
   throw Error('INTELLIGENCE_INPUT_INVALID');
@@ -17,6 +17,11 @@ function value(field: ConsultationInputField, raw: unknown): string | number {
   const text = String(raw).trim();
   if (!text || text.length > 200) return invalid();
   switch (field.kind) {
+    case 'cpf': {
+      if (!/^(\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(text)) return invalid();
+      const cpf = validateCpf(text);
+      return cpf.valid ? cpf.normalized : invalid();
+    }
     case 'cnpj': {
       const cnpj = text.replace(/[.\/-]/g, '').toUpperCase();
       return validateCnpj(cnpj).valid ? cnpj : invalid();
@@ -74,6 +79,11 @@ export function reviewedApiBrasilRequest(code: string, input: Record<string, unk
   if (!contract) return null;
   const fields = Object.fromEntries(contract.fields.map((f) => [f.name, value(f, input[f.name])]));
   const payload: Record<string, unknown> = { tipo: contract.tipo, ...fields, homolog: false };
+  if (code === 'br.phone.records' || code === 'br.phone.profile') {
+    delete payload.phone;
+    if (code === 'br.phone.profile' && String(fields.phone).length !== 11) return invalid();
+    payload[code === 'br.phone.records' ? 'telefone' : 'celular'] = fields.phone;
+  }
   if (code === 'br.phone.operator') {
     delete payload.phone;
     payload.numbers = [fields.phone];

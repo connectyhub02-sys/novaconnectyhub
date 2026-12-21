@@ -424,6 +424,14 @@ it('adds new operations without touching balances, historical payments or re-ena
       )
     ).rows,
   ).toEqual([{ n: 65 }]);
+  const reports = readFileSync('supabase/migrations/0328_consultas_cadastrais.sql', 'utf8');
+  // Active plans must not acquire new items if any existing provider is paused.
+  await expect(db.exec(reports)).rejects.toThrow('INTELLIGENCE_PAID_SERVICE_NOT_READY');
+  await db.exec("update intelligence_supplier_policies set enabled=true where provider_id='apibrasil_phone_operator'");
+  await db.exec(reports);
+  await db.exec(reports);
+  expect((await db.query("select jsonb_array_length(metadata->'intelligence_service_codes') n from billing_plans where plan_code='intelligence_dados_avulso'")).rows).toEqual([{n:70}]);
+  expect((await db.query("select credits::int n from intelligence_service_rates where service_code='br.cpf.profile'")).rows).toEqual([{n:117}]);
   expect(await balance()).toBe(before);
   expect((await db.query('select id, payload from billing_payments order by id')).rows).toEqual(original);
 });

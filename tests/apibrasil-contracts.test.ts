@@ -1,3 +1,4 @@
+import {isPanelReport} from '@/lib/intelligence/report-access';
 import {describe,it,expect,vi} from 'vitest';
 vi.mock('server-only',()=>({}));
 import {APIBRASIL_CONTRACTS,type ApiBrasilOutputShape} from '@/lib/intelligence/apibrasil-contracts';
@@ -10,7 +11,7 @@ import {intelligenceOpenApi} from '@/lib/intelligence/openapi';
 const sample=(s:ApiBrasilOutputShape):unknown=>s===true?'TEST':Array.isArray(s)?[sample(s[0])]:Object.fromEntries(Object.entries(s).map(([k,v])=>[k,sample(v)]));
 describe.each(APIBRASIL_CONTRACTS)('$code',c=>{
  it('uses a fixed reviewed request and shares its fields across catalog and OpenAPI',()=>{
-  const req=reviewedApiBrasilRequest(c.code,{...c.fixture,bearer:'EVIL',homolog:true,tipo:'dados-busca-telefone',url:'https://evil.test',cpf:'PRIVATE'})!;
+  const req=reviewedApiBrasilRequest(c.code,{cpf:'PRIVATE',...c.fixture,bearer:'EVIL',homolog:true,tipo:'dados-busca-telefone',url:'https://evil.test'})!;
   expect(req.path).toBe(c.path);expect(req.payload).toMatchObject({tipo:c.tipo,homolog:false});expect(JSON.stringify(req)).not.toMatch(/EVIL|PRIVATE|dados-busca-telefone/);
   const service=getIntelligenceService(c.code)!;expect(service.requiredFields).toEqual(c.fields.map(f=>f.name));
   expect(reviewedApiBrasilProduct(c.id).code).toBe(c.code);
@@ -20,6 +21,13 @@ describe.each(APIBRASIL_CONTRACTS)('$code',c=>{
  it('returns only reviewed fields from wrapped and flat supplier responses, with authoritative cost',()=>{
   const data={...sample(c.output) as object,owners:[{cpf:'PRIVATE'}],user:{token:'PRIVATE'},socios:[{documento:'PRIVATE'}],pdf:'PRIVATE',faturamento:{value:'PRIVATE'}};
   if(c.code==='br.phone.operator')Object.assign((data as unknown as {results:object[]}).results[0],{telefone:c.fixture.phone});
+  if(isPanelReport(c.code)){
+    if(c.code==='br.cpf.profile')Object.assign(data,{documento:c.fixture.cpf});
+    if(c.code==='br.cpf.companies')Object.assign(data,{cpf:c.fixture.cpf});
+    if(c.code==='br.cpf.status')Object.assign(data,{content:{nome:{conteudo:{documento:c.fixture.cpf}}}});
+    if(c.code==='br.phone.records')Object.assign(data,{telefone:c.fixture.phone});
+    if(c.code==='br.phone.profile')Object.assign(data,{entrada:{celular:c.fixture.phone}});
+  }
   const flat=reviewedApiBrasilResult(c.code,data);
   const wrapped=reviewedApiBrasilResult(c.code,c.outputRoot?{[c.outputRoot]:data}:data);
   expect(flat).toEqual(wrapped);expect(JSON.stringify(flat)).not.toContain('PRIVATE');

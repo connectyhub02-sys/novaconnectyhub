@@ -135,6 +135,7 @@ export async function executeInternalConsultation(
       status: 'completed',
       sandbox: false,
       internalUse: true,
+      sourceCheckedAt: new Date().toISOString(),
       creditsCharged: 0,
       amountBrl: 0,
       result: output.result,

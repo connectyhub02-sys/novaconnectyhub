@@ -1,3 +1,4 @@
+import {canReadPanelReports,isPanelReport} from '@/lib/intelligence/report-access';
 import {checkoutAmounts} from '@/lib/intelligence/money';
 import { panelAccess, readJson, errorResponse } from '@/lib/intelligence/access';
 import { overview, requestResult, CONSULTATION_TERMS } from '@/lib/intelligence/panel';
@@ -8,17 +9,18 @@ import { getIntelligenceWalletSummary } from '@/lib/intelligence/wallet';
 export const dynamic='force-dynamic';
 export async function GET(request:Request){try{
  const a=await panelAccess();const id=new URL(request.url).searchParams.get('requestId');
- return Response.json(id?await requestResult(a.organizationId,id,a.client):await overview(a.organizationId,a.client));
+ const reports=canReadPanelReports(a.workspace.profile.isPlatformAdmin,a.workspace.organization?.role??'');
+ return Response.json(id?await requestResult(a.organizationId,id,a.client,reports):await overview(a.organizationId,a.client,reports),{headers:{'Cache-Control':'private, no-store'}});
 }catch(e){return errorResponse(e);}}
 export async function POST(request:Request){try{
  const body=await readJson(request);const action=String(body.action??'');
- const a=await panelAccess(request, action==='checkout');
+ const a=await panelAccess(request, action==='checkout'||isPanelReport(String(body.serviceCode)));
  if(action==='quote'){
   const svc=await getPricedConsultationService(String(body.serviceCode),a.client);if(!svc)throw new Error('INTELLIGENCE_SERVICE_NOT_FOUND');
   const w=await getIntelligenceWalletSummary(a.organizationId,a.client);
   return Response.json(calculateIntelligenceQuote(svc,Number(body.quantity??1),w.serviceDiscounts[svc.code]??0));
  }
- if(action==='execute')return Response.json(await executeIntelligenceQuery({walletOrganizationId:a.organizationId,executorOrganizationId:a.organizationId,serviceCode:String(body.serviceCode),channel:'panel',input:body.input as Record<string,unknown>,purpose:String(body.purpose??''),authorizationGranted:body.authorizationGranted===true,sandbox:body.sandbox===true,idempotencyKey:String(body.idempotencyKey??''),maxCredits:typeof body.maxCredits==='number'?body.maxCredits:undefined},a.client));
+ if(action==='execute')return Response.json(await executeIntelligenceQuery({walletOrganizationId:a.organizationId,executorOrganizationId:a.organizationId,serviceCode:String(body.serviceCode),channel:'panel',input:body.input as Record<string,unknown>,purpose:String(body.purpose??''),authorizationGranted:body.authorizationGranted===true,sandbox:body.sandbox===true,idempotencyKey:String(body.idempotencyKey??''),maxCredits:typeof body.maxCredits==='number'?body.maxCredits:undefined},a.client),{headers:{'Cache-Control':'private, no-store'}});
  if(action==='checkout'){
   if(process.env.INTELLIGENCE_COMMERCIAL_ENABLED!=='true')throw new Error('INTELLIGENCE_OFFER_NOT_ACTIVE');
   const plan=(await getConsultationPlans(a.client)).find(p=>p.code===body.planCode);if(!plan||body.termsVersion!==CONSULTATION_TERMS||body.acceptedTerms!==true||!/^[-a-f0-9]{36}$/.test(String(body.requestId)))throw new Error('INTELLIGENCE_TERMS_REQUIRED');
