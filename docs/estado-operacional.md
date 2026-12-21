@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 21/12/2026 — Meta Ads: redesenho dos modelos de campanha e de formulário
+
+- Pedido do Magno: visual amador (texto preto sobre faixa colorida, celulares pequenos, cores demais). Os modelos de campanha agora são cards descritivos em branco/azul: objetivo, formato, chamada do anúncio entre aspas, para que serve, caminho do cliente em etapas numeradas, verba/duração/estrutura e região. Sem celular e sem emoji.
+- "Ver como funciona": prévia do anúncio como aparece no feed (carrossel para loja, imagem única para WhatsApp/formulário), com fotos e nome da página da própria empresa quando existem (`/api/dashboard/meta-creative`, `meta-tools?view=setup`), passo a passo em linha do tempo e ficha técnica.
+- Formulários: `FormTester` funciona como a prévia da Meta. A pessoa digita, escolhe opções, valida telefone e e-mail, revisa (mais qualidade) e vê o agradecimento. Nada é salvo nem enviado. Disponível em "Testar" nos modelos e sugestões e ao vivo no editor (sem rolagem lateral).
+
 ## 21/12/2026 — Meta Ads: conta que cria campanhas se corrige sozinha; operação própria na ConnectyHub Operações
 
 - Causa do aviso "Conta em USD" após reconectar: a reconexão reaproveitava a conta escolhida antes sempre que ela continuava acessível (a conta em dólar seguia acessível pelo outro portfólio).

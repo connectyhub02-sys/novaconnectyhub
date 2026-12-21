@@ -138,14 +138,14 @@ export function DestinationPicker({ setup, value, onChange, url, pixelProblem, o
         <span className="text-xs text-slate-500">A pessoa preenche sem sair do Facebook ou do Instagram, e o cadastro chega no CRM.</span></span></button>
     {value.kind === "LEAD_FORM" && <div className="space-y-2 rounded-xl border border-violet-100 bg-violet-50/50 p-3">
       <p className="text-xs font-medium text-slate-600">O que perguntar</p>
-      <div className="flex flex-wrap gap-1.5">{(Object.keys(questionLabels) as Question[]).map(q => <button key={q} type="button" aria-pressed={value.questions.includes(q)} onClick={() => set({ questions: value.questions.includes(q) ? value.questions.filter(x => x !== q) : [...value.questions, q] })} className={`rounded-full px-3 py-1 text-xs ${value.questions.includes(q) ? "bg-violet-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{questionLabels[q]}</button>)}</div>
+      <div className="flex flex-wrap gap-1.5">{(Object.keys(questionLabels) as Question[]).map(q => <button key={q} type="button" aria-pressed={value.questions.includes(q)} onClick={() => set({ questions: value.questions.includes(q) ? value.questions.filter(x => x !== q) : [...value.questions, q] })} className={`rounded-full px-3 py-1 text-xs ${value.questions.includes(q) ? "bg-blue-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{questionLabels[q]}</button>)}</div>
       <FormTemplatePicker url={url} value={value.formTemplate ?? ""} onPick={t => set({ formTemplate: t.id, questions: t.questions, custom: t.custom_questions, higherIntent: t.higher_intent, after: t.after_action,
         afterUrl: t.after_action === "whatsapp" ? (t.after_url || whatsappLink(setup)) : t.after_action === "site" ? (t.after_url ?? "") : (setup.store?.url ?? "") })}/>
       <CustomQuestions value={value.custom ?? []} onChange={custom => set({ custom })}/>
       <div><p className="text-xs font-medium text-slate-600">Depois que a pessoa enviar</p>
         <div className="mt-1 flex flex-wrap gap-1.5">{([["whatsapp", "Chamar no WhatsApp"], ["site", "Abrir página de vendas"], ["team", "Nossa equipe chama"]] as const).map(([k, l]) =>
           <button key={k} type="button" aria-pressed={(value.after ?? "team") === k} onClick={() => set({ after: k, afterUrl: k === "whatsapp" ? whatsappLink(setup) : k === "team" ? (setup.store?.url ?? "") : (value.after === "site" ? value.afterUrl : setup.store?.url ?? "") })}
-            className={`rounded-full px-3 py-1 text-xs ${(value.after ?? "team") === k ? "bg-violet-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>)}</div>
+            className={`rounded-full px-3 py-1 text-xs ${(value.after ?? "team") === k ? "bg-blue-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>)}</div>
         <p className="mt-1 text-[11px] text-slate-500">{(value.after ?? "team") === "whatsapp" ? "A tela de agradecimento mostra o botão \"Falar no WhatsApp\". O cadastro também chega no CRM." : (value.after ?? "team") === "site" ? "A tela de agradecimento leva para a página que você escolher (ex.: produto na loja)." : "A tela avisa que a equipe vai chamar. O cadastro chega no CRM como lead novo para o atendimento retornar."}</p>
         {(value.after ?? "team") === "site" && <UrlInput label="Página que abre depois" value={value.afterUrl ?? ""} onChange={afterUrl => set({ afterUrl })}/>}
         {(value.after ?? "team") === "whatsapp" && !value.afterUrl && <p className="text-[11px] text-amber-800">Conecte um WhatsApp em Atendimento para o botão funcionar.</p>}
@@ -188,7 +188,7 @@ export function CustomQuestions({ value, onChange }: { value: CustomQuestion[]; 
     {value.length < 6 && <div className="grid gap-1.5 sm:grid-cols-[1fr_1fr_auto]">
       <input className={adInput} placeholder="Ex.: Qual a sua renda?" value={label} maxLength={80} onChange={e => setLabel(e.target.value)}/>
       <input className={adInput} placeholder="Opções, separadas por vírgula (opcional)" value={options} onChange={e => setOptions(e.target.value)}/>
-      <button type="button" onClick={add} className="mt-1 rounded-lg border border-violet-300 bg-white px-3 text-xs font-semibold text-violet-700">Adicionar</button></div>}
+      <button type="button" onClick={add} className="mt-1 rounded-lg border border-blue-300 bg-white px-3 text-xs font-semibold text-blue-700 hover:bg-blue-50">Adicionar</button></div>}
   </div>;
 }
 

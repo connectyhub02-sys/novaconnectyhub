@@ -224,7 +224,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     {tab === "measurement" && <MetaPixelPanel companyId={companyId}/>}
     {tab === "results" && <MetaLeadResults companyId={companyId}/>}
     {tab === "audiences" && <MetaAudiencesPanel companyId={companyId}/>}
-    {tab === "templates" && <MetaCampaignTemplates activity={report?.manager?.activity ?? null} activityLabel={report?.manager?.activityLabel ?? null} onUse={t => { setPreset(t); openMode("manual"); }}/>}
+    {tab === "templates" && <MetaCampaignTemplates companyId={companyId} activity={report?.manager?.activity ?? null} activityLabel={report?.manager?.activityLabel ?? null} onUse={t => { setPreset(t); openMode("manual"); }}/>}
     {tab === "leads" && <MetaFormTemplates companyId={companyId} onUse={t => { setPreset(t); openMode("manual"); }}/>}
     {tab === "leads" && <MetaAdsLeadsPanel companyId={companyId} admin={admin} onCreate={() => { setAssistedStart("LEAD_FORM"); openMode("assisted"); }}/>}
     {control && <CampaignControlDialog request={control} companyId={companyId} onClose={() => setControl(null)} onDone={message => { setControl(null); setControlNotice(message); refresh(); }}/>}
