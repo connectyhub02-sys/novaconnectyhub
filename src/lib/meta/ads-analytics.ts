@@ -80,6 +80,8 @@ export async function getMetaAdsAnalytics(client: SupabaseClient, organizationId
   return { organizationId, accounts, selectedAccountId: accountId, connectedAccountId: ctx.adAccountId, pageId: ctx.pageId, instagramBusinessId: selectedMetaAsset(metaRecord(integration.data.metadata), "instagram_business_id"),
     account: { id: accountId, name: String(account.name || accountId), currency: typeof account.currency === "string" && /^[A-Z]{3}$/.test(account.currency) ? account.currency : null, timezone, status: Number(account.account_status) },
     adsPayment: payment.status === "fulfilled" ? payment.value : null,
+    accountSwitch: recentAccountSwitch(metaRecord(integration.data.metadata)),
+    accountHealth: accountHealth(metaRecord(integration.data.metadata), ctx.adAccountId),
     period, fetchedAt: new Date().toISOString(), status: campaignResult.status === "rejected" ? "error" as const : campaigns.length ? "ready" as const : "empty" as const,
     totals, campaigns, daily, dailyAvailable: dailyResult.status === "fulfilled", errors,
     pixel: pixelResult.status === "fulfilled" ? pixelResult.value : null, crm: crmResult.status === "fulfilled" ? crmResult.value : null,
@@ -144,3 +146,24 @@ async function readLeadDiagnostics(client: SupabaseClient, org: string, page: st
   return { imported: imported.count ?? 0, failed: failed.count ?? 0, pending: pending.count ?? 0 };
 }
 export type MetaAdsAnalytics = Awaited<ReturnType<typeof getMetaAdsAnalytics>>;
+
+/** Shown for 7 days after the panel moved campaigns to another account by itself. */
+function recentAccountSwitch(metadata: Record<string, unknown>) {
+  const value = metaRecord(metadata.ad_account_switch);
+  const at = Date.parse(String(value.at ?? ""));
+  if (!value.automatic || !Number.isFinite(at) || Date.now() - at > 7 * 86400000) return null;
+  const label = (id: unknown) => {
+    const found = (Array.isArray(metadata.ad_accounts) ? metadata.ad_accounts : []).map(metaRecord).find(a => a.id === id);
+    return typeof found?.label === "string" ? found.label : String(id ?? "");
+  };
+  return { at: new Date(at).toISOString(), from: String(value.from ?? ""), fromLabel: label(value.from), to: String(value.to ?? ""), toLabel: label(value.to), reason: String(value.reason ?? "") };
+}
+
+/** Latest check of the account that creates campaigns, with working accounts the person may choose instead. */
+function accountHealth(metadata: Record<string, unknown>, accountId: string) {
+  const value = metaRecord(metadata.ad_account_health);
+  if (value.account_id !== accountId || typeof value.problem !== "string" || !value.problem) return null;
+  const alternatives = (Array.isArray(value.alternatives) ? value.alternatives : []).map(metaRecord)
+    .filter(a => typeof a.id === "string").map(a => ({ id: String(a.id), label: String(a.label ?? a.id), business: typeof a.business === "string" ? a.business : null }));
+  return { problem: value.problem, checkedAt: String(value.checked_at ?? ""), alternatives };
+}

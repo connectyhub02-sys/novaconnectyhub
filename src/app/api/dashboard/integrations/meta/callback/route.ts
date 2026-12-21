@@ -122,6 +122,8 @@ export async function GET(request: NextRequest) {
       config,
       preferredAdAccountId: readRecord(integration.metadata).selected_ad_account_id as string | undefined,
       preferredPageId: readRecord(integration.metadata).selected_facebook_page_id as string | undefined,
+      previousAdAccountIds: (Array.isArray(readRecord(integration.metadata).ad_accounts) ? readRecord(integration.metadata).ad_accounts as unknown[] : [])
+        .map(a => readRecord(a).id).filter((id): id is string => typeof id === "string"),
       resourceMetadata: integration.metadata,
     });
     const credentials = [
@@ -201,6 +203,8 @@ export async function GET(request: NextRequest) {
         facebook_pages: assets.pages,
         instagram_accounts: assets.instagramAccounts,
         credential_envs: savedCredentials,
+        ...(assets.adAccountChoice?.switched ? { ad_account_switch: { at: now, reason: assets.adAccountChoice.problem ?? "", automatic: true,
+          from: readRecord(integration.metadata).selected_ad_account_id ?? null, to: assets.adAccountId } } : {}),
       },
     });
 
@@ -214,6 +218,7 @@ export async function GET(request: NextRequest) {
       metadata: {
         credential_envs: savedCredentials,
         ad_account_id: assets.adAccountId || null,
+        ad_account_choice: assets.adAccountChoice ?? null,
         facebook_page_id: assets.pageId || null,
         instagram_business_id: assets.instagramBusinessId || null,
         ad_accounts: assets.adAccounts,

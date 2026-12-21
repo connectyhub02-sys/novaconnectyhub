@@ -153,6 +153,8 @@ Para consultar o Direct, use GET /conversations?channel=instagram_direct. Para M
 
 Revise o custo da campanha do WhatsApp antes de iniciar. Para ativar anúncios ou aumentar o orçamento, confirme o teto diário do projeto. Pausar um anúncio também exige autorização.
 
+Os anúncios são criados na conta de anúncios escolhida na conexão Meta. Essa conta precisa estar ativa e cobrar em reais. A ConnectyHub confere isso de hora em hora e a cada abertura do painel. Se a conta estiver bloqueada ou em outra moeda, o painel avisa e mostra as contas em reais já autorizadas para a pessoa confirmar a troca. Ao reconectar, se a conta anterior não funciona e a pessoa marcou uma única conta nova em reais, essa conta passa a criar campanhas automaticamente. A troca fica registrada. Nada é criado, pausado ou apagado na Meta.
+
 ## MCP para assistentes
 
 Envie JSON-RPC 2.0 por POST para https://www.connectyhub.com.br/api/mcp com Authorization: Bearer SUA_CHAVE e Content-Type: application/json. Use initialize, notifications/initialized e tools/list. A lista depende dos escopos da chave e o projeto precisa ter MCP habilitado. Exemplo de tools/call após a inicialização:

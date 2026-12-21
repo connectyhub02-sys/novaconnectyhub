@@ -9,6 +9,7 @@ import * as authenticationPolicy from "../../src/lib/meta/authentication-policy"
 import * as socialPolicy from "../../src/lib/social/policy";
 import * as nodeCrypto from "node:crypto";
 import * as resourceExclusions from "../../src/lib/client-os/resource-exclusions";
+import * as adAccountChoice from "../../src/lib/meta/ad-account-choice";
 import * as inboundFreshness from "../../src/lib/whatsapp/inbound-freshness";
 import * as executionGuard from "../../src/lib/whatsapp/agent-execution-guard";
 import * as contactMessage from "../../src/lib/automations/lead-contact-message";
@@ -41,6 +42,7 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       if (name === "./authentication-policy") return authenticationPolicy;
       if (name === "server-only") return {};
       if (name === "@/lib/client-os/resource-exclusions") return resourceExclusions;
+      if (name === "@/lib/meta/ad-account-choice" && !(name in imports)) return adAccountChoice;
       if (name === './message-text' || name === '@/lib/whatsapp/message-text') return messageText;
       if (name === "./speech-options") return speechOptions;
       if (name === "./speech-effects" && !(name in imports)) return {validateSpeechEffects:async (_auth:unknown,effects:unknown)=>{if(effects)throw new Error("Explicit effects catalog mock required");}};

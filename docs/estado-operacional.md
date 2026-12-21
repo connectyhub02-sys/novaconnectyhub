@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 21/12/2026 — Meta Ads: conta que cria campanhas se corrige sozinha; operação própria na ConnectyHub Operações
+
+- Causa do aviso "Conta em USD" após reconectar: a reconexão reaproveitava a conta escolhida antes sempre que ela continuava acessível (a conta em dólar seguia acessível pelo outro portfólio).
+- Reconexão: a conta escolhida é mantida enquanto está ativa e em reais. Se não estiver e a pessoa marcou uma única conta nova em reais (fora da autorização anterior), essa passa a criar campanhas; aviso azul no painel por 7 dias (`ad_account_switch`). Seleção revogada ou excluída nunca é trocada por outra conta. Regra em `src/lib/meta/ad-account-choice.ts`.
+- Verificação automática (`src/lib/meta/ad-account-guard.ts`): ao abrir o Meta Ads (no máximo a cada 10 min) e de hora em hora (Inngest `connectyhub-meta-ad-account-guard`). Ela não troca sozinha, porque o mesmo login vê contas de clientes (ex.: Betel Leilões). O aviso vermelho mostra o problema e as contas em reais já autorizadas, com o portfólio, e a troca exige confirmação. O problema novo fica no log `ad_account.not_usable`. A empresa de revisão da Meta é ignorada.
+- Meta (feito com o Magno): no portfólio ConnectyHub Operações (29632838393018294) foram criados a conta "ConnectyHub - Anúncios (BRL)" 1742718164102082 e o Pixel "ConnectyHub - Pixel da loja" 1426167876047434, ligado a essa conta, sem a API de Conversões automática da Meta. A Página ConnectyHub e o Instagram @connectyhub.ai foram compartilhados com a Operações como parceira. O app continua no portfólio ConnectyHub. O Pixel antigo não pôde ser compartilhado (bloqueio da Meta para negócios novos).
+- ConnectyHub Interno: cria campanhas na conta 1742718164102082 e mede com o Pixel 1426167876047434 (medição ativa, fora do modo de teste).
+- Pendente: o Magno adicionar o cartão na conta nova.
+
 ## 21/12/2026 — Meta Ads: aviso de cobrança visível, modelos completos por ramo e modelos de formulário
 
 - **Aviso da conta de anúncios** (`ads-payment.ts`): o "Pagamento pendente" genérico saiu. Agora o painel diz o problema: conta em outra moeda (ex.: "Conta em USD: mude para reais"), falta cartão, conta bloqueada ou pré-paga. Uma faixa vermelha fica no topo enquanto não estiver tudo certo. O botão abre a página de cobrança **desta** conta na Meta (`billing_hub/payment_settings/?asset_id=…&business_id=…`), não a última conta aberta no navegador. "Falta cartão" só aparece quando a Meta não informa forma de pagamento nenhuma.

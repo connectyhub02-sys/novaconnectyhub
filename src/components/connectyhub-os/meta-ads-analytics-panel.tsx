@@ -110,9 +110,14 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-red-900">{report.adsPayment.label ?? "Conferir pagamento"}: as campanhas não rodam enquanto isso não for resolvido</p>
         <p className="mt-0.5 text-xs leading-5 text-red-800">{report.adsPayment.message}</p>
+        {report.accountHealth && <WorkingAccountChoice health={report.accountHealth} report={report} companyId={companyId} onSwitched={() => refresh()}/>}
       </div>
       <a href={report.adsPayment.url || "https://business.facebook.com/billing_hub/payment_settings"} target="_blank" rel="noopener noreferrer"
         className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700">Resolver na Meta (esta conta) ↗</a>
+    </section>}
+    {report?.accountSwitch && <section aria-label="Conta de anúncios trocada automaticamente" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-900">
+      <p className="text-sm font-semibold">Trocamos sozinhos a conta que cria campanhas</p>
+      <p>A conta <strong>{report.accountSwitch.fromLabel}</strong> não podia mais criar campanhas ({report.accountSwitch.reason}). Desde {new Date(report.accountSwitch.at).toLocaleString("pt-BR")}, as campanhas novas são criadas em <strong>{report.accountSwitch.toLabel}</strong>. A conta antiga continua na lista só para ver relatórios; nada foi apagado ou pausado.</p>
     </section>}
     <section aria-label="Gestor de Meta Ads" className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white px-3 py-2">
       <div className="flex items-center gap-2">
@@ -285,5 +290,35 @@ function OtherAccountNotice({ report, companyId, onBack, onSwitched }: { report:
       </div>
     </div>}
     {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+  </div>;
+}
+
+/** The account that creates campaigns stopped working: offers the working accounts already authorized, confirmed by the person. */
+function WorkingAccountChoice({ health, report, companyId, onSwitched }: { health: NonNullable<MetaAdsAnalytics["accountHealth"]>; report: MetaAdsAnalytics; companyId?: string; onSwitched: () => void }) {
+  const [choice, setChoice] = useState(health.alternatives[0]?.id ?? ""), [confirming, setConfirming] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const picked = health.alternatives.find(a => a.id === choice);
+  async function confirm() {
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/dashboard/integrations/oauth/select", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...(companyId ? { companyId } : {}), providerId: "meta-ads", selection: { adAccountId: choice, pageId: report.pageId || "", instagramBusinessId: report.instagramBusinessId || "" } }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Não foi possível trocar a conta.");
+      onSwitched();
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível trocar a conta."); setBusy(false); }
+  }
+  if (!health.alternatives.length) return <p className="mt-1 text-xs font-medium text-red-900">Verificamos automaticamente: {health.problem}. Se você já tem uma conta em reais, reconecte a Meta em Contas conectadas e marque essa conta. O painel passa a usá-la sozinho.</p>;
+  return <div className="mt-2 rounded-lg border border-red-200 bg-white p-2 text-xs text-slate-700">
+    <p className="font-semibold text-red-900">Verificamos automaticamente: {health.problem}. Estas contas já autorizadas funcionam em reais:</p>
+    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+      <select aria-label="Conta em reais para criar campanhas" value={choice} onChange={e => { setChoice(e.target.value); setConfirming(false); }} className="rounded-lg border border-slate-200 px-2 py-1">
+        {health.alternatives.map(a => <option key={a.id} value={a.id}>{a.label}{a.business ? ` · portfólio ${a.business}` : ""} · {a.id.replace("act_", "")}</option>)}
+      </select>
+      {!confirming ? <button type="button" className="rounded-lg bg-blue-600 px-3 py-1 font-semibold text-white hover:bg-blue-700" onClick={() => setConfirming(true)}>Usar esta conta para criar campanhas</button>
+        : <><span>Campanhas novas vão para <strong>{picked?.label}</strong>{picked?.business ? <> (portfólio {picked.business})</> : null}. Nada é apagado ou pausado.</span>
+          <button type="button" disabled={busy} className="rounded-lg bg-blue-600 px-3 py-1 font-semibold text-white disabled:opacity-50" onClick={confirm}>{busy ? "Trocando…" : "Confirmar troca"}</button>
+          <button type="button" disabled={busy} className="rounded-lg border border-slate-200 px-3 py-1" onClick={() => setConfirming(false)}>Cancelar</button></>}
+    </div>
+    {error && <p role="alert" className="mt-1 text-red-700">{error}</p>}
   </div>;
 }

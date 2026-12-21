@@ -7,6 +7,7 @@ export { listMetaGrantedPermissions } from "@/lib/meta/oauth-permissions";
 import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getIntegrationProviders } from "@/lib/client-os/integrations";
+import { chooseAdAccount } from "@/lib/meta/ad-account-choice";
 import {
   decryptCredentialValue,
   encryptCredentialValue,
@@ -349,6 +350,7 @@ export async function listMetaConnectionAssets(input: {
   config: MetaGuidedOAuthConfig;
   preferredAdAccountId?: string;
   preferredPageId?: string;
+  previousAdAccountIds?: string[];
   resourceMetadata?: unknown;
 }) {
   const appsecretProof = buildMetaAppSecretProof(input.accessToken, input.config.appSecret);
@@ -370,9 +372,13 @@ export async function listMetaConnectionAssets(input: {
   ]);
   const adAccounts = readMetaDataArray(accountsResult.data).filter(account => resourceAllowed(input.resourceMetadata, "meta_ads", normalizeMetaAdAccountId(readString(account.id) || readString(account.account_id))));
   const pages = pagesResult.ok ? readMetaDataArray(pagesResult.data) : [];
-  const firstAdAccount = input.preferredAdAccountId
-    ? adAccounts.find(account => readString(account.id) === input.preferredAdAccountId) ?? null
-    : adAccounts.find((account) => readNumber(account.account_status) === 1) ?? adAccounts[0] ?? null;
+  // Keeps the account chosen before only while it is active and in reais; otherwise uses one that works.
+  const choice = chooseAdAccount(adAccounts.map(account => ({
+    id: normalizeMetaAdAccountId(readString(account.id) || readString(account.account_id)),
+    status: readNumber(account.account_status),
+    currency: readString(account.currency),
+  })), input.preferredAdAccountId, input.previousAdAccountIds);
+  const firstAdAccount = adAccounts.find(account => normalizeMetaAdAccountId(readString(account.id) || readString(account.account_id)) === choice.id) ?? null;
   const firstPage = input.preferredPageId
     ? pages.find(page => readString(page.id) === input.preferredPageId) ?? null
     : pages[0] ?? null;
@@ -385,7 +391,8 @@ export async function listMetaConnectionAssets(input: {
     return {
       id,
       label: readString(account.name) || id,
-      status: readString(account.account_status),
+      status: readString(account.account_status) || String(readNumber(account.account_status) ?? ""),
+      currency: readString(account.currency),
     };
   }).filter((account) => account.id);
   const pageOptions = pages.map((page) => {
@@ -423,6 +430,7 @@ export async function listMetaConnectionAssets(input: {
     instagramBusinessId: readString(instagramAccount?.id),
     instagramLabel: readString(instagramAccount?.username),
     adAccounts: adAccountOptions,
+    adAccountChoice: choice,
     pages: pageOptions,
     instagramAccounts: instagramOptions,
   };

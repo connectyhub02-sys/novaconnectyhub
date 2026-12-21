@@ -892,6 +892,9 @@ export const functions = [
   // Lead file: origins, qualification and sales per lead; quality of instant-form leads goes back to Meta.
   inngest.createFunction({id:"connectyhub-lead-journey",name:"Arquivo do lead: origem, qualificação e vendas",retries:0,concurrency:{limit:1},triggers:[{cron:"*/30 * * * *"}]},
     async({step})=>step.run("sync-lead-journeys",async()=>{const {syncAllLeadJourneys}=await import("@/lib/meta/lead-journey");return syncAllLeadJourneys(createServiceClient());})),
+  // The account that creates campaigns must stay active and in reais; the panel warns and offers the working accounts.
+  inngest.createFunction({id:"connectyhub-meta-ad-account-guard",name:"Meta Ads: conta de anúncios utilizável",retries:0,concurrency:{limit:1},triggers:[{cron:"7 * * * *"}]},
+    async({step})=>step.run("check-ad-accounts",async()=>{const {checkAllAdAccounts}=await import("@/lib/meta/ad-account-guard");return checkAllAdAccounts(createServiceClient());})),
   inngest.createFunction({id:"connectyhub-meta-lead-ads",name:"Meta Lead Ads: importar no CRM",retries:0,concurrency:{limit:1},triggers:[{cron:"* * * * *"}]},
     async({step})=>step.run("import-lead-ads",async()=>{const {processLeadAdsBatch}=await import("@/lib/meta/lead-ads");return processLeadAdsBatch(createServiceClient());})),
   inngest.createFunction({id:"connectyhub-meta-whatsapp-campaigns",name:"Campanhas WhatsApp oficial",retries:0,concurrency:{limit:1},triggers:[{cron:"* * * * *"}]},async({step})=>step.run("dispatch-official-campaigns",async()=>{const {dispatchOfficialCampaignBatch}=await import("@/lib/meta/whatsapp-campaigns");return dispatchOfficialCampaignBatch(createServiceClient());})),
