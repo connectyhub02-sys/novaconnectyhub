@@ -1,7 +1,8 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+// Platform admins also reach their own operation units here (ConnectyHub is a client of its own platform).
+import { requireMetaCompanyAccess as requireClientCompanyAccess } from "@/lib/meta/company-access";
 import {
   resolveDashboardCompanyId,
   statusForDashboardCompanyScopeError,

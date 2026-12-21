@@ -4664,8 +4664,7 @@ html {
 @media (max-width: 1279px) {
   [data-attendance-page="true"] .connecty-shell-content { padding: 8px; }
   .connecty-shell:has(.ch-attendance[data-pane="chat"]) [data-connecty-shell-topbar],
-  .connecty-shell:has(.ch-attendance[data-pane="chat"]) .connecty-mobile-dock,
-  .ch-admin-attendance:has(.ch-attendance[data-pane="chat"]) > .ch-admin-attendance-tabs { display: none; }
+  .connecty-shell:has(.ch-attendance[data-pane="chat"]) .connecty-mobile-dock { display: none; }
   .connecty-shell:has(.ch-attendance[data-pane="chat"]) .connecty-shell-content { padding: 0; }
   .ch-attendance[data-pane="chat"] > div { border-radius: 0; border-width: 0; }
   .ch-chat-header { padding-top: max(8px, env(safe-area-inset-top)); }

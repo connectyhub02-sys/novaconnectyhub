@@ -1,5 +1,16 @@
 # Estado operacional da ConnectyHub
 
+## 21/12/2026 — Telas de cliente da ConnectyHub iguais às do cliente (não publicado)
+
+- **Contas conectadas (admin):** as abas ficaram iguais às do cliente: Todas as contas, Google e WhatsApp Business. Saíram as abas "Instagram e Facebook" e "WhatsApp oficial", que só levavam a outras telas. As duas continuam abertas pelos cartões de Todas as contas (Gerenciar / Ver perfis e permissões) e pela busca.
+- **Atendimento (admin):** os mesmos canais do cliente: WhatsApp, Direct e Messenger; WhatsApp oficial (`/admin/meta`); Visitantes da loja. Saiu o seletor interno "Conversas / Agentes internos"; os agentes continuam em **Agentes** (`/admin/whatsapp/agentes`), como no cliente. As conversas seguem no escopo `platform_internal`.
+- **Banco conferido:** a ConnectyHub Interno tem o WhatsApp oficial conectado em coexistência (final 8233, webhook assinado, cobrança `customer_meta`).
+- **Aba WhatsApp Business:** usa o número escaneado por QR (`whatsapp_instances`, via Orkesio), não a API oficial. Edita perfil, respostas rápidas, bloqueios e proteção do número; o Atendimento só bloqueia contato por conversa. Mantida até decisão do Magno.
+- **Todas as contas (admin) = tela do cliente:** `/admin/conexoes` agora mostra a mesma central de conexões do cliente para a empresa própria selecionada (`getClientIntegrationHub` com `internalCompanyId`, validado por `requireHeadOffice`). As rotas de credenciais, webhooks, desconectar, checklist e envio de teste do Meta passaram a aceitar o admin só nas empresas da própria ConnectyHub (`requireMetaCompanyAccess`); empresas de clientes seguem exigindo vínculo.
+- WhatsApp oficial da ConnectyHub Interno reconectado por Magno em 21/12/2026 05:26 UTC (coexistência, webhook assinado).
+- Testes: eslint e tsc limpos; 611 de 616 testes relacionados passam. As 5 falhas (`auth-restricted-workspace`, `agent-activity-setup`) já ocorrem no código anterior.
+- Pendente: publicar e conferir no navegador.
+
 ## 21/12/2026 — Meta Ads: posicionamentos, aparelhos e prévia real da Meta
 
 - Nos três modos de criação (manual, assistido e "Deixa com o gestor"), a pessoa escolhe entre Advantage+ e posicionamentos manuais organizados como no Gerenciador da Meta: Feeds, Stories e Reels, in-stream, pesquisa e Audience Network. Também escolhe aparelho (celular ou computador) e sistema (Android ou iPhone). Esses campos vão para a Meta como `publisher_platforms`, `*_positions`, `device_platforms` e `user_os`. Catálogo em `src/lib/meta/placements.ts`.

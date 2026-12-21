@@ -35,7 +35,7 @@ describe("panel navigation", () => {
     const admin=[{label:"Operação",items:[{href:"/admin/whatsapp/atendimento",label:"Atendimento"},{href:"/admin/meta",label:"WhatsApp oficial"},{href:"/admin/meta/atendimento",label:"Direct"},{href:"/admin/setores",label:"Setores"}]}];
     // Setores is created from the internal agent form, so it leaves the admin sidebar too.
     expect(sidebarNavigation(admin,"admin").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/admin/whatsapp/atendimento"]);
-    expect(sidebarActiveHref("/admin/meta","admin")).toBe("/admin/conexoes");
+    expect(sidebarActiveHref("/admin/meta","admin")).toBe("/admin/whatsapp/atendimento");
     // Início (/admin/operacao/inicio) replaced the platform overview, CEO and approvals entries.
     expect(sidebarNavigation([{label:"Início",items:["/admin","/admin/ceo","/admin/aprovacoes"].map(href=>({href,label:href}))}],"admin")).toEqual([]);
     // Without the main entry, the other channels stay visible instead of disappearing.
@@ -43,8 +43,11 @@ describe("panel navigation", () => {
     expect(sidebarActiveHref("/dashboard/chat-meta","client")).toBe("/dashboard/atendimento");
     expect(sidebarActiveHref("/admin/meta/atendimento","admin")).toBe("/admin/whatsapp/atendimento");
     expect(sidebarActiveHref("/admin/meta/publicacoes","admin")).toBe("/admin/meta/publicacoes");
-    expect(panelContextLinks("/admin/meta","admin")?.items.map(i=>i.href)).toEqual(["/admin/conexoes","/admin/google","/admin/whatsapp-business","/admin/meta/social","/admin/meta"]);
-    expect(panelContextLinks("/admin/whatsapp/atendimento","admin")?.items.map(i=>i.href)).not.toContain("/admin/meta");
+    // ConnectyHub is a client of its own platform: same Atendimento channels and same Contas conectadas tabs.
+    expect(panelContextLinks("/admin/whatsapp/atendimento","admin")?.items.map(i=>i.label)).toEqual(panelContextLinks("/dashboard/atendimento","client")?.items.map(i=>i.label));
+    expect(panelContextLinks("/admin/meta","admin")?.items.map(i=>i.href)).toEqual(["/admin/whatsapp/atendimento","/admin/meta","/admin/whatsapp/atendimento/visitantes"]);
+    expect(panelContextLinks("/admin/conexoes","admin")?.items.map(i=>i.label)).toEqual(["Todas as contas","Google","WhatsApp Business"]);
+    expect(panelContextLinks("/admin/conexoes","admin")?.items.map(i=>i.href)).toEqual(["/admin/conexoes","/admin/google","/admin/whatsapp-business"]);
   });
   it("keeps account pages out of the client sidebar, as tabs of Minha conta, with Minhas compras kept", () => {
     const conta=[{label:"Conta",items:["/dashboard/empresa","/dashboard/integracoes","/dashboard/creditos","/dashboard/planos","/dashboard/meus-produtos","/dashboard/minha-conta"].map(href=>({href,label:href}))}];

@@ -46,7 +46,10 @@ describe("Operação própria",()=>{
     expect(routes.indexOf("/admin/operacao/voz")).toBeLessThan(routes.indexOf("/admin/voz"));
     expect(routes).toEqual(expect.arrayContaining(["/admin/operacao/links","/admin/operacao/automacoes","/admin/operacao/consultas","/admin/operacao/voz","/admin/operacao/agenda","/admin/operacao/empresa","/admin/clientes","/admin/planos","/admin/api-consultas","/admin/automacoes"]));
     expect(routes).not.toContain("/admin/meta");
-    expect(panelContextLinks("/admin/conexoes","admin")?.items.map(i=>i.href)).toContain("/admin/meta");
+    // The official WhatsApp opens from Atendimento, like the client's; Contas conectadas keeps its card link.
+    expect(searchable).toContain("/admin/meta");
+    expect(panelContextLinks("/admin/whatsapp/atendimento","admin")?.items.map(i=>i.href)).toContain("/admin/meta");
+    expect(panelContextLinks("/admin/conexoes","admin")?.items.map(i=>i.href)).not.toContain("/admin/meta");
   });
   it("routes shared actions to real protected pages and rejects unknown redirects",()=>{
     for (const [path,target] of Object.entries(operationRoutes)) {

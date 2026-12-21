@@ -4,6 +4,7 @@ import { officialConnectionSummaries } from "@/lib/meta/whatsapp-connection-over
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import { listClientCompanies } from "@/lib/client-os/companies";
+import { requireHeadOffice } from "@/lib/admin/operation-workspace";
 import {
   listClientSalesCatalogPaymentIntegrations,
   listClientSalesCatalogSettings,
@@ -346,16 +347,21 @@ const clientVisibleIntegrationProviders = integrationProviders.filter((provider)
 export async function getClientIntegrationHub(input: {
   userId: string;
   preferredCompanyId?: string | null;
+  /** The ConnectyHub's own company, when the head office opens its Contas conectadas. */
+  internalCompanyId?: string;
   client?: SupabaseClient;
 }): Promise<ClientIntegrationHubState> {
   const client = input.client ?? createServiceClient();
-  const companies = await listClientCompanies(input.userId, client);
+  const companies = input.internalCompanyId
+    ? [await requireHeadOffice(input.userId, input.internalCompanyId)]
+    : await listClientCompanies(input.userId, client);
+  const catalogScope = { userId: input.userId, internalCompanyId: input.internalCompanyId, client };
   const selectedCompanyId = resolveSelectedCompanyId(companies, input.preferredCompanyId);
   const companyIds = companies.map((company) => company.id);
 
   const [paymentIntegrations, catalogSettings, genericResult, webhookResult, credentialResult, actionLogResult, growthAssetResult, officialWhatsapp] = await Promise.all([
-    listClientSalesCatalogPaymentIntegrations({ userId: input.userId, client }).catch(() => []),
-    listClientSalesCatalogSettings({ userId: input.userId, client }).catch(() => []),
+    listClientSalesCatalogPaymentIntegrations(catalogScope).catch(() => []),
+    listClientSalesCatalogSettings(catalogScope).catch(() => []),
     loadOrganizationIntegrations(client, companyIds),
     loadWebhookEndpoints(client, companyIds),
     loadOrganizationCredentials(client, companyIds),

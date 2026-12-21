@@ -423,17 +423,14 @@ export function panelDockHrefs(mode: PanelMode) {
 export type AttendanceChannelIcon = "whatsapp" | "whatsapp-official" | "meta-direct" | "visitors";
 export type PanelContextLink = { href: string; label: string; icon?: AttendanceChannelIcon };
 /** Attendance channels live as tabs inside Atendimento; the first one is the sidebar entry. */
+/** ConnectyHub is a client of its own platform: the head office gets the same channels, at its own routes. */
 export function attendanceChannels(mode: PanelMode): PanelContextLink[] {
-  if (mode === "admin") return [
-    { href:"/admin/whatsapp/atendimento", label:"WhatsApp, Direct e Messenger", icon:"whatsapp" },
-    { href:"/admin/whatsapp/atendimento/visitantes", label:"Visitantes da loja", icon:"visitors" },
+  const channels: PanelContextLink[] = [
+    { href: "/dashboard/atendimento", label: "WhatsApp, Direct e Messenger", icon: "whatsapp" },
+    { href: "/dashboard/chat-meta", label: "WhatsApp oficial", icon: "whatsapp-official" },
+    { href: "/dashboard/atendimento/visitantes", label: "Visitantes da loja", icon: "visitors" },
   ];
-  const base = ["/dashboard/atendimento", "/dashboard/chat-meta"];
-  return [
-    { href: base[0], label: "WhatsApp, Direct e Messenger", icon: "whatsapp" },
-    { href: base[1], label: "WhatsApp oficial", icon: "whatsapp-official" },
-    { href: `${base[0]}/visitantes`, label: "Visitantes da loja", icon: "visitors" },
-  ];
+  return mode === "admin" ? channels.map(channel => ({ ...channel, href: operationHref(channel.href) })) : channels;
 }
 /** Account pages open from Minha conta (identity menu, credits chip) and its tabs, not the sidebar. */
 export const clientAccountTabs: PanelContextLink[] = [
@@ -477,7 +474,7 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
   if (social.includes(active)) return social[0];
   if (mode === "client" && active === "/dashboard/seo") return "/dashboard/analytics";
   if (mode === "client" && (active === "/dashboard/google" || active === "/dashboard/whatsapp-business")) return "/dashboard/integracoes";
-  if (mode === "admin" && ["/admin/whatsapp-business", "/admin/google", "/admin/meta/social", "/admin/meta"].includes(active)) return "/admin/conexoes";
+  if (mode === "admin" && ["/admin/whatsapp-business", "/admin/google", "/admin/meta/social"].includes(active)) return "/admin/conexoes";
   if (mode === "admin" && active === "/admin/seo") return "/admin/analytics";
   if (mode === "admin" && active === "/admin/operacao/loja-editor") return "/admin/operacao/loja";
   const channels = attendanceChannels(mode).map(c => c.href);
@@ -490,7 +487,6 @@ export function panelContextLinks(active: string, mode: PanelMode): { label: str
   if (mode === "admin") {
     for (const [label, tabs] of [["Minha conta", clientAccountTabs], ["Site e buscas", clientSiteTabs], ["Contas conectadas", clientConnectionTabs]] as const) {
       const items: PanelContextLink[] = tabs.map(t => ({ ...t, href: operationHref(t.href) }));
-      if (tabs === clientConnectionTabs) items.push({href:"/admin/meta/social",label:"Instagram e Facebook"},{href:"/admin/meta",label:"WhatsApp oficial"});
       if (items.some(link => link.href === active)) return {label, items};
     }
   }
