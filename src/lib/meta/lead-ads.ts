@@ -76,9 +76,12 @@ export async function processLeadAdsBatch(client:SupabaseClient,organizationId?:
       if(form.error||!form.data)throw new Error("Formulário desativado.");
       const lead=await adsLeadsGraph(ctx,job.leadgen_id,{fields:"id,form_id,ad_id,created_time,field_data"});
       if(lead.id!==job.leadgen_id||lead.form_id!==job.form_id)throw new Error("Lead fora do formulário autorizado.");
-      const saved=await client.rpc("import_meta_lead_delivery",{p_delivery_id:job.id,p_organization_id:job.organization_id,p_data:parseLeadFields(lead)});
+      const data=parseLeadFields(lead);
+      const saved=await client.rpc("import_meta_lead_delivery",{p_delivery_id:job.id,p_organization_id:job.organization_id,p_data:data});
       if(saved.error)throw new Error("Não foi possível importar lead ao CRM.");
       imported++;
+      // First WhatsApp message, when the owner turned it on; its own failures never undo the import.
+      await import("./lead-first-message").then(m=>m.sendLeadFirstMessage(client,{organizationId:job.organization_id,deliveryId:job.id,leadId:typeof saved.data==="string"?saved.data:null,formId:job.form_id,name:data.display_name,phone:data.phone})).catch(()=>null);
     } catch(error) {
       failed++;
       await client.from("meta_lead_deliveries").update({status:"failed",attempts:job.attempts+1,error_message:error instanceof Error?error.message.slice(0,300):"Falha de importação."})

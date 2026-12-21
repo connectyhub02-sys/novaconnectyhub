@@ -43,3 +43,41 @@ export async function checkAdsPayment(ctx: AdsLeadsContext) {
     return unknown;
   }
 }
+
+/** Payment activity (charges and invoices) of exactly this ad account, on Meta's billing hub. */
+export function adsActivityUrl(adAccountId: string, businessId?: string | null) {
+  return adsBillingUrl(adAccountId, businessId).replace("/payment_settings/", "/payment_activity/");
+}
+const cents = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n / 100 : null; };
+const fundingTypes: Record<string, string> = { "1": "Cartão de crédito ou débito", "2": "Saldo pré-pago (Facebook)", "4": "Cupom ou crédito de anúncio", "8": "Débito direto", "12": "Pix ou boleto (pré-pago)", "20": "Fatura mensal (linha de crédito)" };
+
+/**
+ * Money side of the ad account in one place: spent so far, spending limit, amount due, this month's spend and the
+ * payment type (never the card number or any payment details). Charges, invoices and receipts stay on Meta's
+ * billing hub, which has no documented API edge; the summary links straight to it.
+ */
+export async function readAdsPaymentSummary(ctx: AdsLeadsContext) {
+  const status = await checkAdsPayment(ctx);
+  const info = await adsLeadsGraph(ctx, ctx.adAccountId, { fields: "id,name,currency,account_status,amount_spent,spend_cap,balance,is_prepay_account,funding_source_details,business" }, false).catch(() => ({} as Record<string, unknown>));
+  const fallback = info.funding_source_details ? null : await adsLeadsGraph(ctx, ctx.adAccountId, { fields: "id,name,currency,account_status,amount_spent,spend_cap,balance,is_prepay_account" }, false).catch(() => null);
+  const a = fallback ?? info;
+  const month = await adsLeadsGraph(ctx, `${ctx.adAccountId}/insights`, { date_preset: "this_month", fields: "spend" }, false).catch(() => ({}));
+  const monthRow = metaRecord(Array.isArray(metaRecord(month).data) ? (metaRecord(month).data as unknown[])[0] : null);
+  const business = String(metaRecord(info.business).id ?? "");
+  const type = String(metaRecord(info.funding_source_details).type ?? "");
+  const spendCap = cents(a.spend_cap), spent = cents(a.amount_spent);
+  return {
+    accountName: typeof a.name === "string" ? a.name : ctx.adAccountId,
+    currency: typeof a.currency === "string" ? a.currency : "BRL",
+    status,
+    amountSpent: spent,
+    spendCap: spendCap && spendCap > 0 ? spendCap : null,
+    capLeft: spendCap && spendCap > 0 && spent !== null ? Math.max(0, spendCap - spent) : null,
+    balance: cents(a.balance),
+    monthSpend: monthRow.spend !== undefined ? Number(monthRow.spend) || 0 : null,
+    prepaid: a.is_prepay_account === true,
+    paymentType: fundingTypes[type] ?? (type ? "Outra forma de pagamento" : null),
+    settingsUrl: adsBillingUrl(ctx.adAccountId, business),
+    activityUrl: adsActivityUrl(ctx.adAccountId, business),
+  };
+}

@@ -302,7 +302,7 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
         : <p className="text-xs text-slate-500">Para editar, reconecte a Meta com permissão de gerenciar anúncios.</p>}/>}
     {reviewOpen && drafts && <DraftReview base={base} items={drafts} onRemove={k => setDrafts(d => d ? d.filter(x => x.key !== k) : d)} onClose={() => setReviewOpen(false)}
       onDone={(sent, m) => { const left = drafts.filter(x => !sent.includes(x.key)); setDrafts(left.length ? left : null); if (!left.length) setReviewOpen(false); reload(m); }}/>}
-    {commentsFor && <AdComments base={base} adId={commentsFor.id} adName={commentsFor.name} onClose={() => setCommentsFor(null)}/>}
+    {commentsFor && <AdComments base={base} companyId={companyId} adId={commentsFor.id} adName={commentsFor.name} onClose={() => setCommentsFor(null)}/>}
     {accountsOpen && <AccountsOverview companyId={companyId} period={period} onClose={() => setAccountsOpen(false)}/>}
     {reportsOpen && <ReportsPanel base={base} canEdit={Boolean(report?.canEdit)} current={{ level, preset, columns: preset === "custom" ? custom : [], breakdown, datePreset, filter } as ReportConfig}
       onApply={c => { setLevel(c.level); if (c.preset === "custom" && c.columns.length) { setCustom(c.columns.filter((x): x is ColumnId => x in allColumns)); setPreset("custom"); } else if (c.preset in presets) setPreset(c.preset);

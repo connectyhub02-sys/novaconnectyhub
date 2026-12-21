@@ -7,7 +7,7 @@ import { assertContractAccess } from "@/lib/billing/contract-access";
 import { loadAiPriceCard, priceAiUnits } from "@/lib/ai-api/operation-pricing";
 import { publicModelId } from "@/lib/ai-api/model-catalog";
 import { measureAiContent } from "@/lib/ai-api/content-metering";
-import { parseTrendResult, trendPrompt, type TrendBrief } from "./trend-policy";
+import { competitorPrompt, parseTrendResult, trendPrompt, type TrendBrief } from "./trend-policy";
 
 const fields = "id,status,brief,result,charge_credits,error_message,created_at";
 export async function trendHistory(client: SupabaseClient, org: string) {
@@ -47,7 +47,7 @@ export async function runTrendResearch(client: SupabaseClient, org: string, user
     dispatched = true;
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(credentials.model)}:generateContent`,{
       method:"POST",redirect:"error",signal:AbortSignal.timeout(120000),headers:{"Content-Type":"application/json","x-goog-api-key":credentials.apiKey},
-      body:JSON.stringify({contents:[{role:"user",parts:[{text:trendPrompt(brief,new Date().toISOString().slice(0,10))}]}],tools:[{google_search:{}}],
+      body:JSON.stringify({contents:[{role:"user",parts:[{text:(brief.kind==="competitors"?competitorPrompt:trendPrompt)(brief,new Date().toISOString().slice(0,10))}]}],tools:[{google_search:{}}],
         generationConfig:{...geminiLowThinkingConfig(credentials.model),maxOutputTokens:4096,temperature:0.3}})
     });
     if (!response.ok) {

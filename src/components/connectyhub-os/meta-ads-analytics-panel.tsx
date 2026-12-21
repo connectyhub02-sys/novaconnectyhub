@@ -7,7 +7,7 @@ import { MetaAssistedCampaign } from "./meta-assisted-campaign";
 import { MetaManagerCampaign } from "./meta-manager-campaign";
 import { BudgetEditButton, CampaignControlDialog, CampaignSwitch, type ControlRequest } from "./meta-campaign-controls";
 import { useEffect, useState } from "react";
-import { ArrowUpDown, Building2, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users, Gauge, ClipboardList, Trophy, UsersRound, LayoutTemplate, ShoppingBag } from "lucide-react";
+import { ArrowUpDown, Building2, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users, Gauge, ClipboardList, Trophy, UsersRound, LayoutTemplate, ShoppingBag, BellRing, CreditCard, Telescope } from "lucide-react";
 import { EmptyState } from "./ui-kit";
 import type { MetaAdsAnalytics } from "@/lib/meta/ads-analytics";
 import { PageHeader, Panel } from "./panel-primitives";
@@ -19,6 +19,7 @@ import { MetaFormTemplates } from "./meta-form-templates";
 import { MetaLeadResults } from "./meta-lead-results";
 import { MetaAudiencesPanel } from "./meta-audiences-panel";
 import { MetaCampaignTemplates } from "./meta-campaign-templates";
+import { MetaAlertsPanel, MetaLeadFirstMessage, MetaNichePanel, MetaPaymentPanel } from "./meta-ads-watch";
 import type { CampaignTemplate } from "@/lib/meta/campaign-templates";
 
 const number = (n: number | null | undefined, digits = 0) => n == null ? "—" : n.toLocaleString("pt-BR", { maximumFractionDigits: digits });
@@ -157,6 +158,9 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       { id: "audiences", label: "Públicos", icon: UsersRound },
       { id: "measurement", label: "Medição e pixel", shortLabel: "Pixel", icon: Gauge },
       { id: "leads", label: "Formulários Lead Ads", shortLabel: "Lead Ads", icon: ClipboardList },
+      { id: "niche", label: "Concorrentes e nicho", shortLabel: "Concorrentes", icon: Telescope },
+      { id: "alerts", label: "Avisos", icon: BellRing },
+      { id: "payment", label: "Pagamento da conta", shortLabel: "Pagamento", icon: CreditCard },
     ]}/>}
     {tab === "campaigns" && report && <>
       {/* The connected account gets the full Ads Manager (campaigns, ad sets, ads); other accounts are read-only. */}
@@ -226,14 +230,18 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     {tab === "measurement" && <><MetaPixelPanel companyId={companyId}/><MetaPixelEvents companyId={companyId}/></>}
     {tab === "results" && <MetaLeadResults companyId={companyId}/>}
     {tab === "audiences" && <MetaAudiencesPanel companyId={companyId}/>}
+    {tab === "niche" && <MetaNichePanel companyId={companyId}/>}
+    {tab === "alerts" && <MetaAlertsPanel companyId={companyId}/>}
+    {tab === "payment" && <MetaPaymentPanel companyId={companyId}/>}
     {tab === "catalog" && <MetaCatalogAds companyId={companyId}/>}
     {tab === "templates" && <MetaCampaignTemplates companyId={companyId} activity={report?.manager?.activity ?? null} activityLabel={report?.manager?.activityLabel ?? null} onUse={t => { setPreset(t); openMode("manual"); }}/>}
     {tab === "leads" && <MetaFormTemplates companyId={companyId} onUse={t => { setPreset(t); openMode("manual"); }}/>}
+    {tab === "leads" && <MetaLeadFirstMessage companyId={companyId}/>}
     {tab === "leads" && <MetaAdsLeadsPanel companyId={companyId} admin={admin} onCreate={() => { setAssistedStart("LEAD_FORM"); openMode("assisted"); }}/>}
     {control && <CampaignControlDialog request={control} companyId={companyId} onClose={() => setControl(null)} onDone={message => { setControl(null); setControlNotice(message); refresh(); }}/>}
   </div>;
 }
-type MetaAdsTab = "campaigns" | "results" | "agent" | "templates" | "assisted" | "manual" | "catalog" | "audiences" | "measurement" | "leads";
+type MetaAdsTab = "campaigns" | "results" | "agent" | "templates" | "assisted" | "manual" | "catalog" | "audiences" | "measurement" | "leads" | "niche" | "alerts" | "payment";
 type SortKey = "name" | "budget" | "results" | "cost" | "spend" | "impressions" | "clicks";
 type CampaignRow = MetaAdsAnalytics["campaignList"][number];
 function result(c: CampaignRow) {

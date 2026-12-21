@@ -2,6 +2,7 @@
 import { createContext, useEffect, useState, type ReactNode } from "react";
 import { Check, EyeOff, Eye, Loader2, MessageCircle, Send, Trash2, X } from "lucide-react";
 import type { InboxComment } from "@/lib/meta/inbox-model";
+import { AdAutoReply } from "./meta-ad-auto-reply";
 import { compileFormula, formulaVariables, type FormulaColumn, type FormulaFormat } from "@/lib/meta/ads-formula";
 
 /* Ads Manager extras: review-and-publish drafts, ad comments, all accounts, formula columns, frequency cap. */
@@ -62,8 +63,9 @@ export function DraftReview({ base, items, onRemove, onClose, onDone }: { base: 
 }
 
 /* ---------- Ad comments ("Moderar comentários") ---------- */
-type CommentsData = { network: "facebook" | "instagram"; post: { text?: string; permalink?: string | null } | null; comments: InboxComment[]; after: string | null; notice?: string };
-export function AdComments({ base, adId, adName, onClose }: { base: string; adId: string; adName: string; onClose: () => void }) {
+type CommentsData = { network: "facebook" | "instagram"; postId: string | null; post: { text?: string; permalink?: string | null } | null; comments: InboxComment[]; after: string | null; notice?: string };
+export function AdComments({ base, companyId, adId, adName, onClose }: { base: string; companyId?: string; adId: string; adName: string; onClose: () => void }) {
+  const [tab, setTab] = useState<"list" | "auto">("list");
   const [data, setData] = useState<CommentsData | null>(null), [error, setError] = useState(""), [revision, setRevision] = useState(0);
   const [reply, setReply] = useState<{ token: string; text: string } | null>(null), [busy, setBusy] = useState(""), [notice, setNotice] = useState("");
   useEffect(() => {
@@ -94,7 +96,11 @@ export function AdComments({ base, adId, adName, onClose }: { base: string; adId
       <button type="button" disabled={busy === "reply" || !reply.text.trim()} onClick={() => void send()} aria-label="Enviar resposta" className="rounded-lg bg-blue-600 px-2.5 text-white disabled:opacity-40">{busy === "reply" ? <Loader2 size={14} className="animate-spin"/> : <Send size={14}/>}</button></div>}
     {c.replies.map(r => item(r, true))}
   </div>;
-  return drawer(`Comentários · ${adName}`, onClose, <div className="flex-1 space-y-2 overflow-y-auto p-4">
+  const tabs = <nav className="flex gap-1 border-b border-slate-200 px-4" aria-label="Comentários">{([["list", "Comentários"], ["auto", "Resposta automática"]] as const).map(([v, l]) =>
+    <button key={v} type="button" onClick={() => setTab(v)} className={`border-b-2 px-3 py-2 text-sm ${tab === v ? "border-blue-600 font-semibold text-blue-700" : "border-transparent text-slate-600"}`}>{l}</button>)}</nav>;
+  if (tab === "auto") return drawer(`Comentários · ${adName}`, onClose, <>{tabs}{data?.postId ? <AdAutoReply companyId={companyId} postId={data.postId} network={data.network} adName={adName}/>
+    : <p className="p-4 text-sm text-slate-600">{data?.notice ?? (error || "Carregando a publicação do anúncio…")}</p>}</>);
+  return drawer(`Comentários · ${adName}`, onClose, <>{tabs}<div className="flex-1 space-y-2 overflow-y-auto p-4">
     <p className="text-xs text-slate-500">Comentários da publicação deste anúncio{data ? ` no ${data.network === "instagram" ? "Instagram" : "Facebook"}` : ""}. Ocultar não apaga: a pessoa não percebe, e você pode mostrar de novo.</p>
     {notice && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">{notice}</p>}
     {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
@@ -102,7 +108,7 @@ export function AdComments({ base, adId, adName, onClose }: { base: string; adId
     {data?.notice && <p className="text-sm text-amber-800">{data.notice}</p>}
     {data && !data.notice && !data.comments.length && <p className="text-sm text-slate-500">Ninguém comentou ainda.</p>}
     {data?.comments.map(c => item(c))}
-  </div>);
+  </div></>);
 }
 
 /* ---------- All ad accounts side by side ("Todas as contas") ---------- */

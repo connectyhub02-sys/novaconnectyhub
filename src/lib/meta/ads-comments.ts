@@ -17,7 +17,7 @@ export async function readAdComments(client: SupabaseClient, organizationId: str
   const instagram = typeof creative.effective_instagram_media_id === "string" && creative.effective_instagram_media_id && ctx.instagramId;
   const network = instagram ? "instagram" as const : "facebook" as const;
   const postId = String(instagram ? creative.effective_instagram_media_id : creative.effective_object_story_id ?? "");
-  if (!postId) return { network, post: null, comments: [], after: null, notice: "A Meta ainda não criou a publicação deste anúncio. Ela aparece depois que o anúncio é aprovado." };
+  if (!postId) return { network, postId: null, post: null, comments: [], after: null, notice: "A Meta ainda não criou a publicação deste anúncio. Ela aparece depois que o anúncio é aprovado." };
   const post = await readInboxPost(ctx, network, postId);
   const edge = network === "instagram" ? "replies" : "comments", hidden = network === "instagram" ? "hidden" : "is_hidden";
   const base = commentFields(network);
@@ -26,7 +26,7 @@ export async function readAdComments(client: SupabaseClient, organizationId: str
   const data = await read(`${base},${hidden}`).catch(() => read(base));
   const list = Array.isArray(data.data) ? (data.data as unknown[]).map(metaRecord) : [];
   const paging = metaRecord(data.paging), next = paging.next ? String(metaRecord(paging.cursors).after || "") || null : null;
-  return { network, post, comments: list.map(c => mapComment(ctx, network, postId, c)), after: next };
+  return { network, postId, post, comments: list.map(c => mapComment(ctx, network, postId, c)), after: next };
 }
 
 /** Hides or shows a comment of an ad post (Facebook is_hidden, Instagram hide). Audited. */
