@@ -1,0 +1,499 @@
+.root {
+  --line: #dfe6ef;
+  --muted: #536782;
+  --blue: #1454c5;
+  --ink: #142844;
+  max-width: 1210px;
+  margin: auto;
+  padding: clamp(16px, 2.6vw, 38px);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  min-width: 0;
+}
+.root * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.root button:not(:disabled),
+.root summary {
+  cursor: pointer;
+}
+.root button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.root :focus-visible {
+  outline: 3px solid #80b9ff;
+  outline-offset: 3px;
+}
+.root h1,
+.root h2,
+.root h3,
+.root p {
+  margin: 0;
+}
+.root h1 {
+  font-size: clamp(24px, 2.1vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+  margin: 8px 0;
+}
+.root h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.022em;
+  font-weight: 650;
+}
+.root p,
+.desc,
+.root small {
+  color: var(--muted);
+}
+.root small {
+  font-size: 12px;
+  display: block;
+}
+.hero,
+.bar,
+.nav,
+.wallet,
+.back,
+.brand,
+.primary,
+.nav a,
+.bar a,
+.list header,
+.list header button,
+.categories button,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero,
+.bar,
+.list header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.brand {
+  color: var(--blue);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  gap: 7px;
+}
+.wallet {
+  color: #fff;
+  background: linear-gradient(110deg, #102c56, #114aa4);
+  padding: 16px 19px;
+  border-radius: 16px;
+  box-shadow: 0 5px 14px #1a448315;
+}
+.wallet > svg {
+  color: #96c7ff;
+}
+.wallet small {
+  color: #dae9ff;
+}
+.wallet strong {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.wallet button {
+  padding: 9px 12px;
+  border: 1px solid #ffffff50;
+  border-radius: 9px;
+  background: #ffffff18;
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: auto;
+  color: #fff;
+}
+.wallet button:hover {
+  background: #ffffff30;
+}
+.nav {
+  border-bottom: 1px solid var(--line);
+  gap: 22px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.nav button {
+  border-bottom: 3px solid transparent;
+  padding: 10px 0;
+  color: var(--muted);
+  font-weight: 550;
+}
+.nav button[aria-current] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.nav a,
+.bar a,
+.back,
+.list header button {
+  margin-left: auto;
+  gap: 6px;
+  color: var(--blue);
+  font-weight: 600;
+  font-size: 13px;
+}
+.back {
+  margin: 12px 0;
+  display: inline-flex;
+}
+.bar {
+  margin: 18px 0;
+}
+.bar select,
+.search,
+.fields input:not([type='checkbox']) {
+  background: white;
+  border: 1px solid #cdd8e6;
+  border-radius: 11px;
+  height: 47px;
+  padding: 0 15px;
+  color: var(--ink);
+  font: inherit;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: min(100%, 275px);
+  color: #7890ab;
+}
+.search input {
+  flex: 1;
+  background: none;
+  color: var(--ink);
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+.search:focus-within {
+  border-color: #387ee0;
+  box-shadow: 0 0 0 3px #266ce015;
+}
+.split,
+.formGrid {
+  display: grid;
+  grid-template-columns: minmax(210px, 25%) 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.formGrid {
+  grid-template-columns: 1.7fr 1fr;
+}
+.categories,
+.list,
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 10px #12356704;
+  overflow: hidden;
+}
+.categories {
+  padding: 10px;
+  position: sticky;
+  top: 80px;
+}
+.categories h2 {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 12px;
+}
+.categories button {
+  width: 100%;
+  font-size: 13px;
+  font-weight: 550;
+  border-radius: 9px;
+  gap: 9px;
+  padding: 13px 10px;
+  text-align: left;
+}
+.categories button svg {
+  flex: none;
+}
+.categories span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.categories button[aria-pressed='true'] {
+  background: #eaf2ff;
+  color: var(--blue);
+}
+.categories button:hover,
+.item:hover {
+  background: #f4f8fe;
+}
+.list header {
+  padding: 18px 21px;
+  background: #f8fafc;
+}
+.list h2 {
+  font-size: 16px;
+}
+.list h2 span {
+  border-radius: 20px;
+  background: #e5edf9;
+  color: var(--blue);
+  font-size: 12px;
+  padding: 2px 8px;
+}
+.item {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto auto;
+  width: 100%;
+  text-align: left;
+  gap: 15px;
+  padding: 20px;
+  border-top: 1px solid #e7edf5;
+  transition: background 0.12s;
+}
+.item strong {
+  display: block;
+  letter-spacing: -0.012em;
+  font-size: 15px;
+  font-weight: 650;
+}
+.item > svg {
+  color: #7790ac;
+}
+.desc {
+  display: block;
+  line-height: 1.45;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  width: 43px;
+  height: 43px;
+  color: #125cca;
+  background: #eaf2ff;
+}
+.icon[data-kind='empresas'] {
+  background: #f0edff;
+  color: #6643b6;
+}
+.icon[data-kind='veiculos'] {
+  background: #fff2e1;
+  color: #a25111;
+}
+.icon[data-kind='enderecos'] {
+  background: #e0f6f2;
+  color: #007465;
+}
+.price {
+  text-align: right;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  min-width: 100px;
+}
+.price small {
+  font-size: 11px;
+  margin-top: 4px;
+  font-weight: 500;
+}
+.panel {
+  padding: clamp(16px, 2.4vw, 28px);
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.fields {
+  display: grid;
+  gap: 15px;
+  border: 0;
+  padding: 0;
+}
+.fields label {
+  font-weight: 550;
+  font-size: 13px;
+}
+.fields input:not([type='checkbox']) {
+  width: 100%;
+  margin-top: 5px;
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+}
+.check input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--blue);
+}
+.primary {
+  justify-content: center;
+  padding: 13px 19px;
+  background: var(--blue);
+  color: #fff;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.primary:hover {
+  background: #103e9e;
+}
+.formGrid aside h2 {
+  font-size: 28px;
+}
+.alert {
+  padding: 16px;
+  margin: 12px 0;
+  background: #fff6e8;
+  border: 1px solid #f4ca96;
+  color: #81421b;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.report dl {
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.report dl > div {
+  padding: 12px 16px;
+  background: #f8fbff;
+}
+.report dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.report dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+.report summary {
+  font-weight: 650;
+  padding: 15px 0 10px;
+}
+.report details .report {
+  border-left: 2px solid #dbe7fb;
+  padding-left: 14px;
+}
+@media (max-width: 920px) {
+  .split,
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+  .categories {
+    position: static;
+    display: flex;
+    overflow: auto;
+    gap: 6px;
+    padding: 6px;
+  }
+  .categories h2 {
+    display: none;
+  }
+  .categories button {
+    width: auto;
+    white-space: nowrap;
+    flex: none;
+    padding: 10px 12px;
+  }
+  .nav {
+    gap: 15px;
+  }
+}
+@media (max-width: 620px) {
+  .hero {
+    align-items: stretch;
+  }
+  .wallet,
+  .bar select {
+    width: 100%;
+  }
+  .hero p,
+  .desc {
+    font-size: 12px;
+  }
+  .wallet {
+    padding: 12px 16px;
+  }
+  .nav {
+    gap: 13px;
+    font-size: 13px;
+  }
+  .nav a {
+    margin: 0 0 8px;
+  }
+  .list header {
+    padding: 14px;
+  }
+  .item {
+    grid-template-columns: 33px 1fr auto;
+    gap: 10px;
+    padding: 16px 12px;
+    align-items: start;
+  }
+  .icon {
+    width: 33px;
+    height: 33px;
+    border-radius: 9px;
+  }
+  .icon svg {
+    width: 17px;
+  }
+  .price {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .price small {
+    font-size: 10px;
+  }
+  .item > svg:last-child {
+    display: none;
+  }
+  .item strong {
+    font-size: 14px;
+  }
+  .list header small {
+    display: none;
+  }
+  .bar {
+    gap: 10px;
+  }
+  .search input {
+    font-size: 14px;
+  }
+  .report details .report {
+    padding-left: 6px;
+  }
+  .item .back {
+    margin: 0;
+    font-size: 12px;
+  }
+  .item .back svg {
+    display: none;
+  }
+  .item span {
+    overflow-wrap: anywhere;
+  }
+}

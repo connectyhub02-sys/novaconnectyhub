@@ -41,7 +41,7 @@ export async function getManagedCatalog(){
    plans:plans.filter(p=>p.serviceCodes.includes(service?.code??'')).map(p=>p.name),priceConfigured:Boolean(service||edit),discountEligible:service?.discountEligible??false,
   });
  }
- for(const p of snapshot.products){const reviewed=reviewedApiBrasilProduct(p.id);append({key:'apibrasil:'+p.id,name:p.name,description:services.find(s=>s.code===reviewed?.code)?.description??p.description,category:p.category,billing:p.billing,referenceCost:p.costBrl,docsUrl:p.docsUrl},services.find(s=>s.code===reviewed?.code));}
+ for(const p of snapshot.products){const reviewed=reviewedApiBrasilProduct(p.id);append({key:'apibrasil:'+p.id,name:reviewed?.label??p.name,description:services.find(s=>s.code===reviewed?.code)?.description??p.description,category:p.category,billing:p.billing,referenceCost:p.costBrl,docsUrl:p.docsUrl},services.find(s=>s.code===reviewed?.code));}
  for(const s of services.filter(s=>!s.provider.startsWith('apibrasil_')))append({key:'service:'+s.code,name:s.name,description:s.description,category:consultationCategories[s.category]??s.category,billing:'query',referenceCost:null,docsUrl:s.supplierDocs??null},s);
  return {products,observedAt:snapshot.observedAt,services};
 }

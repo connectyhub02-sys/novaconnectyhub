@@ -39,3 +39,14 @@ it('validates BIN length, calendar dates and numeric ranges before dispatch',()=
  expect(reviewedApiBrasilRequest('unregistered',{})).toBeNull();
  expect(reviewedApiBrasilRequest('br.address.distance',{originCep:'03189-010',destinationCep:'03186-040'})).toMatchObject({payload:{ceps:['03189010','03186040'],mode:'driving'}});
 });
+
+it('limits porting to one authorized phone and never trusts a mismatched historical response',()=>{
+ const code='br.phone.operator';
+ expect(getIntelligenceService(code)?.requiresAuthorization).toBe(true);
+ const input={phone:'+55 (11) 99999-9998',numbers:['123'],options:{webhook:true}};
+ expect(reviewedApiBrasilRequest(code,input)).toEqual({path:'/consulta/telefone/credits',payload:{tipo:'telefone-operadora',numbers:['11999999998'],homolog:false,options:{webhook:false,retries:0}}});
+ const envelope=(telefone:string)=>({structuredContent:{ok:true,data:{error:false,homolog:false,tax:'0,040',data:{results:[{telefone,historico:[{prestadora:'Exemplo',privateField:'hidden'}]}]}}}});
+ expect(parseApiBrasilResult(envelope('11999999998'),code,input).result).toEqual({results:[{historico:[{prestadora:'Exemplo'}]}]});
+ expect(()=>parseApiBrasilResult(envelope('11999999997'),code,input)).toThrow('UNCERTAIN');
+ expect(()=>reviewedApiBrasilRequest(code,{phone:'123'})).toThrow('INPUT_INVALID');
+});
