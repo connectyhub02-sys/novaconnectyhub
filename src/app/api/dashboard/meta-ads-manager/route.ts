@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { AnalyticsAccessError } from "@/lib/meta/analytics-access";
 import { requireAdsManager } from "@/lib/meta/ads-manager-access";
-import { readAdsManager } from "@/lib/meta/ads-manager";
+import { readAdsManager, readManagerDaily } from "@/lib/meta/ads-manager";
+import { applyRecommendation, listRecommendations } from "@/lib/meta/ads-recommendations";
 import { parseManagerAction, runManagerAction } from "@/lib/meta/ads-manager-actions";
 import { createRule, createStudy, listRules, setRuleStatus } from "@/lib/meta/ads-rules";
 import { parseRuleInput, parseStudyInput } from "@/lib/meta/ads-rules-model";
@@ -22,7 +23,9 @@ export async function GET(request: Request) {
     const { client, organizationId } = await requireAdsManager(request);
     const p = new URL(request.url).searchParams;
     if (p.get("view") === "rules") return json(await listRules(client, organizationId));
+    if (p.get("view") === "recommendations") return json(await listRecommendations(client, organizationId));
     const level = (["campaign", "adset", "ad"] as const).find(l => l === p.get("level")) ?? "campaign";
+    if (p.get("view") === "daily") return json(await readManagerDaily(client, organizationId, { level, id: String(p.get("id") ?? ""), days: p.get("days"), since: p.get("since"), until: p.get("until") }));
     const breakdown = (Object.keys(breakdownLabels) as Breakdown[]).find(b => b === p.get("breakdown")) ?? "none";
     return json(await readAdsManager(client, organizationId, { level: level as ManagerLevel, breakdown, compare: p.get("compare") === "1", archived: p.get("archived") === "1",
       campaignIds: p.getAll("campaign"), adsetIds: p.getAll("adset"), days: p.get("days"), since: p.get("since"), until: p.get("until") }));
@@ -42,6 +45,10 @@ export async function POST(request: Request) {
     const actor = workspace.user.id;
     if (body.action === "rule_create") return json(await createRule(client, organizationId, actor, parseRuleInput(body)));
     if (body.action === "rule_status") return json(await setRuleStatus(client, organizationId, actor, String(body.id ?? ""), body.enabled === true));
+    if (body.action === "recommendation_apply") {
+      if (body.confirm !== true) throw Error("Confirme antes de aplicar.");
+      return json(await applyRecommendation(client, organizationId, actor, String(body.signature ?? "")));
+    }
     if (body.action === "ab_test") return json(await createStudy(client, organizationId, actor, parseStudyInput(body)));
     return json(await runManagerAction(client, organizationId, actor, parseManagerAction(body)));
   } catch (e) { return failure(e); }

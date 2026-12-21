@@ -291,6 +291,33 @@ describe("criação de anúncios", () => {
     await expect(run("create_creative", input)).resolves.toMatchObject({ id: "888890", text_options: 1 });
     expect(mock.graph.mock.calls.at(-1)![2].asset_feed_spec).toBeUndefined();
   });
+  it("builds a carousel and sends Advantage+ enhancements, dropping them when Meta refuses", async () => {
+    const { createHmac } = await import("node:crypto");
+    const sign = (kind: string, id: string) => createHmac("sha256", "fixture").update(JSON.stringify(["org", ctx.adAccountId, kind, id])).digest("hex");
+    mock.sender.mockResolvedValue({ display_phone: "+5511000000000" });
+    const carousel = [{ image_hash: "c1", image_receipt: sign("image", "c1"), headline: "Cartão 1" }, { image_hash: "c2", image_receipt: sign("image", "c2") }];
+    const input = { destination: "WHATSAPP", connection_id: "222222", message: "Texto principal do anúncio", headline: "Título", carousel, enhancements: ["image_touchups"], extra_messages: ["Outro texto"] };
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce({ id: "888891" });
+    await expect(run("create_creative", input)).resolves.toMatchObject({ id: "888891", enhancements: "applied" });
+    const args = mock.graph.mock.calls.at(-1)![2];
+    const link = JSON.parse(args.object_story_spec).link_data;
+    expect(link.child_attachments.map((c: { image_hash: string; name: string }) => [c.image_hash, c.name])).toEqual([["c1", "Cartão 1"], ["c2", "Título"]]);
+    expect(args.asset_feed_spec).toBeUndefined();
+    const dof = JSON.parse(args.degrees_of_freedom_spec).creative_features_spec;
+    expect(dof.image_touchups).toEqual({ enroll_status: "OPT_IN" });
+    expect(dof.enhance_cta).toEqual({ enroll_status: "OPT_OUT" });
+    expect(dof.image_animation).toBeUndefined();
+    const { MetaGraphError } = await import("@/lib/meta/ads-leads-context");
+    mock.graph.mockResolvedValueOnce(account).mockRejectedValueOnce(Object.assign(new (MetaGraphError as unknown as new (m: string) => Error)("dof inválido"), { definitive: true })).mockResolvedValueOnce({ id: "888892" });
+    const out = await run("create_creative", input) as Record<string, unknown>;
+    expect(out).toMatchObject({ id: "888892", enhancements: "dropped" });
+    expect(String(out.text_options_note)).toContain("melhorias automáticas");
+    expect(mock.graph.mock.calls.at(-1)![2].degrees_of_freedom_spec).toBeUndefined();
+    mock.graph.mockResolvedValueOnce(account);
+    await expect(run("create_creative", { ...input, carousel: carousel.slice(0, 1) })).rejects.toThrow("2 a 10");
+    mock.graph.mockResolvedValueOnce(account);
+    await expect(run("create_creative", { ...input, carousel: [carousel[0], { image_hash: "c9", image_receipt: "x" }] })).rejects.toThrow("comprovantes");
+  });
   it("sends the attribution window only for website conversions", async () => {
     mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce(object);
     mock.sender.mockResolvedValue({ display_phone: "+5511000000000" });

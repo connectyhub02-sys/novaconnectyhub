@@ -1,11 +1,13 @@
 "use client";
 import { MetaAdsManager } from "./meta-ads-manager";
+import { MetaCatalogAds } from "./meta-catalog-ads";
+import { MetaDateRange, initialRange, type DateRangeValue } from "./meta-date-range";
 import { MetaAdBuilder } from "./meta-ad-builder";
 import { MetaAssistedCampaign } from "./meta-assisted-campaign";
 import { MetaManagerCampaign } from "./meta-manager-campaign";
 import { BudgetEditButton, CampaignControlDialog, CampaignSwitch, type ControlRequest } from "./meta-campaign-controls";
 import { useEffect, useState } from "react";
-import { ArrowUpDown, Building2, CalendarDays, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users, Gauge, ClipboardList, Trophy, UsersRound, LayoutTemplate } from "lucide-react";
+import { ArrowUpDown, Building2, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users, Gauge, ClipboardList, Trophy, UsersRound, LayoutTemplate, ShoppingBag } from "lucide-react";
 import { EmptyState } from "./ui-kit";
 import type { MetaAdsAnalytics } from "@/lib/meta/ads-analytics";
 import { PageHeader, Panel } from "./panel-primitives";
@@ -23,8 +25,8 @@ const date = (value: string) => value.split("-").reverse().join("/");
 
 export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?: string; admin?: boolean }) {
   const [report, setReport] = useState<MetaAdsAnalytics | null>(null);
-  const [account, setAccount] = useState(""), [days, setDays] = useState("30"), [since, setSince] = useState(""), [until, setUntil] = useState("");
-  const [query, setQuery] = useState("days=30"), [revision, setRevision] = useState(0), [loading, setLoading] = useState(true), [error, setError] = useState("");
+  const [account, setAccount] = useState(""), [range, setRange] = useState<DateRangeValue>(() => initialRange());
+  const [query, setQuery] = useState(() => new URLSearchParams({ since: range.since, until: range.until }).toString()), [revision, setRevision] = useState(0), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const [ai, setAi] = useState(""), [aiBusy, setAiBusy] = useState(false);
   const endpoint = `/api/dashboard/meta-analytics?${query}${companyId ? `&companyId=${encodeURIComponent(companyId)}` : ""}`;
   const integrationHref = admin ? "/admin/meta" : "/dashboard/integracoes#meta-ads-guiado";
@@ -40,13 +42,11 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     return () => abort.abort();
   }, [endpoint, revision]);
   // Changing the account or the period reloads the report by itself; the refresh button repeats the current query.
-  function refresh(next: { account?: string; days?: string; since?: string; until?: string } = {}) {
-    const a = next.account ?? account, d = next.days ?? days, from = next.since ?? since, to = next.until ?? until;
-    if (d === "custom" && (!from || !to || from > to)) return;
+  function refresh(next: { account?: string; range?: DateRangeValue } = {}) {
+    const a = next.account ?? account, r = next.range ?? range;
     const p = new URLSearchParams();
     if (a) p.set("accountId", a);
-    if (d === "custom") { p.set("since", from); p.set("until", to); }
-    else p.set("days", d);
+    p.set("since", r.since); p.set("until", r.until);
     setQuery(p.toString()); setLoading(true); setError(""); setAi(""); setReport(null); setRevision(n => n + 1);
   }
   async function analyze() {
@@ -94,11 +94,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
           {!report?.accounts.length && <option value={account}>{account || "Conta da conexão Meta"}</option>}
           {report?.accounts.map(a => <option key={a.id} value={a.id}>{a.label} · {a.id.replace("act_", "")}{a.id === report.connectedAccountId ? " · cria campanhas" : ""}</option>)}
         </select></label>
-      <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"><CalendarDays size={14} className="text-blue-600"/><span className="sr-only">Período</span>
-        <select aria-label="Período" className="bg-transparent outline-none" value={days} disabled={loading || aiBusy} onChange={e => { setDays(e.target.value); refresh({ days: e.target.value }); }}>
-          <option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="custom">Personalizado</option>
-        </select></label>
-      {days === "custom" && <><input aria-label="De" required type="date" className="rounded-lg border border-slate-200 px-2 py-1 text-xs" value={since} onChange={e => { setSince(e.target.value); refresh({ since: e.target.value }); }}/><input aria-label="Até" required type="date" className="rounded-lg border border-slate-200 px-2 py-1 text-xs" value={until} onChange={e => { setUntil(e.target.value); refresh({ until: e.target.value }); }}/></>}
+      <MetaDateRange value={range} disabled={loading || aiBusy} onChange={r => { const reload = r.since !== range.since || r.until !== range.until; setRange(r); if (reload) refresh({ range: r }); }}/>
       <button aria-label="Atualizar relatório" title="Atualizar relatório" className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-50" disabled={loading || aiBusy}><RefreshCw size={14} className={loading ? "animate-spin" : ""}/></button>
       {report && <span className="hidden text-[11px] text-slate-500 md:inline">Atualizado {new Date(report.fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
       <span className="flex-1"/>
@@ -156,13 +152,14 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       { id: "campaigns", label: "Campanhas", icon: Megaphone }, { id: "results", label: "Retorno em vendas", shortLabel: "Retorno", icon: Trophy },
       { id: "agent", label: "Deixa com o gestor", shortLabel: "Gestor", icon: Sparkles }, { id: "templates", label: "Modelos", icon: LayoutTemplate },
       { id: "assisted", label: "Campanha assistida", shortLabel: "Assistida", icon: MessagesSquare }, { id: "manual", label: "Criar manual", shortLabel: "Manual", icon: SlidersHorizontal },
+      { id: "catalog", label: "Catálogo", icon: ShoppingBag },
       { id: "audiences", label: "Públicos", icon: UsersRound },
       { id: "measurement", label: "Medição e pixel", shortLabel: "Pixel", icon: Gauge },
       { id: "leads", label: "Formulários Lead Ads", shortLabel: "Lead Ads", icon: ClipboardList },
     ]}/>}
     {tab === "campaigns" && report && <>
       {/* The connected account gets the full Ads Manager (campaigns, ad sets, ads); other accounts are read-only. */}
-      {report.connectedAccountId === report.selectedAccountId ? <MetaAdsManager companyId={companyId} period={report.period} onCreate={() => openMode("assisted")}/> :
+      {report.connectedAccountId === report.selectedAccountId ? <MetaAdsManager companyId={companyId} period={report.period} compare={range.compare} onCreate={() => openMode("assisted")}/> :
       <section aria-label="Campanhas" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center gap-2 px-3 py-2">
           <button type="button" onClick={() => openMode("assisted")} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"><Plus size={14}/>Criar</button>
@@ -227,13 +224,14 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     {tab === "measurement" && <MetaPixelPanel companyId={companyId}/>}
     {tab === "results" && <MetaLeadResults companyId={companyId}/>}
     {tab === "audiences" && <MetaAudiencesPanel companyId={companyId}/>}
+    {tab === "catalog" && <MetaCatalogAds companyId={companyId}/>}
     {tab === "templates" && <MetaCampaignTemplates companyId={companyId} activity={report?.manager?.activity ?? null} activityLabel={report?.manager?.activityLabel ?? null} onUse={t => { setPreset(t); openMode("manual"); }}/>}
     {tab === "leads" && <MetaFormTemplates companyId={companyId} onUse={t => { setPreset(t); openMode("manual"); }}/>}
     {tab === "leads" && <MetaAdsLeadsPanel companyId={companyId} admin={admin} onCreate={() => { setAssistedStart("LEAD_FORM"); openMode("assisted"); }}/>}
     {control && <CampaignControlDialog request={control} companyId={companyId} onClose={() => setControl(null)} onDone={message => { setControl(null); setControlNotice(message); refresh(); }}/>}
   </div>;
 }
-type MetaAdsTab = "campaigns" | "results" | "agent" | "templates" | "assisted" | "manual" | "audiences" | "measurement" | "leads";
+type MetaAdsTab = "campaigns" | "results" | "agent" | "templates" | "assisted" | "manual" | "catalog" | "audiences" | "measurement" | "leads";
 type SortKey = "name" | "budget" | "results" | "cost" | "spend" | "impressions" | "clicks";
 type CampaignRow = MetaAdsAnalytics["campaignList"][number];
 function result(c: CampaignRow) {

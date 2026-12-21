@@ -102,3 +102,30 @@ export function toCsv(head: string[], rows: (string | number | null)[][]) {
   const cell = (v: string | number | null) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   return "\uFEFF" + [head, ...rows].map(r => r.map(cell).join(";")).join("\r\n");
 }
+
+/** Learning phase of an ad set, as Meta's `learning_stage_info.status`. */
+export type Learning = { status: "LEARNING" | "SUCCESS" | "FAIL"; conversions: number | null; threshold: number | null };
+export function learningOf(raw: unknown): Learning | null {
+  const r = rec(raw), status = String(r.status ?? "");
+  if (status !== "LEARNING" && status !== "SUCCESS" && status !== "FAIL") return null;
+  const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? x : null; };
+  return { status, conversions: n(r.conversions), threshold: n(r.dynamic_lp_conversions_threshold) };
+}
+/** The "Delivery" column of the Ads Manager: Meta's words and colors (green active, blue learning, amber limited...). */
+export type DeliveryTone = "active" | "learning" | "limited" | "review" | "error" | "off" | "done";
+export function delivery(effectiveStatus: string, learning: Learning | null): { label: string; tone: DeliveryTone; hint?: string } {
+  const s = effectiveStatus;
+  if (s === "ACTIVE" && learning?.status === "LEARNING")
+    return { label: "Em aprendizado", tone: "learning", hint: `A Meta ainda está aprendendo quem responde ao anúncio${learning.conversions != null ? ` (${learning.conversions}${learning.threshold ? ` de ${learning.threshold}` : ""} resultados desde a última mudança importante)` : ""}. Evite mudar verba ou público agora: isso recomeça o aprendizado.` };
+  if (s === "ACTIVE" && learning?.status === "FAIL")
+    return { label: "Aprendizado limitado", tone: "limited", hint: "O conjunto não gera resultados suficientes para a Meta terminar o aprendizado. Junte conjuntos parecidos, aumente a verba ou amplie o público." };
+  if (s === "ACTIVE") return { label: "Ativo", tone: "active" };
+  if (["DISAPPROVED", "WITH_ISSUES"].includes(s)) return { label: statusLabels[s], tone: "error" };
+  if (["PENDING_REVIEW", "IN_PROCESS", "PREAPPROVED", "PENDING_BILLING_INFO"].includes(s)) return { label: statusLabels[s], tone: "review" };
+  if (s === "COMPLETED") return { label: statusLabels[s], tone: "done" };
+  if (s === "PAUSED") return { label: "Desativado", tone: "off" };
+  return { label: statusLabels[s] ?? s, tone: "off" };
+}
+export const deliveryColors: Record<DeliveryTone, string> = {
+  active: "bg-[#31A24C]", learning: "bg-[#1877F2]", limited: "bg-[#F7B928]", review: "bg-[#F7B928]", error: "bg-[#E41E3F]", off: "bg-[#BCC0C4]", done: "bg-[#65676B]",
+};
