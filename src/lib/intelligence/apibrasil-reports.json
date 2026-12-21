@@ -1,0 +1,346 @@
+[
+  {
+    "id": "09592cd8-0874-4f6c-8e9a-dfc385aac971",
+    "code": "br.cpf.profile",
+    "provider": "apibrasil_cpf_profile",
+    "label": "Cadastro por CPF",
+    "cost": 0.35,
+    "category": "pessoas_contatos",
+    "description": "Identificação, telefones, e-mails e endereços cadastrados. Os vínculos podem estar desatualizados.",
+    "path": "/consulta/cpf/credits",
+    "tipo": "cadastro-pf-basico",
+    "fields": [
+      {
+        "name": "cpf",
+        "label": "CPF",
+        "kind": "cpf"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "data_nascimento": true,
+      "documento": true,
+      "emails": [true],
+      "enderecos": [
+        {
+          "bairro": true,
+          "cep": true,
+          "cidade": true,
+          "complemento": true,
+          "logradouro": true,
+          "numero": true,
+          "uf": true
+        }
+      ],
+      "faixa_salarial": true,
+      "idade": true,
+      "nome": true,
+      "nome_mae": true,
+      "renda_estimada": {
+        "texto": true,
+        "valor": true
+      },
+      "resumo": {
+        "total_emails": true,
+        "total_enderecos": true,
+        "total_telefones": true
+      },
+      "sexo": true,
+      "signo": true,
+      "telefones": [
+        {
+          "numero": true,
+          "operadora": true,
+          "telemarketing_bloqueado": true,
+          "tipo": true,
+          "whatsapp": true
+        }
+      ]
+    },
+    "fixture": {
+      "cpf": "12345678909"
+    }
+  },
+  {
+    "id": "12251897-ddd0-11f1-98bb-bc24118aba26",
+    "code": "br.phone.records",
+    "provider": "apibrasil_phone_records",
+    "label": "CPF e CNPJ por telefone",
+    "cost": 1.9,
+    "category": "pessoas_contatos",
+    "description": "Operadora, cadastros e vínculos associados ao telefone. A associação não comprova a titularidade atual.",
+    "path": "/consulta/cpf-cnpj-pelo-telefone/credits",
+    "tipo": "cpf-cnpj-pelo-telefone",
+    "fields": [
+      {
+        "name": "phone",
+        "label": "Telefone com DDD",
+        "kind": "phone"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "ddd": true,
+      "operadora": true,
+      "proprietarios": [
+        {
+          "cnpj": true,
+          "cpf": true,
+          "razao_social": true,
+          "nome_fantasia": true,
+          "emails": [true],
+          "data_nascimento": true,
+          "documento": true,
+          "enderecos": [
+            {
+              "bairro": true,
+              "cep": true,
+              "cidade": true,
+              "complemento": true,
+              "logradouro": true,
+              "numero": true,
+              "rua": true,
+              "uf": true
+            }
+          ],
+          "idade": true,
+          "menor_idade": {
+            "chave": true,
+            "existe_menor": true,
+            "faixa_etaria": true,
+            "mensagem": true
+          },
+          "nome": true,
+          "obito": true,
+          "sexo": true,
+          "telefones": [
+            {
+              "ddd": true,
+              "operadora": true,
+              "telefone": true
+            }
+          ]
+        }
+      ],
+      "telefone": true,
+      "vinculos": [
+        {
+          "cnpj": true,
+          "cpf": true,
+          "razao_social": true,
+          "nome_fantasia": true,
+          "emails": [true],
+          "data_nascimento": true,
+          "documento": true,
+          "idade": true,
+          "menor_idade": {
+            "chave": true,
+            "existe_menor": true,
+            "faixa_etaria": true,
+            "mensagem": true
+          },
+          "nome": true,
+          "obito": true,
+          "sexo": true,
+          "telefones": [
+            {
+              "ddd": true,
+              "operadora": true,
+              "telefone": true
+            }
+          ],
+          "enderecos": [
+            {
+              "bairro": true,
+              "cep": true,
+              "cidade": true,
+              "complemento": true,
+              "logradouro": true,
+              "numero": true,
+              "rua": true,
+              "uf": true
+            }
+          ]
+        }
+      ]
+    },
+    "fixture": {
+      "phone": "11999998888"
+    }
+  },
+  {
+    "id": "b2541d8-ac08-11ef-bacf-000c29868aya1",
+    "code": "br.cpf.status",
+    "provider": "apibrasil_cpf_status",
+    "label": "CPF na Receita Federal",
+    "cost": 0.34,
+    "category": "pessoas_contatos",
+    "description": "Situação cadastral do CPF e data de referência. Não é uma análise de crédito.",
+    "path": "/consulta/cpf/credits",
+    "tipo": "receita-federal",
+    "fields": [
+      {
+        "name": "cpf",
+        "label": "CPF",
+        "kind": "cpf"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "code": true,
+      "content": {
+        "nome": {
+          "conteudo": {
+            "data_nascimento": true,
+            "documento": true,
+            "idade": true,
+            "mae": true,
+            "nome": true,
+            "sexo": true,
+            "situacao_receita": true,
+            "situacao_receita_data": true,
+            "tipo_documento": true
+          },
+          "existe_informacao": true
+        },
+        "protocolo": true
+      },
+      "date": true,
+      "hour": true,
+      "message": true,
+      "revision": true
+    },
+    "fixture": {
+      "cpf": "12345678909"
+    }
+  },
+  {
+    "id": "fd55b7f7-ddcf-11f1-98bb-bc24118aba26",
+    "code": "br.cpf.companies",
+    "provider": "apibrasil_cpf_companies",
+    "label": "Empresas por CPF",
+    "cost": 0.41,
+    "category": "pessoas_contatos",
+    "description": "CNPJ, razão social, endereço e participação informada pela fonte para cada empresa relacionada.",
+    "path": "/consulta/cpf/credits",
+    "tipo": "empresas-por-cpf",
+    "fields": [
+      {
+        "name": "cpf",
+        "label": "CPF",
+        "kind": "cpf"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cpf": true,
+      "empresas_relacionadas": [
+        {
+          "bairro": true,
+          "cep": true,
+          "cnae_classificacao": true,
+          "cnpj": true,
+          "complemento": true,
+          "data_abertura": true,
+          "dt_entrada_sociedade": true,
+          "endereco_completo": true,
+          "faturamento": true,
+          "flag_liquidacao_extrajudicial": true,
+          "flag_mei": true,
+          "flag_recuperacao_judicial": true,
+          "latitude": true,
+          "logradouro": true,
+          "longitude": true,
+          "mapa": true,
+          "municipio": true,
+          "natureza_juridica": true,
+          "numero": true,
+          "porte_empresa": true,
+          "qualificacao_socio": true,
+          "razao_social": true,
+          "situacao_cadastral": true,
+          "tipo_logradouro": true,
+          "uf": true
+        }
+      ],
+      "encontrado": true
+    },
+    "fixture": {
+      "cpf": "12345678909"
+    }
+  },
+  {
+    "id": "de1c7f30-142b-48bf-8b0e-a6460c479c06",
+    "code": "br.phone.profile",
+    "provider": "apibrasil_phone_profile",
+    "label": "Cadastro por telefone celular",
+    "cost": 0.64,
+    "category": "pessoas_contatos",
+    "description": "Busca contatos e endereços associados ao celular. Pode haver homônimos ou dados antigos.",
+    "path": "/consulta/cpf/credits",
+    "tipo": "enriquecimento-lead",
+    "fields": [
+      {
+        "name": "phone",
+        "label": "Telefone com DDD",
+        "kind": "phone"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "data_nascimento": true,
+      "documento": true,
+      "emails": [true],
+      "enderecos": [
+        {
+          "bairro": true,
+          "cep": true,
+          "cidade": true,
+          "complemento": true,
+          "logradouro": true,
+          "numero": true,
+          "uf": true
+        }
+      ],
+      "entrada": {
+        "celular": true,
+        "email": true
+      },
+      "faixa_salarial": true,
+      "idade": true,
+      "nome": true,
+      "nome_mae": true,
+      "perfil_lead": {
+        "faixa_etaria": true,
+        "possui_email": true,
+        "possui_telefone": true,
+        "possui_whatsapp": true,
+        "renda_informada": true
+      },
+      "renda_estimada": {
+        "texto": true,
+        "valor": true
+      },
+      "resumo": {
+        "total_emails": true,
+        "total_enderecos": true,
+        "total_telefones": true
+      },
+      "sexo": true,
+      "signo": true,
+      "situacao": true,
+      "telefones": [
+        {
+          "numero": true,
+          "operadora": true,
+          "telemarketing_bloqueado": true,
+          "tipo": true,
+          "whatsapp": true
+        }
+      ]
+    },
+    "fixture": {
+      "phone": "11999998888"
+    }
+  }
+]

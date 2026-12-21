@@ -1,7 +1,8 @@
 import 'server-only';
+import {isPanelReport} from '../report-access';
 import {reviewedApiBrasilRequest,reviewedApiBrasilResult} from './apibrasil-contract-execution';
 import type {IntelligenceServiceDefinition} from '../catalog';
-import {validateCpf,validateCnpj} from '../validators';
+import {validateCpf,validateCnpj,validatePhone} from '../validators';
 import {loadConsultationCredentials} from './credentials';
 import type {ApiBrasilCall} from './apibrasil-mcp';
 import {callApiBrasilHttp,type ApiBrasilHttpRequest} from './apibrasil-http';
@@ -46,13 +47,42 @@ export function parseApiBrasilResult(raw:unknown,serviceCode:string,input:Record
  const actualCostBrl=apiBrasilMoney(body.tax??body.valor_consulta);const extra=record(body.extra_charges).total;
  if(actualCostBrl===null||(extra!==undefined&&apiBrasilMoney(extra)!==0))throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
  // Strip account details and all fields not part of the reviewed output contract.
- const data=record(body.data);let result:Record<string,unknown>;
- if(serviceCode==='br.phone.operator'&&input.phone&&body.homolog===false){
-  const expected=String(input.phone).replace(/\D/g,'').replace(/^(?:00)?55(?=\d{10,11}$)/,'');
-  const returned=Array.isArray(data.results)?record(data.results[0]).telefone:null;
-  if(!returned||String(returned).replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'')!==expected)throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
+ const operator = serviceCode === 'br.phone.operator';
+ // The phone endpoint documents "response", but the gateway also sends "data".
+ // Do not select a result from conflicting envelopes or another query.
+ if (operator && body.data != null && body.response != null) throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
+ const payload = operator ? (body.data ?? body.response) : body.data;
+ const data=record(payload);let result:Record<string,unknown>;
+ if (operator) {
+  const expected = validatePhone(String(input.phone ?? ''));
+  const matches = (value: unknown) =>
+   (typeof value === 'string' || typeof value === 'number') &&
+   validatePhone(String(value)).normalized === expected.normalized;
+  const rows = data.results;
+  if (!expected.valid || data.error === true || !Array.isArray(rows) || rows.length > 1 || (rows.length === 1 && !matches(record(rows[0]).telefone)))
+   throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
+  if (data.numbers != null && (!Array.isArray(data.numbers) || data.numbers.length !== 1 || !matches(data.numbers[0])))
+   throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
+  // The supplier may bill a successful lookup and return an explicit empty list.
+  const history = record(rows[0]).historico;
+  if (!rows.length || (Array.isArray(history) && history.length === 0)) {
+   return {result:null, actualCostBrl, warnings:['Consulta processada sem registros de operadora ou portabilidade. A fonte pode cobrar mesmo sem resultado. A ausência de registros não indica que a linha esteja inativa.']};
+  }
  }
- const reviewed=reviewedApiBrasilResult(serviceCode,body.data);
+ const reviewed=reviewedApiBrasilResult(serviceCode,payload);
+ if(reviewed && isPanelReport(serviceCode)){
+  const content=record(record(record(reviewed.content).nome).conteudo);
+  const document=reviewed.cpf??reviewed.documento??content.documento;
+  if(input.cpf && document!=null && digits(document)!==digits(input.cpf))throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
+  const phone=record(reviewed.entrada).celular??reviewed.telefone;
+  if(input.phone && phone!=null){
+   const number=digits(phone);
+   const full=number.length<=9?digits(reviewed.ddd)+number:number;
+   if(validatePhone(full).normalized!==validatePhone(String(input.phone)).normalized)throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
+  }
+  if(serviceCode==='br.cpf.status' && !Object.keys(content).length && record(record(reviewed.content).nome).existe_informacao!==false)throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
+  return {result:reviewed,actualCostBrl,warnings:['Uso restrito à finalidade autorizada. Vínculos cadastrais podem estar desatualizados e não comprovam titularidade da linha ou capacidade financeira.']};
+ }
  if(reviewed)return {result:reviewed,actualCostBrl,warnings:['Dados da fonte na data da consulta. Consulte as limitações descritas no serviço.']};
  switch(serviceCode){
  case 'br.vehicle.fipe':

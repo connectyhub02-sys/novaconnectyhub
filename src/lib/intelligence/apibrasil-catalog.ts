@@ -7,7 +7,7 @@ const definitions = [
     category: c.category,
     description: c.description,
     requiredFields: c.fields.map((f) => f.name),
-    requiresAuthorization: c.fields.some((f) => ['phone', 'placa', 'chassi'].includes(f.kind)),
+    requiresAuthorization: c.fields.some((f) => ['cpf', 'phone', 'placa', 'chassi'].includes(f.kind)),
     evidenceLevel: 'source_verified' as const,
   })),
   {

@@ -1,3 +1,4 @@
+import reports from './apibrasil-reports.json';
 import expansion from './apibrasil-expanded.json';
 import contracts from './apibrasil-contracts.json';
 
@@ -6,6 +7,7 @@ export type ConsultationInputField = {
   label: string;
   kind:
     | 'text'
+    | 'cpf'
     | 'cnpj'
     | 'uf'
     | 'cep'
@@ -38,5 +40,5 @@ export type ApiBrasilContract = {
 };
 // Manually reviewed input and output contracts, against supplier OpenAPI examples.
 // No discovery endpoint, arbitrary tipo, URL, HTTP method or raw result passthrough.
-export const APIBRASIL_CONTRACTS = [...contracts, ...expansion] as unknown as ApiBrasilContract[];
+export const APIBRASIL_CONTRACTS = [...contracts, ...expansion, ...reports] as unknown as ApiBrasilContract[];
 export const apiBrasilContract = (code: string) => APIBRASIL_CONTRACTS.find((c) => c.code === code);

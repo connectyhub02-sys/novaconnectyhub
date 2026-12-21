@@ -1,5 +1,11 @@
 # Contexto da ConnectyHub
 
+## Consultas e Pesquisa — 21/12/2026
+
+O catálogo de referência da APIBrasil tem 650 produtos. O painel oferece por padrão os serviços executáveis e deixa o inventário de integrações para a administração. A operação interna usa a unidade ativa validada pelo servidor, o custo do fornecedor e o histórico exclusivo de `admin_internal`. O cliente usa a carteira de consultas, seus direitos por serviço e a tarifa de venda. Manter a simulação gratuita identificada e exigir revisão de preço e confirmação antes do envio pago. Respostas incertas exigem conferência no histórico e no fornecedor, sem reenvio automático.
+
+O contrato de operadora e portabilidade informa a prestadora de origem e os eventos retornados. Não comprova titularidade, vínculo empresarial ou linha ativa. Conferência cadastral compara dados já fornecidos com autorização. Para ampliar a cobertura, conferir finalidade, entradas, retorno permitido, tarifa e homologação por produto. A lista pública do fornecedor inclui também assinaturas, comunicação e operações fora do escopo de consulta. Consultar o [estado operacional](estado-operacional.md) para números publicados e evidências de execução.
+
 ## Menu da operação própria — 19/12/2026
 
 O primeiro bloco do administrador espelha as ferramentas do cliente, com duas exceções no grupo Meu escritório. “Meus projetos” e “Minhas compras” são exclusivos do painel do cliente, inclusive na busca. Mantenha a regra de visibilidade dos projetos contratados no cliente. No administrativo, a gestão permanece em Infraestrutura e em Projetos e chaves. Links antigos de projetos levam a Infraestrutura, e os de compras levam ao início da operação.
@@ -409,3 +415,9 @@ Admin e cliente usam conexão Bing própria da organização, com consentimento 
 ### Reservas de gerações de IA — decisão e correção de 29/11/2026
 
 Saldo total e saldo disponível são distintos: disponível desconta reservas. O topo dos painéis deve explicitar o disponível, com total/reservas acessíveis. Gerações síncronas incertas sem resultado ou consumo comprovado não prendem o saldo indefinidamente: após 24 horas, conciliação sob bloqueio libera a reserva sem débito, preserva auditoria e encerra a operação de forma idempotente. Eventual custo desconhecido do fornecedor é assumido pela plataforma e não apresentado como custo zero comprovado. Não aplicar essa regra a recursos assíncronos, resultados recuperáveis ou operações com evidência financeira. Detalhes e publicação em [recuperação de reservas](recuperacao-reservas-ia-2026-11-29.md).
+
+## Relatórios cadastrais por CPF e telefone • 21/12/2026
+
+As cinco consultas cadastrais de pessoa física e telefone em `apibrasil-reports.json` são individuais. Os painéis usam a mesma tela, com seleção explícita, conferência do preço, finalidade e autorização antes do envio. A operação interna fica em `admin_internal` e não consome saldo de clientes. No painel do cliente, acesso de proprietário, administrador da empresa ou administrador da plataforma, com validação da carteira e dos serviços contratados. Não disponibilizar esses relatórios a chaves de consulta, agentes ou lotes. As compras anteriores conservam seus termos.
+
+O resultado detalhado segue contratos de saída. Credenciais, saldo do fornecedor, metadados internos e links de PDF do fornecedor não compõem o relatório. Os contatos são associações da base, sem comprovação de titularidade ou capacidade financeira. Reabertura por organização e canal a partir do resultado cifrado dentro da validade. O PDF é gerado localmente no navegador a partir do mesmo recibo, sem reenviar dados ou consultar a fonte novamente. Os arquivos baixados ficam sob responsabilidade de quem os exportou.

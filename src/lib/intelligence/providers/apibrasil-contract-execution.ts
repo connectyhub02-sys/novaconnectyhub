@@ -4,7 +4,7 @@ import {
   type ApiBrasilOutputShape,
   type ConsultationInputField,
 } from '../apibrasil-contracts';
-import { validateCnpj, validatePhone } from '../validators';
+import { validateCnpj, validatePhone, validateCpf } from '../validators';
 
 const invalid = (): never => {
   throw Error('INTELLIGENCE_INPUT_INVALID');
@@ -17,6 +17,11 @@ function value(field: ConsultationInputField, raw: unknown): string | number {
   const text = String(raw).trim();
   if (!text || text.length > 200) return invalid();
   switch (field.kind) {
+    case 'cpf': {
+      if (!/^(\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(text)) return invalid();
+      const cpf = validateCpf(text);
+      return cpf.valid ? cpf.normalized : invalid();
+    }
     case 'cnpj': {
       const cnpj = text.replace(/[.\/-]/g, '').toUpperCase();
       return validateCnpj(cnpj).valid ? cnpj : invalid();
@@ -74,6 +79,11 @@ export function reviewedApiBrasilRequest(code: string, input: Record<string, unk
   if (!contract) return null;
   const fields = Object.fromEntries(contract.fields.map((f) => [f.name, value(f, input[f.name])]));
   const payload: Record<string, unknown> = { tipo: contract.tipo, ...fields, homolog: false };
+  if (code === 'br.phone.records' || code === 'br.phone.profile') {
+    delete payload.phone;
+    if (code === 'br.phone.profile' && String(fields.phone).length !== 11) return invalid();
+    payload[code === 'br.phone.records' ? 'telefone' : 'celular'] = fields.phone;
+  }
   if (code === 'br.phone.operator') {
     delete payload.phone;
     payload.numbers = [fields.phone];
@@ -133,12 +143,25 @@ export function reviewedApiBrasilResult(code: string, raw: unknown): Record<stri
     contract.outputRoot && Object.hasOwn(raw, contract.outputRoot)
       ? (raw as Record<string, unknown>)[contract.outputRoot]
       : raw;
-  const result = project(source, contract.output) as Record<string, unknown>;
+  // In live phone records the supplier sometimes groups related addresses
+  // into a nested list (including [[]] for no addresses).
+  const fields = source as Record<string, unknown> | null;
+  const normalized =
+    code === 'br.phone.records' && Array.isArray(fields?.vinculos)
+      ? {
+          ...fields,
+          vinculos: fields.vinculos.map((row) =>
+            Array.isArray(row?.enderecos) ? { ...row, enderecos: row.enderecos.flat(1) } : row,
+          ),
+        }
+      : source;
+  const result = project(normalized, contract.output) as Record<string, unknown>;
   if (!result || !Object.keys(result).length) return uncertain();
   if (code === 'br.phone.operator') {
     const rows = result.results;
     if (!Array.isArray(rows) || rows.length !== 1 || !Array.isArray(rows[0]?.historico)) return uncertain();
-    if (rows[0].historico.some((v: Record<string, unknown>) => !v?.prestadora && !v?.razao_social)) return uncertain();
+    if (rows[0].historico.some((v: Record<string, unknown>) => !v?.prestadora && !v?.razao_social))
+      return uncertain();
   }
   return result;
 }

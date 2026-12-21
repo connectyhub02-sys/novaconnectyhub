@@ -1,10 +1,11 @@
+import {isPanelReport} from './report-access';
 import { INTELLIGENCE_PRICE_VERSION, INTELLIGENCE_SERVICES } from './catalog';
 const json = <T extends object>(schema: T) => ({ 'application/json': { schema } });
 const object = { type: 'object', additionalProperties: true };
 const error = { description: 'Código de erro INTELLIGENCE_*; nunca repita uma operação incerta com outra chave.', content: json({type:'object',properties:{error:{type:'string'}}}) };
 const responses = { '200': { description: 'Operação concluída', content: json(object) }, '400':error,'401':error,'402':error,'403':error,'409':error,'429':error,'503':error };
 const secured = { security: [{ ConsultationKey: [] }] };
-const serviceCode = { type: 'string', description:'Consulte GET /services para disponibilidade real, requiredFields e optionalFields. Serviços pagos em preparação não executam em produção.', enum: INTELLIGENCE_SERVICES.filter(s=>s.provider!=='bigdatacorp').map(s=>s.code) };
+const serviceCode = { type: 'string', description:'Consulte GET /services para disponibilidade real, requiredFields e optionalFields. Serviços pagos em preparação não executam em produção.', enum: INTELLIGENCE_SERVICES.filter(s=>s.provider!=='bigdatacorp'&&!isPanelReport(s.code)).map(s=>s.code) };
 export const intelligenceOpenApi = {
   openapi:'3.1.0', info:{title:'ConnectyHub — Consultas e Pesquisa',version:INTELLIGENCE_PRICE_VERSION,
     description:'Saldo de consultas em reais. Os campos técnicos em Credits usam 100 unidades por real. Tarifas publicadas no catálogo; executable informa integração liberada; falhas operacionais retornam 503 sem confundir com saldo insuficiente do cliente (402). Sandbox explícito, sem débito. Resultados: 30 dias; arquivos de entrada: 7 dias.'},
