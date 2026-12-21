@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 21/12/2026 — Teste de telefone após a publicação de 7d3f8b2c
+
+- Em produção, uma consulta no painel interno ficou em conferência após débito de R$ 0,04 na APIBrasil. O extrato registrou 40.028 ms. Não foi possível recuperar o conteúdo dessa primeira resposta. Não repetir automaticamente.
+- Testes adicionais autorizados diretamente na APIBrasil. CPF e CNPJ pelo Telefone (R$ 1,90) e Lead Enriquecido por E-mail ou Celular (R$ 0,64) devolveram cadastros associados à entrada. São dois produtos distintos, ainda fora dos painéis. Vínculos em bases cadastrais não comprovam titularidade, controle da linha ou participação societária. A consulta de portabilidade (R$ 0,04) devolveu sucesso e uma lista vazia em `data.results`. Saldo do fornecedor de R$ 45,70 para R$ 43,08 incluindo a primeira tentativa e estes três testes. Três ensaios em homologação sem custo.
+- Ajuste local em teste, sem nova publicação. O leitor de operadora aceita os formatos `response` e `data`, valida o número e distingue lista vazia explícita de resposta inválida. O teste com a lista vazia foi reproduzido localmente, sem nova chamada paga. A política anterior de cobrança por consulta sem resultado continua aplicável. Passaram 308 testes em 20 suítes, TypeScript e ESLint.
+
 ## 21/12/2026 — Consultas da ConnectyHub e expansão da APIBrasil
 
 - Aplicação `7d3f8b2c69342d0daadea6547c7686dfd0ef355a` em b/3131. Versão anterior `1a997783b99357097407cdf2b5f428a291789ef2` em a/3130. A reversão da aplicação não desfaz o banco. Backup prévio das políticas, tarifas, preços do catálogo e planos em `/opt/connectyhub/app/backups/consultas-2112-7d3f8b2c/pre-0327.dump`. Lista do arquivo conferida, sem ensaio de restauração.
