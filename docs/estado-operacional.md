@@ -26,7 +26,7 @@
 - Prévia: `POST /api/dashboard/meta-ad-preview` chama `act_X/generatepreviews` e devolve o iframe da própria Meta para cada posicionamento, sem criar nada na conta. Foi incluída a opção "Ver todos". Quando o botão do anúncio depende do destino criado (WhatsApp, formulário), a prévia mostra "Saiba mais" e avisa disso. Em vídeo, e quando a Meta falha, aparece o desenho local de antes.
 - Campanhas do gestor anteriores a esta versão continuam com o campo antigo `placement`.
 - Escolha de material: Instagram e Facebook mostram só carrosséis, só vídeos ou só fotos, conforme o formato, com a opção "Ver todas". O quadro clicado mostra "Copiando…" durante a cópia.
-- Pendente: conferir em produção a prévia da Meta com a conta ConnectyHub - Anúncios (BRL).
+- Conferido em produção (907ccc2, slot b) com a conta ConnectyHub - Anúncios (BRL). A Meta serve a prévia em `business.facebook.com`, e a foto aparece no Feed do Facebook.
 
 ## 21/12/2026 — Meta Ads: redesenho dos modelos de campanha e de formulário
 
