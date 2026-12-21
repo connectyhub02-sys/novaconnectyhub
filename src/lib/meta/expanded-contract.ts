@@ -93,7 +93,7 @@ export const extendedMeta = {
       bid_amount_brl: { type: "number", minimum: 0.01 },
       audience: {
         type: "object",
-        description: "ageMin/ageMax (18-65), genders [1 homens, 2 mulheres], interests [{id,name}], customAudiences e excludedAudiences (ids), places [{latitude,longitude,radiusKm}], zips (CEPs), advantageAudience, placements {automatic:false, positions:{facebook:[feed,story,facebook_reels,marketplace,video_feeds,search], instagram:[stream,story,reels,explore,explore_home], messenger:[story], audience_network:[classic]}}",
+        description: "ageMin/ageMax (18-65), genders [1 homens, 2 mulheres], interests [{id,name}], customAudiences e excludedAudiences (ids), places [{latitude,longitude,radiusKm}], zips (CEPs), advantageAudience, placements {automatic:true} (Advantage+, a Meta escolhe) ou {automatic:false, positions:{facebook:[feed,profile_feed,marketplace,video_feeds,right_hand_column,story,facebook_reels,instream_video,search], instagram:[stream,profile_feed,explore,explore_home,story,reels,profile_reels,ig_search], messenger:[story], audience_network:[classic,rewarded_video]}, devices:all|mobile|desktop, os:all|android|ios (só com devices mobile)}",
       },
       connection_id: id,
     },

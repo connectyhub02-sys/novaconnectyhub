@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { CalendarClock, FileText, Rocket, X } from "lucide-react";
 import { brl, type AdDestination } from "@/lib/meta/ad-options";
-import { bidStrategies, describeStart, objectiveChoices, placementOptions, type Interest, type Platform } from "@/lib/meta/ad-structure";
+import { bidStrategies, describeStart, objectiveChoices, type Interest } from "@/lib/meta/ad-structure";
+import { initialPlacements, toPlacements, type PlacementState } from "./meta-placements";
 import { adInput, MoneyInput } from "./meta-ad-parts";
 
 const option = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
@@ -63,9 +64,8 @@ export function StructureFields({ destination, value, onChange, pixelReady }: { 
 
 /* ---------- Audience: age, gender, interests, saved audiences and placements ---------- */
 
-export type AudienceState = { ageMin: number; ageMax: number; gender: "all" | "1" | "2"; interests: Interest[]; include: string[]; exclude: string[]; advantage: boolean; manualPlacements: boolean; positions: Partial<Record<Platform, string[]>>; zips: string };
-export const initialAudience: AudienceState = { ageMin: 18, ageMax: 65, gender: "all", interests: [], include: [], exclude: [], advantage: true, manualPlacements: false,
-  positions: { facebook: ["feed", "story", "facebook_reels"], instagram: ["stream", "story", "reels", "explore"] }, zips: "" };
+export type AudienceState = { ageMin: number; ageMax: number; gender: "all" | "1" | "2"; interests: Interest[]; include: string[]; exclude: string[]; advantage: boolean; placements: PlacementState; zips: string };
+export const initialAudience: AudienceState = { ageMin: 18, ageMax: 65, gender: "all", interests: [], include: [], exclude: [], advantage: true, placements: initialPlacements, zips: "" };
 type SavedAudience = { id: string; name: string; subtype: string; size: number | null };
 
 /** What the API receives in "audience". Special categories send only saved audiences and placements. */
@@ -74,7 +74,7 @@ export function audienceBody(a: AudienceState, special: boolean) {
   return {
     ...(special ? {} : { ageMin: a.ageMin, ageMax: a.ageMax, ...(a.gender === "all" ? {} : { genders: [Number(a.gender)] }), interests: a.interests, advantageAudience: a.advantage, ...(zips.length ? { zips } : {}) }),
     customAudiences: a.include, excludedAudiences: a.exclude,
-    placements: a.manualPlacements ? { automatic: false, positions: a.positions } : { automatic: true },
+    placements: toPlacements(a.placements),
   };
 }
 
@@ -123,17 +123,6 @@ export function AudienceFields({ url, value, onChange, special }: { url: string;
               <button type="button" className={chip(value.include.includes(a.id))} onClick={() => onChange({ ...value, include: toggle(value.include, a.id), exclude: value.exclude.filter(x => x !== a.id) })}>Incluir</button>
               <button type="button" className={chip(value.exclude.includes(a.id))} onClick={() => onChange({ ...value, exclude: toggle(value.exclude, a.id), include: value.include.filter(x => x !== a.id) })}>Excluir</button>
             </span></div>)}</div>}
-    </div>
-    <div><p className={label}>Posicionamentos</p>
-      <div className="mt-1 flex flex-wrap gap-1.5">
-        <button type="button" className={chip(!value.manualPlacements)} onClick={() => onChange({ ...value, manualPlacements: false })}>Automáticos (recomendado)</button>
-        <button type="button" className={chip(value.manualPlacements)} onClick={() => onChange({ ...value, manualPlacements: true })}>Escolher onde aparece</button>
-      </div>
-      {value.manualPlacements && <div className="mt-2 grid gap-2 sm:grid-cols-2">{(Object.keys(placementOptions) as Platform[]).map(p =>
-        <fieldset key={p} className="rounded-lg border border-slate-200 p-2"><legend className="px-1 text-xs font-semibold capitalize text-slate-700">{p === "audience_network" ? "Rede de parceiros" : p}</legend>
-          {(placementOptions[p] as readonly (readonly [string, string])[]).map(([v, l]) => <label key={v} className="flex items-center gap-2 text-xs text-slate-700">
-            <input type="checkbox" checked={(value.positions[p] ?? []).includes(v)} onChange={() => onChange({ ...value, positions: { ...value.positions, [p]: toggle(value.positions[p] ?? [], v) } })}/>{l}</label>)}
-        </fieldset>)}</div>}
     </div>
   </div>;
 }

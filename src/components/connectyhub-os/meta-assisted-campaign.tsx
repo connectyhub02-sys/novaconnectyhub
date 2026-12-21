@@ -1,4 +1,5 @@
 "use client";
+import { PlacementPicker, PlacementPreview, initialPlacements, placementSummary, type PlacementState } from "./meta-placements";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Film, Globe2, Image as ImageIcon, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
@@ -42,6 +43,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
   const [setup, setSetup] = useState<AdSetup>();
   const [products, setProducts] = useState<AdProduct[]>([]);
   const [step, setStep] = useState(0);
+  const [placements, setPlacements] = useState<PlacementState>(initialPlacements);
   const [loadError, setLoadError] = useState("");
   const activity = manager?.activity ?? "";
   const [dest, setDest] = useState<DestinationState>({ kind: "", sender: "", site: "", questions: ["FULL_NAME", "PHONE"], privacy: "" });
@@ -124,7 +126,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
       const file = await run("media", video ? "Enviando o vídeo para a Meta" : "Enviando a imagem para a Meta", "upload_ad_media", { media_id: media[0].id });
       const campaign = await run("campaign", "Criando a campanha", "create_campaign", { name, country: "BR", category: a.category, destination });
       const set = await run("set", "Preparando o público", "create_adset", { name, country: "BR", city_keys: a.where === "city" ? a.cities.map(c => c.key) : undefined, destination,
-        ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, ...adsetFields(destination, structure, Math.round(a.budget * 100) / 100, schedule, initialAudience, a.category !== "NONE") });
+        ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, ...adsetFields(destination, structure, Math.round(a.budget * 100) / 100, schedule, { ...initialAudience, placements }, a.category !== "NONE") });
       await run("creative", "Montando o anúncio", "create_creative", { name, message: ad.message.trim(), headline: ad.headline.trim(), description: ad.description.trim(), call_to_action: ctaAllowed(destination, ad.cta) ? ad.cta : undefined, destination, ...target,
         ...(video ? { video_id: file.video_id, video_receipt: file.receipt } : { image_hash: file.image_hash, image_receipt: file.receipt }) });
       await run("ad", "Conferindo o anúncio", "create_ad", { name, adset_id: set.id, creative_id: current.creative.id });
@@ -171,6 +173,8 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
             <button type="button" onClick={() => setA({ ...a, where: "city" })} className={option(a.where === "city")}><MapPin className="mt-0.5 text-rose-500" size={20}/><span><b className="block text-sm">Em cidades que eu escolher</b><span className="text-xs text-slate-500">Uma ou várias cidades, cada uma com 25 km ao redor.</span></span></button>
             {a.where === "city" && <CityMultiPicker url={url} value={a.cities} onChange={cities => setA({ ...a, cities })}/>}
             <button type="button" onClick={() => setA({ ...a, where: "country" })} className={option(a.where === "country")}><Globe2 className="mt-0.5 text-blue-600" size={20}/><span><b className="block text-sm">No Brasil inteiro</b><span className="text-xs text-slate-500">Para quem vende online ou atende todo o país.</span></span></button>
+            <p className="pt-2 text-sm font-semibold text-slate-900">Onde o anúncio aparece</p>
+            <PlacementPicker value={placements} onChange={setPlacements}/>
           </>}
 
           {step === 3 && <>
@@ -195,6 +199,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
             <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm">
               {[["Objetivo", destinationSummary(dest, setup, product)], ["Anúncio de", subject],
                 ["Onde", a.where === "city" ? a.cities.map(c => c.name).join(", ") + " (25 km ao redor de cada)" : "Brasil inteiro"],
+                ["Posicionamentos", placements.automatic ? "Advantage+ (a Meta escolhe)" : placementSummary(placements)],
                 ["Investimento", `${brl(a.budget)} por dia, ${a.days} dia(s), até ${brl(a.budget * a.days)}`],
                 ["Início", schedule.startMode === "later" && schedule.startAt ? "Agendado" : "Assim que publicar"],
                 ["Material", media.map(m => m.fileName).join(", ")], ["Título", ad.headline || "—"], ["Texto", ad.message]].map(([k, v]) =>
@@ -218,8 +223,8 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
         </div>}
       </div>
       <aside className="lg:sticky lg:top-4 lg:self-start">
-        <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Prévia no celular</p>
-        <AdPhonePreview brand={setup.pageName} text={ad.message} media={media} headline={ad.headline} description={ad.description} destination={destination} cta={ad.cta} productImage={product?.image} productTitle={subject} link={link}/>
+        <PlacementPreview companyId={companyId} placements={placements} content={{ media, message: ad.message, headline: ad.headline, description: ad.description, cta: ad.cta, destination, link }}
+          fallback={<AdPhonePreview brand={setup.pageName} text={ad.message} media={media} headline={ad.headline} description={ad.description} destination={destination} cta={ad.cta} productImage={product?.image} productTitle={subject} link={link}/>}/>
       </aside>
     </div>
   </div>;

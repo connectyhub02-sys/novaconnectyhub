@@ -1,4 +1,5 @@
 "use client";
+import { PlacementPicker, PlacementPreview } from "./meta-placements";
 import { useEffect, useState } from "react";
 import { Film, Image as ImageIcon, Megaphone } from "lucide-react";
 import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
@@ -136,8 +137,11 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
               <ScheduleFields value={schedule} onChange={setSchedule}/>
               {shape.budgetType === "daily" ? <BudgetTotal daily={budget} days={days}/> : <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">Verba: <b>{spendText(budget, "total", days)}</b>.</p>}
             </div>
-            <div className={section}><p className={heading}>Público e posicionamentos</p>
+            <div className={section}><p className={heading}>Público</p>
               <AudienceFields url={url} value={audience} onChange={setAudience} special={special}/>
+            </div>
+            <div className={section}><p className={heading}>Posicionamentos</p>
+              <PlacementPicker value={audience.placements} onChange={placements => setAudience({ ...audience, placements })}/>
             </div>
             <div className={section}><p className={heading}>5. Criativo (obrigatório)</p>
               <div className="grid grid-cols-2 gap-2">{([["image", ImageIcon, "Foto", "Uma imagem"], ["video", Film, "Vídeo", "Um vídeo MP4; a capa sai do próprio vídeo"]] as const).map(([id, Icon, label, hint]) =>
@@ -159,8 +163,8 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
           {!busy && (started || uncertain) && <button type="button" className="text-sm text-blue-700" onClick={() => { setDone({}); setUncertain(false); setError(""); setMedia([]); setName(""); }}>Começar outra (o que já foi criado continua na Meta)</button>}
         </div>
         <aside className="lg:sticky lg:top-4 lg:self-start">
-          <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Prévia no celular</p>
-          <AdPhonePreview brand={setup.pageName} text={texts.message} media={media} headline={texts.headline} description={texts.description} destination={destination} cta={texts.cta} productImage={product?.image} productTitle={product?.title} link={destinationLink(dest, setup, product)}/>
+          <PlacementPreview companyId={companyId} placements={audience.placements} content={{ media, message: texts.message, headline: texts.headline, description: texts.description, cta: texts.cta, destination, link: destinationLink(dest, setup, product) }}
+            fallback={<AdPhonePreview brand={setup.pageName} text={texts.message} media={media} headline={texts.headline} description={texts.description} destination={destination} cta={texts.cta} productImage={product?.image} productTitle={product?.title} link={destinationLink(dest, setup, product)}/>}/>
         </aside>
       </div>}
       {error && !setup && <p className="text-sm text-rose-700" role="alert">{error}</p>}

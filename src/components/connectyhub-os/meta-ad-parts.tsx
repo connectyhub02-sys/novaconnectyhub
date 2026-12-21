@@ -241,6 +241,7 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
   const [library, setLibrary] = useState<GalleryMedia[]>([]), [page, setPage] = useState(0), [more, setMore] = useState(false);
   const [posts, setPosts] = useState<Record<string, { items: SocialPost[]; after: string | null; notice?: string }>>({});
   const [busy, setBusy] = useState(""), [error, setError] = useState("");
+  const [importing, setImporting] = useState(""), [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -273,13 +274,13 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
     onChange(on ? picked.filter(p => p.id !== m.id) : max === 1 ? [m] : picked.length >= max ? picked : [...picked, m]);
   }
   async function importPost(network: "instagram" | "facebook", post: SocialPost) {
-    setBusy("Trazendo a publicação para a biblioteca…"); setError("");
+    setBusy("Copiando a publicação para a sua biblioteca…"); setImporting(post.id); setError("");
     try {
       const r = await fetch(query({}), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ network, postId: post.id }) });
       const d = await r.json(); if (!r.ok) throw Error(d.error || "Não foi possível usar esta publicação.");
       setLibrary(v => [...d.media.filter((m: GalleryMedia) => !v.some(x => x.id === m.id)), ...v]);
       choose(d.media);
-    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível usar esta publicação."); } finally { setBusy(""); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível usar esta publicação."); } finally { setBusy(""); setImporting(""); }
   }
   async function loadMorePosts(network: "instagram" | "facebook") {
     const state = posts[network]; if (!state?.after) return;
@@ -307,6 +308,10 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
 
   const tile = (on: boolean) => `relative aspect-square overflow-hidden rounded-lg border-2 bg-slate-100 ${on ? "border-blue-600" : "border-transparent hover:border-blue-200"}`;
   const network = source === "instagram" || source === "facebook" ? source : null;
+  // Each format shows only the posts that fit it: carousels for a carousel, videos for a video, single photos for a photo.
+  const postKind = (post: SocialPost) => post.media.length > 1 ? "carousel" : post.media[0]?.type === "video" ? "video" : "image";
+  const kindName = { carousel: "carrosséis", video: "vídeos", image: "fotos" } as const;
+  const networkPosts = network && posts[network] ? posts[network].items.filter(post => showAll || postKind(post) === mode) : [];
   return <div className="space-y-2">
     <PanelTabs variant="sub" label="Origem do material" value={source} onChange={v => { setSource(v); setError(""); }} items={[
       { id: "library", label: "Biblioteca" }, { id: "instagram", label: "Instagram" }, { id: "facebook", label: "Facebook" }, { id: "upload", label: "Enviar do computador" }]}/>
@@ -319,10 +324,14 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
     </> : <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">A biblioteca ainda não tem {mode === "video" ? "vídeos" : "imagens"}. Use uma publicação do Instagram ou do Facebook, ou envie do computador.</p>)}
     {network && (!posts[network] ? <p className="flex items-center gap-2 text-xs text-slate-500"><Loader2 size={14} className="animate-spin"/>Carregando as publicações…</p>
       : posts[network].items.length ? <>
-        <div className="grid max-h-80 grid-cols-3 gap-2 overflow-auto sm:grid-cols-5">{posts[network].items.map(post => { const first = post.media[0]; const kind = post.media.length > 1 ? "carousel" : first?.type;
-          return <button key={post.id} type="button" disabled={Boolean(busy)} onClick={() => importPost(network, post)} className={tile(false)} title={post.caption || "Publicação"}>
+        <p className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">{showAll ? "Mostrando todas as publicações." : `Mostrando só ${kindName[mode]} de ${network === "instagram" ? "Instagram" : "Facebook"}.`}
+          <button type="button" className="font-semibold text-blue-700 underline" onClick={() => setShowAll(v => !v)}>{showAll ? `Só ${kindName[mode]}` : "Ver todas"}</button></p>
+        {!networkPosts.length && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Nenhum{mode === "image" ? "a foto" : mode === "video" ? " vídeo" : " carrossel"} entre as publicações carregadas.{posts[network].after ? " Carregue mais publicações abaixo." : ""}</p>}
+        <div className="grid max-h-80 grid-cols-3 gap-2 overflow-auto sm:grid-cols-5">{networkPosts.map(post => { const first = post.media[0]; const kind = postKind(post);
+          return <button key={post.id} type="button" disabled={Boolean(busy)} onClick={() => importPost(network, post)} className={`${tile(importing === post.id)} disabled:cursor-wait`} title={post.caption || "Publicação"}>
             <Thumb url={first?.thumbnail || first?.url || ""} video={first?.type === "video" && !first.thumbnail} alt={post.caption}/>
             <span className="absolute left-1 top-1 flex items-center gap-0.5 rounded bg-slate-900/70 px-1 text-[9px] font-semibold text-white">{kind === "carousel" ? <><Images size={10}/>{post.media.length}</> : kind === "video" ? <><Film size={10}/>Vídeo</> : <><ImagePlus size={10}/>Foto</>}</span>
+            {importing === post.id && <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-white/80 text-[11px] font-semibold text-blue-800"><Loader2 size={18} className="animate-spin"/>Copiando…</span>}
           </button>; })}</div>
         {posts[network].after && <button type="button" className="text-xs font-semibold text-blue-700 underline" onClick={() => loadMorePosts(network)}>Carregar mais publicações</button>}
         <p className="text-[11px] text-slate-500">Ao escolher, a publicação é copiada para a sua biblioteca{mode === "carousel" ? " e as fotos do carrossel entram todas de uma vez" : ""}.</p>

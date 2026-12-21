@@ -2,6 +2,7 @@
  * Campaign structure options of Meta's Ads Manager that the panel, the API and Max share:
  * objective, optimization goal, budget mode, bidding, audience and placements. Pure code (no server-only).
  */
+import { placementTargeting, type Placements } from "./placements";
 import type { AdDestination } from "./ad-options";
 
 export type Objective = "OUTCOME_AWARENESS" | "OUTCOME_TRAFFIC" | "OUTCOME_ENGAGEMENT" | "OUTCOME_LEADS" | "OUTCOME_SALES";
@@ -38,14 +39,7 @@ export const bidStrategies = [
   { value: "LOWEST_COST_WITH_BID_CAP", label: "Lance máximo" },
 ] as const;
 
-export const placementOptions = {
-  facebook: [["feed", "Feed"], ["story", "Stories"], ["facebook_reels", "Reels"], ["marketplace", "Marketplace"], ["video_feeds", "Vídeos"], ["search", "Resultados de busca"]],
-  instagram: [["stream", "Feed"], ["story", "Stories"], ["reels", "Reels"], ["explore", "Explorar"], ["explore_home", "Página inicial do Explorar"]],
-  messenger: [["story", "Stories"]],
-  audience_network: [["classic", "Apps e sites parceiros"]],
-} as const;
-export type Platform = keyof typeof placementOptions;
-export type Placements = { automatic: true } | { automatic: false; positions: Partial<Record<Platform, string[]>> };
+export { placementOptions, type Platform, type Placements } from "./placements";
 
 export type Interest = { id: string; name: string };
 export type AudienceInput = {
@@ -102,19 +96,7 @@ export function buildTargeting(geo: Record<string, unknown>, raw: unknown, speci
   const audiences = (v: unknown) => Array.isArray(v) ? v.slice(0, 50).map(x => ({ id: id(x) })) : [];
   if (audiences(a.customAudiences).length) t.custom_audiences = audiences(a.customAudiences);
   if (audiences(a.excludedAudiences).length) t.excluded_custom_audiences = audiences(a.excludedAudiences);
-  const p = a.placements as Placements | undefined;
-  if (p && p.automatic === false) {
-    const positions = p.positions ?? {};
-    const platforms = (Object.keys(placementOptions) as Platform[]).filter(k => (positions[k] ?? []).length);
-    if (!platforms.length) fail("Escolha pelo menos um posicionamento.");
-    t.publisher_platforms = platforms;
-    for (const k of platforms) {
-      const allowed = (placementOptions[k] as readonly (readonly [string, string])[]).map(([v]) => v);
-      const chosen = positions[k] ?? [];
-      if (chosen.some(c => !allowed.includes(c))) fail("Posicionamento inválido.");
-      t[k === "audience_network" ? "audience_network_positions" : `${k}_positions`] = chosen;
-    }
-  }
+  Object.assign(t, placementTargeting(a.placements as Placements | undefined, fail));
   t.targeting_automation = { advantage_audience: a.advantageAudience === true && !special ? 1 : 0 };
   return t;
 }

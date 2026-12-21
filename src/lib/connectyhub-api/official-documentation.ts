@@ -155,6 +155,8 @@ Revise o custo da campanha do WhatsApp antes de iniciar. Para ativar anúncios o
 
 Os anúncios são criados na conta de anúncios escolhida na conexão Meta. Essa conta precisa estar ativa e cobrar em reais. A ConnectyHub confere isso de hora em hora e a cada abertura do painel. Se a conta estiver bloqueada ou em outra moeda, o painel avisa e mostra as contas em reais já autorizadas para a pessoa confirmar a troca. Ao reconectar, se a conta anterior não funciona e a pessoa marcou uma única conta nova em reais, essa conta passa a criar campanhas automaticamente. A troca fica registrada. Nada é criado, pausado ou apagado na Meta.
 
+Posicionamentos seguem o Gerenciador de Anúncios da Meta. Em "audience.placements", envie {automatic:true} para Advantage+, em que a Meta escolhe onde mostrar. Para escolher manualmente, envie as redes e os lugares em "positions" (Feed, Stories, Reels, Marketplace, Explorar, pesquisa, vídeos in-stream e Audience Network). "devices" limita a celular ou computador, e "os" limita a Android ou iPhone; "os" só vale com "devices": "mobile". No painel, a prévia de cada posicionamento é gerada pela própria Meta e não cria nada na conta de anúncios.
+
 ## MCP para assistentes
 
 Envie JSON-RPC 2.0 por POST para https://www.connectyhub.com.br/api/mcp com Authorization: Bearer SUA_CHAVE e Content-Type: application/json. Use initialize, notifications/initialized e tools/list. A lista depende dos escopos da chave e o projeto precisa ter MCP habilitado. Exemplo de tools/call após a inicialização:

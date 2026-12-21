@@ -385,7 +385,7 @@ export async function createAdPart(
 }
 
 /** A JPG/PNG/MP4 from this company's own media library, with its public address. */
-async function libraryMedia(client: SupabaseClient, org: string, id: unknown) {
+export async function libraryMedia(client: SupabaseClient, org: string, id: unknown) {
   if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) throw Error("Escolha uma mídia da biblioteca desta empresa.");
   const row = await client.from("content_pipeline_items").select("id,metadata").eq("organization_id", org).eq("scope", "organization")
     .eq("content_type", "meta_organic_media").eq("id", id).maybeSingle();

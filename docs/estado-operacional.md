@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 21/12/2026 — Meta Ads: posicionamentos, aparelhos e prévia real da Meta
+
+- Nos três modos de criação (manual, assistido e "Deixa com o gestor"), a pessoa escolhe entre Advantage+ e posicionamentos manuais organizados como no Gerenciador da Meta: Feeds, Stories e Reels, in-stream, pesquisa e Audience Network. Também escolhe aparelho (celular ou computador) e sistema (Android ou iPhone). Esses campos vão para a Meta como `publisher_platforms`, `*_positions`, `device_platforms` e `user_os`. Catálogo em `src/lib/meta/placements.ts`.
+- Prévia: `POST /api/dashboard/meta-ad-preview` chama `act_X/generatepreviews` e devolve o iframe da própria Meta para cada posicionamento, sem criar nada na conta. Foi incluída a opção "Ver todos". Quando o botão do anúncio depende do destino criado (WhatsApp, formulário), a prévia mostra "Saiba mais" e avisa disso. Em vídeo, e quando a Meta falha, aparece o desenho local de antes.
+- Campanhas do gestor anteriores a esta versão continuam com o campo antigo `placement`.
+- Escolha de material: Instagram e Facebook mostram só carrosséis, só vídeos ou só fotos, conforme o formato, com a opção "Ver todas". O quadro clicado mostra "Copiando…" durante a cópia.
+- Pendente: conferir em produção a prévia da Meta com a conta ConnectyHub - Anúncios (BRL).
+
 ## 21/12/2026 — Meta Ads: redesenho dos modelos de campanha e de formulário
 
 - Pedido do Magno: visual amador (texto preto sobre faixa colorida, celulares pequenos, cores demais). Os modelos de campanha agora são cards descritivos em branco/azul: objetivo, formato, chamada do anúncio entre aspas, para que serve, caminho do cliente em etapas numeradas, verba/duração/estrutura e região. Sem celular e sem emoji.

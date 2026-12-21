@@ -1,7 +1,10 @@
 import type { CreativeReport } from "./creative-policy";
+import { placementTargeting, type Placements } from "./placements";
 
 export type CampaignDestination = "WEBSITE" | "WHATSAPP" | "LEAD_FORM";
 export type CampaignSettings = { country: string; ageMin: number; ageMax: number; days: number; dailyBudget: number; currency: string; destination: string; placement: "facebook_feed" | "feeds"; category: "NONE";
+  /** Meta-style placements (Advantage+ or manual with devices and OS). Absent in older campaigns: `placement` decides. */
+  placements?: Placements;
   /** Absent in campaigns prepared before WhatsApp and lead forms existed: those are WEBSITE. */
   destinationType?: CampaignDestination; connectionId?: string; instanceId?: string; whatsappPhone?: string; questions?: string[]; privacyUrl?: string };
 export const destinationOf = (s: Pick<CampaignSettings, "destinationType">): CampaignDestination => s.destinationType ?? "WEBSITE";
@@ -34,14 +37,28 @@ export function campaignSettings(raw: unknown): CampaignSettings {
     target = { destination: "", questions, privacyUrl: httpsUrl(r.privacyUrl, "Informe o link da política de privacidade.") };
   }
   if (r.category !== "NONE") throw Error("Campanhas de categorias especiais precisam ser configuradas no Gerenciador da Meta nesta versão.");
-  if (!["facebook_feed", "feeds"].includes(String(r.placement))) throw Error("Selecione os posicionamentos.");
-  return { country, ageMin, ageMax, days, dailyBudget, currency: String(r.currency), placement: r.placement as CampaignSettings["placement"], category: "NONE", destination: "",
+  const placements = parsePlacements(r.placements);
+  const placement = placements ? (usesInstagram(placements) ? "feeds" : "facebook_feed") : r.placement;
+  if (!["facebook_feed", "feeds"].includes(String(placement))) throw Error("Selecione os posicionamentos.");
+  return { country, ageMin, ageMax, days, dailyBudget, currency: String(r.currency), placement: placement as CampaignSettings["placement"], ...(placements ? { placements } : {}), category: "NONE", destination: "",
     ...(destinationType === "WEBSITE" ? {} : { destinationType }), ...target };
+}
+const fail = (m: string): never => { throw Error(m); };
+const usesInstagram = (p: Placements) => p.automatic !== false || Boolean(p.positions.instagram?.length);
+function parsePlacements(raw: unknown): Placements | undefined {
+  if (raw === undefined) return undefined;
+  const r = record(raw);
+  if (r.automatic === true) return { automatic: true };
+  const positions = record(r.positions) as Record<string, unknown>;
+  const p = { automatic: false as const, positions: Object.fromEntries(Object.entries(positions).map(([k, v]) => [k, Array.isArray(v) ? v.map(String) : []])),
+    devices: (r.devices ?? "all") as "all", os: (r.os ?? "all") as "all" };
+  placementTargeting(p, fail);
+  return p;
 }
 export function executionSnapshot(report: CreativeReport, settings: CampaignSettings, assets: Pick<CampaignSnapshot, "accountId" | "accountName" | "pageId" | "instagramId" | "media" | "additionalMedia">): CampaignSnapshot {
   const c = report.campaign;
   if (!c || !c.ads.length || c.ads.length > 10 || !c.adSets.length || c.adSets.length > c.ads.length) throw Error("A proposta precisa de pelo menos um anúncio por conjunto, até 10 anúncios.");
-  if (!assets.pageId || !/^act_\d+$/.test(assets.accountId) || (settings.placement === "feeds" && !assets.instagramId)) throw Error("Conecte os ativos de publicação e anúncios desta empresa.");
+  if (!assets.pageId || !/^act_\d+$/.test(assets.accountId) || (settings.placement === "feeds" && settings.placements?.automatic !== true && !assets.instagramId)) throw Error("Conecte os ativos de publicação e anúncios desta empresa.");
   const media=[assets.media,...(assets.additionalMedia??[])];if(media.length>10 || (media.length>1&&media.some(m=>m.contentType!=="image/jpeg")))throw Error("Carrossel pago aceita de 2 a 10 imagens JPG.");
   const dailyMinor = Math.round(settings.dailyBudget * 100), share = Math.floor(dailyMinor / c.adSets.length);
   if (!share) throw Error("A verba é insuficiente para dividir entre os conjuntos.");
@@ -49,8 +66,8 @@ export function executionSnapshot(report: CreativeReport, settings: CampaignSett
     adSets: c.adSets.map((s, i) => ({ name: s.name, dailyMinor: share + (i === 0 ? dailyMinor % c.adSets.length : 0) })),
     ads: c.ads.map(a => ({ name: a.name, headline: a.headline, primaryText: a.primaryText })),
     targeting: { geo_locations: { countries: [settings.country] }, age_min: settings.ageMin, age_max: settings.ageMax,
-      publisher_platforms: settings.placement === "feeds" ? ["facebook", "instagram"] : ["facebook"], facebook_positions: ["feed"],
-      ...(settings.placement === "feeds" ? { instagram_positions: ["stream"] } : {}), targeting_automation: { advantage_audience: 0 } } };
+      ...(settings.placements ? placementTargeting(settings.placements, fail) : { publisher_platforms: settings.placement === "feeds" ? ["facebook", "instagram"] : ["facebook"], facebook_positions: ["feed"],
+        ...(settings.placement === "feeds" ? { instagram_positions: ["stream"] } : {}) }), targeting_automation: { advantage_audience: 0 } } };
 }
 export function campaignPayload(s: CampaignSnapshot) {
   return { name: s.name, objective: objectiveOf(s.settings), special_ad_categories: "[]", status: "PAUSED", spend_cap: String(s.totalMinor),
