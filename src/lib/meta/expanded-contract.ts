@@ -152,12 +152,15 @@ export const extendedMeta = {
       connection_id: id,
       lead_gen_form_id: id,
       lead_form_receipt: text,
+      existing_post: { type: "object", description: "Usar publicação existente: network facebook (id {page}_{post}) ou instagram (id da mídia); dispensa message e mídia", properties: { network: { type: "string", enum: ["facebook", "instagram"] }, id: { type: "string", pattern: "^[0-9_]{5,61}$" } }, required: ["network", "id"] },
+      story_image_hash: { ...text, description: "Imagem vertical (9:16) para stories e reels; a imagem principal fica nos feeds. Só foto que leva ao site" },
+      story_image_receipt: text,
       canvas_id: { ...id, description: "Experiência instantânea publicada da Página (destino INSTANT_EXPERIENCE)" },
       url_tags_extra: { type: "string", maxLength: 500, description: "Parâmetros de URL extras (nome=valor&...), somados aos utm fixos; só destino WEBSITE" },
       carousel: { type: "array", minItems: 2, maxItems: 10, items: { type: "object", properties: { image_hash: text, image_receipt: text, headline: { ...text, maxLength: 255 }, description: { ...text, maxLength: 255 } }, required: ["image_hash", "image_receipt"] } },
       enhancements: { type: "array", maxItems: 8, items: { type: "string", enum: ["image_touchups", "image_brightness_and_contrast", "adapt_to_placement", "text_optimizations", "enhance_cta", "image_animation", "add_text_overlay", "video_auto_crop"] } },
     },
-    required: ["name", "destination", "message"],
+    required: ["name", "destination"],
   },
   ads_results: {
     scope: "meta:read",
@@ -183,9 +186,11 @@ export const extendedMeta = {
     title: "Criar público: lista do CRM (criptografada), visitantes da loja pelo Pixel, engajamento no Instagram ou Facebook, ou semelhante",
     properties: {
       name,
-      kind: { type: "string", enum: ["crm", "site", "engagement", "lookalike"] },
+      kind: { type: "string", enum: ["crm", "file", "site", "engagement", "lookalike"] },
+      rows: { type: "array", maxItems: 50000, description: "file: [[sha256 do telefone com DDI, sha256 do e-mail minúsculo]], vazio quando não houver; nunca dados em texto", items: { type: "array", minItems: 2, maxItems: 2, items: { type: "string", pattern: "^([a-f0-9]{64})?$" } } },
+      url_contains: { type: "string", maxLength: 100, description: "site: só quem visitou páginas cujo endereço contém este trecho" },
       segment: { type: "string", enum: ["all", "qualified", "buyers", "lost"], description: "crm" },
-      consent: { type: "boolean", description: "crm: a empresa confirma que são seus clientes ou interessados" },
+      consent: { type: "boolean", description: "crm e file: a empresa confirma que são seus clientes ou interessados" },
       event: { type: "string", enum: ["PageView", "ViewContent", "AddToCart", "InitiateCheckout", "Purchase"], description: "site" },
       days: { type: "integer", minimum: 1, maximum: 365 },
       source: { type: "string", enum: ["instagram", "facebook"], description: "engagement" },
@@ -217,6 +222,8 @@ export const extendedMeta = {
 export type ExtendedOperation = keyof typeof extendedMeta;
 export const extendedKeys = Object.keys(extendedMeta) as ExtendedOperation[];
 export const adBodyLimit = 36 * 1024 * 1024;
+/** Customer list already hashed in the browser: up to 50,000 rows of two SHA-256 values. */
+export const audienceBodyLimit = 8 * 1024 * 1024;
 export const extendedNotes = [
   "A administração emite a chave para uma única empresa. A autorização gerenciada exige administrador emissor ativo, projeto habilitado, contrato, escopos e ativos autorizados. Chaves antigas sem delegação continuam sujeitas ao vínculo do emissor.",
   "Em GET, use parâmetros de consulta. Nas escritas envie JSON e Idempotency-Key, inclusive no DELETE. Em caso de resultado incerto, confira na Meta antes de iniciar outra operação.",

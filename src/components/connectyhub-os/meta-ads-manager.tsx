@@ -10,6 +10,9 @@ import { RecommendationsPanel, RowChart } from "./meta-ads-insights";
 import { BASE_URL_TAGS, extraUrlTags, parseExtraUrlTags } from "@/lib/meta/ad-options";
 import type { DayPart } from "@/lib/meta/ad-structure";
 import { DaypartEditor } from "./meta-daypart-editor";
+import { MediaGallery, type GalleryMedia } from "./meta-ad-parts";
+import { bidStrategies, objectiveChoices } from "@/lib/meta/ad-structure";
+import type { AdDestination } from "@/lib/meta/ad-options";
 import type { DatePreset } from "@/lib/meta/date-presets";
 import type { ReportConfig } from "@/lib/meta/ads-reports-model";
 import { BulkEditDialog, FullEditor, HistoryPanel, ReportsPanel } from "./meta-ads-tools";
@@ -261,7 +264,7 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
         {cols.map(c => <td key={c} className="truncate px-3 py-2 text-right tabular-nums">{["budget", "ends", "results", "costPerResult"].includes(c) ? "" : columns[c].show(columns[c].value(null, total), f, null)}</td>)}
       </tr></tfoot>
     </table></div>}
-    {editing && report && <EditPanel row={editing} level={level} currency={report.account.currency} base={base} onClose={() => setEditing(null)} onDone={m => { setEditing(null); reload(m); }}
+    {editing && report && <EditPanel row={editing} level={level} currency={report.account.currency} base={base} companyId={companyId} onClose={() => setEditing(null)} onDone={m => { setEditing(null); reload(m); }}
       onCampaign={kind => setControl({ kind, campaignId: editing.id, name: editing.name })}/>}
     {rulesOpen && <RulesPanel base={base} canEdit={Boolean(report?.canEdit)} onClose={() => setRulesOpen(false)}/>}
     {tips && <RecommendationsPanel base={base} canEdit={Boolean(report?.canEdit)} names={names} onClose={() => setTips(false)} onApplied={m => reload(m)}/>}
@@ -270,7 +273,7 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
     {historyOpen && <HistoryPanel base={base} names={names} onClose={() => setHistoryOpen(false)}/>}
     {bulk && report && <BulkEditDialog base={base} campaignBase={campaignBase} level={level} rows={rows.filter(r => selected.includes(r.id))} currency={report.account.currency} onClose={() => setBulk(false)} onDone={m => { setBulk(false); reload(m); }}/>}
     {full && report && <FullEditor base={base} period={period} start={full} startLevel={level} onClose={m => { setFull(null); if (m) reload(m); }}
-      renderFields={(row, lv, done) => report.canEdit ? <EditFields row={row} level={lv} currency={report.account.currency} base={base} onDone={done} onCampaign={kind => setControl({ kind, campaignId: row.id, name: row.name })}/>
+      renderFields={(row, lv, done) => report.canEdit ? <EditFields row={row} level={lv} currency={report.account.currency} base={base} companyId={companyId} onDone={done} onCampaign={kind => setControl({ kind, campaignId: row.id, name: row.name })}/>
         : <p className="text-xs text-slate-500">Para editar, reconecte a Meta com permissão de gerenciar anúncios.</p>}/>}
     {reportsOpen && <ReportsPanel base={base} canEdit={Boolean(report?.canEdit)} current={{ level, preset, columns: preset === "custom" ? custom : [], breakdown, datePreset, filter } as ReportConfig}
       onApply={c => { setLevel(c.level); if (c.preset === "custom" && c.columns.length) { setCustom(c.columns.filter((x): x is ColumnId => x in columns)); setPreset("custom"); } else if (c.preset in presets) setPreset(c.preset);
@@ -336,20 +339,20 @@ function ConfirmDialog({ request, level, currency, base, onClose, onDone }: { re
 }
 
 /** Side panel to edit one item, like the Ads Manager editor: each section saves on its own and asks for confirmation. */
-function EditPanel({ row, level, currency, base, onClose, onDone, onCampaign }: { row: AdsManagerRow; level: ManagerLevel; currency: string; base: string; onClose: () => void; onDone: (m: string) => void; onCampaign: (k: "budget" | "activate" | "pause") => void }) {
+function EditPanel({ row, level, currency, base, companyId, onClose, onDone, onCampaign }: { row: AdsManagerRow; level: ManagerLevel; currency: string; base: string; companyId?: string; onClose: () => void; onDone: (m: string) => void; onCampaign: (k: "budget" | "activate" | "pause") => void }) {
   return <div role="dialog" aria-modal="true" aria-label="Editar" className="fixed inset-0 z-50 flex justify-end bg-slate-900/40" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <aside className="flex h-full w-full max-w-lg flex-col bg-white shadow-xl">
       <header className="flex items-start justify-between gap-2 border-b border-slate-200 px-4 py-3"><div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Editar {level === "campaign" ? "campanha" : level === "adset" ? "conjunto de anúncios" : "anúncio"}</p>
         <h2 className="truncate text-base font-semibold text-slate-900">{row.name}</h2><p className="text-[11px] text-slate-400">ID {row.id} · {statusLabels[row.effectiveStatus] ?? row.effectiveStatus}</p></div>
         <button type="button" aria-label="Fechar" onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-100"><X size={18}/></button></header>
-      <div className="flex-1 overflow-y-auto p-4"><EditFields row={row} level={level} currency={currency} base={base} onDone={onDone} onCampaign={onCampaign}/></div>
+      <div className="flex-1 overflow-y-auto p-4"><EditFields row={row} level={level} currency={currency} base={base} companyId={companyId} onDone={onDone} onCampaign={onCampaign}/></div>
       <p className="flex items-center gap-1.5 border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500"><ShieldCheck size={13} className="text-emerald-600"/>Cada mudança fica registrada com o seu usuário. Nada é apagado.</p>
     </aside>
   </div>;
 }
 
 /** The editing sections of one item; used by the side panel and by the full editor. */
-export function EditFields({ row, level, currency, base, onDone, onCampaign }: { row: AdsManagerRow; level: ManagerLevel; currency: string; base: string; onDone: (m: string) => void; onCampaign: (k: "budget" | "activate" | "pause") => void }) {
+export function EditFields({ row, level, currency, base, companyId, onDone, onCampaign }: { row: AdsManagerRow; level: ManagerLevel; currency: string; base: string; companyId?: string; onDone: (m: string) => void; onCampaign: (k: "budget" | "activate" | "pause") => void }) {
   const [name, setName] = useState(row.name), [error, setError] = useState(""), [busy, setBusy] = useState(""), [agree, setAgree] = useState(false);
   const [budget, setBudget] = useState(String(row.dailyBudget ?? row.lifetimeBudget ?? "")), [end, setEnd] = useState(row.end ? row.end.slice(0, 16) : "");
   const [ageMin, setAgeMin] = useState(row.audience?.ageMin ?? 18), [ageMax, setAgeMax] = useState(row.audience?.ageMax ?? 65), [gender, setGender] = useState(row.audience?.genders.length === 1 ? String(row.audience.genders[0]) : "all");
@@ -357,6 +360,28 @@ export function EditFields({ row, level, currency, base, onDone, onCampaign }: {
   const [message, setMessage] = useState(row.creative?.body ?? ""), [headline, setHeadline] = useState(row.creative?.title ?? "");
   const startTags = extraUrlTags(row.creative?.urlTags), [tags, setTags] = useState(startTags);
   const [parts, setParts] = useState<DayPart[]>(row.dayparts ?? []);
+  const [newMedia, setNewMedia] = useState<GalleryMedia[]>([]), [mediaAgree, setMediaAgree] = useState(false), [mediaMode, setMediaMode] = useState<"image" | "video">("image");
+  const [goal, setGoal] = useState(row.goal ?? ""), [bid, setBid] = useState(row.bidStrategy ?? "LOWEST_COST_WITHOUT_CAP"), [bidAmount, setBidAmount] = useState(String(row.bidAmount ?? ""));
+  // Goals this ad set can switch to: same objective and destination, without changing the Pixel event.
+  const destination = (({ WEBSITE: "WEBSITE", WHATSAPP: "WHATSAPP", ON_AD: "LEAD_FORM", MESSENGER: "MESSENGER", INSTAGRAM_DIRECT: "INSTAGRAM_DIRECT", PHONE_CALL: "PHONE_CALL" } as Record<string, AdDestination>)[row.destinationType ?? ""] ?? "WEBSITE");
+  const choice = objectiveChoices[destination].find(c => c.objective === row.objective);
+  const goals = choice && !choice.goals.find(g => g.value === row.goal)?.pixelEvent ? [...new Map(choice.goals.filter(g => !g.pixelEvent).map(g => [g.value, g])).values()] : [];
+  const ownBudget = row.dailyBudget != null || row.lifetimeBudget != null;
+  const bidHere = level === "campaign" ? ownBudget : level === "adset" && ownBudget;
+  const bidChanged = bid !== (row.bidStrategy ?? "LOWEST_COST_WITHOUT_CAP") || (bid !== "LOWEST_COST_WITHOUT_CAP" && Number(bidAmount) !== row.bidAmount);
+  async function swapMedia() {
+    const media = newMedia[0]; if (!media) return;
+    setBusy("media"); setError("");
+    try {
+      const tools = "/api/dashboard/meta-tools?" + new URLSearchParams({ ...(companyId ? { companyId } : {}), action: "upload_ad_media" });
+      const up = await fetch(tools, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ media_id: media.id }) });
+      const file = await up.json(); if (!up.ok) throw Error(file.error || "Não foi possível enviar a mídia à Meta.");
+      const video = media.contentType.startsWith("video/");
+      const r = await fetch(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level, id: row.id, confirm: true, action: "media", kind: video ? "video" : "image", mediaId: video ? file.video_id : file.image_hash, receipt: file.receipt }) });
+      const d = await r.json(); if (!r.ok) throw Error(d.error || "Não foi possível trocar a mídia.");
+      onDone("Mídia trocada. O anúncio volta para análise da Meta.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível trocar a mídia."); } finally { setBusy(""); }
+  }
   const money = (n: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(n);
   async function save(key: string, body: Record<string, unknown>, done: string) {
     setBusy(key); setError("");
@@ -374,6 +399,21 @@ export function EditFields({ row, level, currency, base, onDone, onCampaign }: {
   let tagProblem = "";
   try { parseExtraUrlTags(tags); } catch (e) { tagProblem = e instanceof Error ? e.message : "Parâmetros inválidos."; }
   const partsChanged = JSON.stringify(parts) !== JSON.stringify(row.dayparts ?? []);
+  const goalLabel = (v: string) => goals.find(g => g.value === v)?.label ?? v;
+  const deliverySection = () => <div className={section}><p className="text-xs font-semibold text-slate-800">Meta e lance</p>
+    {level === "adset" && (goals.length > 1 ? <label className="block text-xs text-slate-600">Meta de otimização<select className={field} value={goal} onChange={e => setGoal(e.target.value)}>
+        {goals.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}</select></label>
+      : <p className="text-xs text-slate-600">Meta: {goalLabel(row.goal ?? "")}. {goals.length ? "Este objetivo só tem esta meta." : "Esta meta só muda no Gerenciador da Meta (ela usa o evento do Pixel)."}</p>)}
+    {level === "adset" && goals.length > 1 && <>
+      <p className="text-[11px] text-amber-800">Mudar a meta reinicia o aprendizado da Meta por alguns dias.</p>
+      {saveBtn("goal", goal === row.goal, () => save("goal", { action: "delivery", goal }, `Meta alterada para ${goalLabel(goal)}.`))}</>}
+    {bidHere ? <>
+      <label className="block text-xs text-slate-600">Estratégia de lance<select className={field} value={bid} onChange={e => setBid(e.target.value)}>{bidStrategies.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}</select></label>
+      {bid !== "LOWEST_COST_WITHOUT_CAP" && <label className="block text-xs text-slate-600">{bid === "COST_CAP" ? "Custo-alvo por resultado" : "Lance máximo"} ({currency})<input type="number" min={0.01} step="0.01" className={field} value={bidAmount} onChange={e => setBidAmount(e.target.value)}/></label>}
+      <p className="text-[11px] text-slate-500">Com custo-alvo ou lance máximo, a Meta pode gastar menos que a verba se não achar resultados nesse preço.</p>
+      {saveBtn("bid", !bidChanged || (bid !== "LOWEST_COST_WITHOUT_CAP" && !(Number(bidAmount) > 0)), () => save("bid", { action: "delivery", bidStrategy: bid, ...(bid !== "LOWEST_COST_WITHOUT_CAP" ? { bidAmount: Number(bidAmount) } : {}) }, "Lance atualizado."))}
+    </> : level === "adset" && <p className="text-xs text-slate-600">O lance fica na campanha, porque a verba está nela.</p>}
+  </div>;
   return <div className="space-y-3 text-sm">
     {row.review.length > 0 && <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900"><p className="mb-1 flex items-center gap-1 font-semibold"><AlertTriangle size={13}/>O que a Meta apontou</p><ul className="list-disc space-y-0.5 pl-4">{row.review.map(m => <li key={m}>{m}</li>)}</ul>
       <p className="mt-1">Corrija o texto ou a imagem abaixo e salve: o anúncio volta para análise.</p></div>}
@@ -384,6 +424,7 @@ export function EditFields({ row, level, currency, base, onDone, onCampaign }: {
       <p className="text-xs text-slate-600">{row.dailyBudget != null ? `${money(row.dailyBudget)} por dia (orçamento da campanha)` : row.lifetimeBudget != null ? `${money(row.lifetimeBudget)} no total` : "O orçamento fica em cada conjunto de anúncios."}</p>
       <div className="flex flex-wrap gap-2">{row.dailyBudget != null && <button type="button" onClick={() => onCampaign("budget")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium">Mudar orçamento</button>}
         <button type="button" onClick={() => onCampaign(row.status === "ACTIVE" ? "pause" : "activate")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium">{row.status === "ACTIVE" ? "Pausar campanha" : "Ativar campanha"}</button></div></div>}
+    {level === "campaign" && ownBudget && deliverySection()}
     {level === "adset" && <>
       <div className={section}><p className="text-xs font-semibold text-slate-800">Orçamento</p>
         {row.dailyBudget == null && row.lifetimeBudget == null ? <p className="text-xs text-slate-600">Este conjunto usa o orçamento da campanha (CBO). Mude pela campanha.</p> : <>
@@ -392,6 +433,7 @@ export function EditFields({ row, level, currency, base, onDone, onCampaign }: {
           <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" className="mt-0.5" checked={agree} onChange={e => setAgree(e.target.checked)}/>Confirmo o novo orçamento.</label>
           {saveBtn("budget", !agree || !(Number(budget) >= 1) || Number(budget) === (row.dailyBudget ?? row.lifetimeBudget), () => save("budget", { action: "budget", kind: budgetKind, amount: Number(budget), expectedMinor: Math.round((row.dailyBudget ?? row.lifetimeBudget ?? 0) * 100) }, "Orçamento atualizado."))}</>}
       </div>
+      {deliverySection()}
       <div className={section}><p className="text-xs font-semibold text-slate-800">Programação</p>
         <p className="text-xs text-slate-600">Início: {row.start ? new Date(row.start).toLocaleString("pt-BR") : "—"}</p>
         <label className="block text-xs text-slate-600">Termina em (deixe vazio para contínuo)<input type="datetime-local" className={field} value={end} onChange={e => setEnd(e.target.value)}/></label>
@@ -412,6 +454,14 @@ export function EditFields({ row, level, currency, base, onDone, onCampaign }: {
         {changePlacements && <PlacementPicker value={placements} onChange={setPlacements}/>}
         {saveBtn("audience", ageMin < 18 || ageMax > 65 || ageMin > ageMax, () => save("audience", { action: "audience", ageMin, ageMax, genders: gender === "all" ? [] : [Number(gender)], ...(changePlacements ? { placements: toPlacements(placements) } : {}) }, "Público atualizado. A Meta pode reiniciar o aprendizado."))}</div>
     </>}
+    {level === "ad" && row.creative?.editable !== false && <div className={section}><p className="text-xs font-semibold text-slate-800">Trocar foto ou vídeo</p>
+      <p className="text-[11px] text-slate-500">Os textos e o destino continuam. A Meta cria um criativo novo e o anúncio volta para análise; os resultados seguem no mesmo anúncio.</p>
+      <div role="tablist" aria-label="Tipo de mídia" className="flex border-b border-slate-200">{(["image", "video"] as const).map(m =>
+        <button key={m} type="button" role="tab" aria-selected={mediaMode === m} onClick={() => { setMediaMode(m); setNewMedia([]); }} className={`-mb-px border-b-2 px-3 py-1.5 text-xs font-semibold ${mediaMode === m ? "border-blue-600 text-blue-700" : "border-transparent text-slate-600"}`}>{m === "image" ? "Foto" : "Vídeo"}</button>)}</div>
+      <MediaGallery key={mediaMode} companyId={companyId} mode={mediaMode} picked={newMedia} onChange={setNewMedia}/>
+      <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" className="mt-0.5" checked={mediaAgree} onChange={e => setMediaAgree(e.target.checked)}/>Confirmo a troca da mídia deste anúncio.</label>
+      {saveBtn("media", !newMedia.length || !mediaAgree, () => void swapMedia(), "Trocar mídia")}
+    </div>}
     {level === "ad" && <div className={section}><p className="text-xs font-semibold text-slate-800">Textos do anúncio</p>
       {row.creative?.thumbnail && <AdThumb src={row.creative.thumbnail} alt="" className="max-h-40 rounded-lg border border-slate-200 object-contain"/>}
       {row.creative?.editable === false ? <p className="text-xs text-slate-600">Este formato (textos dinâmicos ou catálogo) só pode ser editado no Gerenciador da Meta.</p> : <>

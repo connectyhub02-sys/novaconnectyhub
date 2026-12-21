@@ -69,13 +69,31 @@ export async function createAudience(client: SupabaseClient, org: string, ctx: C
     }
     return { id, name, kind, sent: contacts.length, received, note: "A Meta leva algumas horas para cruzar a lista. Telefone e e-mail vão criptografados; nada aparece em texto." };
   }
+  if (kind === "file") {
+    // A spreadsheet of the company's customers, already normalized and hashed in the browser: plain data never arrives.
+    if (b.consent !== true) throw Error("Confirme que estes contatos são clientes ou interessados da sua empresa e podem receber anúncios.");
+    const hex = (v: unknown) => typeof v === "string" && /^([a-f0-9]{64})?$/.test(v) ? v : null;
+    const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 50000).map(r => Array.isArray(r) && r.length === 2 ? [hex(r[0]), hex(r[1])] : [null, null])
+      .filter((r): r is [string, string] => r[0] !== null && r[1] !== null && Boolean(r[0] || r[1]));
+    const unique = [...new Map(rows.map(r => [r.join(":"), r])).values()];
+    if (unique.length < 20) throw Error(`A planilha tem só ${unique.length} contatos válidos. A Meta precisa de mais para formar um público (o ideal é a partir de 100).`);
+    const id = await write({ name, subtype: "CUSTOM", customer_file_source: "USER_PROVIDED_ONLY", description: "Planilha de clientes · ConnectyHub" });
+    let received = 0;
+    for (let i = 0; i < unique.length; i += 10000) {
+      const r = await adsLeadsGraph(ctx, `${id}/users`, { payload: JSON.stringify({ schema: ["PHONE", "EMAIL"], data: unique.slice(i, i + 10000) }) }, false, "POST");
+      received += Number(r.num_received) || 0;
+    }
+    return { id, name, kind, sent: unique.length, received, note: "A Meta leva algumas horas para cruzar a lista. Os contatos foram criptografados no seu navegador; nada saiu em texto." };
+  }
   if (kind === "site") {
     const pixel = await pixelConfiguration(client, org);
     if (!pixel?.pixel_id) throw Error("Conecte o Pixel em Medição e pixel antes de criar públicos da loja.");
     const days = Math.max(1, Math.min(180, Math.round(Number(b.days) || 30)));
+    const urlPart = typeof b.url_contains === "string" ? b.url_contains.trim().slice(0, 100) : "";
+    if (urlPart && !/^[\w\-./%?=&]+$/.test(urlPart)) throw Error("Use só um trecho do endereço, sem espaços (ex.: /produtos/tenis).");
     const event = ["PageView", "ViewContent", "AddToCart", "InitiateCheckout", "Purchase"].includes(String(b.event)) ? String(b.event) : "PageView";
     const rule = { inclusions: { operator: "or", rules: [{ event_sources: [{ id: String(pixel.pixel_id), type: "pixel" }], retention_seconds: days * day,
-      filter: { operator: "and", filters: [{ field: "event", operator: "eq", value: event }] } }] } };
+      filter: { operator: "and", filters: [{ field: "event", operator: "eq", value: event }, ...(urlPart ? [{ field: "url", operator: "i_contains", value: urlPart }] : [])] } }] } };
     return { id: await write({ name, rule: JSON.stringify(rule), prefill: "1" }), name, kind };
   }
   if (kind === "engagement") {

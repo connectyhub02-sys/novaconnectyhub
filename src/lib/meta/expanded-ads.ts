@@ -78,10 +78,7 @@ export async function createAdPart(
   const info = await adsLeadsGraph(ctx, account, { fields: "id,currency,account_status" }, false);
   if (info.id !== account || info.currency !== "BRL" || Number(info.account_status) !== 1)
     throw Error("Selecione uma conta ativa em reais.");
-  const receipt = (kind: string, id: string) =>
-    createHmac("sha256", ctx.config.appSecret)
-      .update(JSON.stringify([org, account, kind, id]))
-      .digest("hex");
+  const receipt = (kind: string, id: string) => mediaReceipt(ctx.config.appSecret, org, account, kind, id);
   async function parent(id: string, fields: string) {
     const obj = await adsLeadsGraph(ctx, id, { fields: "id,account_id," + fields }, false);
     if (obj.id !== id || String(obj.account_id) !== account.replace(/^act_/, ""))
@@ -409,6 +406,25 @@ export async function createAdPart(
         type: whatsapp ? "WHATSAPP_MESSAGE" : ctaType ?? "LEARN_MORE",
         value: { link, ...(whatsapp ? { app_destination: "WHATSAPP" } : {}) },
       };
+  // An existing Facebook or Instagram post as the ad: keeps its likes and comments. Only recent posts of this
+  // Page and this Instagram, that Meta says can be promoted.
+  if (b.existing_post !== undefined) {
+    const chosen = metaRecord(b.existing_post), network = chosen.network === "instagram" ? "instagram" : "facebook";
+    if (leadForm || call) throw Error("Publicação existente não serve para formulário ou ligação. Use um anúncio novo.");
+    if (network === "instagram" && !ctx.instagramId) throw Error("Conecte o Instagram da empresa em Contas conectadas.");
+    const post = (await listPromotablePosts(ctx, network)).find(p => p.id === String(chosen.id ?? ""));
+    if (!post) throw Error("Escolha uma publicação recente desta Página ou deste Instagram.");
+    if (!post.eligible) throw Error(post.reason || "A Meta não permite anunciar esta publicação.");
+    const tags: Record<string, string> = destination === "WEBSITE" ? { url_tags: withUrlTags(parseExtraUrlTags(b.url_tags_extra)) } : {};
+    if (network === "facebook") return { ...(await write("adcreatives", { name, object_story_id: post.id, ...tags })), existing_post: "facebook",
+      text_options_note: "A publicação do Facebook vai como está, com o texto e o botão que ela já tem." };
+    const base = { name, object_id: ctx.pageId, instagram_user_id: String(ctx.instagramId), source_instagram_media_id: post.id, ...tags };
+    try { return { ...(await write("adcreatives", { ...base, call_to_action: JSON.stringify(call_to_action) })), existing_post: "instagram" }; }
+    catch (e) {
+      if (!(e instanceof MetaGraphError && e.definitive)) throw e;
+      return { ...(await write("adcreatives", base)), existing_post: "instagram", text_options_note: "A Meta não aceitou o botão nesta publicação; o anúncio sai sem botão." };
+    }
+  }
   const message = field(b.message, 2200);
   // More texts for the same ad: Meta shows the combination that performs best for each person.
   const extras = (key: string, max: number) => Array.isArray(b[key]) ? [...new Set((b[key] as unknown[]).map(v => typeof v === "string" ? v.trim() : "").filter(Boolean))].slice(0, MAX_TEXT_OPTIONS - 1).map(v => field(v, max)) : [];
@@ -435,9 +451,29 @@ export async function createAdPart(
     optimization_type: "DEGREES_OF_FREEDOM",
   } : null;
   const notes: string[] = [];
+  // A vertical image for stories and reels, and the square one for feeds ("personalizar por posicionamento").
+  const storyHash = b.story_image_hash === undefined || b.story_image_hash === "" ? "" : field(b.story_image_hash);
+  if (storyHash && receipt("image", storyHash) !== b.story_image_receipt) throw Error("Use os comprovantes de mídia desta empresa e conta.");
+  if (storyHash && (cards || video_id || destination !== "WEBSITE")) throw Error("A imagem vertical separada vale para anúncio de foto que leva ao site.");
+  const placementSpec = (reels: boolean) => JSON.stringify({
+    ad_formats: ["SINGLE_IMAGE"], optimization_type: "PLACEMENT",
+    images: [{ hash: image_hash, adlabels: [{ name: "ch_feed" }] }, { hash: storyHash, adlabels: [{ name: "ch_vertical" }] }],
+    bodies: [{ text: message }], ...(headline ? { titles: [{ text: headline }] } : {}), ...(description ? { descriptions: [{ text: description }] } : {}),
+    link_urls: [{ website_url: link }], call_to_action_types: [call_to_action.type],
+    asset_customization_rules: [
+      { image_label: { name: "ch_feed" }, customization_spec: { publisher_platforms: ["facebook", "instagram"], facebook_positions: ["feed", "marketplace", "video_feeds", "search"], instagram_positions: ["stream", "explore", "explore_home", "profile_feed"] } },
+      { image_label: { name: "ch_vertical" }, customization_spec: { publisher_platforms: ["facebook", "instagram"], facebook_positions: ["story", ...(reels ? ["facebook_reels"] : [])], instagram_positions: ["story", ...(reels ? ["reels"] : [])] } },
+    ],
+  });
+  const placementBase = { name, object_story_spec: JSON.stringify({ page_id: ctx.pageId, ...(ctx.instagramId ? { instagram_user_id: ctx.instagramId } : {}) }), ...(creativeArgs.url_tags ? { url_tags: creativeArgs.url_tags } : {}) };
+  if (storyHash && (dof || feed)) notes.push("Com imagem vertical separada, o anúncio usa só o texto principal e sem melhorias automáticas.");
   if (cards && (moreMessages.length || moreHeadlines.length)) notes.push("No carrossel a Meta não usa opções extras de texto; o anúncio usa o texto principal.");
   // Most complete first; each refusal of Meta drops one optional part and says so, the ad itself is kept.
-  const attempts: { args: Record<string, string>; drop?: string }[] = [
+  const attempts: { args: Record<string, string>; drop?: string }[] = storyHash ? [
+    { args: { ...placementBase, asset_feed_spec: placementSpec(true) } },
+    { args: { ...placementBase, asset_feed_spec: placementSpec(false) }, drop: "A Meta não aceitou a imagem vertical nos reels; ela vale para os stories." },
+    { args: creativeArgs, drop: "A Meta não aceitou a imagem vertical separada; o anúncio usa a mesma imagem em todos os lugares." },
+  ] : [
     { args: { ...creativeArgs, ...(feed ? { asset_feed_spec: JSON.stringify(feed) } : {}), ...(dof ? { degrees_of_freedom_spec: JSON.stringify(dof) } : {}) } },
     ...(dof ? [{ args: { ...creativeArgs, ...(feed ? { asset_feed_spec: JSON.stringify(feed) } : {}) }, drop: "A Meta não aceitou as melhorias automáticas escolhidas neste formato; o anúncio sai como você montou." }] : []),
     ...(feed ? [{ args: creativeArgs, drop: "A Meta não aceitou as opções extras de texto neste formato; o anúncio usa o texto principal." }] : []),
@@ -489,4 +525,32 @@ export async function listCanvases(ctx: Parameters<typeof adsLeadsGraph>[0]) {
   const rows = Array.isArray(body.data) ? body.data.map(metaRecord) : [];
   return rows.filter(r => r.is_published === true && typeof r.canvas_link === "string" && /^https:\/\/(fb\.com|(www\.|business\.)?facebook\.com)\//.test(r.canvas_link) && /^\d{5,30}$/.test(String(r.id)))
     .map(r => ({ id: String(r.id), name: String(r.name || "Sem nome"), link: String(r.canvas_link) }));
+}
+
+/** Media receipt: proves an image hash or video id was sent by this company to this ad account. */
+export const mediaReceipt = (secret: string, org: string, account: string, kind: string, id: string) =>
+  createHmac("sha256", secret).update(JSON.stringify([org, account, kind, id])).digest("hex");
+
+export type PromotablePost = { id: string; network: "facebook" | "instagram"; text: string; image: string | null; date: string | null; link: string | null; kind: string; eligible: boolean; reason: string | null };
+/** Recent posts of the connected Page or Instagram that can become ads, newest first. */
+export async function listPromotablePosts(ctx: Parameters<typeof adsLeadsGraph>[0] & { pageId: string; instagramId?: string | null }, network: "facebook" | "instagram"): Promise<PromotablePost[]> {
+  const read = async (path: string, fields: string, optional: string) => {
+    try { return await adsLeadsGraph(ctx, path, { fields: `${fields},${optional}`, limit: "30" }, true); }
+    catch (e) { if (!(e instanceof MetaGraphError && e.definitive)) throw e; return adsLeadsGraph(ctx, path, { fields, limit: "30" }, true); }
+  };
+  const https = (v: unknown) => typeof v === "string" && v.startsWith("https://") ? v : null;
+  if (network === "facebook") {
+    const body = await read(`${ctx.pageId}/published_posts`, "id,message,full_picture,created_time,permalink_url", "is_eligible_for_promotion");
+    return (Array.isArray(body.data) ? body.data : []).map(metaRecord).filter(p => new RegExp(`^${ctx.pageId}_\\d+$`).test(String(p.id))).map(p => ({
+      id: String(p.id), network, text: String(p.message ?? "").slice(0, 300), image: https(p.full_picture), date: typeof p.created_time === "string" ? p.created_time : null,
+      link: https(p.permalink_url), kind: "post", eligible: p.is_eligible_for_promotion !== false, reason: p.is_eligible_for_promotion === false ? "A Meta não permite anunciar esta publicação (por exemplo, compartilhamento ou conteúdo restrito)." : null }));
+  }
+  if (!ctx.instagramId) return [];
+  const body = await read(`${ctx.instagramId}/media`, "id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp", "boost_eligibility_info");
+  return (Array.isArray(body.data) ? body.data : []).map(metaRecord).filter(p => /^\d{5,30}$/.test(String(p.id))).map(p => {
+    const boost = metaRecord(p.boost_eligibility_info), eligible = boost.eligible_to_boost !== false;
+    return { id: String(p.id), network, text: String(p.caption ?? "").slice(0, 300), image: https(p.thumbnail_url) ?? https(p.media_url), date: typeof p.timestamp === "string" ? p.timestamp : null,
+      link: https(p.permalink), kind: String(p.media_product_type || p.media_type || "").toLowerCase(), eligible,
+      reason: eligible ? null : "A Meta não permite anunciar esta publicação (por exemplo, música com direitos, marcação de parceria ou conteúdo restrito)." };
+  });
 }

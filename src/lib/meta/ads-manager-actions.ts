@@ -3,7 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, MetaGraphError, requireMetaScopes, type AdsLeadsContext } from "./ads-leads-context";
 import { panelDailyBudgetCap } from "./campaign-control";
 import { placementTargeting, type Placements } from "./placements";
-import { parseDayparts } from "./ad-structure";
+import { bidStrategies, objectiveChoices, parseDayparts } from "./ad-structure";
+import { mediaReceipt } from "./expanded-ads";
+import type { AdDestination } from "./ad-options";
 import { parseExtraUrlTags, withUrlTags } from "./ad-options";
 import type { ManagerLevel } from "./ads-manager-model";
 
@@ -23,7 +25,9 @@ export type ManagerAction =
   | { action: "schedule"; level: "adset"; id: string; end: string | null }
   | { action: "audience"; level: "adset"; id: string; ageMin: number; ageMax: number; genders: number[]; placements?: Placements }
   | { action: "texts"; level: "ad"; id: string; message: string; headline: string; urlTags?: string }
-  | { action: "dayparting"; level: "adset"; id: string; parts: Record<string, unknown>[] };
+  | { action: "dayparting"; level: "adset"; id: string; parts: Record<string, unknown>[] }
+  | { action: "media"; level: "ad"; id: string; kind: "image" | "video"; mediaId: string; receipt: string }
+  | { action: "delivery"; level: "campaign" | "adset"; id: string; goal?: string; bidStrategy?: string; bidAmount?: number | null };
 
 const fail = (m: string): never => { throw Error(m); };
 const graphId = (v: unknown) => typeof v === "string" && /^\d{5,30}$/.test(v) ? v : fail("Item inválido.");
@@ -79,6 +83,24 @@ export function parseManagerAction(raw: unknown): ManagerAction {
       if (message.length < 10 || message.length > 2200 || headline.length > 120) fail("Texto de 10 a 2.200 letras e título até 120.");
       return { action: "texts", level: "ad", id, message, headline, ...(b.urlTags !== undefined ? { urlTags: parseExtraUrlTags(b.urlTags) } : {}) };
     }
+    case "media": {
+      if (level !== "ad") fail("A foto ou o vídeo ficam no anúncio.");
+      confirmed();
+      const kind = b.kind === "video" ? "video" : "image";
+      const mediaId = typeof b.mediaId === "string" && (kind === "video" ? /^\d{5,30}$/ : /^[a-f0-9]{16,64}$/i).test(b.mediaId) ? b.mediaId : fail("Envie a mídia antes de trocar.");
+      return { action: "media", level: "ad", id, kind, mediaId, receipt: typeof b.receipt === "string" ? b.receipt : "" };
+    }
+    case "delivery": {
+      if (level === "ad") fail("A meta e o lance ficam no conjunto (ou na campanha, se a verba estiver nela).");
+      confirmed();
+      const goal = b.goal === undefined ? undefined : typeof b.goal === "string" && /^[A-Z_]{3,40}$/.test(b.goal) ? b.goal : fail("Meta de otimização inválida.");
+      const bidStrategy = b.bidStrategy === undefined ? undefined : bidStrategies.some(s => s.value === b.bidStrategy) ? String(b.bidStrategy) : fail("Estratégia de lance inválida.");
+      const amount = b.bidAmount === undefined || b.bidAmount === null ? null : Number(b.bidAmount);
+      if (amount !== null && (!Number.isFinite(amount) || amount < 0.01 || amount > 100000)) fail("Informe o valor do lance em reais.");
+      if (bidStrategy && bidStrategy !== "LOWEST_COST_WITHOUT_CAP" && amount === null) fail("Informe o valor do custo-alvo ou do lance máximo.");
+      if (!goal && !bidStrategy) fail("Nada para mudar.");
+      return { action: "delivery", level: level as "campaign" | "adset", id, goal, bidStrategy, bidAmount: amount };
+    }
     case "dayparting": {
       if (level !== "adset") fail("Os horários ficam no conjunto de anúncios.");
       confirmed();
@@ -133,6 +155,53 @@ export async function runManagerAction(client: SupabaseClient, organizationId: s
       write = { [input.kind === "daily" ? "daily_budget" : "lifetime_budget"]: String(Math.round(input.amount * 100)) }; break;
     }
     case "schedule": write = { end_time: input.end ?? "0" }; break;
+    case "media": {
+      // Meta does not edit a creative: a new one with the same texts and the new media replaces it (back to review).
+      if (mediaReceipt(ctx.config.appSecret, organizationId, ctx.adAccountId, input.kind, input.mediaId) !== input.receipt) fail("Use a mídia enviada por esta empresa a esta conta.");
+      const ad = await owned(ctx, input.id, "creative{object_story_spec,asset_feed_spec,url_tags}");
+      const creative = metaRecord(ad.creative), spec = metaRecord(creative.object_story_spec);
+      const link = metaRecord(spec.link_data), video = metaRecord(spec.video_data);
+      if (!spec.page_id || creative.asset_feed_spec || link.child_attachments) fail("Este anúncio usa um formato (carrossel ou textos dinâmicos) que só troca a mídia no Gerenciador da Meta.");
+      if (!spec.link_data && !spec.video_data) fail("Este anúncio usa um formato que só pode ser editado no Gerenciador da Meta.");
+      const cta = metaRecord(link.call_to_action ?? video.call_to_action), ctaValue = metaRecord(cta.value);
+      const message = String(link.message ?? video.message ?? ""), title = String(link.name ?? video.title ?? ""), description = String(link.description ?? video.link_description ?? "");
+      const next: Record<string, unknown> = { ...spec };
+      delete next.link_data; delete next.video_data;
+      if (input.kind === "image") {
+        const target = String(link.link || ctaValue.link || (ctaValue.lead_gen_form_id ? "http://fb.me/" : ""));
+        if (!target) fail("Não achei o destino deste anúncio. Troque a mídia no Gerenciador da Meta.");
+        next.link_data = { message, link: target, image_hash: input.mediaId, ...(title ? { name: title } : {}), ...(description ? { description } : {}), ...(cta.type ? { call_to_action: cta } : {}) };
+      } else {
+        const v = await adsLeadsGraph(ctx, input.mediaId, { fields: "status,thumbnails" }, false);
+        const thumbs = metaRecord(v.thumbnails).data, cover = Array.isArray(thumbs) ? String(metaRecord(thumbs[0]).uri || "") : "";
+        if (metaRecord(v.status).video_status !== "ready" || !/^https:\/\//.test(cover)) fail("A Meta ainda está processando o vídeo. Aguarde um minuto e tente de novo.");
+        const callToAction = cta.type ? { ...cta, value: { ...ctaValue, ...(link.link && !ctaValue.link && !ctaValue.lead_gen_form_id ? { link: link.link } : {}) } } : undefined;
+        next.video_data = { video_id: input.mediaId, image_url: cover, message, ...(title ? { title } : {}), ...(description ? { link_description: description } : {}), ...(callToAction ? { call_to_action: callToAction } : {}) };
+      }
+      const made = await adsLeadsGraph(ctx, `${ctx.adAccountId}/adcreatives`, { name: `${before.name} · mídia ${new Date().toISOString().slice(0, 10)}`, object_story_spec: JSON.stringify(next),
+        ...(typeof creative.url_tags === "string" ? { url_tags: creative.url_tags } : {}) }, false, "POST");
+      write = { creative: JSON.stringify({ creative_id: String(made.id) }) }; result = { creativeId: String(made.id) }; break;
+    }
+    case "delivery": {
+      const fields = input.level === "adset" ? "optimization_goal,bid_strategy,destination_type,daily_budget,lifetime_budget,campaign{objective,daily_budget,lifetime_budget}" : "objective,daily_budget,lifetime_budget";
+      const o = await owned(ctx, input.id, fields), campaign = input.level === "adset" ? metaRecord(o.campaign) : o;
+      const campaignBudget = Boolean(minor(campaign.daily_budget) || minor(campaign.lifetime_budget));
+      if (input.bidStrategy && (input.level === "adset") === campaignBudget) fail(campaignBudget ? "A verba está na campanha: mude o lance pela campanha." : "A verba está nos conjuntos: mude o lance em cada conjunto.");
+      if (input.goal) {
+        if (input.level !== "adset") fail("A meta de otimização fica no conjunto.");
+        const destination = ({ WEBSITE: "WEBSITE", WHATSAPP: "WHATSAPP", ON_AD: "LEAD_FORM", MESSENGER: "MESSENGER", INSTAGRAM_DIRECT: "INSTAGRAM_DIRECT", PHONE_CALL: "PHONE_CALL" } as Record<string, AdDestination>)[String(o.destination_type ?? "")] ?? "WEBSITE";
+        const choice = objectiveChoices[destination].find(c => c.objective === campaign.objective);
+        const current = choice?.goals.find(g => g.value === o.optimization_goal);
+        if (!choice || current?.pixelEvent) fail("A meta deste conjunto só muda no Gerenciador da Meta.");
+        if (!choice!.goals.some(g => g.value === input.goal && !g.pixelEvent)) fail("Esta meta não combina com o objetivo da campanha.");
+        write.optimization_goal = input.goal!;
+      }
+      if (input.bidStrategy) {
+        write.bid_strategy = input.bidStrategy;
+        if (input.bidStrategy !== "LOWEST_COST_WITHOUT_CAP") write.bid_amount = String(Math.round(Number(input.bidAmount) * 100));
+      }
+      break;
+    }
     case "dayparting": {
       const set = await owned(ctx, input.id, "lifetime_budget,campaign{lifetime_budget}");
       if (input.parts.length && !(minor(set.lifetime_budget) || minor(metaRecord(set.campaign).lifetime_budget))) fail("A Meta só aceita dias e horários em conjuntos com verba total do período, não diária.");

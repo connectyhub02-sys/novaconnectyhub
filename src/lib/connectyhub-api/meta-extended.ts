@@ -6,7 +6,7 @@ import { metaApiActor, panelCall } from "./meta-actor";
 import { adsCap } from "./meta-growth-api";
 import { resolvePlanFeatureEntitlement } from "../billing/plan-entitlements";
 import { assertBillableAccess } from "../billing/trial";
-import { extendedKeys, extendedMeta, adBodyLimit, type ExtendedOperation } from "../meta/expanded-contract";
+import { extendedKeys, extendedMeta, adBodyLimit, audienceBodyLimit, type ExtendedOperation } from "../meta/expanded-contract";
 import { manageTemplate } from "../meta/template-management";
 import { officialConnection } from "../meta/whatsapp-cloud";
 import { createAdPart } from "../meta/expanded-ads";
@@ -74,7 +74,7 @@ export function extendedEndpoint(request: Request, key: ExtendedOperation, id?: 
   const config = options(key, id);
   return metaEndpoint(
     request,
-    { ...config, maxBody: key === "upload_ad_media" ? adBodyLimit : 64000 },
+    { ...config, maxBody: key === "upload_ad_media" ? adBodyLimit : key === "create_audience" ? audienceBodyLimit : 64000 },
     (context, body) =>
       execute(context, key, config.write ? body : Object.fromEntries(new URL(request.url).searchParams), id),
   );

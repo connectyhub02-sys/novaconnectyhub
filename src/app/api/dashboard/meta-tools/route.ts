@@ -4,8 +4,8 @@ import { metaOrganicAccess, OrganicAccessError } from "@/lib/meta/organic-access
 import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
 import { requireAdsManager } from "@/lib/meta/ads-manager-access";
 import { expandedInsights } from "@/lib/meta/expanded-insights";
-import { createAdPart, listCanvases } from "@/lib/meta/expanded-ads";
-import { extendedKeys, extendedMeta, adBodyLimit } from "@/lib/meta/expanded-contract";
+import { createAdPart, listCanvases, listPromotablePosts } from "@/lib/meta/expanded-ads";
+import { extendedKeys, extendedMeta, adBodyLimit, audienceBodyLimit } from "@/lib/meta/expanded-contract";
 import { limitedOfficialBody } from "@/lib/connectyhub-api/official-request";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { isSameOriginRequest } from "@/lib/security/same-origin-request";
@@ -62,6 +62,15 @@ export async function GET(request: Request) {
       const pictureUrl = metaRecord(metaRecord(page.picture).data).url;
       const pagePicture = typeof pictureUrl === "string" && pictureUrl.startsWith("https://") ? pictureUrl : "";
       return json({ account: ctx.adAccountId, page: ctx.pageId, pageName, pagePicture, numbers: numbers.data, scanned, store, instagram: Boolean(ctx.instagramId) });
+    }
+    if (params.get("view") === "posts") {
+      // Recent posts of the Page or the Instagram that can be turned into ads ("Usar publicação existente").
+      const { client, organizationId } = await manager(request);
+      const ctx = await loadInboxContext(client, organizationId);
+      const network = params.get("network") === "instagram" ? "instagram" : "facebook";
+      if (network === "instagram" && !ctx.instagramId) return json({ posts: [], notice: "Conecte o Instagram da empresa em Contas conectadas." });
+      try { return json({ posts: await listPromotablePosts({ ...ctx, pageToken: ctx.pageToken ?? "" }, network) }); }
+      catch { return json({ posts: [], notice: "A Meta não liberou as publicações agora. Reconecte a Meta ou tente de novo em instantes." }); }
     }
     if (params.get("view") === "canvases") {
       // Published Instant Experiences of the connected Page (made in Meta's builder), for the ad destination.
@@ -141,7 +150,7 @@ export async function POST(request: Request) {
     const action = extendedKeys.find((key) => key === new URL(request.url).searchParams.get("action"));
     if (!action || extendedMeta[action].family !== "ads_manage" || extendedMeta[action].method !== "POST")
       return json({ error: "Operação desconhecida." }, 400);
-    const limit = action === "upload_ad_media" ? adBodyLimit : 64000;
+    const limit = action === "upload_ad_media" ? adBodyLimit : action === "create_audience" ? audienceBodyLimit : 64000;
     const guard = validatePublicWriteRequest({
       headers: request.headers,
       requestUrl: request.url,

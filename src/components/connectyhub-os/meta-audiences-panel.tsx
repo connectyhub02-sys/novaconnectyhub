@@ -1,23 +1,26 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Copy, Heart, ShoppingCart, Users } from "lucide-react";
+import { Copy, FileSpreadsheet, Heart, ShoppingCart, Users } from "lucide-react";
+import { hashContacts, readContacts } from "@/lib/meta/audience-file";
 import { adInput } from "./meta-ad-parts";
 
 type Audience = { id: string; name: string; subtype: string; size: number | null };
-type Kind = "crm" | "site" | "engagement" | "lookalike";
+type Kind = "crm" | "file" | "site" | "engagement" | "lookalike";
 const kinds: { id: Kind; label: string; hint: string; Icon: typeof Users }[] = [
   { id: "crm", label: "Clientes do CRM", hint: "Contatos do seu CRM, criptografados. Para anunciar de novo ou excluir quem já comprou.", Icon: Users },
+  { id: "file", label: "Planilha de clientes", hint: "Uma lista sua (CSV ou colada) com telefone e/ou e-mail. Criptografada no seu computador.", Icon: FileSpreadsheet },
   { id: "site", label: "Visitantes da loja", hint: "Quem visitou, pôs no carrinho ou comprou na sua loja (Pixel).", Icon: ShoppingCart },
   { id: "engagement", label: "Engajou no Instagram ou Facebook", hint: "Quem curtiu, comentou, salvou ou mandou mensagem.", Icon: Heart },
   { id: "lookalike", label: "Semelhante", hint: "Pessoas parecidas com um público que você já tem (ex.: compradores).", Icon: Copy },
 ];
-const subtypeLabel: Record<string, string> = { CUSTOM: "Lista do CRM", WEBSITE: "Loja (Pixel)", ENGAGEMENT: "Engajamento", LOOKALIKE: "Semelhante", IG_BUSINESS: "Instagram" };
+const subtypeLabel: Record<string, string> = { CUSTOM: "Lista de clientes", WEBSITE: "Loja (Pixel)", ENGAGEMENT: "Engajamento", LOOKALIKE: "Semelhante", IG_BUSINESS: "Instagram" };
 
 /** Saved audiences from the ecosystem's own data, to target or exclude in any campaign. */
 export function MetaAudiencesPanel({ companyId }: { companyId?: string }) {
   const url = "/api/dashboard/meta-tools?" + new URLSearchParams(companyId ? { companyId } : {});
   const [list, setList] = useState<Audience[] | null>(null), [kind, setKind] = useState<Kind>("crm"), [nonce, setNonce] = useState(0);
-  const [form, setForm] = useState({ name: "", segment: "buyers", consent: false, event: "PageView", days: 30, source: "instagram", origin: "", percent: 1 });
+  const [form, setForm] = useState({ name: "", segment: "buyers", consent: false, event: "PageView", days: 30, source: "instagram", origin: "", percent: 1, url: "" });
+  const [sheet, setSheet] = useState<{ rows: [string, string][]; skipped: number; tooMany: boolean; file: string } | null>(null);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(""), [error, setError] = useState("");
   useEffect(() => {
     const abort = new AbortController();
@@ -28,17 +31,20 @@ export function MetaAudiencesPanel({ companyId }: { companyId?: string }) {
   const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch });
   async function create() {
     setBusy(true); setError(""); setMessage("");
-    const body = { name: form.name.trim(), kind, ...(kind === "crm" ? { segment: form.segment, consent: form.consent } : {}), ...(kind === "site" ? { event: form.event, days: form.days } : {}),
+    let rows: [string, string][] = [];
+    if (kind === "file" && sheet) { setMessage("Criptografando os contatos no seu computador…"); rows = await hashContacts(sheet.rows); }
+    const body = { name: form.name.trim(), kind, ...(kind === "crm" ? { segment: form.segment, consent: form.consent } : {}), ...(kind === "file" ? { rows, consent: form.consent } : {}),
+      ...(kind === "site" ? { event: form.event, days: form.days, ...(form.url.trim() ? { url_contains: form.url.trim() } : {}) } : {}),
       ...(kind === "engagement" ? { source: form.source, days: form.days } : {}), ...(kind === "lookalike" ? { origin_audience_id: form.origin, percent: form.percent } : {}) };
     try {
       const r = await fetch(url + "&action=create_audience", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await r.json(); if (!r.ok) throw Error(d.error || "Não foi possível criar.");
       setMessage(`Público "${d.name}" criado.${d.sent ? ` ${d.sent} contatos enviados criptografados.` : ""} ${d.note ?? "Ele aparece nas campanhas em Público e posicionamentos."}`);
-      setForm({ ...form, name: "" }); setNonce(n => n + 1);
+      setForm({ ...form, name: "" }); setSheet(null); setNonce(n => n + 1);
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível criar."); }
     finally { setBusy(false); }
   }
-  const ready = form.name.trim().length > 1 && (kind !== "crm" || form.consent) && (kind !== "lookalike" || form.origin);
+  const ready = form.name.trim().length > 1 && (kind !== "crm" || form.consent) && (kind !== "file" || (form.consent && (sheet?.rows.length ?? 0) >= 20)) && (kind !== "lookalike" || form.origin);
   return <section aria-label="Públicos" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
     <div><h2 className="font-semibold text-slate-900">Públicos do seu ecossistema</h2>
       <p className="text-xs text-slate-500">Use os dados do CRM, da loja e das redes para mostrar o anúncio a quem importa, e para não gastar com quem já comprou.</p></div>
@@ -53,10 +59,22 @@ export function MetaAudiencesPanel({ companyId }: { companyId?: string }) {
         <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" className="mt-0.5" checked={form.consent} onChange={e => set({ consent: e.target.checked })}/>
           <span>Confirmo que são clientes ou interessados da minha empresa. Telefone e e-mail vão criptografados para a Meta; quem pediu para sair dos contatos fica de fora.</span></label>
       </>}
+      {kind === "file" && <div className="space-y-2">
+        <label className="block text-xs font-medium text-slate-600">Arquivo CSV ou TXT (uma pessoa por linha, com telefone e/ou e-mail)
+          <input type="file" accept=".csv,.txt,text/csv,text/plain" className="mt-1 block w-full text-xs" onChange={async e => { const f = e.target.files?.[0]; if (!f) return;
+            if (f.size > 15 * 1024 * 1024) { setError("Arquivo acima de 15 MB. Divida a lista."); return; }
+            setError(""); setSheet({ ...readContacts(await f.text()), file: f.name }); }}/></label>
+        <label className="block text-xs font-medium text-slate-600">Ou cole a lista aqui<textarea rows={4} className={adInput} placeholder={"(11) 99999-0000, maria@email.com\njoao@email.com"} onChange={e => setSheet(e.target.value.trim() ? { ...readContacts(e.target.value), file: "" } : null)}/></label>
+        {sheet && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">{sheet.rows.length.toLocaleString("pt-BR")} contatos válidos{sheet.file ? ` em ${sheet.file}` : ""}{sheet.skipped ? ` · ${sheet.skipped.toLocaleString("pt-BR")} linhas sem telefone ou e-mail ignoradas` : ""}{sheet.tooMany ? " · só os primeiros 50.000 vão" : ""}.{sheet.rows.length < 20 ? " São necessários pelo menos 20 (o ideal é a partir de 100)." : ""}</p>}
+        <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" className="mt-0.5" checked={form.consent} onChange={e => set({ consent: e.target.checked })}/>
+          <span>Confirmo que são clientes ou interessados da minha empresa e que posso usar esses dados para anúncios (LGPD). Telefone e e-mail são criptografados aqui no computador; só os códigos vão para a Meta.</span></label>
+      </div>}
       {kind === "site" && <div className="grid gap-2 sm:grid-cols-2">
         <label className="block text-xs font-medium text-slate-600">Quem<select className={adInput} value={form.event} onChange={e => set({ event: e.target.value })}>
           <option value="PageView">Visitou a loja</option><option value="ViewContent">Viu um produto</option><option value="AddToCart">Pôs no carrinho</option><option value="InitiateCheckout">Começou a pagar</option><option value="Purchase">Comprou</option></select></label>
         <label className="block text-xs font-medium text-slate-600">Nos últimos (dias)<input className={adInput} type="number" min={1} max={180} value={form.days} onChange={e => set({ days: Number(e.target.value) || 30 })}/></label>
+        <label className="block text-xs font-medium text-slate-600 sm:col-span-2">Só em páginas com este trecho no endereço (opcional)<input className={adInput} maxLength={100} placeholder="/produtos/tenis" value={form.url} onChange={e => set({ url: e.target.value })}/>
+          <span className="block font-normal text-slate-400">Ex.: quem viu um produto ou uma categoria específica.</span></label>
       </div>}
       {kind === "engagement" && <div className="grid gap-2 sm:grid-cols-2">
         <label className="block text-xs font-medium text-slate-600">Onde<select className={adInput} value={form.source} onChange={e => set({ source: e.target.value })}><option value="instagram">Instagram</option><option value="facebook">Página do Facebook</option></select></label>
