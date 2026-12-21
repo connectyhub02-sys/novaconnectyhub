@@ -260,6 +260,44 @@ describe("criação de anúncios", () => {
     const video = JSON.parse(mock.graph.mock.calls[5][2].object_story_spec).video_data;
     expect(video).toMatchObject({ video_id: "123456", image_url: "https://cdn.exemplo.com/quadro.jpg", title: "Novidade" });
   });
+  it("creates Messenger, Instagram Direct and call ads with Meta's own buttons", async () => {
+    const { createHmac } = await import("node:crypto");
+    const sign = (kind: string, id: string) => createHmac("sha256", "fixture").update(JSON.stringify(["org", ctx.adAccountId, kind, id])).digest("hex");
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce({ id: "888888" });
+    await run("create_creative", { destination: "MESSENGER", message: "Fale com a gente", image_hash: "h1", image_receipt: sign("image", "h1") });
+    expect(JSON.parse(mock.graph.mock.calls[1][2].object_story_spec).link_data).toMatchObject({ link: "https://www.facebook.com/777777", call_to_action: { type: "MESSAGE_PAGE", value: { app_destination: "MESSENGER" } } });
+    // Direct needs the company's Instagram connected.
+    mock.graph.mockResolvedValueOnce(account);
+    await expect(run("create_creative", { destination: "INSTAGRAM_DIRECT", message: "Chame no Direct", image_hash: "h1", image_receipt: sign("image", "h1") })).rejects.toThrow("Instagram");
+    mock.graph.mockResolvedValueOnce(account);
+    await expect(run("create_creative", { destination: "PHONE_CALL", phone: "123", message: "Ligue agora mesmo", image_hash: "h1", image_receipt: sign("image", "h1") })).rejects.toThrow("telefone");
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce({ id: "888889" });
+    await run("create_creative", { destination: "PHONE_CALL", phone: "(11) 98765-4321", message: "Ligue agora mesmo", image_hash: "h1", image_receipt: sign("image", "h1") });
+    expect(JSON.parse(mock.graph.mock.calls.at(-1)![2].object_story_spec).link_data.call_to_action).toEqual({ type: "CALL_NOW", value: { link: "tel:+5511987654321" } });
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce(object).mockResolvedValueOnce({ id: object.id }).mockResolvedValueOnce(object);
+    await run("create_adset", { destination: "MESSENGER", campaign_id: object.id, daily_budget_brl: 20, end_time: new Date(Date.now() + 86400000).toISOString() });
+    expect(mock.graph.mock.calls.at(-2)![2]).toMatchObject({ destination_type: "MESSENGER", optimization_goal: "CONVERSATIONS", promoted_object: '{"page_id":"777777"}' });
+  });
+  it("sends several text options and keeps the ad with the main text when Meta refuses them", async () => {
+    const { createHmac } = await import("node:crypto");
+    const sign = (kind: string, id: string) => createHmac("sha256", "fixture").update(JSON.stringify(["org", ctx.adAccountId, kind, id])).digest("hex");
+    const input = { destination: "WHATSAPP", connection_id: "222222", message: "Texto principal do anúncio", headline: "Título A", extra_messages: ["Outro texto do anúncio", "Texto principal do anúncio", ""], extra_headlines: ["Título B"], image_hash: "h1", image_receipt: sign("image", "h1") };
+    mock.sender.mockResolvedValue({ display_phone: "+5511000000000" });
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce({ id: "888888" });
+    await expect(run("create_creative", input)).resolves.toMatchObject({ text_options: 2 });
+    expect(JSON.parse(mock.graph.mock.calls[1][2].asset_feed_spec)).toEqual({ bodies: [{ text: "Texto principal do anúncio" }, { text: "Outro texto do anúncio" }], titles: [{ text: "Título A" }, { text: "Título B" }], optimization_type: "DEGREES_OF_FREEDOM" });
+    const { MetaGraphError } = await import("@/lib/meta/ads-leads-context");
+    mock.graph.mockResolvedValueOnce(account).mockRejectedValueOnce(Object.assign(new (MetaGraphError as unknown as new (m: string) => Error)("asset_feed_spec inválido"), { definitive: true })).mockResolvedValueOnce({ id: "888890" });
+    await expect(run("create_creative", input)).resolves.toMatchObject({ id: "888890", text_options: 1 });
+    expect(mock.graph.mock.calls.at(-1)![2].asset_feed_spec).toBeUndefined();
+  });
+  it("sends the attribution window only for website conversions", async () => {
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce(object);
+    mock.sender.mockResolvedValue({ display_phone: "+5511000000000" });
+    mock.graph.mockResolvedValueOnce({ id: object.id }).mockResolvedValueOnce(object);
+    await run("create_adset", { campaign_id: object.id, connection_id: "222222", daily_budget_brl: 20, attribution: "1c", end_time: new Date(Date.now() + 86400000).toISOString() });
+    expect(mock.graph.mock.calls[2][2].attribution_spec).toBeUndefined();
+  });
   it("targets several cities at once", async () => {
     mock.sender.mockResolvedValue({ display_phone: "+5511000000000" });
     mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce(object).mockResolvedValueOnce({ id: object.id }).mockResolvedValueOnce(object);

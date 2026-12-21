@@ -1,5 +1,15 @@
 /** Options shared by the panel's campaign flows and the server that creates the ads (no server-only code here). */
-export type AdDestination = "WEBSITE" | "WHATSAPP" | "LEAD_FORM";
+export type AdDestination = "WEBSITE" | "WHATSAPP" | "LEAD_FORM" | "MESSENGER" | "INSTAGRAM_DIRECT" | "PHONE_CALL";
+/** Destinations where the conversation starts in a Meta inbox (Messenger or Instagram Direct). */
+export const messageDestinations = ["MESSENGER", "INSTAGRAM_DIRECT"] as const;
+/** Extra primary texts and headlines Meta rotates in the same ad ("várias opções de texto"); up to 5 of each in total. */
+export const MAX_TEXT_OPTIONS = 5;
+/** Brazilian phone typed in any shape → +55DDDNÚMERO; "" when it is not a phone. */
+export function phoneE164(raw: string) {
+  const digits = String(raw ?? "").replace(/\D/g, "");
+  const full = digits.length === 10 || digits.length === 11 ? "55" + digits : digits;
+  return /^\d{12,15}$/.test(full) ? "+" + full : "";
+}
 
 /** Action buttons Meta accepts for each destination, with the label the person sees on the ad. */
 export const ctaOptions: Record<AdDestination, { value: string; label: string }[]> = {
@@ -21,6 +31,9 @@ export const ctaOptions: Record<AdDestination, { value: string; label: string }[
     { value: "BOOK_NOW", label: "Agendar" },
     { value: "SUBSCRIBE", label: "Inscreva-se" },
   ],
+  MESSENGER: [{ value: "MESSAGE_PAGE", label: "Enviar mensagem" }],
+  INSTAGRAM_DIRECT: [{ value: "INSTAGRAM_MESSAGE", label: "Enviar mensagem" }],
+  PHONE_CALL: [{ value: "CALL_NOW", label: "Ligar agora" }],
 };
 export const ctaAllowed = (destination: string, value: string) =>
   (ctaOptions[destination as AdDestination] ?? []).some((o) => o.value === value);

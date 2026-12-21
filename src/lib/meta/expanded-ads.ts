@@ -9,7 +9,8 @@ import { officialConnection } from "./whatsapp-cloud";
 import { parseDailyBudget } from "../connectyhub-api/meta-api-policy";
 import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/lib/compliance/product-compliance";
 import { buildPublicObjectUrl, loadR2Config } from "@/lib/storage/r2";
-import { ctaAllowed } from "./ad-options";
+import { MAX_TEXT_OPTIONS, ctaAllowed, phoneE164, type AdDestination } from "./ad-options";
+import { attributionChoices, type Attribution } from "./ads-rules-model";
 import { bidStrategies, buildTargeting, defaultObjective, describeStart, findGoal, objectiveChoices, parseSchedule } from "./ad-structure";
 import { pixelConfiguration } from "./pixel-conversions";
 import { activateTree, readCampaignTree, treeSpend } from "./campaign-publish";
@@ -213,9 +214,11 @@ export async function createAdPart(
     const crm = await setLeadForm(ctx, formId, true).then(() => true).catch(() => false);
     return { id: formId, receipt: receipt("form", formId), crm_connected: crm };
   }
-  const destination = b.destination;
-  if (destination !== "WEBSITE" && destination !== "WHATSAPP" && destination !== "LEAD_FORM") throw Error("Destino inválido.");
+  if (typeof b.destination !== "string" || !Object.hasOwn(objectiveChoices, b.destination)) throw Error("Destino inválido.");
+  const destination = b.destination as AdDestination;
   const whatsapp = destination === "WHATSAPP", leadForm = destination === "LEAD_FORM";
+  const messenger = destination === "MESSENGER", direct = destination === "INSTAGRAM_DIRECT", call = destination === "PHONE_CALL";
+  if (direct && !ctx.instagramId) throw Error("Conecte o Instagram da empresa em Contas conectadas para anunciar no Direct.");
   // Objective as in Meta's Ads Manager; each destination accepts only the objectives it can deliver.
   const objective = b.objective === undefined ? defaultObjective(destination) : String(b.objective);
   if (!objectiveChoices[destination].some(c => c.objective === objective)) throw Error("Objetivo não combina com o destino escolhido.");
@@ -330,11 +333,14 @@ export async function createAdPart(
       ...(bidAmount ? { bid_amount: String(bidAmount) } : {}),
       optimization_goal: goal.value,
       billing_event: "IMPRESSIONS",
+      // Conversion window chosen by the advertiser; only website conversions measured by the Pixel accept it.
+      ...(goal.pixelEvent && typeof b.attribution === "string" && Object.hasOwn(attributionChoices, b.attribution)
+        ? { attribution_spec: JSON.stringify(attributionChoices[b.attribution as Attribution].spec) } : {}),
       ...(awareness ? {} : { destination_type: leadForm ? "ON_AD" : destination }),
       targeting: JSON.stringify(buildTargeting(geo_locations, b.audience, special)),
       ...(whatsapp
         ? { promoted_object: JSON.stringify({ page_id: ctx.pageId, whatsapp_phone_number: phone }) }
-        : leadForm ? { promoted_object: JSON.stringify({ page_id: ctx.pageId }) }
+        : leadForm || messenger || direct || call ? { promoted_object: JSON.stringify({ page_id: ctx.pageId }) }
         : pixelObject ? { promoted_object: JSON.stringify(pixelObject) } : {}),
     });
   }
@@ -364,15 +370,25 @@ export async function createAdPart(
     formId = graphId(b.lead_gen_form_id);
     if (receipt("form", formId) !== b.lead_form_receipt) throw Error("Use o formulário criado para esta empresa e conta.");
   }
-  // Meta's documented placeholder link for ads that open an instant form.
-  const link = whatsapp ? "https://wa.me/" + phone : leadForm ? "http://fb.me/" : website(b.link);
+  const tel = call ? phoneE164(String(b.phone ?? "")) : "";
+  if (call && !tel) throw Error("Informe o telefone que vai receber as ligações, com DDD.");
+  // Meta's documented placeholder link for ads that open an instant form; message ads point at the Page.
+  const pageLink = "https://www.facebook.com/" + ctx.pageId;
+  const link = whatsapp ? "https://wa.me/" + phone : leadForm ? "http://fb.me/" : messenger || direct || call ? pageLink : website(b.link);
   const call_to_action = leadForm
     ? { type: ctaType ?? "SIGN_UP", value: { lead_gen_form_id: formId } }
+    : messenger ? { type: "MESSAGE_PAGE", value: { app_destination: "MESSENGER" } }
+    : direct ? { type: "INSTAGRAM_MESSAGE", value: { app_destination: "INSTAGRAM_DIRECT" } }
+    : call ? { type: "CALL_NOW", value: { link: "tel:" + tel } }
     : {
         type: whatsapp ? "WHATSAPP_MESSAGE" : ctaType ?? "LEARN_MORE",
         value: { link, ...(whatsapp ? { app_destination: "WHATSAPP" } : {}) },
       };
   const message = field(b.message, 2200);
+  // More texts for the same ad: Meta shows the combination that performs best for each person.
+  const extras = (key: string, max: number) => Array.isArray(b[key]) ? [...new Set((b[key] as unknown[]).map(v => typeof v === "string" ? v.trim() : "").filter(Boolean))].slice(0, MAX_TEXT_OPTIONS - 1).map(v => field(v, max)) : [];
+  const moreMessages = extras("extra_messages", 1024).filter(v => v !== message), moreHeadlines = extras("extra_headlines", 255).filter(v => v !== headline);
+  if (moreHeadlines.length && !headline) throw Error("Preencha o título principal antes das opções extras de título.");
   const spec = {
     page_id: ctx.pageId,
     ...(ctx.instagramId ? { instagram_user_id: ctx.instagramId } : {}),
@@ -381,7 +397,22 @@ export async function createAdPart(
       : { link_data: { message, call_to_action, image_hash, link, ...(headline ? { name: headline } : {}), ...(description ? { description } : {}) } }),
   };
   // Website ads carry the campaign and ad ids, so the visit joins the lead file with a confirmed origin.
-  return write("adcreatives", { name, object_story_spec: JSON.stringify(spec), ...(destination === "WEBSITE" ? { url_tags: AD_URL_TAGS } : {}) });
+  const creativeArgs = { name, object_story_spec: JSON.stringify(spec), ...(destination === "WEBSITE" ? { url_tags: AD_URL_TAGS } : {}) };
+  if (!moreMessages.length && !moreHeadlines.length) return write("adcreatives", creativeArgs);
+  const feed = {
+    bodies: [message, ...moreMessages].map(text => ({ text })),
+    ...(headline ? { titles: [headline, ...moreHeadlines].map(text => ({ text })) } : {}),
+    optimization_type: "DEGREES_OF_FREEDOM",
+  };
+  try {
+    const created = await write("adcreatives", { ...creativeArgs, asset_feed_spec: JSON.stringify(feed) });
+    return { ...created, text_options: 1 + moreMessages.length };
+  } catch (e) {
+    // Meta refused the extra texts for this format: keep the ad with the main text and say so.
+    if (!(e instanceof MetaGraphError && e.definitive)) throw e;
+    const created = await write("adcreatives", creativeArgs);
+    return { ...created, text_options: 1, text_options_note: "A Meta não aceitou as opções extras de texto neste formato; o anúncio usa o texto principal." };
+  }
 }
 
 /** A JPG/PNG/MP4 from this company's own media library, with its public address. */

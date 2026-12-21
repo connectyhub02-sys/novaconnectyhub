@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, ClipboardList, Film, FolderOpen, Globe2, ImagePlus, Images, Loader2, MessageCircle, Search, Store, Upload, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Check, ClipboardList, Film, FolderOpen, Globe2, ImagePlus, Images, Loader2, MessageCircle, MessagesSquare, Phone, Plus, Search, Store, Upload, X, type LucideIcon } from "lucide-react";
 import { FacebookBrandIcon, InstagramBrandIcon } from "@/components/marketing/brand-icons";
-import { brl, ctaLabel, ctaOptions, moneyFromDigits, normalizeHttps, type AdDestination } from "@/lib/meta/ad-options";
+import { MAX_TEXT_OPTIONS, brl, ctaLabel, ctaOptions, moneyFromDigits, normalizeHttps, phoneE164, type AdDestination } from "@/lib/meta/ad-options";
 import { PanelTabs } from "./panel-tabs";
 
 /* Pieces shared by "Deixa com o gestor", "Campanha assistida" and "Criar manual". */
@@ -15,6 +15,8 @@ export type AdSetup = {
   numbers: { phone_number_id: string; display_phone: string }[];
   scanned?: { id: string; phone: string; name: string }[];
   store?: { url: string; available: boolean };
+  /** Whether the company's Instagram is connected (needed for Direct ads). */
+  instagram?: boolean;
 };
 export type AdProduct = { id: string; title: string; image?: string | null; price?: string | null; url?: string };
 export const scannedKey = "wi:";
@@ -52,14 +54,16 @@ export function UrlInput({ label, value, onChange }: { label: string; value: str
 
 /* ---------- Destination ---------- */
 
-export type DestinationKind = "STORE" | "WHATSAPP" | "LEAD_FORM" | "EXTERNAL";
+export type DestinationKind = "STORE" | "WHATSAPP" | "LEAD_FORM" | "EXTERNAL" | "MESSENGER" | "INSTAGRAM_DIRECT" | "PHONE_CALL";
 export const questionLabels = { FULL_NAME: "Nome", PHONE: "Telefone", EMAIL: "E-mail", CITY: "Cidade" } as const;
 export type Question = keyof typeof questionLabels;
 export type CustomQuestion = { label: string; options: string[] };
 export type FormAfter = "whatsapp" | "site" | "team";
 export type DestinationState = { kind: DestinationKind | ""; sender: string; site: string; questions: Question[]; privacy: string; custom?: CustomQuestion[]; higherIntent?: boolean;
   /** What the thank-you screen offers: chat on WhatsApp, open a sales page, or "our team will call you". */
-  after?: FormAfter; afterUrl?: string; formTemplate?: string };
+  after?: FormAfter; afterUrl?: string; formTemplate?: string;
+  /** Phone that receives the calls (call ads). */
+  phone?: string };
 const afterTexts: Record<FormAfter, { title: string; body: string; button: string }> = {
   whatsapp: { title: "Recebemos seu cadastro!", body: "Toque no botão para falar agora com a gente no WhatsApp.", button: "Falar no WhatsApp" },
   site: { title: "Recebemos seu cadastro!", body: "Toque no botão para ver as condições e os detalhes.", button: "Ver agora" },
@@ -76,7 +80,8 @@ export function whatsappLink(setup: AdSetup) {
   const phone = (setup.numbers[0]?.display_phone ?? setup.scanned?.[0]?.phone ?? "").replace(/\D/g, "");
   return phone.length >= 10 ? `https://wa.me/${phone}` : "";
 }
-export const adDestination = (kind: DestinationKind | ""): AdDestination => kind === "WHATSAPP" ? "WHATSAPP" : kind === "LEAD_FORM" ? "LEAD_FORM" : "WEBSITE";
+export const adDestination = (kind: DestinationKind | ""): AdDestination =>
+  kind === "WHATSAPP" || kind === "LEAD_FORM" || kind === "MESSENGER" || kind === "INSTAGRAM_DIRECT" || kind === "PHONE_CALL" ? kind : "WEBSITE";
 export function initialDestination(setup: AdSetup, preferred?: DestinationKind | ""): DestinationState {
   const sender = setup.numbers[0]?.phone_number_id ?? (setup.scanned?.[0] ? scannedKey + setup.scanned[0].id : "");
   const kind = preferred || (setup.store?.available ? "STORE" : sender ? "WHATSAPP" : "LEAD_FORM");
@@ -86,6 +91,8 @@ export function initialDestination(setup: AdSetup, preferred?: DestinationKind |
 export function destinationLink(d: DestinationState, setup?: AdSetup, product?: AdProduct) {
   if (d.kind === "STORE") return product?.url ?? setup?.store?.url ?? "";
   if (d.kind === "EXTERNAL") return normalizeHttps(d.site);
+  if (d.kind === "MESSENGER" && setup?.page) return "https://m.me/" + setup.page;
+  if (d.kind === "PHONE_CALL") return phoneE164(d.phone ?? "") ? "tel:" + phoneE164(d.phone ?? "") : "";
   return "";
 }
 export function destinationReady(d: DestinationState, setup: AdSetup, pixelProblem?: string | null) {
@@ -93,24 +100,33 @@ export function destinationReady(d: DestinationState, setup: AdSetup, pixelProbl
   if (d.kind === "LEAD_FORM") return d.questions.length > 0 && Boolean(normalizeHttps(d.privacy));
   if (d.kind === "STORE") return Boolean(setup.store?.available) && !pixelProblem;
   if (d.kind === "EXTERNAL") return Boolean(normalizeHttps(d.site)) && !pixelProblem;
+  if (d.kind === "MESSENGER") return Boolean(setup.page);
+  if (d.kind === "INSTAGRAM_DIRECT") return Boolean(setup.instagram);
+  if (d.kind === "PHONE_CALL") return Boolean(phoneE164(d.phone ?? ""));
   return false;
 }
 export function destinationSummary(d: DestinationState, setup: AdSetup, product?: AdProduct) {
   if (d.kind === "WHATSAPP") return `Conversas no WhatsApp (${setup.numbers.find(n => n.phone_number_id === d.sender)?.display_phone ?? formatPhone(setup.scanned?.find(n => scannedKey + n.id === d.sender)?.phone ?? "")})`;
   if (d.kind === "LEAD_FORM") return `Cadastros no formulário (${d.questions.map(q => questionLabels[q]).join(", ")}), direto para o CRM`;
   if (d.kind === "STORE") return `Sua loja ConnectyHub · ${destinationLink(d, setup, product)}`;
+  if (d.kind === "MESSENGER") return "Conversas no Messenger da Página";
+  if (d.kind === "INSTAGRAM_DIRECT") return "Conversas no Direct do Instagram";
+  if (d.kind === "PHONE_CALL") return `Ligações para ${d.phone ?? ""}`;
   return `Página externa · ${destinationLink(d, setup, product)}`;
 }
 /** What the server needs to point the ad at the chosen destination (before a lead form exists). */
 export function destinationTarget(d: DestinationState, setup: AdSetup, product?: AdProduct): Record<string, string> {
   if (d.kind === "WHATSAPP") return d.sender.startsWith(scannedKey) ? { whatsapp_instance_id: d.sender.slice(scannedKey.length) } : { connection_id: d.sender };
-  if (d.kind === "LEAD_FORM") return {};
+  if (d.kind === "LEAD_FORM" || d.kind === "MESSENGER" || d.kind === "INSTAGRAM_DIRECT") return {};
+  if (d.kind === "PHONE_CALL") return { phone: phoneE164(d.phone ?? "") };
   return { link: destinationLink(d, setup, product) };
 }
 
-export function DestinationPicker({ setup, value, onChange, url, pixelProblem, onOpenPixel, recommended, product }: {
+export function DestinationPicker({ setup, value, onChange, url, pixelProblem, onOpenPixel, recommended, product, extended }: {
   setup: AdSetup; value: DestinationState; onChange: (d: DestinationState) => void; url: string;
   pixelProblem?: string | null; onOpenPixel?: () => void; recommended?: AdDestination | null; product?: AdProduct;
+  /** Also offers Messenger, Instagram Direct and phone calls (manual creation). */
+  extended?: boolean;
 }) {
   const [warnExternal, setWarnExternal] = useState(false);
   const scanned = setup.scanned ?? [];
@@ -156,6 +172,20 @@ export function DestinationPicker({ setup, value, onChange, url, pixelProblem, o
       <UrlInput label="Link da política de privacidade da empresa" value={value.privacy} onChange={privacy => set({ privacy })}/>
       <p className="text-[11px] text-slate-400">A Meta exige esse link no formulário. Troque pelo da sua empresa, se tiver um.</p>
     </div>}
+
+    {extended && <>
+      <button type="button" onClick={() => set({ kind: "MESSENGER" })} className={option(value.kind === "MESSENGER")}>
+        <FacebookBrandIcon size={20} className="mt-0.5 shrink-0"/><span><b className="block text-sm">Chamar no Messenger</b>
+          <span className="text-xs text-slate-500">A pessoa manda mensagem para a Página do Facebook. A conversa chega em Atendimento.</span></span></button>
+      <button type="button" disabled={!setup.instagram} onClick={() => set({ kind: "INSTAGRAM_DIRECT" })} className={option(value.kind === "INSTAGRAM_DIRECT")}>
+        <InstagramBrandIcon size={20} className="mt-0.5 shrink-0"/><span><b className="block text-sm">Chamar no Direct do Instagram</b>
+          <span className="text-xs text-slate-500">{setup.instagram ? "A pessoa manda mensagem no Direct do Instagram da empresa." : "Conecte o Instagram da empresa em Contas conectadas para usar este destino."}</span></span></button>
+      <button type="button" onClick={() => set({ kind: "PHONE_CALL" })} className={option(value.kind === "PHONE_CALL")}>
+        <Phone className="mt-0.5 text-sky-600" size={20}/><span><b className="block text-sm">Receber ligações</b>
+          <span className="text-xs text-slate-500">O botão &quot;Ligar agora&quot; liga direto para o seu telefone. Bom para atendimento rápido.</span></span></button>
+      {value.kind === "PHONE_CALL" && <label className="block text-xs font-medium text-slate-600">Telefone que vai atender<input className={adInput} inputMode="tel" placeholder="(11) 99999-9999" value={value.phone ?? ""} onChange={e => set({ phone: e.target.value })}/>
+        <span className={`mt-1 block font-normal ${value.phone && !phoneE164(value.phone) ? "text-rose-600" : "text-slate-400"}`}>{value.phone && !phoneE164(value.phone) ? "Confira o número com DDD." : "Com DDD. Deixe alguém atendendo no horário do anúncio."}</span></label>}
+    </>}
 
     <button type="button" onClick={() => value.kind === "EXTERNAL" ? undefined : setWarnExternal(true)} className={option(value.kind === "EXTERNAL")}>
       <Globe2 className="mt-0.5 text-slate-500" size={20}/><span><b className="block text-sm">Página externa</b>
@@ -444,21 +474,38 @@ export function ProductPicker({ products, value, onChange, emptyLabel = "Outro p
 
 /* ---------- Ad texts ---------- */
 
-export type AdTexts = { message: string; headline: string; description: string; cta: string };
+export type AdTexts = { message: string; headline: string; description: string; cta: string;
+  /** More primary texts and headlines; Meta shows the best combination for each person. */
+  extraMessages?: string[]; extraHeadlines?: string[] };
 /** The same fields as Meta's ad editor: main text, headline, description and action button. */
-export function AdTextFields({ value, onChange, destination, suggested }: { value: AdTexts; onChange: (v: AdTexts) => void; destination: AdDestination; suggested?: boolean }) {
+export function AdTextFields({ value, onChange, destination, suggested, options }: { value: AdTexts; onChange: (v: AdTexts) => void; destination: AdDestination; suggested?: boolean;
+  /** Shows "Adicionar opção de texto" (up to 5 texts and 5 headlines, like Meta's Ads Manager). */
+  options?: boolean }) {
   const set = (patch: Partial<AdTexts>) => onChange({ ...value, ...patch });
+  const extraMessages = value.extraMessages ?? [], extraHeadlines = value.extraHeadlines ?? [];
+  const extraList = (key: "extraMessages" | "extraHeadlines", list: string[], label: string, rows: number, max: number) => <>
+    {list.map((text, i) => <div key={i} className="flex items-start gap-2">
+      <label className="block min-w-0 flex-1 text-xs font-medium text-slate-600">{label} {i + 2}
+        {rows > 1 ? <textarea className={adInput} rows={rows} maxLength={max} value={text} onChange={e => set({ [key]: list.map((t, j) => j === i ? e.target.value : t) })}/>
+          : <input className={adInput} maxLength={max} value={text} onChange={e => set({ [key]: list.map((t, j) => j === i ? e.target.value : t) })}/>}</label>
+      <button type="button" aria-label={`Tirar ${label.toLowerCase()} ${i + 2}`} onClick={() => set({ [key]: list.filter((_, j) => j !== i) })} className="mt-6 rounded p-1 text-slate-400 hover:text-rose-600"><X size={14}/></button>
+    </div>)}
+    {list.length < MAX_TEXT_OPTIONS - 1 && <button type="button" onClick={() => set({ [key]: [...list, ""] })} className="inline-flex items-center gap-1 text-xs font-medium text-blue-700"><Plus size={13}/>Adicionar opção de {label.toLowerCase()}</button>}
+  </>;
   const ctas = ctaOptions[destination];
   return <div className="space-y-3">
     <label className="block text-xs font-medium text-slate-600">Texto principal {suggested && <span className="font-normal text-blue-600">· sugerido pelo gestor, pode editar</span>}
       <textarea className={adInput} rows={5} maxLength={2200} value={value.message} onChange={e => set({ message: e.target.value })}/>
       <span className="mt-1 block font-normal text-slate-400">Aparece acima da foto. As primeiras linhas são as mais lidas.</span></label>
+    {options && extraList("extraMessages", extraMessages, "Texto", 3, 1024)}
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="block text-xs font-medium text-slate-600">Título<input className={adInput} maxLength={255} placeholder="Ex.: Aula experimental grátis" value={value.headline} onChange={e => set({ headline: e.target.value })}/>
         <span className="mt-1 block font-normal text-slate-400">{value.headline.length}/40 recomendados · aparece embaixo da foto.</span></label>
       <label className="block text-xs font-medium text-slate-600">Descrição (opcional)<input className={adInput} maxLength={255} placeholder="Ex.: Vagas limitadas" value={value.description} onChange={e => set({ description: e.target.value })}/>
         <span className="mt-1 block font-normal text-slate-400">{value.description.length}/30 recomendados · nem todo lugar mostra.</span></label>
     </div>
+    {options && <>{extraList("extraHeadlines", extraHeadlines, "Título", 1, 255)}
+      {(extraMessages.length > 0 || extraHeadlines.length > 0) && <p className="flex items-start gap-1.5 rounded-lg bg-blue-50 px-3 py-2 text-[11px] text-blue-900"><MessagesSquare size={14} className="mt-0.5 shrink-0"/>A Meta testa as combinações e mostra a que funciona melhor para cada pessoa. A prévia mostra o texto principal.</p>}</>}
     <label className="block text-xs font-medium text-slate-600">Botão de ação<select className={adInput} value={ctas.some(c => c.value === value.cta) ? value.cta : ctas[0].value} disabled={ctas.length === 1} onChange={e => set({ cta: e.target.value })}>
       {ctas.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>
   </div>;

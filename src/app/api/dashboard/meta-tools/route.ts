@@ -61,7 +61,7 @@ export async function GET(request: Request) {
       const pageName = typeof page.name === "string" ? page.name : "";
       const pictureUrl = metaRecord(metaRecord(page.picture).data).url;
       const pagePicture = typeof pictureUrl === "string" && pictureUrl.startsWith("https://") ? pictureUrl : "";
-      return json({ account: ctx.adAccountId, page: ctx.pageId, pageName, pagePicture, numbers: numbers.data, scanned, store });
+      return json({ account: ctx.adAccountId, page: ctx.pageId, pageName, pagePicture, numbers: numbers.data, scanned, store, instagram: Boolean(ctx.instagramId) });
     }
     if (params.get("view") === "whatsapp_code") {
       // The Page-link confirmation code Meta sends to the scanned WhatsApp, shown so the owner does not need the phone.

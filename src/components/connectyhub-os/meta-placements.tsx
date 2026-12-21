@@ -67,12 +67,13 @@ export function PlacementPicker({ value, onChange }: { value: PlacementState; on
   </div>;
 }
 
-type Result = { src?: string; width?: number; height?: number; approximateButton?: boolean; error?: string };
+type Result = { src?: string; width?: number; height?: number; approximateButton?: boolean; error?: string; processing?: boolean; message?: string };
 export type PreviewContent = { media: GalleryMedia[]; message: string; headline?: string; description?: string; cta?: string | null; destination: string; link?: string };
 
 /** One placement rendered by Meta itself, scaled to the space available. */
 function MetaFrame({ result, width }: { result: Result | undefined; width: number }) {
   if (!result) return <div className="flex h-72 items-center justify-center gap-2 rounded-xl bg-slate-50 text-xs text-slate-500"><Loader2 size={16} className="animate-spin"/>A Meta está gerando a prévia…</div>;
+  if (result.processing) return <div className="flex h-72 flex-col items-center justify-center gap-2 rounded-xl bg-slate-50 px-4 text-center text-xs text-slate-500"><Loader2 size={16} className="animate-spin"/>{result.message ?? "A Meta está preparando o vídeo…"}</div>;
   if (result.error || !result.src) return <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">{result.error ?? "Prévia indisponível."}</p>;
   const w = result.width ?? 320, h = result.height ?? 560, scale = Math.min(1, width / w);
   return <div className="mx-auto overflow-hidden" style={{ width: w * scale, height: h * scale }}>
@@ -91,7 +92,10 @@ function usePreviews(companyId: string | undefined, content: PreviewContent, for
     const abort = new AbortController();
     const timer = setTimeout(() => { for (const format of missing) {
       fetch(`/api/dashboard/meta-ad-preview${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`, { method: "POST", headers: { "Content-Type": "application/json" }, signal: abort.signal, body: JSON.stringify({ ...JSON.parse(base), format }) })
-        .then(async r => { const d = await r.json(); setResults(v => ({ ...v, [`${base}|${format}`]: r.ok ? d : { error: d.error || "Prévia indisponível." } })); })
+        .then(async r => { const d = await r.json(); const key = `${base}|${format}`;
+          setResults(v => ({ ...v, [key]: r.ok ? d : { error: d.error || "Prévia indisponível." } }));
+          // Video still processing at Meta: ask again in a few seconds.
+          if (r.ok && d.processing) setTimeout(() => setResults(v => { const next = { ...v }; delete next[key]; return next; }), 8000); })
         .catch(() => { if (!abort.signal.aborted) setResults(v => ({ ...v, [`${base}|${format}`]: { error: "Prévia indisponível agora." } })); });
     } }, 700);
     return () => { clearTimeout(timer); abort.abort(); };
@@ -105,12 +109,11 @@ export function PlacementPreview({ companyId, content, placements, fallback }: {
   const [chosen, setChosen] = useState(""), [device, setDevice] = useState<"mobile" | "desktop">("mobile"), [all, setAll] = useState(false);
   const spot = spots.find(s => spotKey(s) === chosen) ?? spots[0];
   const formatOf = (s: PlacementSpot) => (device === "desktop" && s.desktopFormat) || s.format || s.desktopFormat || "";
-  const video = content.media.some(m => m.contentType.startsWith("video/"));
-  const usable = content.media.length > 0 && !video && Boolean(spot);
+  const usable = content.media.length > 0 && Boolean(spot);
   const formats = usable ? (all ? spots.map(formatOf) : [formatOf(spot!)]) : [];
   const preview = usePreviews(companyId, content, formats);
   if (!usable) return <div className="space-y-2">{fallback}
-    <p className="text-center text-[11px] text-slate-500">{video ? "Com vídeo, a prévia em cada posicionamento é gerada pela Meta depois do envio do vídeo, na criação." : !spots.length ? "Escolha ao menos um posicionamento." : "Escolha a foto para ver a prévia real da Meta em cada posicionamento."}</p></div>;
+    <p className="text-center text-[11px] text-slate-500">{!spots.length ? "Escolha ao menos um posicionamento." : "Escolha a foto ou o vídeo para ver a prévia real da Meta em cada posicionamento."}</p></div>;
   const approx = preview(formatOf(spot!))?.approximateButton;
   const picker = <select aria-label="Posicionamento da prévia" className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900" value={spotKey(spot!)} onChange={e => setChosen(e.target.value)}>
     {sections.map(sec => { const list = spots.filter(s => s.section === sec); return list.length ? <optgroup key={sec} label={sectionLabels[sec]}>{list.map(s => <option key={spotKey(s)} value={spotKey(s)}>{s.label}</option>)}</optgroup> : null; })}

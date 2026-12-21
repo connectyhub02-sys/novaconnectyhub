@@ -1,4 +1,5 @@
 "use client";
+import { MetaAdsManager } from "./meta-ads-manager";
 import { MetaAdBuilder } from "./meta-ad-builder";
 import { MetaAssistedCampaign } from "./meta-assisted-campaign";
 import { MetaManagerCampaign } from "./meta-manager-campaign";
@@ -160,6 +161,8 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       { id: "leads", label: "Formulários Lead Ads", shortLabel: "Lead Ads", icon: ClipboardList },
     ]}/>}
     {tab === "campaigns" && report && <>
+      {/* The connected account gets the full Ads Manager (campaigns, ad sets, ads); other accounts are read-only. */}
+      {report.connectedAccountId === report.selectedAccountId ? <MetaAdsManager companyId={companyId} period={report.period} onCreate={() => openMode("assisted")}/> :
       <section aria-label="Campanhas" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center gap-2 px-3 py-2">
           <button type="button" onClick={() => openMode("assisted")} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"><Plus size={14}/>Criar</button>
@@ -191,7 +194,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
           </tr>; })}</tbody>
           <tfoot className="sticky bottom-0 border-t border-slate-200 bg-white font-medium"><tr><td className="px-3 py-2" colSpan={7}>Resultados de {rows.length} campanha(s)</td><td className="px-3 py-2 text-right">{money(t?.spend)}</td><td className="px-3 py-2 text-right">{number(t?.impressions)}</td><td className="px-3 py-2 text-right">{number(t?.clicks)}</td></tr></tfoot>
         </table></div>}
-      </section>
+      </section>}
       <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
         <Panel title="Investimento por dia" eyebrow="Meta Insights">
           {!report.dailyAvailable ? <p className="text-sm text-amber-800">Evolução indisponível nesta consulta.</p> : !report.daily.length ? <p className="text-sm text-slate-500">Sem dados diários no período selecionado.</p> : <div className="flex h-32 items-end gap-1 overflow-x-auto" aria-label="Investimento diário">

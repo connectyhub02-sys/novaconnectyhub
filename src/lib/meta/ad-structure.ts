@@ -25,6 +25,18 @@ export const objectiveChoices: Record<AdDestination, ObjectiveChoice[]> = {
   LEAD_FORM: [
     { objective: "OUTCOME_LEADS", label: "Cadastros", hint: "O formulário abre dentro do Facebook ou do Instagram.", goals: [{ value: "LEAD_GENERATION", label: "Mais cadastros" }, { value: "QUALITY_LEAD", label: "Cadastros de mais qualidade" }] },
   ],
+  MESSENGER: [
+    { objective: "OUTCOME_ENGAGEMENT", label: "Conversas", hint: "Mais pessoas mandando mensagem para a Página no Messenger.", goals: [{ value: "CONVERSATIONS", label: "Conversas iniciadas" }] },
+    { objective: "OUTCOME_SALES", label: "Vendas por conversa", hint: "A Meta procura quem conversa e compra.", goals: [{ value: "CONVERSATIONS", label: "Conversas iniciadas" }] },
+  ],
+  INSTAGRAM_DIRECT: [
+    { objective: "OUTCOME_ENGAGEMENT", label: "Conversas", hint: "Mais pessoas chamando no Direct do Instagram.", goals: [{ value: "CONVERSATIONS", label: "Conversas iniciadas" }] },
+    { objective: "OUTCOME_SALES", label: "Vendas por conversa", hint: "A Meta procura quem conversa e compra.", goals: [{ value: "CONVERSATIONS", label: "Conversas iniciadas" }] },
+  ],
+  PHONE_CALL: [
+    { objective: "OUTCOME_ENGAGEMENT", label: "Ligações", hint: "O botão liga direto para o seu telefone.", goals: [{ value: "QUALITY_CALL", label: "Ligações (a Meta procura quem liga)" }] },
+    { objective: "OUTCOME_LEADS", label: "Contatos por ligação", hint: "A Meta procura quem liga e vira contato.", goals: [{ value: "QUALITY_CALL", label: "Ligações" }] },
+  ],
 };
 export function defaultObjective(destination: AdDestination): Objective { return objectiveChoices[destination][0].objective; }
 export function findGoal(destination: AdDestination, objective: string, goal?: string, pixelEvent?: string) {

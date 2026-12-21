@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 21/12/2026 — Meta Ads igual ao Gerenciador da Meta: tabela, edição, criação em árvore, destinos, regras e teste A/B (em publicação)
+
+- Aba Campanhas virou o Gerenciador: níveis Campanhas › Conjuntos › Anúncios com seleção que filtra o nível seguinte, liga/desliga, duplicar (cópia pausada), editar (nome, verba, término, idade, gênero, posicionamentos, textos), arquivar (nunca apaga), colunas por modelo ou personalizadas, detalhamento por idade, gênero, posicionamento, aparelho, região e dia, comparação com o período anterior, motivo de reprovação e exportação CSV. Rota `/api/dashboard/meta-ads-manager`.
+- Criação manual organizada como o editor da Meta: barra lateral com campanha, vários conjuntos (cada um com local, público, posicionamentos e verba ABO) e vários anúncios por conjunto (material e textos próprios). Tudo nasce pausado e é publicado de uma vez só.
+- Novos destinos: Messenger, Direct do Instagram (exige Instagram conectado) e ligação (`CALL_NOW`, telefone com DDD). Banco: migração 0326 só amplia os valores aceitos em `meta_ad_campaign_records.destination`.
+- Várias opções de texto e de título (até 5) por anúncio via `asset_feed_spec`; se a Meta recusar, o anúncio sai com o texto principal e o painel avisa. O valor `optimization_type: DEGREES_OF_FREEDOM` não está na documentação pública da Meta: confirmar no primeiro uso real.
+- Prévia real da Meta também com vídeo: o vídeo é enviado uma vez à biblioteca da conta (título "ConnectyHub prévia {id}"), sem campanha e sem gasto.
+- Regras automáticas (`adrules_library`) com 4 modelos e liga/desliga; nada é apagado. Teste A/B (`ad_studies`, exige Portfólio empresarial) com 2 a 5 campanhas ou conjuntos. Janela de atribuição nas metas de compra ou cadastro do site.
+- Pendente: anúncios de catálogo (Advantage+ de vendas) — o formato do criativo não foi confirmado na documentação pública; o destino de ligação foi montado pelo padrão conhecido da Meta e precisa do primeiro uso real para confirmar.
+
 ## 21/12/2026 — Telas de cliente da ConnectyHub iguais às do cliente (não publicado)
 
 - **Contas conectadas (admin):** as abas ficaram iguais às do cliente: Todas as contas, Google e WhatsApp Business. Saíram as abas "Instagram e Facebook" e "WhatsApp oficial", que só levavam a outras telas. As duas continuam abertas pelos cartões de Todas as contas (Gerenciar / Ver perfis e permissões) e pela busca.

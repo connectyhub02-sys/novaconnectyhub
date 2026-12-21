@@ -1,0 +1,341 @@
+"use client";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Archive, ChevronRight, Columns3, Copy, Download, ExternalLink, FlaskConical, Layers, Zap, Loader2, Megaphone, Pencil, Plus, RefreshCw, Search, ShieldCheck, SplitSquareHorizontal, X } from "lucide-react";
+import type { AdsManagerReport, AdsManagerRow } from "@/lib/meta/ads-manager";
+import { breakdownLabels, resultOf, statusLabels, sumManager, toCsv, type Breakdown, type ManagerLevel, type ManagerMetrics } from "@/lib/meta/ads-manager-model";
+import { CampaignControlDialog, CampaignSwitch, type ControlRequest } from "./meta-campaign-controls";
+import { PlacementPicker, initialPlacements, toPlacements, type PlacementState } from "./meta-placements";
+import { PanelTabs } from "./panel-tabs";
+import { AbTestDialog, RulesPanel } from "./meta-ads-rules";
+
+/* ---------- Columns, as the Ads Manager presets ---------- */
+type ColumnId = "results" | "costPerResult" | "spend" | "reach" | "impressions" | "frequency" | "cpm" | "clicks" | "linkClicks" | "ctr" | "cpc" | "conversations" | "leads" | "costPerLead" | "purchases" | "purchaseValue" | "roas" | "thruplays" | "budget" | "ends";
+type Fmt = { money: (n: number | null | undefined) => string; num: (n: number | null | undefined, d?: number) => string };
+type Column = { label: string; value: (r: AdsManagerRow | null, m: ManagerMetrics | null) => number | null; show: (v: number | null, f: Fmt, r: AdsManagerRow | null) => string; lowerIsBetter?: boolean };
+const pct = (n: number | null | undefined) => n == null ? "—" : `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
+const columns: Record<ColumnId, Column> = {
+  results: { label: "Resultados", value: (r, m) => resultOf(m, r?.goal ?? null)?.value ?? null, show: (v, f) => f.num(v) },
+  costPerResult: { label: "Custo por resultado", value: (r, m) => { const x = resultOf(m, r?.goal ?? null); return m && x?.value ? m.spend / x.value : null; }, show: (v, f) => f.money(v), lowerIsBetter: true },
+  spend: { label: "Valor usado", value: (_r, m) => m?.spend ?? null, show: (v, f) => f.money(v) },
+  reach: { label: "Alcance", value: (_r, m) => m?.reach ?? null, show: (v, f) => f.num(v) },
+  impressions: { label: "Impressões", value: (_r, m) => m?.impressions ?? null, show: (v, f) => f.num(v) },
+  frequency: { label: "Frequência", value: (_r, m) => m?.frequency || null, show: (v, f) => f.num(v, 2) },
+  cpm: { label: "CPM (custo por mil)", value: (_r, m) => m?.cpm ?? null, show: (v, f) => f.money(v), lowerIsBetter: true },
+  clicks: { label: "Cliques (todos)", value: (_r, m) => m?.clicks ?? null, show: (v, f) => f.num(v) },
+  linkClicks: { label: "Cliques no link", value: (_r, m) => m?.linkClicks ?? null, show: (v, f) => f.num(v) },
+  ctr: { label: "CTR", value: (_r, m) => m?.ctr ?? null, show: v => pct(v) },
+  cpc: { label: "CPC", value: (_r, m) => m?.cpc ?? null, show: (v, f) => f.money(v), lowerIsBetter: true },
+  conversations: { label: "Conversas iniciadas", value: (_r, m) => m?.conversations ?? null, show: (v, f) => f.num(v) },
+  leads: { label: "Leads", value: (_r, m) => m?.leads ?? null, show: (v, f) => f.num(v) },
+  costPerLead: { label: "Custo por lead", value: (_r, m) => m && m.leads ? m.spend / m.leads : null, show: (v, f) => f.money(v), lowerIsBetter: true },
+  purchases: { label: "Compras", value: (_r, m) => m?.purchases ?? null, show: (v, f) => f.num(v) },
+  purchaseValue: { label: "Valor de compras", value: (_r, m) => m?.purchaseValue ?? null, show: (v, f) => f.money(v) },
+  roas: { label: "ROAS (retorno)", value: (_r, m) => m?.roas ?? null, show: v => v == null ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}x` },
+  thruplays: { label: "ThruPlays (vídeo)", value: (_r, m) => m?.thruplays ?? null, show: (v, f) => f.num(v) },
+  budget: { label: "Orçamento", value: r => r?.dailyBudget ?? r?.lifetimeBudget ?? null, show: (v, f, r) => v == null ? "—" : `${f.money(v)} ${r?.dailyBudget != null ? "/dia" : "total"}` },
+  ends: { label: "Termina em", value: r => r?.end ? Date.parse(r.end) : null, show: v => v == null ? "Contínuo" : new Date(v).toLocaleDateString("pt-BR") },
+};
+const presets: Record<string, { label: string; cols: ColumnId[] }> = {
+  performance: { label: "Desempenho", cols: ["results", "costPerResult", "budget", "spend", "reach", "impressions", "frequency", "ends"] },
+  delivery: { label: "Veiculação", cols: ["budget", "spend", "reach", "impressions", "frequency", "cpm", "ends"] },
+  engagement: { label: "Engajamento", cols: ["clicks", "linkClicks", "ctr", "cpc", "conversations", "thruplays", "spend"] },
+  sales: { label: "Vendas e leads", cols: ["purchases", "purchaseValue", "roas", "leads", "costPerLead", "conversations", "spend"] },
+};
+const levelLabel: Record<ManagerLevel, string> = { campaign: "Campanhas", adset: "Conjuntos de anúncios", ad: "Anúncios" };
+const statusTone = (s: string) => s === "ACTIVE" ? "bg-emerald-500" : ["DISAPPROVED", "WITH_ISSUES"].includes(s) ? "bg-rose-500" : ["PENDING_REVIEW", "IN_PROCESS", "PENDING_BILLING_INFO"].includes(s) ? "bg-amber-400" : "bg-slate-300";
+
+export function MetaAdsManager({ companyId, period, onCreate }: { companyId?: string; period: { since: string; until: string }; onCreate: () => void }) {
+  const base = `/api/dashboard/meta-ads-manager${companyId ? `?companyId=${encodeURIComponent(companyId)}` : "?"}`;
+  const [level, setLevel] = useState<ManagerLevel>("campaign");
+  const [picked, setPicked] = useState<Record<ManagerLevel, string[]>>({ campaign: [], adset: [], ad: [] });
+  const [report, setReport] = useState<AdsManagerReport | null>(null), [loading, setLoading] = useState(true), [error, setError] = useState(""), [revision, setRevision] = useState(0);
+  const [preset, setPreset] = useState("performance"), [custom, setCustom] = useState<ColumnId[]>(presets.performance.cols), [picker, setPicker] = useState(false);
+  const [breakdown, setBreakdown] = useState<Breakdown>("none"), [compare, setCompare] = useState(false), [archived, setArchived] = useState(false);
+  const [filter, setFilter] = useState<"all" | "active" | "off" | "issues">("all"), [search, setSearch] = useState("");
+  const [sort, setSort] = useState<{ col: ColumnId | "name"; desc: boolean }>({ col: "spend", desc: true });
+  const [editing, setEditing] = useState<AdsManagerRow | null>(null), [control, setControl] = useState<ControlRequest | null>(null), [confirm, setConfirm] = useState<{ row: AdsManagerRow; kind: "activate" | "archive" } | null>(null);
+  const [notice, setNotice] = useState(""), [busy, setBusy] = useState(""), [rulesOpen, setRulesOpen] = useState(false), [abTest, setAbTest] = useState(false);
+
+  useEffect(() => { try { const saved = JSON.parse(localStorage.getItem("ch-meta-columns") || "null"); if (Array.isArray(saved) && saved.every(c => c in columns)) setCustom(saved); } catch { /* default columns */ } }, []);
+  const cols = preset === "custom" ? custom : presets[preset].cols;
+  const query = useMemo(() => {
+    const p = new URLSearchParams({ level, since: period.since, until: period.until, breakdown, ...(compare ? { compare: "1" } : {}), ...(archived ? { archived: "1" } : {}) });
+    if (level !== "campaign") picked.campaign.forEach(id => p.append("campaign", id));
+    if (level === "ad") picked.adset.forEach(id => p.append("adset", id));
+    return p.toString();
+  }, [level, period.since, period.until, breakdown, compare, archived, picked.campaign, picked.adset]);
+  useEffect(() => {
+    const abort = new AbortController();
+    setLoading(true); setError("");
+    fetch(`${base}&${query}`, { cache: "no-store", signal: abort.signal }).then(async r => { const d = await r.json(); if (!r.ok) throw Error(d.error || "Gerenciador indisponível."); setReport(d); })
+      .catch(e => { if (!abort.signal.aborted) { setError(e instanceof Error ? e.message : "Falha de conexão."); setReport(null); } })
+      .finally(() => { if (!abort.signal.aborted) setLoading(false); });
+    return () => abort.abort();
+  }, [base, query, revision]);
+
+  const f: Fmt = {
+    money: n => n == null ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: report?.account.currency || "BRL" }).format(n),
+    num: (n, d = 0) => n == null ? "—" : n.toLocaleString("pt-BR", { maximumFractionDigits: d }),
+  };
+  const rows = (report?.rows ?? [])
+    .filter(r => filter === "all" || (filter === "active" ? r.effectiveStatus === "ACTIVE" : filter === "issues" ? ["DISAPPROVED", "WITH_ISSUES"].includes(r.effectiveStatus) || r.review.length > 0 : r.effectiveStatus !== "ACTIVE"))
+    .filter(r => !search.trim() || r.name.toLowerCase().includes(search.trim().toLowerCase()) || r.id.includes(search.trim()))
+    .sort((a, b) => {
+      const va = sort.col === "name" ? a.name : columns[sort.col].value(a, a.metrics) ?? -Infinity, vb = sort.col === "name" ? b.name : columns[sort.col].value(b, b.metrics) ?? -Infinity;
+      return (va === vb ? 0 : va > vb ? 1 : -1) * (sort.desc ? -1 : 1);
+    });
+  const total = sumManager(rows.map(r => r.metrics).filter((m): m is ManagerMetrics => Boolean(m)));
+  const selected = picked[level];
+  const toggle = (id: string) => setPicked(p => ({ ...p, [level]: p[level].includes(id) ? p[level].filter(x => x !== id) : [...p[level], id] }));
+  const drill = (r: AdsManagerRow) => {
+    if (level === "campaign") { setPicked(p => ({ ...p, campaign: [r.id], adset: [] })); setLevel("adset"); }
+    else if (level === "adset") { setPicked(p => ({ ...p, adset: [r.id] })); setLevel("ad"); }
+    else setEditing(r);
+  };
+  const reload = (message?: string) => { if (message) setNotice(message); setRevision(n => n + 1); };
+  async function act(body: Record<string, unknown>, done: string) {
+    setBusy(String(body.id ?? "")); setNotice("");
+    try {
+      const r = await fetch(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json(); if (!r.ok) throw Error(d.error || "Não foi possível concluir.");
+      reload(done);
+      return d;
+    } catch (e) { setNotice(e instanceof Error ? e.message : "Não foi possível concluir."); return null; } finally { setBusy(""); }
+  }
+  function onSwitch(r: AdsManagerRow) {
+    if (level === "campaign") { setControl({ kind: r.status === "ACTIVE" ? "pause" : "activate", campaignId: r.id, name: r.name }); return; }
+    if (r.status === "ACTIVE") void act({ action: "pause", level, id: r.id }, `"${r.name}" pausado.`);
+    else setConfirm({ row: r, kind: "activate" });
+  }
+  async function duplicate() {
+    for (const id of selected) await act({ action: "duplicate", level, id }, `Cópia criada pausada. Ela aparece na lista.`);
+  }
+  function exportCsv() {
+    const head = ["Nome", "ID", "Status", ...(level !== "campaign" ? ["Campanha"] : []), ...(level === "ad" ? ["Conjunto"] : []), ...(breakdown !== "none" ? [breakdownLabels[breakdown]] : []), ...cols.map(c => columns[c].label)];
+    const line = (r: AdsManagerRow, m: ManagerMetrics | null, key?: string) => [r.name, r.id, statusLabels[r.effectiveStatus] ?? r.effectiveStatus, ...(level !== "campaign" ? [r.campaignName ?? ""] : []), ...(level === "ad" ? [r.adsetName ?? ""] : []),
+      ...(breakdown !== "none" ? [key ?? "Total"] : []), ...cols.map(c => { const v = columns[c].value(r, m); return v == null ? "" : Math.round(v * 100) / 100; })];
+    const data = rows.flatMap(r => [line(r, r.metrics), ...r.breakdown.map(b => line(r, b.metrics, b.key))]);
+    const url = URL.createObjectURL(new Blob([toCsv(head, data)], { type: "text/csv;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `meta-${level}-${period.since}-a-${period.until}.csv` });
+    a.click(); URL.revokeObjectURL(url);
+  }
+  const delta = (now: number | null, before: number | null | undefined, lower?: boolean) => {
+    if (now == null || before == null || !before) return null;
+    const change = (now - before) / Math.abs(before) * 100, good = lower ? change < 0 : change > 0;
+    return <span className={`block text-[10px] ${Math.abs(change) < 0.5 ? "text-slate-400" : good ? "text-emerald-600" : "text-rose-600"}`}>{change > 0 ? "▲" : "▼"} {Math.abs(change).toFixed(0)}%</span>;
+  };
+  const th = (id: ColumnId | "name", label: string, right = true) => <th scope="col" className={`whitespace-nowrap px-3 py-2 font-medium ${right ? "text-right" : ""}`}>
+    <button type="button" className="inline-flex items-center gap-1 hover:text-slate-900" onClick={() => setSort(s => ({ col: id, desc: s.col === id ? !s.desc : true }))}>{label}{sort.col === id ? <span aria-hidden>{sort.desc ? "↓" : "↑"}</span> : null}</button></th>;
+
+  return <section aria-label="Gerenciador de anúncios" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="border-b border-slate-100 px-3 pt-2">
+      <PanelTabs variant="menu" label="Nível" value={level} onChange={v => setLevel(v)} items={[
+        { id: "campaign", label: picked.campaign.length ? `Campanhas · ${picked.campaign.length} selecionada(s)` : "Campanhas", icon: Megaphone, iconColor: "#2563EB" },
+        { id: "adset", label: picked.adset.length ? `Conjuntos · ${picked.adset.length} selecionado(s)` : picked.campaign.length ? `Conjuntos de ${picked.campaign.length} campanha(s)` : "Conjuntos de anúncios", icon: Layers, iconColor: "#7C3AED" },
+        { id: "ad", label: picked.adset.length || picked.campaign.length ? "Anúncios da seleção" : "Anúncios", icon: SplitSquareHorizontal, iconColor: "#DB2777" },
+      ]}/>
+    </div>
+    <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+      <button type="button" onClick={onCreate} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"><Plus size={14}/>Criar</button>
+      <button type="button" disabled={!selected.length || Boolean(busy) || !report?.canEdit} onClick={duplicate} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"><Copy size={13} className="text-sky-600"/>Duplicar</button>
+      <button type="button" disabled={selected.length !== 1 || !report?.canEdit} onClick={() => setEditing(rows.find(r => r.id === selected[0]) ?? null)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"><Pencil size={13} className="text-blue-600"/>Editar</button>
+      <button type="button" disabled={selected.length !== 1 || !report?.canEdit} onClick={() => { const r = rows.find(x => x.id === selected[0]); if (r) setConfirm({ row: r, kind: "archive" }); }} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"><Archive size={13} className="text-amber-600"/>Arquivar</button>
+      <button type="button" disabled={level === "ad" || selected.length < 2 || selected.length > 5 || !report?.canEdit} onClick={() => setAbTest(true)} title="Marque de 2 a 5 campanhas ou conjuntos" className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"><FlaskConical size={13} className="text-violet-600"/>Teste A/B</button>
+      <button type="button" onClick={() => setRulesOpen(true)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"><Zap size={13} className="text-amber-500"/>Regras automáticas</button>
+      {(picked.campaign.length > 0 || picked.adset.length > 0) && <button type="button" onClick={() => setPicked({ campaign: [], adset: [], ad: [] })} className="text-xs text-blue-700 underline">Limpar seleção</button>}
+      <span className="flex-1"/>
+      <div role="group" aria-label="Filtrar" className="flex rounded-lg ring-1 ring-slate-200">
+        {([["all", "Todos"], ["active", "Ativos"], ["off", "Desativados"], ["issues", "Com problemas"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={`px-2.5 py-1 text-xs first:rounded-l-lg last:rounded-r-lg ${filter === id ? "bg-blue-50 font-semibold text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}>{label}</button>)}
+      </div>
+      <label className="flex min-w-40 items-center gap-1.5 rounded-lg border border-slate-200 px-2 py-1 text-xs"><Search size={13} className="text-slate-400"/><span className="sr-only">Buscar</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por nome ou ID" className="w-full outline-none"/></label>
+    </div>
+    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/60 px-3 py-2 text-xs">
+      <label className="flex items-center gap-1 text-slate-600"><Columns3 size={14} className="text-violet-600"/>Colunas
+        <select className="rounded-md border border-slate-200 bg-white px-1.5 py-1" value={preset} onChange={e => { setPreset(e.target.value); if (e.target.value === "custom") setPicker(true); }}>
+          {Object.entries(presets).map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}<option value="custom">Personalizar…</option></select></label>
+      <label className="flex items-center gap-1 text-slate-600">Detalhamento
+        <select className="rounded-md border border-slate-200 bg-white px-1.5 py-1" value={breakdown} onChange={e => setBreakdown(e.target.value as Breakdown)}>
+          {(Object.keys(breakdownLabels) as Breakdown[]).map(b => <option key={b} value={b}>{breakdownLabels[b]}</option>)}</select></label>
+      <label className="flex items-center gap-1.5 text-slate-600"><input type="checkbox" checked={compare} onChange={e => setCompare(e.target.checked)}/>Comparar com o período anterior</label>
+      <label className="flex items-center gap-1.5 text-slate-600"><input type="checkbox" checked={archived} onChange={e => setArchived(e.target.checked)}/>Ver arquivados</label>
+      <span className="flex-1"/>
+      <button type="button" disabled={!rows.length} onClick={exportCsv} className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"><Download size={13} className="text-emerald-600"/>Exportar</button>
+      <button type="button" onClick={() => reload()} className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 font-medium text-slate-700 hover:bg-slate-50"><RefreshCw size={13} className={loading ? "animate-spin text-blue-600" : "text-blue-600"}/>Atualizar</button>
+    </div>
+    {picker && <ColumnPicker value={custom} onClose={() => setPicker(false)} onSave={v => { setCustom(v); setPreset("custom"); setPicker(false); try { localStorage.setItem("ch-meta-columns", JSON.stringify(v)); } catch { /* not saved */ } }}/>}
+    {notice && <p role="status" className="mx-3 my-2 flex items-center justify-between gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">{notice}<button type="button" className="underline" onClick={() => setNotice("")}>OK</button></p>}
+    {report && !report.canEdit && <p className="mx-3 my-2 text-[11px] text-slate-500">Para editar, reconecte a Meta com permissão de gerenciar anúncios.</p>}
+    {error ? <p role="alert" className="m-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>
+    : !report && loading ? <p className="flex items-center gap-2 px-3 py-6 text-sm text-slate-500"><Loader2 size={16} className="animate-spin"/>Consultando a Meta…</p>
+    : !rows.length ? <p className="px-3 py-6 text-sm text-slate-500">{report?.rows.length ? "Nada com esse filtro." : `Nenhum item em ${levelLabel[level].toLowerCase()} ${picked.campaign.length ? "da seleção" : "nesta conta"}.`}</p>
+    : <div className={`max-h-[560px] overflow-auto ${loading ? "opacity-60" : ""}`}><table className="w-full min-w-[980px] text-left text-xs">
+      <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500"><tr>
+        <th scope="col" className="w-8 px-3 py-2"><input type="checkbox" aria-label="Selecionar todos" checked={rows.length > 0 && rows.every(r => selected.includes(r.id))} onChange={e => setPicked(p => ({ ...p, [level]: e.target.checked ? rows.map(r => r.id) : [] }))}/></th>
+        <th scope="col" className="px-2 py-2"><span className="sr-only">Ligar ou desligar</span></th>
+        {th("name", level === "campaign" ? "Campanha" : level === "adset" ? "Conjunto de anúncios" : "Anúncio", false)}
+        <th scope="col" className="px-3 py-2 font-medium">Veiculação</th>
+        {cols.map(c => <Fragment key={c}>{th(c, columns[c].label)}</Fragment>)}
+      </tr></thead>
+      <tbody>{rows.map(r => <Fragment key={r.id}>
+        <tr className={`border-t border-slate-100 hover:bg-blue-50/40 ${selected.includes(r.id) ? "bg-blue-50/60" : "odd:bg-white even:bg-slate-50/40"}`}>
+          <td className="px-3 py-2"><input type="checkbox" aria-label={`Selecionar ${r.name}`} checked={selected.includes(r.id)} onChange={() => toggle(r.id)}/></td>
+          <td className="px-2 py-2">{busy === r.id ? <Loader2 size={14} className="animate-spin text-blue-600"/> : <CampaignSwitch on={r.status === "ACTIVE"} disabled={!report?.canEdit || ["ARCHIVED", "DELETED"].includes(r.status)} label={r.status === "ACTIVE" ? `Pausar ${r.name}` : `Ativar ${r.name}`} onClick={() => onSwitch(r)}/>}</td>
+          <td className="max-w-80 px-3 py-2"><div className="flex items-center gap-2">
+            {r.creative?.thumbnail && <AdThumb src={r.creative.thumbnail} alt="" className="size-9 shrink-0 rounded border border-slate-200 object-cover"/>}
+            <div className="min-w-0"><button type="button" onClick={() => drill(r)} className="flex max-w-full items-center gap-0.5 truncate text-left font-medium text-blue-700 hover:underline" title={r.name}><span className="truncate">{r.name}</span>{level !== "ad" && <ChevronRight size={12} className="shrink-0"/>}</button>
+              <p className="truncate text-[10px] text-slate-400">{level === "adset" ? r.campaignName : level === "ad" ? `${r.campaignName ?? ""} › ${r.adsetName ?? ""}` : r.id}</p>
+              <span className="flex gap-2 text-[10px]">
+                {report?.canEdit && <button type="button" onClick={() => setEditing(r)} className="text-slate-500 hover:text-blue-700">Editar</button>}
+                {r.previewLink && <a href={r.previewLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-slate-500 hover:text-blue-700">Ver anúncio<ExternalLink size={10}/></a>}
+              </span></div></div></td>
+          <td className="whitespace-nowrap px-3 py-2"><span className="inline-flex items-center gap-1.5"><span className={`size-2 rounded-full ${statusTone(r.effectiveStatus)}`}/>{statusLabels[r.effectiveStatus] ?? r.effectiveStatus}</span>
+            {r.review.length > 0 && <p className="mt-0.5 flex max-w-56 items-start gap-1 whitespace-normal text-[10px] text-rose-700" title={r.review.join("\n")}><AlertTriangle size={11} className="mt-px shrink-0"/>{r.review[0]}</p>}</td>
+          {cols.map(c => { const v = columns[c].value(r, r.metrics); return <td key={c} className="whitespace-nowrap px-3 py-2 text-right">{columns[c].show(v, f, r)}
+            {c === "results" && resultOf(r.metrics, r.goal) && <span className="block text-[10px] text-slate-400">{resultOf(r.metrics, r.goal)?.label}</span>}
+            {compare && delta(v, columns[c].value(r, r.previous ?? null), columns[c].lowerIsBetter)}</td>; })}
+        </tr>
+        {r.breakdown.map(b => <tr key={r.id + b.key} className="bg-slate-50/80 text-slate-600">
+          <td/><td/><td className="px-3 py-1.5 pl-8 text-[11px]" colSpan={2}>{b.key}</td>
+          {cols.map(c => <td key={c} className="whitespace-nowrap px-3 py-1.5 text-right text-[11px]">{["budget", "ends"].includes(c) ? "" : columns[c].show(columns[c].value(r, b.metrics), f, r)}</td>)}
+        </tr>)}
+      </Fragment>)}</tbody>
+      <tfoot className="sticky bottom-0 border-t border-slate-200 bg-white font-medium"><tr>
+        <td className="px-3 py-2" colSpan={4}>Resultados de {rows.length} {levelLabel[level].toLowerCase()}<span className="block text-[10px] font-normal text-slate-400">Alcance total é estimado: pessoas podem aparecer em mais de um item.</span></td>
+        {cols.map(c => <td key={c} className="whitespace-nowrap px-3 py-2 text-right">{["budget", "ends", "results", "costPerResult"].includes(c) ? "" : columns[c].show(columns[c].value(null, total), f, null)}</td>)}
+      </tr></tfoot>
+    </table></div>}
+    {editing && report && <EditPanel row={editing} level={level} currency={report.account.currency} base={base} onClose={() => setEditing(null)} onDone={m => { setEditing(null); reload(m); }}
+      onCampaign={kind => setControl({ kind, campaignId: editing.id, name: editing.name })}/>}
+    {control && <CampaignControlDialog request={control} companyId={companyId} onClose={() => setControl(null)} onDone={m => { setControl(null); reload(m); }}/>}
+    {rulesOpen && <RulesPanel base={base} canEdit={Boolean(report?.canEdit)} onClose={() => setRulesOpen(false)}/>}
+    {abTest && level !== "ad" && <AbTestDialog base={base} level={level} items={selected.map(id => ({ id, name: rows.find(r => r.id === id)?.name ?? (report?.rows.find(r => r.id === id)?.name ?? id) }))} onClose={() => setAbTest(false)} onDone={m => { setAbTest(false); reload(m); }}/>}
+    {confirm && <ConfirmDialog request={confirm} level={level} currency={report?.account.currency || "BRL"} base={base} onClose={() => setConfirm(null)} onDone={m => { setConfirm(null); reload(m); }}/>}
+  </section>;
+}
+
+function AdThumb({ src, className }: { src: string; alt?: string; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- ad image served by Meta's CDN
+  return <img src={src} alt="" className={className}/>;
+}
+function ColumnPicker({ value, onClose, onSave }: { value: ColumnId[]; onClose: () => void; onSave: (v: ColumnId[]) => void }) {
+  const [list, setList] = useState(value);
+  return <div className="border-t border-slate-100 bg-white px-3 py-3 text-xs">
+    <p className="mb-2 font-semibold text-slate-800">Escolha as colunas <span className="font-normal text-slate-500">(na ordem em que você marcar)</span></p>
+    <div className="grid gap-1.5 sm:grid-cols-3 lg:grid-cols-5">{(Object.keys(columns) as ColumnId[]).map(c => <label key={c} className="flex items-center gap-2 text-slate-700">
+      <input type="checkbox" checked={list.includes(c)} onChange={() => setList(l => l.includes(c) ? l.filter(x => x !== c) : [...l, c])}/>{columns[c].label}</label>)}</div>
+    <div className="mt-2 flex gap-2"><button type="button" disabled={!list.length} onClick={() => onSave(list)} className="rounded-md bg-blue-600 px-3 py-1.5 font-semibold text-white disabled:opacity-40">Aplicar</button>
+      <button type="button" onClick={onClose} className="rounded-md px-3 py-1.5 text-slate-600 hover:bg-slate-100">Cancelar</button></div>
+  </div>;
+}
+
+/** Turning on an ad set or ad, or archiving: the exact spend read from Meta now, approved by the owner. */
+function ConfirmDialog({ request, level, currency, base, onClose, onDone }: { request: { row: AdsManagerRow; kind: "activate" | "archive" }; level: ManagerLevel; currency: string; base: string; onClose: () => void; onDone: (m: string) => void }) {
+  const [spend, setSpend] = useState<{ dailyMinor: number; lifetimeMinor: number; campaignActive: boolean } | null>(null), [agree, setAgree] = useState(false), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const money = (minor: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(minor / 100);
+  useEffect(() => {
+    if (request.kind !== "activate") return;
+    fetch(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "preview", level, id: request.row.id }) })
+      .then(async r => { const d = await r.json(); if (!r.ok) throw Error(d.error); setSpend(d.spend); }).catch(e => setError(e instanceof Error ? e.message : "Consulta indisponível."));
+  }, [base, level, request]);
+  async function run() {
+    setBusy(true); setError("");
+    try {
+      const body = request.kind === "archive" ? { action: "archive", level, id: request.row.id, confirm: true }
+        : { action: "activate", level, id: request.row.id, approvedDailyMinor: spend?.dailyMinor ?? 0, approvedLifetimeMinor: spend?.lifetimeMinor ?? 0, confirm: true };
+      const r = await fetch(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json(); if (!r.ok) throw Error(d.error || "Não foi possível concluir.");
+      onDone(request.kind === "archive" ? `"${request.row.name}" arquivado. Ele continua guardado na Meta, em Ver arquivados.` : `"${request.row.name}" ativado. A Meta revisa antes de entregar.`);
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível concluir."); } finally { setBusy(false); }
+  }
+  const ready = agree && (request.kind === "archive" || (spend && (spend.dailyMinor > 0 || spend.lifetimeMinor > 0)));
+  return <div role="dialog" aria-modal="true" aria-label={request.kind === "archive" ? "Arquivar" : "Ativar"} className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-3 sm:items-center" onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+    <div className="w-full max-w-md space-y-3 rounded-2xl bg-white p-4 shadow-xl">
+      <div className="flex items-start justify-between gap-2"><div><h2 className="text-base font-semibold text-slate-900">{request.kind === "archive" ? "Arquivar" : "Ativar"}</h2><p className="truncate text-xs text-slate-500">{request.row.name}</p></div>
+        <button type="button" aria-label="Fechar" onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-100"><X size={16}/></button></div>
+      {request.kind === "archive" ? <p className="text-sm text-slate-700">Para de veicular e sai da lista principal. Nada é apagado: o histórico e os resultados continuam na Meta, em &quot;Ver arquivados&quot;. A Meta não deixa reativar um item arquivado; para usar de novo, duplique.</p>
+        : !spend && !error ? <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={15} className="animate-spin"/>Consultando o orçamento na Meta…</p>
+        : spend && <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+          {spend.dailyMinor > 0 && <p>Orçamento por dia que passa a ser usado: <b>{money(spend.dailyMinor)}</b></p>}
+          {spend.lifetimeMinor > 0 && <p>Orçamento total: <b>{money(spend.lifetimeMinor)}</b></p>}
+          {!spend.campaignActive && <p className="mt-1 text-xs">A campanha está pausada: nada é gasto até você ativar a campanha também.</p>}
+        </div>}
+      <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" className="mt-0.5" checked={agree} onChange={e => setAgree(e.target.checked)}/>{request.kind === "archive" ? "Entendi e quero arquivar." : "Revisei e autorizo este gasto na minha conta de anúncios."}</label>
+      {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
+      <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">Cancelar</button>
+        <button type="button" disabled={!ready || busy} onClick={run} className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 ${request.kind === "archive" ? "bg-amber-600" : "bg-blue-600"}`}>{busy && <Loader2 size={14} className="animate-spin"/>}{request.kind === "archive" ? "Arquivar" : "Ativar"}</button></div>
+      <p className="flex items-center gap-1.5 text-[11px] text-slate-500"><ShieldCheck size={13} className="text-emerald-600"/>A mudança fica registrada com o seu usuário.</p>
+    </div>
+  </div>;
+}
+
+/** Side panel to edit one item, like the Ads Manager editor: each section saves on its own and asks for confirmation. */
+function EditPanel({ row, level, currency, base, onClose, onDone, onCampaign }: { row: AdsManagerRow; level: ManagerLevel; currency: string; base: string; onClose: () => void; onDone: (m: string) => void; onCampaign: (k: "budget" | "activate" | "pause") => void }) {
+  const [name, setName] = useState(row.name), [error, setError] = useState(""), [busy, setBusy] = useState(""), [agree, setAgree] = useState(false);
+  const [budget, setBudget] = useState(String(row.dailyBudget ?? row.lifetimeBudget ?? "")), [end, setEnd] = useState(row.end ? row.end.slice(0, 16) : "");
+  const [ageMin, setAgeMin] = useState(row.audience?.ageMin ?? 18), [ageMax, setAgeMax] = useState(row.audience?.ageMax ?? 65), [gender, setGender] = useState(row.audience?.genders.length === 1 ? String(row.audience.genders[0]) : "all");
+  const [changePlacements, setChangePlacements] = useState(false), [placements, setPlacements] = useState<PlacementState>(initialPlacements);
+  const [message, setMessage] = useState(row.creative?.body ?? ""), [headline, setHeadline] = useState(row.creative?.title ?? "");
+  const money = (n: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(n);
+  async function save(key: string, body: Record<string, unknown>, done: string) {
+    setBusy(key); setError("");
+    try {
+      const r = await fetch(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level, id: row.id, confirm: true, ...body }) });
+      const d = await r.json(); if (!r.ok) throw Error(d.error || "Não foi possível salvar.");
+      onDone(done);
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar."); } finally { setBusy(""); }
+  }
+  const field = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
+  const saveBtn = (key: string, disabled: boolean, onClick: () => void, label = "Salvar") => <button type="button" disabled={disabled || Boolean(busy)} onClick={onClick} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{busy === key && <Loader2 size={12} className="animate-spin"/>}{label}</button>;
+  const section = "space-y-2 rounded-xl border border-slate-200 p-3";
+  const budgetKind = row.dailyBudget != null ? "daily" : "lifetime";
+  return <div role="dialog" aria-modal="true" aria-label="Editar" className="fixed inset-0 z-50 flex justify-end bg-slate-900/40" onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+    <aside className="flex h-full w-full max-w-lg flex-col bg-white shadow-xl">
+      <header className="flex items-start justify-between gap-2 border-b border-slate-200 px-4 py-3"><div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Editar {level === "campaign" ? "campanha" : level === "adset" ? "conjunto de anúncios" : "anúncio"}</p>
+        <h2 className="truncate text-base font-semibold text-slate-900">{row.name}</h2><p className="text-[11px] text-slate-400">ID {row.id} · {statusLabels[row.effectiveStatus] ?? row.effectiveStatus}</p></div>
+        <button type="button" aria-label="Fechar" onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-100"><X size={18}/></button></header>
+      <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
+        {row.review.length > 0 && <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900"><p className="mb-1 flex items-center gap-1 font-semibold"><AlertTriangle size={13}/>O que a Meta apontou</p><ul className="list-disc space-y-0.5 pl-4">{row.review.map(m => <li key={m}>{m}</li>)}</ul>
+          <p className="mt-1">Corrija o texto ou a imagem abaixo e salve: o anúncio volta para análise.</p></div>}
+        <div className={section}><p className="text-xs font-semibold text-slate-800">Nome</p><input className={field} value={name} maxLength={200} onChange={e => setName(e.target.value)}/>
+          {saveBtn("name", name.trim().length < 2 || name.trim() === row.name, () => save("name", { action: "rename", name: name.trim() }, "Nome atualizado."))}</div>
+        {level === "campaign" && <div className={section}><p className="text-xs font-semibold text-slate-800">Orçamento e veiculação</p>
+          <p className="text-xs text-slate-600">{row.dailyBudget != null ? `${money(row.dailyBudget)} por dia (orçamento da campanha)` : row.lifetimeBudget != null ? `${money(row.lifetimeBudget)} no total` : "O orçamento fica em cada conjunto de anúncios."}</p>
+          <div className="flex flex-wrap gap-2">{row.dailyBudget != null && <button type="button" onClick={() => onCampaign("budget")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium">Mudar orçamento</button>}
+            <button type="button" onClick={() => onCampaign(row.status === "ACTIVE" ? "pause" : "activate")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium">{row.status === "ACTIVE" ? "Pausar campanha" : "Ativar campanha"}</button></div></div>}
+        {level === "adset" && <>
+          <div className={section}><p className="text-xs font-semibold text-slate-800">Orçamento</p>
+            {row.dailyBudget == null && row.lifetimeBudget == null ? <p className="text-xs text-slate-600">Este conjunto usa o orçamento da campanha (CBO). Mude pela campanha.</p> : <>
+              <label className="block text-xs text-slate-600">{budgetKind === "daily" ? "Por dia" : "Total do período"} ({currency})<input type="number" min={1} step="0.01" className={field} value={budget} onChange={e => setBudget(e.target.value)}/></label>
+              <p className="text-[11px] text-slate-500">Hoje: {money(row.dailyBudget ?? row.lifetimeBudget ?? 0)}. Mudar muito de uma vez reinicia o aprendizado da Meta; prefira até 20% por vez.</p>
+              <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" className="mt-0.5" checked={agree} onChange={e => setAgree(e.target.checked)}/>Confirmo o novo orçamento.</label>
+              {saveBtn("budget", !agree || !(Number(budget) >= 1) || Number(budget) === (row.dailyBudget ?? row.lifetimeBudget), () => save("budget", { action: "budget", kind: budgetKind, amount: Number(budget), expectedMinor: Math.round((row.dailyBudget ?? row.lifetimeBudget ?? 0) * 100) }, "Orçamento atualizado."))}</>}
+          </div>
+          <div className={section}><p className="text-xs font-semibold text-slate-800">Programação</p>
+            <p className="text-xs text-slate-600">Início: {row.start ? new Date(row.start).toLocaleString("pt-BR") : "—"}</p>
+            <label className="block text-xs text-slate-600">Termina em (deixe vazio para contínuo)<input type="datetime-local" className={field} value={end} onChange={e => setEnd(e.target.value)}/></label>
+            {saveBtn("end", (end || "") === (row.end ? row.end.slice(0, 16) : ""), () => save("end", { action: "schedule", end: end ? new Date(end).toISOString() : null }, "Programação atualizada."))}</div>
+          <div className={section}><p className="text-xs font-semibold text-slate-800">Público</p>
+            {row.audience && <p className="text-[11px] text-slate-500">{[...row.audience.countries, ...row.audience.cities].join(", ") || "Localização definida na criação"}. A localização é mantida.</p>}
+            <div className="grid grid-cols-3 gap-2">
+              <label className="text-xs text-slate-600">Idade mínima<input type="number" min={18} max={65} className={field} value={ageMin} onChange={e => setAgeMin(Number(e.target.value))}/></label>
+              <label className="text-xs text-slate-600">Idade máxima<input type="number" min={18} max={65} className={field} value={ageMax} onChange={e => setAgeMax(Number(e.target.value))}/></label>
+              <label className="text-xs text-slate-600">Gênero<select className={field} value={gender} onChange={e => setGender(e.target.value)}><option value="all">Todos</option><option value="1">Homens</option><option value="2">Mulheres</option></select></label>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={changePlacements} onChange={e => setChangePlacements(e.target.checked)}/>Mudar também os posicionamentos</label>
+            {changePlacements && <PlacementPicker value={placements} onChange={setPlacements}/>}
+            {saveBtn("audience", ageMin < 18 || ageMax > 65 || ageMin > ageMax, () => save("audience", { action: "audience", ageMin, ageMax, genders: gender === "all" ? [] : [Number(gender)], ...(changePlacements ? { placements: toPlacements(placements) } : {}) }, "Público atualizado. A Meta pode reiniciar o aprendizado."))}</div>
+        </>}
+        {level === "ad" && <div className={section}><p className="text-xs font-semibold text-slate-800">Textos do anúncio</p>
+          {row.creative?.thumbnail && <AdThumb src={row.creative.thumbnail} alt="" className="max-h-40 rounded-lg border border-slate-200 object-contain"/>}
+          {row.creative?.editable === false ? <p className="text-xs text-slate-600">Este formato (textos dinâmicos ou catálogo) só pode ser editado no Gerenciador da Meta.</p> : <>
+            <label className="block text-xs text-slate-600">Texto principal<textarea rows={5} className={field} value={message} maxLength={2200} onChange={e => setMessage(e.target.value)}/></label>
+            <label className="block text-xs text-slate-600">Título<input className={field} value={headline} maxLength={120} onChange={e => setHeadline(e.target.value)}/></label>
+            <p className="text-[11px] text-amber-800">Ao salvar, a Meta cria um criativo novo com estes textos e o anúncio volta para análise (os resultados continuam no mesmo anúncio).</p>
+            {saveBtn("texts", message.trim().length < 10 || (message === (row.creative?.body ?? "") && headline === (row.creative?.title ?? "")), () => save("texts", { action: "texts", message, headline }, "Textos enviados. O anúncio volta para análise da Meta."))}</>}
+        </div>}
+        {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
+      </div>
+      <p className="flex items-center gap-1.5 border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500"><ShieldCheck size={13} className="text-emerald-600"/>Cada mudança fica registrada com o seu usuário. Nada é apagado.</p>
+    </aside>
+  </div>;
+}

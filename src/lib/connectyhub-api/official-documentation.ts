@@ -157,6 +157,8 @@ Os anúncios são criados na conta de anúncios escolhida na conexão Meta. Essa
 
 Posicionamentos seguem o Gerenciador de Anúncios da Meta. Em "audience.placements", envie {automatic:true} para Advantage+, em que a Meta escolhe onde mostrar. Para escolher manualmente, envie as redes e os lugares em "positions" (Feed, Stories, Reels, Marketplace, Explorar, pesquisa, vídeos in-stream e Audience Network). "devices" limita a celular ou computador, e "os" limita a Android ou iPhone; "os" só vale com "devices": "mobile". No painel, a prévia de cada posicionamento é gerada pela própria Meta e não cria nada na conta de anúncios.
 
+Além de site, WhatsApp e formulário, o anúncio pode abrir uma conversa no Messenger (destination MESSENGER), no Direct do Instagram (INSTAGRAM_DIRECT, com o Instagram da empresa conectado) ou uma ligação (PHONE_CALL, com phone no criativo). No criativo, extra_messages e extra_headlines adicionam até 4 opções de texto e de título; a Meta mostra a melhor combinação para cada pessoa. Para metas de compra ou cadastro no site, attribution define a janela de atribuição: 7c1v (padrão da Meta), 7c, 1c1v ou 1c.
+
 ## MCP para assistentes
 
 Envie JSON-RPC 2.0 por POST para https://www.connectyhub.com.br/api/mcp com Authorization: Bearer SUA_CHAVE e Content-Type: application/json. Use initialize, notifications/initialized e tools/list. A lista depende dos escopos da chave e o projeto precisa ter MCP habilitado. Exemplo de tools/call após a inicialização:

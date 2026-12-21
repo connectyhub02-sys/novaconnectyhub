@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { CalendarClock, FileText, Rocket, X } from "lucide-react";
 import { brl, type AdDestination } from "@/lib/meta/ad-options";
 import { bidStrategies, describeStart, objectiveChoices, type Interest } from "@/lib/meta/ad-structure";
+import { attributionChoices, type Attribution } from "@/lib/meta/ads-rules-model";
 import { initialPlacements, toPlacements, type PlacementState } from "./meta-placements";
 import { adInput, MoneyInput } from "./meta-ad-parts";
 
@@ -12,7 +13,9 @@ const chip = (active: boolean) => `rounded-full px-3 py-1 text-xs ${active ? "bg
 
 /* ---------- Structure: objective, optimization, budget and bidding ---------- */
 
-export type Structure = { objective: string; goalIndex: number; budgetMode: "ADSET" | "CAMPAIGN"; budgetType: "daily" | "total"; bid: string; bidAmount: number };
+export type Structure = { objective: string; goalIndex: number; budgetMode: "ADSET" | "CAMPAIGN"; budgetType: "daily" | "total"; bid: string; bidAmount: number;
+  /** Conversion window for website goals measured by the Pixel (Meta's default when absent). */
+  attribution?: Attribution };
 export const initialStructure = (destination: AdDestination): Structure =>
   ({ objective: objectiveChoices[destination][0].objective, goalIndex: 0, budgetMode: "ADSET", budgetType: "daily", bid: "LOWEST_COST_WITHOUT_CAP", bidAmount: 0 });
 export function structureGoal(destination: AdDestination, s: Structure) {
@@ -38,6 +41,10 @@ export function StructureFields({ destination, value, onChange, pixelReady }: { 
       <select className={adInput} value={value.goalIndex} onChange={e => onChange({ ...value, goalIndex: Number(e.target.value) })}>
         {current.goals.map((g, i) => <option key={g.label} value={i}>{g.label}</option>)}</select></label>}
     {goal.pixelEvent && !pixelReady && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">Esta meta usa o Pixel. Conecte o Pixel na aba Medição e pixel antes de criar.</p>}
+    {goal.pixelEvent && <label className={label}>Janela de atribuição
+      <select className={adInput} value={value.attribution ?? "7c1v"} onChange={e => onChange({ ...value, attribution: e.target.value as Attribution })}>
+        {(Object.keys(attributionChoices) as Attribution[]).map(k => <option key={k} value={k}>{attributionChoices[k].label}</option>)}</select>
+      <span className="mt-1 block font-normal text-slate-400">Quanto tempo depois de clicar ou ver o anúncio a compra ou cadastro ainda conta como resultado dele.</span></label>}
     <div className="grid gap-2 sm:grid-cols-2">
       <div><p className={label}>Onde fica a verba</p>
         <div className="mt-1 flex flex-wrap gap-1.5">
@@ -201,7 +208,7 @@ export function adsetFields(destination: AdDestination, s: Structure, budget: nu
   const goal = structureGoal(destination, s);
   const times = scheduleTimes(schedule);
   return {
-    optimization_goal: goal.value, ...(goal.pixelEvent ? { pixel_event: goal.pixelEvent } : {}),
+    optimization_goal: goal.value, ...(goal.pixelEvent ? { pixel_event: goal.pixelEvent, ...(s.attribution ? { attribution: s.attribution } : {}) } : {}),
     ...(s.budgetMode === "ADSET" ? { ...(s.budgetType === "daily" ? { daily_budget_brl: budget } : { lifetime_budget_brl: budget }), bid_strategy: s.bid } : {}),
     ...(s.bid !== "LOWEST_COST_WITHOUT_CAP" && s.bidAmount > 0 ? { bid_amount_brl: s.bidAmount } : {}),
     ...(times.start ? { start_time: times.start } : {}), end_time: times.end,

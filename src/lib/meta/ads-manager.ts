@@ -1,0 +1,89 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, type AdsLeadsContext } from "./ads-leads-context";
+import { analyticsPeriod } from "./ads-analytics-model";
+import { readInsights } from "./ads-analytics";
+import { breakdownKey, breakdownParams, insightFields, managerMetrics, previousPeriod, reviewMessages, type Breakdown, type ManagerLevel, type ManagerMetrics } from "./ads-manager-model";
+
+export type ManagerInput = { level: ManagerLevel; campaignIds?: string[]; adsetIds?: string[]; days?: string | null; since?: string | null; until?: string | null; breakdown?: Breakdown; compare?: boolean; archived?: boolean };
+const edge: Record<ManagerLevel, string> = { campaign: "campaigns", adset: "adsets", ad: "ads" };
+const objectFields: Record<ManagerLevel, string> = {
+  campaign: "id,name,status,effective_status,objective,daily_budget,lifetime_budget,start_time,stop_time,bid_strategy,special_ad_categories,created_time",
+  adset: "id,name,status,effective_status,campaign_id,campaign{name,objective},daily_budget,lifetime_budget,start_time,end_time,optimization_goal,bid_strategy,bid_amount,destination_type,targeting,created_time",
+  ad: "id,name,status,effective_status,campaign_id,adset_id,campaign{name,objective},adset{name,optimization_goal},creative{id,thumbnail_url,image_url,title,body,object_story_spec,asset_feed_spec,call_to_action_type},ad_review_feedback,issues_info,preview_shareable_link,created_time",
+};
+const ids = (list: unknown) => (Array.isArray(list) ? list : []).map(String).filter(v => /^\d{5,30}$/.test(v)).slice(0, 50);
+
+async function listObjects(ctx: AdsLeadsContext, level: ManagerLevel, filtering: unknown[]) {
+  const rows: Record<string, unknown>[] = [];
+  let after = "";
+  for (let page = 0; page < 5; page++) {
+    const body = await adsLeadsGraph(ctx, `${ctx.adAccountId}/${edge[level]}`, { fields: objectFields[level], limit: "100", ...(filtering.length ? { filtering: JSON.stringify(filtering) } : {}), ...(after ? { after } : {}) }, false);
+    if (!Array.isArray(body.data)) throw Error("A Meta devolveu a lista incompleta. Atualize.");
+    rows.push(...body.data.map(metaRecord));
+    after = String(metaRecord(metaRecord(body.paging).cursors).after || "");
+    if (!metaRecord(body.paging).next || !after) break;
+  }
+  return rows;
+}
+const money = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n / 100 : null; };
+const date = (v: unknown) => typeof v === "string" && v ? v : null;
+
+/** The Ads Manager table of one level, with metrics of the period, the previous period and a breakdown. Reads only. */
+export async function readAdsManager(client: SupabaseClient, organizationId: string, input: ManagerInput) {
+  const ctx = await loadAdsLeadsContext(client, organizationId);
+  if (!ctx.scopes.some(s => s === "ads_read" || s === "ads_management")) throw Error("Reconecte a Meta com acesso aos anúncios.");
+  const account = await adsLeadsGraph(ctx, ctx.adAccountId, { fields: "id,name,currency,timezone_name,account_status" }, false);
+  if (account.id !== ctx.adAccountId) throw Error("A Meta não confirmou a conta de anúncios.");
+  const timezone = typeof account.timezone_name === "string" ? account.timezone_name : "America/Sao_Paulo";
+  const period = analyticsPeriod(input, timezone);
+  const level = input.level, campaignIds = ids(input.campaignIds), adsetIds = ids(input.adsetIds);
+  // Selecting campaigns (or ad sets) narrows the next level, as in the Ads Manager.
+  const filtering: unknown[] = [];
+  if (level !== "campaign" && campaignIds.length) filtering.push({ field: "campaign.id", operator: "IN", value: campaignIds });
+  if (level === "ad" && adsetIds.length) filtering.push({ field: "adset.id", operator: "IN", value: adsetIds });
+  if (input.archived) filtering.push({ field: `${level === "campaign" ? "campaign" : level === "adset" ? "adset" : "ad"}.effective_status`, operator: "IN", value: ["ARCHIVED"] });
+  const range = (since: string, until: string) => ({ time_range: JSON.stringify({ since, until }), use_unified_attribution_setting: "true", action_report_time: "conversion",
+    level, fields: `${level}_id,${insightFields}`, ...(filtering.length ? { filtering: JSON.stringify(filtering.filter(f => !String(metaRecord(f).field).endsWith("effective_status"))) } : {}) });
+  const previous = input.compare ? previousPeriod(period.since, period.until) : null;
+  const breakdown = input.breakdown && input.breakdown !== "none" ? input.breakdown : null;
+  const [objects, current, before, detail] = await Promise.all([
+    listObjects(ctx, level, filtering),
+    readInsights(ctx, range(period.since, period.until)),
+    previous ? readInsights(ctx, range(previous.since, previous.until)).catch(() => null) : Promise.resolve(null),
+    breakdown ? readInsights(ctx, { ...range(period.since, period.until), ...breakdownParams[breakdown] }).catch(() => null) : Promise.resolve(null),
+  ]);
+  const byId = (rows: Record<string, unknown>[] | null) => new Map((rows ?? []).map(r => [String(r[`${level}_id`]), managerMetrics(r)]));
+  const now = byId(current), then = byId(before);
+  const details = new Map<string, { key: string; metrics: ManagerMetrics }[]>();
+  for (const r of detail ?? []) {
+    const id = String(r[`${level}_id`]);
+    details.set(id, [...(details.get(id) ?? []), { key: breakdownKey(r, breakdown!), metrics: managerMetrics(r) }]);
+  }
+  const rows = objects.map(o => {
+    const id = String(o.id), creative = metaRecord(o.creative), story = metaRecord(creative.object_story_spec);
+    const link = metaRecord(story.link_data), video = metaRecord(story.video_data), targeting = metaRecord(o.targeting);
+    return {
+      id, name: String(o.name || id), status: String(o.status || ""), effectiveStatus: String(o.effective_status || o.status || ""),
+      campaignId: o.campaign_id ? String(o.campaign_id) : level === "campaign" ? id : null, adsetId: o.adset_id ? String(o.adset_id) : level === "adset" ? id : null,
+      campaignName: typeof metaRecord(o.campaign).name === "string" ? String(metaRecord(o.campaign).name) : null,
+      adsetName: typeof metaRecord(o.adset).name === "string" ? String(metaRecord(o.adset).name) : null,
+      goal: String(o.optimization_goal || metaRecord(o.adset).optimization_goal || o.objective || metaRecord(o.campaign).objective || ""),
+      dailyBudget: money(o.daily_budget), lifetimeBudget: money(o.lifetime_budget), bidStrategy: typeof o.bid_strategy === "string" ? o.bid_strategy : null,
+      start: date(o.start_time), end: date(o.end_time ?? o.stop_time), created: date(o.created_time),
+      audience: level === "adset" ? { ageMin: Number(targeting.age_min) || null, ageMax: Number(targeting.age_max) || null, genders: Array.isArray(targeting.genders) ? targeting.genders.map(Number) : [],
+        countries: (Array.isArray(metaRecord(targeting.geo_locations).countries) ? metaRecord(targeting.geo_locations).countries as unknown[] : []).map(String),
+        cities: (Array.isArray(metaRecord(targeting.geo_locations).cities) ? metaRecord(targeting.geo_locations).cities as unknown[] : []).map(c => String(metaRecord(c).name ?? "")).filter(Boolean),
+        platforms: (Array.isArray(targeting.publisher_platforms) ? targeting.publisher_platforms : []).map(String) } : null,
+      creative: level === "ad" ? { id: creative.id ? String(creative.id) : null, thumbnail: String(creative.thumbnail_url || creative.image_url || link.picture || video.image_url || "") || null,
+        title: String(creative.title || link.name || video.title || "") || null, body: String(creative.body || link.message || video.message || "") || null,
+        editable: Boolean(story.page_id) && !creative.asset_feed_spec } : null,
+      review: level === "ad" ? reviewMessages(o) : [], previewLink: typeof o.preview_shareable_link === "string" ? o.preview_shareable_link : null,
+      metrics: now.get(id) ?? null, previous: previous ? then.get(id) ?? null : undefined, breakdown: details.get(id) ?? [],
+    };
+  });
+  return { level, account: { id: ctx.adAccountId, name: String(account.name || ctx.adAccountId), currency: typeof account.currency === "string" ? account.currency : "BRL", status: Number(account.account_status) },
+    period, previous, breakdown: breakdown ?? "none", rows, canEdit: ctx.scopes.includes("ads_management"), fetchedAt: new Date().toISOString() };
+}
+export type AdsManagerReport = Awaited<ReturnType<typeof readAdsManager>>;
+export type AdsManagerRow = AdsManagerReport["rows"][number];

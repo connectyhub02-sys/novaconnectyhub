@@ -64,7 +64,8 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
   const tariff = tariffs.find(t => t.feature === "ai_traffic_manager");
   // Typical proposal: ~8k input and ~3k output tokens plus the media analysed. The real total is charged once.
   const estimate = tariff ? Math.max(tariff.minimum, Math.ceil(8 * tariff.inputPerThousand + 3 * tariff.outputPerThousand + tariff.perMedia * Math.max(1, picked.length))) : null;
-  const destinationType = adDestination(dest.kind);
+  // The gestor offers only site, WhatsApp and form (the picker here is not "extended").
+  const destinationType = adDestination(dest.kind) as LaunchTarget["destinationType"];
   const link = setup ? destinationLink(dest, setup, product) : "";
   const target: LaunchTarget | undefined = setup && dest.kind ? {
     destinationType, summary: destinationSummary(dest, setup, product),
