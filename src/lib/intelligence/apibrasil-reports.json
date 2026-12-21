@@ -148,6 +148,18 @@
               "operadora": true,
               "telefone": true
             }
+          ],
+          "enderecos": [
+            {
+              "bairro": true,
+              "cep": true,
+              "cidade": true,
+              "complemento": true,
+              "logradouro": true,
+              "numero": true,
+              "rua": true,
+              "uf": true
+            }
           ]
         }
       ]

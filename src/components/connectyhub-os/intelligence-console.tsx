@@ -122,6 +122,7 @@ async function json<T>(url: string, body?: unknown): Promise<T> {
 }
 export function IntelligenceConsole({ internal = false }: { internal?: boolean }) {
   const endpoint = internal ? '/api/admin/intelligence/workspace' : '/api/dashboard/intelligence';
+  const [quickCode, setQuickCode] = useState('br.cpf.profile');
   const [summary, setSummary] = useState<Summary | null>(null);
   const [data, setData] = useState<Overview | null>(null);
   const [tab, setTab] = useState('Consultar'),
@@ -169,6 +170,7 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
         const p = new URLSearchParams(location.search),
           selected = p.get('service');
         if (selected && next.catalog.some((s) => s.code === selected && s.executable)) setCode(selected);
+        if (p.get('tab') === 'historico') setTab('Histórico');
         if (internal) return;
         if (p.has('checkout')) {
           setSelectedPlan(p.get('checkout') ?? '');
@@ -198,6 +200,8 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
             (1 - (s.discountEligible ? (data?.wallet.serviceDiscounts[s.code] ?? 0) : 0) / 100)
           ).toFixed(6),
         ) / 100;
+  const reportOptions = services.filter((s) => isPanelReport(s.code) && has(s));
+  const quick = reportOptions.find((s) => s.code === quickCode) ?? reportOptions[0];
   const rank = (s: Service) => (priority.includes(s.code) ? priority.indexOf(s.code) : 100);
   const term = fold(query.trim());
   const subset = services.filter(
@@ -404,13 +408,57 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
       {!summary && !error && <p role="status">Carregando serviços…</p>}
       {summary && tab === 'Consultar' && !code && !result && (
         <>
+          {quick && !query && !category && (
+            <form
+              className={styles.quick}
+              autoComplete="off"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const value = new FormData(e.currentTarget).get('identifier');
+                if (typeof value !== 'string' || !value.trim()) return;
+                choose(quick.code);
+                setInput({ [quick.requiredFields[0]]: value.trim() });
+              }}
+            >
+              <div className={styles.brand}>
+                <FileCheck2 size={16} />
+                Consulta cadastral
+              </div>
+              <label>
+                Tipo de relatório
+                <select value={quick.code} onChange={(e) => setQuickCode(e.target.value)}>
+                  {reportOptions.map((s) => (
+                    <option key={s.code} value={s.code}>
+                      {s.name} · {money(price(s))}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {quick.requiredFields[0] === 'cpf' ? 'CPF' : 'Telefone com DDD'}
+                <input
+                  key={quick.requiredFields[0]}
+                  required
+                  inputMode="tel"
+                  maxLength={24}
+                  name="identifier"
+                  autoComplete="off"
+                  placeholder={quick.requiredFields[0] === 'cpf' ? '000.000.000-00' : '(11) 90000-0000'}
+                />
+              </label>
+              <button className={styles.primary} type="submit">
+                Continuar <ArrowRight size={16} />
+              </button>
+              <small>Você confere a finalidade e o preço antes de autorizar a consulta.</small>
+            </form>
+          )}
           <div className={styles.bar}>
             <label className={styles.search}>
               <Search size={20} />
               <input
                 aria-label="Buscar serviços"
                 type="search"
-                placeholder="Buscar por telefone, CNPJ, placa, CEP…"
+                placeholder="Filtrar serviços por nome…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />

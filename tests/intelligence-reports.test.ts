@@ -92,3 +92,10 @@ it('isolates reports from agents, batches, API keys and unprivileged readers', a
   await expect(requestResult('org', 'id', db as never)).rejects.toThrow('NOT_FOUND');
   expect((await requestResult('org', 'id', db as never, true)).response).toBeNull();
 });
+
+it('normalizes related addresses in both phone formats without dropping records', () => {
+  const vinculos = [{ enderecos: [[]] }, { enderecos: [[{ cidade: 'A' }], [{ cidade: 'B' }]] }];
+  expect(parse('br.phone.records', { telefone: phone, vinculos }).result).toMatchObject({
+    vinculos: [{ enderecos: [] }, { enderecos: [{ cidade: 'A' }, { cidade: 'B' }] }],
+  });
+});

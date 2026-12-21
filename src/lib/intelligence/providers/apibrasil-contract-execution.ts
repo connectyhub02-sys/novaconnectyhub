@@ -143,12 +143,25 @@ export function reviewedApiBrasilResult(code: string, raw: unknown): Record<stri
     contract.outputRoot && Object.hasOwn(raw, contract.outputRoot)
       ? (raw as Record<string, unknown>)[contract.outputRoot]
       : raw;
-  const result = project(source, contract.output) as Record<string, unknown>;
+  // In live phone records the supplier sometimes groups related addresses
+  // into a nested list (including [[]] for no addresses).
+  const fields = source as Record<string, unknown> | null;
+  const normalized =
+    code === 'br.phone.records' && Array.isArray(fields?.vinculos)
+      ? {
+          ...fields,
+          vinculos: fields.vinculos.map((row) =>
+            Array.isArray(row?.enderecos) ? { ...row, enderecos: row.enderecos.flat(1) } : row,
+          ),
+        }
+      : source;
+  const result = project(normalized, contract.output) as Record<string, unknown>;
   if (!result || !Object.keys(result).length) return uncertain();
   if (code === 'br.phone.operator') {
     const rows = result.results;
     if (!Array.isArray(rows) || rows.length !== 1 || !Array.isArray(rows[0]?.historico)) return uncertain();
-    if (rows[0].historico.some((v: Record<string, unknown>) => !v?.prestadora && !v?.razao_social)) return uncertain();
+    if (rows[0].historico.some((v: Record<string, unknown>) => !v?.prestadora && !v?.razao_social))
+      return uncertain();
   }
   return result;
 }
