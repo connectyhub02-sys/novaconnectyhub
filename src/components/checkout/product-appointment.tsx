@@ -11,10 +11,11 @@ export function ProductAppointment({ productId, enabled = false, label = "Agenda
   const [timezone, setTimezone] = useState("America/Sao_Paulo"), [selected, setSelected] = useState("");
   const [date, setDate] = useState(""), [name, setName] = useState(""), [phone, setPhone] = useState("");
   const [message, setMessage] = useState(""), [booked, setBooked] = useState(false);
-  async function load(from = date) {
+  const [capacity, setCapacity] = useState<number | null>(null), [party, setParty] = useState(1);
+  async function load(from = date, size = party) {
     setBusy(true); setReady(false); setMessage(""); setSelected(""); setSlots([]);
     try {
-      const response = await fetch(`/api/public/sales-catalog/products/${productId}/appointments${from ? `?day=${encodeURIComponent(from)}` : ""}`, { cache: "no-store" });
+      const response = await fetch(`/api/public/sales-catalog/products/${productId}/appointments?party=${size}${from ? `&day=${encodeURIComponent(from)}` : ""}`, { cache: "no-store" });
       const data = await response.json();
       if (data.enabled === false) setAvailable(false);
       if (!response.ok) throw new Error(data.error);
@@ -22,7 +23,7 @@ export function ProductAppointment({ productId, enabled = false, label = "Agenda
       const zone = data.timezone ?? "America/Sao_Paulo";
       const chosenDay = data.day || from || calendarDate(new Date(), zone);
       const daySlots = data.slots.filter((slot: { starts_at: string }) => calendarDate(slot.starts_at, zone) === chosenDay);
-      setDate(chosenDay); setSlots(daySlots); setTimezone(zone); setReady(true);
+      setCapacity(data.capacity ?? null); setDate(chosenDay); setSlots(daySlots); setTimezone(zone); setReady(true);
       if (!daySlots.length) setMessage(data.contactRequired ? "Solicite atendimento para combinar um horário." : "Nenhum horário disponível neste dia. Escolha outra data ou solicite atendimento.");
     } catch (error) { setSlots([]); setMessage(error instanceof Error ? error.message : "Agenda indisponível."); }
     finally { setBusy(false); }
@@ -30,7 +31,7 @@ export function ProductAppointment({ productId, enabled = false, label = "Agenda
   async function reserve() {
     setBusy(true); setMessage("");
     try {
-      const response = await fetch(`/api/public/sales-catalog/products/${productId}/appointments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, phone, startsAt: selected }) });
+      const response = await fetch(`/api/public/sales-catalog/products/${productId}/appointments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, phone, startsAt: selected, partySize: party }) });
       const data = await response.json();
       if (data.enabled === false) { setAvailable(false); setReady(false); setSelected(""); setSlots([]); }
       if (!response.ok) throw new Error(data.error);
@@ -44,6 +45,11 @@ export function ProductAppointment({ productId, enabled = false, label = "Agenda
       <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 text-slate-900"><div className="flex justify-between gap-4"><h2 className="text-lg font-semibold">{label}</h2><button onClick={() => setOpen(false)} aria-label="Fechar agenda">✕</button></div>
       {!booked && available && ready ? <>
         <p className="mt-2 text-sm">Escolha um horário disponível. Horários de {timezone.split("/").at(-1)?.replaceAll("_", " ")}.</p>
+        {capacity && <label className="mt-3 block text-sm font-medium">Quantas pessoas vão à mesa?
+          <select className="ml-2 rounded-lg border p-2" disabled={busy} value={party} onChange={event => {
+            const size = Number(event.target.value); setParty(size); void load(date, size);
+          }}>{Array.from({length: capacity}, (_, i) => <option key={i} value={i+1}>{i+1}</option>)}</select>
+        </label>}
         <div className="my-3"><DateCalendar key={timezone} value={date} min={calendarDate(new Date(), timezone)} max={shiftDate(calendarDate(new Date(), timezone), 89)} disabled={busy} onChange={day => { setDate(day); void load(day); }} /></div>
         <p className="mb-2 text-sm font-medium">{date ? `Horários em ${new Date(`${date}T12:00:00Z`).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "numeric", month: "long" })}` : "Escolha uma data"}</p>
         <div className="grid max-h-60 grid-cols-3 gap-2 overflow-auto">{slots.map(slot => <button disabled={busy} key={slot.starts_at} onClick={() => setSelected(slot.starts_at)} aria-pressed={selected === slot.starts_at} className={`min-h-11 rounded-lg border p-2 text-sm ${selected === slot.starts_at ? "bg-blue-700 text-white" : "bg-white hover:bg-blue-50"}`}>{new Date(slot.starts_at).toLocaleTimeString("pt-BR", { timeZone: timezone, hour: "2-digit", minute: "2-digit" })}</button>)}</div>

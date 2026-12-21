@@ -123,6 +123,28 @@ describe("agenda by tools (flag v2): the agent interprets, the calendar decides"
     expect(session.context).toContain("O responsável pediu para remarcar a reserva R1");
   });
 
+  it("limits WhatsApp reservations to the selected attendant or panel-only mode",async()=>{
+    const f=fixture();
+    Object.assign(f.tables.customer_agenda_settings[0],{booking_agent_id:"other"});
+    expect((await f.prepare()).enabled).toBe(false);
+    Object.assign(f.tables.customer_agenda_settings[0],{booking_agent_id:"agent"});
+    expect((await f.prepare()).enabled).toBe(true);
+    Object.assign(f.tables.customer_agenda_settings[0],{whatsapp_enabled:false});
+    expect((await f.prepare()).enabled).toBe(false);
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+
+  it("identifies tables and asks for a valid party size",async()=>{
+    const f=fixture();
+    Object.assign(f.tables.customer_agenda_resources[0],{name:"Mesa 1",service_name:"Reserva",kind:"table",capacity:4});
+    const s=await f.prepare();
+    expect(s.context).toContain("Mesa 1, até 4 pessoas");
+    expect((await s.execute("ver_horarios",{})).motivo).toContain("pessoas");
+    expect((await s.execute("ver_horarios",{pessoas:5})).ok).toBe(false);
+    expect((await s.execute("ver_horarios",{pessoas:4})).ok).toBe(true);
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+
   it("offers no tools when the company does not schedule", async () => {
     const f = fixture({ enabled: false });
     const session = await f.prepare();

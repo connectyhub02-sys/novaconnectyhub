@@ -13,6 +13,8 @@ export type AgendaResource = {
   blocked_dates: string[];
   return_days: number | null;
   enabled: boolean;
+  owner_key?: string;
+  shared_space?: string | null;
   location_address?: string | null;
   location_url?: string | null;
 };
@@ -77,7 +79,7 @@ export function validateResource(value: Record<string, unknown>) {
       typeof row.end !== "string" ||
       !/^([01]\d|2[0-3]):[0-5]\d$/.test(row.start) ||
       !/^([01]\d|2[0-3]):[0-5]\d$/.test(row.end) ||
-      row.start >= row.end
+      row.start === row.end
     )
       throw new Error("Confira os dias e os intervalos de atendimento.");
     return {
@@ -86,6 +88,7 @@ export function validateResource(value: Record<string, unknown>) {
       end: row.end,
     };
   });
+  if (text("shared_space").length > 120) throw new Error("Use até 120 caracteres para o espaço compartilhado.");
   const blocked = Array.isArray(value.blocked_dates) ? value.blocked_dates : [];
   if (
     blocked.length > 366 ||
@@ -101,6 +104,7 @@ export function validateResource(value: Record<string, unknown>) {
   if (locationUrl && !/^https?:\/\//i.test(locationUrl)) throw new Error("Informe um link de localização HTTP ou HTTPS.");
   if (text("location_address").length > 500 || locationUrl.length > 1000) throw new Error("Localização muito longa.");
   return {
+    shared_space: text("shared_space") || null,
     location_address: text("location_address") || null,
     location_url: locationUrl || null,
     name,
@@ -124,7 +128,7 @@ export async function getAgenda(
   const [settings, resources, bookings, blocks] = await Promise.all([
     client
       .from("customer_agenda_settings")
-      .select("enabled,timezone,default_resource_id")
+      .select("enabled,timezone,default_resource_id,booking_agent_id,whatsapp_enabled")
       .eq("organization_id", organizationId)
       .maybeSingle(),
     client
@@ -157,6 +161,7 @@ export async function getAgenda(
     throw new Error("Não foi possível consultar a agenda.");
   return {
     settings: settings.data ?? {
+      booking_agent_id: null, whatsapp_enabled: true,
       default_resource_id: null,
       enabled: false,
       timezone: "America/Sao_Paulo",
@@ -198,24 +203,31 @@ export async function availableAppointments(
   if (
     !Number.isInteger(partySize) ||
     partySize < 1 ||
-    partySize > resource.capacity
+    (resource.kind === "service" && partySize !== 1) || partySize > resource.capacity
   )
     return [];
   const lower = Math.max(from.getTime(), Date.now() + 60000),
     upper = lower + (calendarDay ? 2 : 7) * 86400000;
+  // The database uses the same tenant-scoped list inside its booking lock.
+  const related = resource.owner_key
+    ? await client.rpc("agenda_busy_resources", { p_org: organizationId, p_resource: resource.id })
+    : { data: [resource.id], error: null };
+  if (related.error || !Array.isArray(related.data) || !related.data.includes(resource.id))
+    throw new Error("Não foi possível consultar os horários compartilhados.");
+  const until = new Date(upper + resource.duration_minutes * 60000).toISOString();
   let busyQuery = client
     .from("customer_agenda_bookings")
-    .select("starts_at,ends_at")
+    .select("resource_id,starts_at,ends_at")
     .eq("organization_id", organizationId)
-    .eq("resource_id", resource.id)
+    .in("resource_id", related.data)
     .eq("status", "booked")
-    .lt("starts_at", new Date(upper).toISOString())
+    .lt("starts_at", until)
     .gt("ends_at", new Date(lower).toISOString());
   if (excludeBookingId) busyQuery = busyQuery.neq("id", excludeBookingId);
   const busy = await busyQuery;
   const blocks = await client.from("customer_agenda_blocks").select("starts_at,ends_at")
-    .eq("organization_id", organizationId).eq("resource_id", resource.id)
-    .lt("starts_at", new Date(upper).toISOString()).gt("ends_at", new Date(lower).toISOString());
+    .eq("organization_id", organizationId).in("resource_id", related.data)
+    .lt("starts_at", until).gt("ends_at", new Date(lower).toISOString());
   if (blocks.error) throw new Error("Não foi possível consultar os bloqueios.");
   if (busy.error)
     throw new Error("Não foi possível consultar a disponibilidade.");
@@ -230,23 +242,12 @@ export async function availableAppointments(
       local = localContactTime(new Date(start), settings.data.timezone),
       finish = localContactTime(new Date(end), settings.data.timezone);
     if (calendarDay && local.day !== calendarDay) continue;
-    const weekday =
-      ((new Date(`${local.day}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
-    if (
-      finish.day !== local.day ||
-      resource.blocked_dates.includes(local.day) ||
-      !resource.weekly_hours.some(
-        (h) =>
-          h.days.includes(weekday) &&
-          local.minute >= timeMinutes(h.start) &&
-          finish.minute <= timeMinutes(h.end),
-      )
-    )
-      continue;
+    if (!withinHours(resource, local, finish)) continue;
     if ((blocks.data ?? []).some(b => Date.parse(b.starts_at) < end && Date.parse(b.ends_at) > start)) continue;
     const overlaps = (busy.data ?? []).filter(
       (b) => Date.parse(b.starts_at) < end && Date.parse(b.ends_at) > start,
     );
+    if (overlaps.some(b => b.resource_id !== resource.id)) continue;
     const peak = Math.max(
       0,
       ...[
@@ -269,6 +270,22 @@ export async function availableAppointments(
   }
   return slots;
 }
+export function withinHours(resource: Pick<AgendaResource,"blocked_dates"|"weekly_hours">,
+  local: { day: string; minute: number }, finish: { day: string; minute: number }) {
+  const blocked = resource.blocked_dates;
+  if (blocked.includes(local.day) || (finish.minute !== 0 && blocked.includes(finish.day))) return false;
+  const noon = Date.parse(local.day + "T12:00:00Z");
+  const weekday = new Date(noon).getUTCDay() || 7;
+  const end = finish.minute + (finish.day === local.day ? 0 : 1440);
+  return resource.weekly_hours.some(h => {
+    const start = timeMinutes(h.start);
+    const stop = timeMinutes(h.end);
+    if (h.days.includes(weekday) && local.minute >= start && end <= stop + (stop < start ? 1440 : 0)) return true;
+    return stop < start && h.days.includes(weekday === 1 ? 7 : weekday - 1)
+      && end <= stop && !blocked.includes(new Date(noon - 86400000).toISOString().slice(0,10));
+  });
+}
+
 function timeMinutes(time: string) {
   const [h, m] = time.split(":").map(Number);
   return h * 60 + m;

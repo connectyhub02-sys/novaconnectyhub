@@ -57,7 +57,59 @@ describe("customer agenda", () => {
     await db.exec(readFileSync("supabase/migrations/0136_direct_customer_agenda.sql", "utf8"));
     await db.exec("alter table whatsapp_instances add column metadata jsonb");
     await db.exec(readFileSync("supabase/migrations/0137_agenda_item_context_and_notices.sql", "utf8"));
+    await db.exec(readFileSync("supabase/migrations/0330_agenda_shared_capacity.sql", "utf8"));
   }, 45000);
+  it("saves a catalog appointment using the only enabled calendar, rejects ambiguous fallback", async () => {
+    const f=await fixture(), item=randomUUID();
+    await db.query("insert into intelligence_memory values($1,$2,'organization','sales_catalog_item',$3,'Visita')",
+      [item,f.org,{status:"active",sales_destination:"appointment",action_version:1}]);
+    const query="select reserve_customer_appointment_item($1,$2,$3,$4,1,$5,$6) result";
+    const params=[f.org,f.resource,f.lead,f.start.toISOString(),randomUUID(),item];
+    expect((await db.query<{result:{status:string}}>(query,params)).rows[0].result.status).toBe("booked");
+    await sibling(f.resource,"Outra pessoa");
+    await expect(db.query(query,[...params.slice(0,4),randomUUID(),item])).rejects.toThrow("AGENDA_RESOURCE_SCOPE");
+  });
+
+  async function sibling(original:string, name="PROFISSIONAL  ou mesa") {
+    const id=randomUUID();
+    await db.query("insert into customer_agenda_resources(id,organization_id,name,service_name,kind,duration_minutes,capacity,weekly_hours) select $1,organization_id,$2,'Retorno',kind,duration_minutes,capacity,weekly_hours from customer_agenda_resources where id=$3",[id,name,original]);
+    return id;
+  }
+
+  it("shares occupancy and blocks between services, including a shared room",async()=>{
+    const f=await fixture(), other=await sibling(f.resource), colleague=await sibling(f.resource,"Ana");
+    await db.query("update customer_agenda_resources set shared_space='Sala 01' where organization_id=$1 and id<>$2",[f.org,other]);
+    await f.book();
+    for(const id of [other,colleague]){
+      await expect(db.query("select reserve_customer_appointment($1,$2,$3,$4,1,$5)",[f.org,id,f.lead,f.start.toISOString(),randomUUID()])).rejects.toThrow("SLOT_UNAVAILABLE");
+      await expect(db.query("select block_customer_agenda($1,$2,$3,$3::timestamptz+interval '1 hour','Teste',$4)",[f.org,id,f.start.toISOString(),randomUUID()])).rejects.toThrow("SLOT_UNAVAILABLE");
+    }
+    await db.query("select block_customer_agenda($1,$2,$3,$3::timestamptz+interval '1 hour','Teste',$4)",[f.org,other,new Date(+f.start+3600000).toISOString(),randomUUID()]);
+    await expect(f.book(60)).rejects.toThrow("SLOT_UNAVAILABLE");
+  });
+
+  it("books on both sides of midnight, respects end and blocked dates",async()=>{
+    const f=await fixture();
+    await db.query("update customer_agenda_settings set timezone='UTC' where organization_id=$1",[f.org]);
+    await db.query("update customer_agenda_resources set weekly_hours=$1 where id=$2",[JSON.stringify([{days:[f.start.getUTCDay()||7],start:"19:00",end:"02:00"}]),f.resource]);
+    await f.book(510);
+    await f.book(600);
+    await expect(f.book(660)).rejects.toThrow("OUTSIDE_HOURS");
+    await db.query("update customer_agenda_resources set blocked_dates=array[$1::date+1] where id=$2",[f.start.toISOString(),f.resource]);
+    await expect(f.book(510)).rejects.toThrow("OUTSIDE_HOURS");
+  });
+  it("persists the first resource and scoped attendant together without overwriting prior setup", async () => {
+    const f=await fixture(), agent=randomUUID();
+    await db.query("delete from customer_agenda_resources where organization_id=$1",[f.org]);
+    await db.query("insert into agent_registry(id,organization_id) values($1,$2)",[agent,f.org]);
+    const args=[f.org,{name:"Mesa 1",service_name:"Reserva",kind:"table",duration_minutes:90,capacity:4,enabled:true,
+      weekly_hours:[{days:[1,2],start:"18:00",end:"01:00"}],blocked_dates:["2030-01-01"]},agent];
+    const query="select create_initial_agenda_resource($1,$2,$3)";
+    await expect(db.query(query,[args[0],args[1],randomUUID()])).rejects.toThrow("AGENT_SCOPE");
+    await db.query(query,args);
+    await expect(db.query(query,args)).rejects.toThrow("STALE_AGENDA_SETUP");
+    expect((await db.query("select booking_agent_id from customer_agenda_settings where organization_id=$1",[f.org])).rows[0]).toMatchObject({booking_agent_id:agent});
+  });
   afterAll(async () => {
     await db?.close();
   });

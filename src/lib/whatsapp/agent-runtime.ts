@@ -1321,7 +1321,7 @@ async function processWhatsappAgentRunWithScope(input: {
     } : null;
     let agendaTurn: import("@/lib/automations/agenda-agent").AgendaTurnResult | null = agendaByTool
       ? agendaToolSession
-        ? (agendaToolSession.enabled ? { context: agendaToolSession.context, booked: false, fallback: "Qual dia e horário você prefere?" } : (await import("@/lib/automations/agenda-agent")).disabledAgendaTurn())
+        ? (agendaToolSession.enabled ? { context: agendaToolSession.context, booked: false, fallback: "Qual dia e horário você prefere?" } : (await import("@/lib/automations/agenda-agent")).disabledAgendaTurn(agendaToolSession.channelOnly))
         : { context: "A agenda não pôde ser consultada agora. Não ofereça nem confirme horários; se o cliente quiser agendar, diga que o responsável vai confirmar e chame o responsável.", booked: false, fallback: "No momento não consigo consultar a agenda. Posso chamar o responsável para combinar o horário com você?" }
       : lead?.id && !isGroupChat
       ? await import("@/lib/automations/agenda-agent").then(({ processAgendaTurn }) => processAgendaTurn({

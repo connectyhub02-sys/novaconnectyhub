@@ -9,9 +9,10 @@ const productId = "11111111-1111-4111-8111-111111111111";
 function fixture(destination = "appointment") {
   const startsAt = new Date(Date.now() + 86400000).toISOString(), endsAt = new Date(Date.now() + 90000000).toISOString();
   const db = commerceDatabase({ intelligence_memory: [{ id: productId, organization_id: "org", scope: "organization", memory_type: "sales_catalog_item" }],
+    customer_agenda_resources: [{id:"resource",organization_id:"org",enabled:true,kind:"service",capacity:1}],
     leads: [{ id: "lead", organization_id: "org", channel: "whatsapp", phone_number: "5567999999999" }], customer_agenda_settings: [{organization_id:"org",enabled:true,timezone:"America/Manaus"}] });
-  const reserve = vi.fn(async (_name: string, _args: Record<string, unknown>) => ({data:{starts_at:startsAt,ends_at:endsAt},error:null}));
-  const available = vi.fn(async (_client: unknown, _org: string, _resource: string, _from: Date) => [{starts_at:startsAt,ends_at:endsAt}]);
+  const reserve = vi.fn<(_name:string, _args:Record<string,unknown>)=>Promise<unknown>>(async () => ({data:{starts_at:startsAt,ends_at:endsAt},error:null}));
+  const available = vi.fn<(_client:unknown, _org:string, _resource:string, _from:Date)=>Promise<unknown>>(async () => [{starts_at:startsAt,ends_at:endsAt}]);
   const client = {...db.client,rpc:reserve};
   const route = serverModuleHarness<typeof Route>("src/app/api/public/sales-catalog/products/[productId]/appointments/route.ts", {
     "node:crypto": {createHash}, "next/server": {NextResponse: {json: (value:unknown, init?:ResponseInit) => Response.json(value,init)}},
@@ -28,6 +29,18 @@ function fixture(destination = "appointment") {
   const request=(body:unknown, query="")=>({headers:new Headers(),url:`https://fixture.invalid/agenda${query}`,nextUrl:new URL(`https://fixture.invalid/agenda${query}`),text:async()=>JSON.stringify(body)}) as never;
   return {db,route,reserve,available,context,request,startsAt};
 }
+it("checks restaurant party size before booking and sends it to the database", async () => {
+  const f=fixture();
+  Object.assign(f.db.tables.customer_agenda_resources[0], {kind:"table",capacity:4});
+  expect(await (await f.route.GET(f.request(null,"?party=3"),f.context)).json()).toMatchObject({capacity:4});
+  expect(f.available.mock.calls[0]).toMatchObject([expect.anything(),"org","resource",expect.any(Date),3,undefined,expect.any(String)]);
+  const body={name:"Cliente",phone:"5567999999999",startsAt:f.startsAt};
+  for (const partySize of [undefined, 0, 5, 1.5])
+    expect((await f.route.POST(f.request({...body,partySize}),f.context)).status).toBe(422);
+  expect(f.reserve).not.toHaveBeenCalled();
+  expect((await f.route.POST(f.request({...body,partySize:3}),f.context)).status).toBe(200);
+  expect(f.reserve.mock.calls[0][1]).toMatchObject({p_party:3});
+});
 it("reserves using the same organization, lead and resource as the panel, with an idempotent key",async()=>{
   const f=fixture(), body={name:"Cliente",phone:"55 67 99999-9999",startsAt:f.startsAt};
   const response=await f.route.POST(f.request(body),f.context);

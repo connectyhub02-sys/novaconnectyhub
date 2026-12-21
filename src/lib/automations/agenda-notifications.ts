@@ -38,7 +38,7 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
       .single(),
     client
       .from("customer_agenda_settings")
-      .select("enabled,timezone")
+      .select("enabled,timezone,whatsapp_enabled")
       .eq("organization_id", org)
       .single(),
     b.agent_id
@@ -90,7 +90,7 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
     const eventIds = (events.data ?? [])
       .filter((e) => e.booking_id === id)
       .map((e) => e.id);
-    if (!c.settings.enabled && !(events.data ?? []).some(e => e.booking_id === id && e.version === c.b.version && e.event_type === "cancel")) {
+    if ((!c.b.agent_id && c.settings.whatsapp_enabled === false) || (!c.settings.enabled && !(events.data ?? []).some(e => e.booking_id === id && e.version === c.b.version && e.event_type === "cancel"))) {
       if (eventIds.length)
         await client
           .from("customer_agenda_events")

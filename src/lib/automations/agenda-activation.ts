@@ -28,7 +28,7 @@ export function resolveAgendaResourceId(itemResourceId: string | null | undefine
 export async function resolveCompanyAgendaResourceId(client: SupabaseClient, companyId: string, itemResourceId: string | null | undefined, defaultResourceId: string | null) {
   if (itemResourceId || defaultResourceId) return itemResourceId || defaultResourceId;
   const { data, error } = await client.from("customer_agenda_resources")
-    .select("id,enabled,weekly_hours").eq("organization_id", companyId).eq("enabled", true).limit(2);
+    .select("id,enabled,weekly_hours").eq("organization_id", companyId).eq("enabled", true).neq("weekly_hours", "[]").limit(2);
   if (error) throw new Error("Não foi possível verificar a agenda da empresa.");
   return resolveAgendaResourceId(null, null, (data ?? []) as BookableResource[]);
 }

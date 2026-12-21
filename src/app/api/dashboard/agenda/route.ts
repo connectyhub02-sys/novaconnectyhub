@@ -1,3 +1,4 @@
+import { agendaTeam } from "@/lib/automations/agenda-team";
 import { NextResponse, type NextRequest } from "next/server";
 import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -60,6 +61,7 @@ export async function GET(request: NextRequest) {
     const agenda = await getAgenda(client, org, undefined, period);
     return NextResponse.json({
       ...agenda,
+      team: request.nextUrl.searchParams.get("setup") === "true" ? await agendaTeam(client, org) : undefined,
       truncated: Boolean(period && agenda.bookings.length >= 1000),
       notices: [...(notices.data ?? []).map(n => ({ ...n, source: "notice" })), ...(requests.data ?? []).map(n => ({ ...n, audience: "responsible", kind: "handoff", source: "request" }))],
       leads: leads.data,
@@ -107,10 +109,22 @@ export async function POST(request: NextRequest) {
         { onConflict: "organization_id" },
       );
       if (result.error) throw new Error("Falha ao salvar a agenda.");
+    } else if (body.action === "set_agent") {
+      const choice = body.choice;
+      if (choice !== "manual" && choice !== "auto") {
+        const team = await agendaTeam(client, org);
+        if (!team.options.some(a => a.id === choice && a.enabled && a.connected))
+          throw new Error("Escolha um agente habilitado e conectado ao WhatsApp desta empresa.");
+      }
+      const saved = await client.from("customer_agenda_settings").update({
+        booking_agent_id: choice === "manual" || choice === "auto" ? null : choice,
+        whatsapp_enabled: choice !== "manual", updated_at: new Date().toISOString(),
+      }).eq("organization_id", org).select("organization_id").single();
+      if (saved.error) throw new Error("Não foi possível salvar o atendente da agenda.");
     } else if (body.action === "set_default_resource") {
       if (body.resourceId !== null) {
         if (!uuid.test(body.resourceId ?? "")) throw new Error("Atendimento inválido.");
-        const resource = await client.from("customer_agenda_resources").select("id").eq("organization_id", org).eq("id", body.resourceId).eq("enabled", true).eq("kind", "service").maybeSingle();
+        const resource = await client.from("customer_agenda_resources").select("id").eq("organization_id", org).eq("id", body.resourceId).eq("enabled", true).maybeSingle();
         if (resource.error || !resource.data) throw new Error("Escolha um atendimento ativo desta empresa.");
       }
       const saved = await client.from("customer_agenda_settings").update({ default_resource_id: body.resourceId, updated_at: new Date().toISOString() }).eq("organization_id", org);
@@ -153,8 +167,15 @@ export async function POST(request: NextRequest) {
         !uuid.test(body.resourceId ?? "")
       )
         throw new Error("Recurso inválido.");
-      const result =
-        body.action === "create_resource"
+      const initial = body.action === "create_resource" && body.initialChoice !== undefined;
+      if (initial && body.initialChoice !== "manual") {
+        const team = await agendaTeam(client, org);
+        if (!team.options.some(a=>a.id===body.initialChoice && a.connected && a.enabled))
+          throw new Error("O atendente precisa estar habilitado e conectado nesta empresa.");
+      }
+      const result = initial
+        ? await client.rpc("create_initial_agenda_resource",{p_org:org,p_resource:resource,p_choice:body.initialChoice})
+        : body.action === "create_resource"
           ? await client
               .from("customer_agenda_resources")
               .insert({ ...resource, organization_id: org })
@@ -165,6 +186,7 @@ export async function POST(request: NextRequest) {
               .eq("id", body.resourceId)
               .select("id")
               .single();
+      if (result.error?.message.includes("STALE_AGENDA_SETUP")) throw new Error("A agenda mudou. Feche e atualize antes de continuar.");
       if (result.error) throw new Error("Falha ao salvar o serviço ou mesa.");
     } else if (body.action === "availability") {
       await requireAgendaActivation(client, org);
@@ -231,6 +253,9 @@ export async function POST(request: NextRequest) {
         : null;
       if (attendance?.error)
         throw new Error("Não foi possível consultar o agente responsável.");
+      const { data: routing, error: routingError } = await client.from("customer_agenda_settings")
+        .select("booking_agent_id,whatsapp_enabled").eq("organization_id",org).single();
+      if (routingError) throw new Error("Não foi possível verificar o atendente.");
       const result = await client.rpc("reserve_customer_appointment", {
         p_org: org,
         p_resource: body.resourceId,
@@ -242,7 +267,8 @@ export async function POST(request: NextRequest) {
         p_version: body.version ?? null,
         p_conversation: conversation.data?.id ?? null,
         p_agent:
-          conversation.data ? (attendance?.data?.agent_id ?? null) :
+          routing.whatsapp_enabled === false ? null : conversation.data ? (attendance?.data?.agent_id ?? null) :
+          routing.booking_agent_id ? routing.booking_agent_id :
           (uuid.test(body.agentId ?? "") ? body.agentId : null),
       });
       if (result.error)

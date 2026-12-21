@@ -104,7 +104,12 @@ function bookingReply(booking: { id: string; starts_at: string; appointment_cont
   const locationUrl = snapshot ? snapshot.location_url : resource.location_url;
   return { booked: true, bookingId: booking.id, actionUrls: locationUrl ? [locationUrl] : [], context: "RESERVA GRAVADA. Use a confirmação factual, sem pedir nova aprovação nem afirmar entrega do aviso.", fallback: reply, reply };
 }
-export function disabledAgendaTurn(): AgendaTurnResult {
+export function disabledAgendaTurn(channelOnly = false): AgendaTurnResult {
+  if (channelOnly) return {
+    disabled:true, booked:false,
+    context:"Este canal não tem autorização para gerenciar reservas. Não ofereça horários ou prometa encaminhamento. Oriente o cliente a combinar com a equipe.",
+    fallback:"Por aqui não consigo consultar ou alterar reservas. Combine o horário diretamente com a equipe, por favor.",
+  };
   return {
     disabled: true,
     booked: false,
@@ -154,12 +159,14 @@ export async function processAgendaTurn(
   const { client, organizationId: org } = input;
   const settings = await client
     .from("customer_agenda_settings")
-    .select("enabled")
+    .select("enabled,booking_agent_id,whatsapp_enabled")
     .eq("organization_id", org)
     .maybeSingle();
   if (settings.error)
     throw new Error("Não foi possível verificar a agenda da empresa.");
   if (!settings.data?.enabled) return disabledAgendaTurn();
+  if (settings.data.whatsapp_enabled === false ||
+      (settings.data.booking_agent_id && settings.data.booking_agent_id !== input.agentId)) return disabledAgendaTurn(true);
   const cached = await client
     .from("customer_agenda_turns")
     .select("result")
@@ -513,6 +520,7 @@ type ToolArgs = Record<string, unknown>;
 type ToolResult = Record<string, unknown>;
 export type AgendaToolOutcome = { changed: boolean; bookingId?: string; actionUrls: string[] };
 export type AgendaToolSession = {
+  channelOnly?: boolean;
   enabled: boolean;
   /** Facts for the prompt: services, this lead's bookings (by short reference), memory and the tool rules. */
   context: string;
@@ -596,6 +604,9 @@ export async function prepareAgendaTools(input: {
   const disabled: AgendaToolSession = { enabled: false, context: disabledAgendaTurn().context, outcome, declarations: [], execute: async () => ({ ok: false, motivo: "A empresa não faz agendamento pelo atendimento." }) };
   const agenda = await getAgenda(client, org, input.leadId);
   if (!agenda.settings.enabled) return disabled;
+  if (agenda.settings.whatsapp_enabled === false ||
+      (agenda.settings.booking_agent_id && agenda.settings.booking_agent_id !== input.agentId))
+    return {...disabled,channelOnly:true,context:disabledAgendaTurn(true).context};
   const timezone = agenda.settings.timezone;
   const resources = agenda.resources.filter(resource => resource.enabled && resource.weekly_hours.length);
   const items = (input.appointmentItems ?? []).slice(0, 20);
@@ -611,8 +622,9 @@ export async function prepareAgendaTools(input: {
   const context = [
     `Agenda da empresa habilitada. Agora, no horário local da empresa (${timezone}): ${nowLabel}.`,
     resources.length
-      ? `Serviços com agenda: ${resources.map((resource, index) => `S${index + 1} = ${resource.service_name || resource.name} (${resource.duration_minutes} min${resource.kind === "table" ? ", reserva de mesa: pergunte o número de pessoas" : ""})`).join("; ")}.`
+      ? `Serviços com agenda: ${resources.map((resource, index) => `S${index + 1} = ${resource.service_name || resource.name} (${resource.duration_minutes} min${resource.kind === "table" ? `, ${resource.name}, até ${resource.capacity} pessoas, mesa exclusiva: pergunte o número de pessoas` : ""})${resource.kind === "service" ? ` com ${resource.name}` : ""}`).join("; ")}.`
       : "A agenda não tem serviços com horário de atendimento configurado: não ofereça horários; se o cliente quiser agendar, chame o responsável.",
+    resources.some(r => r.kind === "table") ? "Para reservas de mesa peça o tamanho do grupo, consulte uma mesa com capacidade suficiente e tente outra compatível se a primeira estiver ocupada. Não ofereça uma mesa pequena demais." : "",
     items.length ? `Itens do catálogo que se agendam: ${items.map((item, index) => `I${index + 1} = ${item.title}`).join("; ")}.` : "",
     bookings.length
       ? `Reservas ativas deste cliente: ${bookings.map((booking, index) => `R${index + 1} = ${serviceName(booking.resource_id)} em ${label(booking.starts_at)}${booking.confirmed_at ? " (presença confirmada)" : ""}`).join("; ")}.`
@@ -683,6 +695,8 @@ export async function prepareAgendaTools(input: {
       const party = partyFor(target.resource, args.pessoas);
       if (!party) return fail("Pergunte para quantas pessoas é a mesa. Nada foi gravado.");
       const same = bookings.find(booking => booking.resource_id === target.resource.id && Date.parse(booking.starts_at) === start.getTime());
+      if (same && (same.party_size !== party || (target.item && same.appointment_context?.catalog_item_id !== target.item.id)))
+        return fail("Já existe uma reserva diferente nesse horário. Confira com o cliente antes de alterar.");
       if (same) return { ok: true, agendamento: confirmed(same, target.resource), observacao: "O cliente já tinha esta reserva." };
       const informedName = typeof args.nome_cliente === "string" ? args.nome_cliente.trim().slice(0, 80) : "";
       if (!input.leadName && !informedName) return fail("Falta o nome do cliente. Pergunte como ele se chama; nada foi gravado.");
