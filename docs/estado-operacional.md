@@ -1,6 +1,6 @@
 # Estado operacional da ConnectyHub
 
-## 21/12/2026 — Meta Ads, terceira leva: histórico, edição em massa, editor completo, relatórios por WhatsApp, horários, parâmetros de URL, Advantage+ de vendas, vídeo e experiência instantânea (em publicação)
+## 21/12/2026 — Meta Ads, terceira leva: histórico, edição em massa, editor completo, relatórios por WhatsApp, horários, parâmetros de URL, Advantage+ de vendas, vídeo e experiência instantânea (publicado, commit 4d370cca, slot b)
 
 - **Histórico de alterações** (botão Histórico; `GET /api/dashboard/meta-ads-manager?view=history`): lê `maintenance_audit_logs` (`event_type like 'meta%'`, `metadata->>organization_id`), com quem fez (perfil, ou "Sistema (Max ou API)") e aviso quando a Meta não confirmou. Índice novo `maintenance_audit_logs_meta_org` (migração 0328). Mudanças feitas direto no site da Meta não aparecem aqui.
 - **Editar em massa**: pausar, orçamento (% ou valor igual, com prévia "de → para" e confirmação), término e prefixo no nome, item a item pelas mesmas ações já auditadas. Ativar em massa não existe: cada ativação continua pedindo a confirmação do gasto.
