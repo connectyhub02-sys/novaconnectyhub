@@ -167,3 +167,37 @@ function accountHealth(metadata: Record<string, unknown>, accountId: string) {
     .filter(a => typeof a.id === "string").map(a => ({ id: String(a.id), label: String(a.label ?? a.id), business: typeof a.business === "string" ? a.business : null }));
   return { problem: value.problem, checkedAt: String(value.checked_at ?? ""), alternatives };
 }
+
+/**
+ * Every authorized ad account side by side in one period ("Todas as contas" of the Ads Manager). Reads only; the
+ * accounts come from the authorization of this company, never from a free id, and App Review sees only its account.
+ */
+export async function readAccountsOverview(client: SupabaseClient, organizationId: string, input: AnalyticsInput = {}) {
+  const ctx = await loadAdsLeadsContext(client, organizationId);
+  if (!ctx.scopes.some(s => s === "ads_read" || s === "ads_management")) throw new Error("Reconecte a Meta com acesso de leitura de anúncios.");
+  const integration = await client.from("organization_integrations").select("metadata").eq("id", ctx.integrationId).eq("organization_id", organizationId).single();
+  if (integration.error) throw new Error("Não foi possível consultar os ativos desta empresa.");
+  let accounts = analyticsAccounts(metaRecord(integration.data.metadata), ctx.adAccountId);
+  if (input.selectedAccountOnly) accounts = accounts.filter(a => a.id === ctx.adAccountId);
+  accounts = accounts.slice(0, 25);
+  const period = analyticsPeriod(input);
+  const rows: { id: string; label: string; name: string; currency: string; status: number | null; connected: boolean; metrics: AdsMetrics | null; error: string | null }[] = [];
+  // Five at a time, so a large business does not hit Meta's rate limit.
+  for (let i = 0; i < accounts.length; i += 5) {
+    rows.push(...await Promise.all(accounts.slice(i, i + 5).map(async a => {
+      const actx = { ...ctx, adAccountId: a.id };
+      try {
+        const [info, insights] = await Promise.all([
+          adsLeadsGraph(actx, a.id, { fields: "id,name,currency,account_status" }, false),
+          adsLeadsGraph(actx, `${a.id}/insights`, { time_range: JSON.stringify({ since: period.since, until: period.until }), fields: "spend,impressions,clicks,actions,action_values", use_unified_attribution_setting: "true" }, false),
+        ]);
+        const first = Array.isArray(insights.data) ? metaRecord(insights.data[0]) : {};
+        return { id: a.id, label: a.label, name: String(info.name || a.label), currency: typeof info.currency === "string" ? info.currency : "BRL", status: Number(info.account_status) || null,
+          connected: a.id === ctx.adAccountId, metrics: insightMetrics(first), error: null };
+      } catch (e) {
+        return { id: a.id, label: a.label, name: a.label, currency: "BRL", status: null, connected: a.id === ctx.adAccountId, metrics: null, error: e instanceof Error ? e.message : "Conta indisponível." };
+      }
+    })));
+  }
+  return { period, accounts: rows };
+}

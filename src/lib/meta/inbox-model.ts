@@ -7,6 +7,8 @@ export type InboxPost = {
 export type InboxComment = {
   id: string; text: string; author: string; timestamp: string;
   replyToken: string; replies: InboxComment[]; repliesAfter: string | null;
+  /** Hidden by the Page or the Instagram (only read by the ad comments view). */
+  hidden?: boolean;
 };
 export type InboxConversation = {
   id: string; lead_id: string | null; name: string; channel: string;

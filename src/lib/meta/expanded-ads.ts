@@ -314,6 +314,11 @@ export async function createAdPart(
     // Ad scheduling (days and hours): Meta accepts it only with a budget for the whole period.
     const dayparts = parseDayparts(b.dayparts);
     if (dayparts?.length && !(lifetime || Number(campaign.lifetime_budget) > 0)) throw Error("Para escolher dias e horários, use verba total do período (não diária).");
+    // Frequency cap: Meta accepts it only on reach and ThruPlay ad sets, counting impressions (1 to 90).
+    const capRaw = b.frequency_cap === undefined || b.frequency_cap === null ? null : metaRecord(b.frequency_cap);
+    const freqCap = capRaw ? { interval_days: Number(capRaw.interval_days), max_frequency: Number(capRaw.max_frequency) } : null;
+    if (freqCap && (![freqCap.interval_days, freqCap.max_frequency].every(n => Number.isInteger(n) && n >= 1 && n <= 90))) throw Error("Limite de frequência: de 1 a 90 vezes em 1 a 90 dias.");
+    if (freqCap && !["REACH", "THRUPLAY"].includes(goal.value)) throw Error("O limite de frequência vale só para meta de alcance ou ThruPlay.");
     const cityKeys = [...new Set([...(b.city_key !== undefined ? [b.city_key] : []), ...(Array.isArray(b.city_keys) ? b.city_keys : [])])];
     if (cityKeys.length > 25 || cityKeys.some(k => typeof k !== "string" || !/^\d{1,30}$/.test(k)))
       throw Error("Use de 1 a 25 cidades com o código fornecido pela Meta.");
@@ -341,6 +346,7 @@ export async function createAdPart(
       optimization_goal: goal.value,
       billing_event: "IMPRESSIONS",
       ...(dayparts?.length ? { pacing_type: JSON.stringify(["day_parting"]), adset_schedule: JSON.stringify(dayparts) } : {}),
+      ...(freqCap ? { frequency_control_specs: JSON.stringify([{ event: "IMPRESSIONS", ...freqCap }]) } : {}),
       // Conversion window chosen by the advertiser; only website conversions measured by the Pixel accept it.
       ...(goal.pixelEvent && typeof b.attribution === "string" && Object.hasOwn(attributionChoices, b.attribution)
         ? { attribution_spec: JSON.stringify(attributionChoices[b.attribution as Attribution].spec) } : {}),
@@ -426,6 +432,41 @@ export async function createAdPart(
     }
   }
   const message = field(b.message, 2200);
+  // Flexible format: several photos and videos; Meta assembles each delivery as a single image, video or carousel.
+  if (b.flexible !== undefined) {
+    if (destination !== "WEBSITE") throw Error("O formato flexível vale para anúncios que levam ao site.");
+    const items = Array.isArray(b.flexible) ? b.flexible.map(metaRecord) : [];
+    if (items.length < 2 || items.length > 10) throw Error("O formato flexível usa de 2 a 10 fotos ou vídeos.");
+    const images: { hash: string }[] = [], videos: { video_id: string; thumbnail_url: string }[] = [];
+    for (const it of items) {
+      if (it.video_id) {
+        const id = graphId(it.video_id);
+        if (receipt("video", id) !== it.video_receipt) throw Error("Use os comprovantes de mídia desta empresa e conta.");
+        const video = await adsLeadsGraph(ctx, id, { fields: "status,thumbnails" }, false);
+        const thumbs = metaRecord(video.thumbnails).data, thumb = Array.isArray(thumbs) ? String(metaRecord(thumbs[0]).uri || "") : "";
+        if (metaRecord(video.status).video_status !== "ready" || !/^https:\/\//.test(thumb)) throw new MetaGraphError("A Meta ainda está processando um dos vídeos. Aguarde um minuto e toque em Retomar criação.", true);
+        videos.push({ video_id: id, thumbnail_url: thumb });
+      } else {
+        const hash = field(it.image_hash);
+        if (receipt("image", hash) !== it.image_receipt) throw Error("Use os comprovantes de mídia desta empresa e conta.");
+        images.push({ hash });
+      }
+    }
+    const site = website(b.link), tags = withUrlTags(parseExtraUrlTags(b.url_tags_extra));
+    const flexSpec = (optimization: boolean) => JSON.stringify({ ...(images.length ? { images } : {}), ...(videos.length ? { videos } : {}),
+      bodies: [{ text: message }], ...(headline ? { titles: [{ text: headline }] } : {}), ...(description ? { descriptions: [{ text: description }] } : {}),
+      link_urls: [{ website_url: site }], call_to_action_types: [ctaType ?? "LEARN_MORE"], ad_formats: ["AUTOMATIC_FORMAT"], ...(optimization ? { optimization_type: "FORMAT_AUTOMATION" } : {}) });
+    const flexBase = { name, url_tags: tags, object_story_spec: JSON.stringify({ page_id: ctx.pageId, ...(ctx.instagramId ? { instagram_user_id: ctx.instagramId } : {}) }) };
+    try { return { ...(await write("adcreatives", { ...flexBase, asset_feed_spec: flexSpec(true) })), flexible: true }; }
+    catch (e) { if (!(e instanceof MetaGraphError && e.definitive)) throw e; }
+    // Meta refused the flexible format for this account: a carousel of the photos keeps the ad (said to the owner).
+    if (images.length < 2) throw Error("A Meta não aceitou o formato flexível nesta conta. Use foto, vídeo ou carrossel.");
+    const cta = { type: ctaType ?? "LEARN_MORE", value: { link: site } };
+    const carousel = { page_id: ctx.pageId, ...(ctx.instagramId ? { instagram_user_id: ctx.instagramId } : {}), link_data: { message, call_to_action: cta, link: site, multi_share_optimized: true,
+      child_attachments: images.map(i => ({ image_hash: i.hash, link: site, call_to_action: cta, ...(headline ? { name: headline } : {}) })) } };
+    return { ...(await write("adcreatives", { name, url_tags: tags, object_story_spec: JSON.stringify(carousel) })), flexible: false,
+      text_options_note: `A Meta não aceitou o formato flexível nesta conta; o anúncio virou um carrossel com as fotos${videos.length ? " (os vídeos ficaram de fora)" : ""}.` };
+  }
   // More texts for the same ad: Meta shows the combination that performs best for each person.
   const extras = (key: string, max: number) => Array.isArray(b[key]) ? [...new Set((b[key] as unknown[]).map(v => typeof v === "string" ? v.trim() : "").filter(Boolean))].slice(0, MAX_TEXT_OPTIONS - 1).map(v => field(v, max)) : [];
   const moreMessages = extras("extra_messages", 1024).filter(v => v !== message), moreHeadlines = extras("extra_headlines", 255).filter(v => v !== headline);

@@ -3,14 +3,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, MetaGraphError, type AdsLeadsContext } from "./ads-leads-context";
 import { analyticsPeriod } from "./ads-analytics-model";
 import { readInsights } from "./ads-analytics";
-import { breakdownKey, breakdownParams, insightFields, learningOf, managerMetrics, previousPeriod, reviewMessages, type Breakdown, type ManagerLevel, type ManagerMetrics } from "./ads-manager-model";
+import { attributionWindows, breakdownKey, breakdownParams, insightFields, learningOf, managerMetrics, windowMetrics, previousPeriod, reviewMessages, type Breakdown, type ManagerLevel, type ManagerMetrics } from "./ads-manager-model";
 
-export type ManagerInput = { level: ManagerLevel; campaignIds?: string[]; adsetIds?: string[]; days?: string | null; since?: string | null; until?: string | null; breakdown?: Breakdown; compare?: boolean; archived?: boolean };
+export type ManagerInput = { level: ManagerLevel; campaignIds?: string[]; adsetIds?: string[]; days?: string | null; since?: string | null; until?: string | null; breakdown?: Breakdown; compare?: boolean; archived?: boolean; attribution?: boolean };
 const edge: Record<ManagerLevel, string> = { campaign: "campaigns", adset: "adsets", ad: "ads" };
 const objectFields: Record<ManagerLevel, string> = {
   campaign: "id,name,status,effective_status,objective,daily_budget,lifetime_budget,start_time,stop_time,bid_strategy,special_ad_categories,issues_info,advantage_state_info,created_time",
-  adset: "id,name,status,effective_status,campaign_id,campaign{name,objective},daily_budget,lifetime_budget,start_time,end_time,optimization_goal,bid_strategy,bid_amount,destination_type,targeting,learning_stage_info,issues_info,pacing_type,adset_schedule,created_time",
-  ad: "id,name,status,effective_status,campaign_id,adset_id,campaign{name,objective},adset{name,optimization_goal},creative{id,thumbnail_url,image_url,title,body,object_story_spec,asset_feed_spec,call_to_action_type,url_tags},ad_review_feedback,issues_info,preview_shareable_link,created_time",
+  adset: "id,name,status,effective_status,campaign_id,campaign{name,objective},daily_budget,lifetime_budget,start_time,end_time,optimization_goal,bid_strategy,bid_amount,destination_type,targeting,learning_stage_info,issues_info,pacing_type,adset_schedule,frequency_control_specs,created_time",
+  ad: "id,name,status,effective_status,campaign_id,adset_id,campaign{name,objective},adset{name,optimization_goal},creative{id,thumbnail_url,image_url,title,body,object_story_spec,asset_feed_spec,call_to_action_type,url_tags,effective_object_story_id,effective_instagram_media_id},ad_review_feedback,issues_info,preview_shareable_link,created_time",
 };
 const ids = (list: unknown) => (Array.isArray(list) ? list : []).map(String).filter(v => /^\d{5,30}$/.test(v)).slice(0, 50);
 
@@ -19,7 +19,7 @@ async function listObjects(ctx: AdsLeadsContext, level: ManagerLevel, filtering:
   catch (e) {
     // Newer read-only fields (Advantage+ state, scheduling) are optional: an older API answer still shows the table.
     if (!(e instanceof MetaGraphError && e.definitive)) throw e;
-    return listPages(ctx, level, filtering, objectFields[level].replace(/,advantage_state_info|,pacing_type,adset_schedule/g, ""));
+    return listPages(ctx, level, filtering, objectFields[level].replace(/,advantage_state_info|,pacing_type,adset_schedule|,frequency_control_specs|,effective_object_story_id,effective_instagram_media_id/g, ""));
   }
 }
 async function listPages(ctx: AdsLeadsContext, level: ManagerLevel, filtering: unknown[], fields: string) {
@@ -55,12 +55,16 @@ export async function readAdsManager(client: SupabaseClient, organizationId: str
     level, fields: `${level}_id,${insightFields}`, ...(filtering.length ? { filtering: JSON.stringify(filtering.filter(f => !String(metaRecord(f).field).endsWith("effective_status"))) } : {}) });
   const previous = input.compare ? previousPeriod(period.since, period.until) : null;
   const breakdown = input.breakdown && input.breakdown !== "none" ? input.breakdown : null;
-  const [objects, current, before, detail] = await Promise.all([
+  // Attribution comparison: the same period counted by click and view windows (Meta's "Comparar janelas").
+  const windowed = () => { const { use_unified_attribution_setting: _u, ...rest } = range(period.since, period.until); void _u; return { ...rest, action_attribution_windows: JSON.stringify(attributionWindows) }; };
+  const [objects, current, before, detail, byWindow] = await Promise.all([
     listObjects(ctx, level, filtering),
     readInsights(ctx, range(period.since, period.until)),
     previous ? readInsights(ctx, range(previous.since, previous.until)).catch(() => null) : Promise.resolve(null),
     breakdown ? readInsights(ctx, { ...range(period.since, period.until), ...breakdownParams[breakdown] }).catch(() => null) : Promise.resolve(null),
+    input.attribution ? readInsights(ctx, windowed()).catch(() => null) : Promise.resolve(null),
   ]);
+  const windows = new Map((byWindow ?? []).map(r => [String(r[`${level}_id`]), Object.fromEntries(attributionWindows.map(w => [w, windowMetrics(r, w)]))]));
   const byId = (rows: Record<string, unknown>[] | null) => new Map((rows ?? []).map(r => [String(r[`${level}_id`]), managerMetrics(r)]));
   const now = byId(current), then = byId(before);
   const details = new Map<string, { key: string; metrics: ManagerMetrics }[]>();
@@ -91,11 +95,15 @@ export async function readAdsManager(client: SupabaseClient, organizationId: str
       dayparts: level === "adset" && Array.isArray(o.adset_schedule) ? (o.adset_schedule as unknown[]).map(metaRecord).map(p => ({ days: (Array.isArray(p.days) ? p.days : []).map(Number), startHour: Math.floor(Number(p.start_minute) / 60), endHour: Math.ceil(Number(p.end_minute) / 60) })) : [],
       advantage: level === "campaign" && metaRecord(o.advantage_state_info).advantage_state && metaRecord(o.advantage_state_info).advantage_state !== "DISABLED" ? String(metaRecord(o.advantage_state_info).advantage_state) : null,
       review: reviewMessages(o), learning: level === "adset" ? learningOf(o.learning_stage_info) : null, previewLink: typeof o.preview_shareable_link === "string" ? o.preview_shareable_link : null,
+      frequencyCap: level === "adset" && Array.isArray(o.frequency_control_specs) && o.frequency_control_specs.length ? (() => { const c = metaRecord((o.frequency_control_specs as unknown[])[0]); return { intervalDays: Number(c.interval_days) || 0, maxFrequency: Number(c.max_frequency) || 0 }; })() : null,
+      post: level === "ad" ? (typeof creative.effective_instagram_media_id === "string" && creative.effective_instagram_media_id ? { network: "instagram" as const, id: creative.effective_instagram_media_id }
+        : typeof creative.effective_object_story_id === "string" && creative.effective_object_story_id ? { network: "facebook" as const, id: creative.effective_object_story_id } : null) : null,
+      windows: input.attribution ? windows.get(id) ?? null : undefined,
       metrics: now.get(id) ?? null, previous: previous ? then.get(id) ?? null : undefined, breakdown: details.get(id) ?? [],
     };
   });
   return { level, account: { id: ctx.adAccountId, name: String(account.name || ctx.adAccountId), currency: typeof account.currency === "string" ? account.currency : "BRL", status: Number(account.account_status) },
-    period, previous, breakdown: breakdown ?? "none", rows, canEdit: ctx.scopes.includes("ads_management"), fetchedAt: new Date().toISOString() };
+    period, previous, breakdown: breakdown ?? "none", attribution: input.attribution ? byWindow !== null : undefined, rows, canEdit: ctx.scopes.includes("ads_management"), fetchedAt: new Date().toISOString() };
 }
 /** Day by day of one campaign, ad set or ad, for the chart of a row ("Ver gráficos" in Meta). Reads only. */
 export async function readManagerDaily(client: SupabaseClient, organizationId: string, input: { level: ManagerLevel; id: string; days?: string | null; since?: string | null; until?: string | null }) {

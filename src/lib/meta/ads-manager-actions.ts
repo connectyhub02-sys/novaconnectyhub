@@ -27,7 +27,8 @@ export type ManagerAction =
   | { action: "texts"; level: "ad"; id: string; message: string; headline: string; urlTags?: string }
   | { action: "dayparting"; level: "adset"; id: string; parts: Record<string, unknown>[] }
   | { action: "media"; level: "ad"; id: string; kind: "image" | "video"; mediaId: string; receipt: string }
-  | { action: "delivery"; level: "campaign" | "adset"; id: string; goal?: string; bidStrategy?: string; bidAmount?: number | null };
+  | { action: "delivery"; level: "campaign" | "adset"; id: string; goal?: string; bidStrategy?: string; bidAmount?: number | null }
+  | { action: "frequency"; level: "adset"; id: string; intervalDays: number; maxFrequency: number } | { action: "frequency"; level: "adset"; id: string; intervalDays: null; maxFrequency: null };
 
 const fail = (m: string): never => { throw Error(m); };
 const graphId = (v: unknown) => typeof v === "string" && /^\d{5,30}$/.test(v) ? v : fail("Item inválido.");
@@ -100,6 +101,14 @@ export function parseManagerAction(raw: unknown): ManagerAction {
       if (bidStrategy && bidStrategy !== "LOWEST_COST_WITHOUT_CAP" && amount === null) fail("Informe o valor do custo-alvo ou do lance máximo.");
       if (!goal && !bidStrategy) fail("Nada para mudar.");
       return { action: "delivery", level: level as "campaign" | "adset", id, goal, bidStrategy, bidAmount: amount };
+    }
+    case "frequency": {
+      if (level !== "adset") fail("O limite de frequência fica no conjunto de anúncios.");
+      confirmed();
+      if (b.intervalDays === null) return { action: "frequency", level: "adset", id, intervalDays: null, maxFrequency: null };
+      const intervalDays = Number(b.intervalDays), maxFrequency = Number(b.maxFrequency);
+      if (!Number.isInteger(intervalDays) || intervalDays < 1 || intervalDays > 90 || !Number.isInteger(maxFrequency) || maxFrequency < 1 || maxFrequency > 90) fail("Use de 1 a 90 vezes em 1 a 90 dias.");
+      return { action: "frequency", level: "adset", id, intervalDays, maxFrequency };
     }
     case "dayparting": {
       if (level !== "adset") fail("Os horários ficam no conjunto de anúncios.");
@@ -201,6 +210,12 @@ export async function runManagerAction(client: SupabaseClient, organizationId: s
         if (input.bidStrategy !== "LOWEST_COST_WITHOUT_CAP") write.bid_amount = String(Math.round(Number(input.bidAmount) * 100));
       }
       break;
+    }
+    case "frequency": {
+      // Meta accepts a frequency cap only on reach and ThruPlay ad sets, counting impressions.
+      const set = await owned(ctx, input.id, "optimization_goal");
+      if (!["REACH", "THRUPLAY"].includes(String(set.optimization_goal))) fail("A Meta só aceita limite de frequência em conjuntos com meta de alcance ou ThruPlay.");
+      write = { frequency_control_specs: JSON.stringify(input.intervalDays == null ? [] : [{ event: "IMPRESSIONS", interval_days: input.intervalDays, max_frequency: input.maxFrequency }]) }; break;
     }
     case "dayparting": {
       const set = await owned(ctx, input.id, "lifetime_budget,campaign{lifetime_budget}");

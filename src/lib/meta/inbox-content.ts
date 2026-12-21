@@ -84,12 +84,13 @@ export function verifyCommentTarget(ctx: InboxContext, token: string): CommentTa
   if (!["instagram", "facebook"].includes(target.network) || target.org !== ctx.organizationId || target.asset !== inboxAsset(ctx, target.network) || target.expires < Date.now() || !graphId(target.comment) || !graphId(target.post)) throw new Error("O comentário não pertence à conexão atual. Atualize a publicação.");
   return target;
 }
-const commentFields = (network: InboxNetwork) => network === "instagram" ? "id,text,timestamp,from" : "id,message,created_time,from";
-function mapComment(ctx: InboxContext, network: InboxNetwork, post: string, value: Record<string, unknown>): InboxComment {
+export const commentFields = (network: InboxNetwork) => network === "instagram" ? "id,text,timestamp,from" : "id,message,created_time,from";
+export function mapComment(ctx: InboxContext, network: InboxNetwork, post: string, value: Record<string, unknown>): InboxComment {
   const from = metaRecord(value.from);
   const target = { org: ctx.organizationId, network, asset: inboxAsset(ctx, network), post, comment: str(value.id), authorId: str(from.id), author: str(from.username || from.name) || "Contato", timestamp: str(value.timestamp || value.created_time) };
   const edge = network === "instagram" ? value.replies : value.comments;
-  return { id: target.comment, text: str(value.text || value.message), author: target.author, timestamp: target.timestamp, replyToken: signTarget(ctx, target), replies: rows(edge).map(r => mapComment(ctx, network, post, r)), repliesAfter: next(edge) };
+  return { id: target.comment, text: str(value.text || value.message), author: target.author, timestamp: target.timestamp, replyToken: signTarget(ctx, target), replies: rows(edge).map(r => mapComment(ctx, network, post, r)), repliesAfter: next(edge),
+    ...(typeof value.is_hidden === "boolean" || typeof value.hidden === "boolean" ? { hidden: value.is_hidden === true || value.hidden === true } : {}) };
 }
 export async function readInboxComments(ctx: InboxContext, network: InboxNetwork, postId: string, after = "", parentToken = "") {
   // Verify ownership independently of possession of a Graph ID or a cross-tenant URL.

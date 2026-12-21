@@ -1,7 +1,7 @@
 "use client";
 import { PlacementPicker, PlacementPreview } from "./meta-placements";
 import { useEffect, useState } from "react";
-import { ChevronRight, Film, GalleryHorizontal, Image as ImageIcon, Layers, Megaphone, Newspaper, Plus, Sparkles, X } from "lucide-react";
+import { ChevronRight, Film, GalleryHorizontal, Image as ImageIcon, Layers, LayoutGrid, Megaphone, Newspaper, Plus, Sparkles, X } from "lucide-react";
 import { PostPicker, type PickedPost } from "./meta-post-picker";
 import { enhancementChoices, enhancementKeys, type Enhancement } from "@/lib/meta/creative-enhancements";
 import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
@@ -25,10 +25,12 @@ const card = (active: boolean) => `flex w-full items-start gap-3 rounded-xl bord
 const section = "space-y-3 rounded-xl border border-slate-200 p-4";
 const heading = "text-sm font-semibold text-slate-900";
 
-type AdDraft = { name: string; format: "image" | "video" | "carousel" | "post"; media: GalleryMedia[]; texts: AdTexts; cardTitles?: string[]; enhancements?: Enhancement[];
+type AdDraft = { name: string; format: "image" | "video" | "carousel" | "post" | "flex"; media: GalleryMedia[]; texts: AdTexts; cardTitles?: string[]; enhancements?: Enhancement[];
   /** Existing post used as the ad; vertical image for stories and reels. */
   post?: PickedPost | null; storyMedia?: GalleryMedia[] };
-type SetDraft = { name: string; where: "country" | "cities"; cities: City[]; budget: number; audience: AudienceState; ads: AdDraft[]; dayparts?: DayPart[] };
+type SetDraft = { name: string; where: "country" | "cities"; cities: City[]; budget: number; audience: AudienceState; ads: AdDraft[]; dayparts?: DayPart[];
+  /** Frequency cap of reach and ThruPlay ad sets: at most `times` impressions per person every `days` days. */
+  frequency?: { times: number; days: number } | null };
 type Selection = { kind: "campaign" | "set" | "ad"; set: number; ad: number };
 const copyAd = (a: AdDraft): AdDraft => ({ ...a, name: a.name ? `${a.name} (cópia)` : "", media: [...a.media], storyMedia: [...(a.storyMedia ?? [])], cardTitles: [...(a.cardTitles ?? [])], enhancements: [...(a.enhancements ?? [])], texts: { ...a.texts, extraMessages: [...(a.texts.extraMessages ?? [])], extraHeadlines: [...(a.texts.extraHeadlines ?? [])] } });
 const copySet = (s: SetDraft): SetDraft => ({ ...s, name: s.name ? `${s.name} (cópia)` : "", cities: [...s.cities], audience: { ...s.audience }, ads: s.ads.map(copyAd) });
@@ -85,7 +87,9 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
   const partsOk = (s: SetDraft) => shape.budgetType === "total" || !(s.dayparts?.length);
   const setOk = (s: SetDraft) => (s.where === "country" || s.cities.length > 0) && (cbo || s.budget >= 1) && partsOk(s) && (s.dayparts ?? []).every(p => p.days.length > 0 && p.endHour - p.startHour >= 1);
   const postOk = destination !== "LEAD_FORM" && destination !== "PHONE_CALL";
-  const adOk = (a: AdDraft) => a.format === "post" ? Boolean(a.post) && postOk && (!videoViews || /video|reels/.test(a.post?.kind ?? ""))
+  const flexOk = destination === "WEBSITE";
+  const capOk = ["REACH", "THRUPLAY"].includes(structureGoal(destination, shape).value);
+  const adOk = (a: AdDraft) => a.format === "flex" ? flexOk && !videoViews && a.media.length >= 2 && a.media.length <= 10 && a.texts.message.trim().length >= 10 : a.format === "post" ? Boolean(a.post) && postOk && (!videoViews || /video|reels/.test(a.post?.kind ?? ""))
     : (a.format === "carousel" ? a.media.length >= 2 && a.media.length <= 10 : a.media.length === 1) && a.texts.message.trim().length >= 10 && (!videoViews || a.format === "video");
   const campaignOk = Boolean(setup) && name.trim().length > 0 && destinationReady(dest, setup!, pixelProblem) && (!cbo || budget >= 1) && !tagProblem && (!salesPlus || cbo) &&
     (shape.bid === "LOWEST_COST_WITHOUT_CAP" || shape.bidAmount > 0) && (schedule.startMode === "now" || Boolean(schedule.startAt));
@@ -125,13 +129,23 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
         const setName = (s.name.trim() || (sets.length > 1 ? `${title} · Conjunto ${i + 1}` : title)).slice(0, 150);
         const set = await step(`set:${i}`, `Criando o conjunto ${i + 1}`, "create_adset", { name: setName, country: "BR", city_keys: s.where === "cities" ? s.cities.map(c => c.key) : undefined, destination,
           ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, ...adsetFields(destination, shape, s.budget, schedule, s.audience, special),
-          ...(salesPlus ? { advantage_plus: true } : {}), ...(shape.budgetType === "total" && s.dayparts?.length ? { dayparts: s.dayparts } : {}) });
+          ...(salesPlus ? { advantage_plus: true } : {}), ...(shape.budgetType === "total" && s.dayparts?.length ? { dayparts: s.dayparts } : {}),
+          ...(capOk && s.frequency ? { frequency_cap: { interval_days: s.frequency.days, max_frequency: s.frequency.times } } : {}) });
         for (const [j, a] of s.ads.entries()) {
           const adName = (a.name.trim() || (s.ads.length > 1 || sets.length > 1 ? `${setName} · Anúncio ${j + 1}` : title)).slice(0, 150);
           if (a.format === "post" && a.post) {
             const creative = await step(`creative:${i}:${j}`, `Montando o anúncio ${i + 1}.${j + 1} com a publicação`, "create_creative", { name: adName, destination, ...target,
               existing_post: { network: a.post.network, id: a.post.id }, call_to_action: ctaAllowed(destination, a.texts.cta) ? a.texts.cta : undefined,
               ...(destination === "WEBSITE" && urlTags.trim() ? { url_tags_extra: urlTags.trim() } : {}) });
+            await step(`ad:${i}:${j}`, `Conferindo o anúncio ${i + 1}.${j + 1}`, "create_ad", { name: adName, adset_id: set.id, creative_id: creative.id });
+            continue;
+          }
+          if (a.format === "flex") {
+            const files: Receipt[] = [];
+            for (const [k, m] of a.media.entries()) files.push(await step(`media:${i}:${j}:${k}`, `Enviando ${m.contentType.startsWith("video/") ? "o vídeo" : "a foto"} ${k + 1} do anúncio ${i + 1}.${j + 1}`, "upload_ad_media", { media_id: m.id }));
+            const creative = await step(`creative:${i}:${j}`, `Montando o anúncio flexível ${i + 1}.${j + 1}`, "create_creative", { name: adName, message: a.texts.message.trim(), headline: a.texts.headline.trim(), description: a.texts.description.trim(),
+              call_to_action: ctaAllowed(destination, a.texts.cta) ? a.texts.cta : undefined, destination, ...target, ...(urlTags.trim() ? { url_tags_extra: urlTags.trim() } : {}),
+              flexible: files.map(x => x.video_id ? { video_id: x.video_id, video_receipt: x.receipt } : { image_hash: x.image_hash, image_receipt: x.receipt }) });
             await step(`ad:${i}:${j}`, `Conferindo o anúncio ${i + 1}.${j + 1}`, "create_ad", { name: adName, adset_id: set.id, creative_id: creative.id });
             continue;
           }
@@ -238,6 +252,11 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
                 </div>
                 {cur.where === "cities" && <CityMultiPicker url={url} value={cur.cities} onChange={cities => patchSet({ cities })}/>}
               </div>
+              {capOk && <div className={section}><p className={heading}>Limite de frequência (opcional)</p>
+                <label className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={Boolean(cur.frequency)} onChange={e => patchSet({ frequency: e.target.checked ? { times: 2, days: 7 } : null })}/>Limitar quantas vezes a mesma pessoa vê o anúncio</label>
+                {cur.frequency && <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-700">Até <input type="number" min={1} max={90} value={cur.frequency.times} onChange={e => patchSet({ frequency: { ...cur.frequency!, times: Math.max(1, Math.min(90, Math.round(Number(e.target.value)) || 1)) } })} className="w-16 rounded border border-slate-300 px-2 py-1"/> vez(es) a cada
+                  <input type="number" min={1} max={90} value={cur.frequency.days} onChange={e => patchSet({ frequency: { ...cur.frequency!, days: Math.max(1, Math.min(90, Math.round(Number(e.target.value)) || 1)) } })} className="w-16 rounded border border-slate-300 px-2 py-1"/> dia(s)</p>}
+              </div>}
               <div className={section}><p className={heading}>Dias e horários (opcional)</p>
                 {shape.budgetType === "total" ? <DaypartEditor value={cur.dayparts ?? []} onChange={dayparts => patchSet({ dayparts })}/>
                   : <p className="text-xs text-slate-600">Para escolher dias e horários, use a verba total do período (na campanha). Com verba diária, a Meta anuncia o dia todo.</p>}
@@ -256,11 +275,11 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
                 <label className="block text-xs font-medium text-slate-600">Nome do anúncio (opcional)<input className={adInput} maxLength={150} value={curAd.name} placeholder={`Anúncio ${sel.ad + 1}`} onChange={e => patchAd({ name: e.target.value })}/></label>
               </div>
               <div className={section}><p className={heading}>Material (obrigatório)</p>
-                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">{([["image", ImageIcon, "Foto", "Uma imagem"], ["video", Film, "Vídeo", "Um vídeo MP4; a capa sai do próprio vídeo"], ["carousel", GalleryHorizontal, "Carrossel", "De 2 a 10 fotos que a pessoa desliza"], ["post", Newspaper, "Publicação existente", "Um post ou reels que já está no seu perfil"]] as const).map(([id, Icon, label, hint]) =>
-                  <button key={id} type="button" disabled={id === "post" && !postOk} title={id === "post" && !postOk ? "Não vale para formulário ou ligação" : undefined} onClick={() => patchAd({ format: id, media: [], cardTitles: [], post: null, storyMedia: [] })} className={`${card(curAd.format === id)} disabled:opacity-40`}><FormatIcon id={id} icon={Icon}/><span><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{hint}</span></span></button>)}</div>
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">{([["image", ImageIcon, "Foto", "Uma imagem"], ["video", Film, "Vídeo", "Um vídeo MP4; a capa sai do próprio vídeo"], ["carousel", GalleryHorizontal, "Carrossel", "De 2 a 10 fotos que a pessoa desliza"], ["flex", LayoutGrid, "Formato flexível", "De 2 a 10 fotos e vídeos; a Meta escolhe o formato para cada pessoa"], ["post", Newspaper, "Publicação existente", "Um post ou reels que já está no seu perfil"]] as const).map(([id, Icon, label, hint]) =>
+                  <button key={id} type="button" disabled={(id === "post" && !postOk) || (id === "flex" && (!flexOk || videoViews))} title={id === "post" && !postOk ? "Não vale para formulário ou ligação" : id === "flex" && !flexOk ? "Vale para anúncios que levam ao site" : undefined} onClick={() => patchAd({ format: id, media: [], cardTitles: [], post: null, storyMedia: [] })} className={`${card(curAd.format === id)} disabled:opacity-40`}><FormatIcon id={id} icon={Icon}/><span><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{hint}</span></span></button>)}</div>
                 {videoViews && curAd.format !== "video" && <p className="text-xs text-amber-800">O objetivo é visualizações do vídeo: escolha o formato Vídeo.</p>}
                 {curAd.format === "post" ? <PostPicker url={url} value={curAd.post ?? null} onChange={post => patchAd({ post })}/>
-                  : <MediaGallery key={`${sel.set}:${sel.ad}:${curAd.format}`} companyId={companyId} mode={curAd.format} picked={curAd.media} onChange={media => patchAd({ media })}/>}
+                  : <MediaGallery key={`${sel.set}:${sel.ad}:${curAd.format}`} companyId={companyId} mode={curAd.format === "flex" ? "mixed" : curAd.format} picked={curAd.media} onChange={media => patchAd({ media })}/>}
                 {curAd.format === "image" && destination === "WEBSITE" && curAd.media.length === 1 && <div className="space-y-2 rounded-lg bg-slate-50 p-3">
                   <p className="text-xs font-semibold text-slate-700">Imagem vertical para stories e reels (opcional)</p>
                   <p className="text-[11px] text-slate-500">Use uma imagem em pé (9:16). Ela aparece nos stories e reels; a imagem principal fica nos feeds. Sem ela, a Meta adapta a principal.</p>
@@ -278,11 +297,11 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
                 <select className={adInput} value={ctaAllowed(destination, curAd.texts.cta) ? curAd.texts.cta : ""} onChange={e => patchAd({ texts: { ...curAd.texts, cta: e.target.value } })}>
                   <option value="">Padrão do destino</option>{ctaOptions[destination].map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
               </div> : <div className={section}><p className={heading}>Textos e botão</p>
-                <AdTextFields value={curAd.texts} onChange={texts => patchAd({ texts })} destination={destination} options={curAd.format !== "carousel"}/>
+                <AdTextFields value={curAd.texts} onChange={texts => patchAd({ texts })} destination={destination} options={curAd.format !== "carousel" && curAd.format !== "flex"}/>
               </div>}
               {curAd.format !== "post" && <div className={section}><p className={`${heading} flex items-center gap-1.5`}><Sparkles size={15} className="text-violet-600"/>Melhorias automáticas da Meta (Advantage+)</p>
                 <p className="text-xs text-slate-500">Desligadas, o anúncio sai exatamente como você montou. Ligue só o que quiser que a Meta ajuste sozinha.</p>
-                <div className="grid gap-2 sm:grid-cols-2">{enhancementKeys.filter(k => curAd.format !== "post" && enhancementChoices[k].formats.includes(curAd.format)).map(k => { const on = curAd.enhancements?.includes(k) ?? false;
+                <div className="grid gap-2 sm:grid-cols-2">{enhancementKeys.filter(k => curAd.format !== "post" && curAd.format !== "flex" && enhancementChoices[k].formats.includes(curAd.format)).map(k => { const on = curAd.enhancements?.includes(k) ?? false;
                   return <label key={k} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2 text-xs ${on ? "border-violet-300 bg-violet-50" : "border-slate-200"}`}>
                     <input type="checkbox" className="mt-0.5" checked={on} onChange={() => patchAd({ enhancements: on ? (curAd.enhancements ?? []).filter(x => x !== k) : [...(curAd.enhancements ?? []), k] })}/>
                     <span><b className="block text-slate-800">{enhancementChoices[k].label}</b><span className="text-slate-500">{enhancementChoices[k].hint}</span></span></label>; })}</div>

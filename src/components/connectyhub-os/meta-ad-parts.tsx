@@ -266,7 +266,8 @@ export function LinkScannedNumber({ url, page, instance, phone }: { url: string;
 
 export type GalleryMedia = { id: string; fileName: string; contentType: string; storageUrl: string; source?: string | null };
 type SocialPost = { id: string; caption: string; timestamp: string; media: { type: "image" | "video"; url: string | null; thumbnail: string | null }[] };
-export type GalleryMode = "image" | "video" | "carousel";
+/** "mixed": photos and videos together, for the flexible format. */
+export type GalleryMode = "image" | "video" | "carousel" | "mixed";
 const isVideoMedia = (m: GalleryMedia) => m.contentType.startsWith("video/");
 type GallerySource = "library" | "instagram" | "facebook" | "upload";
 
@@ -275,7 +276,7 @@ type GallerySource = "library" | "instagram" | "facebook" | "upload";
  * (carousels included) and files from the computer. Every choice ends as a library item.
  */
 export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?: string; mode: GalleryMode; picked: GalleryMedia[]; onChange: (m: GalleryMedia[]) => void }) {
-  const max = mode === "carousel" ? 10 : 1;
+  const max = mode === "carousel" || mode === "mixed" ? 10 : 1;
   const query = (params: Record<string, string>) => `/api/dashboard/meta-ads-gallery?${new URLSearchParams({ ...(companyId ? { companyId } : {}), ...params })}`;
   const [source, setSource] = useState<GallerySource>("library");
   const [library, setLibrary] = useState<GalleryMedia[]>([]), [page, setPage] = useState(0), [more, setMore] = useState(false);
@@ -302,7 +303,7 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
     // eslint-disable-next-line react-hooks/exhaustive-deps -- loads each network once.
   }, [source, companyId]);
 
-  const fits = (m: GalleryMedia) => mode === "video" ? isVideoMedia(m) : !isVideoMedia(m);
+  const fits = (m: GalleryMedia) => mode === "mixed" ? true : mode === "video" ? isVideoMedia(m) : !isVideoMedia(m);
   const shown = library.filter(fits);
   function choose(items: GalleryMedia[]) {
     const usable = items.filter(fits);
@@ -332,7 +333,7 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
   }
   async function upload(files: File[]) {
     if (!files.length) return;
-    if (files.some(f => mode === "video" ? f.type !== "video/mp4" : !/^image\/(jpeg|png|webp)$/.test(f.type))) { setError(mode === "video" ? "Envie um vídeo MP4." : "Envie imagens JPG, PNG ou WEBP."); return; }
+    if (files.some(f => mode === "mixed" ? !/^(image\/(jpeg|png|webp)|video\/mp4)$/.test(f.type) : mode === "video" ? f.type !== "video/mp4" : !/^image\/(jpeg|png|webp)$/.test(f.type))) { setError(mode === "video" ? "Envie um vídeo MP4." : "Envie imagens JPG, PNG ou WEBP."); return; }
     setBusy("Enviando…"); setError("");
     try {
       const added: GalleryMedia[] = [];
@@ -350,7 +351,7 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
   const network = source === "instagram" || source === "facebook" ? source : null;
   // Each format shows only the posts that fit it: carousels for a carousel, videos for a video, single photos for a photo.
   const postKind = (post: SocialPost) => post.media.length > 1 ? "carousel" : post.media[0]?.type === "video" ? "video" : "image";
-  const kindName = { carousel: "carrosséis", video: "vídeos", image: "fotos" } as const;
+  const kindName = { carousel: "carrosséis", video: "vídeos", image: "fotos", mixed: "fotos e vídeos" } as const;
   const networkPosts = network && posts[network] ? posts[network].items.filter(post => showAll || postKind(post) === mode) : [];
   return <div className="space-y-2">
     <PanelTabs variant="sub" label="Origem do material" value={source} onChange={v => { setSource(v); setError(""); }} items={[
@@ -377,11 +378,11 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
         {posts[network].after && <button type="button" className="text-xs font-semibold text-blue-700 underline" onClick={() => loadMorePosts(network)}>Carregar mais publicações</button>}
         <p className="text-[11px] text-slate-500">Ao escolher, a publicação é copiada para a sua biblioteca{mode === "carousel" ? " e as fotos do carrossel entram todas de uma vez" : ""}.</p>
       </> : <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{posts[network].notice ?? "Nenhuma publicação com foto ou vídeo encontrada."}</p>)}
-    {source === "upload" && <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-300 p-5 text-center text-xs text-slate-500 hover:border-blue-400"><Upload size={22}/>{mode === "video" ? "Um vídeo MP4" : mode === "carousel" ? "De 2 a 10 imagens JPG ou PNG" : "Uma imagem JPG ou PNG, até 8 MB"}
-      <input type="file" className="sr-only" multiple={mode === "carousel"} accept={mode === "video" ? "video/mp4" : "image/jpeg,image/png,image/webp"} onChange={e => { void upload(Array.from(e.target.files ?? [])); e.target.value = ""; }}/></label>}
+    {source === "upload" && <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-300 p-5 text-center text-xs text-slate-500 hover:border-blue-400"><Upload size={22}/>{mode === "video" ? "Um vídeo MP4" : mode === "mixed" ? "De 2 a 10 fotos ou vídeos MP4" : mode === "carousel" ? "De 2 a 10 imagens JPG ou PNG" : "Uma imagem JPG ou PNG, até 8 MB"}
+      <input type="file" className="sr-only" multiple={mode === "carousel" || mode === "mixed"} accept={mode === "mixed" ? "image/jpeg,image/png,image/webp,video/mp4" : mode === "video" ? "video/mp4" : "image/jpeg,image/png,image/webp"} onChange={e => { void upload(Array.from(e.target.files ?? [])); e.target.value = ""; }}/></label>}
     {busy && <p role="status" className="flex items-center gap-2 text-xs text-blue-800"><Loader2 size={14} className="animate-spin"/>{busy}</p>}
     {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
-    <p className="text-xs text-slate-500">{mode === "carousel" ? `${picked.length} de até 10 imagens escolhidas (mínimo 2). A ordem dos números é a ordem do carrossel.` : picked.length ? "Material escolhido." : "Escolha o material."}</p>
+    <p className="text-xs text-slate-500">{mode === "mixed" ? `${picked.length} de até 10 fotos e vídeos escolhidos (mínimo 2).` : mode === "carousel" ? `${picked.length} de até 10 imagens escolhidas (mínimo 2). A ordem dos números é a ordem do carrossel.` : picked.length ? "Material escolhido." : "Escolha o material."}</p>
   </div>;
 }
 function Thumb({ url, video, alt }: { url: string; video: boolean; alt: string }) {
@@ -434,32 +435,63 @@ export function BrandAvatar({ name, image, className = "size-8" }: { name?: stri
   return image ? <img src={image} alt="" className={`${className} shrink-0 rounded-full border border-slate-200 object-cover`}/>
     : <span className={`${className} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-violet-500 text-xs font-bold text-white`}>{(name || "S").slice(0, 1).toUpperCase()}</span>;
 }
+/**
+ * The ad as Meta draws it in the Ads Manager preview (no device frame): the Facebook feed post or the Instagram
+ * feed post, with Meta's own type, greys and action rows. Used until Meta renders the real preview.
+ */
 export function AdPhonePreview({ brand, brandImage, text, media, headline, description, destination, cta, productImage, productTitle, link }: {
   brand?: string; brandImage?: string; text: string; media: GalleryMedia[]; headline?: string; description?: string; destination: AdDestination; cta?: string | null;
   productImage?: string | null; productTitle?: string; link?: string;
 }) {
-  const [slide, setSlide] = useState(0);
+  const [slide, setSlide] = useState(0), [network, setNetwork] = useState<"facebook" | "instagram">("facebook");
   const current = media[Math.min(slide, Math.max(0, media.length - 1))];
   const host = (() => { try { return link ? new URL(link).hostname.replace(/^www\./, "").toUpperCase() : ""; } catch { return ""; } })();
-  return <div className="mx-auto w-full max-w-[290px] rounded-[2rem] border-[6px] border-slate-900 bg-white shadow-xl">
-    <div className="mx-auto mt-1 h-1.5 w-16 rounded-full bg-slate-900"/>
-    <div className="max-h-[560px] overflow-auto pb-3">
-      <div className="flex items-center gap-2 px-3 py-2"><BrandAvatar name={brand} image={brandImage}/>
-        <span className="leading-tight"><b className="block text-xs text-slate-900">{brand || "Sua página"}</b><span className="text-[10px] text-slate-500">Patrocinado</span></span></div>
-      <p className="line-clamp-4 whitespace-pre-wrap px-3 pb-2 text-[11px] text-slate-800">{text || "O texto do anúncio aparece aqui."}</p>
-      <div className="relative aspect-square bg-slate-100">
-        {current ? <Thumb url={current.storageUrl} video={isVideoMedia(current)} alt="Prévia"/>
-          : productImage ? <>
-            {/* eslint-disable-next-line @next/next/no-img-element -- product photo from the company's catalog */}
-            <img src={productImage} alt={productTitle ?? "Produto"} className="size-full object-cover opacity-60"/><span className="absolute inset-x-2 bottom-2 rounded bg-white/90 px-2 py-1 text-center text-[10px] text-slate-600">Foto do produto · escolha o material do anúncio</span></>
-          : <span className="flex size-full items-center justify-center text-[11px] text-slate-400">A foto ou o vídeo aparece aqui</span>}
-        {media.length > 1 && <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1">{media.map((m, i) => <button key={m.id} type="button" aria-label={`Imagem ${i + 1}`} onClick={() => setSlide(i)} className={`size-1.5 rounded-full ${i === slide ? "bg-blue-600" : "bg-white/80"}`}/>)}</div>}
-      </div>
-      <div className="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2">
-        <span className="min-w-0 leading-tight">{host && <span className="block truncate text-[9px] text-slate-500">{host}</span>}<b className="block truncate text-[11px] text-slate-900">{headline || productTitle || (destination === "WHATSAPP" ? "Fale com a gente no WhatsApp" : destination === "LEAD_FORM" ? "Cadastre-se" : "Título do anúncio")}</b>
-          {description && <span className="block truncate text-[10px] text-slate-500">{description}</span>}</span>
-        <span className="shrink-0 rounded-md bg-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-800">{ctaLabel(destination, cta)}</span>
-      </div>
+  const name = brand || "Sua página", button = ctaLabel(destination, cta);
+  const title = headline || productTitle || (destination === "WHATSAPP" ? "Fale com a gente no WhatsApp" : destination === "LEAD_FORM" ? "Cadastre-se" : "Título do anúncio");
+  const font = { fontFamily: "Helvetica, Arial, system-ui, -apple-system, 'Segoe UI', sans-serif" };
+  const picture = <div className={`relative bg-[#F0F2F5] ${network === "instagram" ? "aspect-[4/5]" : "aspect-square"}`}>
+    {current ? <Thumb url={current.storageUrl} video={isVideoMedia(current)} alt="Prévia"/>
+      : productImage ? <>
+        {/* eslint-disable-next-line @next/next/no-img-element -- product photo from the company's catalog */}
+        <img src={productImage} alt={productTitle ?? "Produto"} className="size-full object-cover"/></>
+      : <span className="flex size-full flex-col items-center justify-center gap-1.5 text-[#65676B]"><ImagePlus size={22} strokeWidth={1.5}/><span className="text-[11px]">Sua foto ou vídeo</span></span>}
+    {media.length > 1 && <>
+      <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">{slide + 1}/{media.length}</span>
+      <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1">{media.map((m, i) => <button key={m.id} type="button" aria-label={`Imagem ${i + 1}`} onClick={() => setSlide(i)} className={`size-1.5 rounded-full ${i === slide ? "bg-[#0866FF]" : "bg-white/80"}`}/>)}</div></>}
+  </div>;
+  const dots = <svg viewBox="0 0 20 20" className="size-4 fill-current" aria-hidden><circle cx="4" cy="10" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="16" cy="10" r="1.8"/></svg>;
+  return <div className="mx-auto w-full max-w-[320px] space-y-2">
+    <div role="tablist" aria-label="Rede da prévia" className="flex gap-1 rounded-lg bg-[#F0F2F5] p-0.5">{(["facebook", "instagram"] as const).map(n =>
+      <button key={n} type="button" role="tab" aria-selected={network === n} onClick={() => setNetwork(n)} className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1 text-[11px] font-semibold ${network === n ? "bg-white text-[#050505] shadow-sm" : "text-[#65676B]"}`}>
+        {n === "facebook" ? <FacebookBrandIcon size={13}/> : <InstagramBrandIcon size={13}/>}{n === "facebook" ? "Feed do Facebook" : "Feed do Instagram"}</button>)}</div>
+    <div className="overflow-hidden rounded-lg border border-[#DADDE1] bg-white text-[#050505] shadow-[0_1px_2px_rgba(0,0,0,0.12)]" style={font}>
+      {network === "facebook" ? <>
+        <div className="flex items-start gap-2 px-3 pb-2 pt-3"><BrandAvatar name={brand} image={brandImage} className="size-9"/>
+          <span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[13px] font-semibold">{name}</b>
+            <span className="flex items-center gap-1 text-[11px] text-[#65676B]">Patrocinado · <Globe2 size={10}/></span></span>
+          <span className="flex items-center gap-2 text-[#65676B]">{dots}<X size={16}/></span></div>
+        <p className="line-clamp-4 whitespace-pre-wrap px-3 pb-2.5 text-[13px] leading-[1.35]">{text || <span className="text-[#65676B]">O texto principal do anúncio aparece aqui.</span>}</p>
+        {picture}
+        <div className="flex items-center justify-between gap-3 bg-[#F0F2F5] px-3 py-2.5">
+          <span className="min-w-0 leading-tight">{host && <span className="block truncate text-[11px] uppercase text-[#65676B]">{host}</span>}
+            <b className="block truncate text-[14px] font-semibold">{title}</b>{description && <span className="block truncate text-[12px] text-[#65676B]">{description}</span>}</span>
+          <span className="shrink-0 rounded-md bg-[#E4E6EB] px-3 py-1.5 text-[13px] font-semibold">{button}</span>
+        </div>
+        <div className="mx-3 flex items-center justify-around border-t border-[#CED0D4] py-1 text-[12px] font-semibold text-[#65676B]">
+          {[["M2 10h3v8H2zM7 18h8.5a2 2 0 0 0 2-1.6l1-5A2 2 0 0 0 16.5 9H12l.7-3.4A1.6 1.6 0 0 0 9.9 4.2L7 9z", "Curtir"], ["M10 3c4.4 0 8 3 8 6.8s-3.6 6.8-8 6.8c-1 0-2-.2-2.9-.5L3 17.5l1.1-3.4C2.8 12.9 2 11.4 2 9.8 2 6 5.6 3 10 3z", "Comentar"], ["M11 4l7 6-7 6v-3.5c-4 0-6.6 1.2-8.5 4 .7-4.3 2.9-8 8.5-8.8z", "Compartilhar"]].map(([d, l]) =>
+            <span key={l} className="flex items-center gap-1.5 py-1.5"><svg viewBox="0 0 20 20" className="size-[15px] fill-none stroke-current" strokeWidth={1.6} strokeLinejoin="round" aria-hidden><path d={d}/></svg>{l}</span>)}
+        </div>
+      </> : <>
+        <div className="flex items-center gap-2 px-3 py-2.5"><span className="rounded-full bg-gradient-to-tr from-[#FEDA75] via-[#D62976] to-[#4F5BD5] p-[2px]"><span className="block rounded-full bg-white p-[1px]"><BrandAvatar name={brand} image={brandImage} className="size-7"/></span></span>
+          <span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[13px] font-semibold">{name.toLowerCase().replace(/\s+/g, "")}</b><span className="text-[11px] text-[#050505]">Patrocinado</span></span>
+          <span className="text-[#050505]">{dots}</span></div>
+        {picture}
+        <div className="flex items-center justify-between border-b border-[#EFEFEF] px-3 py-2.5 text-[13px] font-semibold text-[#0095F6]"><span>{button}</span><span aria-hidden>›</span></div>
+        <div className="flex items-center gap-3.5 px-3 pt-2.5 text-[#050505]" aria-hidden>
+          {["M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z", "M20 11.5a8 8 0 1 1-3.3-6.5A8 8 0 0 1 20 11.5zM20 20l-2.3-3.6", "M21 4 3 11l7 2 2 7z M10 13l11-9"].map(d => <svg key={d} viewBox="0 0 24 24" className="size-[22px] fill-none stroke-current" strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round"><path d={d}/></svg>)}
+          <span className="flex-1"/><svg viewBox="0 0 24 24" className="size-[22px] fill-none stroke-current" strokeWidth={1.8} strokeLinejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></div>
+        <p className="line-clamp-3 whitespace-pre-wrap px-3 pb-3 pt-2 text-[13px] leading-[1.35]"><b className="font-semibold">{name.toLowerCase().replace(/\s+/g, "")}</b> {text || <span className="text-[#737373]">O texto principal do anúncio aparece aqui.</span>}</p>
+      </>}
     </div>
   </div>;
 }

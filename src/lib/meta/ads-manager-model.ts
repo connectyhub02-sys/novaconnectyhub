@@ -37,6 +37,15 @@ function ratios(m: Omit<ManagerMetrics, "ctr" | "cpc" | "cpm" | "roas">): Manage
   return { ...m, ctr: m.impressions ? m.clicks / m.impressions * 100 : null, cpc: m.clicks ? m.spend / m.clicks : null,
     cpm: m.impressions ? m.spend / m.impressions * 1000 : null, roas: m.spend && m.purchaseValue ? m.purchaseValue / m.spend : null };
 }
+/** Attribution windows compared side by side, as Meta's "Comparar janelas de atribuição". */
+export const attributionWindows = ["1d_click", "7d_click", "28d_click", "1d_view"] as const;
+export type AttributionWindow = typeof attributionWindows[number];
+export const windowLabels: Record<AttributionWindow, string> = { "1d_click": "1 dia após clique", "7d_click": "7 dias após clique", "28d_click": "28 dias após clique", "1d_view": "1 dia após visualização" };
+/** The conversions of one window: Meta repeats each action with one key per requested window. */
+export function windowMetrics(raw: unknown, window: AttributionWindow): ManagerMetrics {
+  const r = rec(raw), pick = (list: unknown) => (Array.isArray(list) ? list : []).map(rec).map(a => ({ ...a, value: num(a[window]) }));
+  return managerMetrics({ ...r, actions: pick(r.actions), action_values: pick(r.action_values) });
+}
 /** Reach cannot be summed across rows (people overlap): the total keeps the largest, as a lower bound. */
 export function sumManager(rows: ManagerMetrics[]): ManagerMetrics {
   const s = rows.reduce((a, r) => ({ spend: a.spend + r.spend, impressions: a.impressions + r.impressions, reach: Math.max(a.reach, r.reach), frequency: 0, clicks: a.clicks + r.clicks,

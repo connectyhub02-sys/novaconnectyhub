@@ -1,8 +1,8 @@
 "use client";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Archive, BarChart3, Columns3, Copy, Download, ExternalLink, FileBarChart, FlaskConical, History, Layers, Lightbulb, Maximize2, Zap, Loader2, Megaphone, Pencil, Plus, RefreshCw, Search, ShieldCheck, SplitSquareHorizontal, SquareStack, X } from "lucide-react";
+import { Fragment, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, Archive, BarChart3, Building2, Columns3, FilePenLine, MessageSquare, Copy, Download, ExternalLink, FileBarChart, FlaskConical, History, Layers, Lightbulb, Maximize2, Zap, Loader2, Megaphone, Pencil, Plus, RefreshCw, Search, ShieldCheck, SplitSquareHorizontal, SquareStack, X } from "lucide-react";
 import type { AdsManagerReport, AdsManagerRow } from "@/lib/meta/ads-manager";
-import { breakdownLabels, delivery, deliveryColors, resultOf, statusLabels, sumManager, toCsv, type Breakdown, type ManagerLevel, type ManagerMetrics } from "@/lib/meta/ads-manager-model";
+import { attributionWindows, windowLabels, type AttributionWindow, breakdownLabels, delivery, deliveryColors, resultOf, statusLabels, sumManager, toCsv, type Breakdown, type ManagerLevel, type ManagerMetrics } from "@/lib/meta/ads-manager-model";
 import { CampaignControlDialog, CampaignSwitch, type ControlRequest } from "./meta-campaign-controls";
 import { PlacementPicker, initialPlacements, toPlacements, type PlacementState } from "./meta-placements";
 import { AbTestDialog, RulesPanel } from "./meta-ads-rules";
@@ -16,13 +16,17 @@ import type { AdDestination } from "@/lib/meta/ad-options";
 import type { DatePreset } from "@/lib/meta/date-presets";
 import type { ReportConfig } from "@/lib/meta/ads-reports-model";
 import { BulkEditDialog, FullEditor, HistoryPanel, ReportsPanel } from "./meta-ads-tools";
+import { AccountsOverview, AdComments, DraftContext, DraftReview, FormulaEditor, FrequencyFields, type DraftItem } from "./meta-ads-extras";
+import { compileFormula, readFormulaColumns, type FormulaColumn } from "@/lib/meta/ads-formula";
 
 /* ---------- Columns, as the Ads Manager presets ---------- */
-type ColumnId = "results" | "costPerResult" | "spend" | "reach" | "impressions" | "frequency" | "cpm" | "clicks" | "linkClicks" | "ctr" | "cpc" | "conversations" | "leads" | "costPerLead" | "purchases" | "purchaseValue" | "roas" | "thruplays" | "budget" | "ends";
+type BaseColumnId = "results" | "costPerResult" | "spend" | "reach" | "impressions" | "frequency" | "cpm" | "clicks" | "linkClicks" | "ctr" | "cpc" | "conversations" | "leads" | "costPerLead" | "purchases" | "purchaseValue" | "roas" | "thruplays" | "budget" | "ends";
+/** Base columns, formula columns ("f:…") made by the owner and attribution window columns ("w:…"). */
+type ColumnId = BaseColumnId | `f:${string}` | `w:${string}`;
 type Fmt = { money: (n: number | null | undefined) => string; num: (n: number | null | undefined, d?: number) => string };
 type Column = { label: string; value: (r: AdsManagerRow | null, m: ManagerMetrics | null) => number | null; show: (v: number | null, f: Fmt, r: AdsManagerRow | null) => string; lowerIsBetter?: boolean };
 const pct = (n: number | null | undefined) => n == null ? "—" : `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
-const columns: Record<ColumnId, Column> = {
+const columns: Record<BaseColumnId, Column> = {
   results: { label: "Resultados", value: (r, m) => resultOf(m, r?.goal ?? null)?.value ?? null, show: (v, f) => f.num(v) },
   costPerResult: { label: "Custo por resultado", value: (r, m) => { const x = resultOf(m, r?.goal ?? null); return m && x?.value ? m.spend / x.value : null; }, show: (v, f) => f.money(v), lowerIsBetter: true },
   spend: { label: "Valor usado", value: (_r, m) => m?.spend ?? null, show: (v, f) => f.money(v) },
@@ -44,6 +48,14 @@ const columns: Record<ColumnId, Column> = {
   budget: { label: "Orçamento", value: r => r?.dailyBudget ?? r?.lifetimeBudget ?? null, show: (v, f, r) => v == null ? "Usa o da campanha" : `${f.money(v)} ${r?.dailyBudget != null ? "/dia" : "total"}` },
   ends: { label: "Termina em", value: r => r?.end ? Date.parse(r.end) : null, show: v => v == null ? "Contínuo" : new Date(v).toLocaleDateString("pt-BR") },
 };
+/** Results counted in each attribution window ("Comparar janelas de atribuição"). */
+const windowColumns = Object.fromEntries(attributionWindows.map(w => [`w:${w}`, { label: `Resultados · ${windowLabels[w]}`, value: (r: AdsManagerRow | null) => r?.windows ? resultOf(r.windows[w as AttributionWindow] ?? null, r.goal)?.value ?? null : null, show: (v: number | null, f: Fmt) => f.num(v) } as Column]));
+function formulaColumn(c: FormulaColumn): Column {
+  const run = compileFormula(c.expr);
+  return { label: c.label, value: (r, m) => m ? run({ gasto: m.spend, impressoes: m.impressions, alcance: m.reach, cliques: m.clicks, cliques_link: m.linkClicks, resultados: resultOf(m, r?.goal ?? null)?.value ?? 0,
+      leads: m.leads, compras: m.purchases, valor_compras: m.purchaseValue, conversas: m.conversations, thruplays: m.thruplays }) : null,
+    show: (v, f) => c.format === "money" ? f.money(v) : c.format === "percent" ? pct(v == null ? null : v * 100) : f.num(v, 2) };
+}
 const presets: Record<string, { label: string; cols: ColumnId[] }> = {
   performance: { label: "Desempenho", cols: ["results", "costPerResult", "budget", "spend", "reach", "impressions", "frequency", "ends"] },
   delivery: { label: "Veiculação", cols: ["budget", "spend", "reach", "impressions", "frequency", "cpm", "ends"] },
@@ -72,19 +84,26 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
   const [notice, setNotice] = useState(""), [busy, setBusy] = useState(""), [rulesOpen, setRulesOpen] = useState(false), [abTest, setAbTest] = useState(false);
   const [tips, setTips] = useState(false), [chart, setChart] = useState<AdsManagerRow | null>(null);
   const [widths, setWidths] = useState<Record<string, number>>({});
+  const [formulas, setFormulas] = useState<FormulaColumn[]>([]), [drafts, setDrafts] = useState<DraftItem[] | null>(null), [reviewOpen, setReviewOpen] = useState(false);
+  const [commentsFor, setCommentsFor] = useState<AdsManagerRow | null>(null), [accountsOpen, setAccountsOpen] = useState(false);
+  const allColumns = useMemo<Record<string, Column>>(() => ({ ...columns, ...windowColumns, ...Object.fromEntries(formulas.map(c => [c.id, formulaColumn(c)])) }), [formulas]);
   const [historyOpen, setHistoryOpen] = useState(false), [bulk, setBulk] = useState(false), [full, setFull] = useState<AdsManagerRow | null>(null), [reportsOpen, setReportsOpen] = useState(false);
 
   useEffect(() => {
-    try { const saved = JSON.parse(localStorage.getItem("ch-meta-columns") || "null"); if (Array.isArray(saved) && saved.every(c => c in columns)) setCustom(saved); } catch { /* default columns */ }
+    let saved: FormulaColumn[] = [];
+    try { saved = readFormulaColumns(JSON.parse(localStorage.getItem("ch-meta-formulas") || "null")); setFormulas(saved); } catch { /* no formulas */ }
+    const known = new Set([...Object.keys(columns), ...Object.keys(windowColumns), ...saved.map(c => c.id)]);
+    try { const cols = JSON.parse(localStorage.getItem("ch-meta-columns") || "null"); if (Array.isArray(cols) && cols.length && cols.every(c => known.has(c))) setCustom(cols); } catch { /* default columns */ }
     try { const w = JSON.parse(localStorage.getItem("ch-meta-widths") || "null"); if (w && typeof w === "object") setWidths(Object.fromEntries(Object.entries(w).filter(([, v]) => typeof v === "number" && v >= 60 && v <= 800)) as Record<string, number>); } catch { /* default widths */ }
   }, []);
-  const cols = preset === "custom" ? custom : presets[preset].cols;
+  const cols = (preset === "custom" ? custom : presets[preset].cols).filter(c => c in allColumns);
+  const attribution = cols.some(c => c.startsWith("w:"));
   const query = useMemo(() => {
-    const p = new URLSearchParams({ level, since: period.since, until: period.until, breakdown, ...(compare ? { compare: "1" } : {}), ...(archived ? { archived: "1" } : {}) });
+    const p = new URLSearchParams({ level, since: period.since, until: period.until, breakdown, ...(compare ? { compare: "1" } : {}), ...(archived ? { archived: "1" } : {}), ...(attribution ? { attribution: "1" } : {}) });
     if (level !== "campaign") picked.campaign.forEach(id => p.append("campaign", id));
     if (level === "ad") picked.adset.forEach(id => p.append("adset", id));
     return p.toString();
-  }, [level, period.since, period.until, breakdown, compare, archived, picked.campaign, picked.adset]);
+  }, [level, period.since, period.until, breakdown, compare, archived, attribution, picked.campaign, picked.adset]);
   useEffect(() => {
     const abort = new AbortController();
     setLoading(true); setError("");
@@ -104,7 +123,7 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
     .filter(r => matches(r, filter))
     .filter(r => !search.trim() || r.name.toLowerCase().includes(search.trim().toLowerCase()) || r.id.includes(search.trim()))
     .sort((a, b) => {
-      const va = sort.col === "name" ? a.name : columns[sort.col].value(a, a.metrics) ?? -Infinity, vb = sort.col === "name" ? b.name : columns[sort.col].value(b, b.metrics) ?? -Infinity;
+      const va = sort.col === "name" ? a.name : allColumns[sort.col]?.value(a, a.metrics) ?? -Infinity, vb = sort.col === "name" ? b.name : allColumns[sort.col]?.value(b, b.metrics) ?? -Infinity;
       return (va === vb ? 0 : va > vb ? 1 : -1) * (sort.desc ? -1 : 1);
     });
   const total = sumManager(rows.map(r => r.metrics).filter((m): m is ManagerMetrics => Boolean(m)));
@@ -134,9 +153,9 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
     for (const id of selected) await act({ action: "duplicate", level, id }, `Cópia criada pausada. Ela aparece na lista.`);
   }
   function exportCsv() {
-    const head = ["Nome", "ID", "Veiculação", ...(level !== "campaign" ? ["Campanha"] : []), ...(level === "ad" ? ["Conjunto"] : []), ...(breakdown !== "none" ? [breakdownLabels[breakdown]] : []), ...cols.map(c => columns[c].label)];
+    const head = ["Nome", "ID", "Veiculação", ...(level !== "campaign" ? ["Campanha"] : []), ...(level === "ad" ? ["Conjunto"] : []), ...(breakdown !== "none" ? [breakdownLabels[breakdown]] : []), ...cols.map(c => allColumns[c].label)];
     const line = (r: AdsManagerRow, m: ManagerMetrics | null, key?: string) => [r.name, r.id, delivery(r.effectiveStatus, r.learning).label, ...(level !== "campaign" ? [r.campaignName ?? ""] : []), ...(level === "ad" ? [r.adsetName ?? ""] : []),
-      ...(breakdown !== "none" ? [key ?? "Total"] : []), ...cols.map(c => { const v = columns[c].value(r, m); return v == null ? "" : Math.round(v * 100) / 100; })];
+      ...(breakdown !== "none" ? [key ?? "Total"] : []), ...cols.map(c => { const v = allColumns[c].value(r, m); return v == null ? "" : Math.round(v * 100) / 100; })];
     const data = rows.flatMap(r => [line(r, r.metrics), ...r.breakdown.map(b => line(r, b.metrics, b.key))]);
     const url = URL.createObjectURL(new Blob([toCsv(head, data)], { type: "text/csv;charset=utf-8" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `meta-${level}-${period.since}-a-${period.until}.csv` });
@@ -170,7 +189,8 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
   const rowBg = (r: AdsManagerRow) => selected.includes(r.id) ? "bg-[#EBF5FF]" : "bg-white group-hover:bg-[#F5F9FF]";
   const names = Object.fromEntries((report?.rows ?? []).map(r => [r.id, r.name]));
 
-  return <section aria-label="Gerenciador de anúncios" className="overflow-hidden rounded-xl border border-[#DADDE1] bg-white shadow-sm">
+  const draftApi = useMemo(() => drafts === null ? null : { add: (item: DraftItem) => setDrafts(d => [...(d ?? []).filter(x => x.key !== item.key), item]) }, [drafts]);
+  return <DraftContext.Provider value={draftApi}><section aria-label="Gerenciador de anúncios" className="overflow-hidden rounded-xl border border-[#DADDE1] bg-white shadow-sm">
     {/* Search and filters, the first line of Meta's Ads Manager */}
     <div className="flex flex-wrap items-center gap-2 border-b border-[#E4E6EB] px-3 py-2">
       <label className="flex min-w-56 flex-1 items-center gap-2 rounded-md border border-[#CED0D4] bg-white px-2.5 py-1.5 text-xs focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100"><Search size={14} className="text-[#65676B]"/><span className="sr-only">Pesquisar</span>
@@ -205,6 +225,10 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
       <button type="button" onClick={() => setRulesOpen(true)} className={btn}><Zap size={13} className="text-amber-500"/>Regras</button>
       <button type="button" onClick={() => setTips(true)} className={btn}><Lightbulb size={13} className="text-amber-500"/>Recomendações</button>
       <button type="button" onClick={() => setHistoryOpen(true)} className={btn}><History size={13} className="text-slate-600"/>Histórico</button>
+      <button type="button" disabled={level !== "ad" || selected.length !== 1} onClick={() => setCommentsFor(rows.find(r => r.id === selected[0]) ?? null)} title="Marque um anúncio" className={btn}><MessageSquare size={13} className="text-sky-600"/>Comentários</button>
+      <button type="button" onClick={() => setAccountsOpen(true)} className={btn}><Building2 size={13} className="text-slate-600"/>Todas as contas</button>
+      <button type="button" aria-pressed={drafts !== null} disabled={!report?.canEdit} onClick={() => { if (drafts === null) setDrafts([]); else if (drafts.length) setReviewOpen(true); else setDrafts(null); }}
+        title="Guarda as edições e publica todas juntas, depois de revisar" className={`${btn} ${drafts !== null ? "border-amber-400 bg-amber-50" : ""}`}><FilePenLine size={13} className="text-amber-600"/>{drafts === null ? "Modo rascunho" : drafts.length ? `Revisar e publicar (${drafts.length})` : "Sair do rascunho"}</button>
       <span className="flex-1"/>
       <label className="flex items-center gap-1 text-xs text-[#1C2B33]"><Columns3 size={14} className="text-violet-600"/><span className="sr-only sm:not-sr-only">Colunas:</span>
         <select className="rounded-md border border-[#CED0D4] bg-white px-1.5 py-1 font-semibold" value={preset} onChange={e => { setPreset(e.target.value); if (e.target.value === "custom") setPicker(true); }}>
@@ -216,7 +240,8 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
       <button type="button" disabled={!rows.length} onClick={exportCsv} className={btn}><Download size={13} className="text-emerald-600"/>Exportar</button>
       <button type="button" aria-label="Atualizar" title="Atualizar" onClick={() => reload()} className={btn}><RefreshCw size={13} className={loading ? "animate-spin text-blue-600" : "text-blue-600"}/></button>
     </div>
-    {picker && <ColumnPicker value={custom} onClose={() => setPicker(false)} onSave={v => { setCustom(v); setPreset("custom"); setPicker(false); try { localStorage.setItem("ch-meta-columns", JSON.stringify(v)); } catch { /* not saved */ } }}/>}
+    {picker && <ColumnPicker value={custom} all={allColumns} formulas={formulas} onFormulas={v => { setFormulas(v); try { localStorage.setItem("ch-meta-formulas", JSON.stringify(v)); } catch { /* not saved */ } }} onClose={() => setPicker(false)} onSave={v => { setCustom(v); setPreset("custom"); setPicker(false); try { localStorage.setItem("ch-meta-columns", JSON.stringify(v)); } catch { /* not saved */ } }}/>}
+    {drafts !== null && <p className="mx-3 my-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">Modo rascunho: as edições de conjuntos e anúncios ficam guardadas aqui e só vão para a Meta em Revisar e publicar. Orçamento e ligar ou pausar a campanha continuam imediatos.</p>}
     {notice && <p role="status" className="mx-3 my-2 flex items-center justify-between gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">{notice}<button type="button" className="underline" onClick={() => setNotice("")}>OK</button></p>}
     {report && !report.canEdit && <p className="mx-3 my-2 text-[11px] text-slate-500">Para editar, reconecte a Meta com permissão de gerenciar anúncios.</p>}
     {error ? <p role="alert" className="m-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>
@@ -230,7 +255,7 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
         <th scope="col" className="relative whitespace-nowrap px-3 py-2 font-semibold shadow-[1px_0_0_#DADDE1]" style={stick(FROZEN.check + FROZEN.toggle, 3)}>
           <button type="button" className="inline-flex items-center gap-1 hover:text-[#1C2B33]" onClick={() => setSort(s => ({ col: "name", desc: s.col === "name" ? !s.desc : false }))}>{level === "campaign" ? "Campanha" : level === "adset" ? "Conjunto de anúncios" : "Anúncio"}{sort.col === "name" ? <span aria-hidden>{sort.desc ? "↓" : "↑"}</span> : null}</button>{resizer("name")}</th>
         <th scope="col" className="relative px-3 py-2 font-semibold">Veiculação{resizer("delivery")}</th>
-        {cols.map(c => <Fragment key={c}>{th(c, columns[c].label)}</Fragment>)}
+        {cols.map(c => <Fragment key={c}>{th(c, allColumns[c].label)}</Fragment>)}
       </tr></thead>
       <tbody>{rows.map(r => { const d = delivery(r.effectiveStatus, r.learning), bg = rowBg(r); return <Fragment key={r.id}>
         <tr className="group [&>td]:border-b [&>td]:border-[#E4E6EB]">
@@ -249,19 +274,19 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
           <td className={`px-3 py-2 ${bg}`}><span className="inline-flex items-center gap-1.5" title={d.hint}><span className={`size-2 shrink-0 rounded-full ${deliveryColors[d.tone]}`}/>{d.label}</span>
             {d.hint && <p className="mt-0.5 text-[10px] text-[#65676B]">{d.tone === "learning" ? "A Meta está aprendendo" : "Veja como resolver ao passar o mouse"}</p>}
             {r.review.length > 0 && <p className="mt-0.5 flex items-start gap-1 whitespace-normal text-[10px] text-rose-700" title={r.review.join("\n")}><AlertTriangle size={11} className="mt-px shrink-0"/><span className="line-clamp-2">{r.review[0]}</span></p>}</td>
-          {cols.map(c => { const v = columns[c].value(r, r.metrics); return <td key={c} className={`truncate px-3 py-2 text-right tabular-nums ${bg}`}>{columns[c].show(v, f, r)}
+          {cols.map(c => { const v = allColumns[c].value(r, r.metrics); return <td key={c} className={`truncate px-3 py-2 text-right tabular-nums ${bg}`}>{allColumns[c].show(v, f, r)}
             {c === "results" && resultOf(r.metrics, r.goal) && <span className="block text-[10px] text-[#65676B]">{resultOf(r.metrics, r.goal)?.label}</span>}
-            {compare && delta(v, columns[c].value(r, r.previous ?? null), columns[c].lowerIsBetter)}</td>; })}
+            {compare && delta(v, allColumns[c].value(r, r.previous ?? null), allColumns[c].lowerIsBetter)}</td>; })}
         </tr>
         {r.breakdown.map(b => <tr key={r.id + b.key} className="text-[#65676B] [&>td]:border-b [&>td]:border-[#F0F2F5] [&>td]:bg-[#FAFBFC]">
           <td style={stick(0)}/><td style={stick(FROZEN.check)}/><td className="px-3 py-1.5 pl-8 text-[11px] shadow-[1px_0_0_#DADDE1]" style={stick(FROZEN.check + FROZEN.toggle)}>{b.key}</td><td/>
-          {cols.map(c => <td key={c} className="truncate px-3 py-1.5 text-right text-[11px] tabular-nums">{["budget", "ends"].includes(c) ? "" : columns[c].show(columns[c].value(r, b.metrics), f, r)}</td>)}
+          {cols.map(c => <td key={c} className="truncate px-3 py-1.5 text-right text-[11px] tabular-nums">{["budget", "ends"].includes(c) || c.startsWith("w:") ? "" : allColumns[c].show(allColumns[c].value(r, b.metrics), f, r)}</td>)}
         </tr>)}
       </Fragment>; })}</tbody>
       <tfoot className="sticky bottom-0 z-[2] font-semibold [&_td]:border-t [&_td]:border-[#DADDE1] [&_td]:bg-white"><tr>
         <td style={stick(0, 3)}/><td style={stick(FROZEN.check, 3)}/>
         <td className="px-3 py-2 shadow-[1px_0_0_#DADDE1]" style={stick(FROZEN.check + FROZEN.toggle, 3)}>Resultados de {rows.length} {rows.length === 1 ? "item" : "itens"}<span className="block text-[10px] font-normal text-[#65676B]">Alcance total é estimado: pessoas podem aparecer em mais de um item.</span></td><td/>
-        {cols.map(c => <td key={c} className="truncate px-3 py-2 text-right tabular-nums">{["budget", "ends", "results", "costPerResult"].includes(c) ? "" : columns[c].show(columns[c].value(null, total), f, null)}</td>)}
+        {cols.map(c => <td key={c} className="truncate px-3 py-2 text-right tabular-nums">{["budget", "ends", "results", "costPerResult"].includes(c) || c.startsWith("w:") ? "" : allColumns[c].show(allColumns[c].value(null, total), f, null)}</td>)}
       </tr></tfoot>
     </table></div>}
     {editing && report && <EditPanel row={editing} level={level} currency={report.account.currency} base={base} companyId={companyId} onClose={() => setEditing(null)} onDone={m => { setEditing(null); reload(m); }}
@@ -275,24 +300,34 @@ export function MetaAdsManager({ companyId, period, compare = false, datePreset 
     {full && report && <FullEditor base={base} period={period} start={full} startLevel={level} onClose={m => { setFull(null); if (m) reload(m); }}
       renderFields={(row, lv, done) => report.canEdit ? <EditFields row={row} level={lv} currency={report.account.currency} base={base} companyId={companyId} onDone={done} onCampaign={kind => setControl({ kind, campaignId: row.id, name: row.name })}/>
         : <p className="text-xs text-slate-500">Para editar, reconecte a Meta com permissão de gerenciar anúncios.</p>}/>}
+    {reviewOpen && drafts && <DraftReview base={base} items={drafts} onRemove={k => setDrafts(d => d ? d.filter(x => x.key !== k) : d)} onClose={() => setReviewOpen(false)}
+      onDone={(sent, m) => { const left = drafts.filter(x => !sent.includes(x.key)); setDrafts(left.length ? left : null); if (!left.length) setReviewOpen(false); reload(m); }}/>}
+    {commentsFor && <AdComments base={base} adId={commentsFor.id} adName={commentsFor.name} onClose={() => setCommentsFor(null)}/>}
+    {accountsOpen && <AccountsOverview companyId={companyId} period={period} onClose={() => setAccountsOpen(false)}/>}
     {reportsOpen && <ReportsPanel base={base} canEdit={Boolean(report?.canEdit)} current={{ level, preset, columns: preset === "custom" ? custom : [], breakdown, datePreset, filter } as ReportConfig}
-      onApply={c => { setLevel(c.level); if (c.preset === "custom" && c.columns.length) { setCustom(c.columns.filter((x): x is ColumnId => x in columns)); setPreset("custom"); } else if (c.preset in presets) setPreset(c.preset);
+      onApply={c => { setLevel(c.level); if (c.preset === "custom" && c.columns.length) { setCustom(c.columns.filter((x): x is ColumnId => x in allColumns)); setPreset("custom"); } else if (c.preset in presets) setPreset(c.preset);
         setBreakdown((c.breakdown in breakdownLabels ? c.breakdown : "none") as Breakdown); setFilter((c.filter in filterLabels ? c.filter : "all") as Filter); onDatePreset?.(c.datePreset); }} onClose={() => setReportsOpen(false)}/>}
     {confirm && <ConfirmDialog request={confirm} level={level} currency={report?.account.currency || "BRL"} base={base} onClose={() => setConfirm(null)} onDone={m => { setConfirm(null); reload(m); }}/>}
     {control && <CampaignControlDialog request={control} companyId={companyId} onClose={() => setControl(null)} onDone={m => { setControl(null); reload(m); if (full) setFull({ ...full }); }}/>}
-  </section>;
+  </section></DraftContext.Provider>;
 }
 
 function AdThumb({ src, className }: { src: string; alt?: string; className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element -- ad image served by Meta's CDN
   return <img src={src} alt="" className={className}/>;
 }
-function ColumnPicker({ value, onClose, onSave }: { value: ColumnId[]; onClose: () => void; onSave: (v: ColumnId[]) => void }) {
+function ColumnPicker({ value, all, formulas, onFormulas, onClose, onSave }: { value: ColumnId[]; all: Record<string, Column>; formulas: FormulaColumn[]; onFormulas: (f: FormulaColumn[]) => void; onClose: () => void; onSave: (v: ColumnId[]) => void }) {
   const [list, setList] = useState(value);
+  const group = (title: string, ids: ColumnId[], removable = false) => ids.length ? <div className="mt-2"><p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title}</p>
+    <div className="grid gap-1.5 sm:grid-cols-3 lg:grid-cols-5">{ids.map(c => <label key={c} className="flex items-center gap-2 text-slate-700">
+      <input type="checkbox" checked={list.includes(c)} onChange={() => setList(l => l.includes(c) ? l.filter(x => x !== c) : [...l, c])}/><span className="min-w-0 flex-1 truncate" title={all[c]?.label}>{all[c]?.label}</span>
+      {removable && <button type="button" aria-label="Excluir coluna" title="Tirar esta métrica da lista" onClick={() => { onFormulas(formulas.filter(f => f.id !== c)); setList(l => l.filter(x => x !== c)); }} className="text-slate-400 hover:text-rose-600"><X size={12}/></button>}</label>)}</div></div> : null;
   return <div className="border-t border-slate-100 bg-white px-3 py-3 text-xs">
     <p className="mb-2 font-semibold text-slate-800">Escolha as colunas <span className="font-normal text-slate-500">(na ordem em que você marcar)</span></p>
-    <div className="grid gap-1.5 sm:grid-cols-3 lg:grid-cols-5">{(Object.keys(columns) as ColumnId[]).map(c => <label key={c} className="flex items-center gap-2 text-slate-700">
-      <input type="checkbox" checked={list.includes(c)} onChange={() => setList(l => l.includes(c) ? l.filter(x => x !== c) : [...l, c])}/>{columns[c].label}</label>)}</div>
+    {group("Métricas", Object.keys(columns) as ColumnId[])}
+    {group("Comparar janelas de atribuição", Object.keys(windowColumns) as ColumnId[])}
+    {group("Suas métricas com fórmula", formulas.map(f => f.id as ColumnId), true)}
+    <FormulaEditor onAdd={c => { onFormulas([...formulas, c].slice(-20)); setList(l => [...l, c.id as ColumnId]); }}/>
     <div className="mt-2 flex gap-2"><button type="button" disabled={!list.length} onClick={() => onSave(list)} className="rounded-md bg-blue-600 px-3 py-1.5 font-semibold text-white disabled:opacity-40">Aplicar</button>
       <button type="button" onClick={onClose} className="rounded-md px-3 py-1.5 text-slate-600 hover:bg-slate-100">Cancelar</button></div>
   </div>;
@@ -383,7 +418,14 @@ export function EditFields({ row, level, currency, base, companyId, onDone, onCa
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível trocar a mídia."); } finally { setBusy(""); }
   }
   const money = (n: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(n);
+  const draft = useContext(DraftContext);
   async function save(key: string, body: Record<string, unknown>, done: string) {
+    // Draft mode: the change waits in "Revisar e publicar" with the same confirmed payload.
+    if (draft && !["media"].includes(String(body.action))) {
+      draft.add({ key: `${level}:${row.id}:${key}`, label: `${row.name} — ${done}`, body: { level, id: row.id, confirm: true, ...body } });
+      onDone("Guardado no rascunho. Publique em Revisar e publicar.");
+      return;
+    }
     setBusy(key); setError("");
     try {
       const r = await fetch(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level, id: row.id, confirm: true, ...body }) });
@@ -434,6 +476,10 @@ export function EditFields({ row, level, currency, base, companyId, onDone, onCa
           {saveBtn("budget", !agree || !(Number(budget) >= 1) || Number(budget) === (row.dailyBudget ?? row.lifetimeBudget), () => save("budget", { action: "budget", kind: budgetKind, amount: Number(budget), expectedMinor: Math.round((row.dailyBudget ?? row.lifetimeBudget ?? 0) * 100) }, "Orçamento atualizado."))}</>}
       </div>
       {deliverySection()}
+      {["REACH", "THRUPLAY"].includes(row.goal ?? "") && <div className={section}><p className="text-xs font-semibold text-slate-800">Limite de frequência</p>
+        <p className="text-[11px] text-slate-500">Evita mostrar o anúncio demais para a mesma pessoa. A Meta aceita só em conjuntos de alcance ou ThruPlay.</p>
+        <FrequencyFields current={row.frequencyCap ?? null} saving={busy === "frequency"} onSave={v => save("frequency", { action: "frequency", ...v }, v.intervalDays ? `Limite: até ${v.maxFrequency} vez(es) a cada ${v.intervalDays} dia(s).` : "Limite de frequência removido.")}/>
+      </div>}
       <div className={section}><p className="text-xs font-semibold text-slate-800">Programação</p>
         <p className="text-xs text-slate-600">Início: {row.start ? new Date(row.start).toLocaleString("pt-BR") : "—"}</p>
         <label className="block text-xs text-slate-600">Termina em (deixe vazio para contínuo)<input type="datetime-local" className={field} value={end} onChange={e => setEnd(e.target.value)}/></label>

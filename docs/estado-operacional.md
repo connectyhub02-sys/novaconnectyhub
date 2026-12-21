@@ -1,5 +1,18 @@
 # Estado operacional da ConnectyHub
 
+## 21/12/2026 — Meta Ads, quinta leva: fórmulas, janelas de atribuição, rascunho, formato flexível, frequência, Pixel, comentários, todas as contas, prévia (em publicação)
+
+- **Colunas com fórmula** (Colunas → Personalizar → "Criar métrica com fórmula"): + − × ÷ e parênteses sobre as métricas da tabela (`src/lib/meta/ads-formula.ts`, analisador próprio, sem `eval`); salvas no navegador (`ch-meta-formulas`), formato dinheiro, número ou porcentagem.
+- **Comparar janelas de atribuição**: colunas "Resultados · 1 dia após clique / 7 dias / 28 dias / 1 dia após visualização"; ao escolher uma, a tabela pede `attribution=1` e o servidor lê `action_attribution_windows` (sem `use_unified_attribution_setting`), pegando o valor de cada janela dentro de `actions[]`. Confirmar no uso real que a Meta devolve as chaves por janela.
+- **Modo rascunho / Revisar e publicar**: com o modo ligado, as edições de conjuntos e anúncios (nome, público, textos, horários, meta, lance, frequência) ficam numa lista e só vão à Meta juntas, na ordem, depois de revisar; recusas ficam no rascunho com o motivo. Orçamento, ligar/pausar campanha e troca de mídia continuam imediatos.
+- **Formato flexível** (criação manual, destino site): 2 a 10 fotos e vídeos; `asset_feed_spec` com `ad_formats ["AUTOMATIC_FORMAT"]` e `optimization_type FORMAT_AUTOMATION`; se a conta recusar, carrossel das fotos com aviso. A documentação da Meta liga esse formato a criativo dinâmico; confirmar no primeiro uso.
+- **Limite de frequência** (`frequency_control_specs`, IMPRESSIONS, 1 a 90 vezes em 1 a 90 dias): na criação e na edição, só em conjuntos com meta de alcance ou ThruPlay.
+- **Pixel**: aba "Eventos recebidos" (`{pixel}/stats` agregado por evento, 7 dias, com barras por dia) e "Conversões personalizadas" (listar e criar por "endereço contém", `event_source_id` = Pixel, regra `{"url":{"i_contains":…}}`; até 100 por conta, sem apagar pelo painel).
+- **Comentários dos anúncios** (botão Comentários, um anúncio marcado): lê a publicação do anúncio (`effective_instagram_media_id` ou `effective_object_story_id`), responde pelo mesmo fluxo da caixa de entrada e oculta/mostra (Facebook `is_hidden`, Instagram `hide`). A ocultação no Instagram não foi confirmada na documentação lida.
+- **Todas as contas**: valor usado, cliques, leads, conversas e compras de cada conta autorizada no período (até 25, 5 por vez), cada uma na sua moeda; quem está em revisão da Meta vê só a conta liberada.
+- **Prévia**: o celular desenhado deu lugar ao post como a Meta mostra (sem moldura de aparelho), com abas Feed do Facebook e Feed do Instagram; quando há mídia, segue a prévia real gerada pela Meta.
+- **Não feito, por falta de documentação oficial**: anúncio de coleção (o catálogo já cobre vendas por produto) e listas de bloqueio de sites (a Meta só documenta criar a lista, não incluir sites nem aplicar).
+
 ## 21/12/2026 — Meta Ads, quarta leva: publicação existente, imagem vertical, troca de mídia, meta e lance, planilha de clientes (publicado, commit 8600eaef, slot b)
 
 - **Usar publicação existente** (formato "Publicação existente" na criação manual; `GET /api/dashboard/meta-tools?view=posts&network=instagram|facebook`): lista as 30 publicações recentes (`{page}/published_posts` com `is_eligible_for_promotion`; `{ig}/media` com `boost_eligibility_info`, os dois opcionais) pelo token da Página. Criativo: Facebook `object_story_id` (post vai como está); Instagram `object_id` (Página) + `instagram_user_id` + `source_instagram_media_id` com o botão do destino (sem botão se a Meta recusar). O servidor confere que o post está na lista da própria Página/Instagram. Não vale para formulário nem ligação.

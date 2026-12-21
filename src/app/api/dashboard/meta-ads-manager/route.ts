@@ -3,6 +3,8 @@ import { AnalyticsAccessError } from "@/lib/meta/analytics-access";
 import { requireAdsManager } from "@/lib/meta/ads-manager-access";
 import { readAdPreview, readAdsManager, readManagerDaily } from "@/lib/meta/ads-manager";
 import { listHistory } from "@/lib/meta/ads-history";
+import { hideAdComment, readAdComments } from "@/lib/meta/ads-comments";
+import { sendInboxReply } from "@/lib/meta/inbox-reply";
 import { archiveReport, listReports, saveReport } from "@/lib/meta/ads-reports";
 import { applyRecommendation, listRecommendations } from "@/lib/meta/ads-recommendations";
 import { parseManagerAction, runManagerAction } from "@/lib/meta/ads-manager-actions";
@@ -28,11 +30,12 @@ export async function GET(request: Request) {
     if (p.get("view") === "recommendations") return json(await listRecommendations(client, organizationId));
     if (p.get("view") === "history") return json(await listHistory(client, organizationId, p.get("before")));
     if (p.get("view") === "reports") return json(await listReports(client, organizationId));
+    if (p.get("view") === "comments") return json(await readAdComments(client, organizationId, String(p.get("id") ?? ""), String(p.get("after") ?? "")));
     if (p.get("view") === "preview") return json(await readAdPreview(client, organizationId, String(p.get("id") ?? ""), String(p.get("format") ?? "MOBILE_FEED_STANDARD")));
     const level = (["campaign", "adset", "ad"] as const).find(l => l === p.get("level")) ?? "campaign";
     if (p.get("view") === "daily") return json(await readManagerDaily(client, organizationId, { level, id: String(p.get("id") ?? ""), days: p.get("days"), since: p.get("since"), until: p.get("until") }));
     const breakdown = (Object.keys(breakdownLabels) as Breakdown[]).find(b => b === p.get("breakdown")) ?? "none";
-    return json(await readAdsManager(client, organizationId, { level: level as ManagerLevel, breakdown, compare: p.get("compare") === "1", archived: p.get("archived") === "1",
+    return json(await readAdsManager(client, organizationId, { level: level as ManagerLevel, breakdown, compare: p.get("compare") === "1", archived: p.get("archived") === "1", attribution: p.get("attribution") === "1",
       campaignIds: p.getAll("campaign"), adsetIds: p.getAll("adset"), days: p.get("days"), since: p.get("since"), until: p.get("until") }));
   } catch (e) { return failure(e); }
 }
@@ -43,7 +46,7 @@ export async function POST(request: Request) {
   const guard = validatePublicWriteRequest({ headers: request.headers, requestUrl: request.url, routeKey: "meta-ads-manager", maxPayloadBytes: 8000, rateLimit: { limit: 30, windowMs: 60000 } });
   if (!guard.ok) return json({ error: guard.message }, guard.status);
   try {
-    const { client, organizationId, workspace } = await requireAdsManager(request);
+    const { client, organizationId, workspace, company } = await requireAdsManager(request);
     const raw = await request.text();
     if (raw.length > 8000) throw Error("Dados inválidos.");
     const body = JSON.parse(raw) as Record<string, unknown>;
@@ -56,6 +59,8 @@ export async function POST(request: Request) {
     }
     if (body.action === "report_save") return json(await saveReport(client, organizationId, actor, body));
     if (body.action === "report_archive") return json(await archiveReport(client, organizationId, actor, String(body.id ?? "")));
+    if (body.action === "comment_hide") return json(await hideAdComment(client, organizationId, actor, String(body.token ?? ""), body.hidden !== false));
+    if (body.action === "comment_reply") return json(await sendInboxReply({ client, company, userId: actor, requestId: String(body.requestId ?? ""), text: body.text, commentToken: String(body.token ?? "") }));
     if (body.action === "ab_test") return json(await createStudy(client, organizationId, actor, parseStudyInput(body)));
     return json(await runManagerAction(client, organizationId, actor, parseManagerAction(body)));
   } catch (e) { return failure(e); }
