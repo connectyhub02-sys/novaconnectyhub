@@ -193,6 +193,14 @@ export async function createAdPart(
         ...(b.higher_intent === true ? { is_optimized_for_quality: "true" } : {}),
         privacy_policy: JSON.stringify({ url: privacy, link_text: "Política de privacidade" }),
         ...(thanks ? { follow_up_action_url: thanks } : {}),
+        // Thank-you screen: the next step chosen in the form template (WhatsApp, sales page or "we will call you").
+        ...(thanks || b.thank_you_title ? { thank_you_page: JSON.stringify({
+          title: b.thank_you_title ? field(b.thank_you_title, 60) : "Obrigado!",
+          body: b.thank_you_body ? field(b.thank_you_body, 300) : "Recebemos seus dados. Em breve falamos com você.",
+          button_type: "VIEW_WEBSITE",
+          button_text: b.thank_you_button ? field(b.thank_you_button, 30) : "Continuar",
+          website_url: thanks ?? privacy,
+        }) } : {}),
       }, true, "POST");
       formId = graphId(created.id);
     } catch (e) {

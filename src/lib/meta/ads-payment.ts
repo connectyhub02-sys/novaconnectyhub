@@ -35,6 +35,8 @@ export async function checkAdsPayment(ctx: AdsLeadsContext) {
       return { state: "prepaid", label: notBrl ? `Conta em ${currency}: mude para reais` : "Conta pré-paga: confira o saldo", message: "Conta pré-paga. Confira o saldo na Meta." + currencyNote, ...base } as const;
     if (typeof info.funding_source === "string" && /^[1-9]\d*$/.test(info.funding_source.trim()))
       return { state: "on_file", label: notBrl ? `Conta em ${currency}: mude para reais` : "Pagamento ok", message: "Forma de pagamento identificada. A Meta valida a cobrança." + currencyNote, ...base } as const;
+    // Only a missing field means "no payment method"; any other unreadable value stays unknown.
+    if (info.funding_source !== undefined && info.funding_source !== null) return { ...unknown, ...base, message: unknown.message + currencyNote };
     return { state: "missing", label: notBrl ? `Conta em ${currency} e sem cartão` : "Falta cartão ou forma de pagamento",
       message: "A conta de anúncios ainda não tem cartão ou outra forma de pagamento. Abra a conta na Meta e adicione." + currencyNote, ...base } as const;
   } catch {

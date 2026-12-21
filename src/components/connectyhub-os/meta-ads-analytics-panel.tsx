@@ -11,6 +11,7 @@ import { PageHeader, Panel } from "./panel-primitives";
 import { PanelTabs } from "./panel-tabs";
 import { MetaPixelPanel } from "./meta-pixel-panel";
 import { MetaAdsLeadsPanel } from "./meta-ads-leads-panel";
+import { MetaFormTemplates } from "./meta-form-templates";
 import { MetaLeadResults } from "./meta-lead-results";
 import { MetaAudiencesPanel } from "./meta-audiences-panel";
 import { MetaCampaignTemplates } from "./meta-campaign-templates";
@@ -101,9 +102,18 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       {report && <span className="hidden text-[11px] text-slate-500 md:inline">Atualizado {new Date(report.fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
       <span className="flex-1"/>
       {report && <a href={report.adsPayment?.url || "https://business.facebook.com/billing_hub/payment_settings"} target="_blank" rel="noopener noreferrer" title={report.adsPayment?.message || "Confira a cobrança na Meta."}
-        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${payOk ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"}`}><CircleDollarSign size={13}/>{report.adsPayment?.label ?? (payOk ? "Pagamento ok" : "Conferir pagamento")} ↗</a>}
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${payOk ? "bg-emerald-50 text-emerald-700" : "bg-red-600 text-white ring-2 ring-red-300 animate-pulse"}`}><CircleDollarSign size={13}/>{report.adsPayment?.label ?? (payOk ? "Pagamento ok" : "Conferir pagamento")} ↗</a>}
       <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700" onClick={() => openMode("agent")}><Sparkles size={14}/>Criar campanha</button>
     </form>
+    {report?.adsPayment && !payOk && <section role="alert" aria-label="Conta de anúncios precisa de ajuste" className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-red-300 bg-red-50 px-4 py-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-600 text-white"><CircleDollarSign size={20}/></span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold text-red-900">{report.adsPayment.label ?? "Conferir pagamento"}: as campanhas não rodam enquanto isso não for resolvido</p>
+        <p className="mt-0.5 text-xs leading-5 text-red-800">{report.adsPayment.message}</p>
+      </div>
+      <a href={report.adsPayment.url || "https://business.facebook.com/billing_hub/payment_settings"} target="_blank" rel="noopener noreferrer"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700">Resolver na Meta (esta conta) ↗</a>
+    </section>}
     <section aria-label="Gestor de Meta Ads" className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white px-3 py-2">
       <div className="flex items-center gap-2">
         <span className="flex size-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">GM</span>
@@ -137,7 +147,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       </div>
     </>}
     {!notConnected && <PanelTabs variant="menu" label="Meta Ads" value={tab} onChange={setTab} items={[
-      { id: "campaigns", label: "Campanhas", icon: Megaphone }, { id: "results", label: "Resultados reais", shortLabel: "Resultados", icon: Trophy },
+      { id: "campaigns", label: "Campanhas", icon: Megaphone }, { id: "results", label: "Retorno em vendas", shortLabel: "Retorno", icon: Trophy },
       { id: "agent", label: "Deixa com o gestor", shortLabel: "Gestor", icon: Sparkles }, { id: "templates", label: "Modelos", icon: LayoutTemplate },
       { id: "assisted", label: "Campanha assistida", shortLabel: "Assistida", icon: MessagesSquare }, { id: "manual", label: "Criar manual", shortLabel: "Manual", icon: SlidersHorizontal },
       { id: "audiences", label: "Públicos", icon: UsersRound },
@@ -210,6 +220,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     {tab === "results" && <MetaLeadResults companyId={companyId}/>}
     {tab === "audiences" && <MetaAudiencesPanel companyId={companyId}/>}
     {tab === "templates" && <MetaCampaignTemplates activity={report?.manager?.activity ?? null} activityLabel={report?.manager?.activityLabel ?? null} onUse={t => { setPreset(t); openMode("manual"); }}/>}
+    {tab === "leads" && <MetaFormTemplates companyId={companyId} onUse={t => { setPreset(t); openMode("manual"); }}/>}
     {tab === "leads" && <MetaAdsLeadsPanel companyId={companyId} admin={admin} onCreate={() => { setAssistedStart("LEAD_FORM"); openMode("assisted"); }}/>}
     {control && <CampaignControlDialog request={control} companyId={companyId} onClose={() => setControl(null)} onDone={message => { setControl(null); setControlNotice(message); refresh(); }}/>}
   </div>;

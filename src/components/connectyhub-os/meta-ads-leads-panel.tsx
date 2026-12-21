@@ -6,12 +6,16 @@ const button="rounded-lg border border-blue-200 px-3 py-2 text-sm text-blue-700 
 export function MetaAdsLeadsPanel({companyId,admin=false,onCreate}:{companyId?:string;admin?:boolean;onCreate?:()=>void}) {
   const endpoint=`/api/dashboard/meta-ads-leads${companyId?`?companyId=${encodeURIComponent(companyId)}`:""}`;
   const [state,setState]=useState<State|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
-  const [forms,setForms]=useState<{id:string;name:string;status:string}[]>([]),[result,setResult]=useState<unknown>(null);
+  const [forms,setForms]=useState<{id:string;name:string;status:string}[]>([]),[loaded,setLoaded]=useState(false),[result,setResult]=useState<unknown>(null);
   async function refresh(){const r=await fetch(endpoint,{cache:"no-store"});const data=await r.json();if(r.ok)setState(data);else setError(data.error);}
   useEffect(()=>{
     const controller=new AbortController();
     fetch(endpoint,{cache:"no-store",signal:controller.signal}).then(async r=>{
       const data=await r.json();if(!controller.signal.aborted){if(r.ok)setState(data);else setError(data.error);}
+      // The Page's forms load by themselves: no "search" button.
+      if(r.ok&&!controller.signal.aborted){setBusy(true);
+        const f=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"forms"}),signal:controller.signal}).then(x=>x.json()).catch(()=>null);
+        if(!controller.signal.aborted){setForms(Array.isArray(f?.forms)?f.forms:[]);setLoaded(true);setBusy(false);}}
     }).catch(()=>{if(!controller.signal.aborted)setError("Não foi possível carregar a conexão Meta.");});
     return ()=>controller.abort();
   },[endpoint]);
@@ -27,7 +31,7 @@ export function MetaAdsLeadsPanel({companyId,admin=false,onCreate}:{companyId?:s
       <div><h3 className="text-sm font-semibold text-slate-900">Receber cadastros com formulário</h3><p className="mt-1 text-xs text-slate-600">O gestor cria o formulário e a campanha, pausados. Os cadastros chegam direto no CRM. Ele indica se o formulário é o melhor caminho para o seu tipo de negócio.</p></div>
       <button type="button" className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-700" onClick={onCreate}>Criar formulário e campanha</button>
     </div>}
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Formulários da Página</h2><p className="mt-1 text-sm text-slate-500">Escolha quais formulários mandam os cadastros para o CRM.</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-700">Consultas sem gasto com anúncios</span></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Formulários que já existem na sua Página do Facebook</h2><p className="mt-1 max-w-3xl text-sm text-slate-500">Estes são os formulários publicados na Meta: criados pelas suas campanhas aqui ou direto no Gerenciador de Anúncios. Não são modelos. Ative a importação para os cadastros de cada um entrarem no seu CRM; os formulários criados pela ConnectyHub já vêm ativados.</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-700">Consultas sem gasto com anúncios</span></div>
     <p className="my-3 text-xs text-slate-500">Conta: {state?.adAccountId||"não selecionada"} · Página: {state?.pageId||"não selecionada"}</p>
     {state&&missing.length>0&&<p className="my-3 rounded-lg bg-amber-50 p-3 text-sm">Autorizações pendentes na conexão: {missing.join(", ")}. <a className="text-blue-600 underline" href="/api/dashboard/integrations/meta/connect">Reconectar Meta</a></p>}
     {error&&<p role="alert" className="my-3 text-sm text-red-700">{error}</p>}
@@ -38,8 +42,8 @@ export function MetaAdsLeadsPanel({companyId,admin=false,onCreate}:{companyId?:s
       <button className={button} disabled={busy||!state?.adAccountId} onClick={()=>run("mcp_opportunities")}>Ver oportunidades</button>
     </div></SubSection>}
     <SubSection title="Lead Ads · formulários e recebimento" tabLabel="Lead Ads">
-      <p className="my-3 text-sm text-slate-500">Escolha quais formulários devem enviar leads ao CRM. A importação não inicia mensagens automáticas.</p>
-      <button className={button} disabled={busy} onClick={()=>run("forms")}>Buscar formulários da Página</button>
+      {busy&&!forms.length&&<p role="status" className="my-3 text-sm text-slate-500">Lendo os formulários da sua Página na Meta…</p>}
+      {!busy&&loaded&&!forms.length&&<p className="my-3 text-sm text-slate-500">Nenhum formulário publicado na Página ainda. Eles aparecem aqui quando uma campanha de formulário é criada.</p>}
       {forms.map(f=>{const enabled=state?.forms.find(s=>s.form_id===f.id)?.enabled===true;return <div key={f.id} className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border p-3"><div className="mr-auto"><strong className="text-sm">{f.name}</strong><p className="text-xs text-slate-500">{f.id} · {enabled?"Importação ativa":"Importação pausada"}</p></div><button className={button} disabled={busy} onClick={()=>run("form_enable",{formId:f.id,enabled:!enabled})}>{enabled?"Pausar":"Ativar importação"}</button><button className={button} disabled={busy||!enabled} onClick={()=>run("form_import",{formId:f.id})}>Importar últimos 25</button></div>;})}
       <h3 className="mb-2 mt-5 text-sm font-semibold">Últimos recebimentos</h3>
       {!state?.deliveries.length&&<p className="text-sm text-slate-500">Nenhum lead recebido ainda.</p>}

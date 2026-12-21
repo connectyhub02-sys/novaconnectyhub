@@ -6,8 +6,7 @@ import { ctaAllowed } from "@/lib/meta/ad-options";
 import {
   AdPhonePreview, AdTextFields, BudgetChips, BudgetTotal, CityMultiPicker, DestinationPicker, MediaGallery, MoneyInput, ProductPicker,
   adDestination, adInput, destinationLink, destinationReady, leadFormFields, destinationTarget, initialDestination,
-  type AdProduct, type AdSetup, type AdTexts, type City, type DestinationState, type GalleryMedia,
-} from "./meta-ad-parts";
+  type AdProduct, type AdSetup, type AdTexts, type City, type DestinationState, type GalleryMedia, whatsappLink } from "./meta-ad-parts";
 import { SpecialCategory } from "./meta-assisted-campaign";
 import type { CampaignTemplate } from "@/lib/meta/campaign-templates";
 import { objectiveChoices } from "@/lib/meta/ad-structure";
@@ -31,7 +30,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
   const [where, setWhere] = useState<"country" | "cities">("country"), [cities, setCities] = useState<City[]>([]);
   const [budget, setBudget] = useState(preset?.budget ?? 20);
   const presetDestination = preset ? (preset.destination === "STORE" ? "WEBSITE" : preset.destination) : "WEBSITE";
-  const [structure, setStructure] = useState<Structure>(() => preset ? { ...initialStructure(presetDestination), objective: objectiveChoices[presetDestination].some(c => c.objective === preset.objective) ? preset.objective : objectiveChoices[presetDestination][0].objective, goalIndex: preset.goalIndex ?? 0 } : initialStructure("WEBSITE"));
+  const [structure, setStructure] = useState<Structure>(() => preset ? { ...initialStructure(presetDestination), objective: objectiveChoices[presetDestination].some(c => c.objective === preset.objective) ? preset.objective : objectiveChoices[presetDestination][0].objective, goalIndex: preset.goalIndex ?? 0, budgetMode: preset.budgetMode ?? "ADSET" } : initialStructure("WEBSITE"));
   const [audience, setAudience] = useState<AudienceState>({ ...initialAudience, ...(preset?.ageMin ? { ageMin: preset.ageMin } : {}), ...(preset?.ageMax ? { ageMax: preset.ageMax } : {}) });
   const [schedule, setSchedule] = useState<ScheduleState>({ ...initialSchedule, ...(preset ? { days: preset.days } : {}) });
   const [mode, setMode] = useState<PublishMode>("draft");
@@ -46,7 +45,8 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
     fetch(url + "&view=setup", { cache: "no-store", signal: abort.signal }).then(async r => {
       const data = await r.json(); if (!r.ok) throw Error(data.error || "Confira a conexão Meta.");
       const start = initialDestination(data, preset?.destination);
-      setSetup(data); setDest(preset ? { ...start, questions: preset.questions ?? start.questions, custom: preset.custom, higherIntent: preset.higherIntent } : start);
+      setSetup(data); setDest(preset ? { ...start, questions: preset.questions ?? start.questions, custom: preset.custom, higherIntent: preset.higherIntent,
+        after: preset.afterAction ?? "team", afterUrl: preset.afterAction === "whatsapp" ? whatsappLink(data) : data.store?.url ?? "" } : start);
     }).catch(e => { if (!abort.signal.aborted) setError(e instanceof Error ? e.message : "Confira a conexão Meta."); });
     const companyQuery = companyId ? `?companyId=${encodeURIComponent(companyId)}` : "";
     fetch(`/api/dashboard/meta-creative${companyQuery}`, { cache: "no-store", signal: abort.signal })

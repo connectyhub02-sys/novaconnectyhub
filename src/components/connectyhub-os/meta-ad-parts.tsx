@@ -55,9 +55,26 @@ export type DestinationKind = "STORE" | "WHATSAPP" | "LEAD_FORM" | "EXTERNAL";
 export const questionLabels = { FULL_NAME: "Nome", PHONE: "Telefone", EMAIL: "E-mail", CITY: "Cidade" } as const;
 export type Question = keyof typeof questionLabels;
 export type CustomQuestion = { label: string; options: string[] };
-export type DestinationState = { kind: DestinationKind | ""; sender: string; site: string; questions: Question[]; privacy: string; custom?: CustomQuestion[]; higherIntent?: boolean };
-/** Body of create_lead_form for the chosen questions. */
-export const leadFormFields = (d: DestinationState) => ({ questions: d.questions, ...(d.custom?.length ? { custom_questions: d.custom } : {}), ...(d.higherIntent ? { higher_intent: true } : {}) });
+export type FormAfter = "whatsapp" | "site" | "team";
+export type DestinationState = { kind: DestinationKind | ""; sender: string; site: string; questions: Question[]; privacy: string; custom?: CustomQuestion[]; higherIntent?: boolean;
+  /** What the thank-you screen offers: chat on WhatsApp, open a sales page, or "our team will call you". */
+  after?: FormAfter; afterUrl?: string; formTemplate?: string };
+const afterTexts: Record<FormAfter, { title: string; body: string; button: string }> = {
+  whatsapp: { title: "Recebemos seu cadastro!", body: "Toque no botão para falar agora com a gente no WhatsApp.", button: "Falar no WhatsApp" },
+  site: { title: "Recebemos seu cadastro!", body: "Toque no botão para ver as condições e os detalhes.", button: "Ver agora" },
+  team: { title: "Recebemos seu cadastro!", body: "Nossa equipe vai falar com você em breve pelo WhatsApp.", button: "Conhecer a empresa" },
+};
+/** Body of create_lead_form for the chosen questions and thank-you screen. */
+export const leadFormFields = (d: DestinationState) => {
+  const after = afterTexts[d.after ?? "team"], url = normalizeHttps(d.afterUrl ?? "");
+  return { questions: d.questions, ...(d.custom?.length ? { custom_questions: d.custom } : {}), ...(d.higherIntent ? { higher_intent: true } : {}),
+    ...(url ? { thank_you_url: url } : {}), thank_you_title: after.title, thank_you_body: after.body, thank_you_button: after.button };
+};
+/** WhatsApp link of the company's first connected number, for the thank-you button. */
+export function whatsappLink(setup: AdSetup) {
+  const phone = (setup.numbers[0]?.display_phone ?? setup.scanned?.[0]?.phone ?? "").replace(/\D/g, "");
+  return phone.length >= 10 ? `https://wa.me/${phone}` : "";
+}
 export const adDestination = (kind: DestinationKind | ""): AdDestination => kind === "WHATSAPP" ? "WHATSAPP" : kind === "LEAD_FORM" ? "LEAD_FORM" : "WEBSITE";
 export function initialDestination(setup: AdSetup, preferred?: DestinationKind | ""): DestinationState {
   const sender = setup.numbers[0]?.phone_number_id ?? (setup.scanned?.[0] ? scannedKey + setup.scanned[0].id : "");
@@ -122,7 +139,17 @@ export function DestinationPicker({ setup, value, onChange, url, pixelProblem, o
     {value.kind === "LEAD_FORM" && <div className="space-y-2 rounded-xl border border-violet-100 bg-violet-50/50 p-3">
       <p className="text-xs font-medium text-slate-600">O que perguntar</p>
       <div className="flex flex-wrap gap-1.5">{(Object.keys(questionLabels) as Question[]).map(q => <button key={q} type="button" aria-pressed={value.questions.includes(q)} onClick={() => set({ questions: value.questions.includes(q) ? value.questions.filter(x => x !== q) : [...value.questions, q] })} className={`rounded-full px-3 py-1 text-xs ${value.questions.includes(q) ? "bg-violet-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{questionLabels[q]}</button>)}</div>
+      <FormTemplatePicker url={url} value={value.formTemplate ?? ""} onPick={t => set({ formTemplate: t.id, questions: t.questions, custom: t.custom_questions, higherIntent: t.higher_intent, after: t.after_action,
+        afterUrl: t.after_action === "whatsapp" ? (t.after_url || whatsappLink(setup)) : t.after_action === "site" ? (t.after_url ?? "") : (setup.store?.url ?? "") })}/>
       <CustomQuestions value={value.custom ?? []} onChange={custom => set({ custom })}/>
+      <div><p className="text-xs font-medium text-slate-600">Depois que a pessoa enviar</p>
+        <div className="mt-1 flex flex-wrap gap-1.5">{([["whatsapp", "Chamar no WhatsApp"], ["site", "Abrir página de vendas"], ["team", "Nossa equipe chama"]] as const).map(([k, l]) =>
+          <button key={k} type="button" aria-pressed={(value.after ?? "team") === k} onClick={() => set({ after: k, afterUrl: k === "whatsapp" ? whatsappLink(setup) : k === "team" ? (setup.store?.url ?? "") : (value.after === "site" ? value.afterUrl : setup.store?.url ?? "") })}
+            className={`rounded-full px-3 py-1 text-xs ${(value.after ?? "team") === k ? "bg-violet-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>)}</div>
+        <p className="mt-1 text-[11px] text-slate-500">{(value.after ?? "team") === "whatsapp" ? "A tela de agradecimento mostra o botão \"Falar no WhatsApp\". O cadastro também chega no CRM." : (value.after ?? "team") === "site" ? "A tela de agradecimento leva para a página que você escolher (ex.: produto na loja)." : "A tela avisa que a equipe vai chamar. O cadastro chega no CRM como lead novo para o atendimento retornar."}</p>
+        {(value.after ?? "team") === "site" && <UrlInput label="Página que abre depois" value={value.afterUrl ?? ""} onChange={afterUrl => set({ afterUrl })}/>}
+        {(value.after ?? "team") === "whatsapp" && !value.afterUrl && <p className="text-[11px] text-amber-800">Conecte um WhatsApp em Atendimento para o botão funcionar.</p>}
+      </div>
       <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" className="mt-0.5" checked={Boolean(value.higherIntent)} onChange={e => set({ higherIntent: e.target.checked })}/>
         <span><b>Mais qualidade</b>: a pessoa revisa os dados e confirma antes de enviar. Chegam menos cadastros, porém mais interessados.</span></label>
       <UrlInput label="Link da política de privacidade da empresa" value={value.privacy} onChange={privacy => set({ privacy })}/>
@@ -150,7 +177,7 @@ export function DestinationPicker({ setup, value, onChange, url, pixelProblem, o
 }
 
 /** Questions of the business itself, with answer options (up to 6). */
-function CustomQuestions({ value, onChange }: { value: CustomQuestion[]; onChange: (v: CustomQuestion[]) => void }) {
+export function CustomQuestions({ value, onChange }: { value: CustomQuestion[]; onChange: (v: CustomQuestion[]) => void }) {
   const [label, setLabel] = useState(""), [options, setOptions] = useState("");
   const add = () => { if (!label.trim() || value.length >= 6) return; onChange([...value, { label: label.trim().slice(0, 80), options: options.split(",").map(o => o.trim()).filter(Boolean).slice(0, 10) }]); setLabel(""); setOptions(""); };
   return <div className="space-y-1.5">
@@ -413,4 +440,21 @@ export function AdTextFields({ value, onChange, destination, suggested }: { valu
     <label className="block text-xs font-medium text-slate-600">Botão de ação<select className={adInput} value={ctas.some(c => c.value === value.cta) ? value.cta : ctas[0].value} disabled={ctas.length === 1} onChange={e => set({ cta: e.target.value })}>
       {ctas.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>
   </div>;
+}
+
+type SavedForm = { id: string; name: string; questions: Question[]; custom_questions: CustomQuestion[]; higher_intent: boolean; after_action: FormAfter; after_url: string | null };
+/** Lead-form templates saved by the company (tab Formulários). Picking one fills the questions and the next step. */
+function FormTemplatePicker({ url, value, onPick }: { url: string; value: string; onPick: (t: SavedForm) => void }) {
+  const [list, setList] = useState<SavedForm[] | null>(null);
+  useEffect(() => {
+    const abort = new AbortController();
+    const companyId = new URL(url, "https://x").searchParams.get("companyId");
+    fetch(`/api/dashboard/meta-form-templates${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`, { cache: "no-store", signal: abort.signal })
+      .then(r => r.ok ? r.json() : { templates: [] }).then(d => { if (!abort.signal.aborted) setList(d.templates ?? []); }).catch(() => { if (!abort.signal.aborted) setList([]); });
+    return () => abort.abort();
+  }, [url]);
+  if (!list) return null;
+  if (!list.length) return <p className="rounded-lg bg-white px-3 py-2 text-[11px] text-slate-600 ring-1 ring-violet-100">Dica: crie modelos de formulário na aba <b>Formulários Lead Ads</b> e escolha aqui, já com as perguntas e o que acontece depois.</p>;
+  return <label className="block text-xs font-medium text-slate-600">Modelo de formulário<select className={adInput} value={value} onChange={e => { const t = list.find(x => x.id === e.target.value); if (t) onPick(t); }}>
+    <option value="">Escolher um modelo salvo…</option>{list.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>;
 }

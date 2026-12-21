@@ -22,12 +22,16 @@ export function MetaLeadResults({ companyId }: { companyId?: string }) {
   }, [days, companyId, nonce]);
   const totals = board?.rows.reduce((t, r) => ({ spend: t.spend + r.spend, leads: t.leads + r.leads, qualified: t.qualified + r.qualified, sales: t.sales + r.sales, revenue: t.revenue + r.revenue }), { spend: 0, leads: 0, qualified: 0, sales: 0, revenue: 0 });
   const cur = board?.currency ?? "BRL";
-  return <section aria-label="Resultados reais" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+  return <section aria-label="Retorno em vendas" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h2 className="font-semibold text-slate-900">Resultados reais por campanha</h2>
-        <p className="text-xs text-slate-500">Gasto da Meta comparado ao que chegou no seu CRM e na sua loja: leads, qualificados e vendas pagas.</p></div>
+      <div><h2 className="font-semibold text-slate-900">Retorno em vendas por campanha</h2>
+        <p className="text-xs text-slate-500">Quanto cada campanha virou cliente de verdade, e não só clique.</p></div>
       <div className="flex items-center gap-1.5">{[7, 30, 90].map(d => <button key={d} type="button" onClick={() => { setBoard(null); setDays(d); }} className={`rounded-full px-3 py-1 text-xs ${days === d ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700"}`}>{d} dias</button>)}
         <button type="button" aria-label="Atualizar" onClick={() => { setBoard(null); setNonce(n => n + 1); }} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100"><RefreshCw size={14}/></button></div>
+    </div>
+    <div className="grid gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-700 sm:grid-cols-2">
+      <p><b className="text-slate-900">Aba Campanhas:</b> o que a Meta conta. Cliques, conversas e cadastros que a própria Meta registra. Uma campanha pode ter muitos cadastros e nenhuma venda.</p>
+      <p><b className="text-slate-900">Esta aba:</b> o que aconteceu depois, no seu CRM e na sua loja. Quantos desses contatos ficaram qualificados, quantos compraram e pagaram, quanto custou cada venda e quanto voltou do que foi investido. É aqui que se decide em qual campanha colocar mais verba.</p>
     </div>
     {error && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
     {!board && !error && <p role="status" className="text-sm text-slate-500">Cruzando os anúncios com o arquivo de cada lead…</p>}
