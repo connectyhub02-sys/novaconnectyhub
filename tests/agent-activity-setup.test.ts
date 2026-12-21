@@ -1,3 +1,4 @@
+import * as office from "../src/lib/client-os/office";
 import { describe, expect, it } from "vitest";
 import { activityPresets } from "../src/lib/whatsapp/activity-presets";
 import { activityClosing, activityExample, activityRepresentation, buildActivityProfileInstruction, normalizeProfessionalIdentity } from "../src/lib/whatsapp/activity-profile";
@@ -233,6 +234,8 @@ describe("activity-specific agent setup", () => {
   it.each([undefined, "Atenda exclusivamente conforme estas instruções personalizadas."])("persists the activity setup and respects an explicit prompt (%s)", async (customPrompt) => {
     const db = commerceDatabase({ agent_registry: [] });
     const api = serverModuleHarness<{ createClientAgent: (input: Record<string, unknown>) => Promise<unknown>; cloneClientAgent: (input: Record<string, unknown>) => Promise<unknown> }>("src/lib/client-os/agents.ts", {
+      "./office": office,
+      "@/lib/billing/contract-capacity": { assertCanCreateAgent: async () => {} },
       "@/lib/agents/channel-availability-server": { validateAgentChannelSelection: async () => ({ whatsapp: true }) },
       "@/lib/leads/qualification": qualificationModule,
       "@/lib/whatsapp/activity-setup": setupModule,

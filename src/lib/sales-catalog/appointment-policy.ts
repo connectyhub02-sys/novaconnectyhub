@@ -16,6 +16,6 @@ export async function validateProductAgenda(client: SupabaseClient, companyId: s
   }
   if (!resourceId) return;
   const { data, error } = await client.from("customer_agenda_resources").select("id")
-    .eq("organization_id", companyId).eq("id", resourceId).eq("enabled", true).eq("kind", "service").maybeSingle();
+    .eq("organization_id", companyId).eq("id", resourceId).eq("enabled", true).maybeSingle();
   if (error || !data) throw new Error("Escolha uma agenda de atendimento ativa desta empresa.");
 }

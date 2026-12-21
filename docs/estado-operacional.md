@@ -12,6 +12,11 @@
 - **Todas as contas**: valor usado, cliques, leads, conversas e compras de cada conta autorizada no período (até 25, 5 por vez), cada uma na sua moeda; quem está em revisão da Meta vê só a conta liberada.
 - **Prévia**: o celular desenhado deu lugar ao post como a Meta mostra (sem moldura de aparelho), com abas Feed do Facebook e Feed do Instagram; quando há mídia, segue a prévia real gerada pela Meta.
 - **Não feito, por falta de documentação oficial**: anúncio de coleção (o catálogo já cobre vendas por produto) e listas de bloqueio de sites (a Meta só documenta criar a lista, não incluir sites nem aplicar).
+## 21/12/2026 — Agenda e Escola de Agentes · preparação
+
+Implementado o cadastro em três etapas para 44 ramos, escolha de agente, folgas, turnos noturnos, quantidade de pessoas na página de reservas, calendário único no WhatsApp e ocupação compartilhada entre serviços. Formações de atendimento editadas na Escola permanecem intactas. Não cria mesas, turnos ou vínculos sem confirmação no painel. Os horários são exemplos editáveis.
+
+Testes locais de agenda, catálogo, agentes, formulários e avisos passaram (334 em 17 arquivos). Fluxos do painel com dados simulados em 1366, 375 e 390 px. Ensaio de 0330 e 0331 na VPS revertido com permissões, 44 formações e preservação de dados conferidas, backup de tabelas e funções no servidor. A publicação e a validação com reserva e entrega reais são etapas separadas.
 
 ## 21/12/2026 — Meta Ads, quarta leva: publicação existente, imagem vertical, troca de mídia, meta e lance, planilha de clientes (publicado, commit 8600eaef, slot b)
 
