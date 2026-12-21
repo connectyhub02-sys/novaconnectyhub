@@ -1,0 +1,2402 @@
+[
+  {
+    "id": "1385bd1c-dbdb-4b33-8237-af89c1447383",
+    "code": "br.company.sicaf",
+    "provider": "apibrasil_company_sicaf",
+    "label": "Cadastro de Empresas no SICAF",
+    "cost": 0.64,
+    "category": "empresas",
+    "description": "API Cadastro de Empresas no SICAF",
+    "path": "/consulta/cpf/credits",
+    "tipo": "sicaf-fornecedor",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "cadastro_ativo": true,
+      "cnae": true,
+      "cnae_descricao": true,
+      "codigo_natureza_juridica": true,
+      "documento": true,
+      "habilitado_licitar": true,
+      "municipio": true,
+      "natureza_juridica": true,
+      "nome": true,
+      "porte": true,
+      "possui_cadastro": true,
+      "resumo": {
+        "alerta": true,
+        "nivel": true
+      },
+      "situacao": true,
+      "situacao_cadastro": true,
+      "tipo_pessoa": true,
+      "uf": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "a84f7566-75a8-4ecc-955d-d151ec964014",
+    "code": "br.company.federal_certificate",
+    "provider": "apibrasil_company_federal_certificate",
+    "label": "Certidão Conjunta de Débitos PJ",
+    "cost": 1.92,
+    "category": "empresas",
+    "description": "API Certidão Conjunta de Débitos PJ",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "ccd-pj",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "codigo_controle": true,
+      "data_consulta": true,
+      "data_emissao": true,
+      "data_validade": true,
+      "dividas": [
+        {
+          "descricao": true
+        }
+      ],
+      "documento": true,
+      "hora_emissao": true,
+      "nome": true,
+      "portaria": true,
+      "possui_debitos_receita_federal": true,
+      "possui_divida_ativa_uniao": true,
+      "possui_dividas": true,
+      "regularidade_fiscal": true,
+      "resumo": {
+        "alerta": true
+      },
+      "situacao": true,
+      "situacao_cadastral_cnpj": true,
+      "status_certidao": true,
+      "tipo_documento": true,
+      "titulo": true,
+      "total_dividas": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "ba15g539-bf4d-4z7f-1fc4-bb88f171a1a",
+    "code": "br.company.joint_certificate",
+    "provider": "apibrasil_company_joint_certificate",
+    "label": "Certidão Conjunta PJ",
+    "cost": 0.72,
+    "category": "empresas",
+    "description": "Situação fiscal de uma pessoa jurídica pelo CNPJ, conforme a certidão conjunta de débitos.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "certidao-conjunta-de-debitos-pessoa-juridica",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "cnpj": true,
+      "codigoControleCertidao": true,
+      "consultaRealizadaEm": true,
+      "dataConsulta": true,
+      "documentoConsultado": true,
+      "emitidaAs": true,
+      "eventosFuturosSIMEI": [
+        {
+          "detalhamento": true
+        }
+      ],
+      "eventosFuturosSimplesNacional": [
+        {
+          "detalhamento": true
+        }
+      ],
+      "listaDividas": [
+        true
+      ],
+      "meiTransportadorAutonomo": [
+        {
+          "detalhamento": true
+        }
+      ],
+      "nome": true,
+      "nomeEmpresarial": true,
+      "optanteSimei": true,
+      "optanteSimplesNacional": true,
+      "portaria": true,
+      "possuiDividas": true,
+      "possuiPendencias": true,
+      "simeiPeriodosAnteriores": [
+        {
+          "detalhamento": true
+        }
+      ],
+      "simplesNacionalPeriodosAnteriores": [
+        {
+          "detalhamento": true
+        }
+      ],
+      "situacaoSIMEI": true,
+      "situacaoSimplesNacional": true,
+      "status": true,
+      "titulo": true,
+      "totalPendencias": true,
+      "validaAte": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "12d4e-7eb92-44a4da-9fc72d-7ce4681a",
+    "code": "br.company.state_certificate",
+    "provider": "apibrasil_company_state_certificate",
+    "label": "Certidão Estadual PJ",
+    "cost": 1.8,
+    "category": "empresas",
+    "description": "Situação fiscal de uma pessoa jurídica pelo CNPJ, conforme a certidão negativa de débitos da UF informada.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "certidao-negativa-de-debitos-pj",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      },
+      {
+        "name": "uf",
+        "label": "UF",
+        "kind": "uf"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "retorno": {
+        "codigoValidacao": true,
+        "dataEmissao": true,
+        "dataValidade": true,
+        "documentoConsultado": true,
+        "nomeEntidade": true,
+        "observacao": true,
+        "possuiDebito": true,
+        "status": true,
+        "uf": true
+      }
+    },
+    "fixture": {
+      "cnpj": "11222333000181",
+      "uf": "SP"
+    }
+  },
+  {
+    "id": "6637c-4540af-748afa2-abfc0-13a8d41a",
+    "code": "br.company.consolidated",
+    "provider": "apibrasil_company_consolidated",
+    "label": "CNPJ Consolidado",
+    "cost": 3.6,
+    "category": "empresas",
+    "description": "Certidões, sanções e pendências de uma empresa pelo CNPJ, com a situação no Simples Nacional e no SIMEI.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "consulta-consolidada-de-pessoa-juridica",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "certidoes": [
+        {
+          "dataEmissao": true,
+          "descricao": true,
+          "emissor": true,
+          "possuiSancao": true,
+          "status": true,
+          "tipo": true
+        }
+      ],
+      "cnpj": true,
+      "constamSancoes": true,
+      "consultaRealizadaEm": true,
+      "dataConsulta": true,
+      "documentoConsultado": true,
+      "eventosFuturosSIMEI": [
+        {
+          "detalhamento": true
+        }
+      ],
+      "eventosFuturosSimplesNacional": [
+        {
+          "detalhamento": true
+        }
+      ],
+      "meiTransportadorAutonomo": [
+        {
+          "detalhamento": true
+        }
+      ],
+      "nome": true,
+      "nomeEmpresarial": true,
+      "nomeFantasia": true,
+      "optanteSimei": true,
+      "optanteSimplesNacional": true,
+      "possuiPendencias": true,
+      "razaoSocial": true,
+      "simeiPeriodosAnteriores": [
+        {
+          "detalhamento": true
+        }
+      ],
+      "simplesNacionalPeriodosAnteriores": [
+        {
+          "detalhamento": true
+        }
+      ],
+      "situacaoSIMEI": true,
+      "situacaoSimplesNacional": true,
+      "status": true,
+      "totalPendencias": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "10846c30-1c6c-4d6f-8467-5863404c1fed",
+    "code": "br.company.fgts_status",
+    "provider": "apibrasil_company_fgts_status",
+    "label": "FGTS Regularidade PJ",
+    "cost": 1.5,
+    "category": "empresas",
+    "description": "Regularidade de uma empresa perante o FGTS pelo CNPJ, com os dados do certificado e o histórico de emissões.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "fgts-regularidade-do-empregador",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "cnpj": true,
+      "dataEmissao": true,
+      "endereco": {
+        "bairro": true,
+        "cep": true,
+        "cidade": true,
+        "logradouro": true,
+        "numero": true,
+        "uf": true
+      },
+      "historico": [
+        {
+          "dataEmissao": true,
+          "numeroCrf": true,
+          "periodoValidade": {
+            "fim": true,
+            "inicio": true
+          }
+        }
+      ],
+      "nomeFantasia": true,
+      "numeroCertificado": true,
+      "periodoValidade": {
+        "fim": true,
+        "inicio": true
+      },
+      "possuiIrregularidade": true,
+      "razaoSocial": true,
+      "regular": true,
+      "status": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "97264bb1-0a5d-4ad8-be1f-865c8b7b79cb",
+    "code": "br.company.fgts",
+    "provider": "apibrasil_company_fgts",
+    "label": "Regularidade do Empregador no FGTS",
+    "cost": 0.95,
+    "category": "empresas",
+    "description": "API Regularidade do Empregador no FGTS",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "fgts-regularidade",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "data_emissao": true,
+      "documento": true,
+      "endereco": {
+        "bairro": true,
+        "cep": true,
+        "cidade": true,
+        "logradouro": true,
+        "numero": true,
+        "uf": true
+      },
+      "historico": [
+        {
+          "data_emissao": true,
+          "numero_crf": true,
+          "validade_fim": true,
+          "validade_inicio": true
+        }
+      ],
+      "inscricao": true,
+      "mensagem_situacao": true,
+      "nome_fantasia": true,
+      "numero_certificado": true,
+      "possui_irregularidade": true,
+      "razao_social": true,
+      "resumo": {
+        "alerta": true
+      },
+      "situacao": true,
+      "total_historico": true,
+      "validade_fim": true,
+      "validade_inicio": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "3ca5884c-b5aa-4a25-bc6e-cab8a5900d60",
+    "code": "br.company.tax_status",
+    "provider": "apibrasil_company_tax_status",
+    "label": "Situação Fiscal Federal da Empresa",
+    "cost": 1.52,
+    "category": "empresas",
+    "description": "API Situação Fiscal Federal da Empresa",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "situacao-fiscal-pj",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "alertas": [
+        {
+          "codigo": true,
+          "descricao": true,
+          "severidade": true
+        }
+      ],
+      "beneficios_fiscais": {
+        "aplicavel": true,
+        "dirbi": {
+          "beneficios": [
+            {
+              "codigo": true,
+              "nome": true,
+              "primeiro_mes": true,
+              "total_12m": true,
+              "total_periodo": true,
+              "ultimo_mes": true
+            }
+          ],
+          "lista_truncada": true,
+          "meses_declarados": true,
+          "por_tributo_12m": [
+            {
+              "tributo": true,
+              "valor": true
+            }
+          ],
+          "possui": true,
+          "primeiro_mes": true,
+          "total_12m": true,
+          "ultimo_mes": true
+        },
+        "ecf": [
+          {
+            "ano": true,
+            "rubricas": [
+              {
+                "descricao": true,
+                "rubrica": true,
+                "valor": true
+              }
+            ],
+            "total": true
+          }
+        ]
+      },
+      "cadastro": {
+        "cnpj_consultado": {
+          "matriz": true,
+          "situacao_cadastral": true
+        },
+        "cnpj_matriz": true,
+        "data_situacao_cadastral": true,
+        "mei": {
+          "optante": true
+        },
+        "municipio": true,
+        "natureza_juridica": {
+          "codigo": true,
+          "descricao": true
+        },
+        "porte": true,
+        "razao_social": true,
+        "simples": {
+          "optante": true
+        },
+        "situacao_cadastral": true,
+        "uf": true
+      },
+      "cnpj_raiz": true,
+      "divida_ativa": {
+        "ajuizada": {
+          "qtd": true,
+          "valor": true
+        },
+        "aplicavel": true,
+        "cnpjs_com_inscricao": true,
+        "em_cobranca_mais_antiga": true,
+        "em_cobranca_no_cnpj_consultado": {
+          "qtd": true,
+          "valor": true
+        },
+        "inscricoes": [
+          {
+            "ajuizada": true,
+            "cnpj": true,
+            "data_inscricao": true,
+            "numero_inscricao": true,
+            "origem": true,
+            "receita": true,
+            "situacao": true,
+            "situacao_inscricao": true,
+            "valor": true
+          }
+        ],
+        "lista_truncada": true,
+        "possui_inscricao": true,
+        "qtd_inscricoes": true,
+        "resumo": {
+          "beneficio_fiscal": {
+            "qtd": true,
+            "qtd_ajuizada": true,
+            "valor": true,
+            "valor_ajuizado": true
+          },
+          "em_cobranca": {
+            "qtd": true,
+            "qtd_ajuizada": true,
+            "subflags": {
+              "discussao_judicial": {
+                "qtd": true,
+                "valor": true
+              },
+              "em_negociacao": {
+                "qtd": true,
+                "valor": true
+              },
+              "falencia_concordata": {
+                "qtd": true,
+                "valor": true
+              },
+              "parcelamento_rescindido": {
+                "qtd": true,
+                "valor": true
+              },
+              "protesto": {
+                "qtd": true,
+                "valor": true
+              }
+            },
+            "valor": true,
+            "valor_ajuizado": true
+          },
+          "garantida": {
+            "qtd": true,
+            "qtd_ajuizada": true,
+            "valor": true,
+            "valor_ajuizado": true
+          },
+          "negociada": {
+            "qtd": true,
+            "qtd_ajuizada": true,
+            "subflags": {
+              "negociacao_bloqueada": {
+                "qtd": true,
+                "valor": true
+              }
+            },
+            "valor": true,
+            "valor_ajuizado": true
+          },
+          "outras": {
+            "qtd": true,
+            "qtd_ajuizada": true,
+            "valor": true,
+            "valor_ajuizado": true
+          },
+          "suspensa_judicial": {
+            "qtd": true,
+            "qtd_ajuizada": true,
+            "valor": true,
+            "valor_ajuizado": true
+          }
+        }
+      },
+      "documento": true,
+      "escopo": true,
+      "fontes": {
+        "beneficios_dirbi": {
+          "atualizado_em": true,
+          "referencia": true
+        },
+        "beneficios_ecf": {
+          "atualizado_em": true,
+          "referencia": true
+        },
+        "cadastro": {
+          "atualizado_em": true,
+          "referencia": true
+        },
+        "imunidade_isencao": {
+          "atualizado_em": true,
+          "referencia": true
+        },
+        "parcelamentos_rfb": {
+          "atualizado_em": true,
+          "referencia": true
+        },
+        "pgfn": {
+          "atualizado_em": true
+        },
+        "regime_tributario": {
+          "atualizado_em": true,
+          "referencia": true
+        }
+      },
+      "imunidade_isencao": {
+        "aplicavel": true
+      },
+      "parcelamentos_rfb": {
+        "adesao_mais_recente": true,
+        "aplicavel": true,
+        "itens": [
+          {
+            "adesao": true,
+            "cnpj": true,
+            "modalidade": true,
+            "qtde_parcelas": true,
+            "saldo_devedor": true,
+            "tipo": true,
+            "valor_parcelado": true
+          }
+        ],
+        "lista_truncada": true,
+        "por_tipo": [
+          {
+            "qtd": true,
+            "saldo_devedor": true,
+            "tipo": true,
+            "valor_parcelado": true
+          }
+        ],
+        "possui": true,
+        "possui_parcelamento_simples_mei": true,
+        "qtd": true,
+        "saldo_devedor": true,
+        "valor_parcelado": true
+      },
+      "possui_divida_ativa": true,
+      "possui_parcelamento": true,
+      "possui_pendencia": true,
+      "regime_tributario": {
+        "aplicavel": true,
+        "itens": [
+          {
+            "ano": true,
+            "forma_tributacao": true,
+            "formas": [
+              true
+            ]
+          }
+        ]
+      },
+      "resumo": {
+        "alerta": true
+      },
+      "situacao": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "9f871d6b-5d9c-4fb2-b8cb-89129e047a08",
+    "code": "br.company.state_registry",
+    "provider": "apibrasil_company_state_registry",
+    "label": "Cadastro Estadual (Sintegra) por CNPJ",
+    "cost": 0.64,
+    "category": "empresas",
+    "description": "API Cadastro Estadual (Sintegra) por CNPJ",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "sintegra-estadual",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      },
+      {
+        "name": "uf",
+        "label": "UF",
+        "kind": "uf"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "empresa": {
+        "atividade_economica_principal": true,
+        "cnpj": true,
+        "nome_empresarial": true
+      },
+      "endereco": {
+        "bairro": true,
+        "cep": true,
+        "logradouro": true,
+        "municipio": true,
+        "numero": true,
+        "uf": true
+      },
+      "inscricao": {
+        "data_situacao": true,
+        "inscricao_estadual": true,
+        "regime_apuracao": true,
+        "situacao": true,
+        "uf": true
+      },
+      "pesquisa": {
+        "cnpj": true,
+        "uf": true
+      },
+      "ressalvas": true,
+      "situacao": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181",
+      "uf": "SP"
+    }
+  },
+  {
+    "id": "fbc3892d-ba20-4c18-9d19-2d4f97576e0d",
+    "code": "br.company.registry",
+    "provider": "apibrasil_company_registry",
+    "label": "Cadastro Oficial de CNPJ da Receita",
+    "cost": 0.95,
+    "category": "empresas",
+    "description": "API Cadastro Oficial de CNPJ da Receita",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "cnpj-receita",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "atividade_principal": {
+        "codigo": true,
+        "descricao": true
+      },
+      "atividades_secundarias": [
+        {
+          "codigo": true,
+          "descricao": true
+        }
+      ],
+      "capital_social": true,
+      "data_inicio_atividade": true,
+      "documento": true,
+      "endereco": {
+        "bairro": true,
+        "cep": true,
+        "logradouro": true,
+        "municipio": true,
+        "municipio_codigo": true,
+        "municipio_ibge": true,
+        "numero": true,
+        "tipo_logradouro": true,
+        "uf": true
+      },
+      "matriz_filial": {
+        "codigo": true,
+        "descricao": true,
+        "matriz": true
+      },
+      "mei": {
+        "optante": true
+      },
+      "natureza_juridica": {
+        "codigo": true,
+        "descricao": true
+      },
+      "nome_fantasia": true,
+      "porte": {
+        "codigo": true,
+        "descricao": true
+      },
+      "razao_social": true,
+      "regime_tributario": [
+        {
+          "ano": true,
+          "escrituracoes": true,
+          "forma_tributacao": true
+        }
+      ],
+      "simples_nacional": {
+        "data_opcao": true,
+        "optante": true
+      },
+      "situacao": true,
+      "situacao_cadastral": {
+        "codigo": true,
+        "data": true,
+        "descricao": true,
+        "motivo": true,
+        "motivo_codigo": true
+      }
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "776132f2-77cb-47e9-b818-1ef5c322bcb6",
+    "code": "br.company.search",
+    "provider": "apibrasil_company_search",
+    "label": "CNPJ Busca",
+    "cost": 1.6,
+    "category": "empresas",
+    "description": "Nome empresarial, início de atividade, CNAE e natureza jurídica.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "cnpj-search",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "results": [
+        {
+          "cnpj": true,
+          "dados_cadastrais": {
+            "cd_cnae_fiscal_principal": true,
+            "cd_cnae_fiscal_secundarios": [
+              true
+            ],
+            "cd_natureza_juridica": true,
+            "cd_ramo_atividade": true,
+            "classificacao_td": true,
+            "cnpj_basico": true,
+            "cnpj_completo": true,
+            "cnpj_consultado": true,
+            "cnpj_dv": true,
+            "cnpj_ordem": true,
+            "data_inicio_atividade": true,
+            "ds_cnae_fiscal_principal": true,
+            "ds_cnae_fiscal_secundarios": [
+              true
+            ],
+            "ds_natureza_juridica": true,
+            "ds_ramo_atividade": true,
+            "identificador_matriz_filial": true,
+            "nome_fantasia": true,
+            "razao_social_nome_empresarial": true
+          }
+        }
+      ]
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "344f7970-616c-445c-9a87-ac0dcc3d152b",
+    "code": "br.company.registration_summary",
+    "provider": "apibrasil_company_registration_summary",
+    "label": "CNPJ Cadastral",
+    "cost": 2.2,
+    "category": "empresas",
+    "description": "Nome e natureza jurídica da empresa. Sem dados dos sócios.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "cnpj-cadastral",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "resultado": {
+        "nome": true,
+        "legalNatureCode": true,
+        "legalNatureDescription": true,
+        "size": true
+      }
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "d44b798d-b54d-48e9-a953-e4e3b79ea1fc",
+    "code": "br.company.registry_simples",
+    "provider": "apibrasil_company_registry_simples",
+    "label": "CNPJ Receita e Simples",
+    "cost": 6.35,
+    "category": "empresas",
+    "description": "Cadastro da empresa, atividade econômica e enquadramento tributário.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "receita-federal-pj-v3",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "results": {
+        "capital_social": true,
+        "cnae_principal": {
+          "codigo": true,
+          "descricao": true
+        },
+        "cnae_secundarias": [
+          {
+            "codigo": true,
+            "descricao": true
+          }
+        ],
+        "consulta_parcial": true,
+        "correio_eletronico": true,
+        "data_abertura": true,
+        "documento": true,
+        "endereco": {
+          "bairro": true,
+          "cep": true,
+          "logradouro": true,
+          "municipio": {
+            "codigo": true,
+            "descricao": true
+          },
+          "numero": true,
+          "pais": {
+            "codigo": true,
+            "descricao": true
+          },
+          "tipo_logradouro": true,
+          "uf": true
+        },
+        "informacoes_adicionais": {
+          "lista_periodos_simples": [
+            {
+              "data_inicio": true
+            }
+          ],
+          "optante_mei": true,
+          "optante_simples": true
+        },
+        "municipio_jurisdicao": {
+          "codigo": true,
+          "descricao": true
+        },
+        "natureza_juridica": {
+          "codigo": true,
+          "descricao": true
+        },
+        "nome_empresarial": true,
+        "nome_fantasia": true,
+        "porte": true,
+        "situacao_cadastral": {
+          "codigo": true,
+          "data": true
+        },
+        "tipo_estabelecimento": true
+      }
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "9a8a4269-dd7e-11f1-98bb-bc24118aba26",
+    "code": "br.company.activity",
+    "provider": "apibrasil_company_activity",
+    "label": "Indicador de Atividade",
+    "cost": 2.84,
+    "category": "empresas",
+    "description": "Consulta indicadores de atividade de uma empresa pelo CNPJ.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "indicador-atividade",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "cnpj": true,
+      "possui_atividade": true,
+      "nivel_atividade": true,
+      "numero_filiais": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "98b0a367-dd7e-11f1-98bb-bc24118aba26",
+    "code": "br.company.headquarters",
+    "provider": "apibrasil_company_headquarters",
+    "label": "Matriz e Filiais",
+    "cost": 4.33,
+    "category": "empresas",
+    "description": "Consulta a matriz e as filiais associadas ao CNPJ.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "matriz-filial",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "cnpj": true,
+      "conteudo": {
+        "dados_filiais": [
+          {
+            "cidade": true,
+            "status_receita": true,
+            "uf": true
+          }
+        ],
+        "resumo": {
+          "cnpj": true,
+          "cnpj_matriz": true,
+          "qtde_filiais_ativas": true,
+          "qtde_filiais_baixadas": true,
+          "qtde_filiais_irregulares": true
+        }
+      },
+      "existe_informacao": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "961c0e3f-9fac-4f67-a99b-e45f206df7a1",
+    "code": "br.company.simei",
+    "provider": "apibrasil_company_simei",
+    "label": "Optante pelo Simples e SIMEI",
+    "cost": 0.95,
+    "category": "empresas",
+    "description": "API Optante pelo Simples e SIMEI",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "optante-simples",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "documento": true,
+      "enquadrado_simei": true,
+      "optante_simples_nacional": true,
+      "razao_social": true,
+      "regime_regular_cbs": true,
+      "regime_regular_ibs": true,
+      "simples_periodos_anteriores": [
+        {
+          "data_fim": true,
+          "data_inicio": true,
+          "detalhamento": true
+        }
+      ],
+      "situacao": true,
+      "situacao_simei": true,
+      "situacao_simples_nacional": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "978d242a-dd7e-11f1-98bb-bc24118aba26",
+    "code": "br.company.profile",
+    "provider": "apibrasil_company_profile",
+    "label": "Perfil CNPJ",
+    "cost": 15.7,
+    "category": "empresas",
+    "description": "Consulta o perfil de uma empresa pelo CNPJ.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "perfil-cnpj",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "cnpj": true,
+      "existe_informacao": true,
+      "dados_gerais": {
+        "data_fundacao": true,
+        "documento": true,
+        "endereco": {
+          "cep": true,
+          "cidade": true,
+          "endereco": true,
+          "numero": true,
+          "uf": true
+        },
+        "existe_informacao": true,
+        "nome": true
+      },
+      "detalhes": {
+        "atividades": [
+          {
+            "atividade": true,
+            "cnae": true,
+            "tipo": true
+          }
+        ],
+        "capital_social": true
+      }
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "98789062-dd7e-11f1-98bb-bc24118aba26",
+    "code": "br.company.simples_status",
+    "provider": "apibrasil_company_simples_status",
+    "label": "Simples Nacional por CNPJ",
+    "cost": 1.9,
+    "category": "empresas",
+    "description": "Consulta a opção de uma empresa pelo Simples Nacional e pelo MEI a partir do CNPJ.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "simples-nacional-cnpj",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "cnpj": true,
+      "conteudo": {
+        "cnpj": true,
+        "dados_mei_simples_nacional": {
+          "data_exclusao_mei": true,
+          "data_exclusao_simples": true,
+          "data_opcao_mei": true,
+          "data_opcao_simples": true,
+          "optante_mei": true,
+          "optante_simples": true
+        },
+        "data_fundacao": true,
+        "data_situacao_receita": true,
+        "fantasia": true,
+        "natureza_juridica": true,
+        "porte_empresa": true,
+        "razao_social": true,
+        "situacao_receita": true
+      },
+      "existe_informacao": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "98412e85-dd7e-11f1-98bb-bc24118aba26",
+    "code": "br.company.state_status",
+    "provider": "apibrasil_company_state_status",
+    "label": "Sintegra por CNPJ",
+    "cost": 1.41,
+    "category": "empresas",
+    "description": "Consulta inscrição estadual e situação cadastral de uma empresa pelo CNPJ, com opção de informar a UF.",
+    "path": "/consulta/cnpj/credits",
+    "tipo": "sintegra-cnpj",
+    "fields": [
+      {
+        "name": "cnpj",
+        "label": "CNPJ",
+        "kind": "cnpj"
+      }
+    ],
+    "outputRoot": "dados",
+    "output": {
+      "cnpj": true,
+      "content": {
+        "cnae": true,
+        "data_inscricao_estadual": true,
+        "data_situacao_cadastral": true,
+        "documento": true,
+        "endereco": {
+          "bairro": true,
+          "cep": true,
+          "cidade": true,
+          "numero": true,
+          "rua": true,
+          "uf": true
+        },
+        "inscricao_estadual": true,
+        "mensagem": {
+          "descricao": true
+        },
+        "nome_fantasia": true,
+        "outras_inscricoes": [
+          {
+            "cnae": true,
+            "data_inscricao_estadual": true,
+            "data_situacao_cadastral": true,
+            "documento": true,
+            "endereco": {
+              "bairro": true,
+              "cep": true,
+              "cidade": true,
+              "numero": true,
+              "rua": true,
+              "uf": true
+            },
+            "inscricao_estadual": true,
+            "mensagem": {
+              "descricao": true
+            },
+            "nome_fantasia": true,
+            "porte": true,
+            "razao_social": true,
+            "regime_apuracao": true,
+            "situacao_cadastral": true,
+            "uf": true
+          }
+        ],
+        "porte": true,
+        "razao_social": true,
+        "regime_apuracao": true,
+        "situacao_cadastral": true,
+        "uf": true
+      },
+      "existe_informacao": true
+    },
+    "fixture": {
+      "cnpj": "11222333000181"
+    }
+  },
+  {
+    "id": "4fa00554-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.demographics",
+    "provider": "apibrasil_area_demographics",
+    "label": "Dados Sociodemográficos por CEP",
+    "cost": 0.44,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/sociodemografico-cep/credits",
+    "tipo": "sociodemografico-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "4fd44b80-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.food",
+    "provider": "apibrasil_area_food",
+    "label": "Gastos com Alimentação por CEP",
+    "cost": 0.13,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/gastos-alimentacao-cep/credits",
+    "tipo": "gastos-alimentacao-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "gastos_com_alimentacao": {
+        "alimentacao": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "500afa1b-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.health",
+    "provider": "apibrasil_area_health",
+    "label": "Gastos com Assistência à Saúde por CEP",
+    "cost": 0.13,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/gastos-saude-cep/credits",
+    "tipo": "gastos-saude-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "gastos_com_assistencia_a_saude": {
+        "consulta_e_tratamento_dentario": true,
+        "consulta_medica": true,
+        "exames_diversos": true,
+        "hospitalizacao": true,
+        "material_de_tratamento": true,
+        "outros_assistencia_a_saude": true,
+        "planos_de_seguro_saude": true,
+        "remedios": true,
+        "saude": true,
+        "servicos_de_cirurgia": true,
+        "tratamento_medico_e_ambulatorial": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "5074c0e5-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.consumption",
+    "provider": "apibrasil_area_consumption",
+    "label": "Gastos com Consumo por CEP",
+    "cost": 0.13,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/gastos-consumo-cep/credits",
+    "tipo": "gastos-consumo-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "gastos_com_consumo": {
+        "alimentacao": true,
+        "despesas_de_consumo": true,
+        "despesas_diversas": true,
+        "educacao": true,
+        "fumo": true,
+        "habitacao": true,
+        "higiene_e_cuidados_pessoais": true,
+        "recreacao_e_cultura": true,
+        "saude": true,
+        "servicos_pessoais": true,
+        "transporte": true,
+        "vestuario": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "50c6b7a7-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.expenses",
+    "provider": "apibrasil_area_expenses",
+    "label": "Gastos com Despesas Diversas por CEP",
+    "cost": 0.13,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/gastos-despesas-diversas-cep/credits",
+    "tipo": "gastos-despesas-diversas-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "gastos_com_despesas_diversas": {
+        "cerimonias_e_festas": true,
+        "consertos_de_artigos_do_lar": true,
+        "correios": true,
+        "despesas_diversas": true,
+        "fumo": true,
+        "imoveis_de_uso_ocasional": true,
+        "jogos_e_apostas": true,
+        "outras_despesas_diversas": true,
+        "servicos_profissionais": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "5118005f-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.education",
+    "provider": "apibrasil_area_education",
+    "label": "Gastos com Educação por CEP",
+    "cost": 0.13,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/gastos-educacao-cep/credits",
+    "tipo": "gastos-educacao-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "gastos_com_educacao": {
+        "artigos_escolares": true,
+        "cursos_regulares": true,
+        "cursos_superiores": true,
+        "educacao": true,
+        "livros_didaticos_e_revistas_tecnicas": true,
+        "outros_cursos_e_atividades": true,
+        "outros_educacao": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "1499fcb4-de5b-11f1-98bb-bc24118aba26",
+    "code": "br.area.housing",
+    "provider": "apibrasil_area_housing",
+    "label": "Gastos com Habitação por CEP",
+    "cost": 0.13,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/gastos-habitacao-cep/credits",
+    "tipo": "gastos-habitacao-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "gastos_com_habitacao": {
+        "aluguel": true,
+        "artigos_de_limpeza": true,
+        "condominio": true,
+        "consertos_de_artigos_pessoais": true,
+        "eletrodomesticos": true,
+        "habitacao": true,
+        "manutencao_do_lar": true,
+        "mobiliarios_e_artigos_do_lar": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "514bb2c1-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.other",
+    "provider": "apibrasil_area_other",
+    "label": "Gastos com Outras Despesas por CEP",
+    "cost": 0.13,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/gastos-outras-despesas-cep/credits",
+    "tipo": "gastos-outras-despesas-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "gastos_com_outras_despesas": {
+        "aumento_do_ativo": true,
+        "contribuicoes_trabalhistas": true,
+        "diminuicao_do_passivo": true,
+        "emprestimo_e_carne": true,
+        "imovel_aquisicao": true,
+        "imovel_reforma": true,
+        "impostos": true,
+        "outras_despesas": true,
+        "outros_investimentos": true,
+        "pensoes_mesadas_e_doacoes": true,
+        "prestacao_de_imovel": true,
+        "previdencia_privada": true,
+        "servicos_bancarios": true,
+        "total_de_gasto_em_outras_despesas": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "518552e7-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.culture",
+    "provider": "apibrasil_area_culture",
+    "label": "Gastos com Recreação e Cultura por CEP",
+    "cost": 0.13,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/gastos-recreacao-cultura-cep/credits",
+    "tipo": "gastos-recreacao-cultura-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "gastos_com_recreacao_e_cultura": {
+        "brinquedos_e_jogos": true,
+        "outros_recreacao_e_cultura": true,
+        "periodicos": true,
+        "recreacao_e_cultura": true,
+        "recreacoes_e_esportes": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "14c9f48b-de5b-11f1-98bb-bc24118aba26",
+    "code": "br.area.services",
+    "provider": "apibrasil_area_services",
+    "label": "Gastos com Serviços por CEP",
+    "cost": 0.13,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/gastos-servicos-cep/credits",
+    "tipo": "gastos-servicos-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "gastos_com_servicos": {
+        "agua_e_esgoto": true,
+        "energia_eletrica": true,
+        "gas": true,
+        "outros_serviços_e_taxas": true,
+        "pacote_3play": true,
+        "total_gasto_servicos_taxas": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "51ba689b-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.transport",
+    "provider": "apibrasil_area_transport",
+    "label": "Gastos com Transporte por CEP",
+    "cost": 0.13,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/gastos-transporte-cep/credits",
+    "tipo": "gastos-transporte-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "gastos_com_transporte": {
+        "alcool": true,
+        "aquisicao_de_veiculos": true,
+        "gasolina": true,
+        "manutencao_de_veiculo": true,
+        "outros_transportes": true,
+        "transporte": true,
+        "transporte_urbano": true,
+        "viagens_esporadicas": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "51f01970-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.clothing",
+    "provider": "apibrasil_area_clothing",
+    "label": "Gastos com Vestuário por CEP",
+    "cost": 0.13,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/gastos-vestuario-cep/credits",
+    "tipo": "gastos-vestuario-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "gastos_com_vestuario": {
+        "calcados_e_apetrechos": true,
+        "joias_e_bijuterias": true,
+        "tecidos_e_armarinhos": true,
+        "vestuario": true,
+        "vestuario_feminino": true,
+        "vestuario_infantil": true,
+        "vestuario_maculino": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "5225f242-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.economy",
+    "provider": "apibrasil_area_economy",
+    "label": "Indicadores Macroeconômicos por CEP",
+    "cost": 0.44,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/indicadores-macroeconomicos-cep/credits",
+    "tipo": "indicadores-macroeconomicos-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "indicadores_macroeconomicos": {
+        "atividade_economica": true,
+        "crescimento_economico": true,
+        "crescimento_urbanistico": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "525bcd2f-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.infrastructure",
+    "provider": "apibrasil_area_infrastructure",
+    "label": "Índices de Infraestrutura Urbana por CEP",
+    "cost": 0.24,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/infraestrutura-urbana-cep/credits",
+    "tipo": "infraestrutura-urbana-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "infraestrutura_urbana": {
+        "estrutura_compacta": true,
+        "infraestrutura_urbana": true,
+        "maturidade_familiar": true,
+        "padrao_de_vida": true,
+        "poder_aquisitivo": true,
+        "qualidade_de_vida": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "529077f3-de4d-11f1-98bb-bc24118aba26",
+    "code": "br.area.health_prices",
+    "provider": "apibrasil_area_health_prices",
+    "label": "Preços de Serviços de Saúde por CEP",
+    "cost": 0.24,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/precos-servicos-saude-cep/credits",
+    "tipo": "precos-servicos-saude-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "seguro_precos_referentes_aos_servicos_de_saude": [
+        {
+          "seguro_automovel": true,
+          "seguro_moto_compreensivo": true,
+          "seguro_moto_nao_compreensivo": true,
+          "seguro_residencial": true,
+          "seguro_saude": true,
+          "seguro_saude_modalidade_adesao": true,
+          "seguro_saude_modalidade_empresarial": true,
+          "seguro_saude_modalidade_individual": true,
+          "seguro_vida": true
+        }
+      ]
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "15553e8e-de5b-11f1-98bb-bc24118aba26",
+    "code": "br.area.competition",
+    "provider": "apibrasil_area_competition",
+    "label": "Score de Concorrência por CEP",
+    "cost": 0.44,
+    "category": "enderecos",
+    "description": "Indicadores agregados da região do CEP. Não descrevem um morador individual.",
+    "path": "/consulta/score-concorrencia-cep/credits",
+    "tipo": "score-concorrencia-cep",
+    "fields": [
+      {
+        "name": "cep",
+        "label": "CEP",
+        "kind": "cep"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "cep": true,
+      "score_de_concorrencia": {
+        "alimentacao": true,
+        "artigos_culturais": true,
+        "atendimento_hospitalar": true,
+        "farmacia": true,
+        "hoteis_e_airbnb": true,
+        "informatica": true,
+        "material_de_construcao": true,
+        "posto_de_combustivel": true,
+        "saude_outros": true,
+        "supermercados_e_mercados": true,
+        "varejo_outros": true
+      }
+    },
+    "fixture": {
+      "cep": "01001000"
+    }
+  },
+  {
+    "id": "bea49bc8-4a08-4d56-af4e-5bcc95de3020",
+    "code": "br.vehicle.basic",
+    "provider": "apibrasil_vehicle_basic",
+    "label": "Agregados Básica",
+    "cost": 0.14,
+    "category": "veiculos",
+    "description": "Dados técnicos do veículo. Sem identificação de proprietário.",
+    "path": "/consulta/veiculos/credits",
+    "tipo": "agregados-basica",
+    "fields": [
+      {
+        "name": "placa",
+        "label": "Placa",
+        "kind": "placa"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "fabricante": true,
+      "modelo": true,
+      "modelo_bruto": true,
+      "ano_fabricacao": true,
+      "ano_modelo": true,
+      "combustivel": true,
+      "tipo_veiculo": true,
+      "especie": true,
+      "cor": true,
+      "tipo_carroceria": true,
+      "nacionalidade": true,
+      "potencia": true,
+      "quantidade_eixo": true,
+      "cilindradas": true,
+      "capacidade_max_tracao": true,
+      "peso_bruto_total": true,
+      "quantidade_lugares": true,
+      "uf_jurisdicao": true,
+      "cidade": true
+    },
+    "fixture": {
+      "placa": "ABC1234"
+    }
+  },
+  {
+    "id": "372a1c86-65ae-48a8-bc4b-9bd16635ab8b",
+    "code": "br.vehicle.spec_fipe",
+    "provider": "apibrasil_vehicle_spec_fipe",
+    "label": "Agregados com Código FIPE",
+    "cost": 0.6,
+    "category": "veiculos",
+    "description": "Dados técnicos do veículo. Sem identificação de proprietário.",
+    "path": "/consulta/veiculos/credits",
+    "tipo": "agregados-v2",
+    "fields": [
+      {
+        "name": "placa",
+        "label": "Placa",
+        "kind": "placa"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "anoFabricacao": true,
+      "anoModelo": true,
+      "caixaCambio": true,
+      "capacidadePassageiro": true,
+      "categoria": true,
+      "cidade": true,
+      "cilindradas": true,
+      "codigoCombustivel": true,
+      "codigoFipe": [
+        {
+          "codigo": true
+        }
+      ],
+      "codigoMarcaModelo": true,
+      "codigoMunicipio": true,
+      "combustivel": true,
+      "corVeiculo": true,
+      "eixoTraseiroDif": true,
+      "especieVeiculo": true,
+      "familia": true,
+      "marca": true,
+      "marcaModelo": true,
+      "modelo": true,
+      "municipio": true,
+      "nacionalidade": true,
+      "potencia": true,
+      "procedencia": true,
+      "tipoCarroceria": true,
+      "tipoVeiculo": true,
+      "uf": true
+    },
+    "fixture": {
+      "placa": "ABC1234"
+    }
+  },
+  {
+    "id": "316e4578-3212-48db-9170-5a37ae855166",
+    "code": "br.vehicle.version",
+    "provider": "apibrasil_vehicle_version",
+    "label": "Agregados com Versão",
+    "cost": 0.08,
+    "category": "veiculos",
+    "description": "Dados técnicos do veículo. Sem identificação de proprietário.",
+    "path": "/consulta/veiculos/credits",
+    "tipo": "agregados-propria",
+    "fields": [
+      {
+        "name": "placa",
+        "label": "Placa",
+        "kind": "placa"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "fabricante": true,
+      "marca": true,
+      "marcaDetalhes": {
+        "nome": true,
+        "fipeId": true
+      },
+      "modelo": true,
+      "modelo_bruto": true,
+      "modeloDetalhes": {
+        "nome": true,
+        "sintetico": true,
+        "origem": true
+      },
+      "versao": true,
+      "ano_fabricacao": true,
+      "ano_modelo": true,
+      "motor_descricao": true,
+      "transmissao_descricao": true,
+      "combustivel": true,
+      "tipo_veiculo": true,
+      "especie": true,
+      "cor": true,
+      "tipo_carroceria": true,
+      "nacionalidade": true,
+      "potencia": true,
+      "carga": true,
+      "quantidade_eixo": true,
+      "quantidade_portas": true,
+      "cilindradas": true,
+      "capacidade_max_tracao": true,
+      "peso_bruto_total": true,
+      "quantidade_lugares": true,
+      "tipo_montagem": true,
+      "uf_jurisdicao": true,
+      "cidade": true,
+      "pais_fabricacao": true
+    },
+    "fixture": {
+      "placa": "ABC1234"
+    }
+  },
+  {
+    "id": "31f7652d-3f48-489d-b8f9-75b0c78ab85b",
+    "code": "br.vehicle.simple",
+    "provider": "apibrasil_vehicle_simple",
+    "label": "Agregados Simples",
+    "cost": 0.02,
+    "category": "veiculos",
+    "description": "Dados técnicos do veículo. Sem identificação de proprietário.",
+    "path": "/consulta/veiculos/credits",
+    "tipo": "agregados-simples",
+    "fields": [
+      {
+        "name": "placa",
+        "label": "Placa",
+        "kind": "placa"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "tipo": true,
+      "marca": {
+        "fabricante": true,
+        "modelo": true,
+        "modelo_bruto": true
+      },
+      "ano": {
+        "fabricacao": true,
+        "modelo": true
+      },
+      "estado": {
+        "municipio": true,
+        "uf": true
+      },
+      "cor": true
+    },
+    "fixture": {
+      "placa": "ABC1234"
+    }
+  },
+  {
+    "id": "2056e4571-3211-b8db-1170-5a37ae855",
+    "code": "br.vehicle.vin",
+    "provider": "apibrasil_vehicle_vin",
+    "label": "Decodificador Chassi",
+    "cost": 0.08,
+    "category": "veiculos",
+    "description": "Dados técnicos do veículo. Sem identificação de proprietário.",
+    "path": "/consulta/veiculos/credits",
+    "tipo": "agregados-chassi",
+    "fields": [
+      {
+        "name": "chassi",
+        "label": "Chassi",
+        "kind": "chassi"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "fabricante": true,
+      "marca": true,
+      "marcaDetalhes": {
+        "nome": true,
+        "fipeId": true
+      },
+      "modelo": true,
+      "modelo_bruto": true,
+      "modeloDetalhes": {
+        "nome": true,
+        "sintetico": true,
+        "origem": true
+      },
+      "versao": true,
+      "ano_fabricacao": true,
+      "ano_modelo": true,
+      "motor_descricao": true,
+      "transmissao_descricao": true,
+      "combustivel": true,
+      "tipo_veiculo": true,
+      "especie": true,
+      "cor": true,
+      "tipo_carroceria": true,
+      "nacionalidade": true,
+      "potencia": true,
+      "carga": true,
+      "quantidade_eixo": true,
+      "quantidade_portas": true,
+      "cilindradas": true,
+      "capacidade_max_tracao": true,
+      "peso_bruto_total": true,
+      "quantidade_lugares": true,
+      "tipo_montagem": true,
+      "uf_jurisdicao": true,
+      "cidade": true,
+      "pais_fabricacao": true
+    },
+    "fixture": {
+      "chassi": "9BWZZZ377VT004251"
+    }
+  },
+  {
+    "id": "e0b9a225-4ee3-4f9b-9377-dea943ad2587",
+    "code": "br.vehicle.decoder",
+    "provider": "apibrasil_vehicle_decoder",
+    "label": "Decodificador com Agregados",
+    "cost": 5.25,
+    "category": "veiculos",
+    "description": "Dados técnicos do veículo. Sem identificação de proprietário.",
+    "path": "/consulta/veiculos/credits",
+    "tipo": "decodificador-agregados",
+    "fields": [
+      {
+        "name": "placa",
+        "label": "Placa",
+        "kind": "placa"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "anoFabricacao": true,
+      "anoModelo": true,
+      "capMaxTracao": true,
+      "capacidadeCarga": true,
+      "capacidadePassageiro": true,
+      "categoria": true,
+      "cidade": true,
+      "cilindradas": true,
+      "codigoCombustivel": true,
+      "codigoMarcaModelo": true,
+      "combustivel": true,
+      "corVeiculo": true,
+      "decodificadorPrecificador": {
+        "anoModelo": true,
+        "categoria": true,
+        "localFabricacao": true,
+        "marca": true,
+        "modelo": true,
+        "origem": true,
+        "pais": true,
+        "potenciaMotor": true,
+        "precificadorI": [
+          {
+            "codigo": true,
+            "combustivel": true,
+            "marca": true,
+            "modelo": true,
+            "valor": true
+          }
+        ],
+        "precificadorII": [
+          {
+            "marca": true,
+            "modelo": true,
+            "valor": true,
+            "versao": true
+          }
+        ],
+        "regiao": true,
+        "tipoCarroceria": true,
+        "versao": true
+      },
+      "eixos": true,
+      "especieVeiculo": true,
+      "marcaModelo": true,
+      "municipio": true,
+      "municipioEmplacamento": true,
+      "nacionalidade": true,
+      "pbt": true,
+      "potencia": true,
+      "procedencia": true,
+      "qtdPax": true,
+      "situacaoVeiculo": true,
+      "tipoCarroceria": true,
+      "tipoMontagem": true,
+      "tipoVeiculo": true,
+      "uf": true
+    },
+    "fixture": {
+      "placa": "ABC1234"
+    }
+  },
+  {
+    "id": "b22gf539-bf4d-4z7f-8fc4-ba88f171as4b",
+    "code": "br.vehicle.specification",
+    "provider": "apibrasil_vehicle_specification",
+    "label": "Ficha Técnica",
+    "cost": 2.98,
+    "category": "veiculos",
+    "description": "Dados técnicos do veículo. Sem identificação de proprietário.",
+    "path": "/consulta/veiculos/credits",
+    "tipo": "ficha-tecnica",
+    "fields": [
+      {
+        "name": "placa",
+        "label": "Placa",
+        "kind": "placa"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "veicular": {
+        "ficha_tecnica_veicular": {
+          "ano_fabricacao": true,
+          "ano_modelo": true,
+          "caixa_cambio": true,
+          "cambio": true,
+          "cor_veiculo": true,
+          "direcao": true,
+          "equipamentos": [
+            {
+              "descricao": true,
+              "disponibilidade": true
+            }
+          ],
+          "freio_dianteiro": true,
+          "freio_traseiro": true,
+          "marca_modelo": true,
+          "medicao_combustivel": [
+            {
+              "cilindradas": true,
+              "combustivel": true,
+              "consumo_cidade": true,
+              "consumo_estrada": true,
+              "potencia": true,
+              "tempo_zero_a_cem": true,
+              "torque": true,
+              "velocidade_maxima": true
+            }
+          ],
+          "medidas": {
+            "altura": true,
+            "comprimento": true,
+            "entre_eixos": true,
+            "largura": true,
+            "peso": true,
+            "porta_malas": true,
+            "tanque_combustivel": true
+          },
+          "motor": true,
+          "municipio": true,
+          "procedencia": true,
+          "quantidade_passageiros": true,
+          "quantidade_portas": true,
+          "segmento": true,
+          "status_retorno": {
+            "codigo": true,
+            "descricao": true
+          },
+          "sub_modelo": true,
+          "sub_segmento": true,
+          "suspensao_dianteira": true,
+          "suspensao_traseira": true,
+          "tipo_tracao": true,
+          "uf": true,
+          "versao": true
+        }
+      }
+    },
+    "fixture": {
+      "placa": "ABC1234"
+    }
+  },
+  {
+    "id": "9060566c-debd-11f1-98bb-bc24118aba26",
+    "code": "br.vehicle.spec_plate",
+    "provider": "apibrasil_vehicle_spec_plate",
+    "label": "Ficha Técnica por Placa",
+    "cost": 4.09,
+    "category": "veiculos",
+    "description": "Dados técnicos do veículo. Sem identificação de proprietário.",
+    "path": "/consulta/veiculos/credits",
+    "tipo": "ficha-tecnica-placa",
+    "fields": [
+      {
+        "name": "placa",
+        "label": "Placa",
+        "kind": "placa"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "ano_fabricacao": true,
+      "ano_modelo": true,
+      "capacidade_passageiros": true,
+      "categoria": true,
+      "cilindradas": true,
+      "codigo_combustivel": true,
+      "codigo_marca_modelo": true,
+      "codigo_modelo": true,
+      "codigo_municipio": true,
+      "codigos_fipe": [
+        true
+      ],
+      "combustivel": true,
+      "cor": true,
+      "eixos": true,
+      "especie": true,
+      "familia": true,
+      "marca": true,
+      "marca_modelo": true,
+      "municipio": true,
+      "nacionalidade": true,
+      "num_motor": true,
+      "potencia_cv": true,
+      "procedencia": true,
+      "tipo_carroceria": true,
+      "tipo_veiculo": true,
+      "uf": true
+    },
+    "fixture": {
+      "placa": "ABC1234"
+    }
+  },
+  {
+    "id": "a20asj1a94-ecaf-21b7-a765-12a56aa66",
+    "code": "br.vehicle.plate",
+    "provider": "apibrasil_vehicle_plate",
+    "label": "Placa Dados Básica",
+    "cost": 2.5,
+    "category": "veiculos",
+    "description": "Dados técnicos do veículo. Sem identificação de proprietário.",
+    "path": "/consulta/veiculos/credits",
+    "tipo": "veiculos-dados-v1",
+    "fields": [
+      {
+        "name": "placa",
+        "label": "Placa",
+        "kind": "placa"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "ano_fabricacao": true,
+      "ano_modelo": true,
+      "capacidade_carga_kg": true,
+      "capacidade_passageiros": true,
+      "cidade_placa": true,
+      "cilindros": true,
+      "combustivel": true,
+      "cor": true,
+      "eixos": true,
+      "especie": true,
+      "estado_placa": true,
+      "modelo_marca": true,
+      "motor": true,
+      "origem": true,
+      "potencia": true,
+      "proprietario_documento": true,
+      "proprietario_documento_tipo": true,
+      "proprietario_nome": true,
+      "status": true,
+      "tanque_litros": true,
+      "tipo_veiculo": true
+    },
+    "fixture": {
+      "placa": "ABC1234"
+    }
+  },
+  {
+    "id": "s1ac7a9-ecaf-44b7-a115-99b6741112a",
+    "code": "br.vehicle.price",
+    "provider": "apibrasil_vehicle_price",
+    "label": "FIPE e histórico de preços por placa",
+    "cost": 0.1,
+    "category": "veiculos",
+    "description": "Dados técnicos do veículo. Sem identificação de proprietário.",
+    "path": "/consulta/veiculos/credits",
+    "tipo": "fipe-chassi",
+    "fields": [
+      {
+        "name": "placa",
+        "label": "Placa",
+        "kind": "placa"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "confianca": true,
+      "resultados": [
+        {
+          "anoFabricacao": true,
+          "anoModelo": true,
+          "categoria": true,
+          "codigoFipe": true,
+          "combustivel": true,
+          "cor": true,
+          "estimativaProximoMes": {
+            "confianca": true,
+            "maximo": true,
+            "mensagem": true,
+            "mes": true,
+            "minimo": true,
+            "valor": true,
+            "variacaoPercentual": true
+          },
+          "historico": [
+            {
+              "mes": true,
+              "valor": true
+            }
+          ],
+          "marca": true,
+          "mesReferencia": true,
+          "modelo": true,
+          "principal": true,
+          "valor": true
+        }
+      ]
+    },
+    "fixture": {
+      "placa": "ABC1234"
+    }
+  },
+  {
+    "id": "b5b42e9f-46c3-4713-aa72-c6df3c189059",
+    "code": "br.phone.operator",
+    "provider": "apibrasil_phone_operator",
+    "label": "Operadora e portabilidade",
+    "cost": 0.04,
+    "category": "pessoas_contatos",
+    "description": "Operadora de origem e histórico de portabilidade. Não identifica o titular nem comprova linha ativa.",
+    "path": "/consulta/telefone/credits",
+    "tipo": "telefone-operadora",
+    "fields": [
+      {
+        "name": "phone",
+        "label": "Telefone com DDD",
+        "kind": "phone"
+      }
+    ],
+    "outputRoot": "",
+    "output": {
+      "results": [
+        {
+          "historico": [
+            {
+              "prestadora": true,
+              "razao_social": true,
+              "data": true,
+              "mensagem": true
+            }
+          ]
+        }
+      ]
+    },
+    "fixture": {
+      "phone": "11999999998"
+    }
+  }
+]

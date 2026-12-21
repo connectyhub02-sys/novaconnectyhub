@@ -47,6 +47,11 @@ export function parseApiBrasilResult(raw:unknown,serviceCode:string,input:Record
  if(actualCostBrl===null||(extra!==undefined&&apiBrasilMoney(extra)!==0))throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
  // Strip account details and all fields not part of the reviewed output contract.
  const data=record(body.data);let result:Record<string,unknown>;
+ if(serviceCode==='br.phone.operator'&&input.phone&&body.homolog===false){
+  const expected=String(input.phone).replace(/\D/g,'').replace(/^(?:00)?55(?=\d{10,11}$)/,'');
+  const returned=Array.isArray(data.results)?record(data.results[0]).telefone:null;
+  if(!returned||String(returned).replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'')!==expected)throw Error('INTELLIGENCE_PROVIDER_UNCERTAIN');
+ }
  const reviewed=reviewedApiBrasilResult(serviceCode,body.data);
  if(reviewed)return {result:reviewed,actualCostBrl,warnings:['Dados da fonte na data da consulta. Consulte as limitações descritas no serviço.']};
  switch(serviceCode){

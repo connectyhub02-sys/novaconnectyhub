@@ -245,15 +245,15 @@ it('records internal real usage once without a customer ledger entry, including 
  await db.query("insert into organization_members(organization_id,user_id,role) values($1,$2,'owner')",[org,admin]);
  const before=await balance(),ledger=(await db.query('select count(*) n from intelligence_ledger')).rows[0];
  const input={serviceCode:'br.address.lookup',input:{cep:'01001000'},purpose:'Verificar endereco interno',idempotencyKey:randomUUID(),maxCostBrl:0,sandbox:false};
- const first=await executeInternalConsultation(admin,input);expect(first).toMatchObject({internalUse:true,creditsCharged:0,status:'completed'});
+ const first=await executeInternalConsultation(admin,input,org);expect(first).toMatchObject({internalUse:true,creditsCharged:0,status:'completed'});
  await expect(requestResult(org,first.requestId,client as never)).rejects.toThrow('REQUEST_NOT_FOUND');
- expect(await executeInternalConsultation(admin,input)).toEqual(first);expect(fetcher).toHaveBeenCalledOnce();expect(await balance()).toBe(before);
+ expect(await executeInternalConsultation(admin,input,org)).toEqual(first);expect(fetcher).toHaveBeenCalledOnce();expect(await balance()).toBe(before);
  expect((await db.query('select count(*) n from intelligence_ledger')).rows[0]).toEqual(ledger);
- await expect(executeInternalConsultation(other,input)).rejects.toThrow('ADMIN_REQUIRED');
+ await expect(executeInternalConsultation(other,input,org)).rejects.toThrow('ADMIN_REQUIRED');
  fetcher.mockRejectedValueOnce(Error('network timeout'));
  const failure={...input,idempotencyKey:randomUUID()};
- await expect(executeInternalConsultation(admin,failure)).rejects.toThrow('REQUEST_PENDING');
- await expect(executeInternalConsultation(admin,failure)).rejects.toThrow('REQUEST_PENDING');
+ await expect(executeInternalConsultation(admin,failure,org)).rejects.toThrow('REQUEST_PENDING');
+ await expect(executeInternalConsultation(admin,failure,org)).rejects.toThrow('REQUEST_PENDING');
  expect(fetcher).toHaveBeenCalledTimes(2);expect(await balance()).toBe(before);
 });
 
@@ -392,4 +392,38 @@ it('credits a R$ 100 prepaid order only once upon payment and rejects mismatched
  expect(await units()).toBe(9277);
  const ledger=await db.query("select amount_credits::float charged,balance_after_credits::float remaining from intelligence_ledger where request_id=$1 and entry_type='debit'",[id]);
  expect(ledger.rows).toEqual([{charged:-723,remaining:9277}]);
+});
+
+it('adds new operations without touching balances, historical payments or re-enabling paused providers', async () => {
+  const before = await balance();
+  const original = (await db.query('select id, payload from billing_payments order by id')).rows;
+  const sql = readFileSync('supabase/migrations/0327_consultas_apibrasil.sql', 'utf8');
+  await db.exec(sql);
+  await db.exec(
+    "update intelligence_supplier_policies set enabled=false where provider_id='apibrasil_phone_operator'",
+  );
+  await db.exec(sql);
+  expect(
+    (
+      await db.query(
+        "select enabled from intelligence_supplier_policies where provider_id='apibrasil_phone_operator'",
+      )
+    ).rows,
+  ).toEqual([{ enabled: false }]);
+  expect(
+    (
+      await db.query(
+        "select credits::int n from intelligence_service_rates where service_code='br.phone.operator'",
+      )
+    ).rows,
+  ).toEqual([{ n: 27 }]);
+  expect(
+    (
+      await db.query(
+        "select jsonb_array_length(metadata->'intelligence_service_codes') n from billing_plans where plan_code='intelligence_dados_avulso'",
+      )
+    ).rows,
+  ).toEqual([{ n: 65 }]);
+  expect(await balance()).toBe(before);
+  expect((await db.query('select id, payload from billing_payments order by id')).rows).toEqual(original);
 });

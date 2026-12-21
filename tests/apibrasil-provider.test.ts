@@ -42,7 +42,7 @@ it('rejects errors with HTTP success semantics, truncated data, unknown costs an
  for(const raw of [{isError:true},{structuredContent:{ok:false}}, {structuredContent:{ok:true,truncated:true,data:{error:false}}},output({}, {homolog:true}),output({}, {error:true}),output({}, {tax:'unknown'}),output({}, {extra_charges:{total:'1,00'}})])expect(()=>parseApiBrasilResult(raw,'br.vehicle.fipe',{})).toThrow('UNCERTAIN');
 });
 it('imports the full declared catalog without inventing missing costs or treating subscriptions as queries',()=>{
- expect(snapshot.products).toHaveLength(648);expect(new Set(snapshot.products.map(p=>p.id)).size).toBe(648);
+ expect(snapshot.products).toHaveLength(650);expect(new Set(snapshot.products.map(p=>p.id)).size).toBe(650);
  const rows=Array.from({length:100},(_,i)=>`- [Synthetic ${i}](https://doc.apibrasil.io/apis/${i===1?'planos':'creditos'}/id-${i}.md): Description${i===2?'':' — R$ 1,23 '+(i===1?'por mês':'por consulta')}`);
  const input='# Catálogo de APIs (100)\n## Test (100)\n'+rows.join('\n');const parsed=parseApiBrasilCatalog(input);
  expect(parsed[0].costBrl).toBe(1.23);expect(parsed[1].billing).toBe('subscription');expect(parsed[2].costBrl).toBeNull();
