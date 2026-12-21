@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { CalendarDays, ClipboardList, Layers, MapPin, MessageCircle, Store, Wallet, X } from "lucide-react";
 import { describeTemplate, templatesFor, themeFor, type CampaignTemplate } from "@/lib/meta/campaign-templates";
 import { brl } from "@/lib/meta/ad-options";
-import type { AdProduct } from "./meta-ad-parts";
+import { BrandAvatar, type AdProduct } from "./meta-ad-parts";
 
 const goal = { STORE: { label: "Vendas na loja", Icon: Store }, WHATSAPP: { label: "Conversas no WhatsApp", Icon: MessageCircle }, LEAD_FORM: { label: "Cadastros por formulário", Icon: ClipboardList } } as const;
 const ctaText: Record<string, string> = { WHATSAPP_MESSAGE: "Enviar mensagem", SIGN_UP: "Cadastre-se", SHOP_NOW: "Comprar agora", LEARN_MORE: "Saiba mais" };
@@ -31,13 +31,13 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 /** The ad as it shows in the Instagram/Facebook feed, with the company's own products when the store has photos. */
-function FeedAd({ t, brand, products }: { t: CampaignTemplate; brand: string; products: AdProduct[] }) {
+function FeedAd({ t, brand, brandImage, products }: { t: CampaignTemplate; brand: string; brandImage?: string; products: AdProduct[] }) {
   const photos = products.filter(p => p.image);
   const carousel = t.destination === "STORE";
   const cards = carousel ? photos.slice(0, 4) : photos.slice(0, 1);
   return <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <div className="flex items-center gap-2 px-3 py-2.5">
-      <span className="flex size-8 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">{brand.slice(0, 1).toUpperCase()}</span>
+      <BrandAvatar name={brand} image={brandImage}/>
       <span className="leading-tight"><b className="block text-xs text-slate-900">{brand}</b><span className="text-[10px] text-slate-500">Patrocinado</span></span>
     </div>
     <p className="whitespace-pre-wrap px-3 pb-2.5 text-xs leading-5 text-slate-800">{t.message}</p>
@@ -47,7 +47,7 @@ function FeedAd({ t, brand, products }: { t: CampaignTemplate; brand: string; pr
           // eslint-disable-next-line @next/next/no-img-element -- product photo from the company's store
           ? <img src={p.image} alt={p.title} className="size-full object-cover"/>
           : <span className="flex size-full items-center justify-center px-2 text-center text-[11px] text-slate-400">Foto do produto {i + 1}</span>}</div>
-        <div className="flex items-center justify-between gap-1 bg-slate-50 px-2 py-1.5"><span className="min-w-0"><b className="block truncate text-[11px] text-slate-900">{p?.title ?? t.headline}</b>{p?.price && <span className="text-[10px] text-slate-600">R$ {p.price}</span>}</span>
+        <div className="flex items-center justify-between gap-1 bg-slate-50 px-2 py-1.5"><span className="min-w-0"><b className="block truncate text-[11px] text-slate-900">{p?.title || t.headline}</b>{p?.price && <span className="text-[10px] text-slate-600">R$ {p.price}</span>}</span>
           <span className="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-800">{ctaText[t.cta] ?? "Saiba mais"}</span></div>
       </div>)}
     </div> : <>
@@ -63,7 +63,7 @@ function FeedAd({ t, brand, products }: { t: CampaignTemplate; brand: string; pr
   </div>;
 }
 
-function Details({ t, brand, products, onUse, onClose }: { t: CampaignTemplate; brand: string; products: AdProduct[]; onUse: () => void; onClose: () => void }) {
+function Details({ t, brand, brandImage, products, onUse, onClose }: { t: CampaignTemplate; brand: string; brandImage?: string; products: AdProduct[]; onUse: () => void; onClose: () => void }) {
   const d = describeTemplate(t), steps = t.how ?? [], { label, Icon } = goal[t.destination];
   const ownPhotos = products.some(p => p.image);
   const row = "flex gap-3 px-3 py-2.5", term = "flex w-36 shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-500", desc = "text-xs text-slate-800";
@@ -80,8 +80,8 @@ function Details({ t, brand, products, onUse, onClose }: { t: CampaignTemplate; 
       <div className="grid gap-6 p-5 lg:grid-cols-[360px_minmax(0,1fr)]">
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Como o anúncio aparece · {format(t)}</p>
-          <FeedAd t={t} brand={brand} products={products}/>
-          <p className="text-[11px] text-slate-500">{ownPhotos ? "Exemplo com fotos da sua loja. Na criação você troca por qualquer foto ou vídeo." : "Exemplo ilustrativo. Na criação você escolhe a foto ou o vídeo."}</p>
+          <FeedAd t={t} brand={brand} brandImage={brandImage} products={products}/>
+          <p className="text-[11px] text-slate-500">{ownPhotos ? "Exemplo com as suas próprias fotos. Na criação você troca por qualquer foto ou vídeo." : "Exemplo ilustrativo. Na criação você escolhe a foto ou o vídeo."}</p>
         </div>
         <div className="min-w-0 space-y-5 text-sm text-slate-700">
           <section><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Caminho do cliente</p><FlowSteps t={t}/></section>
@@ -117,13 +117,20 @@ function Details({ t, brand, products, onUse, onClose }: { t: CampaignTemplate; 
 export function MetaCampaignTemplates({ companyId, activity, activityLabel, onUse }: { companyId?: string; activity: string | null; activityLabel: string | null; onUse: (t: CampaignTemplate) => void }) {
   const list = templatesFor(activity), niche = activityLabel ?? themeFor(activity).label;
   const [open, setOpen] = useState<CampaignTemplate | null>(null);
-  const [products, setProducts] = useState<AdProduct[]>([]), [brand, setBrand] = useState("Sua empresa");
+  const [products, setProducts] = useState<AdProduct[]>([]), [brand, setBrand] = useState("Sua empresa"), [brandImage, setBrandImage] = useState("");
   useEffect(() => {
     const abort = new AbortController(), q = companyId ? `?companyId=${encodeURIComponent(companyId)}` : "";
     fetch(`/api/dashboard/meta-creative${q}`, { cache: "no-store", signal: abort.signal }).then(r => r.ok ? r.json() : null)
-      .then(d => { if (d && Array.isArray(d.products)) setProducts(d.products); }).catch(() => {});
+      .then(async d => {
+        const items: AdProduct[] = d && Array.isArray(d.products) ? d.products : [];
+        if (items.some(p => p.image)) { setProducts(items); return; }
+        // No product photos (a company that sells a service or its own system): the images of its own library.
+        const g = await fetch(`/api/dashboard/meta-ads-gallery?${new URLSearchParams({ ...(companyId ? { companyId } : {}), page: "0" })}`, { cache: "no-store", signal: abort.signal }).then(r => r.ok ? r.json() : null);
+        const media = (Array.isArray(g?.media) ? g.media : []) as { id: string; fileName: string; contentType: string; storageUrl: string }[];
+        setProducts(media.filter(m => m.contentType.startsWith("image/")).slice(0, 4).map(m => ({ id: m.id, title: "", image: m.storageUrl }) as AdProduct));
+      }).catch(() => {});
     fetch(`/api/dashboard/meta-tools?${new URLSearchParams(companyId ? { companyId } : {})}&view=setup`, { cache: "no-store", signal: abort.signal }).then(r => r.ok ? r.json() : null)
-      .then(d => { if (d && typeof d.pageName === "string" && d.pageName) setBrand(d.pageName); }).catch(() => {});
+      .then(d => { if (d && typeof d.pageName === "string" && d.pageName) setBrand(d.pageName); if (d && typeof d.pagePicture === "string") setBrandImage(d.pagePicture); }).catch(() => {});
     return () => abort.abort();
   }, [companyId]);
   return <section aria-label="Modelos de campanha" className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -152,6 +159,6 @@ export function MetaCampaignTemplates({ companyId, activity, activityLabel, onUs
       </div>
     </article>; })}</div>
     <p className="text-xs text-slate-500">Deixe cada campanha rodar pelo menos 7 dias sem mexer: é o tempo de aprendizado da Meta.</p>
-    {open && <Details t={open} brand={brand} products={products} onClose={() => setOpen(null)} onUse={() => { const t = open; setOpen(null); onUse(t); }}/>}
+    {open && <Details t={open} brand={brand} brandImage={brandImage} products={products} onClose={() => setOpen(null)} onUse={() => { const t = open; setOpen(null); onUse(t); }}/>}
   </section>;
 }

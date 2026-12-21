@@ -55,10 +55,13 @@ export async function GET(request: Request) {
       // The company's own ConnectyHub store: the preferred website destination, where the Pixel measures.
       const org = await client.from("organizations").select("slug").eq("id", organizationId).maybeSingle();
       const store = { url: `${getAppBaseUrl()}/loja/${encodeURIComponent(String(org.data?.slug || organizationId))}`, available: await isPublicCommerceAvailable(organizationId, client).catch(() => false) };
-      // Page name for the phone preview of the ad; optional.
-      const pageName = await adsLeadsGraph({ ...ctx, pageToken: ctx.pageToken ?? "" }, ctx.pageId, { fields: "name" }, true)
-        .then(p => typeof p.name === "string" ? p.name : "").catch(() => "");
-      return json({ account: ctx.adAccountId, page: ctx.pageId, pageName, numbers: numbers.data, scanned, store });
+      // Page name and profile photo for the ad preview (the identity Meta shows on the ad); optional.
+      const page = await adsLeadsGraph({ ...ctx, pageToken: ctx.pageToken ?? "" }, ctx.pageId, { fields: "name,picture.type(large){url}" }, true)
+        .catch(() => ({} as Record<string, unknown>));
+      const pageName = typeof page.name === "string" ? page.name : "";
+      const pictureUrl = metaRecord(metaRecord(page.picture).data).url;
+      const pagePicture = typeof pictureUrl === "string" && pictureUrl.startsWith("https://") ? pictureUrl : "";
+      return json({ account: ctx.adAccountId, page: ctx.pageId, pageName, pagePicture, numbers: numbers.data, scanned, store });
     }
     if (params.get("view") === "whatsapp_code") {
       // The Page-link confirmation code Meta sends to the scanned WhatsApp, shown so the owner does not need the phone.

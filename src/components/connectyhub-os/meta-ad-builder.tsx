@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Film, Image as ImageIcon, Megaphone } from "lucide-react";
 import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
 import { ctaAllowed } from "@/lib/meta/ad-options";
+import { FormatIcon } from "./meta-ad-parts";
 import {
   AdPhonePreview, AdTextFields, BudgetChips, BudgetTotal, CityMultiPicker, DestinationPicker, MediaGallery, MoneyInput, ProductPicker,
   adDestination, adInput, destinationLink, destinationReady, leadFormFields, destinationTarget, initialDestination,
@@ -145,7 +146,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
             </div>
             <div className={section}><p className={heading}>5. Criativo (obrigatório)</p>
               <div className="grid grid-cols-2 gap-2">{([["image", ImageIcon, "Foto", "Uma imagem"], ["video", Film, "Vídeo", "Um vídeo MP4; a capa sai do próprio vídeo"]] as const).map(([id, Icon, label, hint]) =>
-                <button key={id} type="button" onClick={() => { setFormat(id); setMedia([]); }} className={card(format === id)}><Icon size={18} className="mt-0.5 text-blue-600"/><span><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{hint}</span></span></button>)}</div>
+                <button key={id} type="button" onClick={() => { setFormat(id); setMedia([]); }} className={card(format === id)}><FormatIcon id={id} icon={Icon}/><span><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{hint}</span></span></button>)}</div>
               <MediaGallery companyId={companyId} mode={format} picked={media} onChange={setMedia}/>
             </div>
             <div className={section}><p className={heading}>6. Textos e botão</p>
@@ -164,7 +165,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
         </div>
         <aside className="lg:sticky lg:top-4 lg:self-start">
           <PlacementPreview companyId={companyId} placements={audience.placements} content={{ media, message: texts.message, headline: texts.headline, description: texts.description, cta: texts.cta, destination, link: destinationLink(dest, setup, product) }}
-            fallback={<AdPhonePreview brand={setup.pageName} text={texts.message} media={media} headline={texts.headline} description={texts.description} destination={destination} cta={texts.cta} productImage={product?.image} productTitle={product?.title} link={destinationLink(dest, setup, product)}/>}/>
+            fallback={<AdPhonePreview brand={setup.pageName} brandImage={setup.pagePicture} text={texts.message} media={media} headline={texts.headline} description={texts.description} destination={destination} cta={texts.cta} productImage={product?.image} productTitle={product?.title} link={destinationLink(dest, setup, product)}/>}/>
         </aside>
       </div>}
       {error && !setup && <p className="text-sm text-rose-700" role="alert">{error}</p>}

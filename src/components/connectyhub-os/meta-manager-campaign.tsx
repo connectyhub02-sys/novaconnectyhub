@@ -1,10 +1,12 @@
 "use client";
+import { PlacementPreview, initialPlacements } from "./meta-placements";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Film, Image as ImageIcon, Images, Loader2, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
 import type { CreativeBrief, CreativeReport } from "@/lib/meta/creative-policy";
 import { brl } from "@/lib/meta/ad-options";
 import { MetaCampaignLaunch, type LaunchTarget } from "./meta-campaign-launch";
 import { recommendedDestination, type AssistedManager } from "./meta-assisted-campaign";
+import { FormatIcon } from "./meta-ad-parts";
 import {
   AdPhonePreview, BudgetChips, DestinationPicker, MediaGallery, MoneyInput, ProductPicker, adDestination, destinationLink, destinationReady,
   destinationSummary, initialDestination, scannedKey, type AdProduct, type AdSetup, type DestinationState, type GalleryMedia, type GalleryMode,
@@ -116,7 +118,7 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
   }
 
   function canGo(i: number) {
-    if (i === 0) return Boolean(productId || goal.trim().length >= 5);
+    if (i === 0) return Boolean(productId || goal.trim().length >= 5 || (!products.length && (manager?.goal ?? "").length >= 5));
     if (i === 1) return format === "carousel" ? picked.length >= 2 : picked.length === 1;
     if (i === 2) return budget >= 1 && Boolean(setup) && destinationReady(dest, setup!, pixelProblem);
     return true;
@@ -143,14 +145,15 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
         {step === 0 && <fieldset disabled={locked} className="space-y-3">
           <legend className="text-base font-semibold text-slate-900">O que o gestor vai anunciar?</legend>
           {products.length > 0 ? <ProductPicker products={products} value={productId} onChange={setProductId} emptyLabel="Nenhum produto específico"/>
-            : <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Seu catálogo está vazio. Cadastre produtos em Catálogo e pedidos para o gestor usar preços e descrições reais, ou descreva abaixo.</p>}
+            : <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-900"><b className="block text-sm">O gestor anuncia a sua empresa</b>
+                Sem produtos no catálogo (serviço, consultoria ou o próprio sistema), o anúncio fala da empresa e do que ela entrega. Escreva abaixo o que quer alcançar{manager?.goal ? " ou siga com a sugestão do gestor" : ""}.</div>}
           <label className="block text-xs font-medium text-slate-600">O que você quer alcançar? {productId ? "(opcional)" : ""}<textarea className={input} rows={2} maxLength={500} placeholder={manager?.goal ?? "Ex.: vender mais pizzas no fim de semana"} value={goal} onChange={e => setGoal(e.target.value)}/></label>
         </fieldset>}
 
         {step === 1 && <fieldset disabled={Boolean(busy)} className="space-y-3">
           <legend className="text-base font-semibold text-slate-900">Qual formato de anúncio?</legend>
           <div className="grid gap-2 sm:grid-cols-3">{([["photo", ImageIcon, "Foto", "Uma imagem"], ["video", Film, "Vídeo", "Um vídeo MP4"], ["carousel", Images, "Carrossel", "De 2 a 10 imagens"]] as const).map(([id, Icon, label, hint]) =>
-            <button key={id} type="button" onClick={() => { setFormat(id); setPicked([]); if (id === "video") setSource("gallery"); }} className={card(format === id)}><Icon size={18} className="mt-0.5 text-blue-600"/><span><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{hint}</span></span></button>)}</div>
+            <button key={id} type="button" onClick={() => { setFormat(id); setPicked([]); if (id === "video") setSource("gallery"); }} className={card(format === id)}><FormatIcon id={id} icon={Icon}/><span><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{hint}</span></span></button>)}</div>
           {format !== "video" && <div role="group" aria-label="Origem do material" className="flex gap-1 rounded-lg bg-slate-100 p-1 text-xs">
             {([["gallery", "Minhas mídias e publicações"], ["ai", "Criar com IA"]] as const).map(([id, label]) =>
               <button key={id} type="button" aria-pressed={source === id} onClick={() => setSource(id)} className={`flex-1 rounded-md px-2 py-1.5 font-medium ${source === id ? "bg-white text-blue-700 shadow-sm" : "text-slate-600"}`}>{label}</button>)}
@@ -208,8 +211,9 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
         <p className="flex items-start gap-2 text-[11px] text-emerald-700"><ShieldCheck size={14} className="shrink-0"/>O gestor cria tudo pausado. Ativar e mudar verba sempre dependem do seu clique.</p>
       </div>
       <aside className="lg:sticky lg:top-4 lg:self-start">
-        <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Prévia no celular</p>
-        <AdPhonePreview brand={setup?.pageName} text={firstAd?.primaryText ?? "O gestor escreve os textos na proposta."} media={picked} headline={firstAd?.headline} destination={destinationType} productImage={product?.image} productTitle={product?.title} link={link}/>
+        {(() => { const phone = <AdPhonePreview brand={setup?.pageName} brandImage={setup?.pagePicture} text={firstAd?.primaryText ?? "O gestor escreve os textos na proposta."} media={picked} headline={firstAd?.headline} destination={destinationType} productImage={product?.image} productTitle={product?.title} link={link}/>;
+          // Real Meta preview once the manager wrote the texts; before that, the drawing with the chosen material.
+          return firstAd ? <PlacementPreview companyId={companyId} placements={initialPlacements} content={{ media: picked, message: firstAd.primaryText, headline: firstAd.headline, destination: destinationType, link }} fallback={phone}/> : phone; })()}
       </aside>
     </div>
   </div>;

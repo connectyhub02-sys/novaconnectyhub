@@ -11,6 +11,15 @@
 - Testes: eslint e tsc limpos; 611 de 616 testes relacionados passam. As 5 falhas (`auth-restricted-workspace`, `agent-activity-setup`) já ocorrem no código anterior.
 - Pendente: publicar e conferir no navegador.
 
+## 21/12/2026 — Meta Ads: foto da Página nas prévias, ícones coloridos e gestor sem catálogo
+
+- A tela de configuração (`meta-tools?view=setup`) agora devolve `pagePicture`, a foto da Página. Ela aparece como identidade nas prévias desenhadas e nos modelos, como a Meta mostra. Sem foto, aparece a inicial.
+- A ConnectyHub Interno não tinha logotipo. `metadata.brand_logo_url` foi preenchido com a marca oficial (`/brand/connectyhub-mark-blue.png`), sem substituir valor existente.
+- Os modelos de campanha de empresas sem fotos de produto (serviço ou sistema) usam as imagens da biblioteca da empresa no exemplo.
+- Ícones com cor: origem do material (Biblioteca, Instagram e Facebook com as marcas, Enviar do computador) e formatos (foto, vídeo e carrossel).
+- "Deixa com o gestor": sem catálogo, o gestor anuncia a empresa e aceita seguir com a sugestão do gestor. Depois da proposta, mostra a prévia real da Meta.
+- O número do WhatsApp em coexistência aparece uma vez só, como API oficial. O mesmo número escaneado não é repetido.
+
 ## 21/12/2026 — Meta Ads: posicionamentos, aparelhos e prévia real da Meta
 
 - Nos três modos de criação (manual, assistido e "Deixa com o gestor"), a pessoa escolhe entre Advantage+ e posicionamentos manuais organizados como no Gerenciador da Meta: Feeds, Stories e Reels, in-stream, pesquisa e Audience Network. Também escolhe aparelho (celular ou computador) e sistema (Android ou iPhone). Esses campos vão para a Meta como `publisher_platforms`, `*_positions`, `device_platforms` e `user_os`. Catálogo em `src/lib/meta/placements.ts`.

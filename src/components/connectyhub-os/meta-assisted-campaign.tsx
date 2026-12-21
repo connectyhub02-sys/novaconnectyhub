@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Film, Globe2, Image as ImageIcon, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
 import { brl, ctaAllowed, type AdDestination } from "@/lib/meta/ad-options";
+import { FormatIcon } from "./meta-ad-parts";
 import {
   AdPhonePreview, AdTextFields, BudgetChips, BudgetTotal, CityMultiPicker, DestinationPicker, MediaGallery, MoneyInput, ProductPicker,
   adDestination, adInput, destinationLink, destinationReady, leadFormFields, destinationSummary, destinationTarget, initialDestination,
@@ -188,7 +189,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
           {step === 4 && <>
             <legend className="text-base font-semibold text-slate-900">Monte o seu anúncio</legend>
             <div className="grid grid-cols-2 gap-2">{([["image", ImageIcon, "Foto", "Uma imagem"], ["video", Film, "Vídeo", "Um vídeo MP4"]] as const).map(([id, Icon, label, hint]) =>
-              <button key={id} type="button" onClick={() => { setFormat(id); setMedia([]); }} className={option(format === id)}><Icon size={18} className="mt-0.5 text-blue-600"/><span><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{hint}</span></span></button>)}</div>
+              <button key={id} type="button" onClick={() => { setFormat(id); setMedia([]); }} className={option(format === id)}><FormatIcon id={id} icon={Icon}/><span><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{hint}</span></span></button>)}</div>
             <MediaGallery companyId={companyId} mode={format} picked={media} onChange={setMedia}/>
             <AdTextFields value={ad} onChange={v => { setTexts(v); setTouched(true); }} destination={destination} suggested={!touched}/>
             <SpecialCategory value={a.category} onChange={category => setA({ ...a, category })}/>
@@ -224,7 +225,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
       </div>
       <aside className="lg:sticky lg:top-4 lg:self-start">
         <PlacementPreview companyId={companyId} placements={placements} content={{ media, message: ad.message, headline: ad.headline, description: ad.description, cta: ad.cta, destination, link }}
-          fallback={<AdPhonePreview brand={setup.pageName} text={ad.message} media={media} headline={ad.headline} description={ad.description} destination={destination} cta={ad.cta} productImage={product?.image} productTitle={subject} link={link}/>}/>
+          fallback={<AdPhonePreview brand={setup.pageName} brandImage={setup.pagePicture} text={ad.message} media={media} headline={ad.headline} description={ad.description} destination={destination} cta={ad.cta} productImage={product?.image} productTitle={subject} link={link}/>}/>
       </aside>
     </div>
   </div>;

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, ClipboardList, Film, Globe2, ImagePlus, Images, Loader2, MessageCircle, Search, Store, Upload, X } from "lucide-react";
+import { AlertTriangle, Check, ClipboardList, Film, FolderOpen, Globe2, ImagePlus, Images, Loader2, MessageCircle, Search, Store, Upload, X, type LucideIcon } from "lucide-react";
+import { FacebookBrandIcon, InstagramBrandIcon } from "@/components/marketing/brand-icons";
 import { brl, ctaLabel, ctaOptions, moneyFromDigits, normalizeHttps, type AdDestination } from "@/lib/meta/ad-options";
 import { PanelTabs } from "./panel-tabs";
 
@@ -10,7 +11,7 @@ export const adInput = "mt-1 block min-h-10 w-full rounded-lg border border-slat
 const option = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
 
 export type AdSetup = {
-  account: string; page: string; pageName?: string;
+  account: string; page: string; pageName?: string; pagePicture?: string;
   numbers: { phone_number_id: string; display_phone: string }[];
   scanned?: { id: string; phone: string; name: string }[];
   store?: { url: string; available: boolean };
@@ -314,7 +315,8 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
   const networkPosts = network && posts[network] ? posts[network].items.filter(post => showAll || postKind(post) === mode) : [];
   return <div className="space-y-2">
     <PanelTabs variant="sub" label="Origem do material" value={source} onChange={v => { setSource(v); setError(""); }} items={[
-      { id: "library", label: "Biblioteca" }, { id: "instagram", label: "Instagram" }, { id: "facebook", label: "Facebook" }, { id: "upload", label: "Enviar do computador" }]}/>
+      { id: "library", label: "Biblioteca", icon: FolderOpen, iconColor: "#2563EB" }, { id: "instagram", label: "Instagram", icon: InstagramBrandIcon as unknown as LucideIcon },
+      { id: "facebook", label: "Facebook", icon: FacebookBrandIcon as unknown as LucideIcon }, { id: "upload", label: "Enviar do computador", icon: Upload, iconColor: "#059669" }]}/>
     {source === "library" && (shown.length ? <>
       <div className="grid max-h-80 grid-cols-3 gap-2 overflow-auto sm:grid-cols-5">{shown.map(m => { const on = picked.some(p => p.id === m.id); return <button key={m.id} type="button" onClick={() => toggle(m)} className={tile(on)} title={m.fileName}>
         <Thumb url={m.storageUrl} video={isVideoMedia(m)} alt={m.fileName}/>
@@ -382,8 +384,19 @@ export function CityMultiPicker({ url, value, onChange, max = 25 }: { url: strin
 /* ---------- Phone preview ---------- */
 
 /** How the ad looks in the feed, updated as the person fills the steps. */
-export function AdPhonePreview({ brand, text, media, headline, description, destination, cta, productImage, productTitle, link }: {
-  brand?: string; text: string; media: GalleryMedia[]; headline?: string; description?: string; destination: AdDestination; cta?: string | null;
+/** Colored tile of each ad format: photo, video and carousel each with its own color. */
+const formatTones: Record<string, string> = { image: "bg-sky-100 text-sky-700", photo: "bg-sky-100 text-sky-700", video: "bg-rose-100 text-rose-600", carousel: "bg-amber-100 text-amber-700" };
+export function FormatIcon({ id, icon: Icon }: { id: string; icon: LucideIcon }) {
+  return <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${formatTones[id] ?? "bg-blue-100 text-blue-700"}`}><Icon size={18}/></span>;
+}
+/** The Page's profile photo, as Meta shows it on the ad; the initial when there is none. */
+export function BrandAvatar({ name, image, className = "size-8" }: { name?: string; image?: string; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- the Page photo comes from Meta's CDN
+  return image ? <img src={image} alt="" className={`${className} shrink-0 rounded-full border border-slate-200 object-cover`}/>
+    : <span className={`${className} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-violet-500 text-xs font-bold text-white`}>{(name || "S").slice(0, 1).toUpperCase()}</span>;
+}
+export function AdPhonePreview({ brand, brandImage, text, media, headline, description, destination, cta, productImage, productTitle, link }: {
+  brand?: string; brandImage?: string; text: string; media: GalleryMedia[]; headline?: string; description?: string; destination: AdDestination; cta?: string | null;
   productImage?: string | null; productTitle?: string; link?: string;
 }) {
   const [slide, setSlide] = useState(0);
@@ -392,7 +405,7 @@ export function AdPhonePreview({ brand, text, media, headline, description, dest
   return <div className="mx-auto w-full max-w-[290px] rounded-[2rem] border-[6px] border-slate-900 bg-white shadow-xl">
     <div className="mx-auto mt-1 h-1.5 w-16 rounded-full bg-slate-900"/>
     <div className="max-h-[560px] overflow-auto pb-3">
-      <div className="flex items-center gap-2 px-3 py-2"><span className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-violet-500 text-xs font-bold text-white">{(brand || "S").slice(0, 1).toUpperCase()}</span>
+      <div className="flex items-center gap-2 px-3 py-2"><BrandAvatar name={brand} image={brandImage}/>
         <span className="leading-tight"><b className="block text-xs text-slate-900">{brand || "Sua página"}</b><span className="text-[10px] text-slate-500">Patrocinado</span></span></div>
       <p className="line-clamp-4 whitespace-pre-wrap px-3 pb-2 text-[11px] text-slate-800">{text || "O texto do anúncio aparece aqui."}</p>
       <div className="relative aspect-square bg-slate-100">
