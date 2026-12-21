@@ -429,10 +429,12 @@ const metaSocialLiveChannels: { id: MetaSocialLiveChannelId; label: string; shor
 export function ClientIntegrationsConsole({
   state,
   social,
+  admin = false,
   showDiagnostics = false,
   googleAvailable = true,
 }: {
   state: ClientIntegrationHubState;
+  admin?: boolean;
   /** YouTube and TikTok cards, rendered by the server page inside this hub. */
   social?: ReactNode;
   /** Meta review, canary, webhook and runtime tools: platform admins only. */
@@ -1641,7 +1643,7 @@ export function ClientIntegrationsConsole({
           )}
           {selectedCompanyId ? <GoogleTagPanel key={selectedCompanyId} companyId={selectedCompanyId} /> : null}
           </ClientConnectionCard>
-          {selectedCompanyId && <BingConnectionStatus compact companyId={selectedCompanyId}/>}
+          {selectedCompanyId && <BingConnectionStatus compact admin={admin} companyId={selectedCompanyId}/>}
           <ClientConnectionCard id="asaas-guiado" name="Asaas" icon={<CreditCard size={28} className="text-blue-600" />} status={asaasConnected ? "Conectada" : "Não conectada"} account={asaasConnection?.accountLabel} tone={asaasConnected ? "ok" : "idle"} feedback={notice ? <NoticeBar notice={notice} /> : null}>
           <AsaasGuidedCard
             accountLabel={asaasConnection?.accountLabel ?? null}

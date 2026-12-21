@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { GoogleAccountPicker } from "./google-account-picker";
 import { GoogleTagPanel } from "./google-tag-panel";
+import { BusinessProfilePanel } from "./business-profile-panel";
 import { GoogleServicePanel } from "./google-service-panel";
 import { GooglePreparation } from "./google-preparation";
 import type { GoogleWebStream } from "@/lib/google/service-discovery";
@@ -62,6 +63,7 @@ function GoogleHubOperation({ companyId, mode }: { companyId: string; mode: "adm
     {loading && <p role="status">Consultando os serviços autorizados…</p>}
     {notConnected ? <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">O Google ainda não está conectado nesta empresa</span><span className="mt-1 block text-sm text-slate-600">Conecte uma vez para ver Analytics, Search Console, Google Ads e produtos no Google. Conectar não cria anúncios nem gastos.</span></span><a className={button} href={`${api}/connect${query}&returnTo=google_hub`}>Conectar Google</a></section>
       : error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}</p>}
+    <BusinessProfilePanel companyId={companyId} />
     {!notConnected && <GooglePreparation key={`${companyId}:${preparationRevision}`} companyId={companyId} mode={mode} onImport={ids => { setImportedTag(ids.measurementId); setImportedAds({ adsConversionId: ids.adsConversionId, leadLabel: ids.leadLabel }); }} />}
     {data && <>
       <section className={box}><p className="font-semibold text-emerald-600">Google autorizado</p><p className="mt-1 text-sm">Cada serviço abaixo tem sua própria configuração. Página da operação: <a href={data.siteUrl} target="_blank" rel="noreferrer" className="break-all underline">{data.siteUrl}</a></p><nav className="mt-4 flex flex-wrap gap-4 text-sm text-blue-600"><Link href={`${base}/analytics`}>Relatórios do Analytics</Link><Link href={`${base}/seo`}>Pesquisa orgânica</Link><Link href={`${base}/trafego/google-ads`}>Campanhas e conversões</Link></nav></section>

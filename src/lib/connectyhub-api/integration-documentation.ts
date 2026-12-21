@@ -13,6 +13,9 @@ const queries: Partial<Record<IntegrationRoute,string>> = {
   "youtube-status":"?postId=20000000-0000-4000-8000-000000000002",
 };
 export const integrationIntro = [
+  "Na Central Google, o gestor conecta cada serviço à empresa ativa. O Perfil da Empresa no Google requer consentimento para business.manage e liberação do escopo. Selecione conta e local para consultar desempenho, ler avaliações, responder ou publicar novidades. Cada envio exige revisão no painel. Não há acesso programático de terceiros ao Perfil da Empresa via chave da ConnectyHub.",
+  "Para Bing, escolha o site verificado em Conexões e confira os resultados em Busca orgânica. A autorização é independente do Google. O relatório não envia URLs nem modifica o site.",
+  "O AdSense exige consentimento de leitura e aprovação do site pelo Google. A autorização de relatórios não ativa anúncios. No YouTube, autorização de upload e visibilidade do vídeo são verificações separadas.",
   "O administrador da ConnectyHub habilita o projeto em API oficial e emite uma chave específica em Chaves → Google, YouTube e Bing. As chaves antigas conservam seus escopos. A empresa conecta as contas e escolhe os ativos no painel.",
   "Envie Authorization: Bearer com a chave do projeto. A empresa é determinada pela chave. Cada serviço depende do plano, da conexão e das permissões da empresa. Nunca envie tokens das redes ou companyId.",
   "O sucesso retorna { ok: true, data }. Ausência de dados não significa zero. Erros retornam { ok: false, error: { code, message } }. Confira autorização (401, 403), entrada (400, 413, 415), seleção ou revisão (404, 409), provedor (422), cota (429) e indisponibilidade (5xx).",
@@ -63,7 +66,7 @@ export const integrationDocs = (Object.keys(integrationRoutes) as IntegrationRou
   return {name, method, title, scopes:scopeList.join(", "), command, details, result:results[name], operation};
 });
 export const integrationOpenApi = {
-  openapi:"3.1.0", info:{title:"ConnectyHub — Google, YouTube e Bing",version:"1.0.0",description:integrationIntro.join("\n\n")},
+  openapi:"3.1.0", info:{title:"ConnectyHub — Google, YouTube e Bing",version:"1.0.1",description:integrationIntro.join("\n\n")},
   servers:[{url:integrationBase}],security:[{bearerAuth:[]}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer"}}},
   paths:Object.fromEntries(integrationDocs.map(r=>["/"+r.name,{[r.method.toLowerCase()]:r.operation}])),
 };

@@ -1,3 +1,4 @@
+import { businessAvailable, businessScope } from "@/lib/google/business-profile";
 import { randomUUID } from "node:crypto";
 import { isGoogleService, serviceScopes, serviceAvailable } from "@/lib/google/services-policy";
 import { NextResponse, type NextRequest } from "next/server";
@@ -59,12 +60,15 @@ export async function GET(request: NextRequest) {
     const previous = await client.from("organization_integrations").select("metadata,status,scopes,external_account_id,external_account_label").eq("organization_id", company.id).eq("provider_id", "google-growth").maybeSingle();
     if (previous.error) throw new Error("Não foi possível preservar as configurações da conexão.");
     const requestedService = request.nextUrl.searchParams.get("service");
-    if (requestedService && !isGoogleService(requestedService)) throw new Error("Serviço Google inválido.");
-    if (isGoogleService(requestedService) && !serviceAvailable(requestedService, company.slug === "connectyhub-platform-whatsapp" && company.planCode === "internal")) {
+    const business = requestedService === "business";
+    if (requestedService && !business && !isGoogleService(requestedService)) throw new Error("Serviço Google inválido.");
+    const platform = company.slug === "connectyhub-platform-whatsapp" && company.planCode === "internal";
+    if ((business && !businessAvailable(platform)) || (isGoogleService(requestedService) && !serviceAvailable(requestedService, platform))) {
       returnUrl.searchParams.set("integration", "google_error");
       returnUrl.searchParams.set("reason", "google_service_review_pending");
       return NextResponse.redirect(returnUrl);
     }
+    if (business) config.scopes = [...new Set([...(previous.data?.scopes ?? []), businessScope])];
     if (isGoogleService(requestedService)) config.scopes = [...new Set([...(previous.data?.scopes ?? []), ...serviceScopes(requestedService)])];
 
     await upsertGuidedOAuthConnection({

@@ -7,7 +7,7 @@ import {
 } from "@/lib/client-os/dashboard-route-scope";
 import { buildMetaOperationalChecklist } from "@/lib/meta/operational-checklist-policy";
 import { resolveMetaSocialDispatchMode } from "@/lib/meta/social-dispatch-policy";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getMetaWorkspace as getCurrentWorkspace } from "@/lib/meta/company-access";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const runtime = "nodejs";

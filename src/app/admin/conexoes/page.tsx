@@ -29,6 +29,7 @@ export default async function ConnectionsPage({searchParams}:{searchParams:Promi
   return <ConnectyShell mode="admin" activeHref="/admin/conexoes" isPlatformAdmin userAvatarUrl={workspace.profile.avatarUrl} userLabel={workspace.profile.email ?? undefined}>
     <ClientIntegrationsConsole
       state={hubState}
+      admin
       showDiagnostics
       googleAvailable={googleAvailable}
       social={<SocialAccountsConsole embedded cardsOnly overview={overview} companyId={access.organizationId} shell="admin" outcome={outcome}/>}
