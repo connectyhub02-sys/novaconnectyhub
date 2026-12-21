@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { requireClientCompanyAccess } from "@/lib/client-os/companies";
+import { requireMetaCompanyAccess as requireClientCompanyAccess } from "@/lib/meta/company-access";
 import { createServiceClient } from "@/lib/supabase/service";
 import { buildMetaCrmSnapshot, normalizeMetaEventToCrm } from "./event-normalizer";
 import { loadMetaWebhookRuntimeConfig } from "./runtime-config";

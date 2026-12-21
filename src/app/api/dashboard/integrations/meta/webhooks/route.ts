@@ -13,7 +13,7 @@ import {
   resolveDashboardCompanyId,
   statusForDashboardCompanyScopeError,
 } from "@/lib/client-os/dashboard-route-scope";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getMetaWorkspace as getCurrentWorkspace } from "@/lib/meta/company-access";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const runtime = "nodejs";

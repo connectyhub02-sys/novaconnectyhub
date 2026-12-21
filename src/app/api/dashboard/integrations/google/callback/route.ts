@@ -95,6 +95,12 @@ export async function GET(request: NextRequest) {
     if (Array.isArray(requestedScopes) && requestedScopes.every(s => typeof s === "string")) config.scopes = requestedScopes;
     const tokens = await exchangeGoogleAuthorizationCode({ code, config });
     const incremental = typeof stateMetadata.oauth_service === "string";
+    if (incremental && tokens.scope) {
+      const returned = new Set(tokens.scope.split(/\s+/));
+      if (config.scopes.some(scope => !returned.has(scope))) {
+        throw new Error("Permissões incompletas. A conexão anterior foi preservada. Confira a conta e as permissões selecionadas.");
+      }
+    }
     // A missing Ads grant/quota must not invalidate successful Analytics/Search authorization.
     const discovery = incremental ? { accounts: [], notices: [] } : await discoverGoogleAdsAccounts(tokens.access_token!, config, stateMetadata).catch(() => ({ accounts: [], notices: ["Google autorizado. A lista de contas Ads está indisponível; consulte novamente na Central Google."] }));
     const accessibleCustomers = (incremental && Array.isArray(stateMetadata.accessible_customers) ? stateMetadata.accessible_customers.filter((id): id is string => typeof id === "string") : discovery.accounts.filter(a => a.available).map(a => a.id)).filter(id => resourceAllowed(stateMetadata, "google_ads", id));

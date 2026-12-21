@@ -5,7 +5,8 @@ export function withGoogleServiceDeadline<T>(task: () => Promise<T>) { return de
 export class GoogleServiceError extends Error {
   constructor(message: string, public status: number, public reason: string) { super(message); }
 }
-const allowedHosts = new Set(["merchantapi.googleapis.com", "adsense.googleapis.com", "tagmanager.googleapis.com"]);
+const allowedHosts = new Set(["mybusinessaccountmanagement.googleapis.com", "mybusinessbusinessinformation.googleapis.com",
+  "businessprofileperformance.googleapis.com", "mybusiness.googleapis.com", "merchantapi.googleapis.com", "adsense.googleapis.com", "tagmanager.googleapis.com"]);
 export async function serviceRequest<T>(token: string, input: string, method = "GET", body?: unknown): Promise<T> {
   const url = new URL(input);
   const remaining = (deadline.getStore() ?? Date.now() + 20000) - Date.now();
