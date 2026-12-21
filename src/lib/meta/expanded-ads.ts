@@ -10,9 +10,15 @@ import { parseDailyBudget } from "../connectyhub-api/meta-api-policy";
 import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/lib/compliance/product-compliance";
 import { buildPublicObjectUrl, loadR2Config } from "@/lib/storage/r2";
 import { ctaAllowed } from "./ad-options";
+import { bidStrategies, buildTargeting, defaultObjective, describeStart, findGoal, objectiveChoices, parseSchedule } from "./ad-structure";
+import { pixelConfiguration } from "./pixel-conversions";
+import { activateTree, readCampaignTree, treeSpend } from "./campaign-publish";
+import { recordCampaign } from "./lead-journey";
+import { createAudience, listAudiences } from "./audiences";
 import type { ExtendedOperation } from "./expanded-contract";
 
 type Data = Record<string, unknown>;
+export const AD_URL_TAGS = "utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.id}}&utm_content={{ad.id}}";
 function field(value: unknown, limit = 150) {
   if (typeof value !== "string" || !value.trim() || value.length > limit)
     throw Error("Campo obrigatório vazio ou muito longo.");
@@ -21,6 +27,11 @@ function field(value: unknown, limit = 150) {
 function graphId(value: unknown) {
   if (typeof value !== "string" || !/^\d{5,30}$/.test(value)) throw Error("Identificador Meta inválido.");
   return value;
+}
+function bid(value: unknown) {
+  const v = value === undefined ? "LOWEST_COST_WITHOUT_CAP" : String(value);
+  if (!bidStrategies.some(b => b.value === v)) throw Error("Estratégia de lance inválida.");
+  return v;
 }
 function website(value: unknown) {
   const url = new URL(field(value, 2048));
@@ -53,7 +64,7 @@ export async function createAdPart(
   b: Data,
   cap: number | null,
   // Only the owner's panel may point ads to a number scanned in our WhatsApp (not the official API).
-  options: { allowScannedNumbers?: boolean } = {},
+  options: { allowScannedNumbers?: boolean; source?: "panel" | "api" } = {},
 ) {
   const base = await loadInboxContext(client, org);
   const ctx = { ...base, pageToken: base.pageToken ?? "" };
@@ -113,6 +124,37 @@ export async function createAdPart(
       ? write("advideos", { title: "ConnectyHub" }, new Blob([new Uint8Array(bytes)], { type: "video/mp4" }))
       : write("adimages", { bytes: bytes.toString("base64") });
   }
+  if (action === "create_audience") return createAudience(client, org, ctx, b);
+  if (action === "audiences") return { audiences: await listAudiences(ctx) };
+  if (action === "publish_campaign") {
+    // Spends money: only after the person confirmed the exact amount the server reads from Meta now.
+    if (b.confirmed !== true) throw Error("Confirme com a pessoa a publicação e a verba antes de publicar.");
+    if (cap === null) throw Error("Publicar pela API depende de um teto de orçamento definido pela administração da ConnectyHub.");
+    const campaign_id = graphId(b.campaign_id);
+    const tree = await readCampaignTree(ctx, campaign_id);
+    if (tree.accountId !== account.replace(/^act_/, "")) throw Error("Campanha fora da conta selecionada.");
+    const spend = treeSpend(tree);
+    if (!spend.ads) throw Error("A campanha ainda não tem anúncio. Termine o anúncio antes de publicar.");
+    if (!spend.dailyMinor && !spend.lifetimeMinor) throw Error("A campanha não tem verba definida.");
+    const sameMoney = (v: unknown, expected: number) => typeof v === "number" && Math.round(v * 100) === expected;
+    if (spend.dailyMinor ? !sameMoney(b.approved_daily_brl, spend.dailyMinor) : !sameMoney(b.approved_total_brl, spend.lifetimeMinor))
+      throw Error(`A verba confirmada não confere com a campanha (${spend.dailyMinor ? `R$ ${(spend.dailyMinor / 100).toFixed(2)} por dia` : `R$ ${(spend.lifetimeMinor / 100).toFixed(2)} no total`}). Confirme o valor correto com a pessoa.`);
+    if (spend.dailyMinor > cap * 100) throw Error(`Verba diária acima do teto (R$ ${cap.toFixed(2)}).`);
+    let after;
+    try { after = await activateTree(ctx, tree); }
+    catch (e) {
+      if (e instanceof MetaGraphError && e.definitive) throw e;
+      throw Object.assign(Error("A Meta não confirmou a publicação. Confira a campanha antes de repetir."), { uncertain: true });
+    }
+    try {
+      await client.from("maintenance_audit_logs").insert({ event_type: "meta_campaign_publish", target_table: "meta_campaign",
+        metadata: { organization_id: org, ad_account_id: account, campaign_id, daily_minor: spend.dailyMinor, lifetime_minor: spend.lifetimeMinor, start: spend.start, status: after.status } });
+    } catch { /* auditoria complementar */ }
+    const scheduled = spend.start !== null && Date.parse(spend.start) > Date.now() + 60000;
+    await recordCampaign(client, org, { campaign_id, ad_account_id: account, published_at: new Date().toISOString(), ...(spend.start ? { start_at: spend.start } : {}) });
+    return { id: campaign_id, status: after.status, scheduled, start_time: spend.start,
+      message: scheduled ? `Agendada: começa ${describeStart(spend.start!)}.` : "Publicada. A Meta revisa o anúncio e começa a entregar em seguida." };
+  }
   const name = field(b.name);
   if (action === "create_ad") {
     const adset_id = graphId(b.adset_id),
@@ -133,6 +175,13 @@ export async function createAdPart(
     const questions = Array.isArray(b.questions) ? [...new Set(b.questions)] : [];
     if (!questions.length || questions.length > 4 || questions.some(q => !["FULL_NAME", "PHONE", "EMAIL", "CITY"].includes(String(q))))
       throw Error("Escolha de 1 a 4 perguntas: nome, telefone, e-mail ou cidade.");
+    // Questions of the business (e.g. "Qual a sua renda?"), with or without answer options.
+    const custom = Array.isArray(b.custom_questions) ? b.custom_questions.slice(0, 6).map((raw, i) => {
+      const q = metaRecord(raw), label = field(q.label, 80);
+      const options = Array.isArray(q.options) ? q.options.map(o => field(o, 60)).slice(0, 10) : [];
+      const key = (label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "pergunta") + "_" + (i + 1);
+      return { type: "CUSTOM", key, label, ...(options.length >= 2 ? { options: options.map((value, n) => ({ value, key: `${key}_${n + 1}` })) } : {}) };
+    }) : [];
     const privacy = website(b.privacy_url);
     const thanks = b.thank_you_url === undefined || b.thank_you_url === "" ? null : website(b.thank_you_url);
     let formId = "";
@@ -140,7 +189,8 @@ export async function createAdPart(
       const created = await adsLeadsGraph(ctx, ctx.pageId + "/leadgen_forms", {
         name,
         locale: "PT_BR",
-        questions: JSON.stringify(questions.map(type => ({ type }))),
+        questions: JSON.stringify([...questions.map(type => ({ type })), ...custom]),
+        ...(b.higher_intent === true ? { is_optimized_for_quality: "true" } : {}),
         privacy_policy: JSON.stringify({ url: privacy, link_text: "Política de privacidade" }),
         ...(thanks ? { follow_up_action_url: thanks } : {}),
       }, true, "POST");
@@ -158,7 +208,9 @@ export async function createAdPart(
   const destination = b.destination;
   if (destination !== "WEBSITE" && destination !== "WHATSAPP" && destination !== "LEAD_FORM") throw Error("Destino inválido.");
   const whatsapp = destination === "WHATSAPP", leadForm = destination === "LEAD_FORM";
-  const objective = whatsapp ? "OUTCOME_ENGAGEMENT" : leadForm ? "OUTCOME_LEADS" : "OUTCOME_TRAFFIC";
+  // Objective as in Meta's Ads Manager; each destination accepts only the objectives it can deliver.
+  const objective = b.objective === undefined ? defaultObjective(destination) : String(b.objective);
+  if (!objectiveChoices[destination].some(c => c.objective === objective)) throw Error("Objetivo não combina com o destino escolhido.");
   // Website traffic must be measured by an active production Pixel of this same ad account.
   if (destination === "WEBSITE" && (action === "create_campaign" || action === "create_adset")) await assertWebsitePixel(client, org, account);
   const country = String(b.country ?? "");
@@ -172,14 +224,30 @@ export async function createAdPart(
     const category = field(b.category);
     if (!["NONE", "HOUSING", "CREDIT", "EMPLOYMENT"].includes(category))
       throw Error("Informe a categoria especial aplicável.");
-    return write("campaigns", {
+    // Budget per ad set (default) or for the whole campaign (Meta distributes it among the ad sets).
+    const campaignBudget = b.budget_mode === "CAMPAIGN";
+    const budget: Record<string, string> = {};
+    if (campaignBudget) {
+      const daily = b.daily_budget_brl, total = b.lifetime_budget_brl;
+      if ((daily === undefined) === (total === undefined)) throw Error("Informe a verba diária ou a verba total da campanha.");
+      const value = Number(daily ?? total);
+      if (typeof (daily ?? total) !== "number" || Math.abs(value * 100 - Math.round(value * 100)) > 0.00001) throw Error("Informe a verba em reais com até duas casas decimais.");
+      const cents = daily !== undefined ? parseDailyBudget(value, cap) : Math.round(value * 100);
+      if (daily === undefined && (cents < 100 || cap === null || cents > cap * 100 * 90)) throw Error("Verba total fora do limite.");
+      budget[daily !== undefined ? "daily_budget" : "lifetime_budget"] = String(cents);
+      budget.bid_strategy = bid(b.bid_strategy);
+    }
+    const created = await write("campaigns", {
       name,
       objective,
       status: "PAUSED",
-      is_adset_budget_sharing_enabled: "false",
+      ...budget,
+      ...(campaignBudget ? {} : { is_adset_budget_sharing_enabled: "false" }),
       special_ad_categories: JSON.stringify(category === "NONE" ? [] : [category]),
       ...(category === "NONE" ? {} : { special_ad_category_country: JSON.stringify([country]) }),
     });
+    if ("id" in created && created.id) await recordCampaign(client, org, { campaign_id: String(created.id), ad_account_id: account, name, destination, objective, created_by: options.source ?? "api" });
+    return created;
   }
   let phone = "";
   if (whatsapp && options.allowScannedNumbers && b.whatsapp_instance_id !== undefined) {
@@ -195,48 +263,71 @@ export async function createAdPart(
       campaign_id,
       "status,objective,daily_budget,lifetime_budget,special_ad_categories,special_ad_category_country",
     );
-    if (
-      campaign.status !== "PAUSED" ||
-      campaign.objective !== objective ||
-      Number(campaign.daily_budget) > 0 ||
-      Number(campaign.lifetime_budget) > 0
-    )
-      throw Error("Use a campanha pausada do destino escolhido, sem orçamento de campanha.");
+    if (campaign.status !== "PAUSED" || !objectiveChoices[destination].some(c => c.objective === campaign.objective))
+      throw Error("Use a campanha pausada do destino escolhido.");
+    const campaignObjective = String(campaign.objective);
+    const campaignBudget = Number(campaign.daily_budget) > 0 || Number(campaign.lifetime_budget) > 0;
+    const special = Array.isArray(campaign.special_ad_categories) && campaign.special_ad_categories.some(c => c !== "NONE");
     if (
       Array.isArray(campaign.special_ad_category_country) &&
       campaign.special_ad_category_country.length &&
       !campaign.special_ad_category_country.includes(country)
     )
       throw Error("País diferente da categoria declarada.");
-    if (
-      typeof b.daily_budget_brl !== "number" ||
-      Math.abs(b.daily_budget_brl * 100 - Math.round(b.daily_budget_brl * 100)) > 0.00001
-    )
-      throw Error("Informe o orçamento em reais com até duas casas decimais.");
-    const daily_budget = String(parseDailyBudget(b.daily_budget_brl, cap));
-    const end = Date.parse(field(b.end_time));
-    if (!Number.isFinite(end) || end < Date.now() + 3600000 || end > Date.now() + 90 * 86400000)
-      throw Error("Escolha o término entre uma hora e 90 dias.");
+    const cents = (v: unknown) => {
+      if (typeof v !== "number" || Math.abs(v * 100 - Math.round(v * 100)) > 0.00001) throw Error("Informe o orçamento em reais com até duas casas decimais.");
+      return Math.round(v * 100);
+    };
+    const lifetime = !campaignBudget && b.lifetime_budget_brl !== undefined;
+    const schedule = parseSchedule(b.start_time, b.end_time, lifetime || Number(campaign.lifetime_budget) > 0);
+    const budget: Record<string, string> = {};
+    if (!campaignBudget) {
+      if (lifetime) {
+        const total = cents(b.lifetime_budget_brl);
+        parseDailyBudget(total / 100 / (schedule.days ?? 1), cap);
+        budget.lifetime_budget = String(total);
+      } else budget.daily_budget = String(parseDailyBudget(cents(b.daily_budget_brl) / 100, cap));
+    } else if (b.daily_budget_brl !== undefined || b.lifetime_budget_brl !== undefined)
+      throw Error("A verba desta campanha fica na campanha; não informe verba no conjunto.");
+    // Optimization goal and, for website sales or sign-ups, the Pixel event Meta looks for.
+    const goal = findGoal(destination, campaignObjective, b.optimization_goal === undefined ? undefined : String(b.optimization_goal), b.pixel_event === undefined ? undefined : String(b.pixel_event));
+    if (!goal) throw Error("Meta de otimização inválida para este objetivo.");
+    let pixelObject: Record<string, string> | null = null;
+    if (goal.pixelEvent) {
+      const pixel = await pixelConfiguration(client, org);
+      if (!pixel?.pixel_id) throw Error("Conecte o Pixel antes de otimizar para compras ou cadastros no site.");
+      pixelObject = { pixel_id: String(pixel.pixel_id), custom_event_type: goal.pixelEvent };
+    }
+    const strategy = campaignBudget ? null : bid(b.bid_strategy);
+    const bidAmount = b.bid_amount_brl === undefined ? null : cents(b.bid_amount_brl);
+    if (strategy && strategy !== "LOWEST_COST_WITHOUT_CAP" && !bidAmount) throw Error("Informe o valor do custo-alvo ou do lance.");
+    const end = schedule.end;
     const cityKeys = [...new Set([...(b.city_key !== undefined ? [b.city_key] : []), ...(Array.isArray(b.city_keys) ? b.city_keys : [])])];
     if (cityKeys.length > 25 || cityKeys.some(k => typeof k !== "string" || !/^\d{1,30}$/.test(k)))
       throw Error("Use de 1 a 25 cidades com o código fornecido pela Meta.");
     const geo_locations = cityKeys.length
       ? { cities: cityKeys.map(key => ({ key, radius: 25, distance_unit: "kilometer" })) }
       : { countries: [country] };
+    const awareness = campaignObjective === "OUTCOME_AWARENESS";
+    await recordCampaign(client, org, { campaign_id, ad_account_id: account, destination, whatsapp_phone: whatsapp && phone ? phone : null,
+      start_at: schedule.start !== null ? new Date(schedule.start).toISOString() : null, end_at: end !== null ? new Date(end).toISOString() : null });
     return write("adsets", {
       name,
       campaign_id,
       status: "PAUSED",
-      daily_budget,
-      end_time: new Date(end).toISOString(),
-      bid_strategy: "LOWEST_COST_WITHOUT_CAP",
-      optimization_goal: whatsapp ? "CONVERSATIONS" : leadForm ? "LEAD_GENERATION" : "LINK_CLICKS",
+      ...budget,
+      ...(schedule.start !== null ? { start_time: new Date(schedule.start).toISOString() } : {}),
+      ...(end !== null ? { end_time: new Date(end).toISOString() } : {}),
+      ...(strategy ? { bid_strategy: strategy } : {}),
+      ...(bidAmount ? { bid_amount: String(bidAmount) } : {}),
+      optimization_goal: goal.value,
       billing_event: "IMPRESSIONS",
-      destination_type: leadForm ? "ON_AD" : destination,
-      targeting: JSON.stringify({ geo_locations }),
+      ...(awareness ? {} : { destination_type: leadForm ? "ON_AD" : destination }),
+      targeting: JSON.stringify(buildTargeting(geo_locations, b.audience, special)),
       ...(whatsapp
         ? { promoted_object: JSON.stringify({ page_id: ctx.pageId, whatsapp_phone_number: phone }) }
-        : leadForm ? { promoted_object: JSON.stringify({ page_id: ctx.pageId }) } : {}),
+        : leadForm ? { promoted_object: JSON.stringify({ page_id: ctx.pageId }) }
+        : pixelObject ? { promoted_object: JSON.stringify(pixelObject) } : {}),
     });
   }
   if (action !== "create_creative") throw Error("Operação inválida.");
@@ -281,7 +372,8 @@ export async function createAdPart(
       ? { video_data: { message, call_to_action, video_id, ...(image_hash ? { image_hash } : { image_url }), ...(headline ? { title: headline } : {}), ...(description ? { link_description: description } : {}) } }
       : { link_data: { message, call_to_action, image_hash, link, ...(headline ? { name: headline } : {}), ...(description ? { description } : {}) } }),
   };
-  return write("adcreatives", { name, object_story_spec: JSON.stringify(spec) });
+  // Website ads carry the campaign and ad ids, so the visit joins the lead file with a confirmed origin.
+  return write("adcreatives", { name, object_story_spec: JSON.stringify(spec), ...(destination === "WEBSITE" ? { url_tags: AD_URL_TAGS } : {}) });
 }
 
 /** A JPG/PNG/MP4 from this company's own media library, with its public address. */

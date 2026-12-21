@@ -3,6 +3,7 @@ import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { requireClientCompanyAccess } from "@/lib/client-os/companies";
 import { refreshLeadOrderFinance } from "@/lib/sales-catalog/payment-reviews";
+import { leadJourney } from "@/lib/meta/lead-journey";
 export const dynamic = "force-dynamic";
 const uuid = /^[a-f0-9-]{36}$/i;
 async function authorize(companyId: string, leadId: string) {
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
       const [at, id] = cursor.split("|");
       if (!Number.isNaN(Date.parse(at)) && uuid.test(id ?? "")) archiveQuery = archiveQuery.or(`created_at.lt.${new Date(at).toISOString()},and(created_at.eq.${new Date(at).toISOString()},id.lt.${id})`);
     }
-    const [reviews, archive, links, storeSessions, storeMessages] = await Promise.all([
+    const [reviews, archive, links, storeSessions, storeMessages, adJourney] = await Promise.all([
       client.from("sales_catalog_payment_reviews").select("id, order_id, status, notification_status, requested_at, resolved_at, resolution, verification_reference, resolution_notice_state").eq("organization_id", companyId).eq("lead_id", leadId).order("requested_at", { ascending: false }).limit(50), archiveQuery,
       client.from("whatsapp_outbound_links").select("id,label,click_count,last_clicked_at,created_at").eq("organization_id",companyId).eq("lead_id",leadId).order("created_at",{ascending:false}).limit(50),
       Promise.resolve(
@@ -34,6 +35,8 @@ export async function GET(request: Request) {
       Promise.resolve(
         client.from("commerce_agent_messages").select("id, role, content, surface, created_at").eq("organization_id", companyId).eq("lead_id", leadId).order("created_at", { ascending: false }).limit(20),
       ).catch(() => ({ data: [], error: null })),
+      // Origin with how sure we are, and the lead's append-only journey (ads, qualification, sales).
+      leadJourney(client, companyId, leadId).catch(() => null),
     ]);
     if (reviews.error || archive.error || links.error) throw new Error("READ_FAILED");
     const rows = (archive.data ?? []).slice(0, 25);
@@ -51,7 +54,7 @@ export async function GET(request: Request) {
       })),
       messages: (storeMessages?.data ?? []).slice().reverse(),
     };
-    return NextResponse.json({ canResolve, contactPreference, links: links.data, reviews: reviews.data, storefrontJourney, archive: rows.map(row => ({ ...row, snapshot: undefined, text: row.snapshot?.text_content ?? null, direction: row.snapshot?.direction, messageType: row.snapshot?.message_type, deliveryStatus: row.snapshot?.payload?.delivery_status })), cursor: (archive.data?.length ?? 0) > 25 && last ? `${last.created_at}|${last.id}` : null }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ canResolve, contactPreference, adJourney, links: links.data, reviews: reviews.data, storefrontJourney, archive: rows.map(row => ({ ...row, snapshot: undefined, text: row.snapshot?.text_content ?? null, direction: row.snapshot?.direction, messageType: row.snapshot?.message_type, deliveryStatus: row.snapshot?.payload?.delivery_status })), cursor: (archive.data?.length ?? 0) > 25 && last ? `${last.created_at}|${last.id}` : null }, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return NextResponse.json({ error: "Não foi possível consultar o arquivo do lead neste acesso." }, { status: 403 }); }
 }
 export async function POST(request: Request) {

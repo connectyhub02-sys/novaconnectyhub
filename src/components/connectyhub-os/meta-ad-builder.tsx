@@ -5,10 +5,16 @@ import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
 import { ctaAllowed } from "@/lib/meta/ad-options";
 import {
   AdPhonePreview, AdTextFields, BudgetChips, BudgetTotal, CityMultiPicker, DestinationPicker, MediaGallery, MoneyInput, ProductPicker,
-  adDestination, adInput, destinationLink, destinationReady, destinationTarget, initialDestination,
+  adDestination, adInput, destinationLink, destinationReady, leadFormFields, destinationTarget, initialDestination,
   type AdProduct, type AdSetup, type AdTexts, type City, type DestinationState, type GalleryMedia,
 } from "./meta-ad-parts";
 import { SpecialCategory } from "./meta-assisted-campaign";
+import type { CampaignTemplate } from "@/lib/meta/campaign-templates";
+import { objectiveChoices } from "@/lib/meta/ad-structure";
+import {
+  AudienceFields, PublishChoice, ScheduleFields, StructureFields, adsetFields, approvedSpend, campaignFields, fitStructure, initialAudience, initialSchedule, initialStructure, scheduleTimes, spendText,
+  type AudienceState, type PublishMode, type ScheduleState, type Structure,
+} from "./meta-ad-advanced";
 
 type Receipt = { id?: string; image_hash?: string; video_id?: string; receipt?: string };
 const card = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
@@ -16,16 +22,21 @@ const section = "space-y-3 rounded-xl border border-slate-200 p-4";
 const heading = "text-sm font-semibold text-slate-900";
 
 /** Manual creation: every choice on one page, the creative is mandatory and the phone preview follows each change. */
-export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel }: { companyId?: string; currency?: string | null; pixelProblem?: string | null; onOpenPixel?: () => void }) {
+export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, preset }: { companyId?: string; currency?: string | null; pixelProblem?: string | null; onOpenPixel?: () => void; preset?: CampaignTemplate | null }) {
   const url = "/api/dashboard/meta-tools?" + new URLSearchParams(companyId ? { companyId } : {});
   const [setup, setSetup] = useState<AdSetup>();
   const [products, setProducts] = useState<AdProduct[]>([]);
   const [dest, setDest] = useState<DestinationState>({ kind: "", sender: "", site: "", questions: ["FULL_NAME", "PHONE"], privacy: "" });
-  const [name, setName] = useState(""), [productId, setProductId] = useState(""), [category, setCategory] = useState("NONE");
+  const [name, setName] = useState(preset?.name ?? ""), [productId, setProductId] = useState(""), [category, setCategory] = useState<string>(preset?.category ?? "NONE");
   const [where, setWhere] = useState<"country" | "cities">("country"), [cities, setCities] = useState<City[]>([]);
-  const [budget, setBudget] = useState(20), [days, setDays] = useState(7);
+  const [budget, setBudget] = useState(preset?.budget ?? 20);
+  const presetDestination = preset ? (preset.destination === "STORE" ? "WEBSITE" : preset.destination) : "WEBSITE";
+  const [structure, setStructure] = useState<Structure>(() => preset ? { ...initialStructure(presetDestination), objective: objectiveChoices[presetDestination].some(c => c.objective === preset.objective) ? preset.objective : objectiveChoices[presetDestination][0].objective, goalIndex: preset.goalIndex ?? 0 } : initialStructure("WEBSITE"));
+  const [audience, setAudience] = useState<AudienceState>({ ...initialAudience, ...(preset?.ageMin ? { ageMin: preset.ageMin } : {}), ...(preset?.ageMax ? { ageMax: preset.ageMax } : {}) });
+  const [schedule, setSchedule] = useState<ScheduleState>({ ...initialSchedule, ...(preset ? { days: preset.days } : {}) });
+  const [mode, setMode] = useState<PublishMode>("draft");
   const [format, setFormat] = useState<"image" | "video">("image"), [media, setMedia] = useState<GalleryMedia[]>([]);
-  const [texts, setTexts] = useState<AdTexts>({ message: "", headline: "", description: "", cta: "" });
+  const [texts, setTexts] = useState<AdTexts>({ message: preset?.message ?? "", headline: preset?.headline ?? "", description: preset?.description ?? "", cta: preset?.cta ?? "" });
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [uncertain, setUncertain] = useState(false), [progress, setProgress] = useState("");
   const [done, setDone] = useState<Record<string, Receipt>>({});
   const started = Object.keys(done).length > 0;
@@ -34,21 +45,25 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel }
     const abort = new AbortController();
     fetch(url + "&view=setup", { cache: "no-store", signal: abort.signal }).then(async r => {
       const data = await r.json(); if (!r.ok) throw Error(data.error || "Confira a conexão Meta.");
-      setSetup(data); setDest(initialDestination(data));
+      const start = initialDestination(data, preset?.destination);
+      setSetup(data); setDest(preset ? { ...start, questions: preset.questions ?? start.questions, custom: preset.custom, higherIntent: preset.higherIntent } : start);
     }).catch(e => { if (!abort.signal.aborted) setError(e instanceof Error ? e.message : "Confira a conexão Meta."); });
     const companyQuery = companyId ? `?companyId=${encodeURIComponent(companyId)}` : "";
     fetch(`/api/dashboard/meta-creative${companyQuery}`, { cache: "no-store", signal: abort.signal })
       .then(r => r.ok ? r.json() : null).then(d => { if (d && Array.isArray(d.products)) setProducts(d.products); }).catch(() => {});
     return () => abort.abort();
-  }, [url, companyId]);
+  }, [url, companyId, preset]);
 
   const product = products.find(p => p.id === productId);
   const destination = adDestination(dest.kind);
+  const shape = fitStructure(destination, structure), days = schedule.days, special = category !== "NONE";
   const ready = Boolean(setup) && name.trim().length > 0 && destinationReady(dest, setup!, pixelProblem) && (where === "country" || cities.length > 0) &&
-    budget >= 1 && days >= 1 && days <= 90 && media.length === 1 && texts.message.trim().length >= 10;
+    budget >= 1 && (shape.bid === "LOWEST_COST_WITHOUT_CAP" || shape.bidAmount > 0) && (schedule.startMode === "now" || Boolean(schedule.startAt)) &&
+    media.length === 1 && texts.message.trim().length >= 10;
 
-  async function submit() {
-    if (!setup || busy || uncertain || done.ad || !ready) return;
+  async function submit(chosen: PublishMode = mode) {
+    if (!setup || busy || uncertain || done.published || !ready) return;
+    setMode(chosen);
     const current = { ...done };
     async function step(key: string, label: string, action: ExtendedOperation, body: Record<string, unknown>) {
       if (current[key]) return current[key];
@@ -70,17 +85,18 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel }
       const title = name.trim().slice(0, 150);
       let target = destinationTarget(dest, setup, product);
       if (destination === "LEAD_FORM") {
-        const form = await step("form", "Criando o formulário de cadastro", "create_lead_form", { name: `Cadastro · ${title}`.slice(0, 150), privacy_url: dest.privacy.trim(), questions: dest.questions });
+        const form = await step("form", "Criando o formulário de cadastro", "create_lead_form", { name: `Cadastro · ${title}`.slice(0, 150), privacy_url: dest.privacy.trim(), ...leadFormFields(dest) });
         target = { lead_gen_form_id: String(form.id), lead_form_receipt: String(form.receipt) };
       }
       const video = media[0].contentType.startsWith("video/");
       const file = await step("media", video ? "Enviando o vídeo" : "Enviando a imagem", "upload_ad_media", { media_id: media[0].id });
-      const campaign = await step("campaign", "Criando campanha pausada", "create_campaign", { name: title, country: "BR", category, destination });
+      const campaign = await step("campaign", "Criando a campanha", "create_campaign", { name: title, country: "BR", category, destination, ...campaignFields(shape, budget) });
       const set = await step("set", "Preparando o público", "create_adset", { name: title, country: "BR", city_keys: where === "cities" ? cities.map(c => c.key) : undefined, destination,
-        ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, daily_budget_brl: Math.round(budget * 100) / 100, end_time: new Date(Date.now() + days * 86400000).toISOString() });
+        ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, ...adsetFields(destination, shape, budget, schedule, audience, special) });
       await step("creative", "Montando o criativo", "create_creative", { name: title, message: texts.message.trim(), headline: texts.headline.trim(), description: texts.description.trim(), call_to_action: ctaAllowed(destination, texts.cta) ? texts.cta : undefined, destination, ...target,
         ...(video ? { video_id: file.video_id, video_receipt: file.receipt } : { image_hash: file.image_hash, image_receipt: file.receipt }) });
-      await step("ad", "Conferindo o anúncio pausado", "create_ad", { name: title, adset_id: set.id, creative_id: current.creative.id });
+      await step("ad", "Conferindo o anúncio", "create_ad", { name: title, adset_id: set.id, creative_id: current.creative.id });
+      if (chosen !== "draft") await step("published", chosen === "schedule" ? "Agendando" : "Publicando", "publish_campaign", { campaign_id: campaign.id, confirmed: true, ...approvedSpend(shape, budget) });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível preparar o anúncio.");
     } finally { setBusy(false); setProgress(""); }
@@ -95,7 +111,8 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel }
       {!setup && !error && <p role="status" className="text-sm">Verificando conta…</p>}
       {setup && <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-4">
-          <p className="text-sm text-slate-600">Você escolhe tudo. A campanha nasce pausada e não gasta nada; depois, ligue o botão azul dela na aba Campanhas.</p>
+          {preset && <p className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">Modelo &quot;{preset.name}&quot; aplicado. {preset.why} Revise tudo antes de publicar.{preset.audienceHint ? ` ${preset.audienceHint}` : ""}</p>}
+          <p className="text-sm text-slate-600">Você escolhe tudo, como no Gerenciador da Meta. No fim: publicar agora, agendar ou salvar como rascunho (pausada, sem gastar).</p>
           <fieldset disabled={locked} className="space-y-4">
             <div className={section}><p className={heading}>1. Campanha</p>
               <label className="block text-xs font-medium text-slate-600">Nome da campanha<input className={adInput} maxLength={150} placeholder="Ex.: Matrículas de janeiro" value={name} onChange={e => setName(e.target.value)}/></label>
@@ -112,13 +129,15 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel }
               </div>
               {where === "cities" && <CityMultiPicker url={url} value={cities} onChange={setCities}/>}
             </div>
-            <div className={section}><p className={heading}>4. Verba e duração</p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <MoneyInput label="Valor por dia" value={budget} onChange={setBudget} hint="No máximo R$ 100.000,00 por dia."/>
-                <label className="block text-xs font-medium text-slate-600">Durante quantos dias<input className={adInput} type="number" min={1} max={90} value={days} onChange={e => setDays(Math.max(1, Math.min(90, Math.round(Number(e.target.value)) || 1)))}/></label>
-              </div>
-              <BudgetChips value={budget} onChange={setBudget}/>
-              <BudgetTotal daily={budget} days={days}/>
+            <div className={section}><p className={heading}>4. Objetivo, verba e duração</p>
+              <StructureFields destination={destination} value={shape} onChange={setStructure} pixelReady={!pixelProblem}/>
+              <MoneyInput label={shape.budgetType === "daily" ? "Valor por dia" : "Valor total do período"} value={budget} onChange={setBudget} hint={shape.budgetType === "daily" ? "No máximo R$ 100.000,00 por dia." : undefined}/>
+              {shape.budgetType === "daily" && <BudgetChips value={budget} onChange={setBudget}/>}
+              <ScheduleFields value={schedule} onChange={setSchedule}/>
+              {shape.budgetType === "daily" ? <BudgetTotal daily={budget} days={days}/> : <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">Verba: <b>{spendText(budget, "total", days)}</b>.</p>}
+            </div>
+            <div className={section}><p className={heading}>Público e posicionamentos</p>
+              <AudienceFields url={url} value={audience} onChange={setAudience} special={special}/>
             </div>
             <div className={section}><p className={heading}>5. Criativo (obrigatório)</p>
               <div className="grid grid-cols-2 gap-2">{([["image", ImageIcon, "Foto", "Uma imagem"], ["video", Film, "Vídeo", "Um vídeo MP4; a capa sai do próprio vídeo"]] as const).map(([id, Icon, label, hint]) =>
@@ -131,11 +150,12 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel }
           </fieldset>
           {started && <p className="text-xs text-slate-600">Etapas concluídas ficam guardadas nesta tela. {done.campaign && "Campanha " + done.campaign.id}{done.set && " · Conjunto " + done.set.id}</p>}
           {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
-          {done.ad ? <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-800">Anúncio {done.ad.id} criado e pausado. Ele já aparece na aba Campanhas.</p>
-            : <div className="flex flex-wrap items-center gap-3">
-              <button type="button" onClick={submit} disabled={!ready || busy || uncertain} className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? progress : started ? "Retomar criação" : "Criar campanha pausada"}</button>
-              {!ready && !started && <span className="text-xs text-slate-500">Preencha nome, destino, onde mostrar, verba, criativo e texto (mínimo 10 letras).</span>}
-            </div>}
+          {done.published || (done.ad && mode === "draft") ? <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
+              {done.published ? String((done.published as { message?: string }).message ?? "Publicada.") : `Rascunho salvo: anúncio ${done.ad.id} pausado, sem gastar. Publique quando quiser na aba Campanhas.`}</p>
+            : busy ? <p role="status" className="text-sm text-blue-800">{progress}…</p>
+            : started ? <button type="button" onClick={() => submit()} disabled={!ready || uncertain} className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Retomar</button>
+            : <PublishChoice ready={ready && !uncertain} busy={busy} spend={spendText(budget, shape.budgetType, days)} startIso={scheduleTimes(schedule).start} onChoose={m => submit(m)}
+              hint={ready ? undefined : "Preencha nome, destino, onde mostrar, verba, criativo e texto (mínimo 10 letras)."}/>}
           {!busy && (started || uncertain) && <button type="button" className="text-sm text-blue-700" onClick={() => { setDone({}); setUncertain(false); setError(""); setMedia([]); setName(""); }}>Começar outra (o que já foi criado continua na Meta)</button>}
         </div>
         <aside className="lg:sticky lg:top-4 lg:self-start">

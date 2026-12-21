@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { activateTree, readCampaignTree } from "./campaign-publish";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, MetaGraphError, requireMetaScopes, type AdsLeadsContext } from "./ads-leads-context";
 
 /** Highest daily budget the owner can set from the panel table (account currency, major unit). */
@@ -14,6 +15,8 @@ export type CampaignSpend = {
   lifetimeMinor: number;
   /** What the owner approves: the most this campaign can spend per day once active. */
   maxDailyMinor: number;
+  /** Saved as a draft: every ad set is paused and is turned on together with the campaign. */
+  draft: boolean;
 };
 export type ControlInput =
   | { action: "preview"; campaignId: string }
@@ -46,12 +49,16 @@ async function readSpend(ctx: AdsLeadsContext, campaignId: string, currency: str
   const c = await adsLeadsGraph(ctx, campaignId, { fields: "id,name,account_id,status,daily_budget,lifetime_budget" }, false);
   if (c.id !== campaignId || String(c.account_id) !== ctx.adAccountId.replace(/^act_/, "")) throw Error("Campanha fora da conta de anúncios conectada.");
   const sets = await adsLeadsGraph(ctx, `${campaignId}/adsets`, { fields: "id,status,daily_budget,lifetime_budget", limit: "100" }, false);
-  const rows = (Array.isArray(sets.data) ? sets.data : []).map(metaRecord).filter(s => s.status === "ACTIVE");
+  const all = (Array.isArray(sets.data) ? sets.data : []).map(metaRecord);
+  const active = all.filter(s => s.status === "ACTIVE");
+  // A draft saved paused has every ad set paused: publishing it turns them on too, so they count.
+  const draft = !active.length && c.status !== "ACTIVE";
+  const rows = draft ? all.filter(s => s.status === "PAUSED") : active;
   const campaignDaily = minor(c.daily_budget) || null;
   const adSetDaily = rows.reduce((n, s) => n + minor(s.daily_budget), 0);
   const lifetime = minor(c.lifetime_budget) + rows.reduce((n, s) => n + minor(s.lifetime_budget), 0);
   return { id: campaignId, name: String(c.name || campaignId), status: String(c.status || ""), currency,
-    campaignDailyMinor: campaignDaily, adSetDailyMinor: adSetDaily, lifetimeMinor: lifetime, maxDailyMinor: campaignDaily ?? adSetDaily };
+    campaignDailyMinor: campaignDaily, adSetDailyMinor: adSetDaily, lifetimeMinor: lifetime, maxDailyMinor: campaignDaily ?? adSetDaily, draft };
 }
 
 /**
@@ -79,7 +86,10 @@ export async function controlCampaign(client: SupabaseClient, organizationId: st
   }
   const args: Record<string, string> = input.action === "pause" ? { status: "PAUSED" } : input.action === "activate" ? { status: "ACTIVE" } : { daily_budget: String(Math.round(input.dailyBudget * 100)) };
   let uncertain = false;
-  try { await adsLeadsGraph(ctx, input.campaignId, args, false, "POST"); }
+  try {
+    if (input.action === "activate" && before.draft) await activateTree(ctx, await readCampaignTree(ctx, input.campaignId));
+    else await adsLeadsGraph(ctx, input.campaignId, args, false, "POST");
+  }
   catch (e) { if (e instanceof MetaGraphError && e.definitive) throw e; uncertain = true; }
   const after = await readSpend(ctx, input.campaignId, currency).catch(() => null);
   const confirmed = after !== null && (input.action === "budget" ? after.campaignDailyMinor === Math.round(input.dailyBudget * 100) : after.status === args.status);

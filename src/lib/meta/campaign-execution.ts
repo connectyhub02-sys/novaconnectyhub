@@ -1,6 +1,8 @@
 import { checkAdsPayment } from "./ads-payment";
 import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/lib/compliance/product-compliance";
 import "server-only";
+import { AD_URL_TAGS } from "./expanded-ads";
+import { recordCampaign } from "./lead-journey";
 import { assertWebsitePixel } from "./pixel-conversions";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -162,13 +164,15 @@ export async function executeCampaign(client:SupabaseClient,org:string,user:stri
         await setLeadForm(ctx,form.id,true).catch(()=>undefined);
       }
       await write("campaign",`${s.accountId}/campaigns`,campaignPayload(s));
+      await recordCampaign(client,org,{campaign_id:e.remote_ids.campaign,ad_account_id:s.accountId,name:s.name,destination:type,objective:objectiveOf(s.settings),created_by:"gestor",
+        whatsapp_phone:type==="WHATSAPP"?s.settings.whatsappPhone??null:null,start_at:start,end_at:end});
       for(let i=0;i<s.adSets.length;i++) await write(`set_${i}`,`${s.accountId}/adsets`,adSetPayload(s,e.remote_ids.campaign,i,start,end));
       for(let i=0;i<s.ads.length;i++) {
         const link=type==="WHATSAPP"?"https://wa.me/"+s.settings.whatsappPhone:type==="LEAD_FORM"?"http://fb.me/":s.settings.destination;
         const a=s.ads[i],cta=type==="WHATSAPP"?{type:"WHATSAPP_MESSAGE",value:{link,app_destination:"WHATSAPP"}}:type==="LEAD_FORM"?{type:"SIGN_UP",value:{lead_gen_form_id:e.remote_ids.form}}:{type:"LEARN_MORE",value:{link}};
         const spec={page_id:s.pageId,...(s.settings.placement==="feeds"?{instagram_user_id:s.instagramId}:{}),
           ...(e.remote_ids.video?{video_data:{video_id:e.remote_ids.video,image_url:imageUrl,title:a.headline,message:a.primaryText,call_to_action:cta}}:{link_data:{...(s.additionalMedia?.length?{child_attachments:[s.media,...s.additionalMedia].map((_,n)=>({image_hash:n?e.remote_ids[`image_${n}`]:imageHash,link,name:a.headline,call_to_action:cta})),multi_share_optimized:false,multi_share_end_card:false}:{image_hash:imageHash}),link,name:a.headline,message:a.primaryText,call_to_action:cta}})};
-        await write(`creative_${i}`,`${s.accountId}/adcreatives`,{name:a.name,object_story_spec:JSON.stringify(spec)});
+        await write(`creative_${i}`,`${s.accountId}/adcreatives`,{name:a.name,object_story_spec:JSON.stringify(spec),...(type==="WEBSITE"?{url_tags:AD_URL_TAGS}:{})});
         await write(`ad_${i}`,`${s.accountId}/ads`,{name:a.name,adset_id:e.remote_ids[`set_${i%s.adSets.length}`],creative:JSON.stringify({creative_id:e.remote_ids[`creative_${i}`]}),status:"PAUSED"});
       }
       const state=await remoteState(ctx,e);
@@ -189,6 +193,7 @@ export async function executeCampaign(client:SupabaseClient,org:string,user:stri
       const confirmed=await remoteState(ctx,e);
       if(confirmed.hash!==state.hash || confirmed.statuses.some(s=>s!=="ACTIVE")) throw Error("Ativação não confirmada integralmente.");
       await update({status:"active",pending_step:null});
+      await recordCampaign(client,org,{campaign_id:e.remote_ids.campaign,ad_account_id:s.accountId,published_at:new Date().toISOString()});
     }
   } catch(error) {
     // Compensating pause is safe even if the activation response was lost.

@@ -54,7 +54,10 @@ export function UrlInput({ label, value, onChange }: { label: string; value: str
 export type DestinationKind = "STORE" | "WHATSAPP" | "LEAD_FORM" | "EXTERNAL";
 export const questionLabels = { FULL_NAME: "Nome", PHONE: "Telefone", EMAIL: "E-mail", CITY: "Cidade" } as const;
 export type Question = keyof typeof questionLabels;
-export type DestinationState = { kind: DestinationKind | ""; sender: string; site: string; questions: Question[]; privacy: string };
+export type CustomQuestion = { label: string; options: string[] };
+export type DestinationState = { kind: DestinationKind | ""; sender: string; site: string; questions: Question[]; privacy: string; custom?: CustomQuestion[]; higherIntent?: boolean };
+/** Body of create_lead_form for the chosen questions. */
+export const leadFormFields = (d: DestinationState) => ({ questions: d.questions, ...(d.custom?.length ? { custom_questions: d.custom } : {}), ...(d.higherIntent ? { higher_intent: true } : {}) });
 export const adDestination = (kind: DestinationKind | ""): AdDestination => kind === "WHATSAPP" ? "WHATSAPP" : kind === "LEAD_FORM" ? "LEAD_FORM" : "WEBSITE";
 export function initialDestination(setup: AdSetup, preferred?: DestinationKind | ""): DestinationState {
   const sender = setup.numbers[0]?.phone_number_id ?? (setup.scanned?.[0] ? scannedKey + setup.scanned[0].id : "");
@@ -119,6 +122,9 @@ export function DestinationPicker({ setup, value, onChange, url, pixelProblem, o
     {value.kind === "LEAD_FORM" && <div className="space-y-2 rounded-xl border border-violet-100 bg-violet-50/50 p-3">
       <p className="text-xs font-medium text-slate-600">O que perguntar</p>
       <div className="flex flex-wrap gap-1.5">{(Object.keys(questionLabels) as Question[]).map(q => <button key={q} type="button" aria-pressed={value.questions.includes(q)} onClick={() => set({ questions: value.questions.includes(q) ? value.questions.filter(x => x !== q) : [...value.questions, q] })} className={`rounded-full px-3 py-1 text-xs ${value.questions.includes(q) ? "bg-violet-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{questionLabels[q]}</button>)}</div>
+      <CustomQuestions value={value.custom ?? []} onChange={custom => set({ custom })}/>
+      <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" className="mt-0.5" checked={Boolean(value.higherIntent)} onChange={e => set({ higherIntent: e.target.checked })}/>
+        <span><b>Mais qualidade</b>: a pessoa revisa os dados e confirma antes de enviar. Chegam menos cadastros, porém mais interessados.</span></label>
       <UrlInput label="Link da política de privacidade da empresa" value={value.privacy} onChange={privacy => set({ privacy })}/>
       <p className="text-[11px] text-slate-400">A Meta exige esse link no formulário. Troque pelo da sua empresa, se tiver um.</p>
     </div>}
@@ -140,6 +146,22 @@ export function DestinationPicker({ setup, value, onChange, url, pixelProblem, o
         </div>
       </div>
     </div>}
+  </div>;
+}
+
+/** Questions of the business itself, with answer options (up to 6). */
+function CustomQuestions({ value, onChange }: { value: CustomQuestion[]; onChange: (v: CustomQuestion[]) => void }) {
+  const [label, setLabel] = useState(""), [options, setOptions] = useState("");
+  const add = () => { if (!label.trim() || value.length >= 6) return; onChange([...value, { label: label.trim().slice(0, 80), options: options.split(",").map(o => o.trim()).filter(Boolean).slice(0, 10) }]); setLabel(""); setOptions(""); };
+  return <div className="space-y-1.5">
+    <p className="text-xs font-medium text-slate-600">Perguntas do seu negócio (opcional)</p>
+    {value.map((q, i) => <div key={i} className="flex items-start justify-between gap-2 rounded-lg bg-white px-2 py-1.5 text-xs ring-1 ring-slate-200">
+      <span><b>{q.label}</b>{q.options.length ? <span className="text-slate-500"> · {q.options.join(" / ")}</span> : <span className="text-slate-400"> · resposta livre</span>}</span>
+      <button type="button" aria-label={"Tirar " + q.label} onClick={() => onChange(value.filter((_, n) => n !== i))} className="text-slate-400 hover:text-rose-600">×</button></div>)}
+    {value.length < 6 && <div className="grid gap-1.5 sm:grid-cols-[1fr_1fr_auto]">
+      <input className={adInput} placeholder="Ex.: Qual a sua renda?" value={label} maxLength={80} onChange={e => setLabel(e.target.value)}/>
+      <input className={adInput} placeholder="Opções, separadas por vírgula (opcional)" value={options} onChange={e => setOptions(e.target.value)}/>
+      <button type="button" onClick={add} className="mt-1 rounded-lg border border-violet-300 bg-white px-3 text-xs font-semibold text-violet-700">Adicionar</button></div>}
   </div>;
 }
 

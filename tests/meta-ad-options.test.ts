@@ -38,7 +38,7 @@ describe("gestor com WhatsApp e formulário", () => {
     const whatsapp = snapshot({ destinationType: "WHATSAPP", whatsappPhone: "5511912345678" });
     expect(campaignPayload(whatsapp).objective).toBe("OUTCOME_ENGAGEMENT");
     expect(adSetPayload(whatsapp, "1", 0, "s", "e")).toMatchObject({ optimization_goal: "CONVERSATIONS", destination_type: "WHATSAPP" });
-    expect(JSON.parse(adSetPayload(whatsapp, "1", 0, "s", "e").promoted_object)).toEqual({ page_id: "777", whatsapp_phone_number: "5511912345678" });
+    expect(JSON.parse((adSetPayload(whatsapp, "1", 0, "s", "e") as Record<string, string>).promoted_object)).toEqual({ page_id: "777", whatsapp_phone_number: "5511912345678" });
     const form = snapshot({ destinationType: "LEAD_FORM" });
     expect(campaignPayload(form).objective).toBe("OUTCOME_LEADS");
     expect(adSetPayload(form, "1", 0, "s", "e")).toMatchObject({ optimization_goal: "LEAD_GENERATION", destination_type: "ON_AD" });

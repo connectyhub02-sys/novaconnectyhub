@@ -72,6 +72,10 @@ officialOpenApi.paths["/capabilities"]={
       create_campaign:pausedResult,create_adset:pausedResult,create_ad:pausedResult,
       create_lead_form:{type:"object",properties:{id:string,receipt:string,crm_connected:{type:"boolean"}}},
       create_creative:{type:"object",properties:{id:string,account_id:string}},
+      ads_results:{type:"object",properties:{currency:string,days:{type:"integer"},rows:{type:"array",items:{type:"object"}},recommendations:{type:"array",items:string},alerts:{type:"array",items:{type:"object"}}}},
+      audiences:{type:"object",properties:{audiences:{type:"array",items:{type:"object",properties:{id:string,name:string,subtype:string,size:{type:["integer","null"]},status:string}}}}},
+      create_audience:{type:"object",properties:{id:string,name:string,kind:string,sent:{type:"integer"},received:{type:"integer"},note:string}},
+      publish_campaign:{type:"object",properties:{id:string,status:string,scheduled:{type:"boolean"},start_time:{type:["string","null"]},message:string}},
     };
     operation.responses={...responses,"200":{description:summary,content:{"application/json":{schema:schemas[extra]}}}};
     if(method==="GET") {

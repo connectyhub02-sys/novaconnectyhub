@@ -1,0 +1,139 @@
+/**
+ * Campaign structure options of Meta's Ads Manager that the panel, the API and Max share:
+ * objective, optimization goal, budget mode, bidding, audience and placements. Pure code (no server-only).
+ */
+import type { AdDestination } from "./ad-options";
+
+export type Objective = "OUTCOME_AWARENESS" | "OUTCOME_TRAFFIC" | "OUTCOME_ENGAGEMENT" | "OUTCOME_LEADS" | "OUTCOME_SALES";
+type Goal = { value: string; label: string; pixelEvent?: "PURCHASE" | "LEAD" | "COMPLETE_REGISTRATION" | "ADD_TO_CART" | "INITIATE_CHECKOUT" | "CONTENT_VIEW" };
+export type ObjectiveChoice = { objective: Objective; label: string; hint: string; goals: Goal[] };
+
+/** What each destination can be optimized for, in the order the panel shows. The first is the default. */
+export const objectiveChoices: Record<AdDestination, ObjectiveChoice[]> = {
+  WEBSITE: [
+    { objective: "OUTCOME_TRAFFIC", label: "Tráfego", hint: "Mais pessoas visitando a página.", goals: [{ value: "LANDING_PAGE_VIEWS", label: "Visualizações da página (quem espera carregar)" }, { value: "LINK_CLICKS", label: "Cliques no link" }] },
+    { objective: "OUTCOME_SALES", label: "Vendas", hint: "A Meta procura quem compra. Usa o Pixel.", goals: [{ value: "OFFSITE_CONVERSIONS", label: "Compras", pixelEvent: "PURCHASE" }, { value: "OFFSITE_CONVERSIONS", label: "Início da finalização da compra", pixelEvent: "INITIATE_CHECKOUT" }, { value: "OFFSITE_CONVERSIONS", label: "Adições ao carrinho", pixelEvent: "ADD_TO_CART" }] },
+    { objective: "OUTCOME_LEADS", label: "Cadastros no site", hint: "A Meta procura quem se cadastra na página. Usa o Pixel.", goals: [{ value: "OFFSITE_CONVERSIONS", label: "Cadastros", pixelEvent: "LEAD" }, { value: "OFFSITE_CONVERSIONS", label: "Cadastros completos", pixelEvent: "COMPLETE_REGISTRATION" }] },
+    { objective: "OUTCOME_AWARENESS", label: "Reconhecimento", hint: "Aparecer para o máximo de pessoas.", goals: [{ value: "REACH", label: "Alcance (pessoas diferentes)" }, { value: "IMPRESSIONS", label: "Impressões (vezes exibido)" }] },
+  ],
+  WHATSAPP: [
+    { objective: "OUTCOME_ENGAGEMENT", label: "Conversas", hint: "Mais pessoas puxando conversa no WhatsApp.", goals: [{ value: "CONVERSATIONS", label: "Conversas iniciadas" }] },
+    { objective: "OUTCOME_SALES", label: "Vendas por conversa", hint: "A Meta procura quem conversa e compra.", goals: [{ value: "CONVERSATIONS", label: "Conversas iniciadas" }] },
+    { objective: "OUTCOME_LEADS", label: "Cadastros por conversa", hint: "A Meta procura quem conversa e vira contato.", goals: [{ value: "CONVERSATIONS", label: "Conversas iniciadas" }] },
+  ],
+  LEAD_FORM: [
+    { objective: "OUTCOME_LEADS", label: "Cadastros", hint: "O formulário abre dentro do Facebook ou do Instagram.", goals: [{ value: "LEAD_GENERATION", label: "Mais cadastros" }, { value: "QUALITY_LEAD", label: "Cadastros de mais qualidade" }] },
+  ],
+};
+export function defaultObjective(destination: AdDestination): Objective { return objectiveChoices[destination][0].objective; }
+export function findGoal(destination: AdDestination, objective: string, goal?: string, pixelEvent?: string) {
+  const choice = objectiveChoices[destination].find(c => c.objective === objective);
+  if (!choice) return null;
+  return choice.goals.find(g => g.value === (goal ?? choice.goals[0].value) && (!g.pixelEvent || !pixelEvent || g.pixelEvent === pixelEvent)) ?? (goal ? null : choice.goals[0]);
+}
+
+export const bidStrategies = [
+  { value: "LOWEST_COST_WITHOUT_CAP", label: "Mais resultados pelo menor custo (recomendado)" },
+  { value: "COST_CAP", label: "Custo-alvo por resultado" },
+  { value: "LOWEST_COST_WITH_BID_CAP", label: "Lance máximo" },
+] as const;
+
+export const placementOptions = {
+  facebook: [["feed", "Feed"], ["story", "Stories"], ["facebook_reels", "Reels"], ["marketplace", "Marketplace"], ["video_feeds", "Vídeos"], ["search", "Resultados de busca"]],
+  instagram: [["stream", "Feed"], ["story", "Stories"], ["reels", "Reels"], ["explore", "Explorar"], ["explore_home", "Página inicial do Explorar"]],
+  messenger: [["story", "Stories"]],
+  audience_network: [["classic", "Apps e sites parceiros"]],
+} as const;
+export type Platform = keyof typeof placementOptions;
+export type Placements = { automatic: true } | { automatic: false; positions: Partial<Record<Platform, string[]>> };
+
+export type Interest = { id: string; name: string };
+export type AudienceInput = {
+  ageMin?: number; ageMax?: number; genders?: number[]; interests?: Interest[];
+  customAudiences?: string[]; excludedAudiences?: string[]; advantageAudience?: boolean; placements?: Placements;
+  /** Addresses with a radius (pins on the map). */
+  places?: { latitude: number; longitude: number; radiusKm: number; name?: string }[];
+  zips?: string[];
+};
+
+const fail = (message: string): never => { throw Error(message); };
+const id = (v: unknown) => typeof v === "string" && /^\d{1,30}$/.test(v) ? v : fail("Identificador inválido no público.");
+
+/**
+ * Meta targeting from the panel's choices. Special categories (housing, jobs, credit) keep the broad
+ * audience Meta requires: no age, gender or interest limits.
+ */
+export function buildTargeting(geo: Record<string, unknown>, raw: unknown, special: boolean): Record<string, unknown> {
+  const a = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+  const t: Record<string, unknown> = { geo_locations: { ...geo } };
+  const geoTarget = t.geo_locations as Record<string, unknown>;
+  if (Array.isArray(a.places) && a.places.length) {
+    if (a.places.length > 50) fail("Use até 50 endereços.");
+    geoTarget.custom_locations = a.places.map(p => {
+      const r = p as Record<string, unknown>, lat = Number(r.latitude), lng = Number(r.longitude), km = Number(r.radiusKm);
+      if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) fail("Endereço com coordenadas inválidas.");
+      if (!(km >= (special ? 25 : 1) && km <= 80)) fail(special ? "Nesta categoria o raio mínimo é 25 km." : "Use raio de 1 a 80 km.");
+      return { latitude: lat, longitude: lng, radius: Math.round(km), distance_unit: "kilometer" };
+    });
+    delete geoTarget.countries;
+  }
+  if (Array.isArray(a.zips) && a.zips.length) {
+    if (special) fail("Nesta categoria a Meta não permite segmentar por CEP.");
+    if (a.zips.length > 200 || a.zips.some(z => typeof z !== "string" || !/^\d{5}-?\d{3}$|^\d{5}$/.test(z))) fail("Use até 200 CEPs válidos.");
+    geoTarget.zips = (a.zips as string[]).map(z => ({ key: `BR:${z.replace("-", "").slice(0, 5)}` }));
+    delete geoTarget.countries; delete geoTarget.cities;
+  }
+  if (!special) {
+    const min = a.ageMin === undefined ? 18 : Number(a.ageMin), max = a.ageMax === undefined ? 65 : Number(a.ageMax);
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 18 || max > 65 || min > max) fail("Idade de 18 a 65 anos.");
+    t.age_min = min; t.age_max = max;
+    if (a.genders !== undefined) {
+      const g = Array.isArray(a.genders) ? [...new Set(a.genders.map(Number))] : [];
+      if (g.some(x => x !== 1 && x !== 2)) fail("Gênero inválido.");
+      if (g.length === 1) t.genders = g;
+    }
+    if (Array.isArray(a.interests) && a.interests.length) {
+      if (a.interests.length > 25) fail("Use até 25 interesses.");
+      t.flexible_spec = [{ interests: a.interests.map(i => ({ id: id((i as Interest).id), name: String((i as Interest).name ?? "").slice(0, 120) })) }];
+    }
+  } else if (a.ageMin !== undefined || a.genders !== undefined || (Array.isArray(a.interests) && a.interests.length)) {
+    fail("Anúncios de imóveis, emprego ou crédito não podem limitar idade, gênero ou interesses.");
+  }
+  const audiences = (v: unknown) => Array.isArray(v) ? v.slice(0, 50).map(x => ({ id: id(x) })) : [];
+  if (audiences(a.customAudiences).length) t.custom_audiences = audiences(a.customAudiences);
+  if (audiences(a.excludedAudiences).length) t.excluded_custom_audiences = audiences(a.excludedAudiences);
+  const p = a.placements as Placements | undefined;
+  if (p && p.automatic === false) {
+    const positions = p.positions ?? {};
+    const platforms = (Object.keys(placementOptions) as Platform[]).filter(k => (positions[k] ?? []).length);
+    if (!platforms.length) fail("Escolha pelo menos um posicionamento.");
+    t.publisher_platforms = platforms;
+    for (const k of platforms) {
+      const allowed = (placementOptions[k] as readonly (readonly [string, string])[]).map(([v]) => v);
+      const chosen = positions[k] ?? [];
+      if (chosen.some(c => !allowed.includes(c))) fail("Posicionamento inválido.");
+      t[k === "audience_network" ? "audience_network_positions" : `${k}_positions`] = chosen;
+    }
+  }
+  t.targeting_automation = { advantage_audience: a.advantageAudience === true && !special ? 1 : 0 };
+  return t;
+}
+
+/** Start and end of delivery; a start in the future makes the published campaign wait (scheduling). */
+export function parseSchedule(startRaw: unknown, endRaw: unknown, lifetime: boolean, now = Date.now()) {
+  const start = startRaw === undefined || startRaw === "" ? null : Date.parse(String(startRaw));
+  if (start !== null && (!Number.isFinite(start) || start < now - 5 * 60000 || start > now + 180 * 86400000)) fail("Escolha o início entre agora e 180 dias.");
+  const from = start ?? now;
+  const end = endRaw === undefined || endRaw === "" ? null : Date.parse(String(endRaw));
+  if (end === null && lifetime) fail("Verba total precisa de data de término.");
+  if (end !== null && (!Number.isFinite(end) || end < from + 3600000 || end > from + 90 * 86400000)) fail("Escolha o término entre uma hora e 90 dias depois do início.");
+  return { start, end, days: end === null ? null : Math.max(1, Math.ceil((end - from) / 86400000)) };
+}
+
+/** Text the person and Max confirm before scheduling ("às 00:00 de segunda-feira, 21/12/2026 (horário de Brasília)"). */
+export function describeStart(iso: string, timeZone = "America/Sao_Paulo") {
+  const date = new Date(iso);
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("pt-BR", { timeZone, ...o }).format(date);
+  const zone = timeZone === "America/Sao_Paulo" ? "horário de Brasília" : timeZone;
+  return `às ${part({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} de ${part({ weekday: "long" })}, ${part({ day: "2-digit", month: "2-digit", year: "numeric" })} (${zone})`;
+}

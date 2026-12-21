@@ -268,6 +268,30 @@ describe("criação de anúncios", () => {
     mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce(object);
     await expect(run("create_adset", { campaign_id: object.id, connection_id: "222222", city_keys: ["abc"], daily_budget_brl: 20, end_time: new Date(Date.now() + 86400000).toISOString() })).rejects.toThrow("cidades");
   });
+  it("publishes only with the amount the person confirmed and keeps a future start as scheduled", async () => {
+    const start = new Date(Date.now() + 2 * 86400000).toISOString();
+    const tree = (status: string) => [
+      { id: object.id, name: "Campanha", account_id: "123456", status, daily_budget: "0" },
+      { data: [{ id: "555555", status, daily_budget: "3000", start_time: start }] },
+      { data: [{ id: "666666", status, adset_id: "555555" }] },
+    ];
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce(account);
+    await expect(run("publish_campaign", { campaign_id: object.id, approved_daily_brl: 30 })).rejects.toThrow("Confirme");
+    await expect(run("publish_campaign", { campaign_id: object.id, confirmed: true, approved_daily_brl: 30 }, null)).rejects.toThrow("teto");
+    mock.graph.mockResolvedValueOnce(account);
+    for (const r of tree("PAUSED")) mock.graph.mockResolvedValueOnce(r);
+    await expect(run("publish_campaign", { campaign_id: object.id, confirmed: true, approved_daily_brl: 20 }, 100)).rejects.toThrow("não confere");
+    expect(mock.graph.mock.calls.some(c => c[4] === "POST")).toBe(false);
+    mock.graph.mockReset();
+    mock.graph.mockResolvedValueOnce(account);
+    for (const r of tree("PAUSED")) mock.graph.mockResolvedValueOnce(r);
+    mock.graph.mockResolvedValueOnce({ success: true }).mockResolvedValueOnce({ success: true }).mockResolvedValueOnce({ success: true });
+    for (const r of tree("ACTIVE")) mock.graph.mockResolvedValueOnce(r);
+    const result = await run("publish_campaign", { campaign_id: object.id, confirmed: true, approved_daily_brl: 30 }, 100);
+    expect(result).toMatchObject({ status: "ACTIVE", scheduled: true });
+    expect(String((result as { message: string }).message)).toMatch(/^Agendada: começa às \d{2}:\d{2} de /);
+    expect(mock.graph.mock.calls.filter(c => c[4] === "POST").map(c => c[1])).toEqual(["666666", "555555", object.id]);
+  });
   it("never retries an uncertain Graph write", async () => {
     mock.graph.mockResolvedValueOnce(account).mockRejectedValueOnce(Error("timeout"));
     await expect(run("create_campaign", { category: "NONE" })).rejects.toMatchObject({ uncertain: true });

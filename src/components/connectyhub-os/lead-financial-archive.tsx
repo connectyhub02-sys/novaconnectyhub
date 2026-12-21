@@ -2,7 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 type Review = { id: string; order_id: string | null; status: string; notification_status: string; requested_at: string; resolution: string | null; resolution_notice_state: string };
 type Entry = { id: string; operation: string; created_at: string; media_status: string; text: string | null; direction: string; messageType: string; deliveryStatus?: string };
-type Data = { links: Array<{id:string;label:string;click_count:number;last_clicked_at:string|null;created_at:string}>; contactPreference: { optedOut: boolean; requestedAt: string | null; source: string | null }; canResolve: boolean; reviews: Review[]; archive: Entry[]; cursor: string | null };
+type JourneyRow = { event_type: string; occurred_at: string; confidence: "confirmada" | "estimada" | "desconhecida"; channel: string | null; meta_campaign_id: string | null; campaign_name: string | null; value_minor: number | null; summary: string | null };
+type AdJourney = { origin: JourneyRow | null; events: JourneyRow[] } | null;
+const badge = { confirmada: "bg-emerald-100 text-emerald-800", estimada: "bg-amber-100 text-amber-900", desconhecida: "bg-slate-100 text-slate-600" } as const;
+const originText = { confirmada: "Origem confirmada", estimada: "Origem estimada", desconhecida: "Origem desconhecida" } as const;
+type Data = { adJourney?: AdJourney; links: Array<{id:string;label:string;click_count:number;last_clicked_at:string|null;created_at:string}>; contactPreference: { optedOut: boolean; requestedAt: string | null; source: string | null }; canResolve: boolean; reviews: Review[]; archive: Entry[]; cursor: string | null };
 export function LeadFinancialArchive({ companyId, leadId }: { companyId: string; leadId: string }) {
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const load = useCallback(async (cursor?: string | null) => {
@@ -30,6 +34,16 @@ export function LeadFinancialArchive({ companyId, leadId }: { companyId: string;
         <p className="mt-1">Follow-ups, lembretes de agenda, recuperação e retornos automáticos estão interrompidos. Agendamentos, pedidos e histórico foram preservados.</p>
         <p className="mt-1">{data.contactPreference.requestedAt ? new Date(data.contactPreference.requestedAt).toLocaleString("pt-BR") : "Preferência já registrada"} · {data.contactPreference.source === "public_link" ? "Confirmado pelo link de saída" : data.contactPreference.source === "whatsapp_agent" ? "Solicitado na conversa" : "Registro de preferência"}</p>
       </div> : null}
+      <div className="mt-3 rounded-xl border border-slate-200 p-3">
+        <div className="flex flex-wrap items-center gap-2 font-semibold">De onde veio
+          <span className={`rounded-full px-2 py-0.5 text-[11px] ${badge[data.adJourney?.origin?.confidence ?? "desconhecida"]}`}>{originText[data.adJourney?.origin?.confidence ?? "desconhecida"]}</span></div>
+        <p className="mt-1 text-slate-600">{data.adJourney?.origin
+          ? `${data.adJourney.origin.summary ?? "Anúncio"}${data.adJourney.origin.campaign_name ? ` · campanha "${data.adJourney.origin.campaign_name}"` : data.adJourney.origin.meta_campaign_id ? ` · campanha ${data.adJourney.origin.meta_campaign_id}` : ""}.`
+          : "Nenhum anúncio ligado a este lead. Confirmada: a Meta informou o anúncio. Estimada: chegou enquanto uma campanha estava no ar ou veio do Facebook ou Instagram sem identificação."}</p>
+        {(data.adJourney?.events.length ?? 0) > 0 ? <ol className="mt-2 space-y-1 border-l-2 border-slate-200 pl-3">{data.adJourney!.events.map((e, i) => <li key={i}>
+          <span className="text-[11px] text-slate-500">{new Date(e.occurred_at).toLocaleString("pt-BR")}</span> · {e.summary ?? e.event_type}{e.value_minor ? ` · ${(e.value_minor / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""}
+          {e.event_type === "ad_touch" ? <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${badge[e.confidence]}`}>{e.confidence}</span> : null}</li>)}</ol> : null}
+      </div>
       {data.reviews.map(review => <details key={review.id} open={review.status !== "resolved"} className="mt-3 rounded-xl border border-amber-200 p-3">
         <summary className="cursor-pointer font-semibold">{review.status === "resolved" ? "Conferência concluída" : "Conferência financeira pendente"} · {review.order_id?.slice(0,8) ?? "Identificar pedido"}</summary>
         <p className="mt-2 text-slate-600">{review.status === "resolved" ? review.resolution === "confirmed" ? "Pagamento confirmado." : "Recebimento não identificado na conferência." : review.notification_status === "sent" ? "Responsável avisado. Pagamento protegido durante a análise." : "Caso registrado no painel. Aviso ao responsável pendente; confira os destinatários e a conexão."}</p>

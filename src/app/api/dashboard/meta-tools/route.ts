@@ -75,6 +75,28 @@ export async function GET(request: Request) {
         .map(t => t.match(/\b(\d{3})[\s-]?(\d{3})\b/)).find(Boolean);
       return json({ code: found ? found[1] + found[2] : null });
     }
+    if (params.get("view") === "interests") {
+      // Interest search for the audience, as in Meta's Ads Manager.
+      const { client, organizationId } = await manager(request);
+      const q = (params.get("q") ?? "").trim();
+      if (q.length < 2 || q.length > 80) return json({ interests: [] });
+      const ctx = await loadAdsLeadsContext(client, organizationId);
+      const body = await adsLeadsGraph(ctx, "search", { type: "adinterest", q, locale: "pt_BR", limit: "10" }, false);
+      const interests = (Array.isArray(body.data) ? body.data : []).map(metaRecord)
+        .filter(i => /^\d{1,30}$/.test(String(i.id)) && typeof i.name === "string")
+        .map(i => ({ id: String(i.id), name: String(i.name), size: Number(i.audience_size_upper_bound) || null }));
+      return json({ interests });
+    }
+    if (params.get("view") === "audiences") {
+      // Custom and lookalike audiences of the selected ad account (to target or exclude).
+      const { client, organizationId } = await manager(request);
+      const ctx = await loadAdsLeadsContext(client, organizationId);
+      const body = await adsLeadsGraph(ctx, `${ctx.adAccountId}/customaudiences`, { fields: "id,name,subtype,approximate_count_lower_bound,approximate_count_upper_bound,operation_status", limit: "200" }, false);
+      const audiences = (Array.isArray(body.data) ? body.data : []).map(metaRecord)
+        .filter(a => /^\d{1,30}$/.test(String(a.id)))
+        .map(a => ({ id: String(a.id), name: String(a.name ?? a.id), subtype: String(a.subtype ?? ""), size: Number(a.approximate_count_lower_bound) > 0 ? Number(a.approximate_count_lower_bound) : null }));
+      return json({ audiences });
+    }
     if (params.get("view") === "cities") {
       // City search for ad targeting: the owner types a name instead of a Meta location code.
       const { client, organizationId } = await manager(request);
@@ -106,7 +128,7 @@ export async function POST(request: Request) {
   try {
     if (!isSameOriginRequest(request)) return json({ error: "Origem inválida." }, 403);
     const action = extendedKeys.find((key) => key === new URL(request.url).searchParams.get("action"));
-    if (!action || extendedMeta[action].family !== "ads_manage")
+    if (!action || extendedMeta[action].family !== "ads_manage" || extendedMeta[action].method !== "POST")
       return json({ error: "Operação desconhecida." }, 400);
     const limit = action === "upload_ad_media" ? adBodyLimit : 64000;
     const guard = validatePublicWriteRequest({
@@ -120,8 +142,8 @@ export async function POST(request: Request) {
     const { client, organizationId } = await manager(request);
     const body = JSON.parse(new TextDecoder().decode(await limitedOfficialBody(request, limit)));
     if (!body || typeof body !== "object" || Array.isArray(body)) throw Error("Dados inválidos.");
-    // This session can only prepare paused objects. There is no activation action here.
-    return json(await createAdPart(client, organizationId, action, body, 100000, { allowScannedNumbers: true }));
+    // Creates paused objects; publish_campaign turns them on only with the amount the owner confirmed on screen.
+    return json(await createAdPart(client, organizationId, action, body, 100000, { allowScannedNumbers: true, source: "panel" }));
   } catch (e) {
     return failure(e);
   }

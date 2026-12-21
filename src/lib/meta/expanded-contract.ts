@@ -6,6 +6,7 @@ const network = { type: "string", enum: ["facebook", "instagram"] };
 const connection = { connection_id: id };
 const destination = { type: "string", enum: ["WEBSITE", "WHATSAPP", "LEAD_FORM"] };
 const scope = "meta:ads:write";
+const bid_strategy = { type: "string", enum: ["LOWEST_COST_WITHOUT_CAP", "COST_CAP", "LOWEST_COST_WITH_BID_CAP"] };
 const family = "ads_manage";
 const ads = { scope, family, method: "POST" } as const;
 const model = {
@@ -63,6 +64,11 @@ export const extendedMeta = {
       destination,
       category: { type: "string", enum: ["NONE", "HOUSING", "CREDIT", "EMPLOYMENT"] },
       country: { ...text, pattern: "^[A-Z]{2}$" },
+      objective: { type: "string", enum: ["OUTCOME_AWARENESS", "OUTCOME_TRAFFIC", "OUTCOME_ENGAGEMENT", "OUTCOME_LEADS", "OUTCOME_SALES"] },
+      budget_mode: { type: "string", enum: ["ADSET", "CAMPAIGN"], description: "CAMPAIGN = verba da campanha distribuída pela Meta (CBO)" },
+      daily_budget_brl: { type: "number", minimum: 1 },
+      lifetime_budget_brl: { type: "number", minimum: 1 },
+      bid_strategy,
     },
     required: ["name", "destination", "category", "country"],
   },
@@ -78,10 +84,20 @@ export const extendedMeta = {
       city_key: { ...text, pattern: "^[0-9]{1,30}$" },
       city_keys: { type: "array", maxItems: 25, items: { ...text, pattern: "^[0-9]{1,30}$" } },
       daily_budget_brl: { type: "number", minimum: 1 },
+      lifetime_budget_brl: { type: "number", minimum: 1 },
+      start_time: { type: "string", format: "date-time", description: "Início futuro agenda a entrega" },
       end_time: { type: "string", format: "date-time" },
+      optimization_goal: { type: "string", enum: ["LANDING_PAGE_VIEWS", "LINK_CLICKS", "OFFSITE_CONVERSIONS", "REACH", "IMPRESSIONS", "CONVERSATIONS", "LEAD_GENERATION", "QUALITY_LEAD"] },
+      pixel_event: { type: "string", enum: ["PURCHASE", "INITIATE_CHECKOUT", "ADD_TO_CART", "LEAD", "COMPLETE_REGISTRATION"] },
+      bid_strategy,
+      bid_amount_brl: { type: "number", minimum: 0.01 },
+      audience: {
+        type: "object",
+        description: "ageMin/ageMax (18-65), genders [1 homens, 2 mulheres], interests [{id,name}], customAudiences e excludedAudiences (ids), places [{latitude,longitude,radiusKm}], zips (CEPs), advantageAudience, placements {automatic:false, positions:{facebook:[feed,story,facebook_reels,marketplace,video_feeds,search], instagram:[stream,story,reels,explore,explore_home], messenger:[story], audience_network:[classic]}}",
+      },
       connection_id: id,
     },
-    required: ["name", "campaign_id", "destination", "country", "daily_budget_brl", "end_time"],
+    required: ["name", "campaign_id", "destination", "country"],
   },
   create_lead_form: {
     ...ads,
@@ -92,6 +108,8 @@ export const extendedMeta = {
       privacy_url: { type: "string", format: "uri" },
       thank_you_url: { type: "string", format: "uri" },
       questions: { type: "array", minItems: 1, maxItems: 4, items: { type: "string", enum: ["FULL_NAME", "PHONE", "EMAIL", "CITY"] } },
+      custom_questions: { type: "array", maxItems: 6, items: { type: "object", properties: { label: { type: "string", maxLength: 80 }, options: { type: "array", maxItems: 10, items: { type: "string", maxLength: 60 } } }, required: ["label"] } },
+      higher_intent: { type: "boolean", description: "Mais qualidade: a pessoa revisa e confirma antes de enviar" },
     },
     required: ["name", "privacy_url", "questions"],
   },
@@ -128,6 +146,53 @@ export const extendedMeta = {
     },
     required: ["name", "destination", "message"],
   },
+  ads_results: {
+    scope: "meta:read",
+    family,
+    method: "GET",
+    path: "/ads/results",
+    title: "Resultados reais por campanha: gasto, leads, qualificados, vendas, custo por venda, recomendações e alertas",
+    properties: { days: { type: "integer", minimum: 7, maximum: 90 } },
+    required: [],
+  },
+  audiences: {
+    scope: "meta:read",
+    family,
+    method: "GET",
+    path: "/ads/audiences",
+    title: "Listar públicos salvos da conta de anúncios (clientes, visitantes, engajamento e semelhantes)",
+    properties: {},
+    required: [],
+  },
+  create_audience: {
+    ...ads,
+    path: "/ads/audiences",
+    title: "Criar público: lista do CRM (criptografada), visitantes da loja pelo Pixel, engajamento no Instagram ou Facebook, ou semelhante",
+    properties: {
+      name,
+      kind: { type: "string", enum: ["crm", "site", "engagement", "lookalike"] },
+      segment: { type: "string", enum: ["all", "qualified", "buyers", "lost"], description: "crm" },
+      consent: { type: "boolean", description: "crm: a empresa confirma que são seus clientes ou interessados" },
+      event: { type: "string", enum: ["PageView", "ViewContent", "AddToCart", "InitiateCheckout", "Purchase"], description: "site" },
+      days: { type: "integer", minimum: 1, maximum: 365 },
+      source: { type: "string", enum: ["instagram", "facebook"], description: "engagement" },
+      origin_audience_id: id,
+      percent: { type: "integer", minimum: 1, maximum: 10, description: "lookalike: 1 = mais parecido" },
+    },
+    required: ["name", "kind"],
+  },
+  publish_campaign: {
+    ...ads,
+    path: "/ads/publish",
+    title: "Publicar campanha pausada depois que a pessoa confirmar verba e data (início futuro fica agendado)",
+    properties: {
+      campaign_id: id,
+      approved_daily_brl: { type: "number", minimum: 1 },
+      approved_total_brl: { type: "number", minimum: 1 },
+      confirmed: { type: "boolean", const: true, description: "true somente depois do sim explícito da pessoa" },
+    },
+    required: ["campaign_id", "confirmed"],
+  },
   create_ad: {
     ...ads,
     path: "/ads",
@@ -144,6 +209,8 @@ export const extendedNotes = [
   "Em GET, use parâmetros de consulta. Nas escritas envie JSON e Idempotency-Key, inclusive no DELETE. Em caso de resultado incerto, confira na Meta antes de iniciar outra operação.",
   "Modelos usam o ID da variante e connection_id. PATCH envia a lista completa de components no formato Meta. DELETE exige também o nome exato. A alteração pode exigir nova aprovação.",
   "A Meta aprovou read_insights para a Página do Facebook e instagram_manage_insights para o perfil profissional do Instagram. Use uma chave com meta:read. Em GET /api/v1/meta/capabilities, consulte organic_insights e use somente as redes em networks quando available for true. Em network_access, authorization_missing pede reconexão e consentimento, asset_missing pede seleção da Página ou perfil. Uma rede pode estar disponível sozinha. Consulte de 1 a 28 dias completos em UTC (padrão 7). O intervalo inclui since e exclui until, em segundos Unix. Em daily_sum, o alcance pode contar a mesma pessoa em dias diferentes. Seguidores atuais são uma leitura do momento. Métricas ausentes ficam nulas. Para comparar, use até seis IDs de posts da mesma conta. Os valores por publicação são acumulados e independem de days.",
+  "Objetivos como no Gerenciador: WEBSITE aceita OUTCOME_TRAFFIC, OUTCOME_SALES, OUTCOME_LEADS e OUTCOME_AWARENESS; WHATSAPP aceita OUTCOME_ENGAGEMENT, OUTCOME_SALES e OUTCOME_LEADS; LEAD_FORM usa OUTCOME_LEADS. Vendas e cadastros no site usam OFFSITE_CONVERSIONS com pixel_event e o Pixel conectado. budget_mode CAMPAIGN põe a verba na campanha (sem verba no conjunto). Imóveis, emprego e crédito não aceitam idade, gênero, interesses nem CEP; raio mínimo de 25 km.",
+  "Publicar: POST /ads/publish com confirmed true e a verba confirmada (approved_daily_brl, ou approved_total_brl para verba total) somente depois de perguntar à pessoa e receber um sim. Se ela disser para não publicar, deixe pausada. Para agendar, crie o conjunto com start_time e confirme antes com a pessoa a data, a hora e o fuso por extenso (ex.: 00:00 de domingo, 21/12/2026, horário de Brasília); a publicação devolve o início em message.",
   "Crie campanha, conjunto, mídia, criativo e anúncio nessa ordem. Reutilize os IDs recebidos. A campanha, o conjunto e o anúncio nascem PAUSED. A ativação é separada e exige teto configurado na API.",
   "Escolha a categoria aplicável, incluindo HOUSING para habitação quando exigida. Informe country em ISO de duas letras, city_key da Meta opcional, fim de 1 hora a 90 dias em ISO 8601 e daily_budget_brl dentro do teto. A conta deve estar ativa em BRL.",
   "LEAD_FORM: crie antes o formulário em POST /ads/lead-forms com o link HTTPS da política de privacidade da empresa. Use o id e o receipt devolvidos em lead_gen_form_id e lead_form_receipt no criativo. A campanha usa OUTCOME_LEADS, e o conjunto otimiza para cadastros no próprio anúncio. Os cadastros chegam ao CRM. A Página precisa ter aceitado os Termos de Anúncios de Cadastro da Meta. LEAD_FORM não depende de Pixel. WEBSITE exige Pixel ativo, fora do modo de teste, da mesma conta de anúncios.",

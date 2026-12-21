@@ -5,9 +5,10 @@ import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
 import { brl, ctaAllowed, type AdDestination } from "@/lib/meta/ad-options";
 import {
   AdPhonePreview, AdTextFields, BudgetChips, BudgetTotal, CityMultiPicker, DestinationPicker, MediaGallery, MoneyInput, ProductPicker,
-  adDestination, adInput, destinationLink, destinationReady, destinationSummary, destinationTarget, initialDestination,
+  adDestination, adInput, destinationLink, destinationReady, leadFormFields, destinationSummary, destinationTarget, initialDestination,
   type AdProduct, type AdSetup, type AdTexts, type City, type DestinationKind, type DestinationState, type GalleryMedia,
 } from "./meta-ad-parts";
+import { PublishChoice, ScheduleFields, adsetFields, approvedSpend, initialAudience, initialSchedule, initialStructure, scheduleTimes, spendText, type PublishMode, type ScheduleState } from "./meta-ad-advanced";
 
 type Receipt = { id?: string; image_hash?: string; video_id?: string; receipt?: string };
 export type AssistedManager = { activity: string | null; activityLabel: string | null; focus: string | null; goal: string | null } | null;
@@ -51,7 +52,8 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
   const [format, setFormat] = useState<"image" | "video">("image"), [media, setMedia] = useState<GalleryMedia[]>([]);
   const [texts, setTexts] = useState<AdTexts>({ message: "", headline: "", description: "", cta: "" }), [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false), [progress, setProgress] = useState(""), [error, setError] = useState(""), [uncertain, setUncertain] = useState(false);
-  const [done, setDone] = useState<Record<string, Receipt>>({});
+  const [done, setDone] = useState<Record<string, Receipt & { message?: string }>>({});
+  const [schedule, setSchedule] = useState<ScheduleState>(initialSchedule), [mode, setMode] = useState<PublishMode>("draft");
 
   useEffect(() => {
     const abort = new AbortController();
@@ -78,7 +80,8 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
   }, [subject, a.offer, destination, dest.kind, a.where, a.cities, product]);
   const ad = touched ? texts : suggestion;
   const name = `${subject || "Campanha"} · ${new Date().toLocaleDateString("pt-BR")}`.slice(0, 150);
-  const finished = Boolean(done.ad);
+  const finished = Boolean(done.published) || (Boolean(done.ad) && mode === "draft");
+  const structure = initialStructure(destination);
   const link = setup ? destinationLink(dest, setup, product) : "";
 
   function canGo(i: number) {
@@ -86,13 +89,14 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
     if (i === 0) return destinationReady(dest, setup, pixelProblem);
     if (i === 1) return Boolean(subject);
     if (i === 2) return a.where === "country" || a.cities.length > 0;
-    if (i === 3) return a.budget >= 1 && a.days >= 1 && a.days <= 90;
+    if (i === 3) return a.budget >= 1 && (schedule.startMode === "now" || Boolean(schedule.startAt));
     if (i === 4) return media.length === 1 && ad.message.trim().length >= 10;
     return true;
   }
 
-  async function create() {
+  async function create(chosen: PublishMode = mode) {
     if (!setup || busy || uncertain || finished || !media[0]) return;
+    setMode(chosen);
     const current = { ...done };
     async function run(key: string, label: string, action: ExtendedOperation, body: Record<string, unknown>) {
       if (current[key]) return current[key];
@@ -113,17 +117,18 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
     try {
       let target = destinationTarget(dest, setup, product);
       if (destination === "LEAD_FORM") {
-        const form = await run("form", "Criando o formulário de cadastro", "create_lead_form", { name: `Cadastro · ${name}`.slice(0, 150), privacy_url: dest.privacy.trim(), questions: dest.questions });
+        const form = await run("form", "Criando o formulário de cadastro", "create_lead_form", { name: `Cadastro · ${name}`.slice(0, 150), privacy_url: dest.privacy.trim(), ...leadFormFields(dest) });
         target = { lead_gen_form_id: String(form.id), lead_form_receipt: String(form.receipt) };
       }
       const video = media[0].contentType.startsWith("video/");
       const file = await run("media", video ? "Enviando o vídeo para a Meta" : "Enviando a imagem para a Meta", "upload_ad_media", { media_id: media[0].id });
-      const campaign = await run("campaign", "Criando a campanha pausada", "create_campaign", { name, country: "BR", category: a.category, destination });
+      const campaign = await run("campaign", "Criando a campanha", "create_campaign", { name, country: "BR", category: a.category, destination });
       const set = await run("set", "Preparando o público", "create_adset", { name, country: "BR", city_keys: a.where === "city" ? a.cities.map(c => c.key) : undefined, destination,
-        ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, daily_budget_brl: Math.round(a.budget * 100) / 100, end_time: new Date(Date.now() + a.days * 86400000).toISOString() });
+        ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, ...adsetFields(destination, structure, Math.round(a.budget * 100) / 100, schedule, initialAudience, a.category !== "NONE") });
       await run("creative", "Montando o anúncio", "create_creative", { name, message: ad.message.trim(), headline: ad.headline.trim(), description: ad.description.trim(), call_to_action: ctaAllowed(destination, ad.cta) ? ad.cta : undefined, destination, ...target,
         ...(video ? { video_id: file.video_id, video_receipt: file.receipt } : { image_hash: file.image_hash, image_receipt: file.receipt }) });
-      await run("ad", "Conferindo o anúncio pausado", "create_ad", { name, adset_id: set.id, creative_id: current.creative.id });
+      await run("ad", "Conferindo o anúncio", "create_ad", { name, adset_id: set.id, creative_id: current.creative.id });
+      if (chosen !== "draft") await run("published", chosen === "schedule" ? "Agendando" : "Publicando", "publish_campaign", { campaign_id: campaign.id, confirmed: true, ...approvedSpend(structure, Math.round(a.budget * 100) / 100) });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível preparar o anúncio.");
     } finally { setBusy(false); setProgress(""); }
@@ -170,12 +175,9 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
 
           {step === 3 && <>
             <legend className="text-base font-semibold text-slate-900">Quanto você quer investir?</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <MoneyInput label="Valor por dia" value={a.budget} onChange={budget => setA({ ...a, budget })} hint="Quanto a Meta pode gastar a cada dia, no máximo R$ 100.000,00."/>
-              <label className="block text-xs font-medium text-slate-600">Durante quantos dias<input className={adInput} type="number" min={1} max={90} value={a.days} onChange={e => setA({ ...a, days: Math.max(1, Math.min(90, Math.round(Number(e.target.value)) || 1)) })}/>
-                <span className="mt-1 block font-normal text-slate-400">De 1 a 90 dias. Depois disso a campanha para sozinha.</span></label>
-            </div>
+            <MoneyInput label="Valor por dia" value={a.budget} onChange={budget => setA({ ...a, budget })} hint="Quanto a Meta pode gastar a cada dia, no máximo R$ 100.000,00."/>
             <BudgetChips value={a.budget} onChange={budget => setA({ ...a, budget })}/>
+            <ScheduleFields value={schedule} onChange={v => { setSchedule(v); setA({ ...a, days: v.days }); }}/>
             <BudgetTotal daily={a.budget} days={a.days}/>
           </>}
 
@@ -194,21 +196,25 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
               {[["Objetivo", destinationSummary(dest, setup, product)], ["Anúncio de", subject],
                 ["Onde", a.where === "city" ? a.cities.map(c => c.name).join(", ") + " (25 km ao redor de cada)" : "Brasil inteiro"],
                 ["Investimento", `${brl(a.budget)} por dia, ${a.days} dia(s), até ${brl(a.budget * a.days)}`],
+                ["Início", schedule.startMode === "later" && schedule.startAt ? "Agendado" : "Assim que publicar"],
                 ["Material", media.map(m => m.fileName).join(", ")], ["Título", ad.headline || "—"], ["Texto", ad.message]].map(([k, v]) =>
                 <div key={k} className="grid grid-cols-[110px_1fr] gap-2 px-3 py-2"><dt className="text-slate-500">{k}</dt><dd className="whitespace-pre-wrap break-words text-slate-900">{v}</dd></div>)}
             </dl>
-            <p className="flex items-start gap-2 text-xs text-emerald-700"><ShieldCheck size={15} className="shrink-0"/>A campanha nasce pausada e não gasta nada. Você liga quando quiser. Criar não usa créditos de IA.</p>
+            <p className="flex items-start gap-2 text-xs text-emerald-700"><ShieldCheck size={15} className="shrink-0"/>Escolha abaixo: publicar agora, agendar ou salvar como rascunho (pausada, sem gastar). Criar não usa créditos de IA.</p>
           </>}
         </fieldset>
 
         {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
         {finished ? <div role="status" className="space-y-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-          <p className="font-semibold">Campanha criada e pausada.</p>
-          <p className="text-xs">Campanha {done.campaign?.id} · Anúncio {done.ad?.id}{done.form ? ` · Formulário ${done.form.id}` : ""}. Ela já aparece na aba Campanhas. Para começar a rodar, ligue o botão azul da campanha na tabela.</p>
-        </div> : <div className="flex items-center justify-between gap-2">
+          <p className="font-semibold">{done.published ? done.published.message ?? "Campanha publicada." : "Rascunho salvo: campanha pausada, sem gastar."}</p>
+          <p className="text-xs">Campanha {done.campaign?.id} · Anúncio {done.ad?.id}{done.form ? ` · Formulário ${done.form.id}` : ""}. Ela já aparece na aba Campanhas{done.published ? "" : ", onde você publica quando quiser"}.</p>
+        </div> : step < 5 || busy || Object.keys(done).length ? <div className="flex items-center justify-between gap-2">
           <button type="button" disabled={step === 0 || locked} onClick={() => setStep(step - 1)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 disabled:opacity-40"><ArrowLeft size={15}/>Voltar</button>
           {step < 5 ? <button type="button" disabled={!canGo(step)} onClick={() => setStep(step + 1)} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-40">Continuar<ArrowRight size={15}/></button>
-            : <button type="button" disabled={busy || uncertain} onClick={create} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">{busy ? progress : Object.keys(done).length ? "Retomar criação" : "Criar campanha pausada"}</button>}
+            : <button type="button" disabled={busy || uncertain} onClick={() => create()} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">{busy ? progress : "Retomar"}</button>}
+        </div> : <div className="space-y-2">
+          <button type="button" onClick={() => setStep(step - 1)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"><ArrowLeft size={15}/>Voltar</button>
+          <PublishChoice ready={!uncertain} busy={busy} spend={spendText(a.budget, "daily", a.days)} startIso={scheduleTimes(schedule).start} onChoose={m => create(m)}/>
         </div>}
       </div>
       <aside className="lg:sticky lg:top-4 lg:self-start">

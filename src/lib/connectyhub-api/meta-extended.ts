@@ -11,6 +11,7 @@ import { manageTemplate } from "../meta/template-management";
 import { officialConnection } from "../meta/whatsapp-cloud";
 import { createAdPart } from "../meta/expanded-ads";
 import { expandedInsights } from "../meta/expanded-insights";
+import { leadScoreboard } from "../meta/lead-journey";
 
 type Data = Record<string, unknown>;
 async function execute(ctx: MetaGuardContext, key: ExtendedOperation, body: Data, id?: string) {
@@ -52,13 +53,17 @@ async function execute(ctx: MetaGuardContext, key: ExtendedOperation, body: Data
     }
     return panelCall(() => expandedInsights(client, org, body, key === "post_insights"));
   }
+  if (key === "ads_results") {
+    const days = Math.max(7, Math.min(90, Number(body.days) || 30));
+    return panelCall(() => leadScoreboard(client, org, days));
+  }
   if (body.destination === "WHATSAPP" && key !== "create_campaign") {
     const access = await assertMetaNumberGranted(ctx.auth, body.connection_id);
     if (!access || ctx.input.disabledFamilies?.includes("whatsapp_messaging"))
       throw new GatewayHttpError(403, "whatsapp_disabled", "WhatsApp indisponível.");
   }
   const cap = await adsCap(ctx);
-  return panelCall(() => createAdPart(client, org, key, body, cap));
+  return panelCall(() => createAdPart(client, org, key, body, cap, { source: "api" }));
 }
 
 function options(key: ExtendedOperation, id?: string) {
