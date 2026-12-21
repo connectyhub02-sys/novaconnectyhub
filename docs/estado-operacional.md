@@ -1,6 +1,6 @@
 # Estado operacional da ConnectyHub
 
-## 21/12/2026 — Meta Ads, quarta leva: publicação existente, imagem vertical, troca de mídia, meta e lance, planilha de clientes (em publicação)
+## 21/12/2026 — Meta Ads, quarta leva: publicação existente, imagem vertical, troca de mídia, meta e lance, planilha de clientes (publicado, commit 8600eaef, slot b)
 
 - **Usar publicação existente** (formato "Publicação existente" na criação manual; `GET /api/dashboard/meta-tools?view=posts&network=instagram|facebook`): lista as 30 publicações recentes (`{page}/published_posts` com `is_eligible_for_promotion`; `{ig}/media` com `boost_eligibility_info`, os dois opcionais) pelo token da Página. Criativo: Facebook `object_story_id` (post vai como está); Instagram `object_id` (Página) + `instagram_user_id` + `source_instagram_media_id` com o botão do destino (sem botão se a Meta recusar). O servidor confere que o post está na lista da própria Página/Instagram. Não vale para formulário nem ligação.
 - **Imagem vertical para stories e reels** (anúncio de foto para o site): `asset_feed_spec` com `optimization_type PLACEMENT`, duas imagens rotuladas e `asset_customization_rules` (feeds × stories/reels). Tentativas: com reels → só stories → imagem única, avisando. Usa só o texto principal, sem melhorias automáticas. A documentação da Meta não lista a posição de reels nas regras; por isso a escada.
