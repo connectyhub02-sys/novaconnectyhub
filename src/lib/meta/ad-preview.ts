@@ -23,8 +23,11 @@ export function parsePreviewInput(b: Record<string, unknown>): AdPreviewInput {
 /** Reads the preview iframe Meta returns; only Meta's own preview address is accepted. */
 export function previewFromBody(body: unknown): Omit<AdPreview, "approximateButton"> {
   const html = String(metaRecord((Array.isArray(metaRecord(body).data) ? metaRecord(body).data as unknown[] : [])[0]).body ?? "");
-  const src = /src="([^"]+)"/.exec(html)?.[1]?.replace(/&amp;/g, "&") ?? "";
-  if (!src.startsWith("https://www.facebook.com/ads/api/preview_iframe.php")) throw Error("A Meta não devolveu a prévia.");
+  const src = /src\s*=\s*["']([^"']+)["']/i.exec(html)?.[1]?.replace(/&amp;/g, "&") ?? "";
+  let host = "";
+  try { const u = new URL(src); host = u.protocol === "https:" ? u.hostname : ""; } catch { /* not a URL */ }
+  // Meta serves the preview from facebook.com (www, business or another subdomain); nothing else is shown.
+  if (!/(^|\.)facebook\.com$/.test(host)) throw Error(html ? `A Meta devolveu uma prévia em formato inesperado (${host || "sem endereço"}).` : "A Meta não devolveu a prévia.");
   const size = (k: string, fallback: number) => Math.min(1200, Math.max(200, Number(new RegExp(`${k}="(\\d+)"`).exec(html)?.[1]) || fallback));
   return { src, width: size("width", 320), height: size("height", 560) };
 }

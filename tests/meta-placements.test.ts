@@ -65,3 +65,12 @@ describe("prévia real da Meta", () => {
     expect(() => previewFromBody({ data: [{ body: '<iframe src="https://malicioso.example/x"></iframe>' }] })).toThrow();
   });
 });
+
+describe("prévia da Meta em outros domínios do Facebook", () => {
+  it("aceita business.facebook.com e aspas simples", () => {
+    expect(previewFromBody({ data: [{ body: "<iframe src='https://business.facebook.com/ads/api/preview_iframe.php?d=1' width='320' height='500'></iframe>" }] }).src).toContain("business.facebook.com");
+  });
+  it("recusa domínio parecido", () => {
+    expect(() => previewFromBody({ data: [{ body: '<iframe src="https://facebook.com.evil.example/x"></iframe>' }] })).toThrow(/inesperado/);
+  });
+});
