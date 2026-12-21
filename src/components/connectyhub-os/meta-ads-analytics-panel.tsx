@@ -4,14 +4,13 @@ import { MetaAssistedCampaign } from "./meta-assisted-campaign";
 import { MetaManagerCampaign } from "./meta-manager-campaign";
 import { BudgetEditButton, CampaignControlDialog, CampaignSwitch, type ControlRequest } from "./meta-campaign-controls";
 import { useEffect, useState } from "react";
-import { ArrowUpDown, Building2, CalendarDays, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users, Palette, Gauge, ClipboardList } from "lucide-react";
+import { ArrowUpDown, Building2, CalendarDays, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users, Gauge, ClipboardList } from "lucide-react";
 import { EmptyState } from "./ui-kit";
 import type { MetaAdsAnalytics } from "@/lib/meta/ads-analytics";
 import { PageHeader, Panel } from "./panel-primitives";
 import { PanelTabs } from "./panel-tabs";
 import { MetaPixelPanel } from "./meta-pixel-panel";
 import { MetaAdsLeadsPanel } from "./meta-ads-leads-panel";
-import { MetaCreativeStudio } from "./meta-creative-studio";
 
 const number = (n: number | null | undefined, digits = 0) => n == null ? "—" : n.toLocaleString("pt-BR", { maximumFractionDigits: digits });
 const date = (value: string) => value.split("-").reverse().join("/");
@@ -135,7 +134,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     {!notConnected && <PanelTabs variant="menu" label="Meta Ads" value={tab} onChange={setTab} items={[
       { id: "campaigns", label: "Campanhas", icon: Megaphone }, { id: "agent", label: "Deixa com o gestor", shortLabel: "Gestor", icon: Sparkles },
       { id: "assisted", label: "Campanha assistida", shortLabel: "Assistida", icon: MessagesSquare }, { id: "manual", label: "Criar manual", shortLabel: "Manual", icon: SlidersHorizontal },
-      { id: "studio", label: "Estúdio de criativos", shortLabel: "Estúdio", icon: Palette }, { id: "measurement", label: "Medição e pixel", shortLabel: "Pixel", icon: Gauge },
+      { id: "measurement", label: "Medição e pixel", shortLabel: "Pixel", icon: Gauge },
       { id: "leads", label: "Formulários Lead Ads", shortLabel: "Lead Ads", icon: ClipboardList },
     ]}/>}
     {tab === "campaigns" && report && <>
@@ -192,10 +191,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     {tab === "agent" && <section aria-label="Deixa com o gestor" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Sparkles size={16} className="text-blue-600"/>Deixa com o gestor</h2></div>
       {report && report.connectedAccountId !== report.selectedAccountId ? <OtherAccountNotice report={report} companyId={companyId} onBack={() => { setAccount(report.connectedAccountId); refresh({ account: report.connectedAccountId }); }} onSwitched={() => refresh()}/>
-        : report ? (report.pixel?.websiteProblem ? <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><p>O gestor cria campanhas para o site e a loja, e elas precisam do Pixel medindo. {report.pixel.websiteProblem}</p>
-          <div className="flex flex-wrap gap-2"><button type="button" className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" onClick={() => openMode("measurement")}>Abrir Medição e pixel</button>
-          <button type="button" className="rounded-lg border border-amber-300 px-3 py-1.5 text-xs" onClick={() => openMode("assisted")}>Criar para WhatsApp ou formulário na Campanha assistida</button></div></div>
-          : <MetaManagerCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} organizationId={report.organizationId} admin={admin} manager={report.manager} currency={report.account.currency}/>) : <p className="text-sm text-slate-500">Carregando a conta…</p>}
+        : report ? <MetaManagerCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} organizationId={report.organizationId} admin={admin} manager={report.manager} currency={report.account.currency} pixelProblem={report.pixel?.websiteProblem} onOpenPixel={() => openMode("measurement")}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
     </section>}
     {tab === "assisted" && <section aria-label="Campanha assistida" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MessagesSquare size={16} className="text-blue-600"/>Campanha assistida</h2></div>
@@ -203,15 +199,12 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
         : report ? <MetaAssistedCampaign key={companyId + ":" + report.selectedAccountId + ":" + (assistedStart ?? "")} companyId={companyId} manager={report.manager} currency={report.account.currency} pixelProblem={report.pixel?.websiteProblem} initialDestination={assistedStart ?? undefined} onOpenPixel={() => openMode("measurement")}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
     </section>}
     {tab === "manual" && (report && report.connectedAccountId === report.selectedAccountId ? <div><MetaAdBuilder key={companyId+":"+report.selectedAccountId} companyId={companyId} currency={report.account.currency} pixelProblem={report.pixel?.websiteProblem} onOpenPixel={() => openMode("measurement")}/></div> : report ? <div className="rounded-xl border border-slate-200 bg-white p-4"><OtherAccountNotice report={report} companyId={companyId} onBack={() => { setAccount(report.connectedAccountId); refresh({ account: report.connectedAccountId }); }} onSwitched={() => refresh()}/></div> : <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Carregando a conta…</p>)}
-    {tab === "studio" && (report && report.connectedAccountId !== report.selectedAccountId
-      ? <div className="rounded-xl border border-slate-200 bg-white p-4"><OtherAccountNotice report={report} companyId={companyId} onBack={() => { setAccount(report.connectedAccountId); refresh({ account: report.connectedAccountId }); }} onSwitched={() => refresh()}/></div>
-      : <MetaCreativeStudio key={companyId} companyId={companyId} accountCurrency={report?.account.currency}/>)}
     {tab === "measurement" && <MetaPixelPanel companyId={companyId}/>}
     {tab === "leads" && <MetaAdsLeadsPanel companyId={companyId} admin={admin} onCreate={() => { setAssistedStart("LEAD_FORM"); openMode("assisted"); }}/>}
     {control && <CampaignControlDialog request={control} companyId={companyId} onClose={() => setControl(null)} onDone={message => { setControl(null); setControlNotice(message); refresh(); }}/>}
   </div>;
 }
-type MetaAdsTab = "campaigns" | "agent" | "assisted" | "manual" | "studio" | "measurement" | "leads";
+type MetaAdsTab = "campaigns" | "agent" | "assisted" | "manual" | "measurement" | "leads";
 type SortKey = "name" | "budget" | "results" | "cost" | "spend" | "impressions" | "clicks";
 type CampaignRow = MetaAdsAnalytics["campaignList"][number];
 function result(c: CampaignRow) {

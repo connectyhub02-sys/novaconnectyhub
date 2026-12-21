@@ -245,6 +245,29 @@ describe("criação de anúncios", () => {
     mock.graph.mockResolvedValueOnce(account);
     await expect(createAdPart(scannedDb, "org", "create_adset", input, 30)).rejects.toThrow("Identificador");
   });
+  it("sends headline, description and the chosen button, and uses the video's own frame as cover", async () => {
+    const { createHmac } = await import("node:crypto");
+    const sign = (kind: string, id: string) => createHmac("sha256", "fixture").update(JSON.stringify(["org", ctx.adAccountId, kind, id])).digest("hex");
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce({ id: "888888" });
+    await run("create_creative", { destination: "WEBSITE", link: "https://loja.exemplo.com/produto/1", message: "Confira a oferta", headline: "Oferta da semana", description: "Só até domingo",
+      call_to_action: "SHOP_NOW", image_hash: "h1", image_receipt: sign("image", "h1") });
+    const spec = JSON.parse(mock.graph.mock.calls[1][2].object_story_spec);
+    expect(spec.link_data).toMatchObject({ name: "Oferta da semana", description: "Só até domingo", call_to_action: { type: "SHOP_NOW" } });
+    mock.graph.mockResolvedValueOnce(account);
+    await expect(run("create_creative", { destination: "WEBSITE", link: "https://loja.exemplo.com", message: "Confira a oferta", call_to_action: "WHATSAPP_MESSAGE", image_hash: "h1", image_receipt: sign("image", "h1") })).rejects.toThrow("Botão");
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce({ status: { video_status: "ready" }, thumbnails: { data: [{ uri: "https://cdn.exemplo.com/quadro.jpg" }] } }).mockResolvedValueOnce({ id: "999999" });
+    await run("create_creative", { destination: "WEBSITE", link: "https://loja.exemplo.com", message: "Veja o vídeo", headline: "Novidade", video_id: "123456", video_receipt: sign("video", "123456") });
+    const video = JSON.parse(mock.graph.mock.calls[5][2].object_story_spec).video_data;
+    expect(video).toMatchObject({ video_id: "123456", image_url: "https://cdn.exemplo.com/quadro.jpg", title: "Novidade" });
+  });
+  it("targets several cities at once", async () => {
+    mock.sender.mockResolvedValue({ display_phone: "+5511000000000" });
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce(object).mockResolvedValueOnce({ id: object.id }).mockResolvedValueOnce(object);
+    await run("create_adset", { campaign_id: object.id, connection_id: "222222", city_keys: ["111", "222"], daily_budget_brl: 20, end_time: new Date(Date.now() + 86400000).toISOString() });
+    expect(JSON.parse(mock.graph.mock.calls[2][2].targeting).geo_locations.cities.map((c: { key: string }) => c.key)).toEqual(["111", "222"]);
+    mock.graph.mockResolvedValueOnce(account).mockResolvedValueOnce(object);
+    await expect(run("create_adset", { campaign_id: object.id, connection_id: "222222", city_keys: ["abc"], daily_budget_brl: 20, end_time: new Date(Date.now() + 86400000).toISOString() })).rejects.toThrow("cidades");
+  });
   it("never retries an uncertain Graph write", async () => {
     mock.graph.mockResolvedValueOnce(account).mockRejectedValueOnce(Error("timeout"));
     await expect(run("create_campaign", { category: "NONE" })).rejects.toMatchObject({ uncertain: true });

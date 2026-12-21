@@ -11,6 +11,8 @@ import { validatePublicWriteRequest } from "@/lib/security/public-request-guard"
 import { isSameOriginRequest } from "@/lib/security/same-origin-request";
 import { loadInboxContext } from "@/lib/meta/inbox-content";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord } from "@/lib/meta/ads-leads-context";
+import { isPublicCommerceAvailable } from "@/lib/sales-catalog/public-commerce-access";
+import { getAppBaseUrl } from "@/lib/client-os/guided-oauth";
 
 export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) =>
@@ -50,7 +52,13 @@ export async function GET(request: Request) {
       const official = new Set((numbers.data ?? []).map(n => String(n.display_phone ?? "").replace(/\D/g, "")));
       const scanned = (instances.data ?? []).map(i => ({ id: String(i.id), phone: String(i.phone_number ?? "").replace(/\D/g, ""), name: typeof i.display_name === "string" ? i.display_name : "" }))
         .filter(i => /^\d{8,15}$/.test(i.phone) && !official.has(i.phone));
-      return json({ account: ctx.adAccountId, page: ctx.pageId, numbers: numbers.data, scanned });
+      // The company's own ConnectyHub store: the preferred website destination, where the Pixel measures.
+      const org = await client.from("organizations").select("slug").eq("id", organizationId).maybeSingle();
+      const store = { url: `${getAppBaseUrl()}/loja/${encodeURIComponent(String(org.data?.slug || organizationId))}`, available: await isPublicCommerceAvailable(organizationId, client).catch(() => false) };
+      // Page name for the phone preview of the ad; optional.
+      const pageName = await adsLeadsGraph({ ...ctx, pageToken: ctx.pageToken ?? "" }, ctx.pageId, { fields: "name" }, true)
+        .then(p => typeof p.name === "string" ? p.name : "").catch(() => "");
+      return json({ account: ctx.adAccountId, page: ctx.pageId, pageName, numbers: numbers.data, scanned, store });
     }
     if (params.get("view") === "whatsapp_code") {
       // The Page-link confirmation code Meta sends to the scanned WhatsApp, shown so the owner does not need the phone.

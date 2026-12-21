@@ -1,0 +1,394 @@
+"use client";
+import { useEffect, useState } from "react";
+import { AlertTriangle, Check, ClipboardList, Film, Globe2, ImagePlus, Images, Loader2, MessageCircle, Search, Store, Upload, X } from "lucide-react";
+import { brl, ctaLabel, ctaOptions, moneyFromDigits, normalizeHttps, type AdDestination } from "@/lib/meta/ad-options";
+import { PanelTabs } from "./panel-tabs";
+
+/* Pieces shared by "Deixa com o gestor", "Campanha assistida" and "Criar manual". */
+
+export const adInput = "mt-1 block min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100";
+const option = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
+
+export type AdSetup = {
+  account: string; page: string; pageName?: string;
+  numbers: { phone_number_id: string; display_phone: string }[];
+  scanned?: { id: string; phone: string; name: string }[];
+  store?: { url: string; available: boolean };
+};
+export type AdProduct = { id: string; title: string; image?: string | null; price?: string | null; url?: string };
+export const scannedKey = "wi:";
+export const formatPhone = (p: string) => p.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "+55 $1 $2-$3");
+
+/* ---------- Money ---------- */
+
+/** Daily budget typed like a cash register (R$ 30,00), never above the daily limit. */
+export function MoneyInput({ label, value, onChange, hint }: { label: string; value: number; onChange: (v: number) => void; hint?: string }) {
+  return <label className="block text-xs font-medium text-slate-600">{label}
+    <input className={adInput} inputMode="numeric" value={brl(value)} onChange={e => onChange(moneyFromDigits(e.target.value))} onFocus={e => e.currentTarget.select()}/>
+    {hint && <span className="mt-1 block font-normal text-slate-400">{hint}</span>}
+  </label>;
+}
+/** Quick picks written in full ("R$ 30 por dia") so nobody reads "30 dias". */
+export function BudgetChips({ value, onChange, options = [20, 30, 50, 100] }: { value: number; onChange: (v: number) => void; options?: number[] }) {
+  return <div className="flex flex-wrap items-center gap-1.5"><span className="text-[11px] text-slate-500">Sugestões:</span>
+    {options.map(v => <button key={v} type="button" onClick={() => onChange(v)} className={`rounded-full px-3 py-1 text-xs ${value === v ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>R$ {v} por dia</button>)}
+  </div>;
+}
+export function BudgetTotal({ daily, days }: { daily: number; days: number }) {
+  return <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">{brl(daily)} por dia × {days} {days === 1 ? "dia" : "dias"} = <b>até {brl(daily * days)}</b> no total. A Meta cobra na forma de pagamento da conta de anúncios, só enquanto a campanha estiver ativa.</p>;
+}
+
+/* ---------- Address ---------- */
+
+/** Accepts "minhaloja.com.br" and completes the https:// by itself. */
+export function UrlInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const normalized = normalizeHttps(value);
+  return <label className="block text-xs font-medium text-slate-600">{label}
+    <input className={adInput} inputMode="url" placeholder="minhaloja.com.br" value={value} onChange={e => onChange(e.target.value)} onBlur={() => { if (normalized) onChange(normalized); }}/>
+    <span className={`mt-1 block font-normal ${value && !normalized ? "text-rose-600" : "text-slate-400"}`}>{value && !normalized ? "Confira o endereço. Exemplo: minhaloja.com.br" : "Pode digitar só o endereço; o https:// entra sozinho."}</span>
+  </label>;
+}
+
+/* ---------- Destination ---------- */
+
+export type DestinationKind = "STORE" | "WHATSAPP" | "LEAD_FORM" | "EXTERNAL";
+export const questionLabels = { FULL_NAME: "Nome", PHONE: "Telefone", EMAIL: "E-mail", CITY: "Cidade" } as const;
+export type Question = keyof typeof questionLabels;
+export type DestinationState = { kind: DestinationKind | ""; sender: string; site: string; questions: Question[]; privacy: string };
+export const adDestination = (kind: DestinationKind | ""): AdDestination => kind === "WHATSAPP" ? "WHATSAPP" : kind === "LEAD_FORM" ? "LEAD_FORM" : "WEBSITE";
+export function initialDestination(setup: AdSetup, preferred?: DestinationKind | ""): DestinationState {
+  const sender = setup.numbers[0]?.phone_number_id ?? (setup.scanned?.[0] ? scannedKey + setup.scanned[0].id : "");
+  const kind = preferred || (setup.store?.available ? "STORE" : sender ? "WHATSAPP" : "LEAD_FORM");
+  return { kind, sender, site: "", questions: ["FULL_NAME", "PHONE"], privacy: typeof window === "undefined" ? "" : window.location.origin + "/privacidade" };
+}
+/** Final ad link: the product page in the company's store (or the store home), or the external address. */
+export function destinationLink(d: DestinationState, setup?: AdSetup, product?: AdProduct) {
+  if (d.kind === "STORE") return product?.url ?? setup?.store?.url ?? "";
+  if (d.kind === "EXTERNAL") return normalizeHttps(d.site);
+  return "";
+}
+export function destinationReady(d: DestinationState, setup: AdSetup, pixelProblem?: string | null) {
+  if (d.kind === "WHATSAPP") return Boolean(d.sender);
+  if (d.kind === "LEAD_FORM") return d.questions.length > 0 && Boolean(normalizeHttps(d.privacy));
+  if (d.kind === "STORE") return Boolean(setup.store?.available) && !pixelProblem;
+  if (d.kind === "EXTERNAL") return Boolean(normalizeHttps(d.site)) && !pixelProblem;
+  return false;
+}
+export function destinationSummary(d: DestinationState, setup: AdSetup, product?: AdProduct) {
+  if (d.kind === "WHATSAPP") return `Conversas no WhatsApp (${setup.numbers.find(n => n.phone_number_id === d.sender)?.display_phone ?? formatPhone(setup.scanned?.find(n => scannedKey + n.id === d.sender)?.phone ?? "")})`;
+  if (d.kind === "LEAD_FORM") return `Cadastros no formulário (${d.questions.map(q => questionLabels[q]).join(", ")}), direto para o CRM`;
+  if (d.kind === "STORE") return `Sua loja ConnectyHub · ${destinationLink(d, setup, product)}`;
+  return `Página externa · ${destinationLink(d, setup, product)}`;
+}
+/** What the server needs to point the ad at the chosen destination (before a lead form exists). */
+export function destinationTarget(d: DestinationState, setup: AdSetup, product?: AdProduct): Record<string, string> {
+  if (d.kind === "WHATSAPP") return d.sender.startsWith(scannedKey) ? { whatsapp_instance_id: d.sender.slice(scannedKey.length) } : { connection_id: d.sender };
+  if (d.kind === "LEAD_FORM") return {};
+  return { link: destinationLink(d, setup, product) };
+}
+
+export function DestinationPicker({ setup, value, onChange, url, pixelProblem, onOpenPixel, recommended, product }: {
+  setup: AdSetup; value: DestinationState; onChange: (d: DestinationState) => void; url: string;
+  pixelProblem?: string | null; onOpenPixel?: () => void; recommended?: AdDestination | null; product?: AdProduct;
+}) {
+  const [warnExternal, setWarnExternal] = useState(false);
+  const scanned = setup.scanned ?? [];
+  const store = setup.store;
+  const set = (patch: Partial<DestinationState>) => onChange({ ...value, ...patch });
+  const badge = (on: boolean) => on ? <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 align-middle text-[10px] font-semibold text-blue-700">Recomendado pelo gestor</span> : null;
+  const pixelNote = pixelProblem ? <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{pixelProblem} Sem o Pixel medindo, a Meta não deixa anunciar para página. WhatsApp e formulário funcionam sem ele. {onOpenPixel && <button type="button" className="font-semibold underline" onClick={onOpenPixel}>Abrir Medição e pixel</button>}</p> : null;
+
+  return <div className="space-y-3">
+    <button type="button" disabled={!store?.available} onClick={() => set({ kind: "STORE" })} className={option(value.kind === "STORE")}>
+      <Store className="mt-0.5 text-blue-600" size={20}/><span><b className="block text-sm">Minha loja ConnectyHub{badge(recommended === "WEBSITE")}</b>
+        <span className="text-xs text-slate-500">{store?.available ? "A pessoa cai direto na página do produto da sua loja. O Pixel mede visitas, carrinho e compras, e os dados ficam no seu CRM." : "Sua loja ainda não está publicada. Ative em Página da loja para usar esta opção."}</span></span></button>
+    {value.kind === "STORE" && (pixelNote ?? <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">Endereço do anúncio: <b className="break-all">{destinationLink(value, setup, product)}</b>{product ? "" : ". Ao escolher um produto, o anúncio leva direto à página dele."}</p>)}
+
+    <button type="button" disabled={!setup.numbers.length && !scanned.length} onClick={() => set({ kind: "WHATSAPP", sender: value.sender || (setup.numbers[0]?.phone_number_id ?? (scanned[0] ? scannedKey + scanned[0].id : "")) })} className={option(value.kind === "WHATSAPP")}>
+      <MessageCircle className="mt-0.5 text-emerald-600" size={20}/><span><b className="block text-sm">Chamar no WhatsApp{badge(recommended === "WHATSAPP")}</b>
+        <span className="text-xs text-slate-500">{setup.numbers.length || scanned.length ? "A conversa chega no WhatsApp da empresa e o seu atendente recebe." : "Conecte um WhatsApp em Atendimento para usar esta opção."}</span></span></button>
+    {value.kind === "WHATSAPP" && setup.numbers.length + scanned.length > 0 && <label className="block text-xs font-medium text-slate-600">Número que vai receber as conversas<select className={adInput} value={value.sender} onChange={e => set({ sender: e.target.value })}>
+      {setup.numbers.map(n => <option key={n.phone_number_id} value={n.phone_number_id}>{n.display_phone} · API oficial</option>)}
+      {scanned.map(n => <option key={n.id} value={scannedKey + n.id}>{formatPhone(n.phone)}{n.name ? ` · ${n.name}` : ""} · WhatsApp dos agentes</option>)}</select>
+      <span className="mt-1 block font-normal text-slate-400">Número coexistente (o mesmo do app WhatsApp Business ligado à API) aparece como API oficial.</span></label>}
+    {value.kind === "WHATSAPP" && value.sender.startsWith(scannedKey) && <LinkScannedNumber url={url} page={setup.page} instance={value.sender.slice(scannedKey.length)} phone={scanned.find(n => scannedKey + n.id === value.sender)?.phone ?? ""}/>}
+
+    <button type="button" onClick={() => set({ kind: "LEAD_FORM" })} className={option(value.kind === "LEAD_FORM")}>
+      <ClipboardList className="mt-0.5 text-violet-600" size={20}/><span><b className="block text-sm">Deixar o contato num formulário{badge(recommended === "LEAD_FORM")}</b>
+        <span className="text-xs text-slate-500">A pessoa preenche sem sair do Facebook ou do Instagram, e o cadastro chega no CRM.</span></span></button>
+    {value.kind === "LEAD_FORM" && <div className="space-y-2 rounded-xl border border-violet-100 bg-violet-50/50 p-3">
+      <p className="text-xs font-medium text-slate-600">O que perguntar</p>
+      <div className="flex flex-wrap gap-1.5">{(Object.keys(questionLabels) as Question[]).map(q => <button key={q} type="button" aria-pressed={value.questions.includes(q)} onClick={() => set({ questions: value.questions.includes(q) ? value.questions.filter(x => x !== q) : [...value.questions, q] })} className={`rounded-full px-3 py-1 text-xs ${value.questions.includes(q) ? "bg-violet-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{questionLabels[q]}</button>)}</div>
+      <UrlInput label="Link da política de privacidade da empresa" value={value.privacy} onChange={privacy => set({ privacy })}/>
+      <p className="text-[11px] text-slate-400">A Meta exige esse link no formulário. Troque pelo da sua empresa, se tiver um.</p>
+    </div>}
+
+    <button type="button" onClick={() => value.kind === "EXTERNAL" ? undefined : setWarnExternal(true)} className={option(value.kind === "EXTERNAL")}>
+      <Globe2 className="mt-0.5 text-slate-500" size={20}/><span><b className="block text-sm">Página externa</b>
+        <span className="text-xs text-slate-500">Outro site, fora da ConnectyHub. A medição fica limitada.</span></span></button>
+    {value.kind === "EXTERNAL" && <>{pixelNote}<UrlInput label="Endereço da página externa" value={value.site} onChange={site => set({ site })}/></>}
+
+    {warnExternal && <div role="dialog" aria-modal="true" aria-labelledby="external-title" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" onClick={() => setWarnExternal(false)}>
+      <div className="max-w-md space-y-3 rounded-2xl bg-white p-5 shadow-xl" onClick={e => e.stopPropagation()}>
+        <h3 id="external-title" className="flex items-center gap-2 font-semibold text-slate-900"><AlertTriangle size={18} className="text-amber-500"/>Levar para uma página externa?</h3>
+        <p className="text-sm text-slate-700"><b>O que é o Pixel:</b> um código da Meta que já está instalado na sua loja ConnectyHub. Ele avisa a Meta quem visitou, viu um produto, colocou no carrinho e comprou.</p>
+        <p className="text-sm text-slate-700">Com isso a Meta aprende a mostrar o anúncio para quem compra, você pode anunciar de novo para quem visitou (remarketing), e os dados chegam ao seu CRM.</p>
+        <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Numa página externa o nosso Pixel não está instalado. A Meta deixa de ver o que a pessoa faz lá, a campanha aprende menos e esses dados não chegam ao seu painel.</p>
+        <div className="flex flex-col gap-2 sm:flex-row-reverse">
+          {store?.available && <button type="button" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white" onClick={() => { set({ kind: "STORE" }); setWarnExternal(false); }}>Usar minha loja ConnectyHub</button>}
+          <button type="button" className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700" onClick={() => { set({ kind: "EXTERNAL" }); setWarnExternal(false); }}>Entendi, usar página externa</button>
+        </div>
+      </div>
+    </div>}
+  </div>;
+}
+
+/** Scanned WhatsApp (not the official API): Meta needs it linked to the Page. Shows the steps and the code Meta sends to it. */
+export function LinkScannedNumber({ url, page, instance, phone }: { url: string; page: string; instance: string; phone: string }) {
+  const [watching, setWatching] = useState(false), [code, setCode] = useState<string | null>(null);
+  useEffect(() => {
+    if (!watching) return;
+    const abort = new AbortController();
+    const read = () => fetch(`${url}&view=whatsapp_code&instance=${encodeURIComponent(instance)}`, { cache: "no-store", signal: abort.signal })
+      .then(r => r.json()).then(d => { if (typeof d.code === "string") setCode(d.code); }).catch(() => {});
+    void read();
+    const timer = setInterval(read, 5000);
+    const stop = setTimeout(() => setWatching(false), 15 * 60000);
+    return () => { abort.abort(); clearInterval(timer); clearTimeout(stop); };
+  }, [watching, url, instance]);
+  return <div className="space-y-2 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs text-slate-700">
+    <p><b>WhatsApp dos agentes (sem API oficial).</b> Para receber anúncios, a Meta pede que este número esteja vinculado à sua Página do Facebook. Se já estiver, é só continuar.</p>
+    <ol className="list-decimal space-y-0.5 pl-4">
+      <li>Abra a sua Página na Meta → <b>Configurações</b> → <b>Contas vinculadas</b> → <b>WhatsApp</b>.</li>
+      <li>Digite o número <b>{formatPhone(phone)}</b> e peça o código.</li>
+      <li>O código chega neste WhatsApp e aparece aqui embaixo. Copie e confirme na Meta.</li>
+    </ol>
+    <div className="flex flex-wrap items-center gap-2">
+      <a href={`https://www.facebook.com/${page}`} target="_blank" rel="noopener noreferrer" onClick={() => setWatching(true)} className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700">Vincular na Meta ↗</a>
+      {!watching && !code && <button type="button" className="rounded-lg border border-emerald-300 px-3 py-1.5" onClick={() => setWatching(true)}>Mostrar o código aqui</button>}
+      {watching && !code && <span className="text-slate-500">Esperando o código chegar no WhatsApp…</span>}
+      {code && <span className="rounded-lg bg-white px-3 py-1.5 font-mono text-base font-bold tracking-widest text-emerald-800 ring-1 ring-emerald-200">{code}</span>}
+    </div>
+    <p className="text-[11px] text-slate-500">Sem a API oficial, a Meta conta as conversas iniciadas, mas não recebe as vendas de volta para otimizar a campanha.</p>
+  </div>;
+}
+
+/* ---------- Gallery ---------- */
+
+export type GalleryMedia = { id: string; fileName: string; contentType: string; storageUrl: string; source?: string | null };
+type SocialPost = { id: string; caption: string; timestamp: string; media: { type: "image" | "video"; url: string | null; thumbnail: string | null }[] };
+export type GalleryMode = "image" | "video" | "carousel";
+const isVideoMedia = (m: GalleryMedia) => m.contentType.startsWith("video/");
+type GallerySource = "library" | "instagram" | "facebook" | "upload";
+
+/**
+ * The company's whole media: library (uploads, AI images, imported posts), its Instagram and Facebook posts
+ * (carousels included) and files from the computer. Every choice ends as a library item.
+ */
+export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?: string; mode: GalleryMode; picked: GalleryMedia[]; onChange: (m: GalleryMedia[]) => void }) {
+  const max = mode === "carousel" ? 10 : 1;
+  const query = (params: Record<string, string>) => `/api/dashboard/meta-ads-gallery?${new URLSearchParams({ ...(companyId ? { companyId } : {}), ...params })}`;
+  const [source, setSource] = useState<GallerySource>("library");
+  const [library, setLibrary] = useState<GalleryMedia[]>([]), [page, setPage] = useState(0), [more, setMore] = useState(false);
+  const [posts, setPosts] = useState<Record<string, { items: SocialPost[]; after: string | null; notice?: string }>>({});
+  const [busy, setBusy] = useState(""), [error, setError] = useState("");
+
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch(query({ page: String(page) }), { cache: "no-store", signal: abort.signal }).then(async r => {
+      const d = await r.json(); if (!r.ok) throw Error(d.error || "Biblioteca indisponível.");
+      setLibrary(v => page === 0 ? d.media : [...v, ...d.media.filter((m: GalleryMedia) => !v.some(x => x.id === m.id))]); setMore(Boolean(d.more));
+    }).catch(e => { if (!abort.signal.aborted) setError(e instanceof Error ? e.message : "Biblioteca indisponível."); });
+    return () => abort.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- query only changes with the company.
+  }, [page, companyId]);
+  useEffect(() => {
+    if ((source !== "instagram" && source !== "facebook") || posts[source]) return;
+    const abort = new AbortController();
+    fetch(query({ source }), { cache: "no-store", signal: abort.signal }).then(r => r.json())
+      .then(d => setPosts(p => ({ ...p, [source]: { items: Array.isArray(d.posts) ? d.posts : [], after: d.after ?? null, notice: d.notice ?? d.error } })))
+      .catch(() => {});
+    return () => abort.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loads each network once.
+  }, [source, companyId]);
+
+  const fits = (m: GalleryMedia) => mode === "video" ? isVideoMedia(m) : !isVideoMedia(m);
+  const shown = library.filter(fits);
+  function choose(items: GalleryMedia[]) {
+    const usable = items.filter(fits);
+    if (!usable.length) { setError(mode === "video" ? "Esta publicação não tem vídeo." : "Esta publicação não tem foto."); return; }
+    onChange(max === 1 ? usable.slice(0, 1) : [...picked.filter(p => !usable.some(u => u.id === p.id)), ...usable].slice(0, max));
+  }
+  function toggle(m: GalleryMedia) {
+    const on = picked.some(p => p.id === m.id);
+    onChange(on ? picked.filter(p => p.id !== m.id) : max === 1 ? [m] : picked.length >= max ? picked : [...picked, m]);
+  }
+  async function importPost(network: "instagram" | "facebook", post: SocialPost) {
+    setBusy("Trazendo a publicação para a biblioteca…"); setError("");
+    try {
+      const r = await fetch(query({}), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ network, postId: post.id }) });
+      const d = await r.json(); if (!r.ok) throw Error(d.error || "Não foi possível usar esta publicação.");
+      setLibrary(v => [...d.media.filter((m: GalleryMedia) => !v.some(x => x.id === m.id)), ...v]);
+      choose(d.media);
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível usar esta publicação."); } finally { setBusy(""); }
+  }
+  async function loadMorePosts(network: "instagram" | "facebook") {
+    const state = posts[network]; if (!state?.after) return;
+    setBusy("Carregando…");
+    try {
+      const d = await fetch(query({ source: network, after: state.after }), { cache: "no-store" }).then(r => r.json());
+      setPosts(p => ({ ...p, [network]: { items: [...state.items, ...(d.posts ?? [])], after: d.after ?? null } }));
+    } finally { setBusy(""); }
+  }
+  async function upload(files: File[]) {
+    if (!files.length) return;
+    if (files.some(f => mode === "video" ? f.type !== "video/mp4" : !/^image\/(jpeg|png|webp)$/.test(f.type))) { setError(mode === "video" ? "Envie um vídeo MP4." : "Envie imagens JPG, PNG ou WEBP."); return; }
+    setBusy("Enviando…"); setError("");
+    try {
+      const added: GalleryMedia[] = [];
+      for (const file of files.slice(0, max)) {
+        const form = new FormData(); form.set("file", file);
+        const r = await fetch(`/api/dashboard/meta-organic/media${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`, { method: "POST", body: form });
+        const d = await r.json(); if (!r.ok) throw Error(d.error || "Envio falhou.");
+        added.push({ id: d.media.id, fileName: d.media.fileName, contentType: d.media.contentType, storageUrl: d.media.storageUrl });
+      }
+      setLibrary(v => [...added, ...v]); choose(added); setSource("library");
+    } catch (e) { setError(e instanceof Error ? e.message : "Envio falhou."); } finally { setBusy(""); }
+  }
+
+  const tile = (on: boolean) => `relative aspect-square overflow-hidden rounded-lg border-2 bg-slate-100 ${on ? "border-blue-600" : "border-transparent hover:border-blue-200"}`;
+  const network = source === "instagram" || source === "facebook" ? source : null;
+  return <div className="space-y-2">
+    <PanelTabs variant="sub" label="Origem do material" value={source} onChange={v => { setSource(v); setError(""); }} items={[
+      { id: "library", label: "Biblioteca" }, { id: "instagram", label: "Instagram" }, { id: "facebook", label: "Facebook" }, { id: "upload", label: "Enviar do computador" }]}/>
+    {source === "library" && (shown.length ? <>
+      <div className="grid max-h-80 grid-cols-3 gap-2 overflow-auto sm:grid-cols-5">{shown.map(m => { const on = picked.some(p => p.id === m.id); return <button key={m.id} type="button" onClick={() => toggle(m)} className={tile(on)} title={m.fileName}>
+        <Thumb url={m.storageUrl} video={isVideoMedia(m)} alt={m.fileName}/>
+        {m.source && <span className="absolute left-1 top-1 rounded bg-slate-900/70 px-1 text-[9px] font-semibold capitalize text-white">{m.source}</span>}
+        {on && <span className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">{max > 1 ? picked.findIndex(p => p.id === m.id) + 1 : <Check size={12}/>}</span>}</button>; })}</div>
+      {more && <button type="button" className="text-xs font-semibold text-blue-700 underline" onClick={() => setPage(page + 1)}>Carregar mais</button>}
+    </> : <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">A biblioteca ainda não tem {mode === "video" ? "vídeos" : "imagens"}. Use uma publicação do Instagram ou do Facebook, ou envie do computador.</p>)}
+    {network && (!posts[network] ? <p className="flex items-center gap-2 text-xs text-slate-500"><Loader2 size={14} className="animate-spin"/>Carregando as publicações…</p>
+      : posts[network].items.length ? <>
+        <div className="grid max-h-80 grid-cols-3 gap-2 overflow-auto sm:grid-cols-5">{posts[network].items.map(post => { const first = post.media[0]; const kind = post.media.length > 1 ? "carousel" : first?.type;
+          return <button key={post.id} type="button" disabled={Boolean(busy)} onClick={() => importPost(network, post)} className={tile(false)} title={post.caption || "Publicação"}>
+            <Thumb url={first?.thumbnail || first?.url || ""} video={first?.type === "video" && !first.thumbnail} alt={post.caption}/>
+            <span className="absolute left-1 top-1 flex items-center gap-0.5 rounded bg-slate-900/70 px-1 text-[9px] font-semibold text-white">{kind === "carousel" ? <><Images size={10}/>{post.media.length}</> : kind === "video" ? <><Film size={10}/>Vídeo</> : <><ImagePlus size={10}/>Foto</>}</span>
+          </button>; })}</div>
+        {posts[network].after && <button type="button" className="text-xs font-semibold text-blue-700 underline" onClick={() => loadMorePosts(network)}>Carregar mais publicações</button>}
+        <p className="text-[11px] text-slate-500">Ao escolher, a publicação é copiada para a sua biblioteca{mode === "carousel" ? " e as fotos do carrossel entram todas de uma vez" : ""}.</p>
+      </> : <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{posts[network].notice ?? "Nenhuma publicação com foto ou vídeo encontrada."}</p>)}
+    {source === "upload" && <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-300 p-5 text-center text-xs text-slate-500 hover:border-blue-400"><Upload size={22}/>{mode === "video" ? "Um vídeo MP4" : mode === "carousel" ? "De 2 a 10 imagens JPG ou PNG" : "Uma imagem JPG ou PNG, até 8 MB"}
+      <input type="file" className="sr-only" multiple={mode === "carousel"} accept={mode === "video" ? "video/mp4" : "image/jpeg,image/png,image/webp"} onChange={e => { void upload(Array.from(e.target.files ?? [])); e.target.value = ""; }}/></label>}
+    {busy && <p role="status" className="flex items-center gap-2 text-xs text-blue-800"><Loader2 size={14} className="animate-spin"/>{busy}</p>}
+    {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
+    <p className="text-xs text-slate-500">{mode === "carousel" ? `${picked.length} de até 10 imagens escolhidas (mínimo 2). A ordem dos números é a ordem do carrossel.` : picked.length ? "Material escolhido." : "Escolha o material."}</p>
+  </div>;
+}
+function Thumb({ url, video, alt }: { url: string; video: boolean; alt: string }) {
+  if (!url) return <span className="flex size-full items-center justify-center text-slate-400"><ImagePlus size={18}/></span>;
+  if (video) return <video src={url} muted preload="metadata" className="size-full object-cover"/>;
+  // eslint-disable-next-line @next/next/no-img-element -- company media from storage or the Meta CDN
+  return <img src={url} alt={alt} loading="lazy" className="size-full object-cover"/>;
+}
+
+/* ---------- Location ---------- */
+
+export type City = { key: string; name: string; region: string };
+/** Several cities by name, each with 25 km around. */
+export function CityMultiPicker({ url, value, onChange, max = 25 }: { url: string; value: City[]; onChange: (v: City[]) => void; max?: number }) {
+  const [query, setQuery] = useState(""), [cities, setCities] = useState<City[]>([]), [searching, setSearching] = useState(false);
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    const abort = new AbortController();
+    const timer = setTimeout(() => {
+      setSearching(true);
+      fetch(`${url}&view=cities&q=${encodeURIComponent(q)}`, { cache: "no-store", signal: abort.signal }).then(r => r.json())
+        .then(d => setCities(Array.isArray(d.cities) ? d.cities : [])).catch(() => {}).finally(() => { if (!abort.signal.aborted) setSearching(false); });
+    }, 350);
+    return () => { clearTimeout(timer); abort.abort(); };
+  }, [query, url]);
+  return <div className="relative space-y-2">
+    <label className="block text-xs font-medium text-slate-600">Cidades (pode escolher várias)<span className="relative block"><Search size={14} className="absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-slate-400"/>
+      <input className={`${adInput} pl-8`} disabled={value.length >= max} placeholder={value.length >= max ? `Limite de ${max} cidades` : "Digite o nome da cidade e escolha na lista"} value={query} onChange={e => { setQuery(e.target.value); if (e.target.value.trim().length < 2) setCities([]); }}/></span></label>
+    {query.trim().length >= 2 && (cities.length > 0 || searching) && <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-slate-200 bg-white shadow-lg">
+      {searching && !cities.length ? <li className="px-3 py-2 text-xs text-slate-500">Procurando…</li> : cities.map(c => <li key={c.key}><button type="button" disabled={value.some(v => v.key === c.key)} className="w-full px-3 py-2 text-left text-sm hover:bg-blue-50 disabled:opacity-40" onClick={() => { onChange([...value, c].slice(0, max)); setQuery(""); setCities([]); }}>{c.name}<span className="text-xs text-slate-400">{c.region ? ` · ${c.region}` : ""}</span></button></li>)}
+    </ul>}
+    {value.length > 0 && <div className="flex flex-wrap gap-1.5">{value.map(c => <span key={c.key} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-800 ring-1 ring-emerald-200">{c.name}{c.region ? ` · ${c.region}` : ""}
+      <button type="button" aria-label={`Tirar ${c.name}`} onClick={() => onChange(value.filter(v => v.key !== c.key))}><X size={12}/></button></span>)}</div>}
+    <p className="text-[11px] text-slate-400">Cada cidade inclui 25 km ao redor. Bairros, CEPs e endereços com raio chegam na próxima etapa do montador.</p>
+  </div>;
+}
+
+/* ---------- Phone preview ---------- */
+
+/** How the ad looks in the feed, updated as the person fills the steps. */
+export function AdPhonePreview({ brand, text, media, headline, description, destination, cta, productImage, productTitle, link }: {
+  brand?: string; text: string; media: GalleryMedia[]; headline?: string; description?: string; destination: AdDestination; cta?: string | null;
+  productImage?: string | null; productTitle?: string; link?: string;
+}) {
+  const [slide, setSlide] = useState(0);
+  const current = media[Math.min(slide, Math.max(0, media.length - 1))];
+  const host = (() => { try { return link ? new URL(link).hostname.replace(/^www\./, "").toUpperCase() : ""; } catch { return ""; } })();
+  return <div className="mx-auto w-full max-w-[290px] rounded-[2rem] border-[6px] border-slate-900 bg-white shadow-xl">
+    <div className="mx-auto mt-1 h-1.5 w-16 rounded-full bg-slate-900"/>
+    <div className="max-h-[560px] overflow-auto pb-3">
+      <div className="flex items-center gap-2 px-3 py-2"><span className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-violet-500 text-xs font-bold text-white">{(brand || "S").slice(0, 1).toUpperCase()}</span>
+        <span className="leading-tight"><b className="block text-xs text-slate-900">{brand || "Sua página"}</b><span className="text-[10px] text-slate-500">Patrocinado</span></span></div>
+      <p className="line-clamp-4 whitespace-pre-wrap px-3 pb-2 text-[11px] text-slate-800">{text || "O texto do anúncio aparece aqui."}</p>
+      <div className="relative aspect-square bg-slate-100">
+        {current ? <Thumb url={current.storageUrl} video={isVideoMedia(current)} alt="Prévia"/>
+          : productImage ? <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- product photo from the company's catalog */}
+            <img src={productImage} alt={productTitle ?? "Produto"} className="size-full object-cover opacity-60"/><span className="absolute inset-x-2 bottom-2 rounded bg-white/90 px-2 py-1 text-center text-[10px] text-slate-600">Foto do produto · escolha o material do anúncio</span></>
+          : <span className="flex size-full items-center justify-center text-[11px] text-slate-400">A foto ou o vídeo aparece aqui</span>}
+        {media.length > 1 && <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1">{media.map((m, i) => <button key={m.id} type="button" aria-label={`Imagem ${i + 1}`} onClick={() => setSlide(i)} className={`size-1.5 rounded-full ${i === slide ? "bg-blue-600" : "bg-white/80"}`}/>)}</div>}
+      </div>
+      <div className="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2">
+        <span className="min-w-0 leading-tight">{host && <span className="block truncate text-[9px] text-slate-500">{host}</span>}<b className="block truncate text-[11px] text-slate-900">{headline || productTitle || (destination === "WHATSAPP" ? "Fale com a gente no WhatsApp" : destination === "LEAD_FORM" ? "Cadastre-se" : "Título do anúncio")}</b>
+          {description && <span className="block truncate text-[10px] text-slate-500">{description}</span>}</span>
+        <span className="shrink-0 rounded-md bg-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-800">{ctaLabel(destination, cta)}</span>
+      </div>
+    </div>
+  </div>;
+}
+
+/* ---------- Product ---------- */
+
+export function ProductPicker({ products, value, onChange, emptyLabel = "Outro produto ou serviço" }: { products: AdProduct[]; value: string; onChange: (id: string) => void; emptyLabel?: string }) {
+  const product = products.find(p => p.id === value);
+  return <div className="space-y-2">
+    <label className="block text-xs font-medium text-slate-600">Produto do seu catálogo<select className={adInput} value={value} onChange={e => onChange(e.target.value)}>
+      <option value="">{emptyLabel}</option>{products.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
+    {product && <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2">
+      {product.image
+        // eslint-disable-next-line @next/next/no-img-element -- product photo from the company's catalog
+        ? <img src={product.image} alt={product.title} className="size-16 shrink-0 rounded-lg object-cover"/>
+        : <span className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400"><ImagePlus size={18}/></span>}
+      <span className="min-w-0 text-sm"><b className="block truncate text-slate-900">{product.title}</b>{product.price && <span className="text-xs text-slate-500">R$ {product.price}</span>}</span>
+    </div>}
+  </div>;
+}
+
+/* ---------- Ad texts ---------- */
+
+export type AdTexts = { message: string; headline: string; description: string; cta: string };
+/** The same fields as Meta's ad editor: main text, headline, description and action button. */
+export function AdTextFields({ value, onChange, destination, suggested }: { value: AdTexts; onChange: (v: AdTexts) => void; destination: AdDestination; suggested?: boolean }) {
+  const set = (patch: Partial<AdTexts>) => onChange({ ...value, ...patch });
+  const ctas = ctaOptions[destination];
+  return <div className="space-y-3">
+    <label className="block text-xs font-medium text-slate-600">Texto principal {suggested && <span className="font-normal text-blue-600">· sugerido pelo gestor, pode editar</span>}
+      <textarea className={adInput} rows={5} maxLength={2200} value={value.message} onChange={e => set({ message: e.target.value })}/>
+      <span className="mt-1 block font-normal text-slate-400">Aparece acima da foto. As primeiras linhas são as mais lidas.</span></label>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="block text-xs font-medium text-slate-600">Título<input className={adInput} maxLength={255} placeholder="Ex.: Aula experimental grátis" value={value.headline} onChange={e => set({ headline: e.target.value })}/>
+        <span className="mt-1 block font-normal text-slate-400">{value.headline.length}/40 recomendados · aparece embaixo da foto.</span></label>
+      <label className="block text-xs font-medium text-slate-600">Descrição (opcional)<input className={adInput} maxLength={255} placeholder="Ex.: Vagas limitadas" value={value.description} onChange={e => set({ description: e.target.value })}/>
+        <span className="mt-1 block font-normal text-slate-400">{value.description.length}/30 recomendados · nem todo lugar mostra.</span></label>
+    </div>
+    <label className="block text-xs font-medium text-slate-600">Botão de ação<select className={adInput} value={ctas.some(c => c.value === value.cta) ? value.cta : ctas[0].value} disabled={ctas.length === 1} onChange={e => set({ cta: e.target.value })}>
+      {ctas.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>
+  </div>;
+}

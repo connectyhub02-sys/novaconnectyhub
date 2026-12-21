@@ -76,6 +76,7 @@ export const extendedMeta = {
       destination,
       country: text,
       city_key: { ...text, pattern: "^[0-9]{1,30}$" },
+      city_keys: { type: "array", maxItems: 25, items: { ...text, pattern: "^[0-9]{1,30}$" } },
       daily_budget_brl: { type: "number", minimum: 1 },
       end_time: { type: "string", format: "date-time" },
       connection_id: id,
@@ -97,12 +98,13 @@ export const extendedMeta = {
   upload_ad_media: {
     ...ads,
     path: "/ads/media",
-    title: "Enviar JPG, PNG ou MP4 em base64 à conta de anúncios",
+    title: "Enviar JPG, PNG ou MP4 (em base64 ou da biblioteca da empresa) à conta de anúncios",
     properties: {
       mime_type: { type: "string", enum: ["image/jpeg", "image/png", "video/mp4"] },
       base64: text,
+      media_id: { type: "string", format: "uuid" },
     },
-    required: ["mime_type", "base64"],
+    required: [],
   },
   create_creative: {
     ...ads,
@@ -113,6 +115,9 @@ export const extendedMeta = {
       destination,
       link: { type: "string", format: "uri" },
       message: { ...text, maxLength: 2200 },
+      headline: { ...text, maxLength: 255 },
+      description: { ...text, maxLength: 255 },
+      call_to_action: { type: "string", enum: ["LEARN_MORE", "SHOP_NOW", "ORDER_NOW", "BOOK_NOW", "SIGN_UP", "GET_OFFER", "CONTACT_US", "WHATSAPP_MESSAGE", "GET_QUOTE", "APPLY_NOW", "SUBSCRIBE"] },
       image_hash: text,
       image_receipt: text,
       video_id: id,
@@ -121,7 +126,7 @@ export const extendedMeta = {
       lead_gen_form_id: id,
       lead_form_receipt: text,
     },
-    required: ["name", "destination", "message", "image_hash", "image_receipt"],
+    required: ["name", "destination", "message"],
   },
   create_ad: {
     ...ads,
@@ -143,4 +148,5 @@ export const extendedNotes = [
   "Escolha a categoria aplicável, incluindo HOUSING para habitação quando exigida. Informe country em ISO de duas letras, city_key da Meta opcional, fim de 1 hora a 90 dias em ISO 8601 e daily_budget_brl dentro do teto. A conta deve estar ativa em BRL.",
   "LEAD_FORM: crie antes o formulário em POST /ads/lead-forms com o link HTTPS da política de privacidade da empresa. Use o id e o receipt devolvidos em lead_gen_form_id e lead_form_receipt no criativo. A campanha usa OUTCOME_LEADS, e o conjunto otimiza para cadastros no próprio anúncio. Os cadastros chegam ao CRM. A Página precisa ter aceitado os Termos de Anúncios de Cadastro da Meta. LEAD_FORM não depende de Pixel. WEBSITE exige Pixel ativo, fora do modo de teste, da mesma conta de anúncios.",
   "WEBSITE exige link HTTPS no criativo. WHATSAPP exige o mesmo connection_id autorizado no conjunto e no criativo e um número vinculado à Página na Meta. Envie JPG ou PNG de até 8 MiB para image_hash. Vídeo exige outro envio MP4 de até 25 MiB, aguarde o processamento e use video_id com a capa. Envie o receipt de cada upload como image_receipt ou video_receipt.",
+  "Em /ads/media, envie mime_type e base64 ou apenas media_id de uma mídia da biblioteca da empresa. No criativo, headline (título), description e call_to_action são opcionais; o botão precisa combinar com o destino (WHATSAPP usa WHATSAPP_MESSAGE). Vídeo pode ir sem image_hash: a capa usa um quadro do próprio vídeo depois do processamento. No conjunto, city_keys aceita até 25 cidades, cada uma com 25 km ao redor.",
 ];

@@ -8,13 +8,26 @@ import { geminiLowThinkingConfig } from "@/lib/gemini/models";
 import { loadR2Config, buildPublicObjectUrl } from "@/lib/storage/r2";
 import { runMeteredMetaGeneration, metaAiTariffs } from "./ai-generation";
 import { assertContractAccess } from "@/lib/billing/contract-access";
+import { getAppBaseUrl } from "@/lib/client-os/guided-oauth";
 import { creativePrompt, creativeMediaIds, parseCreativeReport, type CreativeBrief } from "./creative-policy";
 
 const host = "https://generativelanguage.googleapis.com";
 const publicFields = "id,mode,status,brief,result,model,usage_event_id,charge_credits,error_message,created_at,proposal_approval";
+/** Active catalog products (archived and removed ones stay out), with photo, price and their page in the company's store. */
 export async function creativeProducts(client:SupabaseClient,org:string) {
-  const r=await client.from("intelligence_memory").select("id,title").eq("organization_id",org).eq("memory_type","sales_catalog_item").order("updated_at",{ascending:false}).limit(100);
-  if(r.error)throw Error("Catálogo indisponível.");return r.data??[];
+  const [r,o]=await Promise.all([
+    client.from("intelligence_memory").select("id,title,metadata").eq("organization_id",org).eq("memory_type","sales_catalog_item").order("updated_at",{ascending:false}).limit(300),
+    client.from("organizations").select("slug").eq("id",org).maybeSingle(),
+  ]);
+  if(r.error)throw Error("Catálogo indisponível.");
+  const store=`${getAppBaseUrl()}/loja/${encodeURIComponent(String(o.data?.slug||org))}`;
+  const https=(v:unknown)=>typeof v==="string"&&/^https:\/\/\S+$/i.test(v)?v:null;
+  return (r.data??[]).filter(row=>{const m=(row.metadata??{}) as Record<string,unknown>;return m.status!=="archived"&&!m.archived_at&&!m.deleted_at&&m.active!==false;}).slice(0,150).map(row=>{
+    const m=(row.metadata??{}) as Record<string,unknown>;
+    const media=Array.isArray(m.media)?m.media as Record<string,unknown>[]:[];
+    const image=https(media.find(x=>x?.kind==="image")?.storage_url)??https(m.source_image_url);
+    return {id:String(row.id),title:String(row.title),image,price:typeof m.price==="string"||typeof m.price==="number"?String(m.price):null,url:`${store}/produto/${row.id}`};
+  });
 }
 export async function creativeTariffs(client:SupabaseClient,org:string) {
  const credentials=await loadGeminiCredentials(client);

@@ -1,6 +1,16 @@
 import type { CreativeReport } from "./creative-policy";
 
-export type CampaignSettings = { country: string; ageMin: number; ageMax: number; days: number; dailyBudget: number; currency: string; destination: string; placement: "facebook_feed" | "feeds"; category: "NONE" };
+export type CampaignDestination = "WEBSITE" | "WHATSAPP" | "LEAD_FORM";
+export type CampaignSettings = { country: string; ageMin: number; ageMax: number; days: number; dailyBudget: number; currency: string; destination: string; placement: "facebook_feed" | "feeds"; category: "NONE";
+  /** Absent in campaigns prepared before WhatsApp and lead forms existed: those are WEBSITE. */
+  destinationType?: CampaignDestination; connectionId?: string; instanceId?: string; whatsappPhone?: string; questions?: string[]; privacyUrl?: string };
+export const destinationOf = (s: Pick<CampaignSettings, "destinationType">): CampaignDestination => s.destinationType ?? "WEBSITE";
+export const objectiveOf = (s: Pick<CampaignSettings, "destinationType">) => ({ WEBSITE: "OUTCOME_TRAFFIC", WHATSAPP: "OUTCOME_ENGAGEMENT", LEAD_FORM: "OUTCOME_LEADS" })[destinationOf(s)];
+const httpsUrl = (raw: unknown, message: string) => {
+  let url: URL; try { url = new URL(String(raw)); } catch { throw Error(message); }
+  if (url.protocol !== "https:" || url.username || url.password || !url.hostname.includes(".") || url.hostname === "localhost") throw Error("Use um endereço HTTPS público, sem credenciais.");
+  return url.href;
+};
 export type CampaignMedia = { id: string; url: string; contentType: string };
 export type CampaignSnapshot = { name: string; accountId: string; accountName: string; pageId: string; instagramId: string; settings: CampaignSettings; budgetMode: "CBO" | "ABO"; totalMinor: number; dailyMinor: number; adSets: { name: string; dailyMinor: number }[]; ads: { name: string; headline: string; primaryText: string }[]; media: CampaignMedia; additionalMedia?: CampaignMedia[]; targeting: Record<string, unknown> };
 const record = (v: unknown): Record<string, unknown> => v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {};
@@ -10,11 +20,23 @@ export function campaignSettings(raw: unknown): CampaignSettings {
   if (!/^[A-Z]{2}$/.test(country) || !Number.isInteger(ageMin) || ageMin < 18 || !Number.isInteger(ageMax) || ageMax < ageMin || ageMax > 65) throw Error("Confira país e faixa etária (18 a 65+).");
   if (!Number.isInteger(days) || days < 1 || days > 90 || !Number.isFinite(dailyBudget) || dailyBudget <= 0 || dailyBudget > 100000 || Math.abs(dailyBudget * 100 - Math.round(dailyBudget * 100)) > .00001) throw Error("Informe verba diária com até duas casas e duração de 1 a 90 dias.");
   if (!["BRL", "USD", "EUR"].includes(String(r.currency))) throw Error("Moeda não suportada nesta versão.");
-  let url: URL; try { url = new URL(String(r.destination)); } catch { throw Error("Informe o site de destino."); }
-  if (url.protocol !== "https:" || url.username || url.password || !url.hostname.includes(".") || url.hostname === "localhost") throw Error("Use um endereço HTTPS público, sem credenciais.");
+  const destinationType: CampaignDestination = r.destinationType === "WHATSAPP" || r.destinationType === "LEAD_FORM" ? r.destinationType : "WEBSITE";
+  let target: Partial<CampaignSettings> = { destination: "" };
+  if (destinationType === "WEBSITE") target = { destination: httpsUrl(r.destination, "Informe o site de destino.") };
+  else if (destinationType === "WHATSAPP") {
+    const connectionId = typeof r.connectionId === "string" && /^\d{5,30}$/.test(r.connectionId) ? r.connectionId : undefined;
+    const instanceId = typeof r.instanceId === "string" && /^[0-9a-f-]{36}$/i.test(r.instanceId) ? r.instanceId : undefined;
+    if (!connectionId === !instanceId) throw Error("Escolha o WhatsApp que vai receber as conversas.");
+    target = { destination: "", ...(connectionId ? { connectionId } : { instanceId }) };
+  } else {
+    const questions = Array.isArray(r.questions) ? [...new Set(r.questions.map(String))] : [];
+    if (!questions.length || questions.length > 4 || questions.some(q => !["FULL_NAME", "PHONE", "EMAIL", "CITY"].includes(q))) throw Error("Escolha de 1 a 4 perguntas para o formulário.");
+    target = { destination: "", questions, privacyUrl: httpsUrl(r.privacyUrl, "Informe o link da política de privacidade.") };
+  }
   if (r.category !== "NONE") throw Error("Campanhas de categorias especiais precisam ser configuradas no Gerenciador da Meta nesta versão.");
   if (!["facebook_feed", "feeds"].includes(String(r.placement))) throw Error("Selecione os posicionamentos.");
-  return { country, ageMin, ageMax, days, dailyBudget, currency: String(r.currency), destination: url.href, placement: r.placement as CampaignSettings["placement"], category: "NONE" };
+  return { country, ageMin, ageMax, days, dailyBudget, currency: String(r.currency), placement: r.placement as CampaignSettings["placement"], category: "NONE", destination: "",
+    ...(destinationType === "WEBSITE" ? {} : { destinationType }), ...target };
 }
 export function executionSnapshot(report: CreativeReport, settings: CampaignSettings, assets: Pick<CampaignSnapshot, "accountId" | "accountName" | "pageId" | "instagramId" | "media" | "additionalMedia">): CampaignSnapshot {
   const c = report.campaign;
@@ -31,11 +53,16 @@ export function executionSnapshot(report: CreativeReport, settings: CampaignSett
       ...(settings.placement === "feeds" ? { instagram_positions: ["stream"] } : {}), targeting_automation: { advantage_audience: 0 } } };
 }
 export function campaignPayload(s: CampaignSnapshot) {
-  return { name: s.name, objective: "OUTCOME_TRAFFIC", special_ad_categories: "[]", status: "PAUSED", spend_cap: String(s.totalMinor),
+  return { name: s.name, objective: objectiveOf(s.settings), special_ad_categories: "[]", status: "PAUSED", spend_cap: String(s.totalMinor),
     ...(s.budgetMode === "CBO" ? { daily_budget: String(s.dailyMinor), bid_strategy: "LOWEST_COST_WITHOUT_CAP" } : { is_adset_budget_sharing_enabled: "false" }) };
 }
 export function adSetPayload(s: CampaignSnapshot, campaignId: string, index: number, start: string, end: string) {
-  return { name: s.adSets[index].name, campaign_id: campaignId, status: "PAUSED", optimization_goal: "LINK_CLICKS", billing_event: "IMPRESSIONS", destination_type: "WEBSITE",
+  const type = destinationOf(s.settings);
+  const byType: Record<string, string> = type === "WHATSAPP"
+    ? { optimization_goal: "CONVERSATIONS", destination_type: "WHATSAPP", promoted_object: JSON.stringify({ page_id: s.pageId, whatsapp_phone_number: s.settings.whatsappPhone }) }
+    : type === "LEAD_FORM" ? { optimization_goal: "LEAD_GENERATION", destination_type: "ON_AD", promoted_object: JSON.stringify({ page_id: s.pageId }) }
+    : { optimization_goal: "LINK_CLICKS", destination_type: "WEBSITE" };
+  return { name: s.adSets[index].name, campaign_id: campaignId, status: "PAUSED", billing_event: "IMPRESSIONS", ...byType,
     targeting: JSON.stringify(s.targeting), start_time: start, end_time: end,
     ...(s.budgetMode === "ABO" ? { daily_budget: String(s.adSets[index].dailyMinor), bid_strategy: "LOWEST_COST_WITHOUT_CAP" } : {}) };
 }

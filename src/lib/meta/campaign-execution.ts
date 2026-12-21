@@ -5,7 +5,10 @@ import { assertWebsitePixel } from "./pixel-conversions";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, loadAdsLeadsContext, requireMetaScopes, metaRecord, selectedMetaAsset, MetaGraphError, type AdsLeadsContext } from "./ads-leads-context";
-import { campaignSettings, executionSnapshot, campaignPayload, adSetPayload, assertBudgetApproval, type CampaignSnapshot } from "./campaign-policy";
+import { campaignSettings, executionSnapshot, campaignPayload, adSetPayload, assertBudgetApproval, destinationOf, objectiveOf, type CampaignSnapshot } from "./campaign-policy";
+import { officialConnection } from "./whatsapp-cloud";
+import { scannedPhone } from "./expanded-ads";
+import { setLeadForm } from "./lead-ads";
 import { loadR2Config, buildPublicObjectUrl } from "@/lib/storage/r2";
 import { assertContractAccess } from "@/lib/billing/contract-access";
 import { creativeMediaIds, type CreativeReport } from "./creative-policy";
@@ -34,7 +37,13 @@ export async function prepareCampaign(client: SupabaseClient, org: string, user:
   if(existing.data) return campaignHistory(client,org);
   const settings=campaignSettings(raw), {ctx,account}=await context(client,org);
   if(settings.currency!==account.currency) throw Error(`Use a moeda da conta Meta: ${String(account.currency)}.`);
-  await assertWebsitePixel(client,org,ctx.adAccountId);
+  // The Pixel is required only when the ad takes people to a website or store.
+  if(destinationOf(settings)==="WEBSITE") await assertWebsitePixel(client,org,ctx.adAccountId);
+  if(destinationOf(settings)==="WHATSAPP") {
+    const phone=settings.instanceId?await scannedPhone(client,org,settings.instanceId):String((await officialConnection(client,org,settings.connectionId))?.display_phone??"").replace(/\D/g,"");
+    if(!/^\d{8,15}$/.test(phone)) throw Error("Número de WhatsApp indisponível para esta empresa.");
+    settings.whatsappPhone=phone;
+  }
   const job=await client.from("meta_creative_jobs").select("brief,result,proposal_approval,status").eq("organization_id",org).eq("id",proposalId).eq("mode","campaign").single();
   if(job.error || job.data.status!=="completed" || !job.data.proposal_approval) throw Error("Aprove primeiro uma proposta concluída desta empresa.");
   const storage=await loadR2Config(client); if(!storage.ok) throw Error("Biblioteca indisponível.");
@@ -68,7 +77,7 @@ async function remoteState(ctx:AdsLeadsContext,e:Execution) {
   const ads=await adsLeadsGraph(ctx,`${ids.campaign}/ads`,{fields:"id,account_id,campaign_id,adset_id,name,creative{id,object_story_spec,asset_feed_spec},status",limit:"100"},false);
   const setRows=(Array.isArray(sets.data)?sets.data:[]).map(metaRecord), adRows=(Array.isArray(ads.data)?ads.data:[]).map(metaRecord);
   if(metaRecord(sets.paging).next || metaRecord(ads.paging).next || setRows.length!==s.adSets.length || adRows.length!==s.ads.length) throw Error("A estrutura na Meta difere da proposta aprovada.");
-  if(String(campaign.account_id)!==s.accountId.replace("act_","") || Number(campaign.spend_cap)!==s.totalMinor || campaign.objective!=="OUTCOME_TRAFFIC") throw Error("Conta ou limite de gasto divergente na Meta.");
+  if(String(campaign.account_id)!==s.accountId.replace("act_","") || Number(campaign.spend_cap)!==s.totalMinor || campaign.objective!==objectiveOf(s.settings)) throw Error("Conta ou limite de gasto divergente na Meta.");
   if(s.budgetMode==="CBO" && Number(campaign.daily_budget)!==s.dailyMinor) throw Error("A verba diária na Meta difere da aprovação.");
   if(s.budgetMode==="ABO" && (Number(campaign.daily_budget||0)>0 || setRows.some((r)=>Number(r.daily_budget)!==s.adSets[s.adSets.findIndex((_,i)=>ids[`set_${i}`]===r.id)]?.dailyMinor))) throw Error("A divisão de verba na Meta difere da aprovação.");
   for(let i=0;i<s.adSets.length;i++) if(!setRows.some(r=>r.id===ids[`set_${i}`])) throw Error("Conjunto diferente da proposta.");
@@ -84,7 +93,7 @@ export async function executeCampaign(client:SupabaseClient,org:string,user:stri
   if(ctx.adAccountId!==s.accountId || ctx.pageId!==s.pageId) throw Error("A conexão foi alterada. Reconecte os ativos originais antes de operar esta campanha.");
   const allowed=action==="create_paused"?["draft","awaiting_media","blocked"]:action==="activate"?["paused"]:["active","paused","blocked","uncertain"];
   if(!allowed.includes(e.status)) throw Error("Operação em andamento ou estado incompatível. Atualize o histórico; não recrie a campanha.");
-  if(action==="create_paused") await assertWebsitePixel(client,org,ctx.adAccountId);
+  if(action==="create_paused" && destinationOf(s.settings)==="WEBSITE") await assertWebsitePixel(client,org,ctx.adAccountId);
   if(action==="activate") {
     assertBudgetApproval(s,e.snapshot_hash,approval);
     const payment = await checkAdsPayment(ctx);
@@ -142,12 +151,23 @@ export async function executeCampaign(client:SupabaseClient,org:string,user:stri
       const start=e.start_at||new Date(Date.now()+5*60000).toISOString(),end=e.end_at||new Date(Date.now()+5*60000+s.settings.days*86400000).toISOString();
       if(Date.parse(end)<=Date.now()) throw Error("O período terminou. Prepare uma nova proposta.");
       e.start_at=start;e.end_at=end;await update({start_at:start,end_at:end});
+      const type=destinationOf(s.settings);
+      if(type==="LEAD_FORM" && !e.remote_ids.form) {
+        // Meta's own lead form on the Page; its leads go straight to the CRM.
+        await update({pending_step:"form"});
+        const form=await adsLeadsGraph(ctx,`${s.pageId}/leadgen_forms`,{name:`Cadastro · ${s.name}`.slice(0,150),locale:"PT_BR",
+          questions:JSON.stringify((s.settings.questions??["FULL_NAME","PHONE"]).map(type=>({type}))),privacy_policy:JSON.stringify({url:s.settings.privacyUrl,link_text:"Política de privacidade"})},true,"POST");
+        if(typeof form.id!=="string" || !/^\d+$/.test(form.id)) throw Error("A Meta não confirmou o formulário criado.");
+        e.remote_ids.form=form.id;await update({remote_ids:e.remote_ids,pending_step:null});
+        await setLeadForm(ctx,form.id,true).catch(()=>undefined);
+      }
       await write("campaign",`${s.accountId}/campaigns`,campaignPayload(s));
       for(let i=0;i<s.adSets.length;i++) await write(`set_${i}`,`${s.accountId}/adsets`,adSetPayload(s,e.remote_ids.campaign,i,start,end));
       for(let i=0;i<s.ads.length;i++) {
-        const a=s.ads[i],cta={type:"LEARN_MORE",value:{link:s.settings.destination}};
+        const link=type==="WHATSAPP"?"https://wa.me/"+s.settings.whatsappPhone:type==="LEAD_FORM"?"http://fb.me/":s.settings.destination;
+        const a=s.ads[i],cta=type==="WHATSAPP"?{type:"WHATSAPP_MESSAGE",value:{link,app_destination:"WHATSAPP"}}:type==="LEAD_FORM"?{type:"SIGN_UP",value:{lead_gen_form_id:e.remote_ids.form}}:{type:"LEARN_MORE",value:{link}};
         const spec={page_id:s.pageId,...(s.settings.placement==="feeds"?{instagram_user_id:s.instagramId}:{}),
-          ...(e.remote_ids.video?{video_data:{video_id:e.remote_ids.video,image_url:imageUrl,title:a.headline,message:a.primaryText,call_to_action:cta}}:{link_data:{...(s.additionalMedia?.length?{child_attachments:[s.media,...s.additionalMedia].map((_,n)=>({image_hash:n?e.remote_ids[`image_${n}`]:imageHash,link:s.settings.destination,name:a.headline,call_to_action:cta})),multi_share_optimized:false,multi_share_end_card:false}:{image_hash:imageHash}),link:s.settings.destination,name:a.headline,message:a.primaryText,call_to_action:cta}})};
+          ...(e.remote_ids.video?{video_data:{video_id:e.remote_ids.video,image_url:imageUrl,title:a.headline,message:a.primaryText,call_to_action:cta}}:{link_data:{...(s.additionalMedia?.length?{child_attachments:[s.media,...s.additionalMedia].map((_,n)=>({image_hash:n?e.remote_ids[`image_${n}`]:imageHash,link,name:a.headline,call_to_action:cta})),multi_share_optimized:false,multi_share_end_card:false}:{image_hash:imageHash}),link,name:a.headline,message:a.primaryText,call_to_action:cta}})};
         await write(`creative_${i}`,`${s.accountId}/adcreatives`,{name:a.name,object_story_spec:JSON.stringify(spec)});
         await write(`ad_${i}`,`${s.accountId}/ads`,{name:a.name,adset_id:e.remote_ids[`set_${i%s.adSets.length}`],creative:JSON.stringify({creative_id:e.remote_ids[`creative_${i}`]}),status:"PAUSED"});
       }

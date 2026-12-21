@@ -303,6 +303,8 @@ export async function uploadClientMetaOrganicMedia(input: {
   bytes: Uint8Array;
   keepFile?: boolean;
   client?: SupabaseClient;
+  /** Where the file came from, e.g. a post imported from the company's Instagram. */
+  source?: { network: "instagram" | "facebook"; postId: string; index: number };
 }) {
   const client = input.client ?? createServiceClient();
   const company = await (input.resolvePublishingCompany ?? requireClientCompanyAccess)({publishing:true,
@@ -393,6 +395,7 @@ export async function uploadClientMetaOrganicMedia(input: {
         size: uploadResult.bytesSize,
         uploaded_at: uploadedAt,
         uploaded_by: input.userId,
+        ...(input.source ? { source_network: input.source.network, source_post_id: input.source.postId, source_index: input.source.index } : {}),
       },
     })
     .select(metaOrganicSelect)

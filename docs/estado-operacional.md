@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 20/12/2026 — Meta Ads, Parte A: destino, verba, galeria, prévia e gestor com WhatsApp e formulário
+
+- **Destino em quatro opções** (gestor, assistida e manual): "Minha loja ConnectyHub" (o endereço é preenchido sozinho: página do produto escolhido ou início da loja), WhatsApp (oficial, coexistente ou escaneado), formulário de cadastro e "Página externa". A externa abre antes um aviso explicando o que é o Pixel e que a medição se perde. O Pixel continua exigido só para loja e página externa.
+- **Endereço** aceita só "minhaloja.com.br"; o https:// entra sozinho. **Verba** em reais formatada (R$ 30,00), limite de R$ 100.000,00 por dia, sugestões escritas "R$ 30 por dia" e total do período sempre visível.
+- **Galeria completa** (`/api/dashboard/meta-ads-gallery`): biblioteca inteira com "Carregar mais" (antes parava em 18), publicações do Instagram e do Facebook, carrosséis incluídos, e envio do computador. Escolher uma publicação copia os arquivos para a biblioteca (sem duplicar), e todos os fluxos usam a mídia da biblioteca. `upload_ad_media` aceita `media_id`.
+- **Prévia de celular** ao lado nos três fluxos, com foto do produto, mídia, texto, título, descrição e botão. **Lista de produtos** mostra só os ativos, com foto e preço; os 29 itens quebrados da importação do Buffalo Mass já estavam arquivados e saíram da lista.
+- **Campos do anúncio** como na Meta: texto principal, título, descrição e botão de ação conforme o destino. Vídeo pode ir sem capa (usa um quadro do próprio vídeo). Várias cidades por campanha (`city_keys`, até 25).
+- **Criação manual** refeita: criativo obrigatório, WhatsApp oficial e escaneado no destino, categoria especial explicada com "Nenhuma" por padrão.
+- **"Deixa com o gestor"** cria também para WhatsApp e formulário (`campaign-policy`/`campaign-execution`: objetivo, otimização e botão por destino; formulário criado na Página e ligado ao CRM). Ganhou explicação de como trabalha. A aba "Estúdio de criativos" saiu do Meta Ads (continua em Social Media).
+- **Regra de produtos proibidos** passou a valer também na assistida, na manual e na API (`create_campaign`/`create_creative`).
+- Testes: `tests/meta-ad-options.test.ts` e casos novos em `tests/meta-extended.test.ts`. Ainda não verificado com uma campanha real (conta da ConnectyHub em dólar).
+
 ## 20/12/2026 — Anúncios para o WhatsApp escaneado (sem API oficial)
 
 - A campanha assistida lista também os WhatsApp escaneados em Atendimento (`whatsapp_instances` conectados), com a etiqueta "WhatsApp dos agentes", ao lado dos números da API oficial. Números que já existem na API oficial não se repetem.

@@ -7,6 +7,9 @@ import { loadInboxContext } from "./inbox-content";
 import { setLeadForm } from "./lead-ads";
 import { officialConnection } from "./whatsapp-cloud";
 import { parseDailyBudget } from "../connectyhub-api/meta-api-policy";
+import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/lib/compliance/product-compliance";
+import { buildPublicObjectUrl, loadR2Config } from "@/lib/storage/r2";
+import { ctaAllowed } from "./ad-options";
 import type { ExtendedOperation } from "./expanded-contract";
 
 type Data = Record<string, unknown>;
@@ -96,6 +99,15 @@ export async function createAdPart(
     }
   }
   if (action === "upload_ad_media") {
+    // A file from the company's own library (uploaded, created by AI or imported from its Instagram/Facebook).
+    if (b.media_id !== undefined) {
+      const library = await libraryMedia(client, org, b.media_id);
+      if (library.contentType === "video/mp4") return write("advideos", { file_url: library.url, title: "ConnectyHub" });
+      const response = await fetch(library.url, { redirect: "error", signal: AbortSignal.timeout(30000) });
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (!response.ok || bytes.length > 8 * 1024 * 1024) throw Error("Imagem da biblioteca indisponível ou acima de 8 MB.");
+      return write("adimages", { bytes: bytes.toString("base64") });
+    }
     const bytes = mediaBytes(b.mime_type, b.base64);
     return b.mime_type === "video/mp4"
       ? write("advideos", { title: "ConnectyHub" }, new Blob([new Uint8Array(bytes)], { type: "video/mp4" }))
@@ -152,6 +164,10 @@ export async function createAdPart(
   const country = String(b.country ?? "");
   if (action !== "create_creative" && !/^[A-Z]{2}$/.test(country))
     throw Error("Use a sigla do país com duas letras.");
+  // Platform rule: an ad that promotes a product under a "block_all" rule is not created.
+  if ((action === "create_campaign" || action === "create_creative") &&
+    await findBlockedPublishingContent(client, [name, ...["message", "headline", "description"].map(k => typeof b[k] === "string" ? b[k] as string : null)]))
+    throw new MetaGraphError(CONTENT_NOT_ACCEPTED_MESSAGE, true);
   if (action === "create_campaign") {
     const category = field(b.category);
     if (!["NONE", "HOUSING", "CREDIT", "EMPLOYMENT"].includes(category))
@@ -201,10 +217,11 @@ export async function createAdPart(
     const end = Date.parse(field(b.end_time));
     if (!Number.isFinite(end) || end < Date.now() + 3600000 || end > Date.now() + 90 * 86400000)
       throw Error("Escolha o término entre uma hora e 90 dias.");
-    if (b.city_key !== undefined && (typeof b.city_key !== "string" || !/^\d{1,30}$/.test(b.city_key)))
-      throw Error("Use o código da cidade fornecido pela Meta.");
-    const geo_locations = b.city_key
-      ? { cities: [{ key: b.city_key, radius: 25, distance_unit: "kilometer" }] }
+    const cityKeys = [...new Set([...(b.city_key !== undefined ? [b.city_key] : []), ...(Array.isArray(b.city_keys) ? b.city_keys : [])])];
+    if (cityKeys.length > 25 || cityKeys.some(k => typeof k !== "string" || !/^\d{1,30}$/.test(k)))
+      throw Error("Use de 1 a 25 cidades com o código fornecido pela Meta.");
+    const geo_locations = cityKeys.length
+      ? { cities: cityKeys.map(key => ({ key, radius: 25, distance_unit: "kilometer" })) }
       : { countries: [country] };
     return write("adsets", {
       name,
@@ -223,13 +240,26 @@ export async function createAdPart(
     });
   }
   if (action !== "create_creative") throw Error("Operação inválida.");
-  const image_hash = field(b.image_hash),
-    video_id = b.video_id ? graphId(b.video_id) : null;
+  const video_id = b.video_id ? graphId(b.video_id) : null;
+  // A video may go without a cover: Meta's own frame of the video is used.
+  const image_hash = video_id && (b.image_hash === undefined || b.image_hash === "") ? "" : field(b.image_hash);
   if (
-    receipt("image", image_hash) !== b.image_receipt ||
+    (image_hash && receipt("image", image_hash) !== b.image_receipt) ||
     (video_id && receipt("video", video_id) !== b.video_receipt)
   )
     throw Error("Use os comprovantes de mídia desta empresa e conta.");
+  let image_url = "";
+  if (video_id && !image_hash) {
+    const video = await adsLeadsGraph(ctx, video_id, { fields: "status,thumbnails" }, false);
+    const thumbs = metaRecord(video.thumbnails).data;
+    image_url = Array.isArray(thumbs) ? String(metaRecord(thumbs[0]).uri || "") : "";
+    if (metaRecord(video.status).video_status !== "ready" || !/^https:\/\//.test(image_url))
+      throw new MetaGraphError("A Meta ainda está processando o vídeo. Aguarde um minuto e toque em Retomar criação.", true);
+  }
+  const headline = b.headline === undefined || b.headline === "" ? "" : field(b.headline, 255);
+  const description = b.description === undefined || b.description === "" ? "" : field(b.description, 255);
+  const ctaType = b.call_to_action === undefined || b.call_to_action === "" ? null : String(b.call_to_action);
+  if (ctaType && !ctaAllowed(destination, ctaType)) throw Error("Botão de ação inválido para este destino.");
   let formId = "";
   if (leadForm) {
     formId = graphId(b.lead_gen_form_id);
@@ -238,18 +268,34 @@ export async function createAdPart(
   // Meta's documented placeholder link for ads that open an instant form.
   const link = whatsapp ? "https://wa.me/" + phone : leadForm ? "http://fb.me/" : website(b.link);
   const call_to_action = leadForm
-    ? { type: "SIGN_UP", value: { lead_gen_form_id: formId } }
+    ? { type: ctaType ?? "SIGN_UP", value: { lead_gen_form_id: formId } }
     : {
-        type: whatsapp ? "WHATSAPP_MESSAGE" : "LEARN_MORE",
+        type: whatsapp ? "WHATSAPP_MESSAGE" : ctaType ?? "LEARN_MORE",
         value: { link, ...(whatsapp ? { app_destination: "WHATSAPP" } : {}) },
       };
-  const common = { message: field(b.message, 2200), image_hash, call_to_action };
+  const message = field(b.message, 2200);
   const spec = {
     page_id: ctx.pageId,
     ...(ctx.instagramId ? { instagram_user_id: ctx.instagramId } : {}),
-    ...(video_id ? { video_data: { ...common, video_id } } : { link_data: { ...common, link } }),
+    ...(video_id
+      ? { video_data: { message, call_to_action, video_id, ...(image_hash ? { image_hash } : { image_url }), ...(headline ? { title: headline } : {}), ...(description ? { link_description: description } : {}) } }
+      : { link_data: { message, call_to_action, image_hash, link, ...(headline ? { name: headline } : {}), ...(description ? { description } : {}) } }),
   };
   return write("adcreatives", { name, object_story_spec: JSON.stringify(spec) });
+}
+
+/** A JPG/PNG/MP4 from this company's own media library, with its public address. */
+async function libraryMedia(client: SupabaseClient, org: string, id: unknown) {
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) throw Error("Escolha uma mídia da biblioteca desta empresa.");
+  const row = await client.from("content_pipeline_items").select("id,metadata").eq("organization_id", org).eq("scope", "organization")
+    .eq("content_type", "meta_organic_media").eq("id", id).maybeSingle();
+  const m = metaRecord(row.data?.metadata);
+  const contentType = String(m.content_type);
+  if (row.error || !row.data || !["image/jpeg", "image/png", "video/mp4"].includes(contentType) || typeof m.storage_key !== "string" ||
+    !m.storage_key.startsWith(`meta/organic/${org}/`) || m.storage_key.includes("..")) throw Error("Esta mídia não está disponível na biblioteca da empresa.");
+  const storage = await loadR2Config(client);
+  if (!storage.ok) throw Error("Biblioteca indisponível.");
+  return { url: buildPublicObjectUrl(storage.config.publicUrl, m.storage_key), contentType };
 }
 
 /** Phone of a WhatsApp scanned in this company's attendance (connected, not archived). */
