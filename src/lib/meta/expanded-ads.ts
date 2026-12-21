@@ -11,6 +11,7 @@ import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/li
 import { buildPublicObjectUrl, loadR2Config } from "@/lib/storage/r2";
 import { MAX_TEXT_OPTIONS, ctaAllowed, phoneE164, type AdDestination } from "./ad-options";
 import { attributionChoices, type Attribution } from "./ads-rules-model";
+import { enhancementSpec } from "./creative-enhancements";
 import { bidStrategies, buildTargeting, defaultObjective, describeStart, findGoal, objectiveChoices, parseSchedule } from "./ad-structure";
 import { pixelConfiguration } from "./pixel-conversions";
 import { activateTree, readCampaignTree, treeSpend } from "./campaign-publish";
@@ -345,9 +346,15 @@ export async function createAdPart(
     });
   }
   if (action !== "create_creative") throw Error("Operação inválida.");
-  const video_id = b.video_id ? graphId(b.video_id) : null;
+  // Carousel: 2 to 10 images, each card with its own title, all leading to the same destination.
+  const cards = b.carousel === undefined ? null : Array.isArray(b.carousel) && b.carousel.length >= 2 && b.carousel.length <= 10
+    ? b.carousel.map(raw => { const c = metaRecord(raw); return { image_hash: field(c.image_hash), receipt: c.image_receipt,
+      headline: c.headline === undefined || c.headline === "" ? "" : field(c.headline, 255), description: c.description === undefined || c.description === "" ? "" : field(c.description, 255) }; })
+    : (() => { throw Error("O carrossel precisa de 2 a 10 imagens."); })();
+  if (cards?.some(c => receipt("image", c.image_hash) !== c.receipt)) throw Error("Use os comprovantes de mídia desta empresa e conta.");
+  const video_id = !cards && b.video_id ? graphId(b.video_id) : null;
   // A video may go without a cover: Meta's own frame of the video is used.
-  const image_hash = video_id && (b.image_hash === undefined || b.image_hash === "") ? "" : field(b.image_hash);
+  const image_hash = cards || (video_id && (b.image_hash === undefined || b.image_hash === "")) ? "" : field(b.image_hash);
   if (
     (image_hash && receipt("image", image_hash) !== b.image_receipt) ||
     (video_id && receipt("video", video_id) !== b.video_receipt)
@@ -394,25 +401,41 @@ export async function createAdPart(
     ...(ctx.instagramId ? { instagram_user_id: ctx.instagramId } : {}),
     ...(video_id
       ? { video_data: { message, call_to_action, video_id, ...(image_hash ? { image_hash } : { image_url }), ...(headline ? { title: headline } : {}), ...(description ? { link_description: description } : {}) } }
+      : cards ? { link_data: { message, call_to_action, link, multi_share_optimized: false, multi_share_end_card: false,
+          child_attachments: cards.map(c => ({ image_hash: c.image_hash, link, call_to_action, ...(c.headline || headline ? { name: c.headline || headline } : {}), ...(c.description || description ? { description: c.description || description } : {}) })) } }
       : { link_data: { message, call_to_action, image_hash, link, ...(headline ? { name: headline } : {}), ...(description ? { description } : {}) } }),
   };
   // Website ads carry the campaign and ad ids, so the visit joins the lead file with a confirmed origin.
   const creativeArgs = { name, object_story_spec: JSON.stringify(spec), ...(destination === "WEBSITE" ? { url_tags: AD_URL_TAGS } : {}) };
-  if (!moreMessages.length && !moreHeadlines.length) return write("adcreatives", creativeArgs);
-  const feed = {
+  // Advantage+ enhancements chosen one by one (on or off); absent, Meta keeps its own defaults.
+  const dof = enhancementSpec(b.enhancements, cards ? "carousel" : video_id ? "video" : "image");
+  // Extra texts do not combine with a carousel: Meta varies the cards, not the texts.
+  const useExtras = !cards && (moreMessages.length > 0 || moreHeadlines.length > 0);
+  const feed = useExtras ? {
     bodies: [message, ...moreMessages].map(text => ({ text })),
     ...(headline ? { titles: [headline, ...moreHeadlines].map(text => ({ text })) } : {}),
     optimization_type: "DEGREES_OF_FREEDOM",
-  };
-  try {
-    const created = await write("adcreatives", { ...creativeArgs, asset_feed_spec: JSON.stringify(feed) });
-    return { ...created, text_options: 1 + moreMessages.length };
-  } catch (e) {
-    // Meta refused the extra texts for this format: keep the ad with the main text and say so.
-    if (!(e instanceof MetaGraphError && e.definitive)) throw e;
-    const created = await write("adcreatives", creativeArgs);
-    return { ...created, text_options: 1, text_options_note: "A Meta não aceitou as opções extras de texto neste formato; o anúncio usa o texto principal." };
+  } : null;
+  const notes: string[] = [];
+  if (cards && (moreMessages.length || moreHeadlines.length)) notes.push("No carrossel a Meta não usa opções extras de texto; o anúncio usa o texto principal.");
+  // Most complete first; each refusal of Meta drops one optional part and says so, the ad itself is kept.
+  const attempts: { args: Record<string, string>; drop?: string }[] = [
+    { args: { ...creativeArgs, ...(feed ? { asset_feed_spec: JSON.stringify(feed) } : {}), ...(dof ? { degrees_of_freedom_spec: JSON.stringify(dof) } : {}) } },
+    ...(dof ? [{ args: { ...creativeArgs, ...(feed ? { asset_feed_spec: JSON.stringify(feed) } : {}) }, drop: "A Meta não aceitou as melhorias automáticas escolhidas neste formato; o anúncio sai como você montou." }] : []),
+    ...(feed ? [{ args: creativeArgs, drop: "A Meta não aceitou as opções extras de texto neste formato; o anúncio usa o texto principal." }] : []),
+  ];
+  for (const [i, attempt] of attempts.entries()) {
+    try {
+      const created = await write("adcreatives", attempt.args);
+      const extrasKept = Boolean(feed) && "asset_feed_spec" in attempt.args;
+      const note = [...notes, ...attempts.slice(1, i + 1).map(a => a.drop!)].join(" ");
+      return { ...created, ...(feed ? { text_options: extrasKept ? 1 + moreMessages.length : 1 } : {}), ...(note ? { text_options_note: note } : {}),
+        ...(dof ? { enhancements: "degrees_of_freedom_spec" in attempt.args ? "applied" : "dropped" } : {}) };
+    } catch (e) {
+      if (!(e instanceof MetaGraphError && e.definitive) || i === attempts.length - 1) throw e;
+    }
   }
+  throw Error("Não foi possível montar o anúncio.");
 }
 
 /** A JPG/PNG/MP4 from this company's own media library, with its public address. */

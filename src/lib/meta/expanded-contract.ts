@@ -131,7 +131,7 @@ export const extendedMeta = {
   create_creative: {
     ...ads,
     path: "/ads/creatives",
-    title: "Criar criativo com imagem ou vídeo e capa",
+    title: "Criar criativo com imagem, vídeo e capa ou carrossel, com melhorias Advantage+ opcionais",
     properties: {
       name,
       destination,
@@ -150,6 +150,8 @@ export const extendedMeta = {
       connection_id: id,
       lead_gen_form_id: id,
       lead_form_receipt: text,
+      carousel: { type: "array", minItems: 2, maxItems: 10, items: { type: "object", properties: { image_hash: text, image_receipt: text, headline: { ...text, maxLength: 255 }, description: { ...text, maxLength: 255 } }, required: ["image_hash", "image_receipt"] } },
+      enhancements: { type: "array", maxItems: 8, items: { type: "string", enum: ["image_touchups", "image_brightness_and_contrast", "adapt_to_placement", "text_optimizations", "enhance_cta", "image_animation", "add_text_overlay", "video_auto_crop"] } },
     },
     required: ["name", "destination", "message"],
   },

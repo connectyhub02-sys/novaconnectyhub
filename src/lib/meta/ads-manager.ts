@@ -3,13 +3,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, type AdsLeadsContext } from "./ads-leads-context";
 import { analyticsPeriod } from "./ads-analytics-model";
 import { readInsights } from "./ads-analytics";
-import { breakdownKey, breakdownParams, insightFields, managerMetrics, previousPeriod, reviewMessages, type Breakdown, type ManagerLevel, type ManagerMetrics } from "./ads-manager-model";
+import { breakdownKey, breakdownParams, insightFields, learningOf, managerMetrics, previousPeriod, reviewMessages, type Breakdown, type ManagerLevel, type ManagerMetrics } from "./ads-manager-model";
 
 export type ManagerInput = { level: ManagerLevel; campaignIds?: string[]; adsetIds?: string[]; days?: string | null; since?: string | null; until?: string | null; breakdown?: Breakdown; compare?: boolean; archived?: boolean };
 const edge: Record<ManagerLevel, string> = { campaign: "campaigns", adset: "adsets", ad: "ads" };
 const objectFields: Record<ManagerLevel, string> = {
-  campaign: "id,name,status,effective_status,objective,daily_budget,lifetime_budget,start_time,stop_time,bid_strategy,special_ad_categories,created_time",
-  adset: "id,name,status,effective_status,campaign_id,campaign{name,objective},daily_budget,lifetime_budget,start_time,end_time,optimization_goal,bid_strategy,bid_amount,destination_type,targeting,created_time",
+  campaign: "id,name,status,effective_status,objective,daily_budget,lifetime_budget,start_time,stop_time,bid_strategy,special_ad_categories,issues_info,created_time",
+  adset: "id,name,status,effective_status,campaign_id,campaign{name,objective},daily_budget,lifetime_budget,start_time,end_time,optimization_goal,bid_strategy,bid_amount,destination_type,targeting,learning_stage_info,issues_info,created_time",
   ad: "id,name,status,effective_status,campaign_id,adset_id,campaign{name,objective},adset{name,optimization_goal},creative{id,thumbnail_url,image_url,title,body,object_story_spec,asset_feed_spec,call_to_action_type},ad_review_feedback,issues_info,preview_shareable_link,created_time",
 };
 const ids = (list: unknown) => (Array.isArray(list) ? list : []).map(String).filter(v => /^\d{5,30}$/.test(v)).slice(0, 50);
@@ -78,12 +78,33 @@ export async function readAdsManager(client: SupabaseClient, organizationId: str
       creative: level === "ad" ? { id: creative.id ? String(creative.id) : null, thumbnail: String(creative.thumbnail_url || creative.image_url || link.picture || video.image_url || "") || null,
         title: String(creative.title || link.name || video.title || "") || null, body: String(creative.body || link.message || video.message || "") || null,
         editable: Boolean(story.page_id) && !creative.asset_feed_spec } : null,
-      review: level === "ad" ? reviewMessages(o) : [], previewLink: typeof o.preview_shareable_link === "string" ? o.preview_shareable_link : null,
+      review: reviewMessages(o), learning: level === "adset" ? learningOf(o.learning_stage_info) : null, previewLink: typeof o.preview_shareable_link === "string" ? o.preview_shareable_link : null,
       metrics: now.get(id) ?? null, previous: previous ? then.get(id) ?? null : undefined, breakdown: details.get(id) ?? [],
     };
   });
   return { level, account: { id: ctx.adAccountId, name: String(account.name || ctx.adAccountId), currency: typeof account.currency === "string" ? account.currency : "BRL", status: Number(account.account_status) },
     period, previous, breakdown: breakdown ?? "none", rows, canEdit: ctx.scopes.includes("ads_management"), fetchedAt: new Date().toISOString() };
 }
+/** Day by day of one campaign, ad set or ad, for the chart of a row ("Ver gráficos" in Meta). Reads only. */
+export async function readManagerDaily(client: SupabaseClient, organizationId: string, input: { level: ManagerLevel; id: string; days?: string | null; since?: string | null; until?: string | null }) {
+  if (!/^\d{5,30}$/.test(input.id)) throw Error("Item inválido.");
+  const ctx = await loadAdsLeadsContext(client, organizationId);
+  if (!ctx.scopes.some(s => s === "ads_read" || s === "ads_management")) throw Error("Reconecte a Meta com acesso aos anúncios.");
+  const account = await adsLeadsGraph(ctx, ctx.adAccountId, { fields: "id,timezone_name" }, false);
+  if (account.id !== ctx.adAccountId) throw Error("A Meta não confirmou a conta de anúncios.");
+  const period = analyticsPeriod(input, typeof account.timezone_name === "string" ? account.timezone_name : "America/Sao_Paulo");
+  const rows = await readInsights(ctx, { time_range: JSON.stringify({ since: period.since, until: period.until }), time_increment: "1", level: input.level,
+    use_unified_attribution_setting: "true", action_report_time: "conversion", fields: `${input.level}_id,${insightFields}`,
+    filtering: JSON.stringify([{ field: `${input.level === "campaign" ? "campaign" : input.level === "adset" ? "adset" : "ad"}.id`, operator: "IN", value: [input.id] }]) });
+  const byDay = new Map(rows.filter(r => String(r[`${input.level}_id`]) === input.id).map(r => [String(r.date_start), managerMetrics(r)]));
+  // Every day of the period, with zero on the days Meta did not deliver, so the chart keeps the real gaps.
+  const days: { date: string; metrics: ManagerMetrics }[] = [];
+  for (let t = Date.parse(period.since); t <= Date.parse(period.until); t += 86400000) {
+    const d = new Date(t).toISOString().slice(0, 10);
+    days.push({ date: d, metrics: byDay.get(d) ?? managerMetrics({}) });
+  }
+  return { id: input.id, level: input.level, period: { since: period.since, until: period.until }, days };
+}
+export type ManagerDaily = Awaited<ReturnType<typeof readManagerDaily>>;
 export type AdsManagerReport = Awaited<ReturnType<typeof readAdsManager>>;
 export type AdsManagerRow = AdsManagerReport["rows"][number];
