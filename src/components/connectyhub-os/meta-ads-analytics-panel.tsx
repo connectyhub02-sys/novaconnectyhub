@@ -7,7 +7,7 @@ import { MetaAssistedCampaign } from "./meta-assisted-campaign";
 import { MetaManagerCampaign } from "./meta-manager-campaign";
 import { BudgetEditButton, CampaignControlDialog, CampaignSwitch, type ControlRequest } from "./meta-campaign-controls";
 import { useEffect, useState } from "react";
-import { ArrowUpDown, Building2, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users, Gauge, ClipboardList, Trophy, UsersRound, LayoutTemplate, ShoppingBag, BellRing, CreditCard, Telescope } from "lucide-react";
+import { ArrowUpDown, Building2, CircleDollarSign, Eye, Info, Megaphone, MessagesSquare, MousePointerClick, Plus, RefreshCw, Search, SlidersHorizontal, Sparkles, Target, Users, Gauge, ClipboardList, Trophy, UsersRound, LayoutTemplate, ShoppingBag, BellRing, CreditCard, Telescope, ScanSearch, X } from "lucide-react";
 import { EmptyState } from "./ui-kit";
 import type { MetaAdsAnalytics } from "@/lib/meta/ads-analytics";
 import { PageHeader, Panel } from "./panel-primitives";
@@ -66,6 +66,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const t = report?.totals;
   const notConnected = !loading && !report && Boolean(error);
   const maxSpend = Math.max(1, ...(report?.daily.map(d => d.spend) || []));
+  const [showAnalysis, setShowAnalysis] = useState(false);
   const [tab, setTab] = useState<MetaAdsTab>("campaigns");
   const [assistedStart, setAssistedStart] = useState<"LEAD_FORM" | null>(null);
   const [preset, setPreset] = useState<CampaignTemplate | null>(null);
@@ -78,7 +79,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     .sort((a, b) => { const va = sortValue(a, sort.key), vb = sortValue(b, sort.key); return (va === vb ? 0 : va > vb ? 1 : -1) * (sort.desc ? -1 : 1); });
   const activeCount = (report?.campaignList ?? []).filter(c => c.status === "ACTIVE").length;
   const payOk = report?.adsPayment?.state === "on_file" && (!report.adsPayment.currency || report.adsPayment.currency === "BRL");
-  const header = (key: SortKey, label: string, right = true) => <th scope="col" className={`whitespace-nowrap px-3 py-2 font-medium ${right ? "text-right" : ""}`}>
+  const header = (key: SortKey, label: string, right = true) => <th scope="col" className={`whitespace-nowrap px-3 py-2 font-medium ${right ? "text-right" : ""} ${key === "name" ? "sticky left-0 z-[2] bg-slate-50 shadow-[1px_0_0_#E2E8F0]" : ""}`}>
     <button type="button" className="inline-flex items-center gap-1 hover:text-slate-900" onClick={() => setSort(s => ({ key, desc: s.key === key ? !s.desc : true }))}>{label}{sort.key === key ? <span aria-hidden className="text-blue-600">{sort.desc ? "↓" : "↑"}</span> : <ArrowUpDown size={11} className="text-slate-300"/>}</button></th>;
   const manager = report?.manager;
   const [control, setControl] = useState<ControlRequest | null>(null), [controlNotice, setControlNotice] = useState("");
@@ -102,8 +103,23 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       <span className="flex-1"/>
       {report && <a href={report.adsPayment?.url || "https://business.facebook.com/billing_hub/payment_settings"} target="_blank" rel="noopener noreferrer" title={report.adsPayment?.message || "Confira a cobrança na Meta."}
         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${payOk ? "bg-emerald-50 text-emerald-700" : "bg-red-600 text-white ring-2 ring-red-300 animate-pulse"}`}><CircleDollarSign size={13}/>{report.adsPayment?.label ?? (payOk ? "Pagamento ok" : "Conferir pagamento")} ↗</a>}
-      <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700" onClick={() => openMode("agent")}><Sparkles size={14}/>Criar campanha</button>
+      <div className="flex flex-wrap gap-2 sm:ml-auto"><button type="button" aria-expanded={showAnalysis} aria-controls="analise-ia" disabled={!report} onClick={() => setShowAnalysis(v => !v)}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"><ScanSearch size={14}/>Analisar todas as minhas campanhas com IA</button>
+      <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700" onClick={() => openMode("agent")}><Sparkles size={14}/>Criar campanha</button></div>
     </form>
+    {showAnalysis && report && <section id="analise-ia" aria-label="Análise com IA" className="rounded-xl border border-violet-200 bg-white p-4 shadow-sm">
+      <div className="flex items-start gap-2"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white"><ScanSearch size={16}/></span>
+        <div className="min-w-0 flex-1"><h2 className="text-sm font-semibold text-slate-900">A IA analisa todo o seu painel de campanhas</h2>
+          <p className="text-xs text-slate-500">{report.account.name} · {date(report.period.since)} a {date(report.period.until)}</p></div>
+        <button type="button" aria-label="Fechar análise" className="rounded-md p-1 text-slate-500 hover:bg-slate-100" onClick={() => setShowAnalysis(false)}><X size={16}/></button></div>
+      <ul className="mt-3 list-disc space-y-1 pl-4 text-xs text-slate-600">
+        <li>{report.status === "ready" ? `Lê as ${report.campaigns.length} campanha(s) que tiveram resultado no período: gasto, cliques, conversas, leads e vendas de cada uma.` : "Sem dados suficientes para recomendar mudanças de investimento."}</li>
+        <li>{report.pixel?.enabled ? report.pixel.testMode ? "O Pixel está em teste; esses eventos não são vendas atribuídas." : "Acompanhe falhas e recebimento de eventos antes de avaliar conversões." : "Configure e valide a medição antes de analisar conversões."}</li>
+      </ul>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50" disabled={aiBusy || loading || report.status !== "ready"} onClick={analyze}><Sparkles size={13}/>{aiBusy ? "Analisando…" : ai ? "Analisar de novo" : "Analisar agora"}</button>
+        <p className="text-[11px] text-slate-500">Usa créditos de IA do seu plano. Nada é executado sem sua aprovação.</p></div>
+      {ai && <p role="status" className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs">{ai}</p>}
+    </section>}
     {report?.adsPayment && !payOk && <section role="alert" aria-label="Conta de anúncios precisa de ajuste" className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-red-300 bg-red-50 px-4 py-3">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-600 text-white"><CircleDollarSign size={20}/></span>
       <div className="min-w-0 flex-1">
@@ -118,13 +134,13 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       <p className="text-sm font-semibold">Trocamos sozinhos a conta que cria campanhas</p>
       <p>A conta <strong>{report.accountSwitch.fromLabel}</strong> não podia mais criar campanhas ({report.accountSwitch.reason}). Desde {new Date(report.accountSwitch.at).toLocaleString("pt-BR")}, as campanhas novas são criadas em <strong>{report.accountSwitch.toLabel}</strong>. A conta antiga continua na lista só para ver relatórios; nada foi apagado ou pausado.</p>
     </section>}
-    <section aria-label="Estratégia para o ramo" className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white px-3 py-2">
+    <section aria-label="Estratégia para o ramo" className="relative flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white px-3 py-2">
       <div className="flex items-center gap-2">
         <span className="flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><Target size={16}/></span>
         <div className="leading-tight"><p className="flex items-center gap-1 text-sm font-semibold text-slate-900">Estratégia para o seu ramo
-          <span className="group relative inline-flex">
+          <span className="group inline-flex sm:relative">
             <button type="button" aria-label="Ver a estratégia" className="rounded-full text-blue-600 hover:text-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"><Info size={14}/></button>
-            <span role="tooltip" className="pointer-events-none invisible absolute left-0 top-6 z-30 w-80 max-w-[85vw] rounded-xl border border-slate-200 bg-white p-3 text-left text-xs font-normal leading-5 text-slate-600 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+            <span role="tooltip" className="pointer-events-none invisible absolute left-0 top-full z-30 w-80 max-w-full sm:top-6 sm:max-w-[85vw] rounded-xl border border-slate-200 bg-white p-3 text-left text-xs font-normal leading-5 text-slate-600 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
               <strong className="block text-sm text-slate-900">{manager?.activityLabel ? `Meta Ads para ${manager.focus ?? manager.activityLabel.toLowerCase()}` : "Meta Ads"}</strong>
               {manager?.activityLabel ? "Ponto de partida usado pela criação com IA e pela campanha assistida. Você revisa tudo antes de publicar." : "Defina o ramo de atuação da empresa para receber sugestões do seu mercado."}
               {manager?.goal ? <span className="mt-1.5 block"><b className="text-slate-800">Objetivo:</b> {manager.goal}</span> : null}
@@ -176,15 +192,16 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
         {controlNotice && <p role="status" className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{controlNotice}<button type="button" className="text-emerald-700 underline" onClick={() => setControlNotice("")}>OK</button></p>}
         {!canControl && report.campaignList.length > 0 && <p className="mx-3 mb-2 text-[11px] text-slate-500">Para ligar, desligar ou mudar orçamento, selecione a conta conectada a esta empresa.</p>}
         {!report.campaignList.length ? <p className="px-3 pb-4 text-sm text-slate-500">{report.status === "error" ? "Métricas indisponíveis. Atualize após corrigir o aviso acima." : "Nenhuma campanha nesta conta ainda. Use Criar campanha."}</p> :
-        <div className="max-h-[520px] overflow-auto"><table className="w-full min-w-[860px] text-left text-xs">
+        <div role="region" aria-label="Tabela de campanhas, role para o lado para ver todas as métricas" tabIndex={0} className="max-h-[520px] overflow-auto"><table className="w-full min-w-[1720px] text-left text-xs">
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500"><tr>
             <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">Ligar ou desligar</span></th><th scope="col" className="px-3 py-2 font-medium">Status</th>{header("name", "Campanha", false)}<th scope="col" className="px-3 py-2 font-medium">Objetivo</th>
-            {header("budget", "Orçamento")}{header("results", "Resultados")}{header("cost", "Custo por resultado")}{header("spend", "Valor gasto")}{header("impressions", "Impressões")}{header("clicks", "Cliques")}
+            {header("budget", "Orçamento")}{header("results", "Resultados")}{header("cost", "Custo por resultado")}{header("spend", "Valor gasto")}{header("impressions", "Impressões")}{header("clicks", "Cliques")}{header("ctr", "CTR")}{header("cpc", "Custo por clique")}{header("cpm", "CPM")}
+            {header("conversations", "Conversas")}{header("leads", "Leads")}{header("cpl", "Custo por lead")}{header("purchases", "Compras")}{header("purchaseValue", "Valor das compras")}{header("roas", "ROAS")}
           </tr></thead>
-          <tbody>{rows.map(c => { const m = c.metrics, r = result(c); return <tr key={c.id} className="border-t border-slate-100 odd:bg-white even:bg-slate-50/50 hover:bg-blue-50/40">
+          <tbody>{rows.map(c => { const m = c.metrics, r = result(c); return <tr key={c.id} className="border-t border-slate-100 odd:bg-white even:bg-[#FBFCFE] hover:bg-[#F5F9FF]">
             <td className="px-3 py-2"><CampaignSwitch on={c.status === "ACTIVE"} disabled={!canControl || !c.status || ["ARCHIVED", "DELETED"].includes(c.status)} label={c.status === "ACTIVE" ? `Pausar ${c.name}` : `Ativar ${c.name}`} onClick={() => setControl({ kind: c.status === "ACTIVE" ? "pause" : "activate", campaignId: c.id, name: c.name })}/></td>
             <td className="whitespace-nowrap px-3 py-2"><StatusPill status={c.status}/></td>
-            <td className="max-w-72 px-3 py-2"><p className="truncate font-medium text-blue-700" title={c.name}>{c.name}</p><p className="text-[10px] text-slate-400">{c.id}</p></td>
+            <td className="sticky left-0 z-[1] max-w-40 bg-inherit sm:max-w-72 px-3 py-2 shadow-[1px_0_0_#E2E8F0]"><p className="truncate font-medium text-blue-700" title={c.name}>{c.name}</p><p className="text-[10px] text-slate-400">{c.id}</p></td>
             <td className="whitespace-nowrap px-3 py-2 text-slate-600">{objective(c.objective)}</td>
             <td className="whitespace-nowrap px-3 py-2 text-right">{c.dailyBudget != null ? <>{money(c.dailyBudget)}<BudgetEditButton disabled={!canControl} onClick={() => setControl({ kind: "budget", campaignId: c.id, name: c.name })}/><p className="text-[10px] text-slate-400">Diário</p></> : c.lifetimeBudget != null ? <>{money(c.lifetimeBudget)}<p className="text-[10px] text-slate-400">Total</p></> : <span className="text-slate-400">No conjunto</span>}</td>
             <td className="whitespace-nowrap px-3 py-2 text-right">{r ? <><strong className="font-semibold text-slate-900">{number(r.value, 0)}</strong><p className="text-[10px] text-slate-400">{r.label}</p></> : "—"}</td>
@@ -192,24 +209,16 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
             <td className="whitespace-nowrap px-3 py-2 text-right font-medium text-slate-900">{m ? money(m.spend) : "—"}</td>
             <td className="whitespace-nowrap px-3 py-2 text-right">{m ? number(m.impressions) : "—"}</td>
             <td className="whitespace-nowrap px-3 py-2 text-right">{m ? number(m.clicks) : "—"}</td>
+            <MoreMetrics m={m} money={money}/>
           </tr>; })}</tbody>
-          <tfoot className="sticky bottom-0 border-t border-slate-200 bg-white font-medium"><tr><td className="px-3 py-2" colSpan={7}>Resultados de {rows.length} campanha(s)</td><td className="px-3 py-2 text-right">{money(t?.spend)}</td><td className="px-3 py-2 text-right">{number(t?.impressions)}</td><td className="px-3 py-2 text-right">{number(t?.clicks)}</td></tr></tfoot>
+          <tfoot className="sticky bottom-0 z-[3] border-t border-slate-200 bg-white font-medium"><tr><td className="px-3 py-2" colSpan={7}><span className="sticky left-3">Resultados de {rows.length} campanha(s)</span></td><td className="px-3 py-2 text-right">{money(t?.spend)}</td><td className="px-3 py-2 text-right">{number(t?.impressions)}</td><td className="px-3 py-2 text-right">{number(t?.clicks)}</td><MoreMetrics m={t ?? null} money={money}/></tr></tfoot>
         </table></div>}
       </section>}
-      <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
+      <div>
         <Panel title="Investimento por dia" eyebrow="Meta Insights">
           {!report.dailyAvailable ? <p className="text-sm text-amber-800">Evolução indisponível nesta consulta.</p> : !report.daily.length ? <p className="text-sm text-slate-500">Sem dados diários no período selecionado.</p> : <div className="flex h-32 items-end gap-1 overflow-x-auto" aria-label="Investimento diário">
             {report.daily.map(d => <div key={d.date} className="flex h-full min-w-4 flex-1 flex-col justify-end" title={`${date(d.date)}: ${money(d.spend)} · ${d.clicks} cliques`}><div className="min-h-1 rounded-t bg-gradient-to-t from-blue-600 to-sky-400" style={{ height: `${Math.max(2, d.spend / maxSpend * 85)}%` }}/><span className="mt-1 truncate text-[9px] text-slate-500">{d.date.slice(8)}</span></div>)}
           </div>}
-        </Panel>
-        <Panel title="Análise com IA" eyebrow="Baseado neste relatório">
-          <ul className="list-disc space-y-1.5 pl-4 text-xs text-slate-600">
-            <li>{report.status === "ready" ? `${report.campaigns.length} campanha(s) com métricas. Compare dentro do mesmo objetivo e período.` : "Sem dados suficientes para recomendar mudanças de investimento."}</li>
-            <li>{report.pixel?.enabled ? report.pixel.testMode ? "O Pixel está em teste; esses eventos não são vendas atribuídas." : "Acompanhe falhas e recebimento de eventos antes de avaliar conversões." : "Configure e valide a medição antes de analisar conversões."}</li>
-          </ul>
-          <button className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50" disabled={aiBusy || loading || report.status !== "ready"} onClick={analyze}><Sparkles size={13}/>{aiBusy ? "Analisando…" : "Pedir análise com IA"}</button>
-          <p className="mt-1.5 text-[11px] text-slate-500">Usa créditos de IA do seu plano. Nada é executado sem sua aprovação.</p>
-          {ai && <p role="status" className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs">{ai}</p>}
         </Panel>
       </div>
       <p className="text-[11px] leading-4 text-slate-500">Meta Insights usa a atribuição da conta e a data da conversão. Leads do CRM vêm dos formulários da Página {report.pageId || "não selecionada"}, incluindo testes, e não entram no custo por lead.{admin ? ` Ads MCP: ${report.mcpAuthorized ? "autorizado" : "requer autorização"}.` : ""} CRM: {number(report.crm?.imported)} importados, {number(report.crm?.failed)} falhas.</p>
@@ -240,7 +249,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   </div>;
 }
 type MetaAdsTab = "campaigns" | "results" | "agent" | "templates" | "assisted" | "manual" | "catalog" | "audiences" | "measurement" | "leads" | "niche" | "alerts" | "payment";
-type SortKey = "name" | "budget" | "results" | "cost" | "spend" | "impressions" | "clicks";
+type SortKey = "name" | "budget" | "results" | "cost" | "spend" | "impressions" | "clicks" | "ctr" | "cpc" | "cpm" | "conversations" | "leads" | "cpl" | "purchases" | "purchaseValue" | "roas";
 type CampaignRow = MetaAdsAnalytics["campaignList"][number];
 function result(c: CampaignRow) {
   const m = c.metrics; if (!m) return null;
@@ -249,13 +258,18 @@ function result(c: CampaignRow) {
   if (m.purchases) return { value: m.purchases, label: "Compras" };
   return null;
 }
+/** Columns after "Cliques", the same in each row and in the totals. */
+function MoreMetrics({ m, money }: { m: CampaignRow["metrics"] | MetaAdsAnalytics["totals"]; money: (n: number | null | undefined) => string }) {
+  const cells = [m?.ctr != null ? `${number(m.ctr, 2)}%` : "—", money(m?.cpc), money(m?.cpm), m ? number(m.conversations ?? 0) : "—", m ? number(m.leads) : "—", money(m?.cpl), m ? number(m.purchases) : "—", m?.purchaseValue ? money(m.purchaseValue) : "—", m?.roas ? `${number(m.roas, 2)}×` : "—"];
+  return cells.map((cell, i) => <td key={i} className="whitespace-nowrap px-3 py-2 text-right">{cell}</td>);
+}
 function sortValue(c: CampaignRow, key: SortKey): number | string {
   const m = c.metrics, r = result(c);
   if (key === "name") return c.name.toLowerCase();
   if (key === "budget") return c.dailyBudget ?? c.lifetimeBudget ?? -1;
   if (key === "results") return r?.value ?? -1;
   if (key === "cost") return r && m?.spend ? m.spend / r.value : Number.MAX_SAFE_INTEGER;
-  return m ? m[key] : -1;
+  return m?.[key] ?? -1;
 }
 const objectives: Record<string, string> = { OUTCOME_LEADS: "Leads", OUTCOME_SALES: "Vendas", OUTCOME_ENGAGEMENT: "Engajamento", OUTCOME_TRAFFIC: "Tráfego", OUTCOME_AWARENESS: "Reconhecimento", OUTCOME_APP_PROMOTION: "App", MESSAGES: "Mensagens", LEAD_GENERATION: "Leads", CONVERSIONS: "Conversões", LINK_CLICKS: "Tráfego" };
 const objective = (o: string | null) => o ? objectives[o] ?? o.toLowerCase().replace(/_/g, " ") : "—";

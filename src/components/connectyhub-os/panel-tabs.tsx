@@ -20,7 +20,7 @@ export type PanelTabItem<T extends string> = {
  * Menu e submenu das telas do painel, no mesmo modelo do WhatsApp oficial.
  * - variant "menu": abas sublinhadas (primeiro nível da tela).
  * - variant "sub": pílulas (segundo nível, dentro de uma aba).
- * O submenu quebra em linhas quando não cabe; o menu rola na horizontal.
+ * Os dois descem para a linha de baixo quando não cabem: nenhuma aba fica escondida e não há rolagem.
  */
 export function PanelTabs<T extends string>({
   items,
@@ -78,7 +78,7 @@ export function PanelTabs<T extends string>({
     );
   }
   return (
-    <nav id={id} aria-label={label} className={cn("flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]", className)}>
+    <nav id={id} aria-label={label} className={cn("flex flex-wrap gap-x-3.5 gap-y-1 border-b border-slate-200", className)}>
       {visible.map((item) => {
         const active = item.id === value;
         const Icon = item.icon;
@@ -89,7 +89,7 @@ export function PanelTabs<T extends string>({
             aria-current={active ? "page" : undefined}
             onClick={() => onChange(item.id)}
             className={cn(
-              "-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-3 pt-1 text-sm font-medium transition",
+              "-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-2 pt-1 text-sm font-medium transition",
               active ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600",
             )}
           >

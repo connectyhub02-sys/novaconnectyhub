@@ -14,6 +14,8 @@ import { runManagerAction, parseManagerAction } from "@/lib/meta/ads-manager-act
 import { MetaGraphError } from "@/lib/meta/ads-leads-context";
 import { activityEntry, audienceSize, boostPlan, forecastDay, forecastHistory, formRule, NO_SPEND_CAP, outcomeOf, parsePreset, presetSummary, readRoasFloor, roasFloor, spendLimitFields, spendTarget, videoRule } from "@/lib/meta/ads-planning-model";
 import { managerMetrics } from "@/lib/meta/ads-manager-model";
+import { analyticsPlan, ANALYZED_ONE_BY_ONE } from "@/lib/meta/ads-analytics-plan";
+import { insightMetrics, sumInsights } from "@/lib/meta/ads-analytics-model";
 import { findGoal } from "@/lib/meta/ad-structure";
 
 const client = (log: unknown[] = []) => ({ from: () => ({ insert: async (r: unknown) => { log.push(r); return { error: null }; } }) }) as never;
@@ -144,5 +146,16 @@ describe("changes made at Meta", () => {
   it("falls back to one week when Meta refuses the longer window", async () => {
     graph.mockRejectedValueOnce(new MetaGraphError("param", true)).mockResolvedValueOnce({ data: [raw] });
     expect(await listMetaActivity(client(), "o")).toMatchObject({ days: 7, more: null, entries: [{ actor: "Ana" }] });
+  });
+});
+
+describe("AI analysis covers the whole account", () => {
+  it("sends every campaign and sums what exceeds the list", () => {
+    const campaigns = Array.from({ length: ANALYZED_ONE_BY_ONE + 5 }, (_, i) => ({ id: String(i), name: `C${i}`, ...insightMetrics({ spend: 10, impressions: 100, clicks: 2 }) }));
+    const report = { status: "ready", totals: sumInsights(campaigns), campaigns, campaignList: [{ id: "0", status: "ACTIVE", objective: "OUTCOME_LEADS", dailyBudget: 40, lifetimeBudget: null }], account: { id: "act_1" }, period: {}, errors: [], pixel: null, crm: null };
+    const { budgetFocus } = analyticsPlan(report as never);
+    expect(budgetFocus).toHaveLength(ANALYZED_ONE_BY_ONE + 1);
+    expect(JSON.parse(String(budgetFocus[0].value))).toMatchObject({ status: "ACTIVE", objective: "OUTCOME_LEADS", dailyBudget: 40, spend: 10 });
+    expect(JSON.parse(String(budgetFocus.at(-1)!.value)).spend).toBe(50);
   });
 });
