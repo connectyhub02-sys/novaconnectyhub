@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 21/12/2026 — Canais de agendamento na loja e reserva de mesa
+
+Publicado o commit 150f9756057db4f8839aee451d5b08aeb76d023f no slot B às 22h17 de Brasília. Slot A mantido na versão 3a6d7b51. Backup privado das três tabelas da agenda na VPS antes da migração 0333. Conferência em transação de todos os valores anteriores das quatro configurações. Três agendas ativas, quatro formulários anteriores preservados, botão de mesa desligado nas quatro empresas. Nenhuma reserva criada.
+
+Agenda → Configurar agenda → Loja seleciona formulário ou WhatsApp para os itens de agendamento. O botão opcional da mesa é separado. Só aparece com mesa ativa, horários e WhatsApp elegível. A referência pública enviada na conversa leva título e endereço com slug da loja e ID do item. Sem acesso ao item naquele canal, pedir esclarecimento. Não transferir a conversa para outro número. A nova opção não cria uma página independente.
+
+Antes da alteração, 704 testes passaram. Depois, 1.645 passaram em 119 arquivos, incluindo WhatsApp, delivery, loja e agenda. TypeScript, ESLint, build com 172 páginas e simulações locais em 390 e 1.140 px aprovados. No teste dos componentes da Vitrine Pro, as ações de mesa e visita mantiveram o item do carrinho e o montador de pizza abriu. As navegações para o WhatsApp foram interceptadas. No candidato e após ativação, a página da pizzaria apresentou os mesmos 202 trechos visíveis e sete botões de montar pedido da versão anterior, sem botão de mesa. Health, 25 assets, proteção das rotas privadas, GET assinado do Inngest com 82 funções e IndexNow conferidos.
+
+Pendências de homologação do titular com uma conta autenticada e contatos de teste. A pizzaria ainda não tem mesa disponível com horários. Não houve envio real, compra ou alteração de preferências dos clientes. Google Agenda, Meet e novos lembretes não fazem parte deste recorte.
+
 ## 21/12/2026 — Retirada da Escola de Agentes
 
 - Decisão do Magno: sem agentes formados por ramo. A pessoa configura o painel, e quem conectar o Max pela própria conta de ChatGPT terá o Max operando.
