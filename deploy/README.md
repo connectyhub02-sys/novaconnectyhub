@@ -4,6 +4,14 @@ O banco, filas, arquivos e credenciais não fazem parte da imagem. O build usa N
 
 Na VPS, os arquivos operacionais ficam em `/opt/connectyhub/app`: `compose.yaml`, `release.sh`, `config/production.env`, `config/build.env`, `slot-a.env`, `slot-b.env` e `active-slot`. Os dois arquivos de ambiente em `config` são privados, com modo 600. Nunca os adicionar ao Git.
 
+**Conferir a produção antes de `prepare` e de novo antes de `activate`.** Vários chats publicam em paralelo, e uma revisão que não contenha a versão no ar desfaz o trabalho dos outros. Obter o SHA em `https://www.connectyhub.com.br/api/health` e exigir sucesso em:
+
+```sh
+git merge-base --is-ancestor <SHA-em-producao> <SHA-a-publicar>
+```
+
+Se falhar, fazer merge do SHA em produção, repetir as verificações e só então preparar. Conferir também se há outro `release.sh prepare` em andamento, pois ele usa o mesmo slot inativo. Exceção: rollback intencional.
+
 Para publicar uma revisão **já commitada**, gerar um arquivo com `git archive --format=tar.gz --output=release.tar.gz <commit>`, transferir para a VPS com `scp` e executar:
 
 ```sh
