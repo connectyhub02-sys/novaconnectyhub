@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 22/12/2026 — Automações e retomadas da sede
+
+- Publicação 0587f9f1 no slot A às 10h29 de Brasília, com o slot B (834087fb) preservado. Sem migração ou alteração de configuração. Saúde, arquivos, proteção de rotas e GET assinado do Inngest conferidos (83 funções).
+- Painéis autenticados da sede e da Buffalo Mass carregaram os três controles de Status e os resultados. O menu da plataforma apareceu apenas na administração, com 29 fluxos ativos. Monitor da sede com as 23 falhas anteriores. Consulta após o deploy confirmou 23 falhas, última atualização em 16/12, sem envio e sem reprocessamento.
+- Verificações locais incluíram 2.984 testes aprovados, dois ignorados, TypeScript, ESLint e ensaio de navegação em 390 e 1.260 px. A exportação foi testada com dados simulados. Nenhuma mensagem ou cobrança de teste em produção.
+- Pendente confirmar a primeira retomada natural da sede após a correção. O teste simulado validou o vínculo do agente e os bloqueios por organização, setor e responsável.
+
 ## 22/12/2026 — Saldo do Google, recarga antiga, fila de mídias e clientes por ramo
 
 - **Saldo do Google (IA):** não foi encontrada API documentada do Google para ler o saldo pré-pago. O administrador informa o saldo no Financeiro e o painel desconta o custo registrado (`gemini_spend_since`). Inngest `connectyhub-google-balance`, a cada 30 min, faz uma chamada mínima com a chave da plataforma e reconhece a recusa por falta de saldo. Aviso no Início e no Financeiro do admin, e no WhatsApp do titular da sede, uma vez por dia e nível (menos de 4 dias, menos de 1 dia, recusado). Sem saldo informado, só a recusa avisa.
