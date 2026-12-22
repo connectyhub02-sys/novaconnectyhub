@@ -148,7 +148,7 @@ export function AdminHomeStart({ overview }: { overview: AdminDashboardOverview 
     secondary={{ label: "Clientes", href: "/admin/clientes" }}
     metrics={[
       { label: "Clientes ativos", value: overview.hero.activeClients, detail: `${overview.hero.newClients7d} novos em 7 dias`, href: "/admin/clientes", icon: Users },
-      { label: "Receita recorrente", value: overview.revenue.value, detail: overview.revenue.trend ? `${overview.revenue.trend} no período` : "Sem comparação", href: "/admin/financeiro", icon: CircleDollarSign },
+      { label: "Receita recorrente", value: overview.revenue.value, detail: overview.revenue.overdue ? `${overview.revenue.overdue} em atraso` : overview.revenue.trend ? `${overview.revenue.trend} no período` : "Sem comparação", href: "/admin/financeiro", icon: CircleDollarSign },
       { label: "Aprovações", value: integer(overview.approvals.length), detail: overview.approvals.length ? "Aguardando decisão" : "Em dia", href: "/admin/aprovacoes", icon: ShieldCheck },
       { label: "Serviços em atenção", value: integer(attention.length), detail: attention.length ? "Verifique a infraestrutura" : "Tudo operando", href: "/admin/infrastructure", icon: AlertTriangle },
     ]}

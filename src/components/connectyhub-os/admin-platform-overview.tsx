@@ -16,7 +16,7 @@ export function AdminPlatformOverview({ overview, business, details }: { overvie
   const online = overview.platformHealth.filter(h => h.status === "online").length;
   const health = overview.platformHealth.length ? Math.round(online / overview.platformHealth.length * 100) : null;
   const kpis: Array<[string, string, string, string?]> = [
-    ["Receita mensal", overview.revenue.value, "/admin/financeiro", overview.revenue.trend],
+    ["Receita mensal", overview.revenue.value, "/admin/financeiro", overview.revenue.overdue ? `+ ${overview.revenue.overdue} em atraso` : "Tudo em dia"],
     ["Clientes ativos", overview.hero.activeClients, "/admin/clientes", `${overview.hero.totalClients} no total`],
     ["Novos em 7 dias", overview.hero.newClients7d, "/admin/clientes"],
     ["Retenção", overview.retention.value, "/admin/clientes", overview.retention.trend],

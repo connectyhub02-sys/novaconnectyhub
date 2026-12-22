@@ -3,10 +3,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type ArchivedCompany = { id: string; name: string; ownerEmail: string | null; mainCompany: string | null; archivedAt: string | null; agents: number };
 
-/** Companies a client deleted. For the client they are gone; the ConnectyHub keeps every record and can restore them. */
+/** Copies of one company created by an old registration fault carry metadata.duplicate_of and are not listed.
+ * Companies a client deleted. For the client they are gone; the ConnectyHub keeps every record and can restore them. */
 export async function listArchivedCompanies(client: SupabaseClient): Promise<ArchivedCompany[]> {
   const { data, error } = await client.from("organizations").select("id,name,owner_id,billing_organization_id,updated_at")
-    .eq("status", "archived").neq("plan_code", "internal")
+    .eq("status", "archived").neq("plan_code", "internal").is("metadata->>duplicate_of", null)
     .order("updated_at", { ascending: false }).limit(100);
   if (error || !data?.length) return [];
   const owners = [...new Set(data.map(o => o.owner_id).filter(Boolean))];

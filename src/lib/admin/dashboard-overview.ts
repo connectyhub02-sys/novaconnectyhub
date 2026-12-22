@@ -1,3 +1,4 @@
+import { recurringRevenue, repeatedCompanies } from "./client-accounts";
 import "server-only";
 import { readCustomPlan } from "@/lib/billing/custom-plan-presentation";
 
@@ -239,6 +240,8 @@ export type AdminDashboardOverview = {
   leadSeries: ChartPoint[];
   revenue: {
     value: string;
+    /** Contracts with a missed payment. Not part of value. */
+    overdue: string | null;
     trend: string;
     series: ChartPoint[];
   };
@@ -450,12 +453,14 @@ export async function getAdminDashboardOverview(
   });
   const clientOrganizations = clientRecords.map((record) => record.organization);
   const duplicateClientWorkspaces = clientRecords.reduce(
-    (total, record) => total + Math.max(0, record.duplicateCount - 1),
+    (total, record) => total + record.duplicateCount,
     0,
   );
 
+  // Repeated companies are a registration matter, not a database failure.
+  const queryWarnings = warnings.length;
   if (duplicateClientWorkspaces > 0) {
-    warnings.push(`Higiene de clientes: ${formatInteger(duplicateClientWorkspaces)} workspaces duplicados foram agrupados por dono.`);
+    warnings.push(`Higiene de clientes: ${formatInteger(duplicateClientWorkspaces)} empresas repetidas foram agrupadas por dono.`);
   }
 
   const payments = paymentsResult.rows;
@@ -478,20 +483,14 @@ export async function getAdminDashboardOverview(
     const subscription = subscriptionByOrg.get(organization.id);
     return status === "trial" || status === "trial_pending" || subscription?.status === "pending" || subscription?.status === "incomplete";
   }).length;
-  const mrr = clientOrganizations.reduce((total, organization) => {
+  const { current: mrr, overdue: overdueRevenue } = recurringRevenue(clientOrganizations.map((organization) => {
     const subscription = subscriptionByOrg.get(organization.id);
-    const planCode = subscription?.plan_code ?? organization.plan_code ?? "starter";
-
-    if (subscription && !activeSubscriptionStatuses.has(subscription.status ?? "")) {
-      return total;
-    }
-
-    if (!subscription && !isActiveOrganization(organization.status)) {
-      return total;
-    }
-
-    return total + (readCustomPlan(subscription?.metadata)?.priceBrl ?? planPrice(planCode, plansByCode));
-  }, 0);
+    return {
+      subscriptionStatus: subscription?.status ?? null,
+      active: !subscription && isActiveOrganization(organization.status),
+      monthly: readCustomPlan(subscription?.metadata)?.priceBrl ?? planPrice(subscription?.plan_code ?? organization.plan_code ?? "starter", plansByCode),
+    };
+  }));
   const usage30 = usageResult.rows.filter((row) => isOnOrAfter(row.occurred_at, since30));
   const usagePrevious30 = usageResult.rows.filter((row) => {
     const time = parseDateMs(row.occurred_at);
@@ -525,7 +524,7 @@ export async function getAdminDashboardOverview(
     generatedAt: now.toISOString(),
     warnings: [...new Set(warnings)],
     platformHealth: buildPlatformHealth({
-      queryWarnings: warnings.length,
+      queryWarnings,
       connectedWhatsapps,
       problemWhatsapps,
       integrations: integrationsResult.rows,
@@ -545,6 +544,7 @@ export async function getAdminDashboardOverview(
     leadSeries,
     revenue: {
       value: formatMoney(mrr),
+      overdue: overdueRevenue > 0 ? formatMoney(overdueRevenue) : null,
       trend: revenueTrend(paidRevenue30, previousRevenue30),
       series: revenueSeries,
     },
@@ -701,7 +701,7 @@ function buildClientOrganizationRecords(input: {
   walletsByOrg: Map<string, WalletRow>;
 }): ClientOrganizationRecord[] {
   const byOwner = new Map<string, ClientOrganizationRecord>();
-  const duplicateCountByOwner = new Map<string, number>();
+  const owned: Array<{ ownerId: string; name: string | null; status: string | null }> = [];
 
   for (const organization of input.organizations) {
     const ownerId = organization.owner_id ?? input.ownersByOrg.get(organization.id)?.user_id ?? null;
@@ -710,12 +710,12 @@ function buildClientOrganizationRecords(input: {
       continue;
     }
 
-    duplicateCountByOwner.set(ownerId, (duplicateCountByOwner.get(ownerId) ?? 0) + 1);
+    owned.push({ ownerId, name: organization.name, status: organization.status });
 
     const record = {
       organization,
       ownerId,
-      duplicateCount: 1,
+      duplicateCount: 0,
       signalScore: scoreClientOrganization({
         agents: input.agentsByOrg.get(organization.id) ?? [],
         conversations: input.conversationsByOrg.get(organization.id) ?? [],
@@ -736,10 +736,11 @@ function buildClientOrganizationRecords(input: {
     }
   }
 
+  const repeated = repeatedCompanies(owned);
   return Array.from(byOwner.values())
     .map((record) => ({
       ...record,
-      duplicateCount: duplicateCountByOwner.get(record.ownerId) ?? 1,
+      duplicateCount: repeated.get(record.ownerId) ?? 0,
     }))
     .sort((left, right) => parseDateMs(right.organization.created_at) - parseDateMs(left.organization.created_at));
 }
@@ -781,6 +782,9 @@ function scoreClientOrganization(input: {
 }
 
 function isBetterClientOrganization(candidate: ClientOrganizationRecord, current: ClientOrganizationRecord) {
+  // An archived company only represents its owner when there is no other.
+  const archived = candidate.organization.status === "archived";
+  if (archived !== (current.organization.status === "archived")) return !archived;
   if (candidate.signalScore !== current.signalScore) {
     return candidate.signalScore > current.signalScore;
   }
@@ -811,8 +815,8 @@ function buildClientRows(input: {
       const purchased = toNumber(wallet?.lifetime_purchased_credits);
       const balance = toNumber(wallet?.balance_credits);
       const health = clientHealthLabel(organization, subscription, wallet, conversations);
-      const duplicateDetail = record.duplicateCount > 1
-        ? ` · ${formatInteger(record.duplicateCount - 1)} workspace(s) duplicado(s)`
+      const duplicateDetail = record.duplicateCount > 0
+        ? ` · ${formatInteger(record.duplicateCount)} ${record.duplicateCount === 1 ? "empresa repetida" : "empresas repetidas"}`
         : "";
 
       return {
