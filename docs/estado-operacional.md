@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 22/12/2026 — Desativação visível nos dois painéis
+
+Às 00h53 de Brasília foi publicado o commit a39a85949406353e6805d34bb2560a570018a2c4 no slot B, mantendo A na versão 98d0d8b1. A tela principal e a primeira etapa da configuração inicial agora exibem Desativar agenda. Ajustes gerais mantém a opção. A confirmação explica que a desativação interrompe novas reservas e os lembretes da agenda pelo WhatsApp, preservando cadastros e compromissos. Sem alterações na API, no banco ou no atendimento.
+
+Passaram 139 testes, TypeScript, ESLint e a compilação. Com dados simulados a 390 e 1.140 px foram exercitados o primeiro cadastro, o calendário configurado, cancelamento, Esc, acesso negado, confirmação e reativação. Em produção, verificados os arquivos das duas rotas ligados ao mesmo componente, o texto de confirmação no arquivo público, saúde, 25 arquivos estáticos, controle de acesso, 82 funções no Inngest e equivalência da vitrine da pizzaria. As cinco configurações, quatro ativas, mantiveram a mesma data da última alteração. Nenhuma agenda real foi desativada.
+
 ## 22/12/2026 — Google Agenda, Meet e lembretes da agenda
 
 Publicado o commit 98d0d8b1462f2106add0e17dd68a9c460f0b6170 no slot A às 00h18 de Brasília. Slot B mantido em 150f9756. Antes das migrações 0334 e 0335, backup privado na VPS das cinco tabelas da agenda e das duas funções de reserva e configuração. As quatro configurações, o único atendimento e os respectivos valores foram conferidos em transação. Nenhuma reserva, conta Google ou mensagem de teste criada em produção. A sede tem agenda e WhatsApp ativos, um canal interno elegível e um responsável com avisos operacionais. Ainda não há serviço ativo na sede. Cada titular deverá conectar seu calendário e habilitar o Meet para reuniões online. A autorização real no projeto Google, a criação de eventos e salas e a entrega de mensagens às duas partes dependem de validação com conta e contatos autorizados.
