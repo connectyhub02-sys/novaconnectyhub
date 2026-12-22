@@ -1120,6 +1120,25 @@ async function insertConversationMessage(
     payload: messagePayload,
     occurred_at: input.message.occurredAt,
   };
+  // History replayed after a reconnect brings back messages we already saved when sending them, with
+  // the provider's full "<number>:<id>" instead of the bare id: the unique index cannot match the two.
+  const fullProviderMessageId = input.message.direction === "outbound"
+    ? readFullProviderMessageId(input.payload, input.message.providerMessageId)
+    : null;
+  if (fullProviderMessageId) {
+    const { data: sent, error: sentError } = await client
+      .from("conversation_messages")
+      .select("id")
+      .eq("provider", "uazapi")
+      .eq("organization_id", input.organizationId)
+      .eq("whatsapp_instance_id", input.whatsappInstanceId)
+      .eq("provider_message_id", fullProviderMessageId)
+      .maybeSingle<{ id: string }>();
+
+    if (sentError) throw new Error(`Nao foi possivel conferir mensagem enviada: ${sentError.message}`);
+    if (sent) return sent;
+  }
+
   const { data, error } = await client
     .from("conversation_messages")
     .insert(insertPayload)
@@ -1146,6 +1165,14 @@ async function insertConversationMessage(
   }
 
   throw new Error(`Nao foi possivel registrar mensagem: ${error.message}`);
+}
+
+function readFullProviderMessageId(payload: JsonRecord, providerMessageId: string | null) {
+  const record = findMessageRecord(payload) ?? payload;
+  const owner = (typeof record.owner === "string" ? record.owner.replace(/\D/g, "") : "");
+  if (!providerMessageId || providerMessageId.includes(":")) return null;
+  const id = typeof record.id === "string" ? record.id : null;
+  return id?.endsWith(`:${providerMessageId}`) ? id : owner ? `${owner}:${providerMessageId}` : null;
 }
 
 async function markConversationHandledByHuman(
@@ -1695,7 +1722,8 @@ function extractMessageSnapshot(payload: JsonRecord): MessageSnapshot {
     providerMessageId,
     providerChatId,
     phoneNumber: isGroupChat ? null : normalizePhone(providerChatId),
-    displayName: findString(messageRecord, ["pushName", "senderName", "name", "notifyName", "profileName"]),
+    // On outbound messages the sender is our own account: its profile name must never identify the contact.
+    displayName: outbound === true ? null : findString(messageRecord, ["pushName", "senderName", "name", "notifyName", "profileName"]),
     profileImageUrl: readLeadProfileImageUrl(messageRecord) ?? readLeadProfileImageUrl(payload),
     isGroupChat,
     fromMe,

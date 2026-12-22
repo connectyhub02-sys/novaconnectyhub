@@ -1,5 +1,20 @@
 # Estado operacional da ConnectyHub
 
+## 22/12/2026 — Mensagens enviadas gravadas em dobro (publicado, commit 35e3a3a6, slot b)
+
+- **Causa:** a reimportação do histórico após reconexão traz o ID sem o prefixo do número (`3EB0…`), e o envio original foi salvo com ele (`5511…:3EB0…`). Agora a importação confere a forma completa antes de gravar uma mensagem enviada. Não houve envio em dobro.
+- **Dados:** removida a cópia do aviso de renovação da Luna (preservada em `lead_message_archive`). O contato final 4487 da Pizzaria Macedo&Dias passou a mostrar "Betel Leilões".
+- TypeScript, ESLint e testes novos passaram. Na suíte completa restam só as falhas anteriores à mudança. Sem migração. Slot a mantém 34a858be para retorno.
+- **Pendente:** 28 cópias antigas de respostas do agente (23 em IVAN MONTIBELLER, 5 na ConnectyHub Interno), aguardando decisão do titular. Parte tem áudio em `lead_files`. Falta observar uma reconexão real.
+
+## 22/12/2026 — Nome do contato nas mensagens enviadas por nós (publicado, commit 34a858be, slot a)
+
+- **Causa:** no WhatsApp por aparelho, o webhook de mensagem enviada traz o nome da própria conta em `senderName`, gravado como nome do contato. Agora só mensagens recebidas identificam o contato. Registros antigos com `last_provider_display_name_direction=outbound` são ignorados na exibição.
+- **Sem mistura entre empresas:** 30.627 mensagens de 45 dias conferidas, nenhuma com empresa, aparelho ou contato divergente.
+- **Dados corrigidos em IVAN MONTIBELLER:** 62 contatos salvos com o nome do titular. 52 receberam o nome do perfil presente no histórico, 10 ficaram com o telefone. Estado anterior em `lead_record_archive`. Datas de atualização preservadas.
+- Slot b mantém 5d2f92e0 para retorno. Sem migração. TypeScript, ESLint e testes do caso passaram. A suíte completa tem 17 falhas, iguais sem a correção.
+- A branch é `claude/atendimento-nome-contato-2212`: incluir em toda próxima publicação para não desfazer a correção.
+
 ## 22/12/2026 — Qualidade do número de WhatsApp e nota do Pixel (publicado, commit 5d2f92e0, slot b)
 
 - **WhatsApp oficial:** a qualidade aparece no botão de cada número, em todas as abas, e em Meus números com envio, limite de 24 h e motivos (`view=quality`, cache de 10 min). `UNKNOWN` da Meta passou a ser "Sem nota ainda"; antes aparecia "Não informada".
