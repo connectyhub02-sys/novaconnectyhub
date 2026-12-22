@@ -37,6 +37,7 @@ export function executeLocalService(serviceCode: string, input: Record<string, u
 }
 
 export function executeSandboxExternalService(serviceCode: string, input: Record<string, unknown>) {
+  if (serviceCode === "local.phone.companies") return { sandbox: true, empresas: [{ nome: "EMPRESA DE DEMONSTRAÇÃO", cnpj: "00.000.000/0000-00" }] };
   const contract=apiBrasilContract(serviceCode);
   if(contract){const synthetic=(shape:ApiBrasilOutputShape):unknown=>shape===true?'EXEMPLO SINTÉTICO':Array.isArray(shape)?[synthetic(shape[0])]:Object.fromEntries(Object.entries(shape).map(([k,v])=>[k,synthetic(v)]));return {sandbox:true,...synthetic(contract.output) as Record<string,unknown>};}
   switch (serviceCode) {

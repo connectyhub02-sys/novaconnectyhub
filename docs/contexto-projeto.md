@@ -28,6 +28,12 @@ A vitrine e a página existente de cada item continuam como entrada. Não criar 
 
 ## Consultas e Pesquisa — 21/12/2026
 
+Empresas por telefone (`local.phone.companies`) usa a carteira de consultas no painel, nos agentes de WhatsApp e em `POST /api/v1/intelligence/execute`. O preço inicial é R$ 0,97 (97 créditos, sem desconto) por consulta com um ou mais CNPJs, com finalidade e autorização. A reserva é liberada sem consumo quando não há correspondência. A consulta é individual. O uso interno não movimenta a carteira. A consulta avulsa reabre o recibo salvo.
+
+O cruzamento procura estabelecimentos ativos na base pública do CNPJ e envia somente o CNPJ à BrasilAPI quando habilitada sem custo. O telefone não é enviado a buscadores automaticamente. Nos relatórios cadastrais por telefone o complemento está incluído após concluir ou reabrir o relatório real. Apenas a operação interna tem prévia real gratuita. O complemento atualizado tem data própria na exportação. O recibo original permanece intacto. [Atualização da base](../deploy/ops/README.md).
+
+Nas perguntas do CRM o cliente pode ativar a verificação pelo agente, com orçamento por lead e por dia. O número deve corresponder ao do próprio lead. O resumo no arquivo do lead indica possíveis vínculos, sem mudar o nome ou a empresa declarados. Uma regra nova tem validade de 24 h. Não habilitar cobranças automaticamente nos agentes existentes.
+
 O catálogo de referência da APIBrasil tem 650 produtos. O painel oferece por padrão os serviços executáveis e deixa o inventário de integrações para a administração. A operação interna usa a unidade ativa validada pelo servidor, o custo do fornecedor e o histórico exclusivo de `admin_internal`. O cliente usa a carteira de consultas, seus direitos por serviço e a tarifa de venda. Manter a simulação gratuita identificada e exigir revisão de preço e confirmação antes do envio pago. Respostas incertas exigem conferência no histórico e no fornecedor, sem reenvio automático.
 
 O contrato de operadora e portabilidade informa a prestadora de origem e os eventos retornados. Não comprova titularidade, vínculo empresarial ou linha ativa. Conferência cadastral compara dados já fornecidos com autorização. Para ampliar a cobertura, conferir finalidade, entradas, retorno permitido, tarifa e homologação por produto. A lista pública do fornecedor inclui também assinaturas, comunicação e operações fora do escopo de consulta. Consultar o [estado operacional](estado-operacional.md) para números publicados e evidências de execução.

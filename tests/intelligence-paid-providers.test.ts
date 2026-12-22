@@ -23,7 +23,7 @@ it('retires sources across catalog, maintenance and execution even with credenti
  expect(fetcher).not.toHaveBeenCalled();expect(dispatch).not.toHaveBeenCalled();
 });
 it('keeps existing free services, SerpApi and the reviewed APIBrasil connectors',()=>{
- const expected=['br.address.lookup','local.cpf.validate','local.cnpj.validate','local.phone.validate','local.email.validate','local.cep.validate','local.row.sanitize','br.company.lookup','web.search',...APIBRASIL_SERVICES.map(s=>s.code)];
+ const expected=['br.address.lookup','local.phone.companies','local.cpf.validate','local.cnpj.validate','local.phone.validate','local.email.validate','local.cep.validate','local.row.sanitize','br.company.lookup','web.search',...APIBRASIL_SERVICES.map(s=>s.code)];
  expect(INTELLIGENCE_SERVICES.map(s=>s.code).sort()).toEqual(expected.sort());
  expect(getIntelligenceService('web.search')?.provider).toBe('serpapi');
  expect(INTELLIGENCE_SERVICES.filter(s=>s.requiresPaidActivation).every(s=>s.provider.startsWith('apibrasil_'))).toBe(true);
