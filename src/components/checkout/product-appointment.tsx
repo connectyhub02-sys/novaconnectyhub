@@ -4,7 +4,15 @@ import { DialogFrame } from "@/components/ui/dialog-frame";
 import { DateCalendar } from "@/components/ui/date-calendar";
 import { calendarDate, shiftDate } from "@/lib/automations/calendar-view";
 
-export function ProductAppointment({ productId, enabled = false, label = "Agendar atendimento", contactHref, compact = false }: { productId: string; enabled?: boolean; label?: string; contactHref?: string | null; compact?: boolean }) {
+export function TableBookingLink({ href }: { href?: string | null }) {
+  if (!href) return null;
+  return <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-y border-emerald-100 bg-emerald-50 px-4 py-3 text-center text-sm text-emerald-950">
+    <span>Quer comer aqui?</span>
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-full bg-emerald-800 px-5 py-2 font-semibold text-white hover:bg-emerald-900">Reservar mesa pelo WhatsApp</a>
+  </div>;
+}
+
+export function ProductAppointment({ productId, whatsappOnly, whatsappHref, enabled = false, label = "Agendar atendimento", contactHref, compact = false }: { productId: string; whatsappOnly?: boolean; whatsappHref?: string | null; enabled?: boolean; label?: string; contactHref?: string | null; compact?: boolean }) {
   const [available, setAvailable] = useState(enabled), [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
   const [slots, setSlots] = useState<Array<{ starts_at: string; ends_at: string }>>([]);
@@ -39,6 +47,9 @@ export function ProductAppointment({ productId, enabled = false, label = "Agenda
     } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível agendar."); }
     finally { setBusy(false); }
   }
+  if (whatsappOnly) return whatsappHref
+    ? <a className="mt-3 flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-800 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-emerald-900" href={whatsappHref} target="_blank" rel="noopener noreferrer">{label}</a>
+    : <p className="mt-3 rounded-xl bg-slate-100 p-3 text-sm text-slate-700">Agendamento pelo WhatsApp indisponível no momento.</p>;
   return <div className={compact ? "mt-2 w-full" : "mt-5"}>
     {available ? <button type="button" className={compact ? "min-h-10 w-full rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800" : "min-h-12 w-full rounded-xl bg-blue-700 px-4 py-3 font-semibold text-white"} onClick={() => { setOpen(true); if (!booked) void load(); }}>{label}</button> : <div className="rounded-xl bg-slate-100 p-4 text-sm text-slate-700"><p>Agendamento online indisponível no momento.</p>{contactHref ? <a href={contactHref} className="mt-2 inline-block font-semibold text-blue-700">Solicitar atendimento pelo WhatsApp</a> : null}</div>}
     {open ? <DialogFrame onClose={() => setOpen(false)} aria-label={label} className="fixed inset-0 z-[100] flex items-center justify-center p-4">

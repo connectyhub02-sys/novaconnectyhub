@@ -40,6 +40,7 @@ import {
   TestimonialsSection,
   TickerSection,
 } from "./sections";
+import { TableBookingLink } from "@/components/checkout/product-appointment";
 import { StoreProvider, cartLineCents, cartLineSummary, formatBRL, parseStoreLink, useStore, type StoreLiveOptions } from "./store-state";
 import { FoodComposer } from "./food-composer";
 import { LiveAgentCartBridge } from "./live-bridge";
@@ -175,6 +176,7 @@ function StorefrontShell({ live, vars, navRequest, editorHref }: { live: Storefr
           style={{ maxWidth: theme.layout === "boxed" ? theme.containerWidth : undefined, background: theme.surface }}
         >
           <Header config={live} />
+          {(view === "store" || view === "catalog") && <TableBookingLink href={liveStore?.tableHref} />}
           <main className="pb-12">{content}</main>
           {live.footer.enabled && <Editable target="footer" label="rodapé"><Footer config={live} /></Editable>}
         </div>

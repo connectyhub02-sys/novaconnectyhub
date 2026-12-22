@@ -80,7 +80,11 @@ export function ProductCard({ product }: { product: StorefrontProProduct }) {
         <Price product={product} />
         {!product.live && <p className="mt-0.5 text-[11px] text-gray-500">ou 10x de {formatBRL(installment)}</p>}
       </div>
-      <button
+      {product.purchaseUrl?.startsWith("https://wa.me/") ? (
+        <a href={product.purchaseUrl} target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-11 w-full items-center justify-center rounded-[var(--sp-radius)] bg-emerald-800 px-2 py-2 text-center text-[13px] font-semibold text-white hover:bg-emerald-900">
+          {product.purchaseLabel}
+        </a>
+      ) : <button
         type="button"
         onClick={() => addToCart(product)}
         className="mt-3 flex w-full items-center justify-center gap-2 rounded-[calc(var(--sp-radius)-4px)] bg-[var(--sp-primary)] px-3 py-2.5 text-[13px] font-semibold text-[var(--sp-primary-text)] transition hover:brightness-110 active:scale-[0.98]"
@@ -89,7 +93,7 @@ export function ProductCard({ product }: { product: StorefrontProProduct }) {
         {product.purchaseLabel ? <span className="truncate whitespace-nowrap">{product.purchaseLabel}</span> : <>
         <span className="hidden whitespace-nowrap 2xl:inline">Adicionar ao carrinho</span>
         <span className="whitespace-nowrap 2xl:hidden">Comprar</span></>}
-      </button>
+      </button>}
     </article>
   );
 }

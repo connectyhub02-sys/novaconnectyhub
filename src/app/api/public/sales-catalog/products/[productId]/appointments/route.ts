@@ -44,6 +44,7 @@ export async function GET(request: NextRequest, context: Context) {
     const { client, item } = await loadProduct((await context.params).productId);
     const unavailable = await publicCommerceBlockResponse(item.companyId, client); if (unavailable) return unavailable;
     const activation = await readAgendaActivation(client, item.companyId);
+    if (activation.storeChannel === "whatsapp") return NextResponse.json({ enabled: false, slots: [], error: "Solicite o horário pelo WhatsApp da loja." }, { status: 409, headers: { "Cache-Control": "no-store" } });
     if (!activation.enabled) return NextResponse.json({ enabled: false, slots: [], error: agendaDisabledMessage }, { status: 409, headers: { "Cache-Control": "no-store" } });
     const resourceId = await resolveCompanyAgendaResourceId(client, item.companyId, item.fulfillment.agendaResourceId, activation.defaultResourceId);
     if (!resourceId) return NextResponse.json({ slots: [], contactRequired: true });
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest, context: Context) {
     const { client, item } = await loadProduct((await context.params).productId);
     const unavailable = await publicCommerceBlockResponse(item.companyId, client); if (unavailable) return unavailable;
     const activation = await readAgendaActivation(client, item.companyId);
+    if (activation.storeChannel === "whatsapp") return NextResponse.json({ enabled: false, error: "Solicite o horário pelo WhatsApp da loja." }, { status: 409 });
     if (!activation.enabled) return NextResponse.json({ enabled: false, error: agendaDisabledMessage }, { status: 409 });
     const resourceId = await resolveCompanyAgendaResourceId(client, item.companyId, item.fulfillment.agendaResourceId, activation.defaultResourceId);
     if (!resourceId) throw new Error("Solicite o atendimento para combinar um horário.");

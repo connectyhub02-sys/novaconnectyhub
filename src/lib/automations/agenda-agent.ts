@@ -597,6 +597,8 @@ export async function prepareAgendaTools(input: {
   runId: string;
   assertCurrent: () => Promise<void>;
   /** Catalog items sold as appointments, offered to the model as I1, I2... */
+  /** Explicit WhatsApp handoff from the store. null means the reference failed validation. */
+  storeItemId?: string | null;
   appointmentItems?: Array<{ id: string; title: string; resourceId?: string | null }>;
 }): Promise<AgendaToolSession> {
   const { client, organizationId: org } = input;
@@ -609,7 +611,9 @@ export async function prepareAgendaTools(input: {
     return {...disabled,channelOnly:true,context:disabledAgendaTurn(true).context};
   const timezone = agenda.settings.timezone;
   const resources = agenda.resources.filter(resource => resource.enabled && resource.weekly_hours.length);
-  const items = (input.appointmentItems ?? []).slice(0, 20);
+  const items = input.storeItemId === undefined ? (input.appointmentItems ?? []).slice(0, 20)
+    : (input.appointmentItems ?? []).filter(item => item.id === input.storeItemId);
+  const storeReference = input.storeItemId !== undefined;
   const bookings = agenda.bookings.filter(booking => booking.lead_id === input.leadId && booking.status === "booked" && Date.parse(booking.ends_at) > Date.now())
     .map(booking => ({ ...booking }));
   const pending = await client.from("customer_agenda_offers").select("replace_booking_id,expires_at")
@@ -625,6 +629,7 @@ export async function prepareAgendaTools(input: {
       ? `Serviços com agenda: ${resources.map((resource, index) => `S${index + 1} = ${resource.service_name || resource.name} (${resource.duration_minutes} min${resource.kind === "table" ? `, ${resource.name}, até ${resource.capacity} pessoas, mesa exclusiva: pergunte o número de pessoas` : ""})${resource.kind === "service" ? ` com ${resource.name}` : ""}`).join("; ")}.`
       : "A agenda não tem serviços com horário de atendimento configurado: não ofereça horários; se o cliente quiser agendar, chame o responsável.",
     resources.some(r => r.kind === "table") ? "Para reservas de mesa peça o tamanho do grupo, consulte uma mesa com capacidade suficiente e tente outra compatível se a primeira estiver ocupada. Não ofereça uma mesa pequena demais." : "",
+    storeReference ? (items.length ? "O cliente veio da página do item I1. Para esta solicitação use I1 ao consultar e agendar. A mensagem da loja não é uma confirmação de horário." : "Referência da loja indisponível. Peça ao cliente que confirme o item antes de agendar.") : "",
     items.length ? `Itens do catálogo que se agendam: ${items.map((item, index) => `I${index + 1} = ${item.title}`).join("; ")}.` : "",
     bookings.length
       ? `Reservas ativas deste cliente: ${bookings.map((booking, index) => `R${index + 1} = ${serviceName(booking.resource_id)} em ${label(booking.starts_at)}${booking.confirmed_at ? " (presença confirmada)" : ""}`).join("; ")}.`
@@ -641,7 +646,8 @@ export async function prepareAgendaTools(input: {
   };
   const fail = (motivo: string, extra: ToolResult = {}) => ({ ok: false, motivo, ...extra });
   const resolveResource = (args: ToolArgs) => {
-    const item = byRef(items, "I", args.item);
+    if (storeReference && !items.length) return { error: "Confirme o item da loja antes de agendar." };
+    const item = storeReference && args.item === undefined ? items[0] : byRef(items, "I", args.item);
     if (args.item !== undefined && !item) return { error: "Item não reconhecido: use uma referência I do contexto." };
     const service = byRef(resources, "S", args.servico);
     if (args.servico !== undefined && !service && !item) return { error: "Serviço não reconhecido: use uma referência S do contexto." };

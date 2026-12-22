@@ -29,6 +29,14 @@ function fixture(destination = "appointment") {
   const request=(body:unknown, query="")=>({headers:new Headers(),url:`https://fixture.invalid/agenda${query}`,nextUrl:new URL(`https://fixture.invalid/agenda${query}`),text:async()=>JSON.stringify(body)}) as never;
   return {db,route,reserve,available,context,request,startsAt};
 }
+it("does not allow stale public forms to read slots or write bookings after switching to WhatsApp", async()=>{
+  const f=fixture();
+  f.db.tables.customer_agenda_settings[0].store_booking_channel="whatsapp";
+  expect((await f.route.GET(f.request(null),f.context)).status).toBe(409);
+  expect((await f.route.POST(f.request({name:"Cliente",phone:"5567999999999",startsAt:f.startsAt}),f.context)).status).toBe(409);
+  expect(f.available).not.toHaveBeenCalled();
+  expect(f.reserve).not.toHaveBeenCalled();
+});
 it("checks restaurant party size before booking and sends it to the database", async () => {
   const f=fixture();
   Object.assign(f.db.tables.customer_agenda_resources[0], {kind:"table",capacity:4});

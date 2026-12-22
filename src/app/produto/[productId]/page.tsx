@@ -1,7 +1,6 @@
 import { judgeProductsForCompliance } from "@/lib/compliance/product-compliance";
 import { ProductAppointment } from "@/components/checkout/product-appointment";
-import { readAgendaActivation } from "@/lib/automations/agenda-activation";
-import { activityAppointmentLabel, professionalRegisters } from "@/lib/whatsapp/activity-profile";
+import { professionalRegisters } from "@/lib/whatsapp/activity-profile";
 import { getAgentPromptTemplate } from "@/lib/whatsapp/agent-prompt-templates";
 import { StoreUnavailable, storeUnavailableMetadata } from "@/components/checkout/store-unavailable";
 import { isPublicCommerceAvailable } from "@/lib/sales-catalog/public-commerce-access";
@@ -255,7 +254,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
     agentId,
     trackingLinkId,
   };
-  const [related, whatsapp, catalogSettings, storeProducts] = await Promise.all([
+  const [related, whatsapp, catalogSettings, {products: storeProducts, booking}] = await Promise.all([
     loadRelatedProducts(client, item, row.organization_id),
     loadProductWhatsapp(client, {
       organizationId: row.organization_id,
@@ -268,7 +267,6 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   ]);
   const price = normalizeCurrencyAmount(item.offer.salePrice) ?? normalizeCurrencyAmount(item.price);
   const appointment = item.salesDestination === "appointment";
-  const agendaEnabled = appointment && (await readAgendaActivation(client, item.companyId).catch(() => ({ enabled: false }))).enabled;
   const activityId = getAgentPromptTemplate(item.activityProfile?.templateId).id;
   const identity = item.activityProfile?.professionalIdentity;
   const canCheckout = item.salesDestination === "connectyhub_checkout"
@@ -338,7 +336,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
     agentId,
     trackingLinkId,
   });
-  const currentCartProduct = mapStorefrontProduct(item, { ...storefrontProductContext, agendaEnabled }, item.storeFeatured);
+  const currentCartProduct = mapStorefrontProduct(item, { ...storefrontProductContext, booking }, item.storeFeatured);
   const cartProducts = storeProducts.some((product) => product.id === currentCartProduct.id)
     ? storeProducts
     : [currentCartProduct, ...storeProducts];
@@ -351,11 +349,14 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   const fullDescription = item.pageContent.fullDescription ?? item.description;
   const descriptionPreview = createShortDescription(item.description);
   const descriptionParagraphs = splitDescription(fullDescription);
+  const appointmentAction = currentCartProduct.appointment;
+  const whatsappBooking = appointmentAction?.whatsappOnly;
+  const agendaEnabled = Boolean(appointmentAction?.enabled || appointmentAction?.whatsappHref);
   const appointmentUnavailable = appointment && !agendaEnabled;
-  const usageParagraphs = splitDescription(appointmentUnavailable ? "O agendamento online está indisponível no momento. Entre em contato pelo WhatsApp para consultar o atendimento." : item.pageContent.usage ?? buildDefaultUsageInfo(item));
+  const usageParagraphs = splitDescription(appointmentUnavailable ? "O agendamento online está indisponível no momento. Entre em contato pelo WhatsApp para consultar o atendimento." : whatsappBooking ? "Toque no botão do WhatsApp e envie a mensagem com a referência deste item. Combine a data e o horário na conversa." : item.pageContent.usage ?? buildDefaultUsageInfo(item));
   const shippingParagraphs = splitDescription(item.pageContent.shippingInfo ?? (appointmentUnavailable ? "Consulte as orientações e o local do atendimento pelo WhatsApp. O valor exibido é informativo." : buildDefaultShippingInfo(item)));
-  const faqParagraphs = splitDescription(appointmentUnavailable ? "Posso agendar por esta página? O agendamento online está indisponível no momento.\nComo consultar o atendimento? Entre em contato pelo WhatsApp oficial da loja." : item.pageContent.faq ?? buildDefaultFaqInfo(item));
-  const importantNotice = appointmentUnavailable ? "Agendamento online indisponível. Consulte o atendimento pelo WhatsApp." : item.pageContent.importantNotice
+  const faqParagraphs = splitDescription(appointmentUnavailable ? "Posso agendar por esta página? O agendamento online está indisponível no momento.\nComo consultar o atendimento? Entre em contato pelo WhatsApp oficial da loja." : whatsappBooking ? "Quando minha reserva estará confirmada? Aguarde a confirmação do horário pelo WhatsApp." : item.pageContent.faq ?? buildDefaultFaqInfo(item));
+  const importantNotice = appointmentUnavailable ? "Agendamento online indisponível. Consulte o atendimento pelo WhatsApp." : whatsappBooking ? "Envie a mensagem pelo WhatsApp para consultar os horários deste item." : item.pageContent.importantNotice
     ?? (item.salesDestination === "appointment"
       ? "Escolha um horário disponível. A reserva só estará confirmada após o registro na agenda."
       : "Confira os dados do pedido antes de finalizar. O atendimento continua pelo WhatsApp oficial da loja.");
@@ -423,7 +424,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
             </p>
 
             {identity?.showPublic && identity.name ? <p className="mt-3 text-sm">{identity.name}{identity.registration && professionalRegisters[activityId] ? ` · ${professionalRegisters[activityId]} ${identity.registration}${identity.state ? ` / ${identity.state}` : ""}` : ""}</p> : null}
-            {appointment ? <ProductAppointment enabled={agendaEnabled} productId={item.id} label={activityAppointmentLabel(activityId)} contactHref={whatsappReturn?.href} /> : item.salesDestination === "manual_handoff" && whatsappReturn ? <a className="mt-5 block rounded-xl bg-[color:var(--store-accent)] p-3 text-center font-semibold text-white" href={whatsappReturn.href} rel="noopener noreferrer" target="_blank">Pedir orçamento pelo WhatsApp</a> : item.salesDestination === "external_site" ? <a className="mt-5 block rounded-xl bg-blue-700 p-3 text-center font-semibold text-white" href={item.productUrl ?? "#"} rel="noopener noreferrer">Ver no site externo</a> : <ProductPurchaseControls
+            {appointment ? <ProductAppointment {...appointmentAction} productId={item.id} contactHref={whatsappReturn?.href} /> : item.salesDestination === "manual_handoff" && whatsappReturn ? <a className="mt-5 block rounded-xl bg-[color:var(--store-accent)] p-3 text-center font-semibold text-white" href={whatsappReturn.href} rel="noopener noreferrer" target="_blank">Pedir orçamento pelo WhatsApp</a> : item.salesDestination === "external_site" ? <a className="mt-5 block rounded-xl bg-blue-700 p-3 text-center font-semibold text-white" href={item.productUrl ?? "#"} rel="noopener noreferrer">Ver no site externo</a> : <ProductPurchaseControls
               cartUrl={storeCartUrl} disabled={!canCheckout} organizationId={organization.id} productId={item.id} className="mt-5 hidden sm:grid"
             />}
 
@@ -550,7 +551,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
         ) : null}
       </section>
 
-      {whatsappReturn && !commerceAgentEnabledForProduct ? (
+      {whatsappReturn && !whatsappBooking && !commerceAgentEnabledForProduct ? (
         <a
           href={whatsappReturn.href}
           className="fixed bottom-20 right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-2xl shadow-emerald-900/30 transition hover:bg-[#20bf5a] sm:bottom-7 sm:right-7"

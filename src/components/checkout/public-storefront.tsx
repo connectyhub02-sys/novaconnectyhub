@@ -8,7 +8,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ProductAppointment } from "@/components/checkout/product-appointment";
+import { ProductAppointment, TableBookingLink } from "@/components/checkout/product-appointment";
 import {
   Home,
   Loader2,
@@ -49,6 +49,7 @@ export type PublicStorefrontBranding = {
   logoUrl: string | null;
   logoAlt: string;
   whatsappHref?: string | null;
+  tableHref?: string | null;
 };
 
 export type PublicStorefrontSettings = {
@@ -108,7 +109,7 @@ export type PublicStorefrontProduct = {
   canCheckout: boolean;
   actionLabel?: string;
   /** Agendável: o botão abre os horários da Agenda dentro da própria loja. */
-  appointment?: { enabled: boolean; label: string };
+  appointment?: { enabled: boolean; label: string; whatsappOnly?: boolean; whatsappHref?: string | null };
   /** Sob consulta: o botão abre a conversa com a loja. */
   quote?: boolean;
   productUrl: string;
@@ -644,6 +645,7 @@ export function PublicStorefront({
         onToggleMobileMenu={() => setMobileMenuOpen((current) => !current)}
         mobileMenuOpen={mobileMenuOpen}
       />
+      <TableBookingLink href={branding.tableHref} />
       {mode === "home" ? (
         <>
           <StorefrontHero
@@ -1351,7 +1353,7 @@ function ProductCard({ product }: { product: PublicStorefrontProduct }) {
       </span>
     </a>
     {product.appointment ? (
-      <ProductAppointment compact productId={product.id} enabled={product.appointment.enabled} label={product.appointment.label} contactHref={contactHref} />
+      <ProductAppointment compact productId={product.id} {...product.appointment} contactHref={contactHref} />
     ) : product.quote ? (
       <a
         href={contactHref ?? productHref}

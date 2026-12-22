@@ -10,12 +10,14 @@ import { StorefrontPro } from "./storefront-pro";
 
 export function PublicStorefrontPro({
   config,
+  tableHref,
   products,
   storeSlug,
   tracking,
   initialHref = null,
 }: {
   config: StorefrontProConfig;
+  tableHref?: string | null;
   products: PublicStorefrontProduct[];
   storeSlug: string;
   tracking: PublicStorefrontTrackingParams;
@@ -23,7 +25,7 @@ export function PublicStorefrontPro({
   initialHref?: string | null;
 }) {
   const proProducts = useMemo(() => products.map(toStorefrontProProduct), [products]);
-  const live = useMemo(() => ({ organizationId: tracking.organizationId, storeSlug, tracking }), [tracking, storeSlug]);
+  const live = useMemo(() => ({ organizationId: tracking.organizationId, storeSlug, tracking, tableHref }), [tracking, storeSlug, tableHref]);
   const navRequest = useMemo(() => (initialHref ? { href: initialHref, key: 1 } : null), [initialHref]);
   return <StorefrontPro config={config} products={proProducts} rawProducts={products} live={live} navRequest={navRequest} />;
 }

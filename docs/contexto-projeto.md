@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Agenda na loja — 21/12/2026
+
+A vitrine e a página existente de cada item continuam como entrada. Não criar uma página independente de reserva. A aba Loja na configuração da agenda escolhe o canal dos itens com destino de agendamento. O formulário é preservado nas configurações anteriores e novas agendas começam pelo WhatsApp. A reserva de mesa é opcional e separada do cardápio, do carrinho e da entrega. Exige mesa com horários e canal habilitado. O atendimento usa a referência pública do item, limitada ao catálogo da conversa. Abrir o WhatsApp não reserva o horário. A gravação continua condicionada à escolha do cliente e à validação da disponibilidade.
+
 ## Consultas e Pesquisa — 21/12/2026
 
 O catálogo de referência da APIBrasil tem 650 produtos. O painel oferece por padrão os serviços executáveis e deixa o inventário de integrações para a administração. A operação interna usa a unidade ativa validada pelo servidor, o custo do fornecedor e o histórico exclusivo de `admin_internal`. O cliente usa a carteira de consultas, seus direitos por serviço e a tarifa de venda. Manter a simulação gratuita identificada e exigir revisão de preço e confirmação antes do envio pago. Respostas incertas exigem conferência no histórico e no fornecedor, sem reenvio automático.

@@ -120,7 +120,7 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
       <PublicTrackingContextBridge context={data.publicTrackingContext} />
       <StorePushOptIn storeSlug={data.storeSlug} storeName={data.branding.displayName} logoUrl={data.branding.logoUrl} />
       {proConfig ? (
-        <PublicStorefrontPro config={proConfig} products={data.products} storeSlug={data.storeSlug} tracking={data.tracking} initialHref={proHref} />
+        <PublicStorefrontPro tableHref={data.branding.tableHref} config={proConfig} products={data.products} storeSlug={data.storeSlug} tracking={data.tracking} initialHref={proHref} />
       ) : (
         <PublicStorefront initialSearch={typeof (await searchParams)?.q === "string" ? String((await searchParams)?.q) : ""}
           mode="shop"

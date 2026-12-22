@@ -109,6 +109,25 @@ export async function POST(request: NextRequest) {
         { onConflict: "organization_id" },
       );
       if (result.error) throw new Error("Falha ao salvar a agenda.");
+    } else if (body.action === "set_store_booking") {
+      if (!["direct", "whatsapp"].includes(body.channel) || typeof body.tableButton !== "boolean")
+        throw new Error("Escolha como o cliente poderá agendar na loja.");
+      const current = await requireAgendaActivation(client, org);
+      if (body.channel === "whatsapp" || body.tableButton) {
+        const team = await agendaTeam(client, org);
+        if (!current.whatsappEnabled || !team.options.some(a => a.enabled && a.connected && (!current.bookingAgentId || a.id === current.bookingAgentId)))
+          throw new Error("Conecte e habilite o WhatsApp responsável pela agenda antes de exibir o botão.");
+      }
+      if (body.tableButton) {
+        const tables = await client.from("customer_agenda_resources").select("weekly_hours")
+          .eq("organization_id", org).eq("enabled", true).eq("kind", "table");
+        if (tables.error || !tables.data?.some(t => t.weekly_hours?.length))
+          throw new Error("Cadastre uma mesa ativa com horários antes de exibir o botão de reservas.");
+      }
+      const saved = await client.from("customer_agenda_settings").update({
+        store_booking_channel: body.channel, store_table_button: body.tableButton, updated_at: new Date().toISOString(),
+      }).eq("organization_id", org).eq("enabled", true).select("organization_id").single();
+      if (saved.error) throw new Error("Não foi possível salvar as opções da loja.");
     } else if (body.action === "set_agent") {
       const choice = body.choice;
       if (choice !== "manual" && choice !== "auto") {

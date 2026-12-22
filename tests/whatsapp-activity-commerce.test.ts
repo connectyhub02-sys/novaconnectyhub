@@ -37,6 +37,21 @@ function fixture(activity: string, text = "ate um milhão eu consigo pagar") {
 }
 
 describe("activity-specific commercial execution", () => {
+  it("uses only active appointment items from this channel for an explicit store reference", () => {
+    const { call,product } = fixture("corretor_imoveis");
+    const id = "11111111-1111-4111-8111-111111111111";
+    const service = {...product,id,salesDestination:"appointment"};
+    const catalog = [{...service,id:"second"},service];
+    const text = "Olá! Quero agendar visita.\nItem: Imovel comercial\nReferência da agenda: https://example.org/loja/abc/produto/"+id;
+    const recent=[{direction:"inbound",text_content:text}];
+    expect(call("resolveStoreAgendaReference",catalog,text,[])).toMatchObject({id});
+    expect(call("resolveStoreAgendaReference",catalog,"Amanhã às 13h",recent)).toMatchObject({id});
+    for(const other of [[product],[{...service,status:"paused"}],[{...service,salesDestination:"connectyhub_checkout"}],[]])
+      expect(call("resolveStoreAgendaReference",other,text,[])).toBeNull();
+    for(const order of ["Quero pedir pizza para entrega","Quero outro serviço","Quero cancelar o pedido"])
+      expect(call("resolveStoreAgendaReference",catalog,order,recent)).toBeUndefined();
+    expect(call("resolveStoreAgendaReference",catalog,"Quero reservar uma mesa",[])).toBeUndefined();
+  });
   it.each(["Ipiranga", "Vila Ipiranga"])("uses the quoted %s for both photo and button, despite a later offer", async title => {
     const { context, product, send, requests } = fixture("corretor_imoveis", "me manda as fotos dessa pra eu ver");
     Object.assign(product, { title, salesDestination: "appointment" });

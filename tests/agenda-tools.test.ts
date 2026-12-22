@@ -43,13 +43,26 @@ function fixture(options: { leadName?: string | null; bookings?: Array<Record<st
   } };
   const agendaModule = serverModuleHarness<typeof Agent>("src/lib/automations/agenda-agent.ts", { "./agenda": agenda, "./agenda-activation": agendaActivation, "@/lib/billing/gemini-metering": { meterGeminiGenerationUsage: vi.fn() } }, [], { Date });
   const assertCurrent = vi.fn(async () => {});
-  const prepare = () => agendaModule.prepareAgendaTools({ client: client as never, organizationId: "org", conversationId: "chat", leadId: "lead", leadName: options.leadName === undefined ? "Ana" : options.leadName, agentId: "agent", runId: "run", assertCurrent });
+  const prepare = (extra: Pick<Parameters<typeof agendaModule.prepareAgendaTools>[0],"appointmentItems"|"storeItemId"> = {}) => agendaModule.prepareAgendaTools({ ...extra, client: client as never, organizationId: "org", conversationId: "chat", leadId: "lead", leadName: options.leadName === undefined ? "Ana" : options.leadName, agentId: "agent", runId: "run", assertCurrent });
   return { ...f, rpc, prepare, assertCurrent };
 }
 
 const existing = (extra: Record<string, unknown> = {}) => ({ id: "booked-1", organization_id: "org", resource_id: "resource", lead_id: "lead", starts_at: "2030-09-17T13:00:00.000Z", ends_at: "2030-09-17T14:00:00.000Z", party_size: 1, status: "booked", version: 3, confirmed_at: null, appointment_context: { catalog_item_id: "item-1" }, ...extra });
 
 describe("agenda by tools (flag v2): the agent interprets, the calendar decides", () => {
+  it("preserves the linked item even outside the first 20 and rejects stale links before writing", async () => {
+    const f = fixture();
+    const appointmentItems = Array.from({length: 25}, (_, i) => ({id:"item-"+i,title:"Casa",resourceId:"resource"}));
+    const invalid = await f.prepare({ appointmentItems,storeItemId:null });
+    expect(await invalid.execute("agendar_horario",{servico:"S1",inicio:monday13})).toMatchObject({ok:false});
+    expect(f.rpc).not.toHaveBeenCalled();
+    const s = await f.prepare({ appointmentItems,storeItemId:"item-24" });
+    expect(s.context).toContain("I1 = Casa");
+    expect(s.context).not.toContain("I2 = Casa");
+    expect(await s.execute("agendar_horario",{inicio:monday13})).toMatchObject({ok:true});
+    expect(f.rpc).toHaveBeenCalledWith("reserve_customer_appointment_item",expect.objectContaining({p_item:"item-24"}));
+  });
+
   it("gives the agent facts by short reference, never internal IDs, plus the tool rules", async () => {
     const f = fixture({ bookings: [existing()] });
     const session = await f.prepare();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CalendarDays, Check, Clock3, Settings2, X } from "lucide-react";
+import { CalendarDays, Check, Clock3, Settings2, Store, X } from "lucide-react";
 import type { AgendaResource } from "@/lib/automations/agenda";
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaTimezoneLabel, agendaTimezones } from "@/lib/automations/calendar-view";
@@ -11,6 +11,7 @@ import { PanelTabs } from "./panel-tabs";
 
 export type AgendaSettings = {
   enabled: boolean; timezone: string; default_resource_id?: string | null;
+  store_booking_channel?: 'direct' | 'whatsapp'; store_table_button?: boolean;
   booking_agent_id?: string | null; whatsapp_enabled?: boolean;
 };
 type Props = {
@@ -21,7 +22,7 @@ type Props = {
 type Draft = Omit<AgendaResource,"id"|"duration_minutes"|"capacity"|"return_days"> & {
   id?: string; duration_minutes: string; capacity: string; return_days: string;
 };
-type View = "list" | "general" | "edit";
+type View = "list" | "general" | "store" | "edit";
 const field="mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-blue-500";
 const button="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const primary="rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-50";
@@ -35,6 +36,45 @@ function draftFor(team:AgendaTeam, resource?:AgendaResource):Draft {
     enabled:true, blocked_dates:[], location_address:"",location_url:"",shared_space:"",
     weekly_hours:table?[{days:[2,3,4,5,6,7],start:"18:00",end:"23:00"}]:[{days:[1,2,3,4,5],start:"09:00",end:"18:00"}],
   };
+}
+
+function StoreBookingSettings({settings, resources, team, saving, action, onSaved}:
+  Pick<Props, "settings" | "resources" | "team" | "saving" | "action"> & {onSaved:()=>void}) {
+  const original = settings.store_booking_channel ?? "direct";
+  const [channel,setChannel] = useState(original);
+  const [tableButton,setTableButton] = useState(!!settings.store_table_button);
+  const hasTable = resources.some(r => r.kind === "table" && r.enabled && r.weekly_hours.length > 0);
+  const ready = settings.whatsapp_enabled !== false && team.options.some(a =>
+    a.connected && a.enabled && (!settings.booking_agent_id || a.id === settings.booking_agent_id));
+  const needsWhatsapp = channel === "whatsapp" || tableButton;
+  const changed = channel !== original || tableButton !== !!settings.store_table_button;
+  const showTables = tableButton || team.profile.owner === "Mesa" || resources.some(r=>r.kind === "table");
+  return <div className="space-y-5">
+    <fieldset disabled={saving} className="space-y-3">
+      <legend className="text-base font-semibold">Onde o cliente agenda?</legend>
+      <p className="text-slate-600">Vale apenas para itens do catálogo configurados para agendamento. Compras e pedidos de entrega continuam como estão.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(["whatsapp","direct"] as const).map(value=><label key={value} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${channel===value?"border-blue-600 bg-blue-50":"border-slate-200"}`}>
+          <input className="mt-1 accent-blue-700" name="booking-channel" type="radio" value={value} checked={channel===value} onChange={()=>setChannel(value)}/>
+          <span><strong className="block">{value==="whatsapp"?"Pelo WhatsApp":"Na página do item"}</strong>
+            <span className="mt-1 block text-sm text-slate-600">{value==="whatsapp"
+              ?"O cliente envia uma mensagem com o nome e o link do item e combina o horário na conversa."
+              :"O cliente escolhe o dia e o horário no formulário da loja."}</span></span>
+        </label>)}
+      </div>
+    </fieldset>
+    {showTables && <div className="rounded-xl border border-slate-200 p-4">
+      <label className="flex items-start gap-3 font-semibold">
+        <input type="checkbox" className="mt-1 accent-blue-700" checked={tableButton} disabled={saving || (!hasTable && !tableButton)} onChange={e=>setTableButton(e.target.checked)}/>
+        Mostrar “Reservar mesa pelo WhatsApp” na loja
+      </label>
+      <p className="ml-6 mt-1 text-slate-600">{hasTable?"O botão fica acima do cardápio. A reserva é separada do carrinho e do delivery.":"Cadastre uma mesa ativa com horários em Atendimentos para liberar esta opção."}</p>
+    </div>}
+    {needsWhatsapp && !ready && <p className="rounded-lg bg-amber-50 p-3 text-amber-900">Confira o responsável em Ajustes gerais e conecte o WhatsApp. Sem um canal disponível, o botão de agendamento pelo WhatsApp fica indisponível.</p>}
+    <button type="button" className="rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white disabled:opacity-50"
+      disabled={saving || !changed || (needsWhatsapp && !ready) || (tableButton && !hasTable)}
+      onClick={async()=>{if(await action({action:"set_store_booking",channel,tableButton}))onSaved();}}>Salvar opções da loja</button>
+  </div>;
 }
 
 export function AgendaSetup({settings,resources,team,error,saving,onClose,action}:Props) {
@@ -108,7 +148,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
           className={`flex items-center gap-1 border-b-2 pb-3 text-xs font-semibold sm:gap-2 sm:text-sm ${step===i?"border-blue-600 text-blue-700":"border-transparent text-slate-600"}`}>
           <span className={`grid size-5 place-items-center rounded-full text-xs sm:size-6 ${step===i?"bg-blue-700 text-white":"bg-slate-100"}`}>{step>i?<Check className="size-3"/>:i+1}</span>{label}</li>)}
       </ol> : <PanelTabs<View> label="Configurações da agenda" className="shrink-0 px-4 sm:px-7" value={view} onChange={v=>go(v)}
-        items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"general",label:"Ajustes gerais",icon:Settings2}]}/>}
+        items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"store",label:"Loja",icon:Store},{id:"general",label:"Ajustes gerais",icon:Settings2}]}/>}
       <div key={view+step} ref={body} className="min-h-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7">
         {notice && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-800">{notice}</p>}
         {view==="list" && <div className="space-y-4">
@@ -120,6 +160,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
             <button type="button" className={button} onClick={()=>edit(r)}>Editar</button></div>)}
           <p className="text-xs text-slate-600">Para oferecer um serviço na loja, vincule o item do catálogo à agenda correspondente. Confira o calendário padrão em Ajustes gerais.</p>
         </div>}
+        {view==="store" && <StoreBookingSettings settings={settings} resources={resources} team={team} saving={saving} action={action} onSaved={()=>setNotice("Preferências da loja salvas.")}/>}
         {view==="general" && <div className="space-y-5">
           {agentSelect}
           <button type="button" className={button} disabled={saving||choice===originalChoice} onClick={async()=>{if(await action({action:"set_agent",choice}))setNotice("Responsável atualizado.");}}>Salvar responsável</button>

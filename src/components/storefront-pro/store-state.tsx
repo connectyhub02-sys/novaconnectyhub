@@ -29,6 +29,7 @@ export function cartLineSummary(line: StoreCartLine): string[] {
 
 /** Loja real: carrinho salvo no navegador e pedido criado no checkout da ConnectyHub. */
 export type StoreLiveOptions = {
+  tableHref?: string | null;
   organizationId: string;
   storeSlug: string;
   tracking: PublicStorefrontTrackingParams;

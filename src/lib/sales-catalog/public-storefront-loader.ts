@@ -1,7 +1,5 @@
 import { judgeProductsForCompliance } from "@/lib/compliance/product-compliance";
-import { activityAppointmentLabel } from "@/lib/whatsapp/activity-profile";
-import { readAgendaActivation } from "@/lib/automations/agenda-activation";
-import { getAgentPromptTemplate } from "@/lib/whatsapp/agent-prompt-templates";
+import { loadStoreBooking, storeAppointment, type StoreBooking } from "./store-booking";
 import { isPublicCommerceAvailable } from "./public-commerce-access";
 import { getCommerceOfferPrice } from "@/lib/sales-catalog/commerce-offers";
 import type {
@@ -148,7 +146,7 @@ export async function loadPublicStorefrontPageData(input: {
     loadPublicStorefrontWhatsapp(client, organization.id, resolvedAgentId),
     getOrganizationSalesCatalogShippingSettings(client, organization.id).catch(() => null),
   ]);
-  const products = await loadStoreProducts(client, {
+  const { products, booking } = await loadStoreProducts(client, {
     storeSlug: publicSlug,
     organizationId: organization.id,
     leadId: tracking.leadId,
@@ -163,7 +161,7 @@ export async function loadPublicStorefrontPageData(input: {
   return {
     organizationId: organization.id,
     storeSlug: publicSlug,
-    branding: resolvePublicStorefrontBranding(organization, whatsapp, storefront),
+    branding: { ...resolvePublicStorefrontBranding(organization, whatsapp, storefront), tableHref: booking?.tableHref },
     storefront,
     products,
     // Como a loja entrega (passo a passo da página Loja / Catálogo → Entrega e Frete).
@@ -639,9 +637,8 @@ export async function loadStoreProducts(
     .map((item) => compliance.get(item.id)?.action === "block_checkout" ? { ...item, salesDestination: "manual_handoff" as const } : item)
     .sort(compareStoreCatalogItems);
 
-  const agendaEnabled = items.some(item => item.salesDestination === "appointment")
-    ? (await readAgendaActivation(client, input.organizationId).catch(() => ({ enabled: false }))).enabled : false;
-  return items.map((item) => mapStorefrontProduct(item, { ...input, agendaEnabled }, item.storeFeatured));
+  const booking = await loadStoreBooking(client, input).catch(() => null);
+  return { booking, products: items.map((item) => mapStorefrontProduct(item, { ...input, booking }, item.storeFeatured)) };
 }
 
 export function mapStorefrontProduct(
@@ -654,10 +651,11 @@ export function mapStorefrontProduct(
     conversationId: string | null;
     agentId: string | null;
     trackingLinkId: string | null;
-    agendaEnabled?: boolean;
+    booking?: StoreBooking;
   },
   isStoreFeatured: boolean,
 ): PublicStorefrontProduct {
+  const appointment = storeAppointment(item, input.storeSlug, input.booking ?? null);
   const salePrice = getCommerceOfferPrice(item);
   const basePrice = normalizeCurrencyAmount(item.price);
   const price = getCommerceOfferPrice(item);
@@ -687,10 +685,8 @@ export function mapStorefrontProduct(
     highlightLabel: isStoreFeatured ? item.highlightLabel ?? "Destaque" : item.highlightLabel ?? (compareAtLabel ? "Oferta" : null),
     isFeatured: isStoreFeatured,
     canCheckout,
-    actionLabel: item.salesDestination === "appointment" ? (input.agendaEnabled ? activityAppointmentLabel(getAgentPromptTemplate(item.activityProfile?.templateId).id) : "Ver detalhes") : undefined,
-    appointment: item.salesDestination === "appointment"
-      ? { enabled: Boolean(input.agendaEnabled), label: activityAppointmentLabel(getAgentPromptTemplate(item.activityProfile?.templateId).id) }
-      : undefined,
+    actionLabel: appointment ? (appointment.enabled || appointment.whatsappHref ? appointment.label : "Ver detalhes") : undefined,
+    appointment,
     quote: item.salesDestination === "manual_handoff" ? true : undefined,
     productUrl: buildLeadAwareSalesCatalogStoreProductUrl({
       storeSlug: input.storeSlug,

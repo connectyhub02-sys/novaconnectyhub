@@ -6,9 +6,17 @@ export const agendaUnavailableCustomerReply = "Isso a gente não oferece por aqu
 
 export async function readAgendaActivation(client: SupabaseClient, companyId: string) {
   const { data, error } = await client.from("customer_agenda_settings")
-    .select("enabled,timezone,default_resource_id").eq("organization_id", companyId).maybeSingle();
+    .select("enabled,timezone,default_resource_id,store_booking_channel,store_table_button,whatsapp_enabled,booking_agent_id").eq("organization_id", companyId).maybeSingle();
   if (error) throw new Error("Não foi possível verificar a agenda da empresa.");
-  return { defaultResourceId: data?.default_resource_id ?? null, enabled: data?.enabled === true, timezone: data?.timezone ?? "America/Sao_Paulo" };
+  return {
+    storeChannel: data?.store_booking_channel === "whatsapp" ? "whatsapp" as const : "direct" as const,
+    tableButton: data?.store_table_button === true,
+    whatsappEnabled: data?.whatsapp_enabled !== false,
+    bookingAgentId: data?.booking_agent_id as string | null | undefined,
+    defaultResourceId: data?.default_resource_id ?? null,
+    enabled: data?.enabled === true,
+    timezone: data?.timezone ?? "America/Sao_Paulo",
+  };
 }
 
 type BookableResource = { id: string; enabled: boolean; weekly_hours: unknown[] | null };
