@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+<<<<<<< HEAD
+## 22/12/2026 — Qualidade do número de WhatsApp e nota do Pixel (publicado, commit 5d2f92e0, slot b)
+
+- **WhatsApp oficial:** a qualidade aparece no botão de cada número, em todas as abas, e em Meus números com envio, limite de 24 h e motivos (`view=quality`, cache de 10 min). `UNKNOWN` da Meta passou a ser "Sem nota ainda"; antes aparecia "Não informada".
+- **Pixel:** Medição e pixel mostra a nota de 0 a 10 por evento (Dataset Quality API) e o que falta. Também em `quality` no GET `/pixel/events` da API. As faixas Ótima, Boa, Regular e Baixa são do painel.
+- **Consulta só de leitura na conta da sede:** número final 8233 sem nota, limite 250, envio limitado por verificação da empresa não concluída (141010) e nome de exibição não aprovado. Nota do Pixel autorizada, porém vazia, sem eventos. Confirmados com resposta real a estimativa de público e o histórico de 30 dias da sétima leva.
+- Inclui a publicação de Automações (0587f9f1). Verificado: 1.169 testes, TypeScript, ESLint, telas a 390 e 1.366 px com dados simulados, saúde, rotas privadas e 83 funções no Inngest. Sem migração.
+- **Pendente:** ver a nota do Pixel com eventos reais. Titular concluir a verificação da empresa e a aprovação do nome na Meta.
+
 ## 22/12/2026 — Meta Ads, sétima leva: estimativa, públicos prontos, limites de gasto, datas fortes, valor da compra e histórico da Meta (publicado, commit 834087fb, slot b)
 
 - **Estimativa** ao lado da criação manual: tamanho do público pela Meta (`reachestimate`) e previsão por dia calculada com o histórico de 30 dias da própria conta, pois a Meta retirou a curva de resultados. Com menos de 5 resultados, não prevê.
@@ -9,6 +18,14 @@
 - **Painel:** as abas do `PanelTabs` descem de linha em vez de rolar. A tabela das contas só de relatório ganhou nove métricas. A análise com IA foi para o topo e recebe todas as campanhas com métricas (100 uma a uma, demais somadas; antes, só 20).
 - Verificado: 1.164 testes, TypeScript, ESLint, telas com dados simulados a 390 e 1.536 px, saúde, rotas privadas e 83 funções no Inngest.
 - **Falta confirmar em uso real:** resposta da estimativa, criação de públicos de vídeo e formulário, permissão da conta e unidade do aumento por data, permissão para valor e ROAS, janela do histórico da Meta. Nenhuma campanha real foi criada ou alterada, e nenhuma análise com IA foi executada.
+=======
+## 22/12/2026 — Automações e retomadas da sede
+
+- Publicação 0587f9f1 no slot A às 10h29 de Brasília, com o slot B (834087fb) preservado. Sem migração ou alteração de configuração. Saúde, arquivos, proteção de rotas e GET assinado do Inngest conferidos (83 funções).
+- Painéis autenticados da sede e da Buffalo Mass carregaram os três controles de Status e os resultados. O menu da plataforma apareceu apenas na administração, com 29 fluxos ativos. Monitor da sede com as 23 falhas anteriores. Consulta após o deploy confirmou 23 falhas, última atualização em 16/12, sem envio e sem reprocessamento.
+- Verificações locais incluíram 2.984 testes aprovados, dois ignorados, TypeScript, ESLint e ensaio de navegação em 390 e 1.260 px. A exportação foi testada com dados simulados. Nenhuma mensagem ou cobrança de teste em produção.
+- Pendente confirmar a primeira retomada natural da sede após a correção. O teste simulado validou o vínculo do agente e os bloqueios por organização, setor e responsável.
+>>>>>>> codex/automacoes-unificadas-2212
 
 ## 22/12/2026 — Saldo do Google, recarga antiga, fila de mídias e clientes por ramo
 

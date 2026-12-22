@@ -1,5 +1,13 @@
 # Contexto da ConnectyHub
 
+## Automações da empresa e da plataforma — 22/12/2026
+
+A empresa usa Automações no painel do cliente ou no espelho da operação. Os submenus separam relacionamento, Instagram e Facebook e acompanhamento. A operação interna com permissão de administrador também recebe os fluxos de assinatura, carrinho, cobrança e histórico da plataforma. O antigo /admin/automacoes redireciona para o mesmo ambiente. A seleção da empresa continua no seletor do painel.
+
+Status dos leads usa a empresa da operação para consultar o número e salvar apenas visualização, reação ou comentário. As demais rotinas de publicação mantêm o escopo anterior. Nas retomadas da sede, o número precisa estar conectado à organização interna ativa e vinculado ao agente de WhatsApp da plataforma no mesmo setor. O agente da conversa e os responsáveis continuam sendo conferidos antes do envio. Não reabrir as 23 falhas de verificação anteriores à publicação.
+
+Atividade ao vivo acompanha as últimas 100 execuções de relacionamento, com atualização a cada 10 segundos enquanto a seção estiver visível e ativa. O CSV usa a data da última atualização no fuso da empresa e inclui todas as linhas do período, independentemente da busca. A partir de 50 mil registros é preciso dividir o período. Resultados agrupa os envios por tipo nos últimos 1, 7, 30 ou 90 dias e atualiza a cada minuto. Conta envios com resposta nas 48 horas seguintes. A venda confirmada é associada à recuperação do próprio pedido ou à última retomada do lead nos sete dias anteriores ao pagamento. A atribuição indica associação temporal.
+
 ## Google Agenda, Meet e lembretes — 21/12/2026
 
 A empresa escolhe a conta Google por atendimento individual com uma vaga. A conexão exige autorização explícita no painel. Novas reservas consultam a disponibilidade do calendário principal. Criação, remarcação e cancelamento partem da ConnectyHub. O painel mostra a sincronização e permite nova tentativa. A desconexão preserva eventos já criados no Google. Meet e convite por e-mail são opcionais e começam desligados. As mesas, os pedidos e o checkout não dependem do Google.
