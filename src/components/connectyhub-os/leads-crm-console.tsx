@@ -3962,6 +3962,22 @@ function LeadDetailsModal({
                 ]}
               />
               {fileSection === "resumo" ? <InfoPanel title="Resumo inteligente" text={lead.summary} /> : null}
+              {fileSection === "resumo" && lead.phoneBusinesses && (
+                <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
+                  <h3 className="font-semibold text-slate-950">Possíveis empresas pelo telefone</h3>
+                  {lead.phoneBusinesses.companies.map(company => (
+                    <div className="space-y-1 break-words border-t border-slate-100 pt-2" key={company.cnpj}>
+                      {company.name && <strong className="block text-slate-900">{company.name}</strong>}
+                      <p>CNPJ {company.cnpj.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5")}</p>
+                      <p>{[company.location, company.activity].filter(Boolean).join(" · ")}</p>
+                      <p>{company.confirmation === "matched" ? "Telefone conferido no cadastro" : "Sem conferência externa"}</p>
+                    </div>
+                  ))}
+                  {lead.phoneBusinesses.limited && <p>Telefone compartilhado. Exibindo até três CNPJs.</p>}
+                  <p>Receita Federal · {lead.phoneBusinesses.month} · Consulta em {new Date(lead.phoneBusinesses.checkedAt).toLocaleDateString("pt-BR")}</p>
+                  <p>O vínculo não confirma a titularidade do telefone.</p>
+                </section>
+              )}
               <div hidden={fileSection!=="resumo"}><LeadChannels lead={lead} contacts={contacts} select={item=>{setLinked(item);if(item)setMobileTab("messages");}} /></div>
               {fileSection === "qualificacao" ? <QualificationGrid lead={lead} /> : null}
               {fileSection === "origem" ? <LeadTechnicalFile lead={lead} /> : null}

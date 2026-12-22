@@ -26,6 +26,7 @@ export async function postBatch(r:Request,a:BatchAccess){try{
   const length=Number(r.headers.get('content-length'));if(!length||length>MAX_BATCH_BYTES+65536)throw new Error('INTELLIGENCE_FILE_TOO_LARGE');
   const form=await r.formData();const file=form.get('file');if(!(file instanceof File))throw new Error('INTELLIGENCE_FILE_REQUIRED');
   const table=await readBatchFile(Buffer.from(await file.arrayBuffer()),file.name);const code=String(form.get('serviceCode')??'');const service=await getPricedConsultationService(code,a.client);if(!service)throw new Error('INTELLIGENCE_SERVICE_NOT_FOUND');
+  if(service.code==='local.phone.companies')throw new Error('INTELLIGENCE_PROVIDER_BATCH_DENIED');
   const w=await getIntelligenceWalletSummary(a.organizationId,a.client);const quote=calculateIntelligenceQuote(service,table.totalRows,w.serviceDiscounts[service.code]??0);
   if(form.get('action')!=='create')return Response.json({headers:table.headers,rows:table.rows.slice(0,10),totalRows:table.totalRows,quote});
   const sandbox=form.get('sandbox')==='true';if(!sandbox&&(!w.hasAccess||w.availableCredits<quote.totalCredits))throw new Error('INTELLIGENCE_BALANCE_INSUFFICIENT');

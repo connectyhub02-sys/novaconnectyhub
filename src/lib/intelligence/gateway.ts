@@ -1,3 +1,5 @@
+import {COMPANY_PHONE_SERVICE,phoneFormats} from './phone-companies';
+import {companySearchOutput} from './company-phone-index';
 import {isPanelReport} from './report-access';
 import {reviewedApiBrasilRequest} from './providers/apibrasil-contract-execution';
 import {assertConsultationServiceReady} from './availability';
@@ -42,6 +44,10 @@ export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,cl
  const missing=service.requiredFields.filter(f=>f==='purpose'?!req.purpose?.trim():!String(req.input[f]??'').trim());
  if(service.code==='local.row.sanitize'?!Object.values(req.input).some(v=>String(v??'').trim()):missing.length>0)throw new Error('INTELLIGENCE_FIELDS_REQUIRED');
  if(service.requiresAuthorization&&!req.sandbox&&(!req.authorizationGranted||!req.purpose?.trim()))throw new Error('INTELLIGENCE_AUTHORIZATION_REQUIRED');
+ if(service.code===COMPANY_PHONE_SERVICE){
+  if(req.channel==='batch')throw Error('INTELLIGENCE_PROVIDER_BATCH_DENIED');
+  if(!phoneFormats(req.input.phone).length)throw Error('INTELLIGENCE_INPUT_INVALID');
+ }
  reviewedApiBrasilRequest(service.code,req.input);
  const base={serviceCode:service.code,priceVersion:INTELLIGENCE_PRICE_VERSION,missingFields:[],warnings:[],creditsCharged:0,amountBrl:0};
  // Live failures never silently become synthetic successes.
@@ -62,7 +68,8 @@ export async function executeIntelligenceQuery(req:ExecuteIntelligenceRequest,cl
   const quote=calculateIntelligenceQuote(service,1,wallet.serviceDiscounts[service.code]??0);
   if(req.maxCredits!==undefined&&(!Number.isFinite(req.maxCredits)||quote.totalCredits>req.maxCredits))throw new Error('INTELLIGENCE_PRICE_CHANGED');
   await reserveIntelligenceCredits({walletOrganizationId:req.walletOrganizationId,executorOrganizationId:req.executorOrganizationId,requestId,serviceCode:service.code,channel:req.channel,priceVersion:base.priceVersion,amountCredits:quote.totalCredits,idempotencyKey:req.idempotencyKey,metadata:{agentId:req.agentId,leadId:req.leadId,projectId:req.projectId,purpose:req.purpose,authorizationGranted:req.authorizationGranted,budgetScope:req.budgetScope,dailyLimit:req.dailyLimit,leadLimit:req.leadLimit}},client);reserved=true;
-  const local=executeLocalService(service.code,req.input);let result:Record<string,unknown>|null=local?.result??null;let warnings=local?.warnings??[];
+  const local=service.code===COMPANY_PHONE_SERVICE?await companySearchOutput(client,req.input.phone):executeLocalService(service.code,req.input);
+  let result:Record<string,unknown>|null=local?.result??null;let warnings=local?.warnings??[];
   let sourceCheckedAt:string|undefined;let fromCache=false;
   if(!local){
    if(req.channel==='batch'&&service.provider!=='local')throw new Error('INTELLIGENCE_PROVIDER_BATCH_DENIED');

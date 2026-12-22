@@ -1,5 +1,28 @@
 # Operações da VPS
 
+## Índice de contatos comerciais
+
+O serviço de consultas lê somente `/app/data/company-phones/phones.idx`, montado como
+somente leitura pelo Compose. A geração fica fora do processo web. Para atualizar,
+use a competência publicada na [Receita Federal](https://arquivos.receitafederal.gov.br/index.php/s/YggdBLfdninEJX9).
+Exemplo para dezembro de 2026, com o [espelho da Casa dos Dados](https://dados-abertos-rf-cnpj.casadosdados.com.br/arquivos/).
+
+```sh
+nice -n 15 ionice -c 3 python3 deploy/ops/company-phones.py 2026-12 --mirror-date 2026-12-13
+```
+
+Sem `--mirror-date`, o script lê os arquivos diretamente da Receita. Verifique 12 GiB livres.
+Cada ZIP deve ter o tamanho indicado pela Receita e passar pela leitura completa com CRC.
+É possível repetir a execução interrompida para retomar partes do mesmo mês. A troca do arquivo é
+atômica e a aplicação não exige reinício para atualizar o mês. A rotina não agenda downloads.
+Para a primeira instalação, conclua a carga antes de montar a pasta `published`.
+
+O arquivo tem cabeçalho ASCII de oito bytes (AAAA-MM e LF), seguido de linhas únicas
+ordenadas em locale C de 31 bytes (16 caracteres de SHA-256 do DDD e telefone, 14 do CNPJ e LF).
+Só entram os dois campos de telefone de estabelecimentos ativos. O resumo de um telefone não é
+anonimização. Mantenha o diretório privado e fora da web. Não publique o índice no Git.
+Uma base ausente ou inválida gera indisponibilidade sem tentar novamente o fornecedor pago.
+
 - `inngest-retention.sh <container-postgres> [dias=3] [--vacuum-full]`: apaga o histórico de execuções do Inngest
   (spans, traces, trace_runs, history, events e execuções concluídas) mais antigo que N dias, em lotes. A fila e o
   estado em andamento ficam no Redis e não são tocados; execuções não concluídas são preservadas. `--vacuum-full`

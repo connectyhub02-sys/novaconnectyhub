@@ -31,6 +31,13 @@ import type { overview } from '@/lib/intelligence/panel';
 import { IntelligenceBatchPanel } from './intelligence-batch-panel';
 import { isPanelReport } from '@/lib/intelligence/report-access';
 import { ReportFields } from './consultation-report';
+import {
+  companySummary,
+  COMPANY_PHONE_SERVICE,
+  isCompanyPhoneReport,
+  type PhoneCompanies,
+} from '@/lib/intelligence/phone-companies';
+import { PhoneCompanyPanel, type PhoneSearchState } from './phone-companies';
 import styles from './consultations.module.css';
 type Overview = Awaited<ReturnType<typeof overview>>;
 type Service = Overview['catalog'][number] & { costBrl?: number | null; source?: string };
@@ -73,6 +80,7 @@ const groups: Record<string, string> = {
   pessoas_contatos: 'Telefone e identidade',
 };
 const priority = [
+  COMPANY_PHONE_SERVICE,
   'br.cpf.profile',
   'br.phone.records',
   'br.cpf.status',
@@ -142,6 +150,8 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
     [accepted, setAccepted] = useState(false),
     [returnTo, setReturnTo] = useState('');
   const [recharge, setRecharge] = useState<string>();
+  const [companies, setCompanies] = useState<PhoneSearchState | null>(null);
+  const companyRun = useRef(0);
   const purchaseKey = useRef(''),
     lock = useRef(false);
   const plan = data?.plans.find((p) => p.code === selectedPlan);
@@ -200,7 +210,7 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
             (1 - (s.discountEligible ? (data?.wallet.serviceDiscounts[s.code] ?? 0) : 0) / 100)
           ).toFixed(6),
         ) / 100;
-  const reportOptions = services.filter((s) => isPanelReport(s.code) && has(s));
+  const reportOptions = services.filter((s) => (isPanelReport(s.code) || s.code === COMPANY_PHONE_SERVICE) && has(s));
   const quick = reportOptions.find((s) => s.code === quickCode) ?? reportOptions[0];
   const rank = (s: Service) => (priority.includes(s.code) ? priority.indexOf(s.code) : 100);
   const term = fold(query.trim());
@@ -231,12 +241,46 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
     fields.every((f) => !service.requiredFields.includes(f) || input[f]?.trim()) &&
     fields.some((f) => input[f]?.trim());
   const balance = data?.wallet.availableCredits ?? 0;
-  const insufficient =
-    service &&
-    (!internal
-      ? (commit?.price ?? price(service)) * 100 > balance + 1e-7
-      : service.source === 'APIBrasil' && summary?.account && summary.account.balance < price(service));
+  const phoneReport = isCompanyPhoneReport(code);
+  const businessService = services.find((s) => s.code === COMPANY_PHONE_SERVICE && has(s));
+  const businessReport =
+    result?.serviceCode === COMPANY_PHONE_SERVICE && !result.sandbox
+      ? (result.result as PhoneCompanies | null)
+      : null;
+  const unitId = internal ? summary?.unit?.id : data?.wallet.organizationId;
+  const canReviewPhone =
+    internal && phoneReport && service && has(service) && ready && authorized && !!purpose.trim() && !!unitId;
+  function clearCompanies() {
+    companyRun.current++;
+    setCompanies(null);
+  }
+  async function checkCompanies(saved?: Receipt) {
+    if (!unitId || (saved ? saved.sandbox || !isCompanyPhoneReport(saved.serviceCode) : !canReviewPhone))
+      return;
+    const run = ++companyRun.current;
+    setCompanies({});
+    try {
+      const match = await json<PhoneCompanies>('/api/intelligence/phone-companies', {
+        internal,
+        unitId,
+        serviceCode: saved?.serviceCode ?? code,
+        ...(saved
+          ? { requestId: saved.requestId }
+          : { phone: input.phone, purpose, authorizationGranted: authorized }),
+      });
+      if (run === companyRun.current) setCompanies({ data: match });
+    } catch (e) {
+      if (run === companyRun.current)
+        setCompanies({
+          error:
+            e instanceof Error && e.name === 'INTELLIGENCE_INPUT_INVALID'
+              ? 'Confira o telefone com DDD. A busca complementar precisa de um número brasileiro válido.'
+              : 'A busca de empresas está indisponível. Nenhuma consulta paga foi repetida.',
+        });
+    }
+  }
   function choose(next = '') {
+    clearCompanies();
     setCode(next);
     setInput({});
     setPurpose('');
@@ -247,6 +291,37 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
     setPending(false);
     setTab('Consultar');
   }
+  const checkingCompanies = !!companies && !companies.data && !companies.error;
+  const companyPanel = companies && (
+    <PhoneCompanyPanel
+      search={companies}
+      onSearch={
+        !busy && !pending && !commit && services.some((s) => s.code === 'web.search' && has(s))
+          ? (q) => {
+              choose('web.search');
+              setInput({ query: q });
+            }
+          : undefined
+      }
+    />
+  );
+  const exportReceipt =
+    result && businessReport
+      ? { ...result, result: companySummary(businessReport) }
+      : result && !result.sandbox && companies?.data
+        ? {
+            ...result,
+            result: {
+              empresas_por_telefone: companySummary(companies.data),
+              resultado_original: result.result,
+            },
+          }
+        : result;
+  const insufficient =
+    service &&
+    (!internal
+      ? (commit?.price ?? price(service)) * 100 > balance + 1e-7
+      : service.source === 'APIBrasil' && summary?.account && summary.account.balance < price(service));
   function go(next: string) {
     choose();
     setTab(next);
@@ -272,6 +347,7 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
       : (await json<{ totalCredits: number }>(endpoint, { action: 'quote', serviceCode: code, quantity: 1 }))
           .totalCredits / 100;
     setCommit({ price: unitPrice, key: crypto.randomUUID(), unitId: summary?.unit?.id });
+    if (canReviewPhone && (!companies || companies.error)) void checkCompanies();
   }
   async function execute(sandbox: boolean) {
     if (!service || !ready || (!sandbox && (!commit || pending))) return;
@@ -290,6 +366,7 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
     try {
       const receipt = await json<Receipt>(internal ? '/api/admin/intelligence/execute' : endpoint, body);
       setResult(receipt);
+      if (!sandbox && !companies && phoneReport) void checkCompanies(receipt);
       setCommit(null);
       if (!sandbox) await load();
     } catch (e) {
@@ -567,6 +644,7 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
                         )[f]
                       }
                       onChange={(e) => {
+                        clearCompanies();
                         setInput({ ...input, [f]: e.target.value });
                         setError('');
                       }}
@@ -580,7 +658,10 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
                   <input
                     placeholder="Ex. Conferência de cadastro"
                     value={purpose}
-                    onChange={(e) => setPurpose(e.target.value)}
+                    onChange={(e) => {
+                      clearCompanies();
+                      setPurpose(e.target.value);
+                    }}
                   />
                 </label>
               )}
@@ -589,12 +670,54 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
                   <input
                     type="checkbox"
                     checked={authorized}
-                    onChange={(e) => setAuthorized(e.target.checked)}
+                    onChange={(e) => {
+                      clearCompanies();
+                      setAuthorized(e.target.checked);
+                    }}
                   />
                   Tenho autorização para consultar esses dados.
                 </label>
               )}
             </fieldset>
+            {phoneReport && !internal && businessService && !commit && (
+              <>
+                <small>
+                  O relatório inclui o cruzamento com CNPJs ativos. Para começar só pela base pública, escolha
+                  a consulta abaixo e revise o preço.
+                </small>
+                <button
+                  type="button"
+                  className={styles.back}
+                  disabled={busy}
+                  onClick={() => {
+                    const current = input.phone;
+                    choose(COMPANY_PHONE_SERVICE);
+                    setInput({ phone: current ?? '' });
+                  }}
+                >
+                  <Building2 size={16} /> Empresas por telefone · {money(price(businessService))} se encontrar
+                </button>
+              </>
+            )}
+            {phoneReport && internal && has(service) && (
+              <>
+                <small>
+                  A revisão confere empresas na base pública com e sem o nono dígito quando aplicável. Você
+                  pode consultar só essa base antes de pagar.
+                </small>
+                {!commit && (!companies || companies.error) && (
+                  <button
+                    type="button"
+                    className={styles.back}
+                    disabled={busy || !canReviewPhone}
+                    onClick={() => void checkCompanies()}
+                  >
+                    <Building2 size={16} /> Consultar empresas sem custo
+                  </button>
+                )}
+                {companyPanel}
+              </>
+            )}
             {!commit && (
               <button
                 className={styles.back}
@@ -609,6 +732,12 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
           <aside className={styles.panel}>
             <div className={styles.brand}>{internal ? 'Uso interno' : 'Resumo da consulta'}</div>
             <h2>{money(commit?.price ?? price(service))}</h2>
+            {!internal && code === COMPANY_PHONE_SERVICE && (
+              <p>
+                Uma cobrança por consulta com resultado, mesmo com vários CNPJs. Sem vínculo encontrado, o
+                saldo fica intacto.
+              </p>
+            )}
             {internal ? (
               <p>Custo estimado · {service.source}. A carteira do cliente não será utilizada.</p>
             ) : (
@@ -648,7 +777,7 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
                 </p>
                 <button
                   className={styles.primary}
-                  disabled={busy}
+                  disabled={busy || checkingCompanies}
                   onClick={() => void act(() => execute(false))}
                 >
                   {busy ? (
@@ -705,16 +834,31 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
           {result.warnings?.map((w) => (
             <p key={w}>{w}</p>
           ))}
+          {!result.sandbox && isCompanyPhoneReport(result.serviceCode) && (
+            <>
+              {(result.result as { situacao?: string } | null)?.situacao === 'nada_consta' && (
+                <strong>
+                  A consulta original não encontrou cadastro. Confira a busca complementar abaixo.
+                </strong>
+              )}
+              {companyPanel}
+              {companies?.error && (
+                <button className={styles.back} disabled={busy} onClick={() => void checkCompanies(result)}>
+                  <RefreshCw size={15} /> Tentar novamente só a busca gratuita
+                </button>
+              )}
+            </>
+          )}
           <div className={styles.bar}>
             <strong>Relatório detalhado</strong>
             <button
               type="button"
               className={styles.primary}
-              disabled={busy}
+              disabled={busy || (!result.sandbox && checkingCompanies)}
               onClick={() =>
                 void act(async () => {
                   const { buildConsultationPdf } = await import('@/lib/intelligence/report-pdf');
-                  const bytes = await buildConsultationPdf(name(result.serviceCode), result);
+                  const bytes = await buildConsultationPdf(name(result.serviceCode), exportReceipt ?? result);
                   const url = URL.createObjectURL(
                     new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }),
                   );
@@ -729,7 +873,11 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
               <Download size={16} /> Baixar PDF
             </button>
           </div>
-          <ReportFields data={result.result} expanded={isPanelReport(result.serviceCode)} />
+          {businessReport ? (
+            <PhoneCompanyPanel search={{ data: businessReport }} standalone />
+          ) : (
+            <ReportFields data={result.result} expanded={isPanelReport(result.serviceCode)} />
+          )}
           <div className={styles.bar}>
             <button className={styles.primary} onClick={() => choose()}>
               Nova consulta
@@ -737,9 +885,10 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
             {!result.sandbox && (
               <button
                 className={styles.back}
+                disabled={checkingCompanies}
                 onClick={() => {
                   const url = URL.createObjectURL(
-                    new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' }),
+                    new Blob([JSON.stringify(exportReceipt, null, 2)], { type: 'application/json' }),
                   );
                   const a = document.createElement('a');
                   a.href = url;
@@ -807,7 +956,9 @@ export function IntelligenceConsole({ internal = false }: { internal?: boolean }
                         endpoint + '?requestId=' + encodeURIComponent(h.id),
                       );
                       if (!r.response) throw Error('O resultado expirou ou está indisponível.');
+                      clearCompanies();
                       setResult(r.response);
+                      void checkCompanies(r.response);
                       setTab('Consultar');
                     })
                   }

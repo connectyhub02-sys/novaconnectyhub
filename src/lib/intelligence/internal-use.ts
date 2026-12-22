@@ -1,6 +1,8 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/service';
 import { encryptCredentialValue, decryptCredentialValue } from '@/lib/security/credentials-crypto';
+import { COMPANY_PHONE_SERVICE } from './phone-companies';
+import { companySearchOutput } from './company-phone-index';
 import { getConsultationCatalog } from './availability';
 import { executeIntelligenceQuery, requestFingerprint } from './gateway';
 import { executeLocalService } from './local-services';
@@ -84,7 +86,9 @@ export async function executeInternalConsultation(
         metadata: { serviceCode: service.code },
       });
     if (audit) throw Error('INTELLIGENCE_UNAVAILABLE');
-    const local = executeLocalService(service.code, input);
+    const local = service.code === COMPANY_PHONE_SERVICE
+      ? await companySearchOutput(client, input.phone)
+      : executeLocalService(service.code, input);
     let output: {
       result: Record<string, unknown> | null;
       warnings: string[];
