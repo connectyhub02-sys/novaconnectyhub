@@ -1695,7 +1695,8 @@ function extractMessageSnapshot(payload: JsonRecord): MessageSnapshot {
     providerMessageId,
     providerChatId,
     phoneNumber: isGroupChat ? null : normalizePhone(providerChatId),
-    displayName: findString(messageRecord, ["pushName", "senderName", "name", "notifyName", "profileName"]),
+    // On outbound messages the sender is our own account: its profile name must never identify the contact.
+    displayName: outbound === true ? null : findString(messageRecord, ["pushName", "senderName", "name", "notifyName", "profileName"]),
     profileImageUrl: readLeadProfileImageUrl(messageRecord) ?? readLeadProfileImageUrl(payload),
     isGroupChat,
     fromMe,

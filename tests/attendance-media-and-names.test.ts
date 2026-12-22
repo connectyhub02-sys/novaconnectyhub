@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as contactMessages from "@/lib/automations/lead-contact-message";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 import { classifyWhatsappLeadDisplayName, resolveAttendanceLeadName, resolveLeadDisplayName, resolveLeadPersonalName } from "@/lib/whatsapp/lead-names";
 import type * as Media from "@/lib/whatsapp/message-media";
@@ -94,5 +95,19 @@ describe("lead identities", () => {
     const input = { displayName: "Qual o valor", metadata: { whatsapp_display_name: "Maria Silva" } };
     expect(resolveLeadDisplayName(input)).toBe("Maria Silva");
     expect(resolveLeadPersonalName(input)).toBeNull();
+  });
+  it("never shows our own account name saved from an outbound message as the contact", () => {
+    const own = { last_provider_display_name: "Eliane Dias - ConnectyHub", last_provider_display_name_direction: "outbound" };
+    expect(resolveAttendanceLeadName({ displayName: null, metadata: own })).toBeNull();
+    expect(resolveAttendanceLeadName({ displayName: null, metadata: own, accountContactName: "Luna" })).toBe("Luna");
+    expect(resolveAttendanceLeadName({ displayName: null, metadata: { ...own, last_provider_display_name_direction: "inbound" } })).toBe("Eliane Dias - ConnectyHub");
+  });
+  it.each([[true, null], [false, "Eliane Dias - ConnectyHub"]])("reads the sender name as the contact only when we did not send it (fromMe=%s)", (fromMe, expected) => {
+    const ingest = serverModuleHarness<{ extractMessageSnapshot: (payload: unknown) => { displayName: string | null; direction: string; phoneNumber: string } }>(
+      "src/lib/whatsapp/webhook-ingest.ts", { "@/lib/automations/lead-contact-message": contactMessages, "./lead-avatar-sync": { readLeadProfileImageUrl: () => null } }, ["extractMessageSnapshot"]);
+    const snapshot = ingest.extractMessageSnapshot({ data: {
+      id: "m1", messageid: "m1", chatid: "5511996451312@s.whatsapp.net", fromMe, senderName: "Eliane Dias - ConnectyHub", text: "Sim",
+    } });
+    expect(snapshot).toMatchObject({ displayName: expected, direction: fromMe ? "outbound" : "inbound", phoneNumber: "5511996451312" });
   });
 });

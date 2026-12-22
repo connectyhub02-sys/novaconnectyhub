@@ -157,7 +157,9 @@ export function resolveLeadDisplayName(input: LeadNameInput) {
   const personalName = resolveLeadPersonalName(input);
   if (personalName) return personalName;
   const metadata = readRecord(input.metadata);
-  for (const candidate of [metadata?.whatsapp_display_name, metadata?.last_provider_display_name]) {
+  // Older records kept our own account's profile name when we were the sender.
+  const providerName = metadata?.last_provider_display_name_direction === "outbound" ? null : metadata?.last_provider_display_name;
+  for (const candidate of [metadata?.whatsapp_display_name, providerName]) {
     if (classifyWhatsappLeadDisplayName(candidate) !== "unknown") return normalizeLeadNameCandidate(candidate);
   }
   return null;
