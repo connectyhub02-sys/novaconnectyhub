@@ -6,6 +6,14 @@
 - A primeira montagem falhou no servidor por tempo esgotado do Docker, com carga alta; a repetição passou. O site não foi afetado.
 - **Pendente de decisão:** no Início, "Clientes ativos" e "Retenção" ainda contam testes encerrados como ativos.
 
+## 22/12/2026 — Agenda guiada e identificação visual das integrações
+
+Às 16h56 de Brasília, o slot A entrou em produção com `2d0181d6a992c4da369082e9b08755d9c75dd1c4`. O slot B permanece saudável em `504ed2e9c7d894566454db84f53cd7260b771a98`. A imagem intermediária ef234a21 foi descartada depois da ativação. A migração 0339 acrescentou o canal `both` e a verificação do período na transação de reserva. As cinco configurações e os dois atendimentos foram comparados nos dois sentidos antes do commit da transação. Backup privado em `/var/backups/connectyhub/manual/agenda-periodos-20261222T195617` com sufixos `.sql.gz` e `-rpc.sql`. Não desfazer a migração após o uso de períodos ou do canal duplo sem uma análise dos cadastros.
+
+Google Calendar API ativada e confirmada no projeto Connectyhub. O escopo calendar.events.owned não constava na lista verificada. A revisão desse acesso continua pendente. A sede tem um atendimento individual, um canal de WhatsApp conectado e um responsável com avisos ativos. Nenhum calendário Google conectado à sede. Não houve consentimento, criação de sala real, envio de mensagem ou submissão para análise. Ver [roteiro de verificação](agenda-verificacao-google.md).
+
+Passaram 3.177 testes com dois ignorados. Os cinco arquivos com avisos de encerramento passaram isoladamente sem os avisos. TypeScript, ESLint, build de 173 páginas e simulações de cadastro e edição em 320, 390 e 1.140 px aprovados. Conferidos em produção a saúde, a versão, a proteção das duas rotas, os SVGs e links no pacote da agenda e a consulta autenticada das 83 funções do Inngest. A sessão do navegador foi reiniciada antes da inspeção autenticada final. A criação do evento, do Meet e a entrega às duas partes precisam de homologação com conta e contatos autorizados.
+
 ## 22/12/2026 — Empresas repetidas arquivadas e receita sem atrasos (publicado, commit 71206479, slot b)
 
 - **Cadastros de junho:** 550 cópias de 7 empresas (515 criadas em 29/06 em 12 minutos, 5 donos). Não eram clientes. Arquivadas com `metadata.duplicate_of` e `duplicate_previous_status`; nenhuma linha apagada. Todas tinham só registros automáticos. Ficou a empresa principal de cada dono. Total de 587 preservado, 32 não arquivadas.

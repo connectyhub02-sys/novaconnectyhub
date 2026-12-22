@@ -1,5 +1,13 @@
 # Contexto da ConnectyHub
 
+## Agenda por períodos e identidade das integrações — 22/12/2026
+
+Configuração em seis passos no painel do cliente e no administrativo. Os horários são salvos na confirmação, antes das opções de loja e do Google. Turnos sem datas continuam semanais. Quando preenchidas, as datas `startDate` e `endDate` de cada turno delimitam os dias de abertura, inclusive os extremos. O turno noturno pertence ao dia de início. Turnos são somados e folgas prevalecem. A disponibilidade e a transação de reserva devem aplicar a mesma regra.
+
+A escolha de site, WhatsApp ou ambos vale para itens agendáveis da loja. O botão de reserva de mesa é independente. Preservar compras, delivery e o canal da conversa original. O Meet é opcional por atendimento individual e solicita uma sala por reserva. A remarcação atualiza o mesmo evento. A conexão real depende de autorização da conta Google.
+
+Usar os logotipos SVG coloridos dos provedores em abas, conexões e ações de integração. Identificar o produto com texto e disponibilizar links relevantes. Reutilizar as marcas de Google Agenda e Meet em `src/components/brand/google-workspace.tsx`, Meta em `src/components/brand/meta-logo.tsx` e as marcas de canais em `src/components/marketing/brand-icons.tsx`. Indicar o estado da conexão separadamente.
+
 ## Automações da empresa e da plataforma — 22/12/2026
 
 A empresa usa Automações no painel do cliente ou no espelho da operação. Os submenus separam relacionamento, Instagram e Facebook e acompanhamento. A operação interna com permissão de administrador também recebe os fluxos de assinatura, carrinho, cobrança e histórico da plataforma. O antigo /admin/automacoes redireciona para o mesmo ambiente. A seleção da empresa continua no seletor do painel.
