@@ -19,3 +19,10 @@ export function repeatedCompanies(rows: Array<{ ownerId: string; name: string | 
   }
   return repeated;
 }
+
+/** Some old accounts still say "trial" after the end. Same rule as resolve_organization_contract_access; only for display. */
+export function shownStatus(org: { status: string; planCode: string; createdAt: string }, trialEndsAt: string | null, now = Date.now()) {
+  if (org.status !== "trial" || org.planCode !== "trial") return org.status;
+  const end = trialEndsAt ? Date.parse(trialEndsAt) : Date.parse(org.createdAt) + 7 * 86_400_000;
+  return now < end || Number.isNaN(end) ? "trial" : "trial_expired";
+}
