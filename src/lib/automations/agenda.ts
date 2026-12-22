@@ -1,4 +1,5 @@
 import "server-only";
+import { type AgendaShift, shiftDates, lastStart } from "./agenda-shift";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { localContactTime } from "./contact-window";
 
@@ -9,7 +10,7 @@ export type AgendaResource = {
   kind: "service" | "table";
   duration_minutes: number;
   capacity: number;
-  weekly_hours: Array<{ days: number[]; start: string; end: string }>;
+  weekly_hours: AgendaShift[];
   blocked_dates: string[];
   return_days: number | null;
   enabled: boolean;
@@ -87,11 +88,14 @@ export function validateResource(value: Record<string, unknown>) {
       row.start === row.end
     )
       throw new Error("Confira os dias e os intervalos de atendimento.");
-    return {
+    const shift = {
+      ...shiftDates(row.startDate, row.endDate, row.days),
       days: [...new Set(row.days)] as number[],
       start: row.start,
       end: row.end,
     };
+    if(!lastStart(shift, duration)) throw new Error("O turno precisa comportar a duração do atendimento.");
+    return shift;
   });
   if (text("shared_space").length > 120) throw new Error("Use até 120 caracteres para o espaço compartilhado.");
   const blocked = Array.isArray(value.blocked_dates) ? value.blocked_dates : [];
@@ -288,9 +292,11 @@ export function withinHours(resource: Pick<AgendaResource,"blocked_dates"|"weekl
   return resource.weekly_hours.some(h => {
     const start = timeMinutes(h.start);
     const stop = timeMinutes(h.end);
-    if (h.days.includes(weekday) && local.minute >= start && end <= stop + (stop < start ? 1440 : 0)) return true;
-    return stop < start && h.days.includes(weekday === 1 ? 7 : weekday - 1)
-      && end <= stop && !blocked.includes(new Date(noon - 86400000).toISOString().slice(0,10));
+    const inRange = (day:string) => (!h.startDate && !h.endDate) || (!!h.startDate && !!h.endDate && h.startDate <= day && day <= h.endDate);
+    if (inRange(local.day) && h.days.includes(weekday) && local.minute >= start && end <= stop + (stop < start ? 1440 : 0)) return true;
+    const previous = new Date(noon - 86400000).toISOString().slice(0,10);
+    return stop < start && inRange(previous) && h.days.includes(weekday === 1 ? 7 : weekday - 1)
+      && end <= stop && !blocked.includes(previous);
   });
 }
 

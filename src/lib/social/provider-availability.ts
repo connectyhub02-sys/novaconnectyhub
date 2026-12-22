@@ -12,5 +12,5 @@ export function socialProviderAvailability(provider: SocialProvider, organizatio
   const pilot=(process.env[`${prefix}_OAUTH_ORGANIZATIONS`]??'').split(',').map(v=>v.trim()).includes(organizationId);
   const enabled=process.env[`${prefix}_OAUTH_ENABLED`]==='true'||pilot;
   const funded=provider!=='x'||process.env.X_API_CONSUMPTION_ENABLED==='true';
-  return {enabled:enabled&&funded,reason:!funded?'X aguarda saldo e autorização de consumo da API.':!enabled?'Em breve: aguardando aprovação da rede para conectar e publicar por esta empresa.':null};
+  return {...(provider==='tiktok' && enabled && process.env.TIKTOK_DIRECT_POST_AUDITED!=='true' ? {privateOnlyUntilAudit:true} : {}),enabled:enabled&&funded,reason:!funded?'X aguarda saldo e autorização de consumo da API.':!enabled?'Em breve: aguardando aprovação da rede para conectar e publicar por esta empresa.':null};
 }

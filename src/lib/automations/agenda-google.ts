@@ -54,7 +54,7 @@ export async function syncDueCalendars(client:SupabaseClient) {
       patch={google_sync_status:b.status==="cancelled"?"cancelled":"synced",google_meet_url:link,google_due_at:null,google_problem:null};
     }catch(error){
       const reason=error instanceof CalendarProblem?error.message:"google_unavailable";
-      const stop=attempt>=7 || ["authorization","permission","external_change"].includes(reason);
+      const stop=attempt>=7 || ["authorization","permission","api_disabled","external_change"].includes(reason);
       patch={google_sync_status:stop?"failed":"pending",google_problem:reason,
         google_due_at:stop?null:new Date(Date.now()+Math.min(900000,15000*2**attempt)).toISOString()};
     }

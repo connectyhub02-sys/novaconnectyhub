@@ -53,6 +53,15 @@ it("aguarda a sala sem criar outro evento ou convidar alguém duas vezes",async(
   expect(JSON.parse(String(calls[1][1].body))).toMatchObject({id:event.id,visibility:"private",
     attendees:[{email:b.google_invitee}],conferenceData:{createRequest:{conferenceSolutionKey:{type:"hangoutsMeet"}}}});
 });
+it("solicita salas distintas para duas reservas, mesmo no mesmo serviço",async()=>{
+  const next={...booking,id:"bb083e91-3273-4e03-a25f-3b64339e05da"};
+  const calls=google(404,{hangoutLink:url},404,{hangoutLink:"https://meet.google.com/xyz-defg-abc"});
+  const first=await syncGoogleEvent("token",booking,"Visita",1);
+  expect(await syncGoogleEvent("token",next,"Visita",1)).not.toBe(first);
+  const requests=calls.filter(c=>c[1].method==="POST").map(c=>JSON.parse(String(c[1].body)));
+  expect(new Set(requests.map(r=>r.id)).size).toBe(2);
+  expect(new Set(requests.map(r=>r.conferenceData.createRequest.requestId)).size).toBe(2);
+});
 it("presencial sem convite não solicita sala, não expõe o lead e não envia e-mail",async()=>{
   const calls=google(404,event);
   expect(await syncGoogleEvent("token",{...booking,google_meet:false},"Visita",1)).toBeNull();

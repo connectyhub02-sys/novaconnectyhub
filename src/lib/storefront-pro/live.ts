@@ -38,7 +38,7 @@ export function toStorefrontProProduct(product: PublicStorefrontProduct): Storef
     priceLabel: food ? (startingCents ? `A partir de ${(startingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : product.priceLabel) : typeof product.priceCents === "number" && !product.foodComposition?.enabled ? null : product.priceLabel,
     stockLabel: product.stockLabel || null,
     fulfillmentLabel: product.fulfillmentLabel || null,
-    purchaseUrl: product.appointment?.whatsappHref ?? (simple || food ? null : toRelativeStoreHref(product.productUrl)),
+    purchaseUrl: (product.appointment?.whatsappOnly ? product.appointment.whatsappHref : null) ?? (simple || food ? null : toRelativeStoreHref(product.productUrl)),
     purchaseLabel: food ? "Montar pedido" : simple ? null : product.actionLabel ?? (product.foodComposition?.enabled ? "Montar pedido" : product.canCheckout ? "Ver opções" : product.quote ? "Pedir orçamento" : "Ver detalhes"),
     foodComposition: food,
   };

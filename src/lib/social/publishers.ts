@@ -47,7 +47,10 @@ async function tiktokCall(token:string,path:string,body:unknown){
 }
 export async function creatorInfo(token:string):Promise<CreatorInfo>{
  const info=await tiktokCall(token,'creator_info/query',{});
- if(!Array.isArray(info?.privacy_level_options)||!Number.isFinite(info?.max_video_post_duration_sec))throw new PublishError('O TikTok não retornou as opções atuais de publicação.');return info;
+ if(!Array.isArray(info?.privacy_level_options)||!Number.isFinite(info?.max_video_post_duration_sec))throw new PublishError('O TikTok não retornou as opções atuais de publicação.');
+ // Recomputed both at approval and in the worker. Never convert a public draft into a private upload.
+ if(process.env.TIKTOK_DIRECT_POST_AUDITED==='true')return info;
+ return {...info,privateOnlyUntilAudit:true,privacy_level_options:info.privacy_level_options.filter((level:unknown)=>level==='SELF_ONLY')};
 }
 function sessionUrl(value:string){const u=new URL(value);if(u.protocol!=='https:'||u.hostname!=='www.googleapis.com'||!u.pathname.startsWith('/upload/youtube/')||u.username||u.password)throw Error('Sessão de upload inválida.');return u.toString();}
 async function youtubeResponse(r:Response){

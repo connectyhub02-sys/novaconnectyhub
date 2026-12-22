@@ -44,7 +44,7 @@ export type SocialAccount = { id: string; name: string };
 export type SocialConnectionCard = {
   provider: SocialProvider;
   configured: boolean;
-  availability?: {enabled:boolean;reason:string|null};
+  availability?: {enabled:boolean;reason:string|null;privateOnlyUntilAudit?:boolean};
   connected: boolean;
   status: string;
   accounts: SocialAccount[];

@@ -59,8 +59,10 @@ describe("customer agenda", () => {
     await db.exec(readFileSync("supabase/migrations/0137_agenda_item_context_and_notices.sql", "utf8"));
     await db.exec(readFileSync("supabase/migrations/0330_agenda_shared_capacity.sql", "utf8"));
     await db.exec("alter table leads add column if not exists metadata jsonb; alter table organizations add column slug text, add column plan_code text; alter table agent_registry add column status text, add column scope text;alter table whatsapp_instances add column status text;");
+    await db.exec(readFileSync("supabase/migrations/0333_agenda_store_channels.sql","utf8"));
     await db.exec(readFileSync("supabase/migrations/0334_agenda_google_and_reminders.sql","utf8"));
     await db.exec(readFileSync("supabase/migrations/0335_agenda_internal_channel.sql","utf8"));
+    await db.exec(readFileSync("supabase/migrations/0339_agenda_periods_and_channels.sql","utf8"));
   }, 45000);
   it("saves a catalog appointment using the only enabled calendar, rejects ambiguous fallback", async () => {
     const f=await fixture(), item=randomUUID();
@@ -217,6 +219,18 @@ describe("customer agenda", () => {
     }
     return { org, lead, resource, start, book };
   }
+  it("enforces the date window and end-exclusive occupation in the booking transaction",async()=>{
+    const f=await fixture();
+    const day=f.start.toISOString().slice(0,10);
+    await db.query("update customer_agenda_settings set store_booking_channel='both' where organization_id=$1",[f.org]);
+    await db.query("update customer_agenda_resources set weekly_hours=$1 where id=$2",
+      [JSON.stringify([{days:[1,2,3,4,5,6,7],start:"09:00",end:"20:00",startDate:day,endDate:day}]),f.resource]);
+    await expect(f.book(-1440)).rejects.toThrow("OUTSIDE_HOURS");
+    await expect(f.book(1440)).rejects.toThrow("OUTSIDE_HOURS");
+    expect((await f.book()).status).toBe("booked");
+    await expect(f.book(45)).rejects.toThrow("SLOT_UNAVAILABLE");
+    expect((await f.book(60)).status).toBe("booked");
+  });
   it("isolates internal agents by organization, number status and sector",async()=>{
     const f=await fixture(),other=await fixture(),a=randomUUID(),w=randomUUID();
     await db.query("update organizations set slug='connectyhub-platform-whatsapp',plan_code='internal' where id=$1",[f.org]);
