@@ -1,5 +1,11 @@
 # Contexto da ConnectyHub
 
+## Google Agenda, Meet e lembretes — 21/12/2026
+
+A empresa escolhe a conta Google por atendimento individual com uma vaga. A conexão exige autorização explícita no painel. Novas reservas consultam a disponibilidade do calendário principal. Criação, remarcação e cancelamento partem da ConnectyHub. O painel mostra a sincronização e permite nova tentativa. A desconexão preserva eventos já criados no Google. Meet e convite por e-mail são opcionais e começam desligados. As mesas, os pedidos e o checkout não dependem do Google.
+
+O lembrete de WhatsApp é programado para 30 minutos antes, inclusive com presença confirmada, para o cliente e os responsáveis habilitados para avisos operacionais. É necessário um canal válido e são respeitadas as preferências de contato. Horários reservados já dentro dos 30 minutos não geram outro lembrete. A sala do Meet, quando disponível, é enviada aos dois lados e incluída no lembrete. A agenda da sede aceita o atendente interno apenas se estiver no canal conectado da própria sede.
+
 ## Agenda na loja — 21/12/2026
 
 A vitrine e a página existente de cada item continuam como entrada. Não criar uma página independente de reserva. A aba Loja na configuração da agenda escolhe o canal dos itens com destino de agendamento. O formulário é preservado nas configurações anteriores e novas agendas começam pelo WhatsApp. A reserva de mesa é opcional e separada do cardápio, do carrinho e da entrega. Exige mesa com horários e canal habilitado. O atendimento usa a referência pública do item, limitada ao catálogo da conversa. Abrir o WhatsApp não reserva o horário. A gravação continua condicionada à escolha do cliente e à validação da disponibilidade.

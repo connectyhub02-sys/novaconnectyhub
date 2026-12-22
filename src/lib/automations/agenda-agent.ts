@@ -95,13 +95,13 @@ function selectSpreadSlots<T extends { starts_at: string }>(slots: T[], duration
   }
   return picked.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 }
-function bookingReply(booking: { id: string; starts_at: string; appointment_context?: Record<string, string | null> }, resource: { service_name: string; location_address?: string | null; location_url?: string | null }, timezone: string): AgendaTurnResult {
+function bookingReply(booking: { id: string; starts_at: string; google_meet?: boolean; appointment_context?: Record<string, string | null> }, resource: { service_name: string; location_address?: string | null; location_url?: string | null }, timezone: string): AgendaTurnResult {
   const when = new Date(booking.starts_at).toLocaleString("pt-BR", { timeZone: timezone, dateStyle: "full", timeStyle: "short" });
   const snapshot = booking.appointment_context && Object.keys(booking.appointment_context).length ? booking.appointment_context : null;
   const subject = snapshot?.item_title || snapshot?.service_name || resource.service_name;
-  const location = [snapshot ? snapshot.location_address : resource.location_address, snapshot ? snapshot.location_url : resource.location_url].filter(Boolean).join("\n");
+  const location = booking.google_meet ? "Google Meet. A sala está sendo preparada. Aguarde o link da reunião." : [snapshot ? snapshot.location_address : resource.location_address, snapshot ? snapshot.location_url : resource.location_url].filter(Boolean).join("\n");
   const reply = `Seu agendamento de ${subject} está confirmado para ${when}.\n${location ? `Local: ${location}` : "O local ainda não foi cadastrado; combine esse detalhe com o responsável."}\nSe houver necessidade de mudança, você será avisado.`;
-  const locationUrl = snapshot ? snapshot.location_url : resource.location_url;
+  const locationUrl = booking.google_meet ? null : snapshot ? snapshot.location_url : resource.location_url;
   return { booked: true, bookingId: booking.id, actionUrls: locationUrl ? [locationUrl] : [], context: "RESERVA GRAVADA. Use a confirmação factual, sem pedir nova aprovação nem afirmar entrega do aviso.", fallback: reply, reply };
 }
 export function disabledAgendaTurn(channelOnly = false): AgendaTurnResult {
@@ -177,7 +177,7 @@ export async function processAgendaTurn(
   if (cached.data) return cached.data.result as AgendaTurnResult;
   const committed = await client
     .from("customer_agenda_bookings")
-    .select("id,resource_id,starts_at,ends_at,status,appointment_context")
+    .select("id,resource_id,starts_at,ends_at,status,google_meet,appointment_context")
     .eq("organization_id", org)
     .eq("lead_id", input.leadId)
     .eq("request_key", `agent:${input.runId}`)
@@ -398,6 +398,8 @@ export async function processAgendaTurn(
       result.fallback = "Para concluir o agendamento, como posso te chamar?";
       result.reply = result.fallback;
     } else {
+      if(resource.google_connected && !(await availableAppointments(client,org,resource.id,new Date(chosen.starts_at),offered.data.party_size,offered.data.replace_booking_id ?? undefined)).some(slot=>Date.parse(slot.starts_at)===Date.parse(chosen.starts_at)))
+        return unavailableAgendaTurn("O horário ficou indisponível. Consulte novos horários.");
       const saved = await client.rpc("reserve_customer_appointment_item", {
         p_item: catalogItemId,
         p_org: org,
@@ -662,14 +664,14 @@ export async function prepareAgendaTools(input: {
   const slotList = (slots: Array<{ starts_at: string }>) => slots.map(slot => ({ inicio: slot.starts_at, quando: label(slot.starts_at) }));
   const alternativesNear = async (resource: AgendaResource, from: Date, party: number, exclude?: string) =>
     slotList(selectSpreadSlots(await availableAppointments(client, org, resource.id, from, party, exclude), resource.duration_minutes, 3));
-  const confirmed = (booking: { id: string; starts_at: string; appointment_context?: Record<string, string | null> | null }, resource: AgendaResource) => {
+  const confirmed = (booking: { id: string; starts_at: string; google_meet?: boolean; appointment_context?: Record<string, string | null> | null }, resource: AgendaResource) => {
     const snapshot = booking.appointment_context && Object.keys(booking.appointment_context).length ? booking.appointment_context : null;
     const address = snapshot ? snapshot.location_address : resource.location_address;
-    const url = snapshot ? snapshot.location_url : resource.location_url;
+    const url = booking.google_meet ? null : snapshot ? snapshot.location_url : resource.location_url;
     outcome.changed = true;
     outcome.bookingId = booking.id;
     if (url && !outcome.actionUrls.includes(url)) outcome.actionUrls.push(url);
-    return { servico: snapshot?.item_title || snapshot?.service_name || resource.service_name, quando: label(booking.starts_at), local: address || (url ? "link de localização enviado junto" : "não cadastrado: combine com o responsável") };
+    return { servico: snapshot?.item_title || snapshot?.service_name || resource.service_name, quando: label(booking.starts_at), local: booking.google_meet ? "Google Meet. O link depende da criação da sala. Não invente URL nem afirme que já foi enviado." : address || (url ? "link de localização enviado junto" : "não cadastrado: combine com o responsável") };
   };
   const writeError = async (message: string, resource: AgendaResource, start: Date, party: number, exclude?: string) => {
     const reasons: Record<string, string> = { SLOT_UNAVAILABLE: "Esse horário não está livre.", OUTSIDE_HOURS: "Esse horário está fora do atendimento ou numa data bloqueada.", INVALID_APPOINTMENT: "Esse horário não pode ser reservado (já passou ou os dados não conferem)." };
@@ -704,6 +706,8 @@ export async function prepareAgendaTools(input: {
       if (same && (same.party_size !== party || (target.item && same.appointment_context?.catalog_item_id !== target.item.id)))
         return fail("Já existe uma reserva diferente nesse horário. Confira com o cliente antes de alterar.");
       if (same) return { ok: true, agendamento: confirmed(same, target.resource), observacao: "O cliente já tinha esta reserva." };
+      if(target.resource.google_connected && !(await availableAppointments(client,org,target.resource.id,start,party)).some(slot=>Date.parse(slot.starts_at)===start.getTime()))
+        return fail("O horário não está mais disponível. Consulte novas opções.");
       const informedName = typeof args.nome_cliente === "string" ? args.nome_cliente.trim().slice(0, 80) : "";
       if (!input.leadName && !informedName) return fail("Falta o nome do cliente. Pergunte como ele se chama; nada foi gravado.");
       await input.assertCurrent();
@@ -730,6 +734,8 @@ export async function prepareAgendaTools(input: {
     if (name === "remarcar_agendamento") {
       const start = typeof args.novo_inicio === "string" && isoWithOffset.test(args.novo_inicio.trim()) ? new Date(args.novo_inicio.trim()) : null;
       if (!start || !Number.isFinite(start.getTime())) return fail("Informe o novo início em ISO 8601 com fuso. Nada foi alterado.");
+      if(resource.google_connected && !(await availableAppointments(client,org,resource.id,start,booking.party_size,booking.id)).some(slot=>Date.parse(slot.starts_at)===start.getTime()))
+        return fail("O novo horário ficou indisponível. A reserva anterior foi mantida.");
       const stored = await client.from("customer_agenda_bookings").select("appointment_context").eq("organization_id", org).eq("id", booking.id).maybeSingle();
       const itemId = (stored.data?.appointment_context as Record<string, string | null> | null)?.catalog_item_id ?? null;
       const saved = await client.rpc("reserve_customer_appointment_item", {

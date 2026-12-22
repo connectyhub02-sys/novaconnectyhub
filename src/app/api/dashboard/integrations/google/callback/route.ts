@@ -32,6 +32,11 @@ type IntegrationRow = {
 };
 
 export async function GET(request: NextRequest) {
+  const calendarState = request.nextUrl.searchParams.get("state");
+  if (calendarState?.startsWith("agenda_")) {
+    const { finishCalendar } = await import("@/lib/automations/agenda-google-oauth");
+    return finishCalendar(calendarState,request.nextUrl.searchParams.get("code") ?? undefined);
+  }
   const baseUrl = getAppBaseUrl();
   const returnUrl = new URL("/dashboard/integracoes", baseUrl);
   const workspace = await getCurrentWorkspace();

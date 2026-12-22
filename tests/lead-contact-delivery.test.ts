@@ -5,7 +5,7 @@ import { commerceDatabase } from "./helpers/commerce-database";
 import * as messages from "../src/lib/automations/lead-contact-message";
 
 const url="https://fixture.invalid/contato/preferencias/10000000-0000-4000-8000-000000000001";
-function agenda(audience="lead") {
+function agenda(audience="lead",responsible="5511999999999") {
   const db=commerceDatabase({
     leads:[{id:"lead",organization_id:"org",phone_number:"5511999999999",status:"active",metadata:{}}],
     customer_agenda_bookings:[{id:"booking",organization_id:"org",lead_id:"lead",resource_id:"resource",agent_id:"agent",conversation_id:"conversation",status:"booked",version:1,confirmed_at:"confirmed",starts_at:new Date(Date.now()+3600000).toISOString()}],
@@ -17,7 +17,7 @@ function agenda(audience="lead") {
   const prepare=vi.fn(async():Promise<string|null>=>url),fetch=vi.fn(async(...args:[string,RequestInit])=>{void args;return new Response('{"id":"delivered"}');});
   const service=serverModuleHarness<typeof import("../src/lib/automations/agenda-notifications")>("src/lib/automations/agenda-notifications.ts",{
     "node:crypto":{randomUUID},"./lead-contact-preferences":{prepareLeadContact:prepare},"./lead-contact-message":messages,
-    "@/lib/agents/responsible-human":{normalizeBrazilianWhatsappPhone:(v:string)=>v,readAgentResponsibleHumans:()=>[{phone:"5511999999999",notifyOperational:true}]},
+    "@/lib/agents/responsible-human":{normalizeBrazilianWhatsappPhone:(v:string)=>v,readAgentResponsibleHumans:()=>[{phone:responsible,notifyOperational:true}]},
     "@/lib/whatsapp/conversation-sender":{resolveConversationSender:async()=>({whatsappInstanceId:"instance"})},
     "@/lib/whatsapp/uazapi-credentials":{loadUazapiCredentials:async()=>({baseUrl:"https://provider.invalid"})},
     "@/lib/security/credentials-crypto":{decryptCredentialValue:()=>"test"},"@/lib/billing/contract-access":{getContractAccess:async()=>({allowed:true})},
@@ -35,6 +35,46 @@ function agenda(audience="lead") {
     return query;
   }} as never)};
 }
+it("schedules both notifications exactly half an hour before even after presence confirmation",async()=>{
+  const f=agenda("lead","5511888888888");
+  const start=Date.now()+3600000;
+  Object.assign(f.db.tables.customer_agenda_bookings[0],{scheduled_at:new Date().toISOString(),ends_at:new Date(start+3600000).toISOString(),starts_at:new Date(start).toISOString(),google_meet_url:"https://meet.google.com/abc-defg-hij"});
+  f.db.tables.customer_agenda_events=[{id:"event",organization_id:"org",booking_id:"booking",version:1,event_type:"meet_ready",notices_prepared_at:null}];
+  f.db.tables.customer_agenda_notices=[];
+  await f.prepareNotices();
+  const notices=f.db.tables.customer_agenda_notices;
+  const reminders=notices.filter(n=>n.kind==="reminder");
+  expect(reminders.map(n=>n.audience).sort()).toEqual(["lead","responsible"]);
+  expect(reminders.every(n=>n.due_at===new Date(start-1800000).toISOString())).toBe(true);
+  expect(notices.filter(n=>n.kind==="meet")).toHaveLength(2);
+});
+it("preserves the invitation when the customer confirms before the next sweep",async()=>{
+  const f=agenda("lead","5511888888888");
+  Object.assign(f.db.tables.customer_agenda_bookings[0],{version:2,scheduled_at:new Date().toISOString(),ends_at:new Date(Date.now()+7200000).toISOString()});
+  f.db.tables.customer_agenda_events=["booked","confirm"].map((type,i)=>({id:"event"+i,organization_id:"org",booking_id:"booking",version:i+1,event_type:type,notices_prepared_at:null}));
+  f.db.tables.customer_agenda_notices=[];
+  await f.prepareNotices();
+  expect(f.db.tables.customer_agenda_notices.map(n=>n.kind)).toEqual(["invite","event:confirm","reminder","reminder","outcome"]);
+});
+it("does not schedule a delayed reminder when booking at the last minute",async()=>{
+  const f=agenda("lead","5511888888888");
+  Object.assign(f.db.tables.customer_agenda_bookings[0],{scheduled_at:new Date().toISOString(),ends_at:new Date(Date.now()+3600000).toISOString(),starts_at:new Date(Date.now()+600000).toISOString()});
+  f.db.tables.customer_agenda_events=[{id:"event",organization_id:"org",booking_id:"booking",version:1,event_type:"booked",notices_prepared_at:null}];
+  f.db.tables.customer_agenda_notices=[];
+  await f.prepareNotices();
+  expect(f.db.tables.customer_agenda_notices.map(n=>n.kind)).toEqual(["invite","event:booked","outcome"]);
+});
+it("attaches the verified meeting URL to both reminders and never gives the professional the client's buttons",async()=>{
+  for(const side of ["responsible","lead"]){
+    const f=agenda(side);
+    Object.assign(f.db.tables.customer_agenda_bookings[0],{google_meet_url:"https://meet.google.com/abc-defg-hij",confirmed_at:null});
+    if(side==="lead") f.db.tables.customer_agenda_bookings[0].confirmed_at="yes";
+    expect(await f.run()).toEqual({sent:1});
+    const body=JSON.parse(String(f.fetch.mock.calls[0][1].body));
+    expect(body.text).toContain("https://meet.google.com/abc-defg-hij");
+    expect(JSON.stringify(body)).not.toContain("agenda-action:");
+  }
+});
 it("queues separate lead and responsible cancellation notices once, even after the panel disables scheduling",async()=>{
   const f=agenda();
   Object.assign(f.db.tables.customer_agenda_bookings[0],{status:"cancelled",version:2,appointment_context:{item_title:"Apartamento correto"}});

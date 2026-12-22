@@ -18,6 +18,10 @@ export async function agendaTeam(client: SupabaseClient, org: string) {
       .eq("organization_id",org).neq("status","archived"),
   ]);
   if (agents.error || instances.error) throw new Error("Não foi possível consultar os atendentes da empresa.");
+  if(instances.data.some(i=>i.status==="connected" && i.metadata?.admin_whatsapp===true)){
+    const internal=await client.rpc("agenda_internal_channel_agents",{p_org:org}).select("id,name,persona_name,metadata");
+    if(!internal.error && Array.isArray(internal.data)) agents.data.push(...internal.data);
+  }
   const options = agents.data.filter(a => !a.metadata?.controls_all_whatsapp_agents).map(a => {
     const template = readBusinessActivity(a.metadata?.prompt_builder_config?.templateId);
     const connected = instances.data.some(i => {

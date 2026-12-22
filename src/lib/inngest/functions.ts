@@ -865,7 +865,18 @@ export const connectyhubCustomerAgendaSweep = inngest.createFunction(
   async ({ step }) => {
     await step.run("deliver-agenda-handoffs", async () => { const { dispatchAgendaHandoffs } = await import("@/lib/automations/agenda-handoff"); return dispatchAgendaHandoffs(createServiceClient()); });
     await step.run("prepare-agenda-notices", async () => { const { prepareAgendaNotifications } = await import("@/lib/automations/agenda-notifications"); return prepareAgendaNotifications(createServiceClient()); });
-    return step.run("queue-agenda-notices", async () => { const { queueAgendaNotifications } = await import("@/lib/automations/agenda-notifications"); return queueAgendaNotifications(createServiceClient()); });
+    const queued=await step.run("queue-agenda-notices", async () => { const { queueAgendaNotifications } = await import("@/lib/automations/agenda-notifications"); return queueAgendaNotifications(createServiceClient()); });
+    const calendar=await step.run("sync-agenda-google",async()=>{
+      const {syncDueCalendars}=await import("@/lib/automations/agenda-google");
+      return syncDueCalendars(createServiceClient());
+    });
+    if(calendar.synced) await step.run("send-ready-meet-links",async()=>{
+      const {prepareAgendaNotifications,queueAgendaNotifications}=await import("@/lib/automations/agenda-notifications");
+      const client=createServiceClient();
+      await prepareAgendaNotifications(client);
+      return queueAgendaNotifications(client);
+    });
+    return { ...queued,calendar };
   },
 );
 
@@ -946,7 +957,13 @@ export const functions = [
   inngest.createFunction({id:'connectyhub-google-merchant-sync',name:'Google Merchant: sincronização de catálogo',retries:0,concurrency:{limit:1},triggers:[{cron:'*/5 * * * *'}]},async({step})=>step.run('sync-authorized-catalogs',async()=>{const {runGoogleMerchantSync}=await import('@/lib/google/services-jobs');return runGoogleMerchantSync(createServiceClient());})),
   inngest.createFunction({id:'connectyhub-ai-triggers',name:'Agendamentos da API de IA',retries:2,concurrency:{limit:1},triggers:[{cron:'* * * * *'}]},async({step})=>step.run('execute-billed-ai-schedules',async()=>{const {processAiTriggers}=await import('@/lib/ai-api/automation');return processAiTriggers(createServiceClient());})),
   inngest.createFunction({id:'connectyhub-ai-webhooks',name:'Notificações da API de IA',retries:2,concurrency:{limit:1},triggers:[{cron:'* * * * *'}]},async({step})=>step.run('deliver-ai-results',async()=>{const {processAiWebhooks}=await import('@/lib/ai-api/automation');return processAiWebhooks(createServiceClient());})),
-  inngest.createFunction({id:"connectyhub-agenda-notice",name:"ConnectyHub Agenda Notice",retries:1,concurrency:{limit:1,key:"event.data.organizationId"},triggers:[{event:"connectyhub/agenda.notice"}]},async({event,step})=>step.run("deliver-agenda-notice",async()=>{const {dispatchAgendaNotifications}=await import("@/lib/automations/agenda-notifications");return dispatchAgendaNotifications(createServiceClient(),event.data.noticeId);})),
+  inngest.createFunction({id:"connectyhub-agenda-notice",name:"ConnectyHub Agenda Notice",retries:1,concurrency:{limit:1,key:"event.data.organizationId"},triggers:[{event:"connectyhub/agenda.notice"}]},async({event,step})=>{
+    if(event.data.dueAt) await step.sleepUntil("wait-for-agenda-notice",new Date(event.data.dueAt));
+    return step.run("deliver-agenda-notice",async()=>{
+      const {dispatchAgendaNotifications}=await import("@/lib/automations/agenda-notifications");
+      return dispatchAgendaNotifications(createServiceClient(),event.data.noticeId);
+    });
+  }),
   inngest.createFunction({id:"connectyhub-lead-relationships",name:"ConnectyHub Lead Relationships",retries:1,concurrency:{limit:1},triggers:[{cron:"*/10 * * * *"}]},async({step})=>{
     // Paid orders first become returns, so post-sale planning sees them and yields to the owner's return.
     const returns=await step.run("plan-order-returns",async()=>{const {planOrderReturns}=await import("@/lib/automations/post-sale-planner");return planOrderReturns(createServiceClient());});

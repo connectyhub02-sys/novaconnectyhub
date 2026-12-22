@@ -40,6 +40,10 @@ export async function loadStoreBooking(client: SupabaseClient, origin: Origin) {
   ]);
   const original = conversation?.data?.whatsapp_instance_id ?? conversation?.data?.metadata?.whatsapp_instance_id;
   if (origin.conversationId && !original) return { direct };
+  if(instances.data?.some(i=>i.metadata?.admin_whatsapp===true)){
+    const internal=await client.rpc("agenda_internal_channel_agents",{p_org:org}).select("id,metadata");
+    if(Array.isArray(internal.data)) agents.data?.push(...internal.data);
+  }
   const active = new Set(agents.data?.filter(a => !a.metadata?.controls_all_whatsapp_agents &&
     normalizeWhatsappBehaviorSettings(a.metadata?.whatsapp_behavior_config).agentEnabled).map(a=>a.id));
   const channels: Channel[] = [];

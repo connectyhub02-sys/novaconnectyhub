@@ -22,7 +22,22 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
     .eq("id", id)
     .single();
   if (booking.error) throw new Error("booking_missing");
-  const b = booking.data;
+  const b = { ...booking.data };
+  // Panel and store bookings can use automatic routing. Never choose between different channels.
+  if (!b.agent_id) {
+    const routing=await client.from("customer_agenda_settings").select("whatsapp_enabled,booking_agent_id")
+      .eq("organization_id",org).single();
+    if (routing.error) throw new Error("context_missing");
+    if (routing.data.whatsapp_enabled !== false) {
+      const original=await resolveConversationSender(client,{organizationId:org,leadId:b.lead_id,conversationId:b.conversation_id,
+        agentId:routing.data.booking_agent_id ?? undefined});
+      if (original) b.agent_id=original.agentId;
+      else if (!b.conversation_id && !routing.data.booking_agent_id) {
+        const candidates=await client.from("whatsapp_instances").select("metadata").eq("organization_id",org).eq("status","connected").limit(2);
+        if(candidates.data?.length===1) b.agent_id=candidates.data[0].metadata?.agent_id;
+      }
+    }
+  }
   const [lead, resource, settings, agent] = await Promise.all([
     client
       .from("leads")
@@ -50,7 +65,13 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
           .single()
       : Promise.resolve({ data: null, error: null }),
   ]);
-  if (lead.error || resource.error || settings.error || agent.error)
+  if (lead.error || resource.error || settings.error) throw new Error("context_missing");
+  if (b.agent_id && !agent.data && client.rpc) {
+    const internal=await client.rpc("agenda_internal_channel_agents",{p_org:org}).select("metadata,persona_name,name").eq("id",b.agent_id).maybeSingle();
+    if(internal.data) return { b,lead:lead.data,resource:resource.data,settings:settings.data,agent:internal.data,
+      responsibles:readAgentResponsibleHumans(internal.data.metadata).filter(p=>p.notifyOperational) };
+  }
+  if (agent.error)
     throw new Error("context_missing");
   return {
     b,
@@ -72,25 +93,17 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
     .order("created_at")
     .limit(100);
   if (events.error) throw new Error(events.error.message);
-  const upcoming = await client
-    .from("customer_agenda_bookings")
-    .select("organization_id,id")
-    .eq("status", "booked")
-    .lte("starts_at", new Date(Date.now() + 86400000).toISOString())
-    .gte("ends_at", new Date(Date.now() - 86400000).toISOString())
-    .order("starts_at")
-    .limit(100);
-  if (upcoming.error) throw new Error(upcoming.error.message);
   const ids = new Map<string, string>();
   for (const e of events.data ?? []) ids.set(e.booking_id, e.organization_id);
-  for (const b of upcoming.data ?? []) ids.set(b.id, b.organization_id);
+  // Each persisted booking event schedules its notices immediately, even weeks in advance.
   let queued = 0;
   for (const [id, org] of ids) {
-    const c = await bookingContext(client, org, id);
+    const c = await bookingContext(client, org, id).catch(() => null);
+    if (!c) continue; // Keep this event pending without blocking unrelated companies.
     const eventIds = (events.data ?? [])
       .filter((e) => e.booking_id === id)
       .map((e) => e.id);
-    if ((!c.b.agent_id && c.settings.whatsapp_enabled === false) || (!c.settings.enabled && !(events.data ?? []).some(e => e.booking_id === id && e.version === c.b.version && e.event_type === "cancel"))) {
+    if (c.settings.whatsapp_enabled === false || (!c.settings.enabled && !(events.data ?? []).some(e => e.booking_id === id && e.version === c.b.version && e.event_type === "cancel"))) {
       if (eventIds.length)
         await client
           .from("customer_agenda_events")
@@ -106,6 +119,7 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
       minute: "2-digit",
     });
     const summary = `${c.lead.display_name ?? "Cliente"} · ${c.b.appointment_context?.item_title || c.resource.service_name} · ${c.resource.name} · ${when}`;
+    const service = c.b.appointment_context?.item_title || c.resource.service_name;
     const rows: Array<Record<string, unknown>> = [];
     const push = (
       audience: string,
@@ -114,23 +128,31 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
       due: Date,
       text: string,
     ) => {
-      if (phone)
+      const recipient=normalizeBrazilianWhatsappPhone(phone);
+      if (recipient && !rows.some(row=>row.kind===kind && row.recipient_phone===recipient && row.audience===audience))
         rows.push({
           organization_id: org,
           booking_id: id,
           booking_version: c.b.version,
           audience,
-          recipient_phone: normalizeBrazilianWhatsappPhone(phone),
+          recipient_phone: recipient,
           kind,
           due_at: due.toISOString(),
           message_text: text,
         });
     };
+    // A quick confirmation can arrive before the first sweep. Preserve the lead's
+    // original invitation and let the current confirmation notify the responsible.
+    if (c.b.status==="booked" && c.b.confirmed_at && Date.parse(c.b.starts_at)>Date.now() &&
+        events.data?.some(e=>e.booking_id===id && e.version===c.b.version-1 && ["booked","rescheduled"].includes(e.event_type))) {
+      push("lead",c.lead.phone_number ?? "","invite",new Date(),`${service} · ${c.resource.name}`);
+    }
     for (const e of (events.data ?? []).filter(
       (e) => e.booking_id === id && e.version === c.b.version,
     )) {
+      if(e.event_type==="meet_ready") continue;
       if ((e.event_type === "booked" || e.event_type === "rescheduled") && Date.parse(c.b.starts_at) > Date.now()) {
-        // WhatsApp calendar invite: the customer gets the appointment in the chat with WhatsApp's own reminder.
+        // The scheduled reminder replaces the separate native one-hour alert.
         push("lead", c.lead.phone_number ?? "", "invite", new Date(),
           `${c.b.appointment_context?.item_title || c.resource.service_name} · ${c.resource.name}`);
       }
@@ -162,19 +184,22 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
       }
     }
     if (c.b.status === "booked") {
-      const reminderAt = new Date(Date.parse(c.b.starts_at) - 30 * 60000);
-      if (
-        !c.b.confirmed_at &&
-        Date.parse(c.b.starts_at) > Date.now() &&
-        Date.parse(c.b.updated_at) < reminderAt.getTime()
-      )
-        push(
-          "lead",
-          c.lead.phone_number ?? "",
-          "reminder",
-          reminderAt,
-          `Seu horário de ${c.b.appointment_context?.item_title || c.resource.service_name} é ${when}. Está confirmado?`,
-        );
+      const start=Date.parse(c.b.starts_at);
+      const reminderAt=new Date(start - 30 * 60000);
+      const scheduled=Date.parse(c.b.scheduled_at ?? c.b.created_at ?? c.b.updated_at);
+      if (start > Date.now() && scheduled <= reminderAt.getTime()) {
+        push("lead", c.lead.phone_number ?? "", "reminder", reminderAt,
+          `Seu agendamento de ${service} está marcado para ${when}.`);
+        for(const person of c.responsibles) {
+          if(person.phone === normalizeBrazilianWhatsappPhone(c.lead.phone_number ?? "")) continue;
+          push("responsible",person.phone,"reminder",reminderAt,`Atendimento com ${summary}.`);
+        }
+      }
+      if(c.b.google_meet_url && start>Date.now()){
+        push("lead",c.lead.phone_number ?? "","meet",new Date(),`Google Meet · ${service} · ${when}`);
+        for (const person of c.responsibles) if(person.phone!==normalizeBrazilianWhatsappPhone(c.lead.phone_number ?? ""))
+          push("responsible",person.phone,"meet",new Date(),`Google Meet · ${summary}`);
+      }
       for (const person of c.responsibles)
         push(
           "responsible",
@@ -264,7 +289,8 @@ export async function dispatchAgendaNotifications(
               n.recipient_phone && !optedOut
           : c.responsibles.some((person) => person.phone === n.recipient_phone);
       if (
-        (!c.settings.enabled && n.kind !== "event:cancel") ||
+        c.settings.whatsapp_enabled === false || (!c.settings.enabled && n.kind !== "event:cancel") ||
+        (n.kind === "meet" && (!c.b.google_meet_url || c.b.status !== "booked" || Date.parse(c.b.starts_at)<=Date.now())) ||
         c.b.version !== n.booking_version ||
         !allowedRecipient ||
         (n.kind === "reminder" &&
@@ -308,7 +334,7 @@ export async function dispatchAgendaNotifications(
               ["Não compareceu", "no_show"],
               ["Ainda não sei", "unknown"],
             ]
-          : (n.kind === "reminder" && !c.b.confirmed_at) ||
+          : (n.kind === "reminder" && n.audience==="lead" && !c.b.confirmed_at) ||
               (n.audience === "responsible" && (n.kind === "event:booked" || n.kind === "event:rescheduled"))
             ? [
                 ["Confirmar", "confirm"],
@@ -352,7 +378,16 @@ export async function dispatchAgendaNotifications(
         await client.from("customer_agenda_notices").update({ status: "skipped", reason: "lead_opted_out" }).eq("id", n.id).eq("claim_token", claimToken);
         continue;
       }
-      const delivery = unsubscribeUrl ? leadContactMessage(n.message_text, unsubscribeUrl, choices) : { text: n.message_text, choices };
+      let text = n.message_text;
+      if(n.kind==="reminder"){
+        const minutes=Math.ceil((Date.parse(c.b.starts_at)-Date.now())/60000);
+        if(minutes>0) text=`${minutes===1?"Falta 1 minuto":"Faltam "+minutes+" minutos"}. ${text}`;
+      }
+      if((n.kind==="meet"||n.kind==="reminder") && c.b.google_meet_url && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(c.b.google_meet_url))
+        text+=`\nEntrar na reunião: ${c.b.google_meet_url}`;
+      else if(n.kind==="reminder" && c.b.google_meet && n.audience==="responsible")
+        text+="\nO link do Meet ainda não está disponível. Verifique a agenda.";
+      const delivery = unsubscribeUrl ? leadContactMessage(text, unsubscribeUrl, choices) : { text, choices };
       const start = await client.rpc("begin_customer_agenda_notice", { p_notice: n.id, p_claim: claimToken });
       if (start.error) throw new Error("delivery_claim_failed");
       if (!start.data) continue;
@@ -373,8 +408,7 @@ export async function dispatchAgendaNotifications(
           description: n.message_text,
           startTime: Date.parse(c.b.starts_at),
           endTime: Date.parse(c.b.ends_at),
-          hasReminder: true,
-          reminderOffsetSec: 3600,
+          hasReminder: false,
           track_source: "connectyhub",
           track_id: `agenda_${n.id}`,
         })
@@ -546,9 +580,9 @@ export async function queueAgendaNotifications(client: SupabaseClient) {
   if (recovered.error) throw new Error(recovered.error.message);
   const due = await client
     .from("customer_agenda_notices")
-    .select("id,organization_id")
+    .select("id,organization_id,due_at")
     .eq("status", "pending")
-    .lte("due_at", now)
+    .lte("due_at", new Date(Date.now()+125000).toISOString())
     .order("due_at")
     .limit(50);
   if (due.error) throw new Error(due.error.message);
@@ -557,7 +591,7 @@ export async function queueAgendaNotifications(client: SupabaseClient) {
       due.data.map((notice) => ({
         id: `agenda:${notice.id}:${Math.floor(Date.now() / 120000)}`,
         name: "connectyhub/agenda.notice",
-        data: { noticeId: notice.id, organizationId: notice.organization_id },
+        data: { noticeId: notice.id, organizationId: notice.organization_id, dueAt: Date.parse(notice.due_at)>Date.now()?notice.due_at:null },
       })),
     );
   return { queued: due.data?.length ?? 0 };

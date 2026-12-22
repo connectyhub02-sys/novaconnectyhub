@@ -59,8 +59,12 @@ export async function GET(request: NextRequest) {
     const requests = await client.from("customer_agenda_requests").select("id,status,reason,due_at").eq("organization_id", org).order("created_at", { ascending: false }).limit(20);
     if (requests.error) throw new Error("Não foi possível consultar encaminhamentos.");
     const agenda = await getAgenda(client, org, undefined, period);
+    const connections = request.nextUrl.searchParams.get("setup")==="true" && (workspace.profile.isPlatformAdmin || ["owner","admin"].includes(workspace.organization?.role ?? ""))
+      ? await client.from("customer_agenda_google_connections").select("resource_id,account,meet,invite_email").eq("organization_id",org)
+      : null;
     return NextResponse.json({
       ...agenda,
+      google: connections ? (connections.data ?? []) : undefined,
       team: request.nextUrl.searchParams.get("setup") === "true" ? await agendaTeam(client, org) : undefined,
       truncated: Boolean(period && agenda.bookings.length >= 1000),
       notices: [...(notices.data ?? []).map(n => ({ ...n, source: "notice" })), ...(requests.data ?? []).map(n => ({ ...n, audience: "responsible", kind: "handoff", source: "request" }))],
@@ -275,6 +279,12 @@ export async function POST(request: NextRequest) {
       const { data: routing, error: routingError } = await client.from("customer_agenda_settings")
         .select("booking_agent_id,whatsapp_enabled").eq("organization_id",org).single();
       if (routingError) throw new Error("Não foi possível verificar o atendente.");
+      const target = await client.from("customer_agenda_resources").select("google_connected").eq("organization_id",org).eq("id",body.resourceId).single();
+      if(target.error) throw new Error("Atendimento indisponível.");
+      if(target.data.google_connected){
+        const slots=await availableAppointments(client,org,body.resourceId,new Date(body.startsAt),Number(body.partySize??1),body.action==="reschedule"?body.bookingId:undefined);
+        if(!slots.some(s=>Date.parse(s.starts_at)===Date.parse(body.startsAt))) throw new Error("Este horário não está mais disponível. Consulte novas opções.");
+      }
       const result = await client.rpc("reserve_customer_appointment", {
         p_org: org,
         p_resource: body.resourceId,

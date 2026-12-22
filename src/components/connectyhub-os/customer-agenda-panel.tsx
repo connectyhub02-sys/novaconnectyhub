@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Panel, NeonBadge } from "./panel-primitives";
 import type { AgendaResource, AgendaBooking } from "@/lib/automations/agenda";
+import { BookingSync, type CalendarConnection } from "./agenda-google";
 import { AgendaSetup, type AgendaSettings } from "./agenda-setup";
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaLocalInstant } from "@/lib/automations/calendar-view";
@@ -11,6 +12,7 @@ import { DialogFrame } from "@/components/ui/dialog-frame";
 import { Plus, Settings2, RefreshCw, X } from "lucide-react";
 type Agenda = {
   settings: AgendaSettings;
+  google?: CalendarConnection[];
   team?: AgendaTeam;
   resources: AgendaResource[];
   bookings: AgendaBooking[];
@@ -45,6 +47,22 @@ export function CustomerAgendaPanel({
     [revision, setRevision] = useState(0);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [googleResult,setGoogleResult]=useState("");
+  useEffect(()=>{
+    const url=new URL(window.location.href);
+    const result=url.searchParams.get("agendaGoogle");
+    if(!result) return;
+    url.searchParams.delete("agendaGoogle");
+
+    const messages:Record<string,string>={
+      connected:"Calendário conectado. Ative o Meet abaixo se o atendimento for online.",
+      account:"Use a mesma conta para reconectar. Para trocar de conta, desconecte a anterior.",
+      permission:"O Google não liberou o acesso. Confira a autorização do calendário e a ativação da API.",
+      denied:"Você cancelou a conexão. Nenhum calendário foi alterado.",
+    };
+    const timer=setTimeout(()=>{window.history.replaceState(window.history.state,"",url);setGoogleResult(messages[result]??"Não foi possível conectar o calendário. Tente novamente.");setSettingsOpen(true);},0);
+    return ()=>clearTimeout(timer);
+  },[]);
   const [blockOpen, setBlockOpen] = useState(false), [blockTitle, setBlockTitle] = useState(""), [blockEnd, setBlockEnd] = useState("");
   const [leadId, setLeadId] = useState(""),
     [resourceId, setResourceId] = useState(""),
@@ -90,6 +108,18 @@ export function CustomerAgendaPanel({
       controller.abort();
     };
   }, [companyId, revision, search]);
+  async function googleAction(body:Record<string,unknown>){
+    setError(""); setSaving(true);
+    try {
+      const result=await fetch("/api/dashboard/agenda/google",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,companyId})});
+      const data=await result.json();
+      if(!result.ok) throw new Error(data.error);
+      if(data.url) window.location.assign(data.url);
+      else {setGoogleResult("");refresh();}
+      return true;
+    } catch(e) {setError(e instanceof Error ? e.message : "Não foi possível atualizar o Google Agenda.");return false;}
+    finally {setSaving(false);}
+  }
   function refresh() {
     setError("");
     setLoading(true);
@@ -110,7 +140,7 @@ export function CustomerAgendaPanel({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       if (data.settings) {
-        setAgenda(current => ({...data,team:current?.team,notices:current?.notices}));
+        setAgenda(current => ({...data,team:current?.team,google:current?.google,notices:current?.notices}));
         if (payload.action === "set_enabled" && data.settings.enabled && !data.resources.length) setSettingsOpen(true);
         if (!data.settings.enabled) { setSettingsOpen(false); setBookingOpen(false); setSlots([]); }
         setSelectedBooking(null);
@@ -180,8 +210,8 @@ export function CustomerAgendaPanel({
           <button type="button" className={button} disabled={!agenda.resources.length || saving} onClick={() => { setBlockOpen(true); setRequestKey(crypto.randomUUID()); }}>Bloquear período</button>
           <button type="button" aria-label="Atualizar agenda" className={`${button} ml-auto`} disabled={loading || saving} onClick={refresh}><RefreshCw className="size-4" /></button>
         </div>
-        {settingsOpen && agenda.team && <AgendaSetup settings={agenda.settings} resources={agenda.resources} team={agenda.team}
-          saving={saving} error={error} action={action} onClose={()=>{setSettingsOpen(false);setError("");}}/>}
+        {settingsOpen && agenda.team && <AgendaSetup googleResult={googleResult} google={agenda.google} googleAction={googleAction} settings={agenda.settings} resources={agenda.resources} team={agenda.team}
+          saving={saving} error={error} action={action} onClose={()=>{setSettingsOpen(false);setGoogleResult("");setError("");}}/>}
         {!settingsOpen && error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
         {blockOpen && <DialogFrame aria-label="Bloquear período" onClose={() => setBlockOpen(false)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4">
           <div className="max-h-[90dvh] w-full max-w-lg space-y-3 overflow-auto rounded-2xl bg-white text-slate-900 p-5">
@@ -322,7 +352,7 @@ export function CustomerAgendaPanel({
         {agenda && <AgendaCalendar companyId={companyId} timezone={timezone} resources={agenda.resources} revision={revision} onSelect={setSelectedBooking} />}
         {selectedBooking && <DialogFrame aria-label="Detalhes do compromisso" onClose={() => setSelectedBooking(null)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4">
         <div className="grid max-h-[85dvh] w-full max-w-xl gap-2 overflow-auto rounded-2xl bg-white text-slate-900 p-4">
-          {agenda && selectedBooking && [selectedBooking].map((booking) => (
+          {agenda && selectedBooking && [agenda.bookings.find(b=>b.id===selectedBooking.id) ?? selectedBooking].map((booking) => (
             <div
               key={booking.id}
               className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3"
@@ -336,6 +366,7 @@ export function CustomerAgendaPanel({
                       ?.name
                   }
                 </p>
+                <BookingSync booking={booking} run={googleAction} saving={saving} canManage={!!agenda.google}/>
                 <p className="text-slate-500">
                   {booking.lead?.display_name ??
                     leads.find((lead) => lead.id === booking.lead_id)
@@ -458,7 +489,7 @@ export function CustomerAgendaPanel({
                 className="rounded border border-slate-100 p-2 text-xs"
               >
                 <span className="font-medium">
-                  {notice.audience === "lead" ? "Cliente" : "Responsável"} ·{" "}
+                  {notice.kind==="reminder"?"Lembrete · ":notice.kind==="meet"?"Google Meet · ":notice.kind==="invite"?"Convite · ":""}{notice.audience === "lead" ? "Cliente" : "Responsável"} ·{" "}
                   {
                     (
                       {

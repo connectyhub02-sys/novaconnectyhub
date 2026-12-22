@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CalendarDays, Check, Clock3, Settings2, Store, X } from "lucide-react";
+import { CalendarSettings, type CalendarConnection, type GoogleAction } from "./agenda-google";
+import { Video, CalendarDays, Check, Clock3, Settings2, Store, X } from "lucide-react";
 import type { AgendaResource } from "@/lib/automations/agenda";
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaTimezoneLabel, agendaTimezones } from "@/lib/automations/calendar-view";
@@ -15,6 +16,7 @@ export type AgendaSettings = {
   booking_agent_id?: string | null; whatsapp_enabled?: boolean;
 };
 type Props = {
+  google?: CalendarConnection[]; googleAction: GoogleAction; googleResult?: string;
   settings: AgendaSettings; resources: AgendaResource[]; team: AgendaTeam;
   saving: boolean; error: string; onClose: () => void;
   action: (payload: Record<string,unknown>) => Promise<unknown>;
@@ -22,7 +24,7 @@ type Props = {
 type Draft = Omit<AgendaResource,"id"|"duration_minutes"|"capacity"|"return_days"> & {
   id?: string; duration_minutes: string; capacity: string; return_days: string;
 };
-type View = "list" | "general" | "store" | "edit";
+type View = "list" | "general" | "google" | "store" | "edit";
 const field="mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-blue-500";
 const button="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const primary="rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-50";
@@ -77,9 +79,9 @@ function StoreBookingSettings({settings, resources, team, saving, action, onSave
   </div>;
 }
 
-export function AgendaSetup({settings,resources,team,error,saving,onClose,action}:Props) {
+export function AgendaSetup({settings,resources,team,error,saving,onClose,action,google,googleAction,googleResult}:Props) {
   const first=!resources.length;
-  const [view,setView]=useState<View>(first?"edit":"list");
+  const [view,setView]=useState<View>(first?"edit":googleResult?"google":"list");
   const [step,setStep]=useState(0);
   const [draft,setDraft]=useState(()=>draftFor(team));
   const [zone,setZone]=useState(settings.timezone);
@@ -148,7 +150,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
           className={`flex items-center gap-1 border-b-2 pb-3 text-xs font-semibold sm:gap-2 sm:text-sm ${step===i?"border-blue-600 text-blue-700":"border-transparent text-slate-600"}`}>
           <span className={`grid size-5 place-items-center rounded-full text-xs sm:size-6 ${step===i?"bg-blue-700 text-white":"bg-slate-100"}`}>{step>i?<Check className="size-3"/>:i+1}</span>{label}</li>)}
       </ol> : <PanelTabs<View> label="Configurações da agenda" className="shrink-0 px-4 sm:px-7" value={view} onChange={v=>go(v)}
-        items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"store",label:"Loja",icon:Store},{id:"general",label:"Ajustes gerais",icon:Settings2}]}/>}
+        items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"store",label:"Loja",icon:Store},{id:"google",label:"Google e avisos",shortLabel:"Avisos",icon:Video},{id:"general",label:"Ajustes gerais",shortLabel:"Ajustes",icon:Settings2}]}/>}
       <div key={view+step} ref={body} className="min-h-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7">
         {notice && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-800">{notice}</p>}
         {view==="list" && <div className="space-y-4">
@@ -160,6 +162,15 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
             <button type="button" className={button} onClick={()=>edit(r)}>Editar</button></div>)}
           <p className="text-xs text-slate-600">Para oferecer um serviço na loja, vincule o item do catálogo à agenda correspondente. Confira o calendário padrão em Ajustes gerais.</p>
         </div>}
+        {view==="google" && <>
+          {googleResult && !notice && <p role="status" className="mb-3 font-medium">{googleResult}</p>}
+          <CalendarSettings resources={resources} connections={google} saving={saving} run={async p=>{
+            setNotice("");
+            const ok=await googleAction(p);
+            if(ok && p.action!=="connect")setNotice(p.action==="disconnect"?"Conta desconectada.":"Preferências salvas para as próximas reservas.");
+            return ok;
+          }} whatsapp={settings.whatsapp_enabled!==false} recipient={team.options.some(a=>a.connected&&a.enabled&&a.notices&&(!settings.booking_agent_id||settings.booking_agent_id===a.id))}/>
+        </>}
         {view==="store" && <StoreBookingSettings settings={settings} resources={resources} team={team} saving={saving} action={action} onSaved={()=>setNotice("Preferências da loja salvas.")}/>}
         {view==="general" && <div className="space-y-5">
           {agentSelect}

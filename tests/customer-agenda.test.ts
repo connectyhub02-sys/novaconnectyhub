@@ -58,6 +58,9 @@ describe("customer agenda", () => {
     await db.exec("alter table whatsapp_instances add column metadata jsonb");
     await db.exec(readFileSync("supabase/migrations/0137_agenda_item_context_and_notices.sql", "utf8"));
     await db.exec(readFileSync("supabase/migrations/0330_agenda_shared_capacity.sql", "utf8"));
+    await db.exec("alter table leads add column if not exists metadata jsonb; alter table organizations add column slug text, add column plan_code text; alter table agent_registry add column status text, add column scope text;alter table whatsapp_instances add column status text;");
+    await db.exec(readFileSync("supabase/migrations/0334_agenda_google_and_reminders.sql","utf8"));
+    await db.exec(readFileSync("supabase/migrations/0335_agenda_internal_channel.sql","utf8"));
   }, 45000);
   it("saves a catalog appointment using the only enabled calendar, rejects ambiguous fallback", async () => {
     const f=await fixture(), item=randomUUID();
@@ -214,6 +217,36 @@ describe("customer agenda", () => {
     }
     return { org, lead, resource, start, book };
   }
+  it("isolates internal agents by organization, number status and sector",async()=>{
+    const f=await fixture(),other=await fixture(),a=randomUUID(),w=randomUUID();
+    await db.query("update organizations set slug='connectyhub-platform-whatsapp',plan_code='internal' where id=$1",[f.org]);
+    await db.query("insert into agent_registry(id,scope,status,metadata) values($1,'platform','active',$2)",[a,{admin_whatsapp:true,agent_kind:"whatsapp",sector_id:"s1"}]);
+    await db.query("insert into whatsapp_instances(id,organization_id,metadata,status) values($1,$2,$3,'connected')",[w,f.org,{agent_id:a,admin_whatsapp:true,sector_id:"s1"}]);
+    const book=(x:typeof f)=>db.query("select reserve_customer_appointment($1,$2,$3,$4,1,$5,null,$6)",[x.org,x.resource,x.lead,x.start.toISOString(),randomUUID(),a]);
+    await expect(book(other)).rejects.toThrow("AGENT_SCOPE");
+    await book(f);
+    await db.query("update whatsapp_instances set metadata=metadata||'{\"sector_id\":\"wrong\"}'::jsonb where id=$1",[w]);
+    await expect(book(f)).rejects.toThrow("AGENT_SCOPE");
+  });
+  it("keeps a single reminder per recipient across confirmation and invalidates the old time",async()=>{
+    const f=await fixture();
+    await db.query("update leads set metadata=$2 where id=$1",[f.lead,{email:"contact@example.org"}]);
+    await db.query("insert into customer_agenda_google_connections(organization_id,resource_id,account,refresh_encrypted,meet,invite_email,connected_by) values($1,$2,'host@example.org','fixture',true,true,$3)",[f.org,f.resource,randomUUID()]);
+    const b=await f.book();
+    expect(b).toMatchObject({google_sync_status:"pending",google_meet:true,google_invitee:"contact@example.org"});
+    await db.query("update customer_agenda_bookings set google_meet_url='https://meet.google.com/abc-defg-hij',google_sync_status='synced',google_due_at=null where id=$1",[b.id]);
+    expect((await db.query("select * from customer_agenda_events where booking_id=$1 and event_type='meet_ready'",[b.id])).rows).toHaveLength(1);
+    for(const who of ["lead","responsible"]) await db.query("insert into customer_agenda_notices(organization_id,booking_id,booking_version,audience,recipient_phone,kind,due_at) values($1,$2,1,$3,'5511999999999','reminder',now())",[f.org,b.id,who]);
+    await db.query("select update_customer_appointment($1,$2,1,'confirm','test')",[f.org,b.id]);
+    expect((await db.query("select * from customer_agenda_notices where booking_id=$1 and booking_version=2 and status='pending'",[b.id])).rows).toHaveLength(2);
+    const moved=await f.book(120,1,{replace:b.id,version:2});
+    expect(moved).toMatchObject({id:b.id,google_meet_url:null,google_sync_status:"pending",version:3});
+    expect((await db.query("select * from customer_agenda_notices where booking_id=$1 and status='skipped'",[b.id])).rows).toHaveLength(2);
+    await db.query("select update_customer_appointment($1,$2,3,'cancel','test')",[f.org,b.id]);
+    expect((await db.query("select * from customer_agenda_bookings where id=$1",[b.id])).rows[0]).toMatchObject({status:"cancelled",google_sync_status:"pending"});
+    await db.query("delete from customer_agenda_google_connections where organization_id=$1",[f.org]);
+    expect((await db.query("select * from customer_agenda_bookings where id=$1",[b.id])).rows[0]).toMatchObject({google_sync_status:"disconnected",google_due_at:null});
+  });
   it("prevents overlapping bookings and permits adjacent appointments", async () => {
     const f = await fixture();
     await f.book();

@@ -13,12 +13,17 @@ export type AgendaResource = {
   blocked_dates: string[];
   return_days: number | null;
   enabled: boolean;
+  google_connected?: boolean;
   owner_key?: string;
   shared_space?: string | null;
   location_address?: string | null;
   location_url?: string | null;
 };
 export type AgendaBooking = {
+  google_meet?: boolean;
+  google_meet_url?: string | null;
+  google_sync_status?: string | null;
+  google_problem?: string | null;
   appointment_context?: Record<string, string | null>;
   id: string;
   resource_id: string;
@@ -140,7 +145,7 @@ export async function getAgenda(
       let query = client
         .from("customer_agenda_bookings")
         .select(
-          "id,resource_id,lead_id,starts_at,ends_at,party_size,status,confirmed_at,version,lead:leads(display_name)",
+          "id,resource_id,lead_id,starts_at,ends_at,party_size,status,confirmed_at,version,google_meet,google_sync_status,google_problem,google_meet_url,lead:leads(display_name)",
         )
         .eq("organization_id", organizationId);
       if (leadId) query = query.eq("lead_id", leadId);
@@ -231,6 +236,8 @@ export async function availableAppointments(
   if (blocks.error) throw new Error("Não foi possível consultar os bloqueios.");
   if (busy.error)
     throw new Error("Não foi possível consultar a disponibilidade.");
+  const google = resource.google_connected ? await import("./agenda-google") : null;
+  const external = google ? await google.googleBusy(client,organizationId,resource.id,new Date(lower).toISOString(),until,excludeBookingId) : [];
   const slots: Array<{ starts_at: string; ends_at: string }> = [];
   for (
     // Quarter-hour grid (9:00, 9:15...), never the minute of the query (9:05, 9:20...).
@@ -243,6 +250,7 @@ export async function availableAppointments(
       finish = localContactTime(new Date(end), settings.data.timezone);
     if (calendarDay && local.day !== calendarDay) continue;
     if (!withinHours(resource, local, finish)) continue;
+    if (google && google.overlapsGoogle(external,start,end,local.day,finish.minute===0 ? local.day : finish.day)) continue;
     if ((blocks.data ?? []).some(b => Date.parse(b.starts_at) < end && Date.parse(b.ends_at) > start)) continue;
     const overlaps = (busy.data ?? []).filter(
       (b) => Date.parse(b.starts_at) < end && Date.parse(b.ends_at) > start,
