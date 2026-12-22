@@ -1,3 +1,4 @@
+import { shownStatus } from "./client-accounts";
 import "server-only";
 import { readCustomPlan, type CustomPlanPresentation } from "@/lib/billing/custom-plan-presentation";
 import type { CustomerCompany } from "./customer-niches";
@@ -134,6 +135,7 @@ type OrgInfo = {
   status: string;
   plan_code: string;
   business_activity?: string | null;
+  created_at: string;
 };
 
 type DeleteOrgInfo = {
@@ -290,7 +292,7 @@ export async function getAdminPlatformUsers(
     service.from("profiles").select("id, full_name, email, phone, phone_normalized, phone_whatsapp_exists, company_name, is_platform_admin"),
     service
       .from("organization_members")
-      .select("user_id, role, created_at, organizations(id, name, status, plan_code, business_activity)")
+      .select("user_id, role, created_at, organizations(id, name, status, plan_code, business_activity, created_at)")
       .order("created_at", { ascending: true }),
   ]);
 
@@ -302,7 +304,7 @@ export async function getAdminPlatformUsers(
   if (membershipsResult.error) warnings.push(`organization_members: ${membershipsResult.error.message}`);
 
   const profileMap = new Map(((profilesResult.data ?? []) as ProfileRow[]).map((profile) => [profile.id, profile]));
-  const membershipMap = new Map<string, { organizationId: string; orgName: string; role: string; status: string; planCode: string }>();
+  const membershipMap = new Map<string, { organizationId: string; orgName: string; role: string; status: string; planCode: string; createdAt: string }>();
 
   const companyMap = new Map<string, CustomerCompany[]>();
 
@@ -318,6 +320,7 @@ export async function getAdminPlatformUsers(
         role: raw.role,
         status: org.status,
         planCode: org.plan_code,
+        createdAt: org.created_at,
       });
     }
   }
@@ -357,7 +360,7 @@ export async function getAdminPlatformUsers(
         organizationId: membership?.organizationId ?? null,
         orgName: membership?.orgName ?? null,
         orgRole: membership?.role ?? null,
-        orgStatus: membership?.status ?? null,
+        orgStatus: membership ? shownStatus(membership, organizationState.trialEnds.get(membership.organizationId) ?? null) : null,
         companies: companyMap.get(user.id) ?? [],
         planCode,
         customPlan: readCustomPlan(subscription?.metadata),
@@ -645,6 +648,7 @@ async function loadOrganizationState(service: ReturnType<typeof createServiceCli
     storageAddonsResult,
     storagePackagesResult,
     customContractsResult,
+    trialEndsResult,
   ] = await Promise.all([
     service
       .from("credit_wallets")
@@ -686,6 +690,8 @@ async function loadOrganizationState(service: ReturnType<typeof createServiceCli
       .select("code, storage_bytes, file_limit, monthly_price_brl, status")
       .limit(100),
     service.from("organization_custom_contracts").select("id,organization_id,version,name,base_plan_code,monthly_price_brl,included_credits,effective_at,first_period_end,resource_limits,features").in("organization_id", organizationIds).order("version", { ascending: false }),
+    service.from("billing_cycles").select("organization_id, cycle_end, billing_plans!inner(plan_code)").in("organization_id", organizationIds)
+      .eq("billing_plans.plan_code", "trial").order("cycle_end", { ascending: false }).limit(1000),
   ]);
 
   const state = emptyOrganizationState();
@@ -724,6 +730,11 @@ async function loadOrganizationState(service: ReturnType<typeof createServiceCli
     }
   }
 
+  if (trialEndsResult.error) state.warnings.push(`billing_cycles trial: ${trialEndsResult.error.message}`);
+  for (const cycle of (trialEndsResult.data ?? []) as Array<{ organization_id: string; cycle_end: string | null }>) {
+    if (cycle.cycle_end && !state.trialEnds.has(cycle.organization_id)) state.trialEnds.set(cycle.organization_id, cycle.cycle_end);
+  }
+
   for (const usage of (storageUsageResult.data ?? []) as StorageUsageRow[]) {
     state.storageUsage.set(usage.organization_id, usage);
   }
@@ -752,6 +763,7 @@ function emptyOrganizationState() {
     customContracts: new Map<string, CustomContract[]>(),
     limits: new Map<string, LimitsRow>(),
     trialCycles: new Map<string, CycleRow>(),
+    trialEnds: new Map<string, string>(),
     storageUsage: new Map<string, StorageUsageRow>(),
     storagePlans: new Map<string, StoragePlanRow>(),
     storageAddons: new Map<string, StorageAddonRow[]>(),

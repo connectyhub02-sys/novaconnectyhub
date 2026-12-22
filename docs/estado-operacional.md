@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 22/12/2026 — Empresas repetidas arquivadas e receita sem atrasos (publicado, commit 71206479, slot b)
+
+- **Cadastros de junho:** 550 cópias de 7 empresas (515 criadas em 29/06 em 12 minutos, 5 donos). Não eram clientes. Arquivadas com `metadata.duplicate_of` e `duplicate_previous_status`; nenhuma linha apagada. Todas tinham só registros automáticos. Ficou a empresa principal de cada dono. Total de 587 preservado, 32 não arquivadas.
+- **Backup:** `/opt/connectyhub/backups/organizations-duplicates-before-20261222T173450Z.csv`. Para desfazer: voltar `status` para `duplicate_previous_status` onde houver `duplicate_of`. Elas não aparecem em Clientes arquivados.
+- **Receita mensal** soma só contratos em dia; o atraso aparece ao lado (R$ 1.491 e R$ 10.497 em 22/12, conferidos na tela com login do titular). Empresa repetida deixou de gerar alerta de Supabase.
+- **Escritório vivo:** entrada cinematográfica conferida em produção com login do titular.
+- Testes: sem falha nova; os estouros de tempo por carga do PC passaram na repetição, os cinco últimos com limite de 30 s. Retorno: slot a com 8ee327bf.
+- **Pendente do titular:** Vision (vencida em 10/10) e Guilherme Pilger (19/09); saldo do Google no Financeiro; conectar Google na Agenda; verificação da empresa e nome na Meta.
+- **Observado:** as 7 empresas principais têm teste vencido, mas aparecem como "Em teste" em Clientes.
+
 ## 22/12/2026 — Escritório e cidade vivos, entrada cinematográfica (publicado, commit 8ee327bf, slot a)
 
 - Um robô por setor ligado ao trabalho real (`office_activity`, só contagens), mais os agentes de WhatsApp da empresa. Sem trabalho, caminham ou se reúnem. Passeio em tela inteira com um só botão de menu. Entrada com voo da cidade até o andar, uma vez por sessão.
