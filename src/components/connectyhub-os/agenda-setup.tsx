@@ -2,12 +2,14 @@
 
 import { useRef, useState } from "react";
 import { CalendarSettings, type CalendarConnection, type GoogleAction } from "./agenda-google";
-import { Power, Video, CalendarDays, Settings2, Store, X } from "lucide-react";
+import { Power, CalendarDays, Settings2, Store, X } from "lucide-react";
 import type { AgendaResource } from "@/lib/automations/agenda";
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaTimezoneLabel, agendaTimezones } from "@/lib/automations/calendar-view";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 import { AgendaHoursEditor, hoursError, periodLabel, week } from "./agenda-hours-editor";
+import { WhatsAppBrandIcon } from "@/components/marketing/brand-icons";
+import { GoogleCalendarIcon } from "@/components/brand/google-workspace";
 import { PanelTabs } from "./panel-tabs";
 
 export type AgendaSettings = {
@@ -52,14 +54,19 @@ function StoreBookingSettings({settings, resources, team, saving, action, onSave
   const needsWhatsapp = channel !== "direct" || tableButton;
   const changed = channel !== original || tableButton !== !!settings.store_table_button;
   const showTables = tableButton || team.profile.owner === "Mesa" || resources.some(r=>r.kind === "table");
-  return <div className="space-y-5">
+  const invalid=changed && ((needsWhatsapp && !ready) || (tableButton && !hasTable));
+  return <form id="agenda-store-options" className="space-y-5" onSubmit={async e=>{
+    e.preventDefault();
+    if(saving || invalid)return;
+    if(!changed || await action({action:"set_store_booking",channel,tableButton}))onSaved();
+  }}>
     <fieldset disabled={saving} className="space-y-3">
       <legend className="text-base font-semibold">Como agendar pela loja?</legend>
       <p className="text-slate-600">Vale apenas para itens do catálogo configurados para agendamento. Compras e pedidos de entrega continuam como estão.</p>
       <div className="grid gap-3">
         {(["direct","whatsapp","both"] as const).map(value=><label key={value} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${channel===value?"border-blue-600 bg-blue-50":"border-slate-200"}`}>
           <input className="mt-1 accent-blue-700" name="booking-channel" type="radio" value={value} checked={channel===value} onChange={()=>setChannel(value)}/>
-          <span><strong className="block">{value==="whatsapp"?"Somente WhatsApp":value==="direct"?"Somente no site":"Ambos"}</strong>
+          <span><strong className="flex items-center gap-1.5">{value!=="whatsapp" && <Store className="size-4 text-orange-600" aria-hidden="true"/>}{value!=="direct" && <WhatsAppBrandIcon size={20}/>}{value==="whatsapp"?"Somente WhatsApp":value==="direct"?"Somente no site":"Ambos"}</strong>
             <span className="mt-1 block text-sm text-slate-600">{value==="both"?"O cliente escolhe entre o formulário do site e a conversa no WhatsApp.":value==="whatsapp"
               ?"O cliente envia uma mensagem com o nome e o link do item e combina o horário na conversa."
               :"O cliente escolhe o dia e o horário no formulário da loja."}</span></span>
@@ -69,16 +76,15 @@ function StoreBookingSettings({settings, resources, team, saving, action, onSave
     {showTables && <div className="rounded-xl border border-slate-200 p-4">
       <label className="flex items-start gap-3 font-semibold">
         <input type="checkbox" className="mt-1 accent-blue-700" checked={tableButton} disabled={saving || (!hasTable && !tableButton)} onChange={e=>setTableButton(e.target.checked)}/>
-        Mostrar “Reservar mesa pelo WhatsApp” na loja
+        <span><WhatsAppBrandIcon className="mr-1 inline-block" size={18}/>Mostrar “Reservar mesa pelo WhatsApp” na loja</span>
       </label>
       <p className="ml-6 mt-1 text-slate-600">{hasTable?"O botão fica acima do cardápio. A reserva é separada do carrinho e do delivery.":"Cadastre uma mesa ativa com horários em Atendimentos para liberar esta opção."}</p>
     </div>}
     {needsWhatsapp && !ready && <p className="rounded-lg bg-amber-50 p-3 text-amber-900">Confira o responsável em Ajustes gerais e conecte o WhatsApp. Sem um canal disponível, o botão de agendamento pelo WhatsApp fica indisponível.</p>}
-    <button type="button" className="rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white disabled:opacity-50"
-      disabled={saving || (!guided && !changed) || (changed && ((needsWhatsapp && !ready) || (tableButton && !hasTable)))}
-      onClick={async()=>{if(!changed || await action({action:"set_store_booking",channel,tableButton}))onSaved();}}>{guided?(changed?"Salvar loja e continuar":"Continuar"):"Salvar opções da loja"}</button>
+    {!guided && <button type="submit" className={primary} disabled={saving || !changed || invalid}>Salvar opções da loja</button>}
+    {guided && invalid && <p role="alert" className="text-rose-700">Escolha uma opção disponível ou desfaça a alteração para continuar.</p>}
     {guided && changed && <button type="button" className={button+" ml-1"} disabled={saving} onClick={()=>{setChannel(original);setTableButton(!!settings.store_table_button);}}>Desfazer</button>}
-  </div>;
+  </form>;
 }
 
 export function DeactivateAgenda({ action, saving, error }: Pick<Props,"action"|"saving"|"error">) {
@@ -124,6 +130,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
   const [notice,setNotice]=useState("");
   const [date,setDate]=useState("");
   const [extras,setExtras]=useState(false);
+  const [showHolidays,setShowHolidays]=useState(false);
   const [savedId,setSavedId]=useState("");
   const guided=view==="edit";
   const duration=Number(draft.duration_minutes);
@@ -142,7 +149,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
     if(body.current) body.current.scrollTop=0;
   }
   function edit(r?:AgendaResource) {
-    setDraft(draftFor(team,r));setDate("");setExtras(false);go("edit");
+    setDraft(draftFor(team,r));setDate("");setExtras(false);setShowHolidays(false);go("edit");
   }
   async function next() {
     if(step===0) {
@@ -178,7 +185,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
     }
   }
   const agentSelect=<div className="space-y-2">
-    <label className="block font-medium">Quem cuida da agenda da empresa?
+    <label className="block font-medium"><WhatsAppBrandIcon className="mr-1.5 inline-block" size={19}/>Quem cuida da agenda da empresa?
       <select className={field} value={choice} onChange={e=>setChoice(e.target.value)}>
         <option value="auto">Atendentes dos canais atuais</option>
         {team.options.map(a=><option key={a.id} value={a.id} disabled={!a.enabled||!a.connected}>{a.name}{a.matches?" · mesmo ramo":""}{!a.enabled?" · pausado":!a.connected?" · sem conexão":""}</option>)}
@@ -194,13 +201,13 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
     <div className="flex h-full sm:h-auto w-full max-w-2xl flex-col overflow-hidden sm:max-h-[94dvh] sm:rounded-2xl bg-white text-sm text-slate-900 shadow-xl">
       <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-4 sm:px-7">
         <div><p className="text-xs font-semibold tracking-wide text-blue-700">{team.label??"Atendimento geral"}</p>
-          <h2 className="text-xl font-bold tracking-tight">{guided?"Passo "+(step+1)+" de "+titles.length+" · "+titles[step]:"Configurar agenda"}</h2></div>
+          <h2 className="text-lg font-bold tracking-tight sm:text-xl">{guided?"Passo "+(step+1)+" de "+titles.length+" · "+titles[step]:"Configurar agenda"}</h2></div>
         <button type="button" aria-label="Fechar configurações" className={button} disabled={saving} onClick={onClose}><X className="size-4"/></button>
       </div>
       {guided ? <div className="flex shrink-0 gap-1 px-4 sm:px-7" aria-hidden="true">
         {titles.map((label,i)=><span key={label} className={"h-1 flex-1 rounded-full "+(i<=step?"bg-blue-600":"bg-slate-100")}/>)}
       </div> : <PanelTabs<View> label="Configurações da agenda" className="shrink-0 px-4 sm:px-7" value={view} onChange={v=>go(v)}
-        items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"store",label:"Loja",icon:Store},{id:"google",label:"Google e avisos",shortLabel:"Avisos",icon:Video},{id:"general",label:"Ajustes gerais",shortLabel:"Ajustes",icon:Settings2}]}/>}
+        items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"store",label:"Loja",icon:Store},{id:"google",label:"Google e avisos",shortLabel:"Google",mark:<GoogleCalendarIcon size={17}/>},{id:"general",label:"Ajustes gerais",shortLabel:"Ajustes",icon:Settings2}]}/>}
       <div key={view+step} ref={body} className="min-h-0 flex-1 overflow-y-auto sm:flex-auto overscroll-contain px-4 py-5 sm:px-7">
         {notice && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-800">{notice}</p>}
         {view==="list" && <div className="space-y-4">
@@ -286,8 +293,9 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
             <h3 className={heading}>Quando você atende?</h3>
             <p className="text-slate-600">{agendaTimezoneLabel(settings.timezone)} · Escolha um período para limitar as datas ou repita toda semana. Os turnos se somam.</p>
               <AgendaHoursEditor value={draft.weekly_hours} duration={Number(draft.duration_minutes)} onChange={weekly_hours=>update({weekly_hours})}/>
+              {!showHolidays && !draft.blocked_dates.length ? <div><button className="text-sm font-medium text-blue-700" type="button" onClick={()=>setShowHolidays(true)}>Adicionar folga ou feriado</button></div> :
               <div className="flex items-end gap-2"><label className="min-w-0 flex-1 font-medium">Data sem atendimento<input type="date" className={field} value={date} onChange={e=>setDate(e.target.value)}/></label>
-                <button type="button" className={button} disabled={!date||draft.blocked_dates.length>=366} onClick={()=>{update({blocked_dates:Array.from(new Set([...draft.blocked_dates,date])).sort()});setDate("");}}>Adicionar</button></div>
+                <button type="button" className={button} disabled={!date||draft.blocked_dates.length>=366} onClick={()=>{update({blocked_dates:Array.from(new Set([...draft.blocked_dates,date])).sort()});setDate("");}}>Adicionar</button></div>}
               <div className="flex flex-wrap gap-2">{draft.blocked_dates.map(day=><button type="button" key={day} className={button} onClick={()=>update({blocked_dates:draft.blocked_dates.filter(d=>d!==day)})}>{day.split("-").reverse().join("/")} ×</button>)}</div>
 
           </>}
@@ -314,12 +322,13 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
           {guided && step<4 ? <>
             <button type="button" className={button} disabled={saving} onClick={()=>step?go("edit",step-1):first?onClose():go("list")}>{step?"Voltar":"Cancelar"}</button>
             <button type="button" className={primary} disabled={saving} onClick={next}>{saving?"Salvando…":step<3?"Continuar":draft.enabled?"Salvar horários":"Salvar pausado"}</button>
-          </> : guided && step===4 ?
+          </> : guided && step===4 ? <>
             <button type="button" className={button} disabled={saving} onClick={()=>{
               const saved=resources.find(r=>r.id===savedId);
               if(saved){setDraft(draftFor(team,saved));go("edit",3);}else go("list");
             }}>Voltar</button>
-            : <>
+            <button key="save-store" className={primary} type="submit" form="agenda-store-options" disabled={saving}>{saving?"Salvando…":"Salvar e continuar"}</button>
+          </> : <>
               {guided?<button type="button" className={button} disabled={saving} onClick={()=>go("edit",4)}>Voltar à loja</button>:<span className="text-xs text-slate-600">{agendaTimezoneLabel(settings.timezone)}</span>}
               <button type="button" className={primary} disabled={saving} onClick={onClose}>Concluir</button>
             </>}

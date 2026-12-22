@@ -1,4 +1,6 @@
 "use client";
+import { MetaLogo } from "@/components/brand/meta-logo";
+import { GoogleBrandIcon } from "@/components/marketing/brand-icons";
 import { MetaPixelPanel } from "./meta-pixel-panel";
 import { ClientConnectionCard } from "./client-connection-card";
 import { BingConnectionStatus } from "./bing-connection-status";
@@ -1587,7 +1589,7 @@ export function ClientIntegrationsConsole({
           </ClientConnectionCard>
           <ClientConnectionCard id="whatsapp-oficial" name="WhatsApp oficial" brands={["whatsapp"]} status={officialWhatsapp.status} tone={officialWhatsapp.tone} account={officialWhatsapp.account}>
           <div id="whatsapp-oficial" className="scroll-mt-24 rounded-2xl border border-blue-200 bg-blue-50 p-5 text-slate-900">
-            <h3 className="font-semibold">WhatsApp oficial</h3>
+            <h3 className="flex items-center gap-2 font-semibold"><MetaLogo size={22}/>WhatsApp oficial</h3>
             <p className="mt-2 text-sm">Conecte seu número pela API oficial, prepare modelos e acompanhe mensagens. A coexistência com o aplicativo WhatsApp Business depende da elegibilidade do número e do fluxo de conexão. Campanhas e envios exigem configuração e aprovação próprias.</p>
             <Link
               href="/dashboard/chat-meta"
@@ -2664,7 +2666,7 @@ function GuidedOAuthCard({
       <div className="mt-4 rounded-xl border p-3" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-100">Conta {config.providerLabel}</p>
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-100">{kind==="meta"?<MetaLogo size={23}/>:<GoogleBrandIcon size={26}/>}Conta {config.providerLabel}</p>
             <p className="mt-1 truncate text-sm text-slate-500">{accountLine}</p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -2691,7 +2693,7 @@ function GuidedOAuthCard({
               !selectedCompanyId || connecting ? "cursor-not-allowed opacity-50" : "",
             )}
           >
-            {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
+            {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : kind==="meta"?<span className="rounded-full bg-white p-1"><MetaLogo size={19}/></span>:<GoogleBrandIcon size={27} className="shrink-0"/>}
             {config.connectLabel}
           </a>
           <button
