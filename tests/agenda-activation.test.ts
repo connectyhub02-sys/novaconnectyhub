@@ -78,12 +78,23 @@ describe("explicit company activation", () => {
     expect(result.status).toBe(200);
     expect(await result.json()).toMatchObject({ settings: { enabled: true }, resources: [] });
     expect(f.tables.customer_agenda_resources).toEqual([]);
-    await route.POST(request({ companyId: "company", action: "set_enabled", enabled: false }));
+    const service = { id: resourceId, organization_id: "company", enabled: true, google_connected: true };
+    const booking = { id: "existing", resource_id: resourceId, organization_id: "company", status: "booked" };
+    f.tables.customer_agenda_resources = [{ ...service }];
+    f.tables.customer_agenda_bookings = [{ ...booking }];
+    const disabled = await route.POST(request({ companyId: "company", action: "set_enabled", enabled: false }));
+    expect(await disabled.json()).toMatchObject({ settings: { enabled: false } });
     for (const action of ["availability", "book", "reschedule"]) {
       const blocked = await route.POST(request({ companyId: "company", action }));
       expect(blocked.status).toBe(400);
       expect(await blocked.json()).toMatchObject({ error: expect.stringContaining("desativado") });
     }
+    expect(f.tables.customer_agenda_resources).toEqual([service]);
+    expect(f.tables.customer_agenda_bookings).toEqual([booking]);
+    const restored = await route.POST(request({ companyId: "company", action: "set_enabled", enabled: true }));
+    expect(await restored.json()).toMatchObject({ settings: { enabled: true, timezone: "America/Manaus" } });
+    expect(f.tables.customer_agenda_resources).toEqual([service]);
+    expect(f.tables.customer_agenda_bookings).toEqual([booking]);
     expect(rpc).not.toHaveBeenCalled();
     expect(f.tables.customer_agenda_settings[1].enabled).toBe(true);
   });

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Panel, NeonBadge } from "./panel-primitives";
 import type { AgendaResource, AgendaBooking } from "@/lib/automations/agenda";
 import { BookingSync, type CalendarConnection } from "./agenda-google";
-import { AgendaSetup, type AgendaSettings } from "./agenda-setup";
+import { AgendaSetup, DeactivateAgenda, type AgendaSettings } from "./agenda-setup";
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaLocalInstant } from "@/lib/automations/calendar-view";
 import { AgendaCalendar } from "./agenda-calendar";
@@ -174,8 +174,8 @@ export function CustomerAgendaPanel({
   if (!agenda?.settings.enabled) return (
     <Panel title="Agenda" tone="green">
       <div className="mx-auto max-w-xl py-10 text-center">
-        <h2 className="text-xl font-semibold text-slate-800">Ative a agenda da sua empresa</h2>
-        <p className="mt-3 text-sm leading-6 text-slate-600">Após ativar, configure os atendimentos e horários disponíveis. O agendamento no catálogo, nos produtos e no WhatsApp depende desta ativação.</p>
+        <h2 className="text-xl font-semibold text-slate-800">{agenda?.resources.length ? "Agenda desativada" : "Ative a agenda da sua empresa"}</h2>
+        <p className="mt-3 text-sm leading-6 text-slate-600">{agenda?.resources.length ? "Seus atendimentos e horários estão salvos. Ative a agenda para voltar a aceitar reservas." : "Após ativar, configure os atendimentos e horários disponíveis. O agendamento no catálogo, nos produtos e no WhatsApp depende desta ativação."}</p>
         <button type="button" className="mt-6 rounded-xl bg-blue-700 px-6 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50" disabled={loading || saving || !agenda} onClick={() => action({ action: "set_enabled", enabled: true })}>{loading ? "Carregando…" : saving ? "Ativando…" : "Ativar agenda"}</button>
         {error ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : null}
         {error && !agenda ? <button className={`${button} mt-3`} onClick={refresh}>Tentar novamente</button> : null}
@@ -208,6 +208,7 @@ export function CustomerAgendaPanel({
           <button type="button" className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50" disabled={!configured || loading || saving} onClick={() => { setBookingOpen(true); setRescheduling(null); setSlots([]); setRequestKey(crypto.randomUUID()); }}><Plus className="size-4" />Criar compromisso</button>
           <button type="button" className={`${button} inline-flex items-center gap-2`} disabled={!agenda.team||saving} onClick={() => {setError("");setSettingsOpen(true);}}><Settings2 className="size-4" />Atendimentos e horários</button>
           <button type="button" className={button} disabled={!agenda.resources.length || saving} onClick={() => { setBlockOpen(true); setRequestKey(crypto.randomUUID()); }}>Bloquear período</button>
+          <DeactivateAgenda saving={saving || loading} action={action} error={error}/>
           <button type="button" aria-label="Atualizar agenda" className={`${button} ml-auto`} disabled={loading || saving} onClick={refresh}><RefreshCw className="size-4" /></button>
         </div>
         {settingsOpen && agenda.team && <AgendaSetup googleResult={googleResult} google={agenda.google} googleAction={googleAction} settings={agenda.settings} resources={agenda.resources} team={agenda.team}

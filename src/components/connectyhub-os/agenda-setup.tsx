@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CalendarSettings, type CalendarConnection, type GoogleAction } from "./agenda-google";
-import { Video, CalendarDays, Check, Clock3, Settings2, Store, X } from "lucide-react";
+import { Power, Video, CalendarDays, Check, Clock3, Settings2, Store, X } from "lucide-react";
 import type { AgendaResource } from "@/lib/automations/agenda";
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaTimezoneLabel, agendaTimezones } from "@/lib/automations/calendar-view";
@@ -79,6 +79,39 @@ function StoreBookingSettings({settings, resources, team, saving, action, onSave
   </div>;
 }
 
+export function DeactivateAgenda({ action, saving, error }: Pick<Props,"action"|"saving"|"error">) {
+  const [open, setOpen] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  function close() {
+    if (!saving) setOpen(false);
+  }
+  return <>
+    <button type="button" disabled={saving} aria-haspopup="dialog"
+      className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+      onClick={() => { setAttempted(false); setOpen(true); }}>
+      <Power aria-hidden="true" className="size-4" />Desativar agenda
+    </button>
+    {open && <DialogFrame aria-label="Desativar agenda" onClose={close}
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/40 p-4">
+      <div className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl bg-white p-5 text-left text-sm leading-6 text-slate-700 shadow-xl sm:p-6">
+        <h2 className="text-lg font-semibold text-slate-900">Desativar a agenda desta empresa?</h2>
+        <p>O painel, a loja e o WhatsApp deixarão de aceitar novas reservas. Os lembretes da agenda pelo WhatsApp também vão parar.</p>
+        <p>Os compromissos já marcados continuam valendo. Seus horários e configurações ficam salvos para quando você reativar a agenda.</p>
+        {attempted && error && <p role="alert" className="text-rose-700">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className={button} disabled={saving} onClick={close}>Cancelar</button>
+          <button type="button" disabled={saving}
+            className="rounded-lg bg-rose-700 px-4 py-2 font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+            onClick={async () => {
+              setAttempted(true);
+              if (await action({action:"set_enabled", enabled:false})) setOpen(false);
+            }}>{saving ? "Desativando…" : "Confirmar desativação"}</button>
+        </div>
+      </div>
+    </DialogFrame>}
+  </>;
+}
+
 export function AgendaSetup({settings,resources,team,error,saving,onClose,action,google,googleAction,googleResult}:Props) {
   const first=!resources.length;
   const [view,setView]=useState<View>(first?"edit":googleResult?"google":"list");
@@ -88,7 +121,6 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
   const [warning,setWarning]=useState("");
   const [notice,setNotice]=useState("");
   const [date,setDate]=useState("");
-  const [confirmPause,setConfirmPause]=useState(false);
   const originalChoice=settings.whatsapp_enabled===false?"manual":settings.booking_agent_id??"auto";
   const [choice,setChoice]=useState(first && originalChoice==="auto" && team.suggestedId ? team.suggestedId : originalChoice);
   const agent=team.options.find(a=>a.id===choice);
@@ -98,7 +130,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
   const matches=resources.filter(r=>r.id!==draft.id && r.kind===draft.kind && r.name.trim().toLowerCase()===draft.name.trim().toLowerCase());
   const update=(patch:Partial<Draft>)=>{setDraft(d=>({...d,...patch}));setWarning("");};
   function go(v:View,n=0) {
-    setView(v);setStep(n);setWarning("");setNotice("");setConfirmPause(false);
+    setView(v);setStep(n);setWarning("");setNotice("");
     if(body.current) body.current.scrollTop=0;
   }
   function edit(r?:AgendaResource) {
@@ -152,6 +184,10 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
       </ol> : <PanelTabs<View> label="Configurações da agenda" className="shrink-0 px-4 sm:px-7" value={view} onChange={v=>go(v)}
         items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"store",label:"Loja",icon:Store},{id:"google",label:"Google e avisos",shortLabel:"Avisos",icon:Video},{id:"general",label:"Ajustes gerais",shortLabel:"Ajustes",icon:Settings2}]}/>}
       <div key={view+step} ref={body} className="min-h-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7">
+        {first && view==="edit" && step===0 && <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <span className="font-medium text-emerald-800">Agenda ativa</span>
+          <DeactivateAgenda saving={saving} action={action} error={error}/>
+        </div>}
         {notice && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-800">{notice}</p>}
         {view==="list" && <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3"><h3 className={heading}>Serviços e horários</h3><button type="button" className={primary} onClick={()=>edit()}>Adicionar atendimento</button></div>
@@ -186,9 +222,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
             {Array.from(new Set([...Object.keys(agendaTimezones),settings.timezone])).map(z=><option value={z} key={z}>{agendaTimezoneLabel(z)}</option>)}</select></label>
           <button type="button" className={button} disabled={saving||zone===settings.timezone} onClick={async()=>{if(await action({action:"set_timezone",timezone:zone}))setNotice("Fuso horário atualizado.");}}>Salvar fuso</button>
           <div className="border-t border-slate-200 pt-4">
-            {confirmPause && <p role="alert" className="mb-2">Interromper novas reservas da empresa? Os cadastros e compromissos serão mantidos.</p>}
-            <button type="button" disabled={saving} className={button+" text-rose-700"} onClick={()=>confirmPause?action({action:"set_enabled",enabled:false}):setConfirmPause(true)}>{confirmPause?"Confirmar desativação":"Desativar agenda"}</button>
-            {confirmPause && <button type="button" className={button} onClick={()=>setConfirmPause(false)}>Cancelar</button>}
+            <DeactivateAgenda saving={saving} action={action} error={error}/>
           </div>
         </div>}
         {view==="edit" && <div className="grid gap-5 md:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] md:gap-7">
