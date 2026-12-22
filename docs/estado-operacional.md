@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 22/12/2026 — Escritório e cidade vivos, entrada cinematográfica (publicado, commit 8ee327bf, slot a)
+
+- Um robô por setor ligado ao trabalho real (`office_activity`, só contagens), mais os agentes de WhatsApp da empresa. Sem trabalho, caminham ou se reúnem. Passeio em tela inteira com um só botão de menu. Entrada com voo da cidade até o andar, uma vez por sessão.
+- Saíram "Nosso escritório", contratação, "Agentes do escritório" e "Coordenar tarefas". Nenhum dado foi apagado. Atendentes, prompts e fluxos não mudaram.
+- Migração 0338 aplicada: tabela `universe_sites` e função `office_activity`. `/api/public/universe` entrega os prédios públicos ao painel e ao Max. Ainda não existe tela para cadastrar prédios.
+- A cidade do painel é gerada do Max (commit 8094b89, `scripts/export-team.mjs --client`, versão 9eb89eb79f988604). Alterações na cidade devem ser feitas no Max e exportadas. O Max do PC foi recompilado e abriu; executável anterior em `max-antes-escritorio-vivo-20261222.exe`.
+- Testes: 6.689 passaram; permanecem as 16 falhas já existentes antes desta entrega. Site, rotas protegidas e Inngest (83 funções) conferidos no ar.
+- Pendente: conferir com login real em produção, em celular real e em computador fraco. Retorno: slot b com 35e3a3a6.
+- Detalhes: [Escritório e Max](escritorio-e-max.md).
+
 ## 22/12/2026 — Mensagens enviadas gravadas em dobro (publicado, commit 35e3a3a6, slot b)
 
 - **Causa:** a reimportação do histórico após reconexão traz o ID sem o prefixo do número (`3EB0…`), e o envio original foi salvo com ele (`5511…:3EB0…`). Agora a importação confere a forma completa antes de gravar uma mensagem enviada. Não houve envio em dobro.
