@@ -48,19 +48,29 @@ export function summarizeFollowUpResults(dispatches: Row[], inbound: Row[], orde
     .map(dispatch => ({ lead_id: dispatch.lead_id as string, event_data: (dispatch.event_data ?? {}) as Row,
       at: Date.parse(dispatch.sent_at as string), kind: followUpKind(dispatch) }))
     .sort((a, b) => a.at - b.at);
+  const inboundByLead = new Map<unknown, number[]>();
+  for (const message of inbound) {
+    const times = inboundByLead.get(message.lead_id) ?? [];
+    times.push(Date.parse(message.occurred_at as string));
+    inboundByLead.set(message.lead_id, times);
+  }
+  const sentByLead = new Map<unknown, typeof sent>();
   for (const dispatch of sent) {
+    const touches = sentByLead.get(dispatch.lead_id) ?? [];
+    touches.push(dispatch);
+    sentByLead.set(dispatch.lead_id, touches);
     const entry = row(dispatch.kind);
     entry.sent += 1;
-    const answered = inbound.some(message => message.lead_id === dispatch.lead_id
-      && Date.parse(message.occurred_at as string) > dispatch.at && Date.parse(message.occurred_at as string) <= dispatch.at + replyWindowMs);
+    const answered = inboundByLead.get(dispatch.lead_id)?.some(at => at > dispatch.at && at <= dispatch.at + replyWindowMs);
     if (answered) entry.replied += 1;
   }
   let revenue = 0;
   let sales = 0;
   for (const order of orders) {
     const paidAt = Date.parse((order.paid_at ?? order.updated_at ?? order.created_at) as string);
-    const direct = sent.filter(dispatch => dispatch.kind === "recovery" && dispatch.event_data.salesCatalogOrderId === order.id && dispatch.at <= paidAt).at(-1);
-    const touch = direct ?? sent.filter(dispatch => dispatch.lead_id === order.lead_id && dispatch.at <= paidAt && dispatch.at >= paidAt - saleWindowMs).at(-1);
+    const contacts = sentByLead.get(order.lead_id) ?? [];
+    const direct = contacts.filter(dispatch => dispatch.kind === "recovery" && dispatch.event_data.salesCatalogOrderId === order.id && dispatch.at <= paidAt).at(-1);
+    const touch = direct ?? contacts.filter(dispatch => dispatch.at <= paidAt && dispatch.at >= paidAt - saleWindowMs).at(-1);
     if (!touch) continue;
     const value = money(order.total);
     const entry = row(touch.kind);
@@ -75,22 +85,37 @@ export function summarizeFollowUpResults(dispatches: Row[], inbound: Row[], orde
 
 export async function loadFollowUpResults(client: SupabaseClient, organizationId: string, days = 30, now = new Date()) {
   const since = new Date(now.getTime() - days * 24 * hour).toISOString();
-  const { data: dispatches, error } = await client.from("automation_dispatches").select("lead_id,journey,status,sent_at,event_data")
-    .eq("organization_id", organizationId).eq("status", "sent").gte("sent_at", since).limit(2000);
-  if (error) throw new Error("Não foi possível carregar os resultados.");
-  const leads = [...new Set((dispatches ?? []).map(dispatch => dispatch.lead_id as string))];
-  if (!leads.length) return { days, rows: [], revenue: 0, sales: 0 };
-  const [inbound, orders] = await Promise.all([
-    client.from("conversation_messages").select("lead_id,occurred_at").eq("organization_id", organizationId).eq("direction", "inbound")
-      .in("lead_id", leads).gte("occurred_at", since).limit(5000),
-    client.from("sales_catalog_orders").select("id,lead_id,total,created_at,updated_at").eq("organization_id", organizationId)
-      .eq("payment_status", "confirmed").in("lead_id", leads).gte("updated_at", since).limit(2000),
-  ]);
-  const orderIds = (orders.data ?? []).map(order => order.id as string);
-  const paid = orderIds.length
-    ? await client.from("sales_catalog_payment_sessions").select("order_id,paid_at").in("order_id", orderIds).eq("status", "approved")
-    : { data: [] as Row[] };
-  const paidAt = new Map(((paid.data ?? []) as Row[]).map(session => [session.order_id as string, session.paid_at as string]));
-  const withPaidAt = ((orders.data ?? []) as Row[]).map(order => ({ ...order, paid_at: paidAt.get(order.id as string) ?? null }));
-  return { days, ...summarizeFollowUpResults((dispatches ?? []) as Row[], (inbound.data ?? []) as Row[], withPaidAt) };
+  async function pages(query:(start:number,end:number)=>PromiseLike<{data:Row[]|null;error:unknown}>) {
+    const rows:Row[]=[];
+    for(let start=0;;start+=500){
+      const {data,error}=await query(start,start+499);
+      if(error || !data) throw new Error("Não foi possível carregar os resultados.");
+      rows.push(...data);
+      if(data.length<500) return rows;
+    }
+  }
+  const dispatches=await pages((start,end)=>client.from("automation_dispatches").select("lead_id,journey,status,sent_at,event_data")
+    .eq("organization_id", organizationId).eq("status","sent").gte("sent_at",since).lte("sent_at",now.toISOString())
+    .order("id").range(start,end));
+  const leads = [...new Set(dispatches.map(dispatch => dispatch.lead_id as string))];
+  const messages:Row[]=[], sales:Row[]=[];
+  // Keep PostgREST URLs small and read every page instead of silently clipping totals.
+  for(let offset=0;offset<leads.length;offset+=80){
+    const group=leads.slice(offset,offset+80);
+    const [inbound,orders]=await Promise.all([
+      pages((start,end)=>client.from("conversation_messages").select("lead_id,occurred_at")
+        .eq("organization_id",organizationId).eq("direction","inbound").in("lead_id",group).gte("occurred_at",since).order("id").range(start,end)),
+      pages((start,end)=>client.from("sales_catalog_orders").select("id,lead_id,total,created_at,updated_at")
+        .eq("organization_id",organizationId).eq("payment_status","confirmed").in("lead_id",group).gte("updated_at",since).order("id").range(start,end)),
+    ]);
+    messages.push(...inbound);
+    for(let i=0;i<orders.length;i+=80){
+      const batch=orders.slice(i,i+80);
+      const paid=await pages((start,end)=>client.from("sales_catalog_payment_sessions").select("order_id,paid_at")
+        .eq("organization_id",organizationId).in("order_id",batch.map(order=>order.id as string)).eq("status","approved").order("id").range(start,end));
+      const paidAt = new Map(paid.map(session => [session.order_id,session.paid_at]));
+      sales.push(...batch.map(order=>({...order,paid_at:paidAt.get(order.id)??null})));
+    }
+  }
+  return { days, ...summarizeFollowUpResults(dispatches,messages,sales) };
 }

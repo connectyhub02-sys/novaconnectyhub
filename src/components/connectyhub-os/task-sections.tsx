@@ -1,49 +1,73 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore } from "react";
+import { Activity, BarChart3, Bell, CircleDollarSign, History, Megaphone, Workflow, Zap } from "lucide-react";
+import { InstagramBrandIcon, FacebookBrandIcon, WhatsAppBrandIcon, MessengerBrandIcon } from "@/components/marketing/brand-icons";
 import { cn } from "@/lib/utils";
-import { CalendarDays, CircleDollarSign, Clock3, Gift, MessageCircle, MessagesSquare, ShoppingBag, Zap } from "lucide-react";
-import type { PanelArea } from "@/lib/ui/panel-theme";
 
-const objectives: Record<string, { area: PanelArea; icon: typeof Zap }> = {
-  relacionamento: { area: "service", icon: MessageCircle },
-  "redes-sociais": { area: "service", icon: MessagesSquare },
-  whatsapp: { area: "service", icon: MessagesSquare },
-  pedidos: { area: "business", icon: ShoppingBag },
-  agenda: { area: "overview", icon: CalendarDays },
-  ofertas: { area: "business", icon: Gift },
-  fluxos: { area: "automation", icon: Zap },
-  financeiro: { area: "business", icon: CircleDollarSign },
-  historico: { area: "system", icon: Clock3 },
-};
+const groups = [
+  { title:"Relacionamento", items:[
+    { id:"relacionamento", label:"Retomar conversas", icon: <WhatsAppBrandIcon size={18}/> },
+    { id:"status", label:"Status dos leads", icon: <WhatsAppBrandIcon size={18}/> },
+    { id:"promocoes", label:"Promoções", icon:<Megaphone className="size-4 text-violet-600"/> },
+    { id:"pedidos", label:"Avisos de pedidos", icon:<Bell className="size-4 text-amber-600"/> },
+  ]},
+  { title:"Instagram e Facebook", items:[
+    { id:"comentarios", label:"Comentários", icon:<><InstagramBrandIcon size={17}/><FacebookBrandIcon size={17}/></> },
+    { id:"respostas", label:"Regras de resposta", icon:<Workflow className="size-4 text-pink-600"/> },
+    { id:"direct", label:"Direct e Messenger", icon:<><InstagramBrandIcon size={17}/><MessengerBrandIcon size={17}/></> },
+  ]},
+  { title:"Acompanhamento", items:[
+    { id:"atividade", label:"Atividade ao vivo", icon:<Activity className="size-4 text-emerald-600"/> },
+    { id:"resultados", label:"Resultados", icon:<BarChart3 className="size-4 text-blue-600"/> },
+  ]},
+  { adminOnly:true, title:"Plataforma · Admin", items:[
+    { id:"fluxos", label:"Fluxos e carrinho", icon:<Zap className="size-4 text-violet-600"/> },
+    { id:"financeiro", label:"Cobrança e renovação", icon:<CircleDollarSign className="size-4 text-emerald-600"/> },
+    { id:"historico", label:"Histórico e eventos", icon:<History className="size-4 text-sky-600"/> },
+  ]},
+] as const;
 
 function subscribe(listener: () => void) {
   window.addEventListener("hashchange", listener);
   window.addEventListener("popstate", listener);
   return () => { window.removeEventListener("hashchange", listener); window.removeEventListener("popstate", listener); };
 }
+
 export function selectTaskSection(id: string) {
   const url = new URL(window.location.href);
   url.hash = id;
+  url.searchParams.delete("origem");
   window.history.pushState(null, "", url);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
-/** All editors stay mounted: switching objectives never discards an unsaved draft. */
-export function TaskSections({ label, sections }: {
-  label: string;
-  sections: { id: string; aliases?: string[]; title: string; description: string; content: ReactNode }[];
-}) {
-  const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1), () => "");
-  const active = sections.find(section => section.id === hash || section.aliases?.includes(hash))?.id ?? sections[0]?.id;
-  return <div className="space-y-4">
-    <nav aria-label={label} className="flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">
-      {sections.map(section => { const objective = objectives[section.id] ?? { area: "automation" as const, icon: Zap }; const Icon = objective.icon; const isActive = active === section.id; return <button key={section.id} type="button" aria-current={isActive ? "true" : undefined}
-        aria-controls={`task-${section.id}`} onClick={() => selectTaskSection(section.id)} title={section.description}
-        className={cn("-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-3 pt-1 text-sm font-medium transition", isActive ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600")}>
-        <Icon size={16} aria-hidden="true" />{section.title}
-      </button>; })}
-    </nav>
-    {sections.map(section => <section key={section.id} id={`task-${section.id}`} aria-label={section.title} hidden={active !== section.id} className="space-y-4">{section.content}</section>)}
-  </div>;
+export function useAutomationMenu(platform: boolean) {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1) ||
+    (new URLSearchParams(window.location.search).get("origem") === "plataforma" ? "fluxos" : ""), () => "");
+  const sections = groups.filter(group => platform || !("adminOnly" in group && group.adminOnly));
+  const key = hash === "redes-sociais" ? "comentarios" : hash;
+  const active = sections.flatMap(group => [...group.items]).find(item => item.id === key) ?? groups[0].items[0];
+  const menu = <nav aria-label="Seções de automações" className="min-w-0 self-start rounded-2xl border border-slate-200 bg-white p-2 shadow-sm @4xl:sticky @4xl:top-4 @4xl:max-h-[calc(100dvh-7rem)] @4xl:overflow-y-auto">
+    <label className="flex items-center gap-2 px-2 @4xl:hidden">
+      <span className="flex shrink-0 gap-1" aria-hidden="true">{active.icon}</span>
+      <select aria-label="Seção de automações" className="h-10 min-w-0 grow bg-white text-sm font-semibold text-slate-900"
+        value={active.id} onChange={e=>selectTaskSection(e.target.value)}>
+        {sections.map(group=><optgroup key={group.title} label={group.title}>{group.items.map(item=>
+          <option key={item.id} value={item.id}>{item.label}</option>)}</optgroup>)}
+      </select>
+    </label>
+    <div className="hidden divide-y divide-slate-100 @4xl:block">
+      {sections.map(group=><div key={group.title} className="space-y-0.5 py-2">
+        <h2 className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{group.title}</h2>
+        {group.items.map(item=><button key={item.id} type="button" aria-current={active.id===item.id?"page":undefined}
+          onClick={()=>selectTaskSection(item.id)}
+          className={cn("flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors",
+            active.id===item.id?"bg-blue-50 text-blue-800":"text-slate-700 hover:bg-slate-50")}>
+          <span aria-hidden="true" className="inline-flex shrink-0 gap-0.5">{item.icon}</span>{item.label}
+        </button>)}
+      </div>)}
+    </div>
+  </nav>;
+  return {menu, section:active.id};
 }

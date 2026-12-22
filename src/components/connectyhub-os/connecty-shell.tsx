@@ -229,7 +229,6 @@ const adminSections: NavSection[] = [
     label: "Clientes",
     items: [
       { label: "Clientes",          href: "/admin/clientes",          icon: Users, tone: "sky" },
-      { label: "Automacoes",         href: "/admin/automacoes",        icon: Zap, tone: "violet" },
       { label: "Planos",            href: "/admin/planos",            icon: Coins, tone: "amber" },
       { label: "Contratos personalizados", href: "/admin/contratos", icon: Coins, tone: "amber" },
       { label: "Reuniões de projetos", href: "/admin/reunioes", icon: CalendarDays, tone: "emerald" },

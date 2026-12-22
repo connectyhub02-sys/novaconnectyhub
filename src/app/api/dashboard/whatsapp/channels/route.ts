@@ -6,6 +6,7 @@ import { assertBillableAccess, BillingAccessError } from "@/lib/billing/trial";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import { currentOrganizationToClientCompany } from "@/lib/client-os/current-company";
 import { inngest } from "@/lib/inngest/client";
+import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { getCurrentWorkspace, type CurrentOrganization } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import {
@@ -125,6 +126,7 @@ export async function GET(request: NextRequest) {
     request.nextUrl.searchParams.get("companyId"),
     request.nextUrl.searchParams.get("agentId"),
     true,
+    request.nextUrl.searchParams.get("statusInteraction") === "1",
   );
 
   if (context instanceof NextResponse) {
@@ -145,7 +147,7 @@ export async function GET(request: NextRequest) {
     if (error) return NextResponse.json({ error: "Não foi possível carregar a interação com Status." }, { status: 500 });
     const byAgent = new Map(((data ?? []) as Array<{ agent_id: string; lead_status_view: boolean; lead_status_react: boolean; lead_status_comment: boolean }>).map(row => [row.agent_id, row]));
     return NextResponse.json({
-      numbers: context.agents.filter(agent => agent.whatsappStatus).map(agent => {
+      numbers: context.agents.filter(agent => agent.whatsappStatus && agent.whatsappStatus !== "draft").map(agent => {
         const row = byAgent.get(agent.id);
         return { agentId: agent.id, name: agent.personaName || agent.name, whatsappStatus: agent.whatsappStatus, leadStatusView: row?.lead_status_view ?? false, leadStatusReact: row?.lead_status_react ?? false, leadStatusComment: row?.lead_status_comment ?? false };
       }),
@@ -270,7 +272,7 @@ function readCampaignChanges(value: unknown): TrafficCampaignInput {
 
 export async function POST(request: NextRequest) {
   const body = await readJson<ChannelActionBody>(request);
-  const context = await requireWorkspaceContext(asString(body?.companyId), asString(body?.agentId), false);
+  const context = await requireWorkspaceContext(asString(body?.companyId), asString(body?.agentId), false, body?.action === "save_lead_status");
 
   if (context instanceof NextResponse) {
     return context;
@@ -286,6 +288,23 @@ export async function POST(request: NextRequest) {
     await assertBillableAccess({ organizationId: context.organization.id });
 
     const client = createServiceClient();
+    if (action === "save_lead_status") {
+      const agent = context.agents.find(item=>item.id===asString(body?.agentId));
+      if (!agent?.whatsappStatus || agent.whatsappStatus==="draft")
+        return NextResponse.json({ error: "Selecione um número da empresa." },{status:422});
+      // Do not grant access to campaign or room changes through the Status controls.
+      const {lead_status_view,lead_status_react,lead_status_comment}=readRoutineChanges(body?.routine);
+      const values=Object.fromEntries(Object.entries({lead_status_view,lead_status_react,lead_status_comment})
+        .filter(([,value])=>typeof value==="boolean"));
+      if(!Object.keys(values).length)
+        return NextResponse.json({error:"Escolha uma opção de Status."},{status:422});
+      const {error}=await client.from("whatsapp_traffic_routines").upsert({
+        organization_id:context.organization.id,agent_id:agent.id,updated_by:context.userId,
+        updated_at:new Date().toISOString(),...values,
+      },{onConflict:"organization_id,agent_id"});
+      if(error) throw new Error("Não foi possível salvar a interação com Status.");
+      return NextResponse.json({ok:true});
+    }
     const whatsapp = await resolveClientWhatsappOperationalContext(client, context.organization.id, context.selectedAgentId);
     let result: unknown;
     let notice = "Operacao concluida.";
@@ -623,8 +642,9 @@ async function requireWorkspaceContext(
   requestedCompanyId: string | null,
   requestedAgentId: string | null,
   allowMissingCompany: boolean,
+  leadStatus = false,
 ): Promise<WorkspaceContext | NextResponse | null> {
-  const workspace = await getCurrentWorkspace();
+  const workspace = leadStatus ? await getOperationWorkspace() : await getCurrentWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });

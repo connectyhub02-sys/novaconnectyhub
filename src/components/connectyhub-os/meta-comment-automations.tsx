@@ -17,11 +17,12 @@ import type { AgentChannelConfig } from "@/lib/agents/multichannel";
 export function MetaCommentAutomations({
   companyId,
   agents,
-  internal = false,
+  internal = false, followUpOnly = false,
 }: {
   companyId: string;
   agents: ClientAutomationAgent[];
   internal?: boolean;
+  followUpOnly?: boolean;
 }) {
   const ownAgents = agents.filter(
     (agent) => agent.companyId === companyId && agent.status !== "archived",
@@ -166,10 +167,10 @@ export function MetaCommentAutomations({
   } catch {}
   return (
     <Panel
-      title="Comentários do Instagram e do Facebook"
+      title={followUpOnly ? "Direct e Messenger" : "Respostas a comentários"}
     >
       <div className="space-y-4">
-        <p className="text-sm text-slate-600">
+        <p hidden={followUpOnly} className="text-sm text-slate-600">
           Envie uma primeira mensagem privada ou responda publicamente com IA.
           Se a pessoa responder no Direct ou Messenger, o agente pode continuar a conversa em Atendimento.
         </p>
@@ -216,6 +217,7 @@ export function MetaCommentAutomations({
         )}
         {loaded && (
           <>
+            <div hidden={followUpOnly} className="space-y-3">
             <div className="flex flex-wrap gap-2">
               <button
                 disabled={busy || config.rules.length >= 20}
@@ -232,13 +234,13 @@ export function MetaCommentAutomations({
                 + Resposta pública com IA
               </button>
             </div>
-            <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-              <div className="space-y-2">
+            <div className="grid gap-4 @4xl:grid-cols-[190px_minmax(0,1fr)]">
+              <div className="max-h-52 space-y-1 overflow-auto @4xl:max-h-[55dvh]">
                 {config.rules.map((item) => (
                   <button
                     key={item.id}
                     onClick={() => setSelected(item.id)}
-                    className={`block w-full rounded-xl border p-3 text-left text-sm transition ${selected === item.id ? "border-blue-200 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}
+                    className={`block w-full rounded-lg border p-2 text-left text-sm transition ${selected === item.id ? "border-blue-200 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}
                   >
                     <strong className="block">
                       {item.name || "Nova automação"}
@@ -473,7 +475,8 @@ export function MetaCommentAutomations({
                 </fieldset>
               )}
             </div>
-            {config.followUp && (
+            </div>
+            {followUpOnly && config.followUp && (
               <fieldset
                 disabled={busy}
                 className="rounded-xl border p-4 text-sm"

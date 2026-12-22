@@ -401,6 +401,31 @@ describe("follow-up execution gates", () => {
     expect(calls.some(([url]) => String(url).includes("/send/"))).toBe(false);
     expect(f.metering).toHaveBeenCalledTimes(1);
   });
+  function internalFixture() {
+    const f = fixture();
+    f.db.tables.organizations = [{id:"org", slug:"connectyhub-platform-whatsapp",plan_code:"internal",status:"active"}];
+    f.db.tables.whatsapp_instances[0].metadata = {agent_id:"agent",admin_whatsapp:true,sector_id:"sector"};
+    Object.assign(f.db.tables.agent_registry[0], {organization_id:null,scope:"platform",status:"active",
+      metadata:{admin_whatsapp:true,agent_kind:"whatsapp",sector_id:"sector"}});
+    return f;
+  }
+  it("uses the internal agent only on the matching head office channel", async () => {
+    const f = internalFixture();
+    expect(await f.execute()).toMatchObject({status:"sent"});
+    expect(f.metering).toHaveBeenCalledWith(expect.objectContaining({agentScope:"platform"}));
+  });
+  it("rejects an unrelated organization, mismatched sector and internal responsible", async () => {
+    const other = internalFixture();
+    other.db.tables.organizations[0].slug = "tenant";
+    expect(await other.execute()).toMatchObject({status:"skipped"});
+    const mismatch = internalFixture();
+    mismatch.db.tables.whatsapp_instances[0].metadata = {agent_id:"agent",admin_whatsapp:true,sector_id:"another"};
+    expect(await mismatch.execute()).toMatchObject({status:"skipped"});
+    const owner = internalFixture();
+    Object.assign(owner.db.tables.agent_registry[0].metadata as object,{responsible_humans:[{phone:"5547999999999"}]});
+    await expect(owner.execute()).rejects.toBeInstanceOf(responsibleAttendance.ResponsibleAttendanceBlocked);
+    for(const f of [other,mismatch,owner]) expect(f.fetch).not.toHaveBeenCalled();
+  });
   it("does not block another agent's lead and respects removed responsibles", async () => {
     const f = fixture();
     f.db.tables.agent_registry.push({ id: "another", organization_id: "org", metadata: { responsible_humans: [{ phone: "5547999999999" }] } });

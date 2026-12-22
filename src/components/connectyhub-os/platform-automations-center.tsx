@@ -1,21 +1,17 @@
 "use client";
-import { TaskSections, selectTaskSection } from "./task-sections";
+import { PanelTabs } from "./panel-tabs";
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Activity,
   Bot,
   ChevronDown,
   ChevronRight,
   Filter,
   MessageCircle,
   MessageSquareText,
-  PauseCircle,
-  PlayCircle,
   Plus,
   Save,
-  Send,
   Sparkles,
   Target,
   Users,
@@ -30,8 +26,7 @@ import type {
   PlatformAutomationsCatalog,
 } from "@/lib/automations/platform-automations";
 import { cn } from "@/lib/utils";
-import { ConnectyShell } from "./connecty-shell";
-import { DataTable, NeonBadge, PageHeader, Panel } from "./panel-primitives";
+import { DataTable, NeonBadge, Panel } from "./panel-primitives";
 
 type ActionState = {
   tone: "idle" | "success" | "warning" | "error";
@@ -73,15 +68,22 @@ type RenewalPolicyDraft = {
 };
 
 export function PlatformAutomationsCenter({
-  social,
-  catalog,
-  userLabel = "CEO_HUMAN_ADM",
+  catalog, section,
 }: {
   catalog: PlatformAutomationsCatalog;
-  social?: React.ReactNode;
-  userLabel?: string;
+  section: string;
 }) {
   const router = useRouter();
+  const [editing,setEditing] = useState(false);
+  const [part,setPart] = useState<"mensagem"|"agente"|"regras"|"jornada">("mensagem");
+  const [logTab,setLogTab] = useState<"historico"|"eventos">("historico");
+  const [filter,setFilter] = useState("");
+  const [search,setSearch] = useState("");
+  const flows = catalog.flows.filter(flow => {
+    const group = /^(subscription_pending|subscription_replaced|checkout_|payment_pending|payment_rejected)/.test(flow.eventType)
+      ? "checkout" : catalog.eventDefinitions.find(e=>e.eventType===flow.eventType)?.category;
+    return (!filter || group===filter) && [flow.name,flow.eventLabel,flow.description].join(" ").toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"));
+  });
   const [saving, setSaving] = useState(false);
   const [state, setState] = useState<ActionState>({ tone: "idle", message: "" });
   const [savingPolicy, setSavingPolicy] = useState(false);
@@ -108,6 +110,8 @@ export function PlatformAutomationsCenter({
   const policyChanged = !isRenewalPolicyDraftEqual(policyDraft, renewalPolicyDraftFromCatalog(catalog));
 
   function chooseFlow(flow: PlatformAutomationFlow) {
+    setEditing(true);
+    setPart("mensagem");
     setCreating(false);
     setSelectedFlowId(flow.id);
     setDraft(draftFromFlow(flow));
@@ -115,7 +119,8 @@ export function PlatformAutomationsCenter({
   }
 
   function startCreate() {
-    selectTaskSection("fluxos");
+    setEditing(true);
+    setPart("mensagem");
     setCreating(true);
     setSelectedFlowId("");
     setDraft(draftFromEvent(catalog));
@@ -151,6 +156,7 @@ export function PlatformAutomationsCenter({
       }
 
       setState({ tone: "success", message: creating ? "Automacao criada." : "Automacao salva." });
+      if (creating) setEditing(false);
       setCreating(false);
       router.refresh();
     } catch (error) {
@@ -192,27 +198,8 @@ export function PlatformAutomationsCenter({
   }
 
   return (
-    <ConnectyShell mode="admin" isPlatformAdmin userLabel={userLabel} activeHref="/admin/automacoes">
-      <PageHeader
-        eyebrow="Admin OS / Automacoes"
-        title="Automações da plataforma"
-        description="Controle mensagens automaticas, gatilhos de venda e agente WhatsApp para cada etapa do cliente."
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={startCreate}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-3 font-mono text-[11px] font-bold uppercase tracking-widest text-cyan-200 transition hover:bg-cyan-500/20"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Nova automacao
-            </button>
-            {!catalog.schemaReady && <NeonBadge tone="amber">Configuração pendente</NeonBadge>}
-          </div>
-        }
-      />
-
-      {social}
+    <div className="min-w-0 space-y-3">
+      <p className="text-xs font-medium text-slate-600">Administração da plataforma · As alterações nesta seção valem para a ConnectyHub e suas assinaturas.</p>
       {!catalog.schemaReady && (
         <Panel className="mb-4" title="Migration pendente" eyebrow="supabase / sql" tone="amber">
           <div
@@ -225,65 +212,44 @@ export function PlatformAutomationsCenter({
         </Panel>
       )}
 
-      <div className="mb-4 rounded-xl border border-slate-200 bg-white p-3"><div className="flex min-h-11 items-center text-sm font-semibold text-slate-700">Resumo · {catalog.stats.activeFlows} automações habilitadas · {catalog.stats.pendingNotifications} pendentes</div>
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-        <AutomationMetric icon={Zap} label="Fluxos" value={formatNumber(catalog.stats.totalFlows)} detail="templates comerciais" tone="cyan" />
-        <AutomationMetric icon={PlayCircle} label="Ativas" value={formatNumber(catalog.stats.activeFlows)} detail="habilitadas" tone="green" />
-        <AutomationMetric icon={PauseCircle} label="Pausadas" value={formatNumber(catalog.stats.pausedFlows)} detail="guardadas" tone="amber" />
-        <AutomationMetric icon={Bot} label="Agentes" value={formatNumber(catalog.stats.connectedAgents)} detail="WhatsApp online" tone="violet" />
-        <AutomationMetric icon={Send} label="24h" value={formatNumber(catalog.stats.sent24h)} detail="mensagens enviadas" tone="green" />
-        <AutomationMetric icon={Activity} label="Fila" value={formatNumber(catalog.stats.pendingNotifications)} detail="pendentes" tone="amber" />
-      </div>
-      </div>
-
-      <TaskSections label="Automações da plataforma" sections={[
-        { id: "fluxos", title: "Relacionamento", description: "Mensagens por etapa do cliente", content: <>
-      <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
-        <Panel
-          title="Fluxos de follow-up"
-          eyebrow="gatilhos / etapas"
-          tone="violet"
-          action={<NeonBadge tone="cyan">{catalog.flows.length} fluxos</NeonBadge>}
-        >
-          <div className="grid gap-2">
-            {catalog.flows.map((flow) => (
-              <button
-                key={flow.id}
-                type="button"
-                onClick={() => chooseFlow(flow)}
-                className={cn(
-                  "rounded-xl border px-3 py-3 text-left transition",
-                  selectedFlowId === flow.id && !creating
-                    ? "border-blue-300 bg-blue-50"
-                    : "border-slate-200 bg-white hover:border-blue-200 hover:bg-blue-50/60",
-                )}
-              >
-                <div className="flex min-w-0 items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold text-slate-950">{flow.name}</p>
-                    <p className="mt-1 truncate font-mono text-[11px] uppercase tracking-widest text-slate-500">
-                      {flow.eventLabel} / {flow.audienceType}
-                    </p>
-                  </div>
-                  <FlowStatusBadge status={flow.status} />
-                </div>
-                <p className="mt-2 line-clamp-2 text-[11px] leading-4 text-slate-400">{flow.description}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  <MiniFlowChain flow={flow} />
-                </div>
-              </button>
-            ))}
+      <div hidden={section!=="fluxos"}>
+        {!editing ? <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Fluxos da plataforma <span className="text-xs font-medium text-slate-500">· {catalog.stats.activeFlows} ativos</span></h2>
+            <button type="button" disabled={saving || !catalog.schemaReady} onClick={startCreate}
+              className="inline-flex items-center gap-1 rounded-lg ch-action bg-blue-700 px-3 py-2 text-sm font-medium text-white">
+              <Plus size={16}/>Nova automação
+            </button>
           </div>
-        </Panel>
-
-        <form onSubmit={saveAutomation} className="grid gap-4">
+          {state.message && <p role="status" className="text-sm">{state.message}</p>}
+          <div className="flex flex-wrap gap-2 text-sm">
+            <input aria-label="Buscar fluxo" placeholder="Buscar fluxo ou evento" value={search} onChange={e=>setSearch(e.target.value)}
+              className="min-w-0 flex-auto rounded-lg border border-slate-200 bg-white px-3 py-2"/>
+            <select aria-label="Etapa da assinatura" value={filter} onChange={e=>setFilter(e.target.value)}
+              className="max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2">
+              <option value="">Todas as etapas</option><option value="trial">Teste grátis</option>
+              <option value="checkout">Carrinho e pagamento</option><option value="billing">Cobrança e créditos</option>
+              <option value="retention">Retenção</option><option value="internal">Uso interno</option>
+            </select>
+          </div>
+          <div className="max-h-[60dvh] divide-y divide-slate-100 overflow-auto rounded-xl border border-slate-200 bg-white">
+            {flows.map(flow=><button type="button" key={flow.id} onClick={()=>chooseFlow(flow)}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-blue-50">
+              <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-medium">{flow.name}</strong>
+                <span className="block truncate text-xs text-slate-500">{flow.eventLabel} · {flow.delayMinutes ? flow.delayMinutes+" min" : "Imediato"}</span></span>
+              <FlowStatusBadge status={flow.status}/><ChevronRight size={16} className="text-slate-400"/>
+            </button>)}
+            {!flows.length && <p className="p-5 text-sm text-slate-600">Nenhum fluxo encontrado.</p>}
+          </div>
+        </div> : <form onSubmit={saveAutomation} className="grid min-w-0 grid-cols-1 gap-3">
+          <button type="button" disabled={saving} onClick={()=>setEditing(false)} className="justify-self-start text-sm font-medium text-blue-700">← Voltar aos fluxos</button>
           <Panel
-            title={creating ? "Nova automacao" : "Editor da automacao"}
+            title={creating ? "Nova automação" : selectedFlow?.name ?? "Editar automação"}
             eyebrow="mensagem / agente / regras"
             tone="cyan"
             action={
               <div className="flex flex-wrap gap-2">
-                {selectedEvent && <NeonBadge tone="violet">{selectedEvent.category}</NeonBadge>}
+                {selectedEvent && <NeonBadge tone="violet">{selectedEvent.category==="billing"?"Cobrança":selectedEvent.category==="trial"?"Teste grátis":selectedEvent.category}</NeonBadge>}
                 <button
                   type="submit"
                   disabled={saving || !canSave}
@@ -309,11 +275,14 @@ export function PlatformAutomationsCenter({
                 </div>
               )}
 
-              <div className="rounded-xl border border-slate-200 p-3"><div className="min-h-11 py-2 text-sm font-medium text-slate-700">Como este fluxo funciona</div>
+              <PanelTabs label="Editar fluxo" value={part} onChange={setPart}
+                items={[{id:"mensagem",label:"Mensagem"},{id:"agente",label:"Remetente"},{id:"regras",label:"Regras"},{id:"jornada",label:"Como funciona"}]}/>
+              <div hidden={part!=="jornada"}>
                 <FlowJourneyCanvas draft={draft} selectedEvent={selectedEvent} selectedAgent={selectedAgent} />
               </div>
 
-              <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
+              <div hidden={part!=="mensagem"} className="space-y-3">
+              <div className="grid gap-3 @3xl:grid-cols-[1.2fr_0.8fr]">
                 <Field label="Nome">
                   <input
                     value={draft.name}
@@ -343,7 +312,7 @@ export function PlatformAutomationsCenter({
                 </Field>
               </div>
 
-              <Field label="Descricao">
+              <Field label="Descrição">
                 <input
                   value={draft.description}
                   onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
@@ -364,7 +333,7 @@ export function PlatformAutomationsCenter({
                     <option value="draft">Rascunho</option>
                   </select>
                 </Field>
-                <Field label="Publico">
+                <Field label="Público">
                   <select
                     value={draft.audienceType}
                     onChange={(event) => setDraft((current) => ({ ...current, audienceType: event.target.value as PlatformAutomationAudience }))}
@@ -407,7 +376,7 @@ export function PlatformAutomationsCenter({
                   <div className="rounded-xl border border-blue-100 bg-blue-50 p-3">
                     <div className="flex items-center gap-2 text-[12px] font-semibold text-slate-950">
                       <Sparkles className="h-4 w-4 text-blue-600" />
-                      Variaveis
+                      Variáveis
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {catalog.variables.map((variable) => (
@@ -435,7 +404,8 @@ export function PlatformAutomationsCenter({
                 </div>
               </div>
 
-              <div className="grid gap-3 xl:grid-cols-[1fr_1fr]">
+              </div>
+              <div hidden={part!=="agente"}>
                 <Panel title="Agente que envia" eyebrow="whatsapp / remetente" tone="green" compact>
                   <div className="grid gap-3">
                     <Field label="Agente">
@@ -474,7 +444,9 @@ export function PlatformAutomationsCenter({
                   </div>
                 </Panel>
 
-                <Panel title="Regras avançadas" eyebrow="condicoes / frequencia" tone="amber" compact collapsible>
+              </div>
+              <div hidden={part!=="regras"}>
+                <Panel title="Regras avançadas" eyebrow="condições e frequência" tone="amber" compact>
                   <div className="grid gap-3">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Field label="Atraso min.">
@@ -485,7 +457,7 @@ export function PlatformAutomationsCenter({
                           inputMode="numeric"
                         />
                       </Field>
-                      <Field label="Cooldown min.">
+                      <Field label="Intervalo mínimo (min)">
                         <input
                           value={draft.cooldownMinutes}
                           onChange={(event) => setDraft((current) => ({ ...current, cooldownMinutes: onlyDigits(event.target.value, 5) }))}
@@ -551,14 +523,12 @@ export function PlatformAutomationsCenter({
               </div>
             </div>
           </Panel>
-        </form>
+        </form>}
       </div>
-
-        </> },
-        { id: "financeiro", title: "Cobrança e renovação", description: "Política financeira da plataforma", content: <>
+      <div hidden={section!=="financeiro"}>
       <Panel
         className="mb-4"
-        title="Regua financeira"
+        title="Régua financeira"
         eyebrow="planos / pix / cartao"
         tone="amber"
         action={
@@ -569,7 +539,7 @@ export function PlatformAutomationsCenter({
             className="inline-flex min-h-11 items-center gap-2 rounded-xl ch-action px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
-            {savingPolicy ? "Salvando" : "Salvar regua"}
+            {savingPolicy ? "Salvando" : "Salvar régua"}
           </button>
         }
       >
@@ -651,10 +621,17 @@ export function PlatformAutomationsCenter({
         ) : null}
       </Panel>
 
-        </> },
-        { id: "historico", title: "Histórico e eventos", description: "Envios, falhas e gatilhos disponíveis", content: <>
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_360px]">
-        <Panel title="Historico de automacoes" eyebrow="whatsapp / fila" tone="cyan">
+      </div>
+      <div hidden={section!=="historico"} className="space-y-3">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+          <span>{catalog.stats.totalFlows} fluxos · {catalog.stats.pausedFlows} pausados</span>
+          <span>{catalog.stats.connectedAgents} agentes conectados</span>
+          <span>{catalog.stats.sent24h} envios em 24h</span>
+          <span>{catalog.stats.pendingNotifications} na fila · {catalog.stats.failedNotifications} falhas</span>
+        </div>
+        <PanelTabs label="Histórico da plataforma" value={logTab} onChange={setLogTab} items={[{id:"historico",label:"Envios"},{id:"eventos",label:"Mapa de eventos"}]}/>
+        <div hidden={logTab!=="historico"} className="max-h-[64dvh] overflow-auto">
+        <Panel title="Histórico de automações" eyebrow="whatsapp / fila" tone="cyan">
           {catalog.notifications.length > 0 ? (
             <DataTable
               columns={["Cliente", "Fluxo", "Evento", "Status", "Agente", "Criado"]}
@@ -676,6 +653,8 @@ export function PlatformAutomationsCenter({
           )}
         </Panel>
 
+        </div>
+        <div hidden={logTab!=="eventos"} className="max-h-[64dvh] overflow-auto">
         <Panel title="Mapa de eventos" eyebrow="fluentcrm inspired" tone="violet">
           <div className="grid gap-2">
             {catalog.eventDefinitions.map((event) => (
@@ -696,8 +675,7 @@ export function PlatformAutomationsCenter({
         </Panel>
       </div>
 
-        </> },
-      ]} />
+      </div>
       {catalog.warnings.length > 0 && (
         <Panel className="mt-4" title="Avisos tecnicos" eyebrow="automacoes / banco" tone="amber">
           <ul className="list-disc space-y-1 pl-5 text-[12px] leading-5 text-amber-100">
@@ -707,7 +685,7 @@ export function PlatformAutomationsCenter({
           </ul>
         </Panel>
       )}
-    </ConnectyShell>
+    </div>
   );
 }
 
@@ -881,7 +859,7 @@ function FlowJourneyCanvas({
           </div>
           <div className="grid shrink-0 grid-cols-3 gap-2 text-center">
             <SmallInfo label="Atraso" value={`${parseInteger(draft.delayMinutes, 0)}m`} tone="cyan" />
-            <SmallInfo label="Cooldown" value={`${parseInteger(draft.cooldownMinutes, 0)}m`} tone="green" />
+            <SmallInfo label="Intervalo mínimo" value={`${parseInteger(draft.cooldownMinutes, 0)}m`} tone="green" />
             <SmallInfo label="Prioridade" value={draft.priority || "100" } tone="cyan" />
           </div>
         </div>
@@ -952,79 +930,6 @@ function FlowConnector() {
         <ChevronDown className="h-3.5 w-3.5 xl:hidden" />
         <ChevronRight className="hidden h-3.5 w-3.5 xl:block" />
       </div>
-    </div>
-  );
-}
-
-function MiniFlowChain({ flow }: { flow: PlatformAutomationFlow }) {
-  const labels = [
-    shortEventLabel(flow.eventLabel),
-    flow.delayMinutes > 0 ? `${flow.delayMinutes}m` : "agora",
-    flow.selectedAgentId ? "agente" : "global",
-    "whatsapp",
-  ];
-
-  return (
-    <div className="flex w-full min-w-0 items-center gap-1 overflow-hidden">
-      {labels.map((label, index) => (
-        <FragmentWithMiniConnector key={`${label}-${index}`} showConnector={index < labels.length - 1}>
-          <span className="max-w-[92px] truncate rounded-full border border-slate-200 bg-white px-2 py-1 font-mono text-[11px] uppercase tracking-widest text-slate-500">
-            {label}
-          </span>
-        </FragmentWithMiniConnector>
-      ))}
-    </div>
-  );
-}
-
-function FragmentWithMiniConnector({
-  children,
-  showConnector,
-}: {
-  children: ReactNode;
-  showConnector: boolean;
-}) {
-  return (
-    <>
-      {children}
-      {showConnector && <span className="h-px min-w-3 flex-1 bg-cyan-400/25" />}
-    </>
-  );
-}
-
-function AutomationMetric({
-  icon: Icon,
-  label,
-  value,
-  detail,
-  tone,
-}: {
-  icon: typeof Zap;
-  label: string;
-  value: string;
-  detail: string;
-  tone: "cyan" | "green" | "amber" | "violet";
-}) {
-  const palette = metricPalette[tone];
-
-  return (
-    <div
-      className="rounded-xl p-3"
-      style={{
-        background: `linear-gradient(90deg, ${palette.fill}18, rgba(255,255,255,0.018)), var(--ch-panel)`,
-        border: `1px solid ${palette.fill}55`,
-      }}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate font-mono text-[11px] uppercase tracking-widest text-slate-500">{label}</p>
-          <p className="mt-1 truncate font-mono text-[20px] font-bold leading-none" style={{ color: palette.fill }}>{value}</p>
-        </div>
-        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl" style={{ background: `${palette.fill}18` }}>
-          <Icon className="h-4 w-4" style={{ color: palette.fill }} />
-        </div>
-      </div>
-      <p className="mt-2 truncate text-[11px] text-slate-500">{detail}</p>
     </div>
   );
 }
@@ -1156,16 +1061,6 @@ function previewText(value: string, maxLength: number) {
   }
 
   return `${normalized.slice(0, maxLength - 3)}...`;
-}
-
-function shortEventLabel(value: string) {
-  const words = value
-    .replace(/\s+/g, " ")
-    .trim()
-    .split(" ")
-    .filter(Boolean);
-
-  return words.slice(0, 2).join(" ") || "evento";
 }
 
 function draftFromFlow(flow: PlatformAutomationFlow): AutomationDraft {

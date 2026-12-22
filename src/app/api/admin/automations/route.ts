@@ -287,7 +287,7 @@ async function writeAutomationAudit(
 }
 
 function revalidateAutomationPaths() {
-  revalidatePath("/admin/automacoes");
+  revalidatePath("/admin/operacao/automacoes");
   revalidatePath("/admin/financeiro");
 }
 

@@ -63,7 +63,7 @@ export async function PATCH(request: NextRequest) {
     },
   });
 
-  revalidatePath("/admin/automacoes");
+  revalidatePath("/admin/operacao/automacoes");
   revalidatePath("/admin/financeiro");
 
   return NextResponse.json({ policy });

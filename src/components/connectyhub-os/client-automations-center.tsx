@@ -6,8 +6,13 @@ import {
   Save,
   Smartphone,
 } from "lucide-react";
-import { SettingCard, StatusChip } from "./ui-kit";
-import { TaskSections } from "./task-sections";
+import { StatusChip } from "./ui-kit";
+import { AutomationSetting as SettingCard } from "./automation-setting";
+import { useAutomationMenu } from "./task-sections";
+import { PlatformAutomationsCenter } from "./platform-automations-center";
+import type { PlatformAutomationsCatalog } from "@/lib/automations/platform-automations";
+import { LeadStatusInteractionPanel } from "./lead-status-interaction";
+import { FollowUpActivity, FollowUpResults } from "./follow-up-monitor";
 import { PanelTabs } from "./panel-tabs";
 import { AgentPhoto } from "./agent-photo";
 import { SocialAutomationArea } from "./social-automation-area";
@@ -16,7 +21,6 @@ import { PageHeader } from "./panel-primitives";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import {
   createDefaultSalesCatalogCommerceSettings,
-  type ClientSalesCatalogItem,
   type ClientSalesCatalogSettings,
   type ClientSalesCatalogWhatsappInstance,
   type SalesCatalogAutomationSettings,
@@ -41,7 +45,8 @@ type ClientAutomationsCenterProps = {
   agents: ClientAutomationAgent[];
   companies: ClientCompany[];
   initialSettings: ClientSalesCatalogSettings[];
-  products: ClientSalesCatalogItem[];
+  platform: PlatformAutomationsCatalog | null;
+  socialAgents?: ClientAutomationAgent[] | null;
   whatsappInstances: ClientSalesCatalogWhatsappInstance[];
   initialCompanyId: string | null;
 };
@@ -74,8 +79,9 @@ export function ClientAutomationsCenter({
   companies,
   initialSettings,
   whatsappInstances,
-  initialCompanyId,
+  initialCompanyId, platform, socialAgents,
 }: ClientAutomationsCenterProps) {
+  const {menu,section} = useAutomationMenu(Boolean(platform));
   const [selectedCompanyId, setSelectedCompanyId] = useState(initialCompanyId ?? companies[0]?.id ?? "");
   const [settings, setSettings] = useState(initialSettings);
   const [draft, setDraft] = useState(() => buildDraft(findSettings(initialSettings, initialCompanyId ?? companies[0]?.id ?? null)));
@@ -190,11 +196,9 @@ export function ClientAutomationsCenter({
   }
 
   return (
-    <div className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 sm:p-6">
+    <div className="@container mx-auto w-full min-w-0 max-w-[1440px] space-y-4 px-1 py-2 sm:p-4">
       <PageHeader
-        eyebrow="Automações"
         title="Automações"
-        description="O que o seu agente faz sozinho, sem você precisar pedir."
         actions={
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm">
             {companies.length > 1 ? (
@@ -209,7 +213,7 @@ export function ClientAutomationsCenter({
         }
       />
 
-      {notice ? (
+      {notice && section==="pedidos" ? (
         <div
           role="status"
           className={cn(
@@ -223,17 +227,24 @@ export function ClientAutomationsCenter({
         </div>
       ) : null}
 
-      <TaskSections label="Objetivos das automações" sections={[
-        { id: "relacionamento", title: "Retomar conversas", description: "Follow-up, retornos e recuperação de vendas", content: <>
-      <IntelligentFollowUpPanel key={selectedCompanyId} companyId={selectedCompanyId} />
-
-        </> },
-        { id: "redes-sociais", aliases: ["comentarios"], title: "Comentários", description: "Instagram e Facebook", content: <>
-      <SocialAutomationArea key={`meta-${selectedCompanyId}`} companyId={selectedCompanyId} agents={agents} />
-
-        </> },
-        { id: "pedidos", title: "Avisos de pedidos", description: "Remetente e mensagens de pagamento", content: <form onSubmit={saveAutomations}>
-          <fieldset disabled={saving} className="space-y-4">
+      <div className="grid min-w-0 gap-4 @4xl:grid-cols-[234px_minmax(0,1fr)]">
+        {menu}
+        <div className="min-w-0">
+          <div hidden={section!=="relacionamento" && section!=="promocoes"}>
+            <IntelligentFollowUpPanel key={selectedCompanyId} companyId={selectedCompanyId} promotionsOnly={section==="promocoes"}/>
+          </div>
+          {section==="status" && <LeadStatusInteractionPanel key={selectedCompanyId} companyId={selectedCompanyId}/>}
+          {section==="atividade" && <FollowUpActivity key={selectedCompanyId} companyId={selectedCompanyId}/>}
+          {section==="resultados" && <FollowUpResults key={selectedCompanyId} companyId={selectedCompanyId}/>}
+          <div hidden={!["comentarios","respostas","direct"].includes(section)}>
+            {socialAgents===null ? <p role="alert">Não foi possível consultar os agentes das redes sociais.</p> :
+              <SocialAutomationArea key={selectedCompanyId} section={section} companyId={selectedCompanyId} internal={!!platform} agents={socialAgents ?? agents}/>}
+          </div>
+          {platform && <div hidden={!["fluxos","financeiro","historico"].includes(section)}>
+            <PlatformAutomationsCenter catalog={platform} section={section}/>
+          </div>}
+          <form onSubmit={saveAutomations} hidden={section!=="pedidos"}>
+          <fieldset disabled={saving} className="min-w-0 space-y-3">
       <PanelTabs
         variant="sub"
         label="Partes dos avisos de pedidos"
@@ -244,7 +255,7 @@ export function ClientAutomationsCenter({
           { id: "mensagens", label: "Mensagens de pedidos" },
         ]}
       />
-      <div hidden={ordersSub !== "envio"} className="space-y-4">
+      <div hidden={ordersSub !== "envio"} className="rounded-xl border border-slate-200 bg-white">
         <SettingCard
           icon={BadgeCheck}
           tone="teal"
@@ -324,14 +335,14 @@ export function ClientAutomationsCenter({
             ))}
           </div>
           <div className="mt-5 flex justify-end">
-            <button type="submit" disabled={saving} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-50">
+            <button type="submit" disabled={saving} className="inline-flex min-h-10 items-center gap-2 rounded-xl ch-action bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-50">
               <Save className="h-4 w-4" />
               {saving ? "Salvando..." : "Salvar mensagens"}
             </button>
           </div>
         </div>
         <div className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm" aria-label="Prévia no WhatsApp">
-          <div className="flex items-center gap-2 bg-[#075e54] px-3 py-2.5 text-white">
+          <div data-connecty-contrast="dark" className="flex items-center gap-2 bg-[#075e54] px-3 py-2.5 text-white">
             <span className="grid size-8 place-items-center rounded-full bg-white/20 text-xs font-bold">M</span>
             <span><span className="block text-sm font-semibold leading-4">Mariana</span><span className="block text-[11px] opacity-80">prévia</span></span>
           </div>
@@ -344,14 +355,15 @@ export function ClientAutomationsCenter({
         </div>
       </div>
       <div hidden={ordersSub !== "envio"} className="flex justify-end">
-        <button type="submit" disabled={saving} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-50">
+        <button type="submit" disabled={saving} className="inline-flex min-h-10 items-center gap-2 rounded-xl ch-action bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-50">
           <Save className="h-4 w-4" />
           {saving ? "Salvando..." : "Salvar"}
         </button>
       </div>
           </fieldset>
-        </form> },
-      ]} />
+          </form>
+        </div>
+      </div>
     </div>
   );
 }
