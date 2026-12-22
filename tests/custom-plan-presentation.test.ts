@@ -1,3 +1,4 @@
+import * as clientAccounts from "../src/lib/admin/client-accounts";
 import { expect, it } from "vitest";
 import * as presentation from "../src/lib/billing/custom-plan-presentation";
 import { serverModuleHarness } from "./helpers/server-module-harness";
@@ -17,6 +18,7 @@ it("shows the accepted price and allowance in the customer's account without cha
 it("labels new custom payments from their own snapshot while preserving old catalog history", () => {
   const { mapPayment } = serverModuleHarness<{ mapPayment: (row: object) => Record<string, unknown> }>("src/app/api/dashboard/account/route.ts", {
     "@/lib/billing/custom-plan-presentation": presentation,
+    "./client-accounts": clientAccounts,
     "@/lib/billing/account-payment-notice": { accountPaymentNotice: () => null },
   }, ["mapPayment"]);
   const row = { id: "payment", status: "approved", organization_subscriptions: { plan_code: "scale" }, billing_invoices: null, payload: metadata };
@@ -43,6 +45,7 @@ it("lists each customer's own drafts separately from their accepted contract", a
   };
   const adminUsers = serverModuleHarness<{ getAdminPlatformUsers: (service: unknown) => Promise<{ users: Array<{ id: string; customPlan: unknown; customContracts: Array<{ id: string }> }> }> }>("src/lib/admin/users.ts", {
     "@/lib/billing/custom-plan-presentation": presentation,
+    "./client-accounts": clientAccounts,
     "@/lib/account/profile-avatar-sync": Object.fromEntries(["readAuthUserAvatarSource", "readAuthUserAvatarUrl", "readAuthUserWhatsappAvatarStatus", "readAuthUserWhatsappAvatarSyncedAt"].map(key => [key, () => null])),
   });
   const { users } = await adminUsers.getAdminPlatformUsers(service);
