@@ -5,7 +5,8 @@
 - **Causa:** a reimportação do histórico após reconexão traz o ID sem o prefixo do número (`3EB0…`), e o envio original foi salvo com ele (`5511…:3EB0…`). Agora a importação confere a forma completa antes de gravar uma mensagem enviada. Não houve envio em dobro.
 - **Dados:** removida a cópia do aviso de renovação da Luna (preservada em `lead_message_archive`). O contato final 4487 da Pizzaria Macedo&Dias passou a mostrar "Betel Leilões".
 - TypeScript, ESLint e testes novos passaram. Na suíte completa restam só as falhas anteriores à mudança. Sem migração. Slot a mantém 34a858be para retorno.
-- **Pendente:** 28 cópias antigas de respostas do agente (23 em IVAN MONTIBELLER, 5 na ConnectyHub Interno), aguardando decisão do titular. Parte tem áudio em `lead_files`. Falta observar uma reconexão real.
+- **28 cópias antigas de respostas do agente removidas** (23 em IVAN MONTIBELLER, 5 na ConnectyHub Interno), autorizado pelo titular. Originais mantidas e cópias preservadas em `lead_message_archive`. Os arquivos repetidos em `lead_files` permanecem.
+- **Pendente:** observar uma reconexão real.
 
 ## 22/12/2026 — Nome do contato nas mensagens enviadas por nós (publicado, commit 34a858be, slot a)
 
