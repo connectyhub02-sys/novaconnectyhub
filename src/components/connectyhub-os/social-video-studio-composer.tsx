@@ -1746,6 +1746,12 @@ export function SocialVideoStudioComposer({
                                 <span>Quem pode assistir?</span>
                                 <InfoHint text="Define quem pode ver este vídeo no TikTok, conforme as opções liberadas para a sua conta." />
                               </span>
+                              {creator.privateOnlyUntilAudit && (
+                                <span className="block rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
+                                  O TikTok exige uma conta privada e a opção “Somente eu” até concluir a auditoria de publicação pública.
+                                  Você ainda pode consultar as métricas dos vídeos públicos autorizados.
+                                </span>
+                              )}
                               <select
                                 id="publication-privacy"
                                 aria-invalid={showIssues && !draft.tiktok.privacy}

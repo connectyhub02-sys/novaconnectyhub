@@ -5,7 +5,7 @@ vi.mock('@/lib/social/connections',()=>({changeSocialConnection:vi.fn()}));
 vi.mock('@/lib/social/media',()=>({socialVideoBytes:vi.fn(async()=>Buffer.alloc(20)),socialVideoRange:vi.fn(async(_media:unknown,start:number,end:number)=>Buffer.alloc(end-start))}));
 vi.mock('@/lib/meta/organic-publishing',()=>({loadMetaOrganicCredentials:vi.fn(),sendMetaOrganicGraphRequest:vi.fn()}));
 vi.mock('@/lib/meta/launch-status',()=>({metaFeatureLaunchPaused:false}));
-import {advanceSocialDelivery,type Delivery,type Progress} from '@/lib/social/publishers';
+import {advanceSocialDelivery,creatorInfo,type Delivery,type Progress} from '@/lib/social/publishers';
 import {socialVideoBytes,socialVideoRange} from '@/lib/social/media';
 import {parseSocialDraft,type VideoCheck} from '@/lib/social/publishing-policy';
 import {loadMetaOrganicCredentials,sendMetaOrganicGraphRequest} from '@/lib/meta/organic-publishing';
@@ -28,6 +28,18 @@ it('blocks the conventional Facebook connector before credentials or remote requ
  const a=args('youtube');
  await expect(advanceSocialDelivery({...a,delivery:{...a.delivery,target:'facebook'},draft:{...draft,facebookFormat:'video'}})).rejects.toThrow('homologação');
  expect(loadMetaOrganicCredentials).not.toHaveBeenCalled();expect(fetcher).not.toHaveBeenCalled();vi.unstubAllEnvs();
+});
+it('keeps direct posting private until audited, including jobs approved earlier',async()=>{
+ vi.stubEnv('TIKTOK_DIRECT_POST_AUDITED','false');
+ const data={privacy_level_options:['PUBLIC_TO_EVERYONE','SELF_ONLY'],max_video_post_duration_sec:60};
+ fetcher.mockImplementation(async()=>response({error:{code:'ok'},data}));
+ expect(await creatorInfo('test')).toMatchObject({privateOnlyUntilAudit:true,privacy_level_options:['SELF_ONLY']});
+ const a=args('tiktok');
+ await expect(advanceSocialDelivery({...a,draft:{...draft,tiktok:{...draft.tiktok,privacy:'PUBLIC_TO_EVERYONE'}}})).rejects.toThrow('privacidade');
+ expect(a.save).not.toHaveBeenCalled();
+ expect(fetcher.mock.calls.every(([url])=>String(url).includes('creator_info/query'))).toBe(true);
+ vi.stubEnv('TIKTOK_DIRECT_POST_AUDITED','true');
+ expect(await creatorInfo('test')).toEqual(data);
 });
 it('checkpoints TikTok before sending and never repeats an uncertain init',async()=>{
  const a=args('tiktok');fetcher.mockResolvedValueOnce(response({error:{code:'ok'},data:{privacy_level_options:['SELF_ONLY'],max_video_post_duration_sec:60}})).mockRejectedValueOnce(Error('network interrupted'));

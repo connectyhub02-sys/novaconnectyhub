@@ -56,7 +56,7 @@ export type SocialDraft = {
  tiktok: { privacy: string; comments: boolean; duet: boolean; stitch: boolean; ownBrand: boolean; branded: boolean; consent: boolean; accountId?: string; isAigc?: boolean; coverTimestampMs?: number };
  timezone: string;
 };
-export type CreatorInfo = {creator_username:string;creator_nickname:string;privacy_level_options:string[];comment_disabled:boolean;duet_disabled:boolean;stitch_disabled:boolean;max_video_post_duration_sec:number};
+export type CreatorInfo = {privateOnlyUntilAudit?:boolean;creator_username:string;creator_nickname:string;privacy_level_options:string[];comment_disabled:boolean;duet_disabled:boolean;stitch_disabled:boolean;max_video_post_duration_sec:number};
 
 export function composeCaptionWithHashtags(caption: string, hashtags?: string): string {
  const body = caption.trimEnd();
