@@ -144,6 +144,7 @@ export async function GET(request: NextRequest) {
       const {officialNumberInsights}=await import("@/lib/meta/number-insights");
       return json(await officialNumberInsights(auth.client,connection,section as import("@/lib/meta/number-insights-policy").NumberInsightSection,days as 7|30));
     }
+    if(params.get("view")==="quality")return json({accounts:await(await import("@/lib/meta/account-capacity")).officialAccountCapacity(auth.client,auth.organizationId)});
     if (params.get("view") === "campaigns") {
       const pageNumber=Number(params.get("page")||1);
       if(!Number.isSafeInteger(pageNumber)||pageNumber<1||pageNumber>100000)throw new Error("Página inválida.");

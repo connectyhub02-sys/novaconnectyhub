@@ -81,7 +81,9 @@ export async function pixelStatus(context: MetaGuardContext) {
     context.auth.client.from("meta_conversion_events").select("id,event_name,event_id,status,attempts,error_message,created_at").eq("organization_id", org(context)).order("created_at", { ascending: false }).limit(20),
   ]);
   if (events.error) throw new GatewayHttpError(503, "pixel_unavailable", "Não foi possível consultar os eventos.");
-  return { pixel: config ? { pixel_id: config.pixel_id, pixel_name: config.pixel_name, enabled: config.enabled, test_mode: Boolean(config.test_event_code) } : null, events: events.data };
+  // The score is extra information: a Meta failure never hides the Pixel and its events.
+  const quality = config ? await (async () => { const { pixelQuality } = await import("@/lib/meta/pixel-insights"); return pixelQuality(context.auth.client, await loadAdsLeadsContext(context.auth.client, org(context)), org(context)); })().then(q => ({ events: q.events, unavailable: q.unavailable ?? null })).catch(() => null) : null;
+  return { quality, pixel: config ? { pixel_id: config.pixel_id, pixel_name: config.pixel_name, enabled: config.enabled, test_mode: Boolean(config.test_event_code) } : null, events: events.data };
 }
 
 /** Server-side website event, sent to the Pixel the company chose in the panel; each event_id once. */

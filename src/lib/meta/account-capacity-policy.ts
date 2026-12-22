@@ -3,7 +3,7 @@ export type AccountCapacity={
  id:string;identified:boolean;limit:number|null;unlimited:boolean;blocked:boolean;limitReached:boolean;
  observedRecipients:number|null;pendingRecipients:number|null;availableEstimate:number|null;
  observedAt:string|null;usageAt:string|null;nextObservedReleaseAt?:string|null;issues:CapacityIssue[];errors:string[];
- numbers:{id:string;label:string;quality:string;state:string}[];
+ numbers:{id:string;label:string;quality:string;state:string;notices?:string[]}[];
 };
 export function capacityLimit(tier:unknown):number|null{
  const m=typeof tier==='string'?/^TIER_(\d+)(K|M)?$/.exec(tier):null;

@@ -8,7 +8,7 @@ import { assertBillableAccess } from "@/lib/billing/trial";
 import { loadAdsLeadsContext } from "@/lib/meta/ads-leads-context";
 import { autoConnectSinglePixel,websitePixelProblem,listMetaPixels,pixelConfiguration,savePixelConfiguration,queueConversion,processConversions } from "@/lib/meta/pixel-conversions";
 import { conversionUserData,conversionOrigin } from "@/lib/meta/conversion-policy";
-import { createCustomConversion,listCustomConversions,parseConversionInput,pixelEvents } from "@/lib/meta/pixel-insights";
+import { createCustomConversion,listCustomConversions,parseConversionInput,pixelEvents,pixelQuality } from "@/lib/meta/pixel-insights";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { isPublicCommerceAvailable } from "@/lib/sales-catalog/public-commerce-access";
 import { getAppBaseUrl } from "@/lib/client-os/guided-oauth";
@@ -34,6 +34,7 @@ export async function GET(request:Request) {
     const view=new URL(request.url).searchParams.get("view");
     // Events received by the Pixel (last 7 days) and custom conversions of the account, as in the Events Manager.
     if(view==="events")return json(await pixelEvents(client,ctx,organizationId).catch(()=>({pixelId:null,events:[],unavailable:true})));
+    if(view==="quality")return json(await pixelQuality(client,ctx,organizationId));
     if(view==="conversions")return json({conversions:await listCustomConversions(ctx).catch(()=>[])});
     const [config,events]=await Promise.all([pixelConfiguration(client,organizationId),client.from("meta_conversion_events")
       .select("id,event_name,event_id,status,attempts,error_message,created_at,sent_at,test_event_code,receipt").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(20)]);

@@ -1,7 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adsLeadsGraph, metaRecord, type AdsLeadsContext } from "./ads-leads-context";
+import { adsLeadsGraph, metaRecord, MetaGraphError, type AdsLeadsContext } from "./ads-leads-context";
 import { pixelConfiguration } from "./pixel-conversions";
+import { parsePixelQuality, type PixelEventQuality } from "./number-quality";
 
 /** Pixel events received in the last 7 days (Meta keeps 7 days of hourly stats), as Events Manager's overview. */
 export async function pixelEvents(client: SupabaseClient, ctx: AdsLeadsContext, organizationId: string) {
@@ -24,6 +25,22 @@ export async function pixelEvents(client: SupabaseClient, ctx: AdsLeadsContext, 
     }
   }
   return { pixelId, events: [...events.values()].sort((a, b) => b.count - a.count) };
+}
+
+/** Meta's 0 to 10 match score of each website event (Dataset Quality API). Reads only; empty until real events arrive. */
+export async function pixelQuality(client: SupabaseClient, ctx: AdsLeadsContext, organizationId: string): Promise<{ pixelId: string | null; events: PixelEventQuality[]; unavailable?: string }> {
+  const config = await pixelConfiguration(client, organizationId);
+  const pixelId = String(config?.pixel_id ?? "");
+  if (!/^\d{5,30}$/.test(pixelId) || config?.ad_account_id !== ctx.adAccountId) return { pixelId: null, events: [] };
+  const read = (fields: string) => adsLeadsGraph(ctx, "dataset_quality", { dataset_id: pixelId, fields }, false);
+  try {
+    // The optional details vary by Meta version; the score alone is the fallback.
+    const body = await read("web{event_name,event_match_quality{composite_score,match_key_feedback,diagnostics},event_coverage,data_freshness}")
+      .catch(e => { if (e instanceof MetaGraphError && e.definitive) return read("web{event_match_quality,event_name}"); throw e; });
+    return { pixelId, events: parsePixelQuality(body) };
+  } catch (e) {
+    return { pixelId, events: [], unavailable: e instanceof MetaGraphError && e.definitive ? "A Meta não liberou a nota deste Pixel para esta conexão. Reconecte a Meta marcando o conjunto de dados do Pixel." : "A Meta não respondeu agora. Tente de novo em instantes." };
+  }
 }
 
 export const customEventTypes = { PURCHASE: "Compra", LEAD: "Lead", COMPLETE_REGISTRATION: "Cadastro", ADD_TO_CART: "Adicionar ao carrinho", INITIATED_CHECKOUT: "Início de finalização", CONTACT: "Contato", SCHEDULE: "Agendamento", CONTENT_VIEW: "Visualização de conteúdo", OTHER: "Outro" } as const;

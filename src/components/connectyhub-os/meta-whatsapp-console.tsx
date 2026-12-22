@@ -1,6 +1,7 @@
 "use client";
 import {MetaNumberInsights} from "./meta-number-insights";
 import {MetaAccountCapacity} from './meta-account-capacity';
+import {NumberQualityCards,QualityPill,useNumberQuality} from './meta-quality';
 import {useCampaignFeed} from "./use-campaign-feed";
 import {ContactLists,contactListsEndpoint} from './meta-contact-lists';
 import {MetaMeasurementCatalog} from "./meta-measurement-catalog";
@@ -178,6 +179,9 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
     }, 30000);
     return () => clearInterval(timer);
   }, [load,tab]);
+  const hasNumbers=Boolean(data?.connections.some(c=>c.status==="connected"));
+  const numberQualities=useNumberQuality(makeUrl({view:"quality"}),hasNumbers);
+  const qualityOf=(id:string)=>numberQualities.accounts.flatMap(a=>a.numbers).find(n=>n.id===id);
   const perform = useCallback(
     async (body: Record<string, unknown>) => {
       setBusy(true);
@@ -462,6 +466,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
               />
               {c.label || c.verified_name || "WhatsApp"} ·{" "}
               {c.display_phone.slice(-4)}
+              {qualityOf(c.phone_number_id) && <QualityPill rating={qualityOf(c.phone_number_id)!.quality}/>}
             </button>
           ))}
         <button className={secondary} onClick={() => setTab("numbers")}>
@@ -528,6 +533,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
             por QR; o canal oficial registra conversas e envia campanhas. Cada
             conversa e campanha mantém o seu remetente.
           </p>
+          {hasNumbers && <NumberQualityCards {...numberQualities} onDetails={changeSender}/>}
           {data?.connections.map((c) => (
             <button
               key={c.phone_number_id}

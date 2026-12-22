@@ -24,7 +24,7 @@ export async function officialAccountCapacity(client:SupabaseClient,org:string){
    group.wabas.add(c.waba_id);const a=group.account,limit=capacityLimit(number.whatsapp_business_manager_messaging_limit);
    if(limit!==null)a.limit=a.limit===null?limit:Math.min(a.limit,limit);
    a.unlimited ||= number.whatsapp_business_manager_messaging_limit==='TIER_UNLIMITED';
-   a.numbers.push({id:c.phone_number_id,label:`${c.label||c.verified_name||'Número'} · ${c.display_phone}`,quality:String(number.quality_rating||'NA'),state:String(health.can_send_message||'UNKNOWN')});
+   a.numbers.push({id:c.phone_number_id,label:`${c.label||c.verified_name||'Número'} · ${c.display_phone}`,quality:String(number.quality_rating||''),state:String(health.can_send_message||'UNKNOWN'),notices:numberRows(d.notices).map(String).slice(0,5)});
    const issues=numberRows(d.issues).map(numberRecord).filter(i=>!i.calling) as CapacityIssue[];
    for(const issue of issues)if(!a.issues.some(i=>i.code===issue.code&&i.entity===issue.entity))a.issues.push(issue);
    a.limitReached ||= issues.some(i=>['141012','141015'].includes(i.code));

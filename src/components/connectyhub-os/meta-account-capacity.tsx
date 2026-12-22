@@ -3,8 +3,8 @@ import {useEffect, useState, type ReactNode} from 'react';
 import {Clock3, CircleHelp} from 'lucide-react';
 import {CampaignDialog} from './meta-campaign-dialog';
 import type {AccountCapacity} from '@/lib/meta/account-capacity-policy';
+import {numberQuality} from '@/lib/meta/number-quality';
 const count = (n:number|null) => n === null ? 'Não informado' : n.toLocaleString('pt-BR');
-const quality:Record<string,string> = {GREEN:'Elevada',YELLOW:'Média',RED:'Baixa'};
 
 function LimitPopover({label,summary,warning,children,releaseAt}:{label:string;summary:string;warning?:boolean;children:ReactNode;releaseAt?:string|null}) {
  const [open,setOpen]=useState(false);
@@ -43,7 +43,7 @@ export function MetaAccountCapacity({accounts,error,onDetails}:{accounts:Account
        [a.limitReached?'Utilizado · limite atingido':'Utilizado estimado',a.limitReached&&a.limit!==null?`≥ ${count(a.limit)}`:count(a.observedRecipients)],
        ['Aguardando confirmação',count(a.pendingRecipients)]].map(([label,value])=><div key={label}><p className="text-slate-500">{label}</p><strong className="text-base">{value}</strong></div>)}
      </div>
-     {a.blocked&&<p className="font-medium text-amber-800">{a.limitReached?'Limite atingido. A qualidade elevada do número não aumenta a capacidade da conta.':'A Meta informou uma restrição nesta conta.'}</p>}
+     {a.blocked&&<p className="font-medium text-amber-800">{a.limitReached?'Limite atingido. A qualidade alta do número não aumenta a capacidade da conta.':'A Meta informou uma restrição nesta conta.'}</p>}
      <p className="leading-relaxed text-slate-600">Campanhas em espera automática são verificadas pelo servidor e continuam pelos contatos pendentes quando houver capacidade. O relógio é uma previsão; a liberação depende da Meta.</p>
      <p className="leading-relaxed text-slate-600"><strong>São 24 horas móveis, não um limite por dia.</strong> Não zera à meia-noite. As entregas saem da contagem gradualmente ao completar 24 horas. Conta destinatários únicos fora da janela de atendimento.</p>
      {a.identified&&!error&&a.nextObservedReleaseAt?<ReleaseCountdown at={a.nextObservedReleaseAt}/>:<p className="text-slate-500">Horário de liberação indisponível. A Meta não fornece um horário garantido.</p>}
@@ -51,7 +51,7 @@ export function MetaAccountCapacity({accounts,error,onDetails}:{accounts:Account
      <div className="border-t pt-2"><div className="font-medium text-blue-700">Motivos e informações da conta</div><div className="mt-3 space-y-2">
       {a.issues.map(i=><p key={`${i.entity}:${i.code}`}>{i.message} <span className="text-slate-500">Meta {i.code}</span></p>)}
       <p className="text-slate-500">Saldo estimado a partir das entregas e pendências observadas. Envios externos e recibos atrasados podem alterar o saldo real.{!a.identified?' Conta comercial ainda não identificada; saldo restante indisponível.':''}</p>
-      {a.numbers.map(n=><button type="button" key={n.id} onClick={()=>onDetails?.(n.id)} className="block text-left text-blue-700 underline underline-offset-2">{n.label} · Qualidade: {quality[n.quality]||'Não informada'}</button>)}
+      {a.numbers.map(n=><button type="button" key={n.id} onClick={()=>onDetails?.(n.id)} className="block text-left text-blue-700 underline underline-offset-2">{n.label} · Qualidade: {numberQuality(n.quality).label}</button>)}
       {a.errors.map((e,i)=><p key={i} className="text-amber-800">{e}</p>)}
       <p className="text-[11px] text-slate-500">{a.observedAt?`Meta: ${new Date(a.observedAt).toLocaleString('pt-BR')}. `:''}{a.usageAt?`Consumo: ${new Date(a.usageAt).toLocaleString('pt-BR')}.`:''}</p>
      </div></div>

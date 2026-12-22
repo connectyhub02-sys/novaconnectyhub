@@ -14,6 +14,7 @@ import { PageHeader, Panel } from "./panel-primitives";
 import { PanelTabs } from "./panel-tabs";
 import { MetaPixelPanel } from "./meta-pixel-panel";
 import { MetaPixelEvents } from "./meta-pixel-events";
+import { MetaPixelQuality } from "./meta-quality";
 import { MetaAdsLeadsPanel } from "./meta-ads-leads-panel";
 import { MetaFormTemplates } from "./meta-form-templates";
 import { MetaLeadResults } from "./meta-lead-results";
@@ -234,7 +235,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
         : report ? <MetaAssistedCampaign key={companyId + ":" + report.selectedAccountId + ":" + (assistedStart ?? "")} companyId={companyId} manager={report.manager} currency={report.account.currency} pixelProblem={report.pixel?.websiteProblem} initialDestination={assistedStart ?? undefined} onOpenPixel={() => openMode("measurement")}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
     </section>}
     {tab === "manual" && (report && report.connectedAccountId === report.selectedAccountId ? <div><MetaAdBuilder key={companyId+":"+report.selectedAccountId+":"+(preset?.id ?? "")} companyId={companyId} currency={report.account.currency} pixelProblem={report.pixel?.websiteProblem} onOpenPixel={() => openMode("measurement")} preset={preset}/></div> : report ? <div className="rounded-xl border border-slate-200 bg-white p-4"><OtherAccountNotice report={report} companyId={companyId} onBack={() => { setAccount(report.connectedAccountId); refresh({ account: report.connectedAccountId }); }} onSwitched={() => refresh()}/></div> : <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Carregando a conta…</p>)}
-    {tab === "measurement" && <><MetaPixelPanel companyId={companyId}/><MetaPixelEvents companyId={companyId}/></>}
+    {tab === "measurement" && <><MetaPixelPanel companyId={companyId}/><MetaPixelQuality companyId={companyId}/><MetaPixelEvents companyId={companyId}/></>}
     {tab === "results" && <MetaLeadResults companyId={companyId}/>}
     {tab === "audiences" && <MetaAudiencesPanel companyId={companyId}/>}
     {tab === "niche" && <MetaNichePanel companyId={companyId}/>}
