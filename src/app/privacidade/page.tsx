@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Política de Privacidade"
       description="Esta política explica como a ConnectyHub coleta, usa, protege e permite a exclusão de dados em seus painéis, automações, integrações e agentes de atendimento."
-      updatedAt="28 de novembro de 2026"
+      updatedAt="22 de dezembro de 2026"
       sections={[
         {
           title: "Estatísticas das páginas públicas",
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
             "Os tokens de acesso e de renovação do Google/YouTube e do TikTok são criptografados antes de serem gravados no banco de dados, com AES-256-GCM. A chave de criptografia fica na configuração privada do servidor, separada dos registros criptografados. A aplicação usa esses tokens no servidor para as operações autorizadas; o painel não entrega os tokens ao navegador nem os mostra ao usuário.",
             "No painel, o acesso às conexões, aos dados de canal, à gestão da biblioteca e às publicações exige uma sessão autenticada e a verificação das permissões na empresa correspondente. A conexão e a alteração de contas sociais ficam restritas aos gestores autorizados. Cada operação confere a empresa e o usuário responsável para impedir que uma empresa consulte ou altere os dados de outra. Os endereços de arquivos usados na transferência para as redes seguem o tratamento explicado na seção 7.",
             "A autorização OAuth é vinculada ao usuário, à empresa e ao navegador por um estado temporário, de uso único, e por um cookie de segurança HttpOnly, Secure e SameSite. Validamos a origem das solicitações de alteração e aplicamos limites de requisições ao fluxo de conexão para reduzir tentativas de uso indevido. Não solicitamos nem armazenamos a senha da Conta do Google.",
-            "Os dados do Google/YouTube são usados para identificar o canal autorizado e executar as funcionalidades de publicação escolhidas pelo usuário. Tokens e credenciais não são enviados aos provedores de IA. O usuário pode interromper o acesso, revogar a autorização e solicitar a exclusão dos dados conforme a seção 7. Nenhuma medida elimina todos os riscos; suspeitas de acesso indevido podem ser comunicadas pelo contato desta política.",
+            "Na integração com o YouTube, os dados do canal são usados para identificar o canal autorizado e executar as funcionalidades de publicação escolhidas pelo usuário. Tokens e credenciais não são enviados aos provedores de IA. O usuário pode interromper o acesso, revogar a autorização e solicitar a exclusão dos dados conforme a seção 7. Nenhuma medida elimina todos os riscos; suspeitas de acesso indevido podem ser comunicadas pelo contato desta política.",
           ],
         },
         {
@@ -97,6 +97,17 @@ export default function PrivacyPage() {
             { label: "Revogar acesso na Conta do Google", href: "https://security.google.com/settings/security/permissions" },
             { label: "Gerenciar conexões na ConnectyHub", href: "/dashboard/redes-sociais/contas" },
           ],
+        },
+        {
+          title: "Google Agenda e Google Meet",
+          paragraphs: [
+            "Quando o proprietário ou administrador da empresa conecta um atendimento individual ao Google Agenda, identificamos a conta pelo e-mail verificado. A permissão permite consultar, criar, alterar e excluir eventos nos calendários pertencentes à conta. A ConnectyHub usa o calendário principal para verificar horários livres e sincronizar as reservas desse atendimento.",
+            "Para evitar conflitos, consultamos o identificador, o início, o fim, o estado e a indicação de disponibilidade dos eventos no período pesquisado. Essa consulta de disponibilidade dispensa títulos, descrições e listas de participantes. Ao criar uma reserva, enviamos ao Google o serviço, o horário e uma referência da reserva para criar um evento privado. Em caso de remarcação ou cancelamento pela ConnectyHub, atualizamos ou excluímos o evento correspondente.",
+            "Se a empresa ativar o Google Meet, solicitamos uma sala para cada nova reserva. Os avisos habilitados podem compartilhar o link e os dados do compromisso com o cliente e os responsáveis cadastrados, por meio do provedor de WhatsApp. Se a empresa ativar convites por e-mail, enviamos ao Google o endereço do convidado quando disponível e autorizado.",
+            "Mantemos o e-mail da conta, as preferências da conexão e o token de renovação criptografado enquanto o vínculo estiver ativo. A referência do evento, o estado da sincronização e, quando aplicável, o e-mail do convidado e o link do Meet podem integrar o registro da reserva. Os avisos enviados podem integrar o histórico de atendimento. Esses registros permanecem enquanto a empresa mantiver esse histórico ou até a exclusão solicitada, observadas as obrigações legais aplicáveis.",
+            "Para interromper a sincronização, abra Agenda, selecione Configurar agenda, entre em Google e avisos e escolha Desconectar no atendimento. Isso remove o vínculo e a credencial armazenada na ConnectyHub. Eventos já criados no Google e mensagens já entregues permanecem nos respectivos serviços. Você também pode revogar a autorização na Conta do Google. Para solicitar a exclusão de dados da reserva e do histórico na ConnectyHub, escreva para connectyhub02@gmail.com e identifique a empresa e a conta.",
+          ],
+          links: [{ label: "Gerenciar conexões da Conta do Google", href: "https://myaccount.google.com/connections" }],
         },
         {
           title: "Central Google e serviços opcionais",
