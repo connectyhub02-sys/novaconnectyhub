@@ -91,3 +91,8 @@ it("não ativa uma conta sem permissão ou se a API do Google estiver indisponí
   expect(await outcome(await start(),"code")).toBe("permission");
   expect(db.tables.customer_agenda_google_connections).toHaveLength(0);
 });
+it('identifica API desativada sem salvar uma conexão',async()=>{
+  vi.stubGlobal('fetch',async(path:string)=>path.includes('userinfo') ? Response.json({email:'host@example.org',verified_email:true}) : Response.json({error:{details:[{reason:'SERVICE_DISABLED'}]}},{status:403}));
+  expect(await outcome(await start(),'code')).toBe('api_disabled');
+  expect(db.tables.customer_agenda_google_connections).toHaveLength(0);
+});

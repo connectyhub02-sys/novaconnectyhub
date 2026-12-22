@@ -46,7 +46,7 @@ export async function finishCalendar(state:string,code?:string){
     const token=await exchangeGoogleAuthorizationCode({config:await loadGoogleGuidedOAuthConfig({client}),code});
     if(!token.scope?.split(" ").includes(calendarScope)) throw new CalendarProblem("permission");
     const identity=await googleRequest<{email:string;verified_email:boolean}>("https://www.googleapis.com/oauth2/v2/userinfo",token.access_token!);
-    if(!identity.data?.email || !identity.data.verified_email) throw new CalendarProblem("permission");
+    if(!identity.data?.email || !identity.data.verified_email) throw new CalendarProblem("identity");
     // Check the project, account and Calendar API before publishing a connection.
     await listBusy(token.access_token!,new Date().toISOString(),new Date(Date.now()+60000).toISOString());
     const existing=await client.from("customer_agenda_google_connections").select("id,account")

@@ -1,4 +1,5 @@
 "use client";
+import { WhatsAppBrandIcon } from "@/components/marketing/brand-icons";
 import { useState } from "react";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 import { DateCalendar } from "@/components/ui/date-calendar";
@@ -8,7 +9,7 @@ export function TableBookingLink({ href }: { href?: string | null }) {
   if (!href) return null;
   return <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-y border-emerald-100 bg-emerald-50 px-4 py-3 text-center text-sm text-emerald-950">
     <span>Quer comer aqui?</span>
-    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-full bg-emerald-800 px-5 py-2 font-semibold text-white hover:bg-emerald-900">Reservar mesa pelo WhatsApp</a>
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-full bg-emerald-800 px-5 py-2 font-semibold text-white hover:bg-emerald-900"><WhatsAppBrandIcon className="mr-2 shrink-0" size={20}/>Reservar mesa pelo WhatsApp</a>
   </div>;
 }
 
@@ -48,10 +49,11 @@ export function ProductAppointment({ productId, whatsappOnly, whatsappHref, enab
     finally { setBusy(false); }
   }
   if (whatsappOnly) return whatsappHref
-    ? <a className="mt-3 flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-800 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-emerald-900" href={whatsappHref} target="_blank" rel="noopener noreferrer">{label}</a>
+    ? <a className="mt-3 flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-800 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-emerald-900" href={whatsappHref} target="_blank" rel="noopener noreferrer"><WhatsAppBrandIcon className="mr-2 shrink-0" size={20}/>{label}</a>
     : <p className="mt-3 rounded-xl bg-slate-100 p-3 text-sm text-slate-700">Agendamento pelo WhatsApp indisponível no momento.</p>;
   return <div className={compact ? "mt-2 w-full" : "mt-5"}>
-    {available ? <button type="button" className={compact ? "min-h-10 w-full rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800" : "min-h-12 w-full rounded-xl bg-blue-700 px-4 py-3 font-semibold text-white"} onClick={() => { setOpen(true); if (!booked) void load(); }}>{label}</button> : <div className="rounded-xl bg-slate-100 p-4 text-sm text-slate-700"><p>Agendamento online indisponível no momento.</p>{contactHref ? <a href={contactHref} className="mt-2 inline-block font-semibold text-blue-700">Solicitar atendimento pelo WhatsApp</a> : null}</div>}
+    {available ? <button type="button" className={compact ? "min-h-10 w-full rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800" : "min-h-12 w-full rounded-xl bg-blue-700 px-4 py-3 font-semibold text-white"} onClick={() => { setOpen(true); if (!booked) void load(); }}>{label}{whatsappHref ? " no site" : ""}</button> : <div className="rounded-xl bg-slate-100 p-4 text-sm text-slate-700"><p>Agendamento online indisponível no momento.</p>{contactHref ? <a href={contactHref} className="mt-2 inline-block font-semibold text-blue-700">Solicitar atendimento pelo WhatsApp</a> : null}</div>}
+    {whatsappHref && <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="mt-2 flex min-h-11 items-center justify-center rounded-xl border border-emerald-700 bg-white px-2 text-center text-sm font-semibold text-emerald-800"><WhatsAppBrandIcon className="mr-2 shrink-0" size={20}/>Agendar pelo WhatsApp</a>}
     {open ? <DialogFrame onClose={() => setOpen(false)} aria-label={label} className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 text-slate-900"><div className="flex justify-between gap-4"><h2 className="text-lg font-semibold">{label}</h2><button onClick={() => setOpen(false)} aria-label="Fechar agenda">✕</button></div>
       {!booked && available && ready ? <>

@@ -9,7 +9,7 @@ export async function readAgendaActivation(client: SupabaseClient, companyId: st
     .select("enabled,timezone,default_resource_id,store_booking_channel,store_table_button,whatsapp_enabled,booking_agent_id").eq("organization_id", companyId).maybeSingle();
   if (error) throw new Error("Não foi possível verificar a agenda da empresa.");
   return {
-    storeChannel: data?.store_booking_channel === "whatsapp" ? "whatsapp" as const : "direct" as const,
+    storeChannel: data?.store_booking_channel === "both" ? "both" as const : data?.store_booking_channel === "whatsapp" ? "whatsapp" as const : "direct" as const,
     tableButton: data?.store_table_button === true,
     whatsappEnabled: data?.whatsapp_enabled !== false,
     bookingAgentId: data?.booking_agent_id as string | null | undefined,

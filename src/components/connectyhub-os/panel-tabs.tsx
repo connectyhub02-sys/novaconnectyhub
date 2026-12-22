@@ -11,6 +11,7 @@ export type PanelTabItem<T extends string> = {
   /** Rótulo curto para telas estreitas. */
   shortLabel?: string;
   icon?: LucideIcon;
+  mark?: React.ReactNode;
   /** Cor do ícone (pela função do assunto). Sem ela, o ícone acompanha o texto. */
   iconColor?: string;
   hidden?: boolean;
@@ -69,7 +70,7 @@ export function PanelTabs<T extends string>({
                   : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900",
               )}
             >
-              {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" style={item.iconColor ? { color: item.iconColor } : undefined} /> : null}
+              {item.mark ?? (Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" style={item.iconColor ? { color: item.iconColor } : undefined} /> : null)}
               {item.label}
             </button>
           );
@@ -93,7 +94,7 @@ export function PanelTabs<T extends string>({
               active ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600",
             )}
           >
-            {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" style={item.iconColor ? { color: item.iconColor } : undefined} /> : null}
+            {item.mark ?? (Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" style={item.iconColor ? { color: item.iconColor } : undefined} /> : null)}
             {item.shortLabel ? (
               <>
                 <span className="sm:hidden">{item.shortLabel}</span>
