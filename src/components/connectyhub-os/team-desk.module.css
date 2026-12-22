@@ -1,0 +1,66 @@
+.world{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0b1728;color:#fff;overflow:hidden}
+.world::backdrop{background:#050d18}
+.world[open]{display:block}
+.frame{display:flex;flex-direction:column;width:100%;height:100%;background:#0b1728}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#15263c}
+.frame button,.frame a{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;border:1px solid #ffffff2e;background:#1a2c45;color:#fff;font-size:13px;font-weight:600;padding:8px 13px;white-space:nowrap}
+.frame button:hover,.frame a:hover{background:#27405f}
+.frame button[aria-pressed=true],.frame .primary{background:#2458f6;border-color:#2458f6}
+.frame :is(button,a):focus-visible,.card :is(button,a):focus-visible{outline:3px solid #8fb6ff;outline-offset:2px}
+.card{position:absolute;left:14px;bottom:14px;z-index:20;width:min(400px,calc(100% - 28px));padding:14px 16px;border-radius:14px;background:#0a1a2ff2;border:1px solid #ffffff2e;color:#fff;text-align:left;text-shadow:none;box-shadow:0 12px 34px #00102a66}
+.card h3{margin:0;font-size:16px;font-weight:680;padding-right:34px}
+.card p{margin:4px 0 0;font-size:13px;line-height:1.45;color:#dbe7f6}
+.card .state{display:flex;align-items:center;gap:8px;font-weight:600;color:#fff}
+.card .state i{width:9px;height:9px;border-radius:50%;background:#91afcc;flex:none}
+.card[data-mode=working] .state i{background:#34e3af}
+.card[data-mode=setup] .state i{background:#ffcf7a}
+.card[data-mode=attention] .state i{background:#ff9f7a}
+.card nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.card nav :is(a,button){min-height:38px;display:inline-flex;align-items:center;gap:6px;border-radius:9px;padding:7px 13px;font-size:13px;font-weight:600;border:1px solid #ffffff33;background:#1a2c45;color:#fff}
+.card nav :is(a,button):hover{background:#27405f}
+.card nav .primary{background:#2458f6;border-color:#2458f6}
+.card nav .primary:hover{background:#1849d8}
+.card nav small{margin-left:auto;align-self:center;color:#b9cbe1}
+.close{position:absolute;right:8px;top:8px;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;color:#fff}
+.close:hover{background:#ffffff1f}
+.notice{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:5;padding:10px 16px;border-radius:10px;background:#7a2d12;font-size:13px;width:max-content;max-width:92%}
+/* The scene fills the screen. One button opens a see-through menu with everything else. */
+.stage :global(.city-places),.stage :global(.scene-sound),.stage:not([data-map]) :global(.scene-map){display:none!important}
+.frame .burger{position:absolute;left:12px;top:12px;z-index:30;width:44px;height:44px;padding:0;border-radius:12px;background:#0a182bb3;border-color:#ffffff3d}
+.frame .burger:hover{background:#0a182be6}
+.shade{position:absolute;inset:0;z-index:40;pointer-events:none}
+.menu{position:absolute;inset:0 auto 0 0;width:250px;pointer-events:auto;text-shadow:0 1px 3px #000c;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:12px 10px calc(16px + env(safe-area-inset-bottom));background:#0a182b9e;border-right:1px solid #ffffff24;animation:slide .18s ease-out}
+.menu h3{margin:12px 10px 3px;font-size:12px;font-weight:600;color:#d3e2f5}
+.frame .menu button{display:flex;flex-shrink:0;width:100%;min-height:38px;justify-content:flex-start;gap:11px;padding:6px 10px;border:0;border-radius:9px;background:none;font-size:14px;font-weight:500;text-align:left;white-space:normal}
+.frame .menu button:hover{background:#ffffff24}
+.frame .menu button[aria-current]{background:#2458f6cc;font-weight:650}
+.frame .menu .lead{font-weight:650}
+.menu .lead svg{color:#7fb0ff}
+.frame .menu small{display:block;font-size:12px;font-weight:500;color:#e0eaf7}
+.frame .menu [data-mode=working] small{color:#5fefbd}
+.frame .menu [data-mode=setup] small{color:#ffd689}
+.frame .menu [data-mode=attention] small{color:#ffb08f}
+@media(min-width:641px){
+  .frame[data-menu] .card{left:264px;width:min(400px,calc(100% - 278px))}
+  .frame[data-menu] canvas:global(.scene-map){left:264px!important}
+}
+/* The panel enlarges every button on phones. Here that would hide the scene. */
+@media(max-width:1023px){
+  .world button,.world a{min-height:36px!important;min-width:0!important}
+}
+@media(max-width:640px){
+  .card{left:10px;bottom:10px;width:calc(100% - 20px);padding:12px 14px;border-radius:13px;background:#0a1a2f}
+  .card h3{font-size:15px}
+  .card p{margin-top:3px;line-height:1.4}
+  .card nav{margin-top:9px}
+  .card nav :is(a,button){padding:5px 13px}
+  .frame .close{width:32px;height:32px;min-height:32px!important}
+  .shade[data-card]{bottom:215px}
+  .menu{width:min(230px,62%)}
+  .menu .wide{display:none!important}
+  .frame .menu button{min-height:44px!important;font-size:15px}
+  .frame .menu small{font-size:13px}
+}
+.frame .close{right:6px;top:6px;padding:0;border:0;background:none}
+@keyframes slide{from{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.menu{animation:none}}

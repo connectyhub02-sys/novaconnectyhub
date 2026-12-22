@@ -1,7 +1,7 @@
 // Menu grouping only. The page and service must still authorize every operation.
-export const operationsHome = "/admin/operacao";
+export const operationsHome = "/admin/operacao/inicio";
 const internalRoutes = [
-  operationsHome, "/admin/conexoes", "/admin/agentes", "/admin/whatsapp", "/admin/whatsapp-business",
+  "/admin/operacao", "/admin/conexoes", "/admin/agentes", "/admin/whatsapp", "/admin/whatsapp-business",
   "/admin/inteligencia", "/admin/conteudo", "/admin/criativos", "/admin/redes-sociais",
   "/admin/meta", "/admin/trafego", "/admin/google", "/admin/analytics", "/admin/seo",
   "/admin/produtos-connectyhub", "/admin/campanhas-comerciais",

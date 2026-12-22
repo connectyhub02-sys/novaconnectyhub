@@ -49,7 +49,7 @@ export function AdminPlatformOverview({ overview, business, details }: { overvie
     <div className="ch-admin-home__links">
       <Link href="/admin/produtos-connectyhub" prefetch={false}><Store size={16} aria-hidden/><span><b>{fmt(business.stores)}</b> lojas com produtos</span><ArrowUpRight size={14} aria-hidden/></Link>
       <Link href="/admin/clientes" prefetch={false}><Users size={16} aria-hidden/><span><b>{fmt(business.clientAgents)}</b> agentes dos clientes</span><ArrowUpRight size={14} aria-hidden/></Link>
-      <Link href="/admin/operacao" prefetch={false}><Building2 size={16} aria-hidden/><span><b>{fmt(business.internalAgents)}</b> agentes no nosso escritório</span><ArrowUpRight size={14} aria-hidden/></Link>
+      <Link href="/admin/whatsapp/agentes" prefetch={false}><Building2 size={16} aria-hidden/><span><b>{fmt(business.internalAgents)}</b> agentes da ConnectyHub</span><ArrowUpRight size={14} aria-hidden/></Link>
     </div>
     <details className="ch-admin-details">
       <summary><ChevronDown size={16} aria-hidden/>Detalhes da plataforma: gráficos, auditoria e infraestrutura</summary>

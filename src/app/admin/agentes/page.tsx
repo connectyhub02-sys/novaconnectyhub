@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// System agents now live in Nosso escritório, created from skills and coordinated by Max.
+// The WhatsApp attendants are the only agents of the head office.
 export default function AdminAgentesPage() {
-  redirect("/admin/operacao");
+  redirect("/admin/whatsapp/agentes");
 }

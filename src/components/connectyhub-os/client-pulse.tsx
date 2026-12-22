@@ -4,14 +4,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { CircleDollarSign, MessagesSquare, ShoppingBag, UserRoundPlus, ArrowUpRight, CalendarDays, ChevronRight, Download, Globe, Headset,
-  Share2, Maximize2, Megaphone, Network, PlugZap, Search, Store, Users, type LucideIcon } from "lucide-react";
+  Footprints, Share2, Maximize2, Megaphone, PlugZap, Route, Search, Store, type LucideIcon } from "lucide-react";
 import type { ClientDashboardOverview } from "@/lib/client-os/dashboard-overview";
 import type { OfficeView } from "@/lib/client-os/coordination";
 import { sources, type Visits } from "@/lib/client-os/home-summary";
 import { PanelTabs } from "./panel-tabs";
 import { ChartNoAxesCombined } from "lucide-react";
-import { headOfficeFloors, rooms, TeamDesk } from "./team-desk";
-import { CompanyOffice } from "./company-office";
+import { headOfficeFloors, TeamDesk } from "./team-desk";
 import s from "./client-pulse.module.css";
 
 type Props = {
@@ -110,15 +109,11 @@ function DashboardSections({props,marketing}:{props:Props;marketing?:ReactNode})
     <PanelTabs label="Painel da empresa" value={tab} onChange={select} items={[
       {id:"conversas",label:"Conversas e próximos passos",shortLabel:"Conversas",icon:MessagesSquare,iconColor:"#07866b"},
       {id:"divulgacao",label:"Visitas, anúncios e redes sociais",shortLabel:"Divulgação",icon:Globe,iconColor:"#8744cf",hidden:!marketing},
-      {id:"relatorios",label:"Relatórios e armazenamento",shortLabel:"Relatórios",icon:ChartNoAxesCombined,iconColor:"#2463ed"},
-      {id:"equipe",label:"7 setores",icon:Users,iconColor:"#087bad",hidden:props.adminView}
+      {id:"relatorios",label:"Relatórios e armazenamento",shortLabel:"Relatórios",icon:ChartNoAxesCombined,iconColor:"#2463ed"}
     ]}/>
     {tab==="conversas"&&props.conversations}
     {tab==="divulgacao"&&marketing}
     {tab==="relatorios"&&<div id="relatorios">{props.reports}</div>}
-    {tab==="equipe"&&(props.adminView
-      ? <Link href="/admin/operacao" className="ch-btn ch-btn-secondary"><Users size={16}/>Ver setores e equipe da ConnectyHub</Link>
-      : <CompanyOffice companyId={props.companyId}/>)}
   </section>;
 }
 
@@ -149,7 +144,7 @@ function Overview({props,view,google}:{props:Props;view:OfficeView|null;google:V
     <div className={s.trio}>
       <section>
         <Title icon={Headset} title="Atendimento agora" href="/dashboard/atendimento" color="#008565"/>
-        <Row label="Atendentes conectados" value={people?number(people.filter(m=>m.working||m.state==="Conectado").length)+" de "+people.length:"—"} href="/dashboard/whatsapp"/>
+        <Row label="Atendentes conectados" value={people?number(people.filter(m=>m.mode!=="attention").length)+" de "+people.length:"—"} href="/dashboard/whatsapp"/>
         <Row label="Em atendimento" value={people?number(people.filter(m=>m.working).length):"—"}/>
         <Row label="Conversas na fila" value={number(h.queue)} href="/dashboard/atendimento"/>
       </section>
@@ -217,7 +212,7 @@ export function ClientPulse(props:Props){
           href={(adminView?"/admin/operacao/inicio":"/dashboard")+"?dias="+n} scroll={false}>{n} dias</Link>)}
       </nav>
     </header>
-    <TeamDesk brand={companyName} logo={logo} shell={adminView?"admin":"client"} companyId={companyId} home={(view,failed,open,scene,visit,currentRoom,floors)=>{
+    <TeamDesk brand={companyName} logo={logo} shell={adminView?"admin":"client"} companyId={companyId} home={({view,failed,open,scene,overlay,visit,room:currentRoom,rooms,floors,tour})=>{
       const active=view?.members.filter(m=>m.working);
       return <>
         <section className={s.office} aria-label="Meu escritório">
@@ -227,23 +222,24 @@ export function ClientPulse(props:Props){
             <h2 title={companyName}>{companyName}</h2>
             <small data-online={!!view&&!view.partial}><i/>{view?view.partial?"Leitura parcial":floors?floors.current+"º andar":view.floor?view.floor+"º andar":"Equipe conectada":failed?"Sem conexão":"Atualizando"}</small>
           </div>
-          <button type="button" className={s.expand} aria-label="Ampliar escritório 3D" onClick={()=>open("tower")}><Maximize2 size={16}/><span>Ampliar</span></button>
-          <div className={s.base}>
-            <span>{view?<>{view.members.length} na equipe · {active?.length} em atividade</>:"Equipe digital"}</span>
-            <span>Arraste para olhar · Toque no chão para andar</span>
-          </div>
+          <button type="button" className={s.expand} aria-label="Ampliar escritório 3D" onClick={()=>open("office")}><Maximize2 size={16}/><span>Ampliar</span></button>
+          {overlay??<div className={s.base}>
+            <span>{view?active?.length?active.length+(active.length===1?" trabalhando agora":" trabalhando agora")+" · "+(view.members.length-active.length)+" livres ou aguardando":"Tudo em dia · ninguém com trabalho agora":"Seu escritório"}</span>
+            <span>Toque no chão para andar ou em um robô para conhecê-lo</span>
+          </div>}
         </section>
         <div className={s.tools} id="setores">
           {floors&&<nav aria-label="Andares da ConnectyHub">
             {headOfficeFloors.map(([floor,label])=>
               <button type="button" key={floor} aria-pressed={floors.current===floor} onClick={()=>floors.choose(floor)}>{floor}º andar · {label}</button>)}
           </nav>}
-          <nav aria-label="Explorar escritório">
+          <nav className={s.places} aria-label="Explorar escritório">
             {rooms.map(([room,name])=>
               <button type="button" key={room} aria-pressed={room===currentRoom} onClick={()=>visit(room)}>{name}</button>)}
           </nav>
           <div className={s.actions}>
-            <button type="button" onClick={()=>open("work")}><Network size={16}/>Coordenar tarefas</button>
+            <button type="button" onClick={()=>open("city")}><Footprints size={16}/>Passear pela cidade</button>
+            <button type="button" onClick={tour}><Route size={16}/>Fazer o tour</button>
             {windowsUrl?.startsWith("https://")&&<a href={windowsUrl}><Download size={16}/>Baixar Max para Windows</a>}
           </div>
         </div>

@@ -5,14 +5,14 @@ import { operationTools } from "@/lib/admin/operation-model";
 export type Space="admin"|"client";
 export type Assignment={id:string;skill:string;version:string;brief:string;status:"prepared"|"reviewed"|"cancelled";created_at:string;origin:string};
 export type TeamMember={id:string;name:string;sector:string;human:boolean;officeAvatar?:OfficeAvatar;state:string;working:boolean;idle?:boolean;
-  /** What the role does. */
-  title?:string};
+  /** Where the 3D office places them: only `working` sits at the desk typing. */
+  mode?:"working"|"idle"|"setup"|"attention";
+  /** What was really done today, in plain words. */
+  today?:string;
+  href?:string};
 export type OfficeView={
   organizationId:string;floor:number|null;observedAt:string;partial:boolean;members:TeamMember[];
   tasks:Assignment[]|null;plan:string|null;canManage:boolean;paused:string[];
-  activity?:{id:string;label:string}|null;
-  /** Shared memory of the team: what each agent did. */
-  journal?:{id:string;roleId:string;kind:string;summary:string;createdAt:string}[];
 };
 
 export function availableSkills(plan:string|null,shell:Space) {
@@ -42,13 +42,4 @@ export function whatsappAttendant(a: OfficeSnapshot["attendants"][number]): Team
     idle:a.running!==true&&(a.status==="paused"||a.channel!=="connected"),
     state:a.running?"Em atendimento":a.status==="paused"?"Pausado":a.channel==="connected"?"Conectado":"Sem conexão confirmada",
   };
-}
-
-export function teamMembers(plan:string|null,attendants:TeamMember[],generating:boolean,started=true){
-  const roles=skillsFor(teamTier(plan)).filter(s=>s.sector!=="support");
-  return [...attendants,...roles.map(s=>{
-    const working=generating && s.id===(roles.some(r=>r.id==="design")?"design":"publish");
-    const idle=!working&&!started;
-    return {id:s.id,sector:s.sector,human:false,name:s.specialist,title:s.title,working,idle,state:working?"Gerando imagem":idle?"Na sala de reuniões · ainda sem trabalho":"Sem atividade confirmada"};
-  })];
 }

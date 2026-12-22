@@ -1,8 +1,8 @@
 import { expect, it, vi } from "vitest";
 import { isOwnOperation } from "@/lib/ui/admin-areas";
 import { groupPanelNavigation, sidebarNavigation, panelNavigation } from "@/lib/ui/panel-navigation";
-import { skills, teamSectors } from "@/lib/client-os/team";
-import { internalDepartments, operationTools, plannedSeats } from "@/lib/admin/operation-model";
+import { skills } from "@/lib/client-os/team";
+import { operationTools } from "@/lib/admin/operation-model";
 import { internalRoster } from "@/lib/admin/operation-roster";
 import { selectCreativeImages } from "@/lib/social/creative-selection";
 
@@ -13,10 +13,11 @@ it("keeps the internal team, Meta and management together with no repeated sideb
   const items=Object.entries(panelNavigation).filter(([href])=>href.startsWith("/admin")).map(([href,item])=>({href,label:item.label}));
   const sections=groupPanelNavigation([{label:"Admin",items}], "admin");
   const visible=sidebarNavigation(sections,"admin").flatMap(s=>s.items.map(i=>i.href));
-  expect(visible).toEqual(expect.arrayContaining(["/admin/operacao","/admin/whatsapp/agentes",
+  expect(visible).toEqual(expect.arrayContaining(["/admin/whatsapp/agentes",
     "/admin/whatsapp/atendimento","/admin/conexoes","/admin/meta/analise",
     "/admin/clientes","/admin/trafego/meta-ads","/admin/skills","/admin/planos"]));
-  // Início is the single home and Nosso escritório the single office.
+  // The 3D office lives in Início. There is no separate office or hiring screen.
+  expect(visible).not.toContain("/admin/operacao");
   expect(visible).not.toContain("/admin");
   expect(visible).not.toContain("/admin/agentes");
   expect(new Set(visible).size).toBe(visible.length);
@@ -25,9 +26,6 @@ it("keeps the internal team, Meta and management together with no repeated sideb
   expect(isOwnOperation("/admin/metadados")).toBe(false);
 });
 it("maps all customer skills to an internal tool or an explicit gap",()=>{
-  expect(internalDepartments).toHaveLength(13);
-  expect(plannedSeats).toBe(50);
-  expect(internalDepartments.map(d=>d.id)).toEqual(expect.arrayContaining(teamSectors.map(s=>s.id)));
   expect(Object.keys(operationTools).sort()).toEqual(skills.map(s=>s.id).sort());
   for(const tool of Object.values(operationTools)){
     expect(tool.note.length).toBeGreaterThan(5);

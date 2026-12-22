@@ -194,7 +194,6 @@ const adminSections: NavSection[] = [
     label: "Operação",
     items: [
       { label: "Dashboard",   href: "/admin",              icon: BarChart3, tone: "blue" },
-      { label: "Nosso escritório", href: "/admin/operacao", icon: Building2, tone: "sky" },
       { label: "Estúdio de criativos", href: "/admin/criativos", icon: Camera, tone: "violet" },
       { label: "Conexões", href: "/admin/conexoes", icon: PlugZap, tone: "teal" },
       { label: "Agentes WhatsApp", href: "/admin/whatsapp/agentes", icon: Bot, tone: "teal" },
@@ -2739,7 +2738,7 @@ function getMobileDockItems(sections: NavSection[], mode: "admin" | "client", ac
 }
 
 function dockLabel(item: NavItem, mode: "admin" | "client") {
-  if (item.href === operationsHome) return "Escritório";
+  if (item.href === operationsHome) return "Início";
   if (item.href === "/admin/whatsapp/agentes") return "Agentes";
   if (item.href === "/admin" || item.href === "/dashboard") {
     return "Início";

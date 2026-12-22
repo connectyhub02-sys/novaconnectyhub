@@ -1,5 +1,4 @@
 "use client";
-import { OfficeAgentsPanel } from "./office-agents-panel";
 import { officeAvatar, type OfficeAvatar } from "@/lib/client-os/office";
 import { QuestionVerificationPicker, UnlinkedVerifications, useAgentVerifications, type AgentVerificationsState } from "./agent-question-verifications";
 import { AgentVoiceControls } from "./agent-voice-controls";
@@ -632,7 +631,6 @@ export function WhatsAppConsole({
   const [channelConfigDraft, setChannelConfigDraft] = useState<AgentChannelConfig>(defaultAgentChannelConfig);
   const latestDraftSnapshotRef = useRef("");
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
-  const [agentTeam, setAgentTeam] = useState<"whatsapp" | "office">("whatsapp");
   const [selectedAgentId, setSelectedAgentId] = useState("");
   const [showAgentForm, setShowAgentForm] = useState(false);
   const [editingClientAgentId, setEditingClientAgentId] = useState<string | null>(null);
@@ -1907,8 +1905,6 @@ export function WhatsAppConsole({
       <>
         {!canManageInternalAgents ? (
           <ClientAgentsManager
-            team={agentTeam}
-            onTeamChange={setAgentTeam}
             setupSteps={setupSteps}
             agentPower={state?.agent ? {
               agentId: state.agent.id,
@@ -1960,7 +1956,6 @@ export function WhatsAppConsole({
           />
         ) : null}
 
-        {agentTeam === "office" && !canManageInternalAgents ? null : <>
 
         {canManageInternalAgents ? (
           <InternalAgentsManager
@@ -2363,7 +2358,6 @@ export function WhatsAppConsole({
       ) : null}
 
         </> : null}
-        </>}
       </>
       )}
     </>
@@ -2818,8 +2812,6 @@ function SetupStepsStrip({ steps }: { steps: SetupStep[] }) {
 }
 
 function ClientAgentsManager({
-  team,
-  onTeamChange,
   setupSteps,
   agentPower,
   newChannels, editChannels,
@@ -2861,8 +2853,6 @@ function ClientAgentsManager({
   onUpdate,
   variant,
 }: {
-  team: "whatsapp" | "office";
-  onTeamChange: (team: "whatsapp" | "office") => void;
   setupSteps?: ReactNode;
   agentPower?: AgentPowerState | null;
   newChannels: ReactNode; editChannels: ReactNode;
@@ -2950,16 +2940,10 @@ function ClientAgentsManager({
     <Panel
       title="Agentes"
       eyebrow="escolher / criar / clonar"
-      titleAside={<div role="tablist" aria-label="Equipe" className="flex items-center gap-1">
-        {([["whatsapp", "Agentes de WhatsApp", MessageCircle], ["office", "Agentes do escritório", Building2]] as const).map(([id, label, Icon]) =>
-          <button key={id} type="button" role="tab" aria-selected={team === id} onClick={() => onTeamChange(id)}
-            className={"inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[15px] font-semibold transition " + (team === id ? "bg-blue-50 text-blue-800" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800")}>
-            <Icon className="size-[18px]" aria-hidden="true" />{label}</button>)}
-      </div>}
-      action={team === "office" ? undefined : <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">{setupSteps}<NeonBadge tone="cyan">{agents.length === 1 ? "1 agente" : `${agents.length.toLocaleString("pt-BR")} agentes`}</NeonBadge></div>}
+      action={<div className="flex min-w-0 flex-wrap items-center justify-end gap-2">{setupSteps}<NeonBadge tone="cyan">{agents.length === 1 ? "1 agente" : `${agents.length.toLocaleString("pt-BR")} agentes`}</NeonBadge></div>}
       className="mb-3 sm:mb-4"
     >
-      {team === "office" ? <OfficeAgentsPanel companyId={selectedCompanyId || null} /> : <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start">
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start">
         <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] items-start gap-3">
           {agents.length > 0 ? agents.map((agent) => {
             const active = agent.id === selectedAgentId;
@@ -3061,9 +3045,9 @@ function ClientAgentsManager({
           tone="ai"
           onClick={onStart}
         />
-      </div>}
+      </div>
 
-      {team === "whatsapp" && showForm ? (
+      {showForm ? (
         <AgentSetupDialog title="Novo agente" busy={creating || busy} notice={notice} onClose={onCancel}>
         <div className="space-y-4">
         <fieldset disabled={busy || creating || busy} className="min-w-0 space-y-4">
@@ -3125,13 +3109,13 @@ function ClientAgentsManager({
         </AgentSetupDialog>
       ) : null}
 
-      {team === "whatsapp" && editingAgent && editingAgent.id === selectedAgentId ? (
+      {editingAgent && editingAgent.id === selectedAgentId ? (
         <ClientAgentSetupModal key={editingAgent.id} agent={editingAgent} companies={companies}
           busy={busy || creating} testing={testingAgentId === editingAgent.id} notice={notice}
           channels={editChannels} connection={<>{agentPower && agentPower.agentId === editingAgent.id ? <AgentPowerButton power={agentPower} agentName={editingAgent.name} size="panel" /> : null}{connection}</>} onClose={onEditClose} onSave={onUpdate} onTest={onTestResponsibles} />
       ) : null}
 
-      {team === "whatsapp" && cloneSource ? (
+      {cloneSource ? (
         <div className="mt-4 rounded-xl p-4" style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>

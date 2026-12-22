@@ -2,7 +2,7 @@ import {it,expect,vi,beforeEach} from "vitest";
 import {createHash,randomUUID} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {PGlite} from "@electric-sql/pglite";
-import {availableSkills,teamMembers,recommendSkill} from "@/lib/client-os/coordination";
+import {availableSkills,recommendSkill} from "@/lib/client-os/coordination";
 import {maxAllows,parseMaxOperation} from "@/lib/max-internal";
 import {officeScope,changeWork} from "@/lib/client-os/work";
 import {POST} from "@/app/api/dashboard/office/work/route";
@@ -56,12 +56,10 @@ it("separates the two native permissions, rejects arbitrary customer requests an
   expect(parse(task)).toBeNull();
   expect(parse({...task,receiptId:randomUUID()})).toBeTruthy();
 });
-it("only suggests a configured tool and does not animate every role as busy",()=>{
+it("only suggests a configured tool",()=>{
   expect(recommendSkill("preciso de um carrossel","scale","admin")?.href).toBe("/admin/criativos");
   expect(recommendSkill("anúncio","starter","client")).toBeUndefined();
   expect(availableSkills("internal","admin").every(s=>s.href?.startsWith("/admin/"))).toBe(true);
-  expect(teamMembers("pro",[],false).some(m=>m.working)).toBe(false);
-  expect(teamMembers("scale",[],true).filter(m=>m.working).map(m=>m.id)).toEqual(["design"]);
 });
 it("assigns unique, stable floors and keeps all three tables inaccessible to browser roles",async()=>{
   const pg=new PGlite();

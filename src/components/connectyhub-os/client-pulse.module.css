@@ -139,3 +139,14 @@
 }
 .sections{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0}
 .sections [id]{scroll-margin-top:80px}
+
+/* The panel enlarges every button on phones. The scene keeps its own size, and its places live in the full-screen menu. */
+@media(max-width:1023px){
+  .home .office button{min-height:36px!important;min-width:36px!important}
+}
+@media(max-width:640px){
+  .home .caption{padding:7px 10px}
+  .home .expand{padding:8px}
+  .home .tools .places{display:none}
+  .home .tools .actions :is(button,a){min-height:40px!important;font-size:13px}
+}

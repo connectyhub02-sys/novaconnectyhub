@@ -5,10 +5,9 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { getOrganizationBillingAccess } from "@/lib/billing/trial";
 import { getInternalRoster } from "@/lib/admin/operation-roster";
 import { readOffice } from "./read-office";
-import { getCompanyActivity } from "./business-activity";
-import { companyJournal, recordAgentWork } from "./agent-journal";
-import { activityLabel } from "@/lib/whatsapp/activity-profile";
-import { availableSkills, teamMembers, whatsappAttendant, type Assignment, type OfficeView, type Space, type TeamMember } from "./coordination";
+import { recordAgentWork } from "./agent-journal";
+import { attendantMember, sectorRobots, type OfficeActivity } from "./sector-robots";
+import { availableSkills, whatsappAttendant, type Assignment, type OfficeView, type Space, type TeamMember } from "./coordination";
 
 export type Scope={org:string;actor:string;plan:string|null;shell:Space;canManage:boolean};
 export async function officeScope(request:Request):Promise<Scope|null>{
@@ -49,28 +48,22 @@ export async function changeWork(scope:Scope, body:Record<string,unknown>, nativ
 
 export async function officeView(scope:Scope,includeTasks=true):Promise<OfficeView>{
   const db=createServiceClient(), internal=scope.shell==="admin", org=scope.org;
-  const [staff,snapshot,runs,work,ai,pauses,started_]=await Promise.all([
+  const [staff,snapshot,signals,work,pauses]=await Promise.all([
     internal?getInternalRoster(org):null,
     internal?null:readOffice(org),
-    internal?db.from("agent_runs").select("agent_id").eq("organization_id",org).eq("run_status","running").is("finished_at",null)
-      .gte("started_at",new Date(Date.now()-300000).toISOString()).lte("started_at",new Date().toISOString()).limit(500):null,
+    db.rpc("office_activity",{p_org:org}),
     includeTasks&&scope.canManage?db.from("office_work").select(fields).eq("organization_id",org).order("created_at",{ascending:false}).limit(20):null,
-    db.from("ai_requests").select("id").eq("organization_id",org).like("idempotency_key","studio:%")
-      .eq("status","processing").gte("created_at",new Date(Date.now()-180000).toISOString()).limit(1),
     db.from("office_skill_pauses").select("skill"),
-    // Whether the company ever gave the office a job: until then the team waits in the meeting room.
-    db.from("office_work").select("id").eq("organization_id",org).limit(1),
   ]);
-  const active=new Set(runs?.data?.map(row=>row.agent_id));
-  const people:TeamMember[]=internal?(staff??[]).map(a=>({id:a.id,name:a.name,sector:"support",human:true,
-    state:active.has(a.id)?"Em atendimento":a.paused?"Pausado":a.channel,working:active.has(a.id),idle:!active.has(a.id)&&!!a.paused})):(snapshot?.attendants??[]).map(whatsappAttendant);
-  const started=!!started_?.data?.length||people.some(p=>p.working||!p.idle);
-  const pausedSkills=pauses.data?.map(row=>row.skill)??availableSkills(scope.plan,scope.shell).map(s=>s.id);
+  const activity=signals.error?null:signals.data as OfficeActivity|null;
+  const people:TeamMember[]=internal?(staff??[]).map(a=>attendantMember({id:a.id,name:a.name,sector:"support",human:true,
+    state:a.paused?"Pausado":a.channel,working:false},activity,!a.paused&&a.channel==="WhatsApp conectado",scope.shell))
+    :(snapshot?.attendants??[]).map(a=>attendantMember(whatsappAttendant(a),activity,a.status!=="paused"&&a.channel==="connected",scope.shell));
   return {organizationId:org,observedAt:new Date().toISOString(),floor:internal?29:snapshot?.floor??null,
     plan:scope.plan,canManage:scope.canManage,tasks:pauses.error?null:work?.data??null,
-    paused:pausedSkills,
-    partial:(internal?!staff||!!runs?.error:!snapshot?.floor||snapshot.partial)||!!ai.error||!!work?.error||!!pauses.error,
-    ...await withActivity(db,org,teamMembers(scope.plan,people,!!ai.data?.length,started))};
+    paused:pauses.data?.map(row=>row.skill)??availableSkills(scope.plan,scope.shell).map(s=>s.id),
+    partial:(internal?!staff:!snapshot?.floor||snapshot.partial)||!activity||!!work?.error||!!pauses.error,
+    members:[...people,...sectorRobots(activity,scope.shell,(internal?!staff:!snapshot)||people.length>0)]};
 }
 
 export async function internalOffice(input:Record<string,unknown>,actor:string) {
@@ -86,10 +79,4 @@ export async function internalOffice(input:Record<string,unknown>,actor:string) 
   const result=await officeView(scope);
   return {...result,tasks:result.tasks?.map(t=>({id:t.id,skill:t.skill,status:t.status,version:t.version}))??null,
     skills:availableSkills(scope.plan,"admin").filter(s=>!result.paused.includes(s.id)).map(s=>({id:s.id,title:s.title,version:s.version}))};
-}
-
-/** Adds the company's business activity and the shared journal to the team. */
-async function withActivity(db:ReturnType<typeof createServiceClient>,org:string,members:TeamMember[]){
-  const [activity,journal]=await Promise.all([getCompanyActivity(db,org).catch(()=>null),companyJournal(db,org,40).catch(()=>[])]);
-  return {activity:activity?{id:activity,label:activityLabel(activity)??activity}:null,journal,members};
 }

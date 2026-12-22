@@ -1,5 +1,19 @@
 # Escritório da empresa na ConnectyHub Tower
 
+## Escritório e cidade vivos · 22/12/2026
+
+Substitui as seções abaixo no que tratar de contratação, "Coordenar tarefas", "Nosso escritório" e agentes do escritório.
+
+**Decisão.** Vendemos automação, não funcionários digitais. O 3D mostra o que as automações estão fazendo. Não há contratação de agentes.
+
+**Robôs.** `public.office_activity(org)` (migração 0338, só para o servidor) lê os registros reais de cada setor em uma consulta. `src/lib/client-os/sector-robots.ts` transforma a leitura em quatro situações: `working` (senta e trabalha), `idle` (cerca de um terço caminha e os demais ficam sentados juntos, na sala de descanso ou de reunião, trocando a cada 75 s), `setup` (circula e volta à entrada, indicando o que configurar) e `attention` (parado, com aviso). Sem leitura do servidor nenhum robô aparece trabalhando. A reunião é só cenário. No passeio a cena ocupa a tela inteira, sem barra. Um botão abre o menu lateral transparente com lugares, robôs, tour, mapa e som, igual no computador e no celular.
+
+**Mesmo mundo no painel e no Max.** O código 3D mora só no Max (`src/tower`). O painel recebe cópia gerada: `node scripts/export-team.mjs <painel>/public/tower --client`. Com `--check` no fim, o comando informa se a cópia está desatualizada. A versão fica em `public/tower/tower-version.json`. O lugar de cada robô livre é calculado pelo horário e pela identificação (`life.ts`); por isso os dois mundos mostram a mesma cena sem trocar mensagens.
+
+**Entrada.** Ao abrir o painel, uma vez por sessão e por empresa, a câmera voa da baía até o andar da empresa e entra no escritório (`arrival.ts`, cerca de 6 s, com Pular). Não roda com redução de movimento ou economia de dados, desiste após 6 s de carregamento e corta quando o aparelho não acompanha.
+
+**Prédios.** `universe_sites` guarda os prédios públicos e `GET /api/public/universe` entrega a lista aos dois mundos, sem dados de cliente. `lot_x` e `lot_z` indicam um prédio existente da cidade, onde o nome da empresa é aceso. Gather, Grupo Vision Brasil e Hora Space mantêm a arquitetura própria. Ainda não há tela para cadastrar prédios.
+
 ## Integração local de 18/12/2026 · segunda etapa
 
 Esta seção atualiza a matriz anterior. Em ambos os painéis, Ver escritório 3D abre a sala de operações da Tower com dados da sessão. O número do andar fica vinculado à organização. A migration 0316 reserva os andares existentes e atribui aos clientes números estáveis a partir de 31. Operações da sede continuam no 29º e diretoria no 30º. As salas do cliente são virtuais, sem inclusão automática no mapa físico do desktop.

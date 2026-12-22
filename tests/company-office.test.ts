@@ -1,12 +1,11 @@
 import { expect, it, vi } from "vitest";
 import { departments, officeRoster } from "../src/lib/client-os/office";
-import { teamMembers, whatsappAttendant } from "../src/lib/client-os/coordination";
+import { whatsappAttendant } from "../src/lib/client-os/coordination";
 import { panelNavigation } from "../src/lib/ui/panel-navigation";
 vi.mock("server-only", () => ({}));
-const stub = vi.hoisted(() => ({ workspace: vi.fn(), db: vi.fn() }));
-vi.mock("@/lib/supabase/profile", () => ({ getCurrentWorkspace: stub.workspace }));
+const stub = vi.hoisted(() => ({ db: vi.fn() }));
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: stub.db }));
-import { GET } from "../src/app/api/dashboard/office/route";
+import { readOffice } from "../src/lib/client-os/read-office";
 const now = Date.now();
 const agent = { id: "a", organization_id: "one", name: "Luna", persona_name: null, avatar_url: null, status: "online",
   scope: "organization", metadata: { agent_kind: "whatsapp", client_created: true } };
@@ -28,12 +27,7 @@ it("preserves the chosen human avatar even when disconnected and leaves speciali
   }));
   const people = officeRoster("one", rows, [], [], now).map(whatsappAttendant);
   expect(people.map(p => p.officeAvatar)).toEqual(["female", "male", "neutral", "neutral"]);
-  for (const plan of ["starter", "pro", "scale"]) {
-    const team = teamMembers(plan, people, false);
-    expect(team.filter(m => m.human)).toEqual(people);
-    expect(team.filter(m => m.sector === "support")).toEqual(people);
-    expect(team.some(m => !m.human)).toBe(true);
-  }
+  expect(people.every(p => p.human && p.sector === "support")).toBe(true);
 });
 
 it("does not infer activity from an open channel or an expired run", () => {
@@ -41,15 +35,8 @@ it("does not infer activity from an open channel or an expired run", () => {
   expect(officeRoster("one",[agent],[link],[{...run,organization_id:"two"}],now)[0].running).toBe(false);
   expect(officeRoster("one",[agent],null,null,now)[0]).toMatchObject({channel:"unknown",running:null});
 });
-it("denies a stale tab before invoking privileged database operations", async () => {
-  stub.workspace.mockResolvedValue({organization:{id:"one"}});
-  const response = await GET(new Request("https://example.test/api/dashboard/office?companyId=two"));
-  expect(response.status).toBe(403);
-  expect(stub.db).not.toHaveBeenCalled();
-});
 
 it("returns only the active company's staff and strips internal metadata", async () => {
-  stub.workspace.mockResolvedValue({organization:{id:"one"}});
   const filters: string[] = [];
   const tables = {
     agent_registry: [{...agent, metadata:{...agent.metadata,private:"SECRET"}}, {...agent,id:"x",organization_id:"two"}],
@@ -63,9 +50,7 @@ it("returns only the active company's staff and strips internal metadata", async
       limit(){return {data:tables[table],error:null};},
     };
   }});
-  const r = await GET(new Request("https://example.test/api/dashboard/office?companyId=one"));
-  expect(r.headers.get("Cache-Control")).toBe("private, no-store");
-  const data = await r.json();
+  const data = (await readOffice("one"))!;
   expect(data.floor).toBe(31);
   expect(data.attendants).toHaveLength(1);
   expect(data.attendants[0]).toMatchObject({id:"a",name:"Luna",channel:"connected"});

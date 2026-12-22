@@ -44,10 +44,6 @@ export const skills: Skill[] = [
 export function skillsFor(tier: OfficePlan | null) {
   return tier ? skills.filter(s => officePlans.indexOf(s.from) <= officePlans.indexOf(tier)) : [];
 }
-export function teamCapacity(tier: OfficePlan, limit: number) {
-  const roles = new Set(skillsFor(tier).filter(s => s.sector !== "support").map(s => s.specialist));
-  return roles.size + limit;
-}
 export function canDesign(plan: string | null, state: string, overrides?: Record<string, boolean>) {
   return (state === "paid_active" || state === "paid_no_credits") &&
     (overrides?.creative_studio ?? (plan === "internal" || officePlans.some(code=>code===plan)));

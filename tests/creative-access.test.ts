@@ -5,10 +5,8 @@ import SkillsPage from "@/app/admin/skills/page";
 import AdminCreativePage from "@/app/admin/criativos/page";
 import { CreativeWorkbench } from "@/components/connectyhub-os/creative-workbench";
 
-import OperationsPage from "@/app/admin/operacao/page";
-const auth = vi.hoisted(()=>({ workspace: vi.fn(), billing: vi.fn(), admin: vi.fn(), internal:vi.fn(), roster:vi.fn() }));
+const auth = vi.hoisted(()=>({ workspace: vi.fn(), billing: vi.fn(), admin: vi.fn(), internal:vi.fn() }));
 vi.mock("@/lib/meta/company-access",()=>({getMetaWorkspace:auth.internal}));
-vi.mock("@/lib/admin/operation-roster",()=>({getInternalRoster:auth.roster}));
 vi.mock("@/lib/supabase/profile",()=>({getCurrentWorkspace:auth.workspace}));
 vi.mock("@/lib/billing/trial",()=>({getOrganizationBillingAccess:auth.billing}));
 vi.mock("@/lib/supabase/admin-auth",()=>({requirePlatformAdmin:auth.admin}));
@@ -22,21 +20,14 @@ it("restricts all administrative routes before rendering",async()=>{
   auth.admin.mockResolvedValue(new Response(null,{status:403}));
   await expect(SkillsPage()).rejects.toThrow();
   await expect(AdminCreativePage()).rejects.toThrow();
-  await expect(OperationsPage()).rejects.toThrow();
   expect(auth.internal).not.toHaveBeenCalled();
-  expect(auth.roster).not.toHaveBeenCalled();
 });
-it("does not fall back to a customer for either internal workflow",async()=>{
+it("does not fall back to a customer for the internal studio",async()=>{
   auth.admin.mockResolvedValue({});
   auth.internal.mockResolvedValue({profile:{isPlatformAdmin:true},organization:{id:"selected",planCode:"scale"}});
   await expect(AdminCreativePage()).rejects.toThrow();
-  await expect(OperationsPage()).rejects.toThrow();
-  expect(auth.roster).not.toHaveBeenCalled();
   auth.internal.mockResolvedValue({profile:{isPlatformAdmin:true},organization:{id:"own",planCode:"internal"}});
-  auth.roster.mockResolvedValue([]);
   expect((await AdminCreativePage()).props).toMatchObject({shell:"admin",companyId:"own"});
-  await OperationsPage();
-  expect(auth.roster).toHaveBeenCalledWith("own");
   expect(auth.workspace).not.toHaveBeenCalled();
 });
 it("derives the studio company from the authenticated workspace",async()=>{

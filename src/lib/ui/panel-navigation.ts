@@ -3,7 +3,6 @@ export type PanelMode = "admin" | "client";
 type NavigationDefinition = { group: string; label: string; aliases: string };
 /** Task ownership is explicit; providers and URL spelling do not decide the menu group. */
 export const panelNavigation: Record<string, NavigationDefinition> = {
-  "/admin/operacao": { group: "Início", label: "Nosso escritório", aliases: "Nossa operação ConnectyHub Tower equipe interna" },
   "/admin/criativos": { group: "Redes sociais", label: "Estúdio de criativos", aliases: "Design banner carrossel artes imagens" },
   "/admin/google": { group: "Divulgação", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
   "/dashboard/google": { group: "Anúncios e resultados", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
@@ -395,8 +394,11 @@ export function operationNavigation<T extends { href: string; label: string }>(
       .map(item => ({ ...item, label: item.href === "/dashboard/loja" ? "Site e páginas" : item.label, href: operationHref(item.href) })),
   })).filter(group => group.items.length);
   const used = new Set(Object.values(operationRoutes));
-  const management = groupPanelNavigation(admin, "admin").map(section => ({
-    label: section.label === "Início" ? "Administração da plataforma" : section.label,
+  // The first management group tells the client tools and the platform administration apart.
+  const own = ["Início", "Operação"], groups = groupPanelNavigation(admin, "admin");
+  const management = [{ label: "Administração da plataforma", items: groups.filter(g => own.includes(g.label)).flatMap(g => g.items) },
+    ...groups.filter(g => !own.includes(g.label))].map(section => ({
+    label: section.label,
     items: section.items.filter(item => !used.has(item.href) && item.href !== "/admin/meta/social")
       .map(item => item.href === "/admin" ? {...item, label: "Visão da plataforma"} : item),
   })).filter(section => section.items.length);
