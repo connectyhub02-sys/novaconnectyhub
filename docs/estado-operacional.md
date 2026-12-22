@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 22/12/2026 — Cidade de robôs, superesportivos e atendentes em holograma (publicado, commit d428795c, slot b)
+
+- Só robôs da ConnectyHub andam na cidade, com ofícios (polícia, trânsito, limpeza, jardim, salva-vidas, entregas). Desviam uns dos outros. Viaturas e carros da rua são superesportivos sem marca. Pessoas realistas ficam para a fase do Unreal Engine.
+- Atendentes de WhatsApp continuam humanos e aparecem como hologramas; telas e teclados também. Prompts, fluxos e dados não mudaram. Sem migração.
+- Mundo 7e0412af2be21798, gerado do Max (commit 9bf3966). O campo `commit` de `tower-version.json` mostra 8094b894 porque a exportação foi feita antes desse commit; o conteúdo confere com `--check`.
+- O pacote inclui as publicações 2d0181d6, e6c01298 e 770be014, feitas por outras conversas no mesmo dia. Retorno: slot a com 770be014.
+- Conferido em produção com login do titular: cidade, orla e escritório abertos, arquivos novos entregues, Inngest com 83 funções.
+- O Max do PC foi recompilado sem erro; executável anterior em `max.before-robos.exe`. Ainda não foi aberto após a atualização.
+- **Pendente:** fluidez em celular real e computador fraco. Perto das viaturas o quadro leva cerca de 14 ms, contra 9 ms da versão anterior.
+
 ## 22/12/2026 — Teste vencido aparece como "Teste encerrado" (publicado, commit 23530594, slot a)
 
 - Conferido em produção com login do titular, em Clientes: 18 contas como "Teste encerrado" e 2 como "Em teste". Retorno: slot b com 71206479.
