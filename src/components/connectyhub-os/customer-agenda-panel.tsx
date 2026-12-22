@@ -57,8 +57,11 @@ export function CustomerAgendaPanel({
     const messages:Record<string,string>={
       connected:"Calendário conectado. Ative o Meet abaixo se o atendimento for online.",
       account:"Use a mesma conta para reconectar. Para trocar de conta, desconecte a anterior.",
-      permission:"O Google não liberou o acesso. Confira a autorização do calendário e a ativação da API.",
-      denied:"Você cancelou a conexão. Nenhum calendário foi alterado.",
+      permission:"O Google não concedeu acesso aos eventos. Confira a permissão de agenda na conta escolhida. Se aparecer o aviso de app não verificado, volte à segurança e conclua sem o Google.",
+      api_disabled:"A API do Google Agenda está desativada na plataforma. Avise o suporte. Você pode continuar sem conectar.",
+      identity:"Não foi possível confirmar o e-mail da conta Google. Use uma conta com e-mail verificado.",
+      google_unavailable:"O Google está temporariamente indisponível. Tente conectar novamente mais tarde.",
+      denied:"Conexão não autorizada. Se o Google avisou que o app não foi verificado, aguarde a verificação. Você pode usar a agenda sem o Meet.",
     };
     const timer=setTimeout(()=>{window.history.replaceState(window.history.state,"",url);setGoogleResult(messages[result]??"Não foi possível conectar o calendário. Tente novamente.");setSettingsOpen(true);},0);
     return ()=>clearTimeout(timer);
@@ -175,7 +178,7 @@ export function CustomerAgendaPanel({
     <Panel title="Agenda" tone="green">
       <div className="mx-auto max-w-xl py-10 text-center">
         <h2 className="text-xl font-semibold text-slate-800">{agenda?.resources.length ? "Agenda desativada" : "Ative a agenda da sua empresa"}</h2>
-        <p className="mt-3 text-sm leading-6 text-slate-600">{agenda?.resources.length ? "Seus atendimentos e horários estão salvos. Ative a agenda para voltar a aceitar reservas." : "Após ativar, configure os atendimentos e horários disponíveis. O agendamento no catálogo, nos produtos e no WhatsApp depende desta ativação."}</p>
+        <p className="mt-3 text-sm leading-6 text-slate-600">{agenda?.resources.length ? "Seus atendimentos e horários estão salvos. Ative a agenda para voltar a aceitar reservas." : "Vamos configurar seu primeiro atendimento passo a passo. Você escolhe a duração, os dias e como receber reservas."}</p>
         <button type="button" className="mt-6 rounded-xl bg-blue-700 px-6 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50" disabled={loading || saving || !agenda} onClick={() => action({ action: "set_enabled", enabled: true })}>{loading ? "Carregando…" : saving ? "Ativando…" : "Ativar agenda"}</button>
         {error ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : null}
         {error && !agenda ? <button className={`${button} mt-3`} onClick={refresh}>Tentar novamente</button> : null}

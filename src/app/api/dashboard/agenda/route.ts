@@ -114,10 +114,10 @@ export async function POST(request: NextRequest) {
       );
       if (result.error) throw new Error("Falha ao salvar a agenda.");
     } else if (body.action === "set_store_booking") {
-      if (!["direct", "whatsapp"].includes(body.channel) || typeof body.tableButton !== "boolean")
+      if (!["direct", "whatsapp", "both"].includes(body.channel) || typeof body.tableButton !== "boolean")
         throw new Error("Escolha como o cliente poderá agendar na loja.");
       const current = await requireAgendaActivation(client, org);
-      if (body.channel === "whatsapp" || body.tableButton) {
+      if (body.channel !== "direct" || body.tableButton) {
         const team = await agendaTeam(client, org);
         if (!current.whatsappEnabled || !team.options.some(a => a.enabled && a.connected && (!current.bookingAgentId || a.id === current.bookingAgentId)))
           throw new Error("Conecte e habilite o WhatsApp responsável pela agenda antes de exibir o botão.");

@@ -21,7 +21,7 @@ export function CalendarSettings({resources,connections,run,saving,whatsapp,reci
       </div>
     </section>
     <div><h3 className="font-semibold text-base">Google Agenda e Meet</h3>
-      <p className="mt-1 text-slate-600">Conecte o calendário principal de quem atende. A agenda consulta os períodos ocupados e sincroniza novas reservas, remarcações e cancelamentos. Faça as alterações pela ConnectyHub.</p></div>
+      <p className="mt-1 text-slate-600">Conecte o calendário de quem atende. Para reuniões online, ative o Meet e salve. Cada nova reserva terá um link próprio. Uma remarcação mantém o mesmo link.</p></div>
     {!services.length ? <p className="rounded-xl border border-slate-200 p-4 text-slate-600">Disponível para serviços individuais, com uma vaga por horário. As mesas e os atendimentos coletivos continuam na agenda da empresa.</p> :
     !connections ? <p>Apenas proprietários e administradores podem gerenciar contas Google.</p> :
     services.map(r=><CalendarService key={r.id+":"+String(r.google_connected)} resource={r} link={connections.find(c=>c.resource_id===r.id)} run={run} saving={saving}/>)}
@@ -43,7 +43,7 @@ function CalendarService({resource,link,run,saving}:{resource:AgendaResource;lin
     {link && <>
       <div className="space-y-3 border-y border-slate-100 py-4">
         <label className="flex items-start gap-3"><input type="checkbox" checked={meet} disabled={saving} className="mt-1 accent-blue-700" onChange={e=>setMeet(e.target.checked)}/>
-          <span><strong>Reunião online pelo Google Meet</strong><span className="mt-1 block text-slate-600">Cria uma sala exclusiva para cada nova reserva e envia o link às duas partes pelo WhatsApp. Deixe desmarcado para atendimentos presenciais.</span></span></label>
+          <span><strong>Reunião online pelo Google Meet</strong><span className="mt-1 block text-slate-600">Com o WhatsApp conectado e os avisos ativos, o link vai para o cliente e os responsáveis quando a sala estiver pronta e no lembrete. Desmarque para atendimentos presenciais.</span></span></label>
         <label className="flex items-start gap-3"><input type="checkbox" checked={inviteEmail} disabled={saving} className="mt-1 accent-blue-700" onChange={e=>setInviteEmail(e.target.checked)}/>
           <span>Enviar convite do Google também por e-mail quando o contato tiver endereço cadastrado e autorizado.</span></label>
       </div>
@@ -67,7 +67,7 @@ export function BookingSync({booking:b,run,saving,canManage}:{booking:AgendaBook
     {b.status==="booked" && b.google_meet_url && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(b.google_meet_url) &&
       <a className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white" target="_blank" rel="noopener noreferrer" href={b.google_meet_url}><Video className="size-4"/>Entrar no Meet</a>}
     {b.google_sync_status==="failed" && <div className="rounded-lg bg-amber-50 p-3 text-amber-950">
-      <p>{b.google_problem==="authorization"?"Reconecte a conta Google.":b.google_problem==="permission"?"Confira a permissão do calendário e a API no projeto Google.":b.google_problem==="external_change"?"O evento foi alterado no Google. Confira o calendário.":"Confira o calendário e a disponibilidade do Meet."}</p>
+      <p>{b.google_problem==="authorization"?"Reconecte a conta Google.":b.google_problem==="api_disabled"?"A plataforma precisa ativar a API do Google Agenda.":b.google_problem==="permission"?"Confira a permissão do calendário e a API no projeto Google.":b.google_problem==="external_change"?"O evento foi alterado no Google. Confira o calendário.":"Confira o calendário e a disponibilidade do Meet."}</p>
       {canManage && <button type="button" disabled={saving} className={secondary+" mt-2"} onClick={()=>run({action:"retry",bookingId:b.id})}>Tentar sincronizar novamente</button>}
     </div>}
   </div>;

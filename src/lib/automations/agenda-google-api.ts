@@ -19,8 +19,18 @@ export async function googleRequest<T>(url:string,token:string,method="GET",body
   const response = await fetch(url,{method,cache:"no-store",signal:AbortSignal.timeout(7000),
     headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
     ...(body ? {body:JSON.stringify(body)} : {})});
-  if(!response.ok && !allowed.includes(response.status))
-    throw new CalendarProblem(response.status===401?"authorization":response.status===403?"permission":"google_unavailable");
+  if(!response.ok && !allowed.includes(response.status)) {
+    if(response.status===403){
+      const info=await response.json().catch(()=>null);
+      const reason=info?.error?.errors?.[0]?.reason;
+      if(reason==="accessNotConfigured" || info?.error?.details?.[0]?.reason==="SERVICE_DISABLED")
+        throw new CalendarProblem("api_disabled");
+      if(["rateLimitExceeded","userRateLimitExceeded","quotaExceeded"].includes(reason))
+        throw new CalendarProblem("google_unavailable");
+      throw new CalendarProblem("permission");
+    }
+    throw new CalendarProblem(response.status===401?"authorization":"google_unavailable");
+  }
   return {status:response.status,data:response.status===204 || !response.ok?null:await response.json() as T};
 }
 

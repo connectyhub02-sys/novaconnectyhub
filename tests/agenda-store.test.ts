@@ -42,7 +42,10 @@ describe("booking entry points",()=>{
     });
     const load=async()=>storeAppointment(item,"abc",await loadStoreBooking(db.client as never,{organizationId:"org",conversationId:"chat",agentId:"first"}));
     expect((await load())?.whatsappHref).toContain("https://wa.me/5547999999999?");
+    db.tables.customer_agenda_settings[0].store_booking_channel="both";
+    expect(await load()).toMatchObject({enabled:true,whatsappHref:expect.stringContaining("https://wa.me/5547999999999?")});
     db.tables.customer_agenda_settings[0].booking_agent_id="first";
+    expect((await load())?.enabled).toBe(true);
     expect((await load())?.whatsappHref).toBeFalsy();
     db.tables.customer_agenda_settings[0].booking_agent_id=null;
     db.tables.conversations[0].organization_id="other";

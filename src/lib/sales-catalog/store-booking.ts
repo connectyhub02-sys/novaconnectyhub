@@ -21,12 +21,13 @@ export function selectBookingChannel(channels: Channel[], original: string | nul
   return eligible.find(c => c.id === item?.sourceWhatsappInstanceId) ?? eligible[0];
 }
 
-export async function loadStoreBooking(client: SupabaseClient, origin: Origin) {
+export async function loadStoreBooking(client: SupabaseClient, origin: Origin):Promise<StoreBooking> {
   const org = origin.organizationId;
   const config = await readAgendaActivation(client, org);
   if (!config.enabled) return null;
-  const direct = config.storeChannel === "direct";
-  if (direct && !config.tableButton) return { direct };
+  const both = config.storeChannel === "both";
+  const direct = config.storeChannel !== "whatsapp";
+  if (direct && !both && !config.tableButton) return { direct };
   if (!config.whatsappEnabled) return { direct };
   const [instances, agents, conversation, tables, activity] = await Promise.all([
     client.from("whatsapp_instances").select("id,phone_number,metadata").eq("organization_id",org)
@@ -36,7 +37,7 @@ export async function loadStoreBooking(client: SupabaseClient, origin: Origin) {
       .eq("id",origin.conversationId).eq("channel","whatsapp").maybeSingle() : null,
     config.tableButton ? client.from("customer_agenda_resources").select("weekly_hours")
       .eq("organization_id",org).eq("kind","table").eq("enabled",true) : null,
-    direct ? null : getCompanyActivity(client,org).catch(() => null),
+    direct && !both ? null : getCompanyActivity(client,org).catch(() => null),
   ]);
   const original = conversation?.data?.whatsapp_instance_id ?? conversation?.data?.metadata?.whatsapp_instance_id;
   if (origin.conversationId && !original) return { direct };
@@ -58,20 +59,27 @@ export async function loadStoreBooking(client: SupabaseClient, origin: Origin) {
     return channel ? `https://wa.me/${channel.phone}?text=${encodeURIComponent(message)}` : null;
   }
   return {
-    direct, activity,
+    direct, activity, ...(both ? {both} : {}),
     tableHref: tables?.data?.some(t=>t.weekly_hours?.length)
       ? href("Olá! Quero reservar uma mesa. Quais são os horários disponíveis?") : null,
     itemHref: href,
   };
 }
 
-export type StoreBooking = Awaited<ReturnType<typeof loadStoreBooking>>;
+export type StoreBooking = {
+  direct:boolean;
+  both?:boolean;
+  activity?:Awaited<ReturnType<typeof getCompanyActivity>> | null;
+  itemHref?:(message:string,item?:Constraints)=>string|null;
+  tableHref?:string|null;
+} | null;
 export function storeAppointment(item: ClientSalesCatalogItem, storeSlug: string, booking: StoreBooking) {
   if (item.salesDestination !== "appointment") return undefined;
   const label = activityAppointmentLabel(getAgentPromptTemplate(item.activityProfile?.templateId ?? booking?.activity).id);
-  if (!booking || booking.direct) return { enabled: !!booking, label };
+  if (!booking || (booking.direct && !booking.both)) return { enabled: !!booking, label };
   const url = buildSalesCatalogStoreProductUrl({storeSlug,productId:item.id});
   const title = item.title.replace(/\s+/g," ").trim();
   const whatsappHref = booking.itemHref?.(`Olá! Quero ${label.toLowerCase()}.\nItem: ${title}\nReferência da agenda: ${url}`, item) ?? null;
+  if (booking.direct) return {enabled:true, label, whatsappHref};
   return { enabled:false, label:label+" pelo WhatsApp", whatsappHref, whatsappOnly:true };
 }
