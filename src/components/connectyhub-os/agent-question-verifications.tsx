@@ -164,6 +164,7 @@ export function QuestionVerificationPicker({
       </select>
       {rule ? (
         <>
+          {rule.serviceCode === "local.phone.companies" && <p className="w-full text-sm text-slate-600">Confere o telefone do contato e salva possíveis vínculos com CNPJs no resumo do lead. Uma consulta por número e agente a cada {rule.validityHours} h. Sem resultado, não há cobrança.</p>}
           <span className="text-slate-500">Custa {consultationMoney(service?.baseCredits ?? 0)} · limite</span>
           <label className="inline-flex items-center gap-1 text-slate-600">
             R$ <input type="number" min="0.01" step="0.01" aria-label="Limite em reais por lead" className="h-8 w-20 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900" value={rule.maxCreditsPerLead/100} onChange={(event) => updateLimit("maxCreditsPerLead", Number(event.target.value)*100)} />

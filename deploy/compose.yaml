@@ -13,6 +13,10 @@ services:
       - "127.0.0.1:${APP_PORT:?Set APP_PORT}:3000"
     volumes:
       - type: bind
+        source: /opt/connectyhub/company-phones/published
+        target: /app/data/company-phones
+        read_only: true
+      - type: bind
         source: /opt/connectyhub/monitoring/public
         target: /var/run/connectyhub-metrics
         read_only: true

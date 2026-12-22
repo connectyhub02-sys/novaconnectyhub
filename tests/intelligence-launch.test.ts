@@ -1,3 +1,4 @@
+import * as companySearch from '@/lib/intelligence/company-phone-index';
 import {afterAll,beforeAll,beforeEach,expect,it,vi} from 'vitest';
 import {randomUUID,createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -434,4 +435,53 @@ it('adds new operations without touching balances, historical payments or re-ena
   expect((await db.query("select credits::int n from intelligence_service_rates where service_code='br.cpf.profile'")).rows).toEqual([{n:117}]);
   expect(await balance()).toBe(before);
   expect((await db.query('select id, payload from billing_payments order by id')).rows).toEqual(original);
+});
+
+it('bills a phone search once per match set across app, API and agent, with no charge on misses', async () => {
+ const serviceCode='local.phone.companies', phone='11998761234';
+ const migration=readFileSync('supabase/migrations/0340_company_phone_search.sql','utf8');
+ await db.exec(migration);
+ await db.exec(migration);
+ expect((await db.query("select jsonb_array_length(metadata->'intelligence_service_codes') n from billing_plans where plan_code='intelligence_dados_avulso'")).rows).toEqual([{n:71}]);
+ const sub=(await db.query<{id:string}>("select create_intelligence_checkout($1,$2,'intelligence_dados_avulso',4900,49,$3,'consultas-v1-2026-12-08') id",[user,org,randomUUID()])).rows[0].id;
+ const pay=(await db.query<{id:string}>('select id from billing_payments where subscription_id=$1',[sub])).rows[0].id;
+ await db.query("update billing_payments set status='approved',paid_at=now() where id=$1",[pay]);
+ await db.query("select fulfill_confirmed_billing_payment($1,'intelligence_dados_avulso',now(),now()+interval '1 month','{}')",[pay]);
+ await db.query("update intelligence_api_keys set revoked_at=null,max_daily_credits=2000 where id=$1",[keyId]);
+ const start=await balance(), key=randomUUID(), purpose='Conferir telefone comercial';
+ const request={serviceCode,input:{phone},purpose,authorizationGranted:true,maxCredits:97};
+ const lookup=vi.spyOn(companySearch,'companySearchOutput').mockResolvedValue({
+   result:{formats:[phone],month:'2026-12',checkedAt:new Date().toISOString(),limited:false,
+     companies:['11222333000181','00000000000191'].map(cnpj=>({cnpj,phone,confirmation:'matched' as const,name:'Exemplo'}))},warnings:[],
+ });
+ try {
+   expect((await (await execute({...request,sandbox:true})).json()).creditsCharged).toBe(0);
+   expect((await execute({...request,authorizationGranted:false})).ok).toBe(false);
+   expect((await execute({...request,maxCredits:96})).ok).toBe(false);
+   expect(lookup).not.toHaveBeenCalled();
+   const first=await (await execute(request,key)).json();
+   expect(first).toMatchObject({creditsCharged:97,amountBrl:0.97});
+   expect(await (await execute(request,key)).json()).toEqual(first);
+   expect(await balance()).toBe(start-97);
+   const panel={...request,walletOrganizationId:org,executorOrganizationId:org,channel:'panel' as const,idempotencyKey:randomUUID()};
+   lookup.mockResolvedValueOnce({result:null,warnings:[]});
+   expect(await executeIntelligenceQuery(panel,client as never)).toMatchObject({creditsCharged:0,result:null});
+   lookup.mockRejectedValueOnce(Error('INTELLIGENCE_UNAVAILABLE'));
+   expect((await execute(request)).ok).toBe(false);
+   expect(await balance()).toBe(start-97);
+   expect((await executeIntelligenceQuery({...panel,idempotencyKey:randomUUID()},client as never)).creditsCharged).toBe(97);
+   const agentId=randomUUID(),leadId=randomUUID();
+   await db.query('insert into leads(id,organization_id,phone_number) values($1,$2,$3)',[leadId,org,'55'+phone]);
+   const rule={serviceCode,purpose,enabled:true,triggerMoment:'on_collect',maxCreditsPerLead:97,maxCreditsPerDay:970,validityHours:24};
+   await db.query('insert into intelligence_agent_configs(organization_id,agent_id,config) values($1,$2,$3)',[org,agentId,JSON.stringify({enabled:true,rules:[rule]})]);
+   const tools=await createIntelligenceAgentTools({client:client as never,organizationId:org,agentId,leadId,assertCurrent:async()=>{}});
+   const run=(n:string,auth=true)=>tools!.execute('consultar_lead_0',{phone:n,authorizationGranted:auth});
+   expect((await run(phone,false)).executed).toBe(false);
+   expect((await run('21998761234')).executed).toBe(false);
+   expect((await run(phone)).executed).toBe(true);
+   expect((await run('(11) 9876-1234')).executed).toBe(true);
+   expect(await balance()).toBe(start-291);
+   expect((await db.query("select metadata->'intelligence_verifications'->'local.phone.companies'->'businesses'->'companies'->0->>'name' as company from leads where id=$1",[leadId])).rows).toEqual([{company:'Exemplo'}]);
+   expect(fetcher).not.toHaveBeenCalled();
+ } finally {lookup.mockRestore();}
 });

@@ -1,3 +1,4 @@
+import {COMPANY_PHONE_SERVICE} from './phone-companies';
 import type {ConsultationInputField} from './apibrasil-contracts';
 import {isActiveConsultationProvider} from './provider-policy';
 import {APIBRASIL_SERVICES} from './apibrasil-catalog';
@@ -105,6 +106,14 @@ export const INTELLIGENCE_PLANS: IntelligencePlanDefinition[] = [
 const HISTORICAL_SERVICE_DEFINITIONS: IntelligenceServiceDefinition[] = [
   ...PAID_CONSULTATION_SERVICES,
   ...APIBRASIL_SERVICES,
+  {
+    code: COMPANY_PHONE_SERVICE, name: "Empresas por telefone", category: "empresas",
+    description: "Cruza telefones comerciais com CNPJs ativos, com e sem o nono dígito. Até três possíveis vínculos. Só cobra quando encontra CNPJ. Não comprova titularidade.",
+    unitLabel: "consulta com resultado", baseCredits: 97, basePriceBrl: 0.97, discountEligible: false,
+    status: "available", provider: "local", evidenceLevel: "estimated", requiresAuthorization: true,
+    chargeOnNotFound: false, cacheTtlSeconds: 0, requiredFields: ["phone", "purpose"],
+    endpointPath: "/api/v1/intelligence/execute",
+  },
   {
     code: "br.address.lookup", name: "Endereço por CEP", category: "enderecos",
     description: "Consulta de endereço por CEP em fonte pública gratuita. Não comprova residência. Sem lotes.",

@@ -1,3 +1,4 @@
+import { COMPANY_PHONE_SERVICE, leadCompanies } from "@/lib/intelligence/phone-companies";
 import { socialChat, isSocialChat } from "./attendance-channels";
 import "server-only";
 import { readHumanMessageText, readProviderMessageText, readSerializedMediaRecord } from '@/lib/whatsapp/message-text';
@@ -234,6 +235,7 @@ export type ClientLeadHumanIntervention = {
 };
 
 export type ClientLeadRecord = {
+  phoneBusinesses?: ReturnType<typeof leadCompanies>;
   id: string;
   companyId: string;
   companyName: string;
@@ -1410,6 +1412,7 @@ function mapLeadRecord(input: {
     avatarUrl,
     name,
     phone: input.lead.phone_number,
+    phoneBusinesses: leadCompanies(readRecord(readRecord(metadata.intelligence_verifications)?.[COMPANY_PHONE_SERVICE])?.businesses, input.lead.phone_number),
     email,
     status: normalizeLeadStatus(input.lead.status),
     score: clampScore(input.lead.score),
