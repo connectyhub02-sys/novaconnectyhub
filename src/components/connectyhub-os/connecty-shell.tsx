@@ -69,7 +69,6 @@ import {
   BookOpen,
   FileSearch,
   Globe,
-  GraduationCap,
   Handshake,
   Images,
   LayoutDashboard,
@@ -196,7 +195,6 @@ const adminSections: NavSection[] = [
     items: [
       { label: "Dashboard",   href: "/admin",              icon: BarChart3, tone: "blue" },
       { label: "Nosso escritório", href: "/admin/operacao", icon: Building2, tone: "sky" },
-      { label: "Escola de Agentes", href: "/admin/escola", icon: GraduationCap, tone: "violet" },
       { label: "Estúdio de criativos", href: "/admin/criativos", icon: Camera, tone: "violet" },
       { label: "Conexões", href: "/admin/conexoes", icon: PlugZap, tone: "teal" },
       { label: "Agentes WhatsApp", href: "/admin/whatsapp/agentes", icon: Bot, tone: "teal" },

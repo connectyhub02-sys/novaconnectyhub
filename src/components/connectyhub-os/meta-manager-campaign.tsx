@@ -16,12 +16,12 @@ type Job = { id: string; mode: string; status: string; brief: CreativeBrief; res
 type Tariff = { feature: string; inputPerThousand: number; outputPerThousand: number; perMedia: number; minimum: number };
 type Format = "photo" | "video" | "carousel";
 
-const steps = ["Produto", "Formato e material", "Verba e destino", "Proposta do gestor"] as const;
+const steps = ["Produto", "Formato e material", "Verba e destino", "Proposta da IA"] as const;
 const input = "mt-1 block min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100";
 const card = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
 
 /**
- * "Deixa com o gestor": the company's Meta Ads specialist builds the campaign from the catalog and the
+ * "Criar campanha com IA": the AI, with the niche knowledge, builds the campaign from the catalog and the
  * company's publications. Credits are shown before any AI step; the campaign is created paused and only
  * the owner activates it (MetaCampaignLaunch asks for an explicit spend approval).
  */
@@ -43,7 +43,7 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/dashboard/meta-creative${suffix}`, { cache: "no-store" });
-    const data = await r.json(); if (!r.ok) throw Error(data.error || "O gestor não conseguiu abrir o estúdio desta empresa.");
+    const data = await r.json(); if (!r.ok) throw Error(data.error || "Não foi possível abrir o estúdio desta empresa.");
     setJobs(data.jobs ?? []); setTariffs(data.tariffs ?? []); setProducts(data.products ?? []);
   }, [suffix]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial dos dados ao abrir a tela.
@@ -64,7 +64,7 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
   const tariff = tariffs.find(t => t.feature === "ai_traffic_manager");
   // Typical proposal: ~8k input and ~3k output tokens plus the media analysed. The real total is charged once.
   const estimate = tariff ? Math.max(tariff.minimum, Math.ceil(8 * tariff.inputPerThousand + 3 * tariff.outputPerThousand + tariff.perMedia * Math.max(1, picked.length))) : null;
-  // The gestor offers only site, WhatsApp and form (the picker here is not "extended").
+  // This tool offers only site, WhatsApp and form (the picker here is not "extended").
   const destinationType = adDestination(dest.kind) as LaunchTarget["destinationType"];
   const link = setup ? destinationLink(dest, setup, product) : "";
   const target: LaunchTarget | undefined = setup && dest.kind ? {
@@ -90,18 +90,18 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
   }
   async function createImage() {
     if (!aiQuote) return;
-    setBusy("O gestor está criando a imagem…"); setError("");
+    setBusy("A IA está criando a imagem…"); setError("");
     try {
       const r = await fetch(studioUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...studioBody(), action: "generate", id: crypto.randomUUID(), fingerprint: aiQuote.fingerprint, reservation: aiQuote.reservation }) });
       const d = await r.json(); if (!r.ok || !d.image) throw Error(d.error || "A IA não devolveu a imagem. Confira o histórico de IA antes de repetir.");
       const bytes = Uint8Array.from(atob(d.image.data), c => c.charCodeAt(0));
       const ext = d.image.type === "image/png" ? "png" : d.image.type === "image/webp" ? "webp" : "jpg";
-      const media = await uploadFile(new File([bytes], `criado-pelo-gestor.${ext}`, { type: d.image.type }));
+      const media = await uploadFile(new File([bytes], `criado-com-ia.${ext}`, { type: d.image.type }));
       setPicked(p => max === 1 ? [media] : [...p, media].slice(0, max)); setAiQuote(null); setSource("gallery");
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível criar a imagem."); } finally { setBusy(""); }
   }
   async function propose() {
-    const id = crypto.randomUUID(); setJobId(id); setBusy("O gestor está montando a campanha…"); setError(""); setApproveCheck(false);
+    const id = crypto.randomUUID(); setJobId(id); setBusy("A IA está montando a campanha…"); setError(""); setApproveCheck(false);
     try {
       const r = await fetch(`/api/dashboard/meta-creative${suffix}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         requestId: id, mode: "campaign", assistance: "automatic", mediaId: picked[0]?.id, mediaIds: picked.map(m => m.id), productId: productId || null, sourceAnalysisId: null,
@@ -131,10 +131,10 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
 
   return <div className="space-y-4">
     <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs text-slate-700">
-      <p className="mb-1 font-semibold text-slate-900">Como o gestor trabalha</p>
+      <p className="mb-1 font-semibold text-slate-900">Como funciona</p>
       <ol className="grid gap-1 sm:grid-cols-4">
         <li><b>1.</b> Você escolhe o produto, o material, a verba e para onde levar as pessoas.</li>
-        <li><b>2.</b> O gestor{manager?.activityLabel ? `, formado em ${manager.focus ?? manager.activityLabel},` : ""} monta a estrutura (CBO ou ABO), o público e 3 textos. Usa créditos de IA, e o valor aparece antes.</li>
+        <li><b>2.</b> A IA{manager?.activityLabel ? `, com sugestões para ${manager.focus ?? manager.activityLabel},` : ""} monta a estrutura (CBO ou ABO), o público e 3 textos. Usa créditos de IA, e o valor aparece antes.</li>
         <li><b>3.</b> Você confere a proposta e aprova.</li>
         <li><b>4.</b> Ele cria tudo na Meta, pausado. Ativar a verba depende do seu clique.</li>
       </ol>
@@ -144,10 +144,10 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="min-w-0 space-y-4">
         {step === 0 && <fieldset disabled={locked} className="space-y-3">
-          <legend className="text-base font-semibold text-slate-900">O que o gestor vai anunciar?</legend>
+          <legend className="text-base font-semibold text-slate-900">O que você vai anunciar?</legend>
           {products.length > 0 ? <ProductPicker products={products} value={productId} onChange={setProductId} emptyLabel="Nenhum produto específico"/>
-            : <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-900"><b className="block text-sm">O gestor anuncia a sua empresa</b>
-                Sem produtos no catálogo (serviço, consultoria ou o próprio sistema), o anúncio fala da empresa e do que ela entrega. Escreva abaixo o que quer alcançar{manager?.goal ? " ou siga com a sugestão do gestor" : ""}.</div>}
+            : <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-900"><b className="block text-sm">O anúncio será da sua empresa</b>
+                Sem produtos no catálogo (serviço, consultoria ou o próprio sistema), o anúncio fala da empresa e do que ela entrega. Escreva abaixo o que quer alcançar{manager?.goal ? " ou siga com a sugestão do ramo" : ""}.</div>}
           <label className="block text-xs font-medium text-slate-600">O que você quer alcançar? {productId ? "(opcional)" : ""}<textarea className={input} rows={2} maxLength={500} placeholder={manager?.goal ?? "Ex.: vender mais pizzas no fim de semana"} value={goal} onChange={e => setGoal(e.target.value)}/></label>
         </fieldset>}
 
@@ -161,7 +161,7 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
           </div>}
           {source === "gallery" && <MediaGallery companyId={companyId} mode={galleryMode} picked={picked} onChange={setPicked}/>}
           {source === "ai" && <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/50 p-3">
-            <label className="block text-xs font-medium text-slate-600">Descreva a imagem que o gestor deve criar<textarea className={input} rows={2} maxLength={800} placeholder="Ex.: pizza de calabresa saindo do forno, fundo escuro, luz quente" value={aiPrompt} onChange={e => { setAiPrompt(e.target.value); setAiQuote(null); }}/></label>
+            <label className="block text-xs font-medium text-slate-600">Descreva a imagem que a IA deve criar<textarea className={input} rows={2} maxLength={800} placeholder="Ex.: pizza de calabresa saindo do forno, fundo escuro, luz quente" value={aiPrompt} onChange={e => { setAiPrompt(e.target.value); setAiQuote(null); }}/></label>
             {!aiQuote ? <button type="button" disabled={(aiPrompt + (product?.title ?? "")).trim().length < 8} onClick={quoteImage} className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-white px-3 py-1.5 text-xs font-semibold text-violet-700 disabled:opacity-40"><Wand2 size={14}/>Ver quantos créditos custa</button>
               : <div className="flex flex-wrap items-center gap-2 text-xs"><span className="rounded-full bg-white px-2 py-1 ring-1 ring-violet-200">Reserva de <b>{aiQuote.reservation}</b> créditos · {aiQuote.model}</span>
                 <button type="button" onClick={createImage} className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 font-semibold text-white"><Sparkles size={14}/>Criar imagem</button></div>}
@@ -180,15 +180,15 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
 
         {step === 3 && <div className="space-y-3">
           {!jobId && <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-sm">
-            <p className="font-semibold text-slate-900">Pronto para o gestor montar a campanha</p>
+            <p className="font-semibold text-slate-900">Pronto para montar a campanha</p>
             <p className="text-xs text-slate-600">{product?.title ?? goal} · {format === "video" ? "vídeo" : format === "carousel" ? `carrossel de ${picked.length} imagens` : "foto"} · {brl(budget)} por dia · {setup ? destinationSummary(dest, setup, product) : ""}</p>
             <p className="text-xs text-slate-700">Custo estimado: <b>{estimate !== null ? `cerca de ${estimate} créditos` : "conforme a tabela do seu plano"}</b>. Reservamos antes e cobramos o consumo real uma única vez. Nada é publicado nem gasto na Meta nesta etapa.</p>
-            <button type="button" disabled={Boolean(busy)} onClick={propose} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><Sparkles size={15}/>Gestor, monte a campanha</button>
+            <button type="button" disabled={Boolean(busy)} onClick={propose} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><Sparkles size={15}/>Montar campanha com IA</button>
           </div>}
           {jobId && !report && <p role="status" className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">{busy ? <Loader2 size={15} className="animate-spin"/> : null}{job?.error_message || busy || "Proposta em preparação. Atualize em instantes."}
             {!busy && <button type="button" className="ml-auto text-xs underline" onClick={() => load().catch(() => undefined)}>Atualizar</button>}</p>}
           {report?.campaign && job && <article className="space-y-3 rounded-xl border border-slate-200 p-3 text-sm">
-            <div className="flex items-start justify-between gap-2"><div><p className="text-[11px] uppercase tracking-wide text-blue-600">Proposta do gestor</p><h3 className="font-semibold text-slate-900">{report.campaign.name}</h3></div>{report.score !== null && <span className="text-lg font-bold text-blue-600">{report.score}<small className="text-xs">/100</small></span>}</div>
+            <div className="flex items-start justify-between gap-2"><div><p className="text-[11px] uppercase tracking-wide text-blue-600">Proposta da IA</p><h3 className="font-semibold text-slate-900">{report.campaign.name}</h3></div>{report.score !== null && <span className="text-lg font-bold text-blue-600">{report.score}<small className="text-xs">/100</small></span>}</div>
             <p className="text-slate-700">{report.campaign.objective}</p>
             <div className="flex flex-wrap gap-1.5 text-[11px]"><span className="rounded-full bg-blue-50 px-2 py-0.5 text-blue-700">{report.campaign.budgetMode}</span><span className="rounded-full bg-slate-100 px-2 py-0.5">{report.campaign.adSets.length} conjunto(s)</span><span className="rounded-full bg-slate-100 px-2 py-0.5">{report.campaign.ads.length} anúncio(s)</span><span className="rounded-full bg-slate-100 px-2 py-0.5">{brl(report.campaign.dailyBudget ?? budget)} por dia</span></div>
             <p className="text-xs text-slate-600"><b>Público:</b> {report.campaign.audience}</p>
@@ -197,10 +197,10 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
             {job.proposal_approval ? <MetaCampaignLaunch key={job.id} companyId={companyId} proposalId={job.id} brief={job.brief} target={target}/> : <div className="space-y-2 rounded-lg border border-blue-200 p-2">
               <label className="flex items-start gap-2 text-xs"><input type="checkbox" className="mt-0.5" checked={approveCheck} onChange={e => setApproveCheck(e.target.checked)}/>Revisei o material, os textos, o público e a verba desta proposta.</label>
               <button type="button" disabled={!approveCheck || Boolean(busy)} onClick={approve} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"><Check size={14}/>Aprovar proposta</button>
-              <p className="text-[11px] text-slate-500">Depois de aprovar, você confere a campanha final e o gestor cria tudo pausado. Ativar e gastar exige outra confirmação sua.</p>
+              <p className="text-[11px] text-slate-500">Depois de aprovar, você confere a campanha final e o painel cria tudo pausado. Ativar e gastar exige outra confirmação sua.</p>
             </div>}
           </article>}
-          {report && !report.campaign && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">O gestor não conseguiu montar a campanha com este material. Tente outro material.</p>}
+          {report && !report.campaign && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">A IA não conseguiu montar a campanha com este material. Tente outro material.</p>}
         </div>}
 
         {busy && step < 3 && <p role="status" className="flex items-center gap-2 text-xs text-blue-800"><Loader2 size={14} className="animate-spin"/>{busy}</p>}
@@ -209,10 +209,10 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
           <button type="button" disabled={step === 0 || locked} onClick={() => setStep(step - 1)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 disabled:opacity-40"><ArrowLeft size={15}/>Voltar</button>
           {step < 3 && <button type="button" disabled={!canGo(step) || Boolean(busy)} onClick={() => setStep(step + 1)} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-40">Continuar<ArrowRight size={15}/></button>}
         </div>
-        <p className="flex items-start gap-2 text-[11px] text-emerald-700"><ShieldCheck size={14} className="shrink-0"/>O gestor cria tudo pausado. Ativar e mudar verba sempre dependem do seu clique.</p>
+        <p className="flex items-start gap-2 text-[11px] text-emerald-700"><ShieldCheck size={14} className="shrink-0"/>O painel cria tudo pausado. Ativar e mudar verba sempre dependem do seu clique.</p>
       </div>
       <aside className="lg:sticky lg:top-4 lg:self-start">
-        {(() => { const phone = <AdPhonePreview brand={setup?.pageName} brandImage={setup?.pagePicture} text={firstAd?.primaryText ?? "O gestor escreve os textos na proposta."} media={picked} headline={firstAd?.headline} destination={destinationType} productImage={product?.image} productTitle={product?.title} link={link}/>;
+        {(() => { const phone = <AdPhonePreview brand={setup?.pageName} brandImage={setup?.pagePicture} text={firstAd?.primaryText ?? "A IA escreve os textos na proposta."} media={picked} headline={firstAd?.headline} destination={destinationType} productImage={product?.image} productTitle={product?.title} link={link}/>;
           // Real Meta preview once the manager wrote the texts; before that, the drawing with the chosen material.
           return firstAd ? <PlacementPreview companyId={companyId} placements={initialPlacements} content={{ media: picked, message: firstAd.primaryText, headline: firstAd.headline, destination: destinationType, link }} fallback={phone}/> : phone; })()}
       </aside>

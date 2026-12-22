@@ -68,7 +68,7 @@ export async function POST(request:Request){
       : input.action==='hire_agent'
       ? {data:await hireOfficeAgent(createServiceClient(),{sector:String(input.sector??''),name:String(input.name??''),role:typeof input.role==='string'?input.role:undefined,
           skills:Array.isArray(input.skills)?input.skills.map(String):[],newSkill:typeof input.newSkill==='string'?input.newSkill:undefined,receiptId:input.receiptId},{origin:'max'}),error:null}
-      : ['school','school_save','catalog','catalog_save','agents_watch','meta_ads','meta_campaign','google_ads'].includes(input.action)
+      : ['agents_watch','meta_ads','meta_campaign','google_ads'].includes(input.action)
       ? {data:await maxAgency(client,input,actor.id),error:null}
       : ['dashboard','seo','analytics'].includes(input.action)
       ? {data:await maxReport(input.action,input.query,input.organizationId),error:null}

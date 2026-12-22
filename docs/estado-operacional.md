@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 21/12/2026 — Retirada da Escola de Agentes
+
+- Decisão do Magno: sem agentes formados por ramo. A pessoa configura o painel, e quem conectar o Max pela própria conta de ChatGPT terá o Max operando.
+- Saíram a tela `/admin/escola`, o catálogo de ofertas e pacotes de agentes, as rotas dos dois, a exigência de "formado" para contratar em Nosso escritório e as ações `school`, `school_save`, `catalog` e `catalog_save` do Max interno. A Central de skills agora abre por Nosso escritório.
+- "Deixa com o gestor" virou "Criar campanha com IA". Os modelos de campanha não mudaram.
+- Sem mudança: agentes de atendimento do WhatsApp, prompts, fluxos e contas conectadas. A tabela `agent_school_formations` continua como conhecimento interno por ramo, lida pelo atendimento, pelas respostas sociais e pela criação e análise com IA. Nenhum dado foi apagado e não há migração.
+- Pendente: tirar as quatro ações do aplicativo do Max e publicar. Hoje não há tela para editar o conhecimento por ramo.
 ## 21/12/2026 — Meta Ads, sexta leva: concorrentes e nicho, avisos automáticos, primeira mensagem ao lead, resposta automática em anúncios, pagamento da conta (publicado, commit ad3a7c76, slot b)
 
 - **Concorrentes e nicho** (aba "Concorrentes e nicho"; `GET /api/dashboard/meta-ads-tools?view=niche&q=`): carrega o ramo da empresa (`organizations.business_activity`), mostra o tamanho do público interessado (`search?type=adinterest`, faixas da Meta) e abre a Biblioteca de Anúncios oficial já filtrada (Brasil, ativos, palavra-chave). A API `ads_archive` não devolve anúncios comerciais que só rodam no Brasil, e raspar a Biblioteca viola as regras da Meta: por isso os links. A **pré-análise dos concorrentes** reaproveita a pesquisa paga com fontes (`meta_trend_jobs`, `kind: "competitors"`, região opcional), sem inventar gasto ou resultados. Não feito: resultados agregados do nicho entre clientes (não há base guardada para isso).

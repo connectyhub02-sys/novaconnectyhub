@@ -104,16 +104,15 @@ async function readCampaignList(ctx: AdsLeadsContext) {
   return rows.map(r => ({ id: String(r.id), name: String(r.name || r.id), status: typeof r.effective_status === "string" ? r.effective_status : null,
     objective: typeof r.objective === "string" ? r.objective : null, dailyBudget: budget(r.daily_budget), lifetimeBudget: budget(r.lifetime_budget) }));
 }
-/** The company's Meta Ads specialist: trained by the Agent School for the company's business activity. */
+/** Meta Ads strategy knowledge for the company's business activity. */
 async function readMetaManager(client: SupabaseClient, organizationId: string) {
   const activity = await getCompanyActivity(client, organizationId);
   const label = activity ? activityPresets[activity].label : null;
   const formation = activity ? (await client.from("agent_school_formations").select("status,skills,version,knowledge").eq("role_id", "meta").eq("activity_id", activity).maybeSingle()).data : null;
   const skills = Array.isArray(formation?.skills) ? formation.skills.map(metaRecord).map(s => String(s.name || "")).filter(Boolean).slice(0, 6) : [];
-  const status = formation?.status === "trained" || formation?.status === "training" ? formation.status as "trained" | "training" : "empty" as const;
-  // Short lines of the niche strategy for the formation tooltip.
+  // Short lines of the niche strategy for the panel tooltip.
   const line = (prefix: string) => String(formation?.knowledge ?? "").split("\n").find(l => l.startsWith(prefix))?.slice(prefix.length).trim() || null;
-  return { activity, activityLabel: label, status, version: Number(formation?.version) || 0, skills,
+  return { activity, activityLabel: label, skills,
     focus: String(formation?.knowledge ?? "").match(/Estratégia para ([^:\n]+):/)?.[1] ?? null,
     structure: line("- Estrutura (CBO/ABO):"), goal: line("- Objetivo e destino:") };
 }

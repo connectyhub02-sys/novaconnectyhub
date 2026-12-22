@@ -187,7 +187,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
               {!agent && choice==="auto" && <p className="text-xs">{team.options.some(a=>a.connected&&a.enabled)?"Confira o agente em Ajustes gerais.":"Nenhum agente conectado identificado. Confira o WhatsApp da empresa."}</p>}
             </div>
             <div className="border-t border-slate-200 pt-3"><b>Antes de confirmar</b><p className="mt-1">{profile.instruction}</p>
-              <p className="mt-2 text-xs text-slate-600">{team.trained?"Escola de Agentes · Formação publicada v"+team.version:"Sugestão do ramo · Formação pendente"}</p></div>
+              <p className="mt-2 text-xs text-slate-600">Sugestão preparada para o ramo da empresa</p></div>
             {step===0 && <div><p className="mb-1 text-xs font-semibold">Outra opção de serviço</p><button type="button" className={button} onClick={()=>update({service_name:draft.service_name===profile.alternative?profile.service:profile.alternative})}>{draft.service_name===profile.alternative?profile.service:profile.alternative}</button></div>}
             <p className="flex items-center gap-2 text-xs"><Clock3 className="size-4"/>{agendaTimezoneLabel(settings.timezone)}</p>
           </aside>

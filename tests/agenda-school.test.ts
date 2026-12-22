@@ -46,7 +46,6 @@ describe("agenda by activity",()=>{
     const team=await agendaTeam(f.client as never,"pizza");
     expect(team.suggestedId).toBe("a");
     expect(team.options).toHaveLength(2);
-    expect(team.trained).toBe(true);
     expect((await loadFormationLines(f.client as never,"pizza","support")).join(" ")).toContain("Confirme o grupo");
     f.tables.whatsapp_instances.push({organization_id:"pizza",status:"connected",metadata:{agent_id:"b"}});
     expect((await agendaTeam(f.client as never,"pizza")).suggestedId).toBeNull();

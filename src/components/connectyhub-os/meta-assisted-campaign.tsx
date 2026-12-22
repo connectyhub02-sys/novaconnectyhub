@@ -21,7 +21,7 @@ const housing = new Set(["imobiliaria", "corretor_imoveis"]);
 const budgetHint: Record<string, number> = { ecommerce: 50, moda_varejo: 40, imobiliaria: 50, corretor_imoveis: 30, revenda_veiculos: 50, empresa_software: 50, agencia_marketing: 40, educacao_cursos: 40, pizzaria_delivery: 30, restaurante_lanchonete: 25 };
 const option = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
 
-/** Destination the manager's formation recommends for this kind of business, read from its "Objetivo e destino" line. */
+/** Destination the niche knowledge recommends for this kind of business, read from its "Objetivo e destino" line. */
 export function recommendedDestination(goal: string | null | undefined): AdDestination | null {
   const text = (goal ?? "").toLowerCase();
   const at = (pattern: RegExp) => { const m = text.search(pattern); return m < 0 ? Infinity : m; };
@@ -151,7 +151,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
         <span className={`mt-1 hidden text-[11px] sm:block ${i === step ? "font-semibold text-blue-700" : "text-slate-400"}`}>{label}</span>
       </li>)}
     </ol>
-    {manager?.activityLabel && step < 5 && <p className="flex items-start gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900"><Sparkles size={14} className="mt-0.5 shrink-0"/><span>Dica do seu gestor ({manager.focus ?? manager.activityLabel}): {tip}</span></p>}
+    {manager?.activityLabel && step < 5 && <p className="flex items-start gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900"><Sparkles size={14} className="mt-0.5 shrink-0"/><span>Dica para o seu ramo ({manager.focus ?? manager.activityLabel}): {tip}</span></p>}
 
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="min-w-0 space-y-4">

@@ -86,7 +86,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const canControl = Boolean(report && report.connectedAccountId === report.selectedAccountId);
   return <div className="space-y-3">
     {notConnected ? <><PageHeader eyebrow="Anúncios e resultados" title="Meta Ads" description="Anúncios no Instagram e Facebook, e os clientes que eles trazem."/>
-      <EmptyState icon={Megaphone} tone="blue" title="Conecte o Facebook para ver seus anúncios" description="Gasto, alcance e clientes de cada campanha, e criação de anúncios com seu gestor de Meta Ads." action={{ label: "Conectar Facebook", href: integrationHref }}>
+      <EmptyState icon={Megaphone} tone="blue" title="Conecte o Facebook para ver seus anúncios" description="Gasto, alcance e clientes de cada campanha, e criação de anúncios com ou sem IA." action={{ label: "Conectar Facebook", href: integrationHref }}>
         <p className="mt-3 text-xs text-slate-500">{error}</p>
       </EmptyState></> : <>
     <form className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm" onSubmit={e => { e.preventDefault(); refresh(); }}>
@@ -118,23 +118,21 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
       <p className="text-sm font-semibold">Trocamos sozinhos a conta que cria campanhas</p>
       <p>A conta <strong>{report.accountSwitch.fromLabel}</strong> não podia mais criar campanhas ({report.accountSwitch.reason}). Desde {new Date(report.accountSwitch.at).toLocaleString("pt-BR")}, as campanhas novas são criadas em <strong>{report.accountSwitch.toLabel}</strong>. A conta antiga continua na lista só para ver relatórios; nada foi apagado ou pausado.</p>
     </section>}
-    <section aria-label="Gestor de Meta Ads" className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white px-3 py-2">
+    <section aria-label="Estratégia para o ramo" className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white px-3 py-2">
       <div className="flex items-center gap-2">
-        <span className="flex size-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">GM</span>
-        <div className="leading-tight"><p className="flex items-center gap-1 text-sm font-semibold text-slate-900">Seu gestor de Meta Ads
+        <span className="flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><Target size={16}/></span>
+        <div className="leading-tight"><p className="flex items-center gap-1 text-sm font-semibold text-slate-900">Estratégia para o seu ramo
           <span className="group relative inline-flex">
-            <button type="button" aria-label="Formação do gestor" className="rounded-full text-blue-600 hover:text-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"><Info size={14}/></button>
+            <button type="button" aria-label="Ver a estratégia" className="rounded-full text-blue-600 hover:text-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"><Info size={14}/></button>
             <span role="tooltip" className="pointer-events-none invisible absolute left-0 top-6 z-30 w-80 max-w-[85vw] rounded-xl border border-slate-200 bg-white p-3 text-left text-xs font-normal leading-5 text-slate-600 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-              <strong className="block text-sm text-slate-900">{manager?.activityLabel ? `Gestor de Meta Ads com formação em ${manager.focus ?? manager.activityLabel.toLowerCase()}` : "Gestor de Meta Ads"}</strong>
-              {manager?.activityLabel ? `Especialista em campanhas de alto desempenho para ${manager.focus ?? manager.activityLabel.toLowerCase()}: estrutura de campanha, públicos, criativos e verba pensados para esse ramo.` : "Defina o ramo de atuação da empresa para o gestor receber a formação do seu mercado."}
+              <strong className="block text-sm text-slate-900">{manager?.activityLabel ? `Meta Ads para ${manager.focus ?? manager.activityLabel.toLowerCase()}` : "Meta Ads"}</strong>
+              {manager?.activityLabel ? "Ponto de partida usado pela criação com IA e pela campanha assistida. Você revisa tudo antes de publicar." : "Defina o ramo de atuação da empresa para receber sugestões do seu mercado."}
               {manager?.goal ? <span className="mt-1.5 block"><b className="text-slate-800">Objetivo:</b> {manager.goal}</span> : null}
               {manager?.structure ? <span className="mt-1 block"><b className="text-slate-800">Estrutura:</b> {manager.structure}</span> : null}
-              {manager?.skills.length ? <span className="mt-1 block"><b className="text-slate-800">Habilidades:</b> {manager.skills.join(", ")}.</span> : null}
-              <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${manager?.status === "trained" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{manager?.status === "trained" ? `Formado · versão ${manager.version}` : manager?.status === "training" ? "Em formação na Escola de Agentes" : "Formação em preparação na Escola de Agentes"}</span>
               <span className="mt-2 block text-[11px] text-slate-500">Cria campanhas pausadas. Ativar e mudar verba sempre dependem da sua aprovação.</span>
             </span>
           </span></p>
-          <p className="text-[11px] text-slate-500">{manager?.activityLabel ? `Formação em ${manager.focus ?? manager.activityLabel}` : "Ramo de atuação não definido"}</p></div>
+          <p className="text-[11px] text-slate-500">{manager?.activityLabel ? `Sugestões para ${manager.focus ?? manager.activityLabel}` : "Ramo de atuação não definido"}</p></div>
       </div>
     </section></>}
     {loading && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">Consultando a conta e os registros desta empresa…</p>}
@@ -152,7 +150,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
     </>}
     {!notConnected && <PanelTabs variant="menu" label="Meta Ads" value={tab} onChange={setTab} items={[
       { id: "campaigns", label: "Campanhas", icon: Megaphone }, { id: "results", label: "Retorno em vendas", shortLabel: "Retorno", icon: Trophy },
-      { id: "agent", label: "Deixa com o gestor", shortLabel: "Gestor", icon: Sparkles }, { id: "templates", label: "Modelos", icon: LayoutTemplate },
+      { id: "agent", label: "Criar campanha com IA", shortLabel: "Com IA", icon: Sparkles }, { id: "templates", label: "Modelos", icon: LayoutTemplate },
       { id: "assisted", label: "Campanha assistida", shortLabel: "Assistida", icon: MessagesSquare }, { id: "manual", label: "Criar manual", shortLabel: "Manual", icon: SlidersHorizontal },
       { id: "catalog", label: "Catálogo", icon: ShoppingBag },
       { id: "audiences", label: "Públicos", icon: UsersRound },
@@ -177,7 +175,7 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
         </div>
         {controlNotice && <p role="status" className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{controlNotice}<button type="button" className="text-emerald-700 underline" onClick={() => setControlNotice("")}>OK</button></p>}
         {!canControl && report.campaignList.length > 0 && <p className="mx-3 mb-2 text-[11px] text-slate-500">Para ligar, desligar ou mudar orçamento, selecione a conta conectada a esta empresa.</p>}
-        {!report.campaignList.length ? <p className="px-3 pb-4 text-sm text-slate-500">{report.status === "error" ? "Métricas indisponíveis. Atualize após corrigir o aviso acima." : "Nenhuma campanha nesta conta ainda. Use Criar ou peça ao seu gestor."}</p> :
+        {!report.campaignList.length ? <p className="px-3 pb-4 text-sm text-slate-500">{report.status === "error" ? "Métricas indisponíveis. Atualize após corrigir o aviso acima." : "Nenhuma campanha nesta conta ainda. Use Criar campanha."}</p> :
         <div className="max-h-[520px] overflow-auto"><table className="w-full min-w-[860px] text-left text-xs">
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500"><tr>
             <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">Ligar ou desligar</span></th><th scope="col" className="px-3 py-2 font-medium">Status</th>{header("name", "Campanha", false)}<th scope="col" className="px-3 py-2 font-medium">Objetivo</th>
@@ -204,20 +202,20 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
             {report.daily.map(d => <div key={d.date} className="flex h-full min-w-4 flex-1 flex-col justify-end" title={`${date(d.date)}: ${money(d.spend)} · ${d.clicks} cliques`}><div className="min-h-1 rounded-t bg-gradient-to-t from-blue-600 to-sky-400" style={{ height: `${Math.max(2, d.spend / maxSpend * 85)}%` }}/><span className="mt-1 truncate text-[9px] text-slate-500">{d.date.slice(8)}</span></div>)}
           </div>}
         </Panel>
-        <Panel title="Análise do gestor" eyebrow="Baseado neste relatório">
+        <Panel title="Análise com IA" eyebrow="Baseado neste relatório">
           <ul className="list-disc space-y-1.5 pl-4 text-xs text-slate-600">
             <li>{report.status === "ready" ? `${report.campaigns.length} campanha(s) com métricas. Compare dentro do mesmo objetivo e período.` : "Sem dados suficientes para recomendar mudanças de investimento."}</li>
             <li>{report.pixel?.enabled ? report.pixel.testMode ? "O Pixel está em teste; esses eventos não são vendas atribuídas." : "Acompanhe falhas e recebimento de eventos antes de avaliar conversões." : "Configure e valide a medição antes de analisar conversões."}</li>
           </ul>
-          <button className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50" disabled={aiBusy || loading || report.status !== "ready"} onClick={analyze}><Sparkles size={13}/>{aiBusy ? "Analisando…" : "Pedir análise ao gestor"}</button>
+          <button className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50" disabled={aiBusy || loading || report.status !== "ready"} onClick={analyze}><Sparkles size={13}/>{aiBusy ? "Analisando…" : "Pedir análise com IA"}</button>
           <p className="mt-1.5 text-[11px] text-slate-500">Usa créditos de IA do seu plano. Nada é executado sem sua aprovação.</p>
           {ai && <p role="status" className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs">{ai}</p>}
         </Panel>
       </div>
       <p className="text-[11px] leading-4 text-slate-500">Meta Insights usa a atribuição da conta e a data da conversão. Leads do CRM vêm dos formulários da Página {report.pageId || "não selecionada"}, incluindo testes, e não entram no custo por lead.{admin ? ` Ads MCP: ${report.mcpAuthorized ? "autorizado" : "requer autorização"}.` : ""} CRM: {number(report.crm?.imported)} importados, {number(report.crm?.failed)} falhas.</p>
     </>}
-    {tab === "agent" && <section aria-label="Deixa com o gestor" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex items-center gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Sparkles size={16} className="text-blue-600"/>Deixa com o gestor</h2></div>
+    {tab === "agent" && <section aria-label="Criar campanha com IA" className="scroll-mt-20 rounded-xl border border-blue-200 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex items-center gap-2"><h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Sparkles size={16} className="text-blue-600"/>Criar campanha com IA</h2></div>
       {report && report.connectedAccountId !== report.selectedAccountId ? <OtherAccountNotice report={report} companyId={companyId} onBack={() => { setAccount(report.connectedAccountId); refresh({ account: report.connectedAccountId }); }} onSwitched={() => refresh()}/>
         : report ? <MetaManagerCampaign key={companyId + ":" + report.selectedAccountId} companyId={companyId} organizationId={report.organizationId} admin={admin} manager={report.manager} currency={report.account.currency} pixelProblem={report.pixel?.websiteProblem} onOpenPixel={() => openMode("measurement")}/> : <p className="text-sm text-slate-500">Carregando a conta…</p>}
     </section>}
@@ -294,7 +292,7 @@ function OtherAccountNotice({ report, companyId, onBack, onSwitched }: { report:
       <button type="button" className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50" onClick={onBack}>Voltar para a conta que cria campanhas</button>
       <button type="button" className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700" onClick={() => setConfirming(true)}>Usar esta conta para criar campanhas</button>
     </div> : <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-      <p>A partir de agora, o gestor, a campanha assistida e a criação manual vão usar <strong>{label(report.selectedAccountId)}</strong>. O Pixel da conta anterior para de medir até você escolher um Pixel desta conta em Medição e pixel. Nenhuma campanha é criada, ligada ou apagada. A troca fica registrada com o seu usuário.</p>
+      <p>A partir de agora, a criação com IA, a campanha assistida e a criação manual vão usar <strong>{label(report.selectedAccountId)}</strong>. O Pixel da conta anterior para de medir até você escolher um Pixel desta conta em Medição e pixel. Nenhuma campanha é criada, ligada ou apagada. A troca fica registrada com o seu usuário.</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" disabled={busy} className="rounded-lg bg-blue-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50" onClick={switchAccount}>{busy ? "Trocando…" : "Confirmar troca"}</button>
         <button type="button" disabled={busy} className="rounded-lg border border-amber-300 px-3 py-1.5" onClick={() => setConfirming(false)}>Cancelar</button>

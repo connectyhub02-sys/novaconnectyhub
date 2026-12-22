@@ -5,8 +5,8 @@ import { operationTools } from "@/lib/admin/operation-model";
 export type Space="admin"|"client";
 export type Assignment={id:string;skill:string;version:string;brief:string;status:"prepared"|"reviewed"|"cancelled";created_at:string;origin:string};
 export type TeamMember={id:string;name:string;sector:string;human:boolean;officeAvatar?:OfficeAvatar;state:string;working:boolean;idle?:boolean;
-  /** What the role does and its formation for the company's business activity. */
-  title?:string;formation?:{status:"empty"|"training"|"trained";version:number}};
+  /** What the role does. */
+  title?:string};
 export type OfficeView={
   organizationId:string;floor:number|null;observedAt:string;partial:boolean;members:TeamMember[];
   tasks:Assignment[]|null;plan:string|null;canManage:boolean;paused:string[];

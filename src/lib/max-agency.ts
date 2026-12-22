@@ -1,11 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { listFormations, saveFormation, schoolActivities, schoolRoles } from "@/lib/admin/agent-school";
 import { companyJournal } from "@/lib/client-os/agent-journal";
-import { listCatalog, saveOffer, savePackage } from "@/lib/admin/agent-catalog";
 
-// Max as director of the Agent School, supervisor of the agents working for clients and
-// operator of the head office's paid traffic. Every write goes through the same rules as the panel.
+// Max as supervisor of the agents working for clients and operator of the head office's paid traffic. Every write goes through the same rules as the panel.
 
 type Input = Record<string, unknown> & { action: string; query?: unknown; organizationId?: string };
 
@@ -16,31 +13,6 @@ async function headOffice(client: SupabaseClient) {
     .eq("plan_code", "internal").eq("status", "active").single();
   if (!data) throw Error("Sede da ConnectyHub não encontrada.");
   return String(data.id);
-}
-
-/** school: summary, or formations of one activity and/or role with their content. */
-export async function maxSchool(client: SupabaseClient, input: Input) {
-  const all = await listFormations(client);
-  const activity = text(input.activityId, 60), role = text(input.roleId, 40);
-  const counts = { total: all.length, trained: 0, training: 0, empty: 0 } as Record<string, number>;
-  for (const f of all) counts[f.status] += 1;
-  if (!activity && !role) {
-    return {
-      counts, roles: schoolRoles.map((r) => ({ id: r.id, name: r.name, title: r.title })),
-      activities: schoolActivities.map((a) => ({ id: a.id, label: a.label, kind: a.kind })),
-      trained: all.filter((f) => f.status !== "empty").map((f) => ({ id: f.id, roleId: f.roleId, activityId: f.activityId, status: f.status, version: f.version })),
-      note: "Informe activityId e/ou roleId para ler o conteúdo das formações.",
-    };
-  }
-  return { counts, formations: all.filter((f) => (!activity || f.activityId === activity) && (!role || f.roleId === role)).slice(0, 40) };
-}
-
-/** school_save: Max writes or publishes a formation (status trained needs skills and knowledge). */
-export async function maxSchoolSave(client: SupabaseClient, input: Input, actorId: string) {
-  const role = text(input.roleId, 40), activity = text(input.activityId, 60);
-  const formation = (await listFormations(client)).find((f) => f.roleId === role && f.activityId === activity);
-  if (!formation) throw Error("Função ou ramo inexistente na Escola.");
-  return { saved: true, formation: await saveFormation(client, { id: formation.id, status: input.status, skills: input.skills, knowledge: input.knowledge, userId: actorId }) };
 }
 
 /**
@@ -143,10 +115,6 @@ export async function maxAgency(client: SupabaseClient, input: Input, actorId: s
 }
 async function runAgency(client: SupabaseClient, input: Input, actorId: string) {
   switch (input.action) {
-    case "school": return maxSchool(client, input);
-    case "school_save": return maxSchoolSave(client, input, actorId);
-    case "catalog": return listCatalog(client);
-    case "catalog_save": return input.kind === "package" ? { package: await savePackage(client, input, actorId) } : { offer: await saveOffer(client, input, actorId) };
     case "agents_watch": return maxAgentsWatch(client, input);
     case "meta_ads": return maxMetaAds(client, input);
     case "meta_campaign": return maxMetaCampaign(client, input, actorId);

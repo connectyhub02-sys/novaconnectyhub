@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, BrainCircuit, Building2, ChevronLeft, ChevronRight, Crown, GraduationCap, Headset, Images, Loader2, Megaphone, ShoppingBag, Sparkles, Users, Workflow, X, type LucideIcon } from "lucide-react";
+import { Activity, BrainCircuit, Building2, ChevronLeft, ChevronRight, Crown, Headset, Images, Loader2, Megaphone, ShoppingBag, Sparkles, Users, Workflow, X, type LucideIcon } from "lucide-react";
 import type { OfficeView, TeamMember } from "@/lib/client-os/coordination";
 import { skills, teamSectors } from "@/lib/client-os/team";
 
@@ -68,13 +68,13 @@ export function OfficeAgentsPanel({ companyId }: { companyId: string | null }) {
   return <div className="space-y-4">
     {tabs}
     {activity ? <div className="flex flex-wrap items-center gap-4 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white px-4 py-3.5">
-      <span className="rounded-xl bg-blue-700 p-2.5 text-white"><GraduationCap size={20} aria-hidden/></span>
+      <span className="rounded-xl bg-blue-700 p-2.5 text-white"><Building2 size={20} aria-hidden/></span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-slate-900">Sua equipe é formada para {activity.label}</p>
-        <p className="text-xs text-slate-600">Estes não são agentes genéricos. São funcionários digitais configurados para o ramo de atuação da sua empresa, formados pela Escola de Agentes ConnectyHub e coordenados pelo Max.</p>
+        <p className="text-sm font-semibold text-slate-900">Sua equipe em {activity.label}</p>
+        <p className="text-xs text-slate-600">O atendimento e a criação com IA usam o conhecimento do seu ramo de atuação.</p>
       </div>
       <button type="button" onClick={() => setTour(0)} className="rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-600">Conheça sua equipe</button>
-    </div> : <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Defina o ramo de atuação da empresa para receber a equipe formada para ele.</p>}
+    </div> : <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Defina o ramo de atuação da empresa para o atendimento e a criação com IA usarem o conhecimento dele.</p>}
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
       <div className="flex items-center gap-3">
         <span className="rounded-lg bg-white p-2 text-blue-700 ring-1 ring-slate-200"><Building2 size={18} aria-hidden/></span>
@@ -98,7 +98,6 @@ export function OfficeAgentsPanel({ companyId }: { companyId: string | null }) {
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-slate-900">{m.name}</p>
             <p className="truncate text-xs text-slate-500">{sectorName(m.sector)}</p>
-            {activity ? <p className={"truncate text-[11px] " + (m.formation?.status === "trained" ? "text-emerald-700" : "text-slate-400")}>{m.formation?.status === "trained" ? `Formado para ${activity.label}` : `Formação para ${activity.label} em andamento`}</p> : null}
           </div>
           <span title={m.state} className={"shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium " + pill}>{label}</span>
         </li>;
@@ -119,7 +118,6 @@ function TeamTour({ members, index, activity, sectorName, onMove, onClose }: {
   const role = roleInfo.get(m.id);
   const ramo = activity?.label ?? "o seu negócio";
   const what = m.human ? "Atende seus clientes no WhatsApp, Instagram e Messenger, qualifica os contatos e avisa você das vendas e pedidos." : role?.steps ?? m.title ?? "";
-  const trained = m.formation?.status === "trained";
   return <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-900/55 p-4" onClick={onClose}>
     <div role="dialog" aria-modal="true" aria-labelledby="tour-title" className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={e => e.stopPropagation()}>
       <div className="relative bg-gradient-to-br from-slate-900 to-blue-900 px-6 pb-6 pt-5 text-white">
@@ -134,10 +132,6 @@ function TeamTour({ members, index, activity, sectorName, onMove, onClose }: {
       <div className="space-y-3 px-6 py-5">
         <p className="text-sm font-medium text-slate-900">{m.sector === "management" ? `Coordena toda a equipe para ${ramo}.` : `Trabalha para ${ramo}.`}</p>
         <p className="text-sm leading-relaxed text-slate-600">{what}</p>
-        <p className={"flex items-center gap-2 rounded-lg px-3 py-2 text-xs " + (trained ? "bg-emerald-50 text-emerald-800" : "bg-slate-50 text-slate-600")}>
-          <GraduationCap size={15} aria-hidden/>
-          {trained ? `Formado pela Escola de Agentes ConnectyHub para ${ramo} · versão ${m.formation?.version}` : `Formação específica para ${ramo} em andamento na Escola de Agentes ConnectyHub. Enquanto isso, trabalha com a formação geral da função.`}
-        </p>
       </div>
       <div className="flex items-center justify-between border-t border-slate-100 px-6 py-3">
         <button type="button" disabled={index === 0} onClick={() => onMove(index - 1)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 disabled:opacity-40"><ChevronLeft size={16}/>Anterior</button>

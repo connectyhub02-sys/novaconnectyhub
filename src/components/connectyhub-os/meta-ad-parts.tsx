@@ -5,7 +5,7 @@ import { FacebookBrandIcon, InstagramBrandIcon } from "@/components/marketing/br
 import { MAX_TEXT_OPTIONS, brl, ctaLabel, ctaOptions, moneyFromDigits, normalizeHttps, phoneE164, type AdDestination } from "@/lib/meta/ad-options";
 import { PanelTabs } from "./panel-tabs";
 
-/* Pieces shared by "Deixa com o gestor", "Campanha assistida" and "Criar manual". */
+/* Pieces shared by "Criar campanha com IA", "Campanha assistida" and "Criar manual". */
 
 export const adInput = "mt-1 block min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100";
 const option = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
@@ -137,7 +137,7 @@ export function DestinationPicker({ setup, value, onChange, url, pixelProblem, o
   const scanned = setup.scanned ?? [];
   const store = setup.store;
   const set = (patch: Partial<DestinationState>) => onChange({ ...value, ...patch });
-  const badge = (on: boolean) => on ? <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 align-middle text-[10px] font-semibold text-blue-700">Recomendado pelo gestor</span> : null;
+  const badge = (on: boolean) => on ? <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 align-middle text-[10px] font-semibold text-blue-700">Recomendado para o ramo</span> : null;
   const pixelNote = pixelProblem ? <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{pixelProblem} Sem o Pixel medindo, a Meta não deixa anunciar para página. WhatsApp e formulário funcionam sem ele. {onOpenPixel && <button type="button" className="font-semibold underline" onClick={onOpenPixel}>Abrir Medição e pixel</button>}</p> : null;
 
   return <div className="space-y-3">
@@ -535,7 +535,7 @@ export function AdTextFields({ value, onChange, destination, suggested, options 
   </>;
   const ctas = ctaOptions[destination];
   return <div className="space-y-3">
-    <label className="block text-xs font-medium text-slate-600">Texto principal {suggested && <span className="font-normal text-blue-600">· sugerido pelo gestor, pode editar</span>}
+    <label className="block text-xs font-medium text-slate-600">Texto principal {suggested && <span className="font-normal text-blue-600">· sugestão, pode editar</span>}
       <textarea className={adInput} rows={5} maxLength={2200} value={value.message} onChange={e => set({ message: e.target.value })}/>
       <span className="mt-1 block font-normal text-slate-400">Aparece acima da foto. As primeiras linhas são as mais lidas.</span></label>
     {options && extraList("extraMessages", extraMessages, "Texto", 3, 1024)}

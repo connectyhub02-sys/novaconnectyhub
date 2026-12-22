@@ -80,31 +80,23 @@ describe("Controle por computador",()=>{
   });
 });
 
-describe('Max na Escola, nos agentes e no tráfego',()=>{
+describe('Max nos agentes e no tráfego',()=>{
   const parse=(input:Record<string,unknown>)=>{
     const body=JSON.stringify(input);
     return api.parseMaxOperation(body,createHash('sha256').update(body).digest('base64url'));
   };
   it('aceita as novas operações com os campos esperados',()=>{
-    expect(parse({action:'school',activityId:'corretor_imoveis'})).not.toBeNull();
-    expect(parse({action:'school_save',roleId:'support',activityId:'pizzaria_delivery',status:'training',skills:[],knowledge:'x'})).not.toBeNull();
     expect(parse({action:'agents_watch'})).not.toBeNull();
     expect(parse({action:'meta_ads',query:'campaigns'})).not.toBeNull();
     expect(parse({action:'meta_campaign',op:'create_paused',executionId:randomUUID()})).not.toBeNull();
     expect(parse({action:'google_ads'})).not.toBeNull();
-    expect(parse({action:'catalog'})).not.toBeNull();
-    expect(parse({action:'catalog_save',roleId:'blog',level:'pleno',minPlan:'pro',monthlyCreditCap:300,priceBrlMonth:49})).not.toBeNull();
-    expect(parse({action:'catalog_save',kind:'package',slug:'editorial',minPlan:'pro',monthlyCreditCap:600})).not.toBeNull();
   });
-  it('recusa ativar campanha, situação inválida e Escola por empresa',()=>{
+  it('recusa ativar campanha, consulta inválida e as operações retiradas da Escola',()=>{
     expect(parse({action:'meta_campaign',op:'activate',executionId:randomUUID()})).toBeNull();
-    expect(parse({action:'school_save',roleId:'support',activityId:'pizzaria_delivery',status:'publicado'})).toBeNull();
-    expect(parse({action:'school',organizationId:randomUUID()})).toBeNull();
+    for(const action of ['school','school_save','catalog','catalog_save'])expect(parse({action})).toBeNull();
     expect(parse({action:'meta_ads',query:'delete'})).toBeNull();
-    expect(parse({action:'catalog_save',roleId:'blog',level:'master',minPlan:'pro',monthlyCreditCap:1})).toBeNull();
-    expect(parse({action:'catalog_save',roleId:'blog',level:'pleno',minPlan:'trial',monthlyCreditCap:1})).toBeNull();
   });
   it('lista as permissões novas para o painel Max interno',()=>{
-    for(const k of ['school','school_save','catalog','catalog_save','agents_watch','meta_campaign','google_ads'])expect(api.maxActions[k]).toBeTruthy();
+    for(const k of ['agents_watch','meta_campaign','google_ads'])expect(api.maxActions[k]).toBeTruthy();
   });
 });

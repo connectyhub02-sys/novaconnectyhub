@@ -11,9 +11,7 @@ export type AgendaTeam = Awaited<ReturnType<typeof agendaTeam>>;
 // Only project safe labels and availability. Never send prompts, private numbers or credentials.
 export async function agendaTeam(client: SupabaseClient, org: string) {
   const activity = await getCompanyActivity(client, org);
-  const [formation, agents, instances] = await Promise.all([
-    activity ? client.from("agent_school_formations").select("status,version")
-      .eq("role_id","support").eq("activity_id",activity).maybeSingle() : null,
+  const [agents, instances] = await Promise.all([
     client.from("agent_registry").select("id,name,persona_name,metadata")
       .eq("organization_id",org).neq("status","archived"),
     client.from("whatsapp_instances").select("id,status,metadata")
@@ -34,6 +32,5 @@ export async function agendaTeam(client: SupabaseClient, org: string) {
   });
   const matches = options.filter(a => a.connected && a.enabled && a.matches);
   return { activity, label: activity ? activityLabel(activity) : null, profile: agendaProfile(activity),
-    trained: formation?.data?.status === "trained", version: Number(formation?.data?.version ?? 0),
     options, suggestedId: matches.length === 1 ? matches[0].id : null };
 }

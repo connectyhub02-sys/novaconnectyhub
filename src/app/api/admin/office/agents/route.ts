@@ -28,7 +28,6 @@ export async function POST(request: Request) {
     sector: String(body.sector ?? ""), name: String(body.name ?? ""), role: typeof body.role === "string" ? body.role : undefined,
     skills: Array.isArray(body.skills) ? body.skills.map(String) : [], newSkill: typeof body.newSkill === "string" ? body.newSkill : undefined,
     receiptId: typeof body.receiptId === "string" ? body.receiptId : undefined,
-    schoolRole: typeof body.schoolRole === "string" ? body.schoolRole : undefined,
   }, { userId: access.userId, origin: "admin" });
   return NextResponse.json(result, { status: "error" in result ? 422 : 200, headers });
 }

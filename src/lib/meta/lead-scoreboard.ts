@@ -70,7 +70,7 @@ export function recommend(rows: ScoreRow[]) {
   } else if (byQualified.length) {
     tips.push(`Ainda não há vendas suficientes para comparar. Pelo custo por lead qualificado, "${byQualified[0].name}" está melhor (${money(byQualified[0].costPerQualified!)}).`);
   } else if (rows.length) {
-    tips.push(`Dados ainda curtos para recomendar: o gestor espera ${minimums.sales} vendas, ou ${minimums.leads} leads com ${minimums.qualified} qualificados, por campanha.`);
+    tips.push(`Dados ainda curtos para recomendar: o painel espera ${minimums.sales} vendas, ou ${minimums.leads} leads com ${minimums.qualified} qualificados, por campanha.`);
   }
   return tips.slice(0, 5);
 }

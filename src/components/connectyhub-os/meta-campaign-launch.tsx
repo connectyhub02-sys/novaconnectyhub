@@ -8,7 +8,7 @@ type Row={id:string;proposal_id:string;status:string;snapshot:CampaignSnapshot;s
 const field="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm";
 const button="rounded-xl border border-blue-200 px-3 py-2 text-sm disabled:opacity-50";
 const labels:Record<string,string>={draft:"Pronta para criar como rascunho",blocked:"Aguardando ajuste na conta Meta",creating:"Criando na Meta",awaiting_media:"Vídeo processando na Meta",paused:"Rascunho na Meta (pausada, sem gastar)",activating:"Ativação em conferência",active:"Ativa na Meta · sujeita à revisão e entrega",pausing:"Pausando",uncertain:"Precisa de conferência"};
-/** Destination chosen in "Deixa com o gestor": website/store, a WhatsApp number or a lead form. */
+/** Destination chosen in "Criar campanha com IA": website/store, a WhatsApp number or a lead form. */
 export type LaunchTarget={destinationType:"WEBSITE"|"WHATSAPP"|"LEAD_FORM";destination?:string;connectionId?:string;instanceId?:string;questions?:string[];privacyUrl?:string;summary:string};
 const objectiveLabel=(t?:string)=>t==="WHATSAPP"?"conversas no WhatsApp":t==="LEAD_FORM"?"cadastros no formulário":"visitas ao site";
 const ctaText=(t?:string)=>t==="WHATSAPP"?"Enviar mensagem":t==="LEAD_FORM"?"Cadastre-se":"Saiba mais";

@@ -7,7 +7,6 @@ import { getInternalRoster } from "@/lib/admin/operation-roster";
 import { readOffice } from "./read-office";
 import { getCompanyActivity } from "./business-activity";
 import { companyJournal, recordAgentWork } from "./agent-journal";
-import { activityFormations } from "@/lib/admin/agent-school";
 import { activityLabel } from "@/lib/whatsapp/activity-profile";
 import { availableSkills, teamMembers, whatsappAttendant, type Assignment, type OfficeView, type Space, type TeamMember } from "./coordination";
 
@@ -71,7 +70,7 @@ export async function officeView(scope:Scope,includeTasks=true):Promise<OfficeVi
     plan:scope.plan,canManage:scope.canManage,tasks:pauses.error?null:work?.data??null,
     paused:pausedSkills,
     partial:(internal?!staff||!!runs?.error:!snapshot?.floor||snapshot.partial)||!!ai.error||!!work?.error||!!pauses.error,
-    ...await withFormations(db,org,teamMembers(scope.plan,people,!!ai.data?.length,started))};
+    ...await withActivity(db,org,teamMembers(scope.plan,people,!!ai.data?.length,started))};
 }
 
 export async function internalOffice(input:Record<string,unknown>,actor:string) {
@@ -89,11 +88,8 @@ export async function internalOffice(input:Record<string,unknown>,actor:string) 
     skills:availableSkills(scope.plan,"admin").filter(s=>!result.paused.includes(s.id)).map(s=>({id:s.id,title:s.title,version:s.version}))};
 }
 
-/** Decorates the team with the company's business activity and each role's formation for it. */
-async function withFormations(db:ReturnType<typeof createServiceClient>,org:string,members:TeamMember[]){
+/** Adds the company's business activity and the shared journal to the team. */
+async function withActivity(db:ReturnType<typeof createServiceClient>,org:string,members:TeamMember[]){
   const [activity,journal]=await Promise.all([getCompanyActivity(db,org).catch(()=>null),companyJournal(db,org,40).catch(()=>[])]);
-  if(!activity)return {activity:null,journal,members};
-  const formations=await activityFormations(db,activity).catch(()=>new Map());
-  return {activity:{id:activity,label:activityLabel(activity)??activity},journal,
-    members:members.map(m=>({...m,formation:formations.get(m.human?"support":m.id)}))};
+  return {activity:activity?{id:activity,label:activityLabel(activity)??activity}:null,journal,members};
 }
