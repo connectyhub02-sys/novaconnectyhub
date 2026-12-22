@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 22/12/2026 — Google Agenda, Meet e lembretes da agenda
+
+Publicado o commit 98d0d8b1462f2106add0e17dd68a9c460f0b6170 no slot A às 00h18 de Brasília. Slot B mantido em 150f9756. Antes das migrações 0334 e 0335, backup privado na VPS das cinco tabelas da agenda e das duas funções de reserva e configuração. As quatro configurações, o único atendimento e os respectivos valores foram conferidos em transação. Nenhuma reserva, conta Google ou mensagem de teste criada em produção. A sede tem agenda e WhatsApp ativos, um canal interno elegível e um responsável com avisos operacionais. Ainda não há serviço ativo na sede. Cada titular deverá conectar seu calendário e habilitar o Meet para reuniões online. A autorização real no projeto Google, a criação de eventos e salas e a entrega de mensagens às duas partes dependem de validação com conta e contatos autorizados.
+
+Passaram 1.789 testes em 141 arquivos e mais quatro testes de autorização em 1722da82. TypeScript, ESLint, build de 172 páginas e simulações de interface em 390 e 1.140 px aprovados. A página da pizzaria manteve os mesmos 202 trechos visíveis e sete ações de montar pedido da versão anterior antes e após a troca. Conferidos saúde, 25 arquivos estáticos, bloqueio das rotas privadas, consulta interna via PostgREST e 82 funções no Inngest autenticado. Às 00h20 de Brasília, a execução da agenda terminou com a etapa Google, zero mensagens na fila, zero sincronizações e zero erros.
+
 ## 21/12/2026 — Canais de agendamento na loja e reserva de mesa
 
 Publicado o commit 150f9756057db4f8839aee451d5b08aeb76d023f no slot B às 22h17 de Brasília. Slot A mantido na versão 3a6d7b51. Backup privado das três tabelas da agenda na VPS antes da migração 0333. Conferência em transação de todos os valores anteriores das quatro configurações. Três agendas ativas, quatro formulários anteriores preservados, botão de mesa desligado nas quatro empresas. Nenhuma reserva criada.
