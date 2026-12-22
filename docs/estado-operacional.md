@@ -7,6 +7,11 @@
 - **Arquivo de mídias:** 10.601 tentativas antigas, 9.835 de números arquivados ou removidos, passavam na frente e deixavam 502 mídias recentes paradas. Novas vão primeiro; antigas espaçam até 7 dias, ou 30 quando o número não existe mais. Nada é descartado. A varredura lê só os últimos 3 dias, pois o gatilho do banco já arquiva cada mensagem (ensaio: 365 ms para 34 ms).
 - **Clientes por ramo:** contagem e filtro em Clientes, sem contar a sede e empresas encerradas. Em 22/12, 570 das empresas em teste não tinham ramo informado, 516 delas criadas na semana de 29/06.
 - Migração **0336** (só funções).
+## 22/12/2026 — Desativação visível nos dois painéis
+
+Às 00h53 de Brasília foi publicado o commit a39a85949406353e6805d34bb2560a570018a2c4 no slot B, mantendo A na versão 98d0d8b1. A tela principal e a primeira etapa da configuração inicial agora exibem Desativar agenda. Ajustes gerais mantém a opção. A confirmação explica que a desativação interrompe novas reservas e os lembretes da agenda pelo WhatsApp, preservando cadastros e compromissos. Sem alterações na API, no banco ou no atendimento.
+
+Passaram 139 testes, TypeScript, ESLint e a compilação. Com dados simulados a 390 e 1.140 px foram exercitados o primeiro cadastro, o calendário configurado, cancelamento, Esc, acesso negado, confirmação e reativação. Em produção, verificados os arquivos das duas rotas ligados ao mesmo componente, o texto de confirmação no arquivo público, saúde, 25 arquivos estáticos, controle de acesso, 82 funções no Inngest e equivalência da vitrine da pizzaria. As cinco configurações, quatro ativas, mantiveram a mesma data da última alteração. Nenhuma agenda real foi desativada.
 
 ## 22/12/2026 — Google Agenda, Meet e lembretes da agenda
 
