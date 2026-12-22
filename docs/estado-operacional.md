@@ -6,7 +6,8 @@
 - **Recarga com pendência:** recusa definitiva de recarga já desligada deixa de contar após 3 dias. Cobrança incerta e recarga ainda ligada continuam aparecendo. O caso era de 09/11, Vision Business Group.
 - **Arquivo de mídias:** 10.601 tentativas antigas, 9.835 de números arquivados ou removidos, passavam na frente e deixavam 502 mídias recentes paradas. Novas vão primeiro; antigas espaçam até 7 dias, ou 30 quando o número não existe mais. Nada é descartado. A varredura lê só os últimos 3 dias, pois o gatilho do banco já arquiva cada mensagem (ensaio: 365 ms para 34 ms).
 - **Clientes por ramo:** contagem e filtro em Clientes, sem contar a sede e empresas encerradas. Em 22/12, 570 das empresas em teste não tinham ramo informado, 516 delas criadas na semana de 29/06.
-- Migração **0336** (só funções).
+- Migração **0336** (só funções) ensaiada com retorno, aplicada e registrada em `schema_migrations`; funções anteriores em `/opt/connectyhub/backups/functions-0336-before-20261222T035437Z.sql`.
+- Publicado o commit 7ef91eac no slot a às 01h07 de Brasília; slot b (a39a8594) fica para retorno. Saúde, login, CSS, bloqueio das rotas privadas e Inngest com 83 funções conferidos; `PUT /api/inngest` registrado. Testes: as mesmas 16 falhas da base antiga, nenhuma nova. Pendente do titular: regularizar o cartão no Google AI Studio e informar o saldo no Financeiro.
 ## 22/12/2026 — Desativação visível nos dois painéis
 
 Às 00h53 de Brasília foi publicado o commit a39a85949406353e6805d34bb2560a570018a2c4 no slot B, mantendo A na versão 98d0d8b1. A tela principal e a primeira etapa da configuração inicial agora exibem Desativar agenda. Ajustes gerais mantém a opção. A confirmação explica que a desativação interrompe novas reservas e os lembretes da agenda pelo WhatsApp, preservando cadastros e compromissos. Sem alterações na API, no banco ou no atendimento.
