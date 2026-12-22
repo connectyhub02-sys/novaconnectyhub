@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import { NeonBadge, PageHeader, Panel } from "./panel-primitives";
 import { InfinityLoader } from "./infinity-loader";
+import { CustomerNichesPanel } from "./customer-niches-panel";
+import { countNiches, isCustomerCompany, nicheId } from "@/lib/admin/customer-niches";
 import { clearAdminImpersonationReturn, saveAdminImpersonationReturn } from "@/lib/admin-impersonation";
 import type { AdminUsersSnapshot, AdminPlatformUser } from "@/lib/admin/users";
 import { createClient } from "@/lib/supabase/client";
@@ -114,6 +116,7 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
   const [deleteDraft, setDeleteDraft] = useState<DeleteDraft | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [niche, setNiche] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialSnapshot) {
@@ -428,8 +431,10 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
     }
   }
 
+  const niches = useMemo(() => countNiches(users.flatMap(user => user.companies ?? [])), [users]);
+  const inNiche = niche ? users.filter(user => user.companies?.some(company => isCustomerCompany(company) && nicheId(company.activity) === niche)) : users;
   const filtered = search.trim()
-    ? users.filter((u) => {
+    ? inNiche.filter((u) => {
         const q = search.toLowerCase();
         return (
           u.email?.toLowerCase().includes(q) ||
@@ -440,7 +445,7 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
           u.companyName?.toLowerCase().includes(q)
         );
       })
-    : users;
+    : inNiche;
   const summary = useMemo(() => buildUsersSummary(users), [users]);
 
   return (
@@ -475,6 +480,8 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
         <UsersStatCard label="Alertas storage" value={summary.storageOrganizationsNearLimit} tone={summary.storageOrganizationsNearLimit > 0 ? "amber" : "zinc"} />
       </div>
 
+      <CustomerNichesPanel niches={niches} selected={niche} onSelect={setNiche} />
+
       <Panel
         title={`${filtered.length} usuario${filtered.length !== 1 ? "s" : ""}`}
         eyebrow="plataforma / clientes"
@@ -502,7 +509,7 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
           </div>
         ) : filtered.length === 0 ? (
           <p className="py-8 text-center font-mono text-[12px] text-slate-500">
-            {search ? "Nenhum usuario corresponde à busca." : "Nenhum usuario encontrado."}
+            {search || niche ? "Nenhum usuario corresponde ao filtro." : "Nenhum usuario encontrado."}
           </p>
         ) : (
           <div className="grid gap-2">

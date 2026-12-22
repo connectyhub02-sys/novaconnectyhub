@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 22/12/2026 — Saldo do Google, recarga antiga, fila de mídias e clientes por ramo
+
+- **Saldo do Google (IA):** não foi encontrada API documentada do Google para ler o saldo pré-pago. O administrador informa o saldo no Financeiro e o painel desconta o custo registrado (`gemini_spend_since`). Inngest `connectyhub-google-balance`, a cada 30 min, faz uma chamada mínima com a chave da plataforma e reconhece a recusa por falta de saldo. Aviso no Início e no Financeiro do admin, e no WhatsApp do titular da sede, uma vez por dia e nível (menos de 4 dias, menos de 1 dia, recusado). Sem saldo informado, só a recusa avisa.
+- **Recarga com pendência:** recusa definitiva de recarga já desligada deixa de contar após 3 dias. Cobrança incerta e recarga ainda ligada continuam aparecendo. O caso era de 09/11, Vision Business Group.
+- **Arquivo de mídias:** 10.601 tentativas antigas, 9.835 de números arquivados ou removidos, passavam na frente e deixavam 502 mídias recentes paradas. Novas vão primeiro; antigas espaçam até 7 dias, ou 30 quando o número não existe mais. Nada é descartado. A varredura lê só os últimos 3 dias, pois o gatilho do banco já arquiva cada mensagem (ensaio: 365 ms para 34 ms).
+- **Clientes por ramo:** contagem e filtro em Clientes, sem contar a sede e empresas encerradas. Em 22/12, 570 das empresas em teste não tinham ramo informado, 516 delas criadas na semana de 29/06.
+- Migração **0336** (só funções).
+
 ## 22/12/2026 — Google Agenda, Meet e lembretes da agenda
 
 Publicado o commit 98d0d8b1462f2106add0e17dd68a9c460f0b6170 no slot A às 00h18 de Brasília. Slot B mantido em 150f9756. Antes das migrações 0334 e 0335, backup privado na VPS das cinco tabelas da agenda e das duas funções de reserva e configuração. As quatro configurações, o único atendimento e os respectivos valores foram conferidos em transação. Nenhuma reserva, conta Google ou mensagem de teste criada em produção. A sede tem agenda e WhatsApp ativos, um canal interno elegível e um responsável com avisos operacionais. Ainda não há serviço ativo na sede. Cada titular deverá conectar seu calendário e habilitar o Meet para reuniões online. A autorização real no projeto Google, a criação de eventos e salas e a entrega de mensagens às duas partes dependem de validação com conta e contatos autorizados.

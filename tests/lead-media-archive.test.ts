@@ -43,3 +43,11 @@ describe("media archive independent of agent execution", () => {
     expect(fixture.db.tables.lead_message_archive[0].media_status).toBe("not_media");
   });
 });
+describe("media retry pace", () => {
+  it("slows down without giving up, and waits longer for a removed number", async () => {
+    const { retryDelaySeconds } = serverModuleHarness<typeof import("../src/lib/leads/message-archive")>("src/lib/leads/message-archive.ts", {
+      "@/lib/whatsapp/message-media": media, "@/lib/security/credentials-crypto": {}, "@/lib/storage/quotas": {}, "@/lib/whatsapp/uazapi-credentials": {} });
+    expect([1, 5, 10, 200].map(n => retryDelaySeconds(n, false))).toEqual([60, 960, 30720, 604800]);
+    expect(retryDelaySeconds(1, true)).toBe(30 * 86400);
+  });
+});

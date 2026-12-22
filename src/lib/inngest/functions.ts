@@ -881,6 +881,7 @@ export const connectyhubCustomerAgendaSweep = inngest.createFunction(
 );
 
 export const functions = [
+  inngest.createFunction({id:"connectyhub-google-balance",name:"Saldo do Google (IA): conferir e avisar",retries:0,concurrency:{limit:1},triggers:[{cron:"*/30 * * * *"}]},async({step})=>step.run("check-google-balance",async()=>{const {runGoogleBalanceCheck}=await import("@/lib/billing/google-balance");return runGoogleBalanceCheck(createServiceClient());})),
   inngest.createFunction({id:"connectyhub-meta-ad-alerts",name:"Meta Ads: avisos automáticos da conta e dos anúncios",retries:1,concurrency:{limit:1},triggers:[{cron:"*/30 * * * *"}]},async({step})=>step.run("check-alerts",async()=>{const {runAdAlerts}=await import("@/lib/meta/ads-alerts");return runAdAlerts(createServiceClient());})),
   inngest.createFunction({id:"connectyhub-meta-ad-reports",name:"Meta Ads: relatórios agendados por WhatsApp",retries:1,concurrency:{limit:1},triggers:[{cron:"5 * * * *"}]},async({step})=>step.run("queue-due-reports",async()=>{const {sendDueReports}=await import("@/lib/meta/ads-reports");return sendDueReports(createServiceClient());})),
   intelligenceBatchFunction,

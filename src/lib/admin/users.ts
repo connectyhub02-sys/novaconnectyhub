@@ -1,5 +1,6 @@
 import "server-only";
 import { readCustomPlan, type CustomPlanPresentation } from "@/lib/billing/custom-plan-presentation";
+import type { CustomerCompany } from "./customer-niches";
 import type { CustomContract } from "@/lib/billing/custom-contracts";
 
 import {
@@ -30,6 +31,8 @@ export type AdminPlatformUser = {
   orgName: string | null;
   orgRole: string | null;
   orgStatus: string | null;
+  /** Every company this person belongs to, for the count and filter by niche. */
+  companies: CustomerCompany[];
   planCode: string | null;
   customPlan: CustomPlanPresentation | null;
   customContracts: CustomContract[];
@@ -130,6 +133,7 @@ type OrgInfo = {
   name: string;
   status: string;
   plan_code: string;
+  business_activity?: string | null;
 };
 
 type DeleteOrgInfo = {
@@ -286,7 +290,7 @@ export async function getAdminPlatformUsers(
     service.from("profiles").select("id, full_name, email, phone, phone_normalized, phone_whatsapp_exists, company_name, is_platform_admin"),
     service
       .from("organization_members")
-      .select("user_id, role, created_at, organizations(id, name, status, plan_code)")
+      .select("user_id, role, created_at, organizations(id, name, status, plan_code, business_activity)")
       .order("created_at", { ascending: true }),
   ]);
 
@@ -300,8 +304,12 @@ export async function getAdminPlatformUsers(
   const profileMap = new Map(((profilesResult.data ?? []) as ProfileRow[]).map((profile) => [profile.id, profile]));
   const membershipMap = new Map<string, { organizationId: string; orgName: string; role: string; status: string; planCode: string }>();
 
+  const companyMap = new Map<string, CustomerCompany[]>();
+
   for (const raw of (membershipsResult.data ?? []) as unknown as RawMembership[]) {
     const org = resolveOrg(raw.organizations);
+    if (raw.user_id && org) companyMap.set(raw.user_id, [...(companyMap.get(raw.user_id) ?? []),
+      { id: org.id, activity: org.business_activity ?? null, status: org.status, planCode: org.plan_code }]);
 
     if (raw.user_id && org && !membershipMap.has(raw.user_id)) {
       membershipMap.set(raw.user_id, {
@@ -350,6 +358,7 @@ export async function getAdminPlatformUsers(
         orgName: membership?.orgName ?? null,
         orgRole: membership?.role ?? null,
         orgStatus: membership?.status ?? null,
+        companies: companyMap.get(user.id) ?? [],
         planCode,
         customPlan: readCustomPlan(subscription?.metadata),
         customContracts: organizationState.customContracts.get(membership?.organizationId ?? "") ?? [],

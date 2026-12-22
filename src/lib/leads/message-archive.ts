@@ -11,7 +11,6 @@ const MAX_BYTES = 100 * 1024 * 1024;
 export async function archiveLeadMediaBatch(client: SupabaseClient) {
   // Keep each backfill below the database API timeout; the next sweep resumes it.
   const backfill = await client.rpc("backfill_lead_message_archive", { p_limit: 10 });
-  if (backfill.error) throw new Error("MESSAGE_ARCHIVE_BACKFILL_FAILED");
   const { data, error } = await client.rpc("claim_lead_media_archives", { p_limit: 10 });
   if (error) throw new Error("MESSAGE_ARCHIVE_QUEUE_FAILED");
   let saved = 0, deferred = 0;
@@ -22,15 +21,24 @@ export async function archiveLeadMediaBatch(client: SupabaseClient) {
         .eq("id", job.id).eq("claimed_at", job.claimed_at);
       if (result.error) throw new Error("ARCHIVE_COMMIT_FAILED");
       saved++;
-    } catch {
+    } catch (cause) {
       // No raw provider body, URL or credential is written to operational errors.
+      const wait = retryDelaySeconds(job.attempts, cause instanceof Error && cause.message === "ARCHIVE_INSTANCE_UNAVAILABLE");
       const result = await client.from("lead_message_archive").update({ media_status: "retry", claimed_at: null, last_error: "MEDIA_ARCHIVE_RETRY_REQUIRED",
-        next_attempt_at: new Date(Date.now() + Math.min(3600, 30 * 2 ** Math.min(job.attempts, 7)) * 1000).toISOString() }).eq("id", job.id).eq("claimed_at", job.claimed_at);
+        next_attempt_at: new Date(Date.now() + wait * 1000).toISOString() }).eq("id", job.id).eq("claimed_at", job.claimed_at);
       if (result.error) throw new Error("ARCHIVE_RETRY_COMMIT_FAILED");
       deferred++;
     }
   }
+  // The queue above never waits for the safety sweep, but its failure is still reported.
+  if (backfill.error) throw new Error("MESSAGE_ARCHIVE_BACKFILL_FAILED");
   return { saved, deferred, backfilled: backfill.data };
+}
+
+const DAY = 86400;
+/** Quick retries first, then up to a week apart. Files of a removed or archived number wait 30 days: nothing is discarded. */
+export function retryDelaySeconds(attempts: number, numberUnavailable: boolean) {
+  return numberUnavailable ? 30 * DAY : Math.min(7 * DAY, 30 * 2 ** Math.min(attempts, 15));
 }
 
 async function archiveOne(client: SupabaseClient, job: Archive) {

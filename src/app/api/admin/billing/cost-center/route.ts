@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { requirePlatformAdmin } from "@/lib/supabase/admin-auth";
 import { createServiceClient } from "@/lib/supabase/service";
+import { saveGoogleBalance } from "@/lib/billing/google-balance";
 import { AGENT_COST_OPTIMIZATIONS_KEY, parseAgentCostOptimizations, resetAgentCostOptimizationsCache } from "@/lib/billing/cost-optimizations";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +39,18 @@ export async function PATCH(request: NextRequest) {
       updated_by: auth.userId,
     });
     if (error) return NextResponse.json({ error: "Não foi possível salvar a cotação." }, { status: 500 });
+    revalidatePath("/admin/financeiro");
+    return NextResponse.json({ ok: true });
+  }
+
+  const google = record(body.googleBalance);
+  if (google) {
+    // Brazilian format: 1.234,56
+    const typed = String(google.amount ?? "").replace(/R\$|\s/g, "");
+    const amount = Number(typed.includes(",") ? typed.replace(/\./g, "").replace(",", ".") : typed);
+    if (!typed || !Number.isFinite(amount) || amount < 0 || amount > 1_000_000) return NextResponse.json({ error: "Informe o saldo em reais, como 600,00." }, { status: 400 });
+    try { await saveGoogleBalance(client, amount, auth.userId); }
+    catch { return NextResponse.json({ error: "Não foi possível salvar o saldo." }, { status: 500 }); }
     revalidatePath("/admin/financeiro");
     return NextResponse.json({ ok: true });
   }

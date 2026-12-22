@@ -1,3 +1,5 @@
+import { GoogleBalanceCard } from "@/components/connectyhub-os/google-balance-card";
+import { loadGoogleBalance } from "@/lib/billing/google-balance";
 import { loadBillingReliability, loadBillingAttention, billingReliabilityIssues } from "@/lib/billing/reliability";
 import { BillingAttentionDetails } from "@/components/connectyhub-os/billing-attention";
 import type { Metadata } from "next";
@@ -37,12 +39,14 @@ export default async function AdminFinanceiroPage({searchParams}:{searchParams:P
     getAgentOptimizationAdmin(createServiceClient()),
   ]);
 
-  const [reliability, attention] = await Promise.all([
+  const [googleBalance, reliability, attention] = await Promise.all([
+    loadGoogleBalance(createServiceClient()).catch(() => null),
     loadBillingReliability(createServiceClient()).catch(() => null),
     loadBillingAttention(createServiceClient()).catch(() => null),
   ]);
   const issues = reliability ? billingReliabilityIssues(reliability) : [];
   return (<>
+    <GoogleBalanceCard balance={googleBalance} />
     <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 text-slate-900" aria-label="Saúde das cobranças">
       <h2 className="text-lg font-semibold">Saúde das cobranças</h2>
       {!reliability || !attention ? <p role="alert">Conferência financeira incompleta. Atualize a página.</p> : issues.length || attention.pendingCount ? <>
