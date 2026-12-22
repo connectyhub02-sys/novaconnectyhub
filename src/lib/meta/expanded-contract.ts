@@ -6,7 +6,7 @@ const network = { type: "string", enum: ["facebook", "instagram"] };
 const connection = { connection_id: id };
 const destination = { type: "string", enum: ["WEBSITE", "WHATSAPP", "LEAD_FORM", "MESSENGER", "INSTAGRAM_DIRECT", "PHONE_CALL", "INSTANT_EXPERIENCE"] };
 const scope = "meta:ads:write";
-const bid_strategy = { type: "string", enum: ["LOWEST_COST_WITHOUT_CAP", "COST_CAP", "LOWEST_COST_WITH_BID_CAP"] };
+const bid_strategy = { type: "string", enum: ["LOWEST_COST_WITHOUT_CAP", "COST_CAP", "LOWEST_COST_WITH_BID_CAP", "LOWEST_COST_WITH_MIN_ROAS"], description: "LOWEST_COST_WITH_MIN_ROAS só com OUTCOME_SALES no site e a meta VALUE" };
 const family = "ads_manage";
 const ads = { scope, family, method: "POST" } as const;
 const model = {
@@ -87,11 +87,14 @@ export const extendedMeta = {
       lifetime_budget_brl: { type: "number", minimum: 1 },
       start_time: { type: "string", format: "date-time", description: "Início futuro agenda a entrega" },
       end_time: { type: "string", format: "date-time" },
-      optimization_goal: { type: "string", enum: ["LANDING_PAGE_VIEWS", "LINK_CLICKS", "OFFSITE_CONVERSIONS", "REACH", "IMPRESSIONS", "CONVERSATIONS", "LEAD_GENERATION", "QUALITY_LEAD", "QUALITY_CALL", "THRUPLAY"] },
+      optimization_goal: { type: "string", enum: ["LANDING_PAGE_VIEWS", "LINK_CLICKS", "OFFSITE_CONVERSIONS", "REACH", "IMPRESSIONS", "CONVERSATIONS", "LEAD_GENERATION", "QUALITY_LEAD", "QUALITY_CALL", "THRUPLAY", "VALUE"], description: "VALUE busca quem gasta mais (OUTCOME_SALES no site, Pixel com valor das compras)" },
       pixel_event: { type: "string", enum: ["PURCHASE", "INITIATE_CHECKOUT", "ADD_TO_CART", "LEAD", "COMPLETE_REGISTRATION"] },
       attribution: { type: "string", enum: ["7c1v", "7c", "1c1v", "1c"] },
       bid_strategy,
       bid_amount_brl: { type: "number", minimum: 0.01 },
+      min_roas: { type: "number", minimum: 0.01, maximum: 1000, description: "Retorno mínimo (2 = R$ 2 em vendas por R$ 1); obrigatório com LOWEST_COST_WITH_MIN_ROAS, também quando a verba está na campanha" },
+      min_spend_brl: { type: "number", minimum: 1, description: "Gasto mínimo do conjunto, só com verba na campanha (por dia ou no total, conforme a verba da campanha). A Meta busca cumprir, sem garantir" },
+      max_spend_brl: { type: "number", minimum: 1, description: "Gasto máximo do conjunto, só com verba na campanha" },
       audience: {
         type: "object",
         description: "ageMin/ageMax (18-65), genders [1 homens, 2 mulheres], interests [{id,name}], customAudiences e excludedAudiences (ids), places [{latitude,longitude,radiusKm}], zips (CEPs), advantageAudience, placements {automatic:true} (Advantage+, a Meta escolhe) ou {automatic:false, positions:{facebook:[feed,profile_feed,marketplace,video_feeds,right_hand_column,story,facebook_reels,instream_video,search], instagram:[stream,profile_feed,explore,explore_home,story,reels,profile_reels,ig_search], messenger:[story], audience_network:[classic,rewarded_video]}, devices:all|mobile|desktop, os:all|android|ios (só com devices mobile)}",
@@ -185,10 +188,10 @@ export const extendedMeta = {
   create_audience: {
     ...ads,
     path: "/ads/audiences",
-    title: "Criar público: lista do CRM (criptografada), visitantes da loja pelo Pixel, engajamento no Instagram ou Facebook, ou semelhante",
+    title: "Criar público: lista do CRM (criptografada), visitantes da loja pelo Pixel, engajamento no Instagram ou Facebook, quem assistiu a um vídeo, quem abriu ou enviou um formulário, ou semelhante",
     properties: {
       name,
-      kind: { type: "string", enum: ["crm", "file", "site", "engagement", "lookalike"] },
+      kind: { type: "string", enum: ["crm", "file", "site", "engagement", "video", "form", "lookalike"] },
       rows: { type: "array", maxItems: 50000, description: "file: [[sha256 do telefone com DDI, sha256 do e-mail minúsculo]], vazio quando não houver; nunca dados em texto", items: { type: "array", minItems: 2, maxItems: 2, items: { type: "string", pattern: "^([a-f0-9]{64})?$" } } },
       url_contains: { type: "string", maxLength: 100, description: "site: só quem visitou páginas cujo endereço contém este trecho" },
       segment: { type: "string", enum: ["all", "qualified", "buyers", "lost"], description: "crm" },
@@ -196,6 +199,10 @@ export const extendedMeta = {
       event: { type: "string", enum: ["PageView", "ViewContent", "AddToCart", "InitiateCheckout", "Purchase"], description: "site" },
       days: { type: "integer", minimum: 1, maximum: 365 },
       source: { type: "string", enum: ["instagram", "facebook"], description: "engagement" },
+      video_ids: { type: "array", minItems: 1, maxItems: 50, items: id, description: "video: vídeos da Página ou da conta de anúncios" },
+      video_event: { type: "string", enum: ["video_watched", "video_view_10s", "video_view_15s", "video_view_25_percent", "video_view_50_percent", "video_view_75_percent", "video_completed"], description: "video: quanto a pessoa assistiu" },
+      form_ids: { type: "array", minItems: 1, maxItems: 50, items: id, description: "form: formulários da Página" },
+      form_event: { type: "string", enum: ["lead_generation_dropoff", "lead_generation_opened", "lead_generation_submitted"], description: "form: abriu e não enviou, abriu, ou enviou (days até 90)" },
       origin_audience_id: id,
       percent: { type: "integer", minimum: 1, maximum: 10, description: "lookalike: 1 = mais parecido" },
     },

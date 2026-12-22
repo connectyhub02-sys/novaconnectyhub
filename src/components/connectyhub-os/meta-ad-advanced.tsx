@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { CalendarClock, FileText, Rocket, X } from "lucide-react";
 import { brl, type AdDestination } from "@/lib/meta/ad-options";
-import { bidStrategies, describeStart, objectiveChoices, type Interest } from "@/lib/meta/ad-structure";
+import { MIN_ROAS } from "@/lib/meta/ads-planning-model";
+import { bidStrategies, valueBidStrategies, describeStart, objectiveChoices, type Interest } from "@/lib/meta/ad-structure";
 import { attributionChoices, type Attribution } from "@/lib/meta/ads-rules-model";
 import { initialPlacements, toPlacements, type PlacementState } from "./meta-placements";
 import { adInput, MoneyInput } from "./meta-ad-parts";
@@ -14,6 +15,8 @@ const chip = (active: boolean) => `rounded-full px-3 py-1 text-xs ${active ? "bg
 /* ---------- Structure: objective, optimization, budget and bidding ---------- */
 
 export type Structure = { objective: string; goalIndex: number; budgetMode: "ADSET" | "CAMPAIGN"; budgetType: "daily" | "total"; bid: string; bidAmount: number;
+  /** Minimum return per R$ 1, only with the "highest value" goal. */
+  minRoas?: number;
   /** Conversion window for website goals measured by the Pixel (Meta's default when absent). */
   attribution?: Attribution };
 export const initialStructure = (destination: AdDestination): Structure =>
@@ -24,7 +27,10 @@ export function structureGoal(destination: AdDestination, s: Structure) {
 }
 /** Keeps the structure valid when the destination changes (e.g. WhatsApp has no "Reconhecimento"). */
 export function fitStructure(destination: AdDestination, s: Structure): Structure {
-  return objectiveChoices[destination].some(c => c.objective === s.objective) ? s : { ...s, objective: objectiveChoices[destination][0].objective, goalIndex: 0 };
+  const fitted = objectiveChoices[destination].some(c => c.objective === s.objective) ? s : { ...s, objective: objectiveChoices[destination][0].objective, goalIndex: 0 };
+  // The highest-value goal and the other goals do not share cost caps and minimum return.
+  const allowed = (structureGoal(destination, fitted).value === "VALUE" ? valueBidStrategies : bidStrategies).some(b => b.value === fitted.bid);
+  return allowed ? fitted : { ...fitted, bid: "LOWEST_COST_WITHOUT_CAP", bidAmount: 0 };
 }
 
 export function StructureFields({ destination, value, onChange, pixelReady }: { destination: AdDestination; value: Structure; onChange: (v: Structure) => void; pixelReady: boolean }) {
@@ -63,8 +69,11 @@ export function StructureFields({ destination, value, onChange, pixelReady }: { 
     </div>
     <label className={label}>Lance
       <select className={adInput} value={value.bid} onChange={e => onChange({ ...value, bid: e.target.value })}>
-        {bidStrategies.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}</select></label>
-    {value.bid !== "LOWEST_COST_WITHOUT_CAP" && <MoneyInput label={value.bid === "COST_CAP" ? "Custo-alvo por resultado" : "Lance máximo"} value={value.bidAmount} onChange={v => onChange({ ...value, bidAmount: v })}
+        {(goal.value === "VALUE" ? valueBidStrategies : bidStrategies).map(b => <option key={b.value} value={b.value}>{b.label}</option>)}</select></label>
+    {goal.value === "VALUE" && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">A Meta procura quem gasta mais, não só quem compra. Precisa que a loja já registre compras com valor pelo Pixel; com poucas vendas, prefira a meta Compras.</p>}
+    {value.bid === MIN_ROAS && <label className={label}>Retorno mínimo<input className={adInput} type="number" min={0.01} max={1000} step={0.1} placeholder="Ex.: 2" value={value.minRoas ?? ""} onChange={e => onChange({ ...value, minRoas: Number(e.target.value) || undefined })}/>
+      <span className="mt-1 block font-normal text-slate-400">2 quer dizer R$ 2 em vendas para cada R$ 1 gasto. Alto demais, o anúncio pode não aparecer.</span></label>}
+    {value.bid !== "LOWEST_COST_WITHOUT_CAP" && value.bid !== MIN_ROAS && <MoneyInput label={value.bid === "COST_CAP" ? "Custo-alvo por resultado" : "Lance máximo"} value={value.bidAmount} onChange={v => onChange({ ...value, bidAmount: v })}
       hint="A Meta tenta não passar deste valor. Muito baixo pode deixar a campanha sem entrega."/>}
   </div>;
 }
@@ -210,7 +219,8 @@ export function adsetFields(destination: AdDestination, s: Structure, budget: nu
   return {
     optimization_goal: goal.value, ...(goal.pixelEvent ? { pixel_event: goal.pixelEvent, ...(s.attribution ? { attribution: s.attribution } : {}) } : {}),
     ...(s.budgetMode === "ADSET" ? { ...(s.budgetType === "daily" ? { daily_budget_brl: budget } : { lifetime_budget_brl: budget }), bid_strategy: s.bid } : {}),
-    ...(s.bid !== "LOWEST_COST_WITHOUT_CAP" && s.bidAmount > 0 ? { bid_amount_brl: s.bidAmount } : {}),
+    ...(s.bid === MIN_ROAS && s.minRoas ? { min_roas: s.minRoas } : {}),
+    ...(s.bid !== "LOWEST_COST_WITHOUT_CAP" && s.bid !== MIN_ROAS && s.bidAmount > 0 ? { bid_amount_brl: s.bidAmount } : {}),
     ...(times.start ? { start_time: times.start } : {}), end_time: times.end,
     audience: audienceBody(audience, special),
   };

@@ -27,24 +27,32 @@ async function postJson<T>(url: string, body: Record<string, unknown>): Promise<
 }
 
 /* ---------- Change history ("Histórico de atividades") ---------- */
-export function HistoryPanel({ base, names, onClose }: { base: string; names: Record<string, string>; onClose: () => void }) {
-  const [entries, setEntries] = useState<HistoryEntry[]>([]), [more, setMore] = useState<string | null>(null), [error, setError] = useState(""), [loading, setLoading] = useState(true), [before, setBefore] = useState<string | null>(null);
+export function HistoryPanel(props: { base: string; names: Record<string, string>; onClose: () => void }) {
+  const [source, setSource] = useState<"panel" | "meta">("panel");
+  return drawer("Histórico de alterações", props.onClose, <>
+    <div role="tablist" aria-label="Origem das mudanças" className="flex border-b border-slate-200 px-4">{([["panel", "Pelo painel"], ["meta", "Direto na Meta"]] as const).map(([id, label]) =>
+      <button key={id} type="button" role="tab" aria-selected={source === id} onClick={() => setSource(id)} className={`-mb-px border-b-2 px-3 py-2 text-xs font-semibold ${source === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-600 hover:text-slate-900"}`}>{label}</button>)}</div>
+    <HistoryList key={source} base={props.base} names={props.names} source={source}/></>);
+}
+function HistoryList({ base, names, source }: { base: string; names: Record<string, string>; source: "panel" | "meta" }) {
+  const [entries, setEntries] = useState<HistoryEntry[]>([]), [more, setMore] = useState<string | null>(null), [error, setError] = useState(""), [loading, setLoading] = useState(true), [before, setBefore] = useState<string | null>(null), [window, setWindow] = useState(30);
   useEffect(() => {
     const abort = new AbortController();
-    getJson<{ entries: HistoryEntry[]; more: string | null }>(`${base}&view=history${before ? `&before=${encodeURIComponent(before)}` : ""}`, abort.signal)
-      .then(d => { setEntries(e => before ? [...e, ...d.entries] : d.entries); setMore(d.more); setError(""); })
+    const url = source === "meta" ? `${base.replace("/meta-ads-manager", "/meta-ads-planning")}&view=activity${before ? `&after=${encodeURIComponent(before)}` : ""}` : `${base}&view=history${before ? `&before=${encodeURIComponent(before)}` : ""}`;
+    getJson<{ entries: HistoryEntry[]; more: string | null; days?: number }>(url, abort.signal)
+      .then(d => { if (d.days) setWindow(d.days); setEntries(e => before ? [...e, ...d.entries] : d.entries); setMore(d.more); setError(""); })
       .catch(e => { if (!abort.signal.aborted) setError(e instanceof Error ? e.message : "Falha de conexão."); })
       .finally(() => { if (!abort.signal.aborted) setLoading(false); });
     return () => abort.abort();
-  }, [base, before]);
+  }, [base, before, source]);
   const days = useMemo(() => {
     const groups: { day: string; items: HistoryEntry[] }[] = [];
     for (const e of entries) { const day = new Date(e.at).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }); const g = groups.at(-1);
       if (g?.day === day) g.items.push(e); else groups.push({ day, items: [e] }); }
     return groups;
   }, [entries]);
-  return drawer("Histórico de alterações", onClose, <div className="flex-1 overflow-y-auto p-4 text-sm">
-    <p className="mb-3 text-xs text-slate-500">Tudo o que foi mudado nos anúncios pelo painel, pela API ou pelo Max, com quem fez. Mudanças feitas direto no site da Meta aparecem no histórico de lá.</p>
+  return <div className="flex-1 overflow-y-auto p-4 text-sm">
+    <p className="mb-3 text-xs text-slate-500">{source === "meta" ? `O que a Meta registrou nos últimos ${window} dias fora do painel: mudanças feitas no site dela, aprovações, reprovações e cobranças.` : "Tudo o que foi mudado nos anúncios pelo painel, pela API ou pelo Max, com quem fez. O que foi mudado no site da Meta está na outra aba."}</p>
     {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
     {!entries.length && loading && <p className="flex items-center gap-2 text-slate-500"><Loader2 size={14} className="animate-spin"/>Carregando…</p>}
     {!entries.length && !loading && !error && <p className="text-slate-500">Nenhuma alteração registrada ainda.</p>}
@@ -56,7 +64,7 @@ export function HistoryPanel({ base, names, onClose }: { base: string; names: Re
         {e.uncertain && <p className="mt-0.5 flex items-center gap-1 text-[11px] text-amber-700"><AlertTriangle size={11}/>A Meta não confirmou esta mudança na hora. Confira o item.</p>}
       </li>)}</ol></section>)}
     {more && <button type="button" disabled={loading} onClick={() => { setLoading(true); setBefore(more); }} className="w-full rounded-lg border border-slate-300 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{loading ? "Carregando…" : "Ver mais antigas"}</button>}
-  </div>);
+  </div>;
 }
 
 /* ---------- Bulk edit ("Editar em massa") ---------- */

@@ -1,16 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Copy, FileSpreadsheet, Heart, ShoppingCart, Users } from "lucide-react";
+import { ClipboardList, Copy, FileSpreadsheet, Film, Heart, ShoppingCart, Users } from "lucide-react";
 import { hashContacts, readContacts } from "@/lib/meta/audience-file";
+import { formEvents, videoEvents } from "@/lib/meta/ads-planning-model";
 import { adInput } from "./meta-ad-parts";
+import { planningUrl } from "./meta-ads-planning";
 
 type Audience = { id: string; name: string; subtype: string; size: number | null };
-type Kind = "crm" | "file" | "site" | "engagement" | "lookalike";
+type Source = { id: string; name: string; origin: string; picture?: string | null; created?: string | null };
+type Kind = "crm" | "file" | "site" | "engagement" | "video" | "form" | "lookalike";
 const kinds: { id: Kind; label: string; hint: string; Icon: typeof Users }[] = [
   { id: "crm", label: "Clientes do CRM", hint: "Contatos do seu CRM, criptografados. Para anunciar de novo ou excluir quem já comprou.", Icon: Users },
   { id: "file", label: "Planilha de clientes", hint: "Uma lista sua (CSV ou colada) com telefone e/ou e-mail. Criptografada no seu computador.", Icon: FileSpreadsheet },
   { id: "site", label: "Visitantes da loja", hint: "Quem visitou, pôs no carrinho ou comprou na sua loja (Pixel).", Icon: ShoppingCart },
   { id: "engagement", label: "Engajou no Instagram ou Facebook", hint: "Quem curtiu, comentou, salvou ou mandou mensagem.", Icon: Heart },
+  { id: "video", label: "Assistiu aos seus vídeos", hint: "Quem viu um vídeo da Página ou de um anúncio, por poucos segundos ou até o fim.", Icon: Film },
+  { id: "form", label: "Abriu o formulário", hint: "Quem abriu e não enviou, para chamar de novo, ou quem enviou, para excluir.", Icon: ClipboardList },
   { id: "lookalike", label: "Semelhante", hint: "Pessoas parecidas com um público que você já tem (ex.: compradores).", Icon: Copy },
 ];
 const subtypeLabel: Record<string, string> = { CUSTOM: "Lista de clientes", WEBSITE: "Loja (Pixel)", ENGAGEMENT: "Engajamento", LOOKALIKE: "Semelhante", IG_BUSINESS: "Instagram" };
@@ -19,7 +24,8 @@ const subtypeLabel: Record<string, string> = { CUSTOM: "Lista de clientes", WEBS
 export function MetaAudiencesPanel({ companyId }: { companyId?: string }) {
   const url = "/api/dashboard/meta-tools?" + new URLSearchParams(companyId ? { companyId } : {});
   const [list, setList] = useState<Audience[] | null>(null), [kind, setKind] = useState<Kind>("crm"), [nonce, setNonce] = useState(0);
-  const [form, setForm] = useState({ name: "", segment: "buyers", consent: false, event: "PageView", days: 30, source: "instagram", origin: "", percent: 1, url: "" });
+  const [form, setForm] = useState({ name: "", segment: "buyers", consent: false, event: "PageView", days: 30, source: "instagram", origin: "", percent: 1, url: "", videos: [] as string[], videoEvent: "video_view_50_percent", forms: [] as string[], formEvent: "lead_generation_dropoff" });
+  const [sources, setSources] = useState<Partial<Record<"video" | "form", { items: Source[]; note: string }>>>({});
   const [sheet, setSheet] = useState<{ rows: [string, string][]; skipped: number; tooMany: boolean; file: string } | null>(null);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(""), [error, setError] = useState("");
   useEffect(() => {
@@ -28,6 +34,23 @@ export function MetaAudiencesPanel({ companyId }: { companyId?: string }) {
       .catch(e => { if (!abort.signal.aborted) { setList([]); setError(e instanceof Error ? e.message : "Não foi possível ler os públicos."); } });
     return () => abort.abort();
   }, [url, nonce]);
+  const need = (kind === "video" || kind === "form") && !sources[kind] ? kind : null;
+  useEffect(() => {
+    if (!need) return;
+    const abort = new AbortController();
+    fetch(`${planningUrl(companyId)}&view=${need === "video" ? "videos" : "forms"}`, { cache: "no-store", signal: abort.signal }).then(async r => { const d = await r.json(); if (!r.ok) throw Error(d.error);
+      const items: Source[] = need === "video" ? d.videos : (d.forms ?? []).map((f: { id: string; name: string; status: string }) => ({ id: f.id, name: f.name, origin: f.status === "ACTIVE" ? "" : "Arquivado" }));
+      setSources(s => ({ ...s, [need]: { items, note: d.partial ? "A Meta liberou só uma parte dos vídeos agora." : "" } })); })
+      .catch(e => { if (!abort.signal.aborted) setSources(s => ({ ...s, [need]: { items: [], note: e instanceof Error && e.message ? e.message : "Não foi possível carregar a lista." } })); });
+    return () => abort.abort();
+  }, [need, companyId]);
+  const picker = (key: "videos" | "forms", source: "video" | "form", empty: string) => { const data = sources[source]; return <div>
+    {!data ? <p className="text-xs text-slate-500">Carregando…</p> : <>{data.note && <p className="mb-1 text-xs text-amber-800">{data.note}</p>}
+      {!data.items.length && !data.note && <p className="text-xs text-slate-500">{empty}</p>}
+      {data.items.length > 0 && <ul className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2">{data.items.map(v => <li key={v.id}><label className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-xs hover:bg-slate-50">
+        <input type="checkbox" checked={form[key].includes(v.id)} onChange={() => set({ [key]: form[key].includes(v.id) ? form[key].filter(x => x !== v.id) : [...form[key], v.id].slice(0, 50) })}/>
+        {v.picture && <img src={v.picture} alt="" className="size-9 rounded object-cover"/>}{/* eslint-disable-line @next/next/no-img-element -- Meta CDN */}
+        <span className="min-w-0 flex-1 truncate">{v.name}</span><span className="shrink-0 text-slate-500">{[v.origin, v.created ? new Date(v.created).toLocaleDateString("pt-BR") : ""].filter(Boolean).join(" · ")}</span></label></li>)}</ul>}</>}</div>; };
   const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch });
   async function create() {
     setBusy(true); setError(""); setMessage("");
@@ -35,6 +58,7 @@ export function MetaAudiencesPanel({ companyId }: { companyId?: string }) {
     if (kind === "file" && sheet) { setMessage("Criptografando os contatos no seu computador…"); rows = await hashContacts(sheet.rows); }
     const body = { name: form.name.trim(), kind, ...(kind === "crm" ? { segment: form.segment, consent: form.consent } : {}), ...(kind === "file" ? { rows, consent: form.consent } : {}),
       ...(kind === "site" ? { event: form.event, days: form.days, ...(form.url.trim() ? { url_contains: form.url.trim() } : {}) } : {}),
+      ...(kind === "video" ? { video_ids: form.videos, video_event: form.videoEvent } : {}), ...(kind === "form" ? { form_ids: form.forms, form_event: form.formEvent, days: Math.max(1, Math.min(90, form.days)) } : {}),
       ...(kind === "engagement" ? { source: form.source, days: form.days } : {}), ...(kind === "lookalike" ? { origin_audience_id: form.origin, percent: form.percent } : {}) };
     try {
       const r = await fetch(url + "&action=create_audience", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -44,7 +68,7 @@ export function MetaAudiencesPanel({ companyId }: { companyId?: string }) {
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível criar."); }
     finally { setBusy(false); }
   }
-  const ready = form.name.trim().length > 1 && (kind !== "crm" || form.consent) && (kind !== "file" || (form.consent && (sheet?.rows.length ?? 0) >= 20)) && (kind !== "lookalike" || form.origin);
+  const ready = form.name.trim().length > 1 && (kind !== "crm" || form.consent) && (kind !== "file" || (form.consent && (sheet?.rows.length ?? 0) >= 20)) && (kind !== "lookalike" || form.origin) && (kind !== "video" || form.videos.length > 0) && (kind !== "form" || form.forms.length > 0);
   return <section aria-label="Públicos" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
     <div><h2 className="font-semibold text-slate-900">Públicos do seu ecossistema</h2>
       <p className="text-xs text-slate-500">Use os dados do CRM, da loja e das redes para mostrar o anúncio a quem importa, e para não gastar com quem já comprou.</p></div>
@@ -79,6 +103,15 @@ export function MetaAudiencesPanel({ companyId }: { companyId?: string }) {
       {kind === "engagement" && <div className="grid gap-2 sm:grid-cols-2">
         <label className="block text-xs font-medium text-slate-600">Onde<select className={adInput} value={form.source} onChange={e => set({ source: e.target.value })}><option value="instagram">Instagram</option><option value="facebook">Página do Facebook</option></select></label>
         <label className="block text-xs font-medium text-slate-600">Nos últimos (dias)<input className={adInput} type="number" min={1} max={365} value={form.days} onChange={e => set({ days: Number(e.target.value) || 90 })}/></label>
+      </div>}
+      {kind === "video" && <div className="space-y-2">
+        <label className="block text-xs font-medium text-slate-600">Quem entra<select className={adInput} value={form.videoEvent} onChange={e => set({ videoEvent: e.target.value })}>{Object.entries(videoEvents).map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></label>
+        <p className="text-xs font-medium text-slate-600">Vídeos</p>{picker("videos", "video", "Nenhum vídeo na Página nem na conta de anúncios.")}
+      </div>}
+      {kind === "form" && <div className="space-y-2">
+        <div className="grid gap-2 sm:grid-cols-2"><label className="block text-xs font-medium text-slate-600">Quem entra<select className={adInput} value={form.formEvent} onChange={e => set({ formEvent: e.target.value })}>{Object.entries(formEvents).map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></label>
+          <label className="block text-xs font-medium text-slate-600">Nos últimos (dias, até 90)<input className={adInput} type="number" min={1} max={90} value={form.days} onChange={e => set({ days: Number(e.target.value) || 30 })}/></label></div>
+        <p className="text-xs font-medium text-slate-600">Formulários</p>{picker("forms", "form", "Nenhum formulário nesta Página ainda.")}
       </div>}
       {kind === "lookalike" && <div className="grid gap-2 sm:grid-cols-2">
         <label className="block text-xs font-medium text-slate-600">Parecido com<select className={adInput} value={form.origin} onChange={e => set({ origin: e.target.value })}><option value="">Escolha um público</option>

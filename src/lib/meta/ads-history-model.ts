@@ -3,7 +3,7 @@ const rec = (v: unknown): Record<string, unknown> => v && typeof v === "object" 
 const levelWord: Record<string, string> = { campaign: "Campanha", adset: "Conjunto", ad: "Anúncio" };
 const actionWord: Record<string, string> = {
   rename: "renomeado", pause: "pausado", activate: "ativado", archive: "arquivado", duplicate: "duplicado", budget: "orçamento alterado",
-  schedule: "término alterado", audience: "público alterado", texts: "textos alterados", dayparting: "dias e horários alterados", publish: "publicado",
+  schedule: "término alterado", audience: "público alterado", texts: "textos alterados", dayparting: "dias e horários alterados", limits: "gasto mínimo e máximo alterado", roas: "retorno mínimo alterado", boost: "com aumento de orçamento programado", publish: "publicado",
 };
 const fixed: Record<string, string> = {
   meta_rule_create: "Regra automática criada", meta_rule_enable: "Regra automática ligada", meta_rule_disable: "Regra automática desligada",

@@ -16,9 +16,12 @@ import { SpecialCategory } from "./meta-assisted-campaign";
 import type { CampaignTemplate } from "@/lib/meta/campaign-templates";
 import { VIDEO_VIEWS_GOAL, objectiveChoices, type DayPart } from "@/lib/meta/ad-structure";
 import {
-  AudienceFields, PublishChoice, ScheduleFields, StructureFields, adsetFields, structureGoal, approvedSpend, campaignFields, fitStructure, initialAudience, initialSchedule, initialStructure, scheduleTimes, spendText,
+  AudienceFields, audienceBody, PublishChoice, ScheduleFields, StructureFields, adsetFields, structureGoal, approvedSpend, campaignFields, fitStructure, initialAudience, initialSchedule, initialStructure, scheduleTimes, spendText,
   type AudienceState, type PublishMode, type ScheduleState, type Structure,
 } from "./meta-ad-advanced";
+
+import { AudiencePresets, EstimatePanel } from "./meta-ads-planning";
+import { MIN_ROAS, type AudiencePreset } from "@/lib/meta/ads-planning-model";
 
 type Receipt = { id?: string; image_hash?: string; video_id?: string; receipt?: string; text_options_note?: string };
 const card = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
@@ -30,7 +33,9 @@ type AdDraft = { name: string; format: "image" | "video" | "carousel" | "post" |
   post?: PickedPost | null; storyMedia?: GalleryMedia[] };
 type SetDraft = { name: string; where: "country" | "cities"; cities: City[]; budget: number; audience: AudienceState; ads: AdDraft[]; dayparts?: DayPart[];
   /** Frequency cap of reach and ThruPlay ad sets: at most `times` impressions per person every `days` days. */
-  frequency?: { times: number; days: number } | null };
+  frequency?: { times: number; days: number } | null;
+  /** Spend limits under a campaign budget (0 or absent = none). */
+  minSpend?: number; maxSpend?: number };
 type Selection = { kind: "campaign" | "set" | "ad"; set: number; ad: number };
 const copyAd = (a: AdDraft): AdDraft => ({ ...a, name: a.name ? `${a.name} (cópia)` : "", media: [...a.media], storyMedia: [...(a.storyMedia ?? [])], cardTitles: [...(a.cardTitles ?? [])], enhancements: [...(a.enhancements ?? [])], texts: { ...a.texts, extraMessages: [...(a.texts.extraMessages ?? [])], extraHeadlines: [...(a.texts.extraHeadlines ?? [])] } });
 const copySet = (s: SetDraft): SetDraft => ({ ...s, name: s.name ? `${s.name} (cópia)` : "", cities: [...s.cities], audience: { ...s.audience }, ads: s.ads.map(copyAd) });
@@ -85,17 +90,18 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
   let tagProblem = "";
   try { if (destination === "WEBSITE") parseExtraUrlTags(urlTags); } catch (e) { tagProblem = e instanceof Error ? e.message : "Parâmetros inválidos."; }
   const partsOk = (s: SetDraft) => shape.budgetType === "total" || !(s.dayparts?.length);
-  const setOk = (s: SetDraft) => (s.where === "country" || s.cities.length > 0) && (cbo || s.budget >= 1) && partsOk(s) && (s.dayparts ?? []).every(p => p.days.length > 0 && p.endHour - p.startHour >= 1);
+  const limitsOk = (s: SetDraft) => !cbo || ((!s.minSpend || s.minSpend >= 1) && (!s.maxSpend || s.maxSpend >= 1) && (s.minSpend ?? 0) <= budget && (!s.maxSpend || (s.minSpend ?? 0) <= s.maxSpend));
+  const setOk = (s: SetDraft) => limitsOk(s) && (s.where === "country" || s.cities.length > 0) && (cbo || s.budget >= 1) && partsOk(s) && (s.dayparts ?? []).every(p => p.days.length > 0 && p.endHour - p.startHour >= 1);
   const postOk = destination !== "LEAD_FORM" && destination !== "PHONE_CALL";
   const flexOk = destination === "WEBSITE";
   const capOk = ["REACH", "THRUPLAY"].includes(structureGoal(destination, shape).value);
   const adOk = (a: AdDraft) => a.format === "flex" ? flexOk && !videoViews && a.media.length >= 2 && a.media.length <= 10 && a.texts.message.trim().length >= 10 : a.format === "post" ? Boolean(a.post) && postOk && (!videoViews || /video|reels/.test(a.post?.kind ?? ""))
     : (a.format === "carousel" ? a.media.length >= 2 && a.media.length <= 10 : a.media.length === 1) && a.texts.message.trim().length >= 10 && (!videoViews || a.format === "video");
   const campaignOk = Boolean(setup) && name.trim().length > 0 && destinationReady(dest, setup!, pixelProblem) && (!cbo || budget >= 1) && !tagProblem && (!salesPlus || cbo) &&
-    (shape.bid === "LOWEST_COST_WITHOUT_CAP" || shape.bidAmount > 0) && (schedule.startMode === "now" || Boolean(schedule.startAt));
+    (shape.bid === "LOWEST_COST_WITHOUT_CAP" || (shape.bid === MIN_ROAS ? Boolean(shape.minRoas && shape.minRoas >= 0.01 && shape.minRoas <= 1000) : shape.bidAmount > 0)) && (schedule.startMode === "now" || Boolean(schedule.startAt));
   const ready = campaignOk && sets.every(s => setOk(s) && s.ads.every(adOk));
   const total = cbo ? budget : sets.reduce((n, s) => n + s.budget, 0);
-  const missing = [!campaignOk && "campanha (nome, destino, verba, início)", ...sets.flatMap((s, i) => [!setOk(s) && `conjunto ${i + 1} (cidades ou verba)`, ...s.ads.map((a, j) => !adOk(a) && `anúncio ${i + 1}.${j + 1} (material e texto)`)])].filter(Boolean);
+  const missing = [!campaignOk && "campanha (nome, destino, verba, início)", ...sets.flatMap((s, i) => [!setOk(s) && `conjunto ${i + 1} (cidades, verba ou limites)`, ...s.ads.map((a, j) => !adOk(a) && `anúncio ${i + 1}.${j + 1} (material e texto)`)])].filter(Boolean);
 
   async function submit(chosen: PublishMode = mode) {
     if (!setup || busy || uncertain || done.published || !ready) return;
@@ -129,6 +135,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
         const setName = (s.name.trim() || (sets.length > 1 ? `${title} · Conjunto ${i + 1}` : title)).slice(0, 150);
         const set = await step(`set:${i}`, `Criando o conjunto ${i + 1}`, "create_adset", { name: setName, country: "BR", city_keys: s.where === "cities" ? s.cities.map(c => c.key) : undefined, destination,
           ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, ...adsetFields(destination, shape, s.budget, schedule, s.audience, special),
+          ...(cbo && s.minSpend ? { min_spend_brl: s.minSpend } : {}), ...(cbo && s.maxSpend ? { max_spend_brl: s.maxSpend } : {}),
           ...(salesPlus ? { advantage_plus: true } : {}), ...(shape.budgetType === "total" && s.dayparts?.length ? { dayparts: s.dayparts } : {}),
           ...(capOk && s.frequency ? { frequency_cap: { interval_days: s.frequency.days, max_frequency: s.frequency.times } } : {}) });
         for (const [j, a] of s.ads.entries()) {
@@ -205,7 +212,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
         </nav>
         <div className="min-w-0 space-y-4">
           {preset && <p className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">Modelo &quot;{preset.name}&quot; aplicado. {preset.why} Revise tudo antes de publicar.{preset.audienceHint ? ` ${preset.audienceHint}` : ""}</p>}
-          <fieldset disabled={locked} className="space-y-4">
+          <fieldset disabled={locked} className="min-w-0 space-y-4">
             {sel.kind === "campaign" && <>
               <p className="text-sm text-slate-600">Como no Gerenciador da Meta: a campanha define o objetivo; cada conjunto, o público e a verba; cada anúncio, o material e os textos. Use a barra ao lado para criar vários conjuntos e anúncios.</p>
               <div className={section}><p className={heading}>Campanha</p>
@@ -244,6 +251,14 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
                   <MoneyInput label={shape.budgetType === "daily" ? "Verba deste conjunto por dia" : "Verba total deste conjunto"} value={cur.budget} onChange={v => patchSet({ budget: v })} hint={shape.budgetType === "daily" ? "No máximo R$ 100.000,00 por dia." : undefined}/>
                   {shape.budgetType === "daily" && <BudgetChips value={cur.budget} onChange={v => patchSet({ budget: v })}/>}
                 </>}
+                {cbo && <div className="space-y-1"><div className="grid gap-2 sm:grid-cols-2">
+                  <label className="block text-xs font-medium text-slate-600">Gasto mínimo {shape.budgetType === "daily" ? "por dia" : "no total"} (opcional)<input type="number" min={1} step="0.01" className={adInput} placeholder="Sem mínimo" value={cur.minSpend || ""} onChange={e => patchSet({ minSpend: Number(e.target.value) || 0 })}/></label>
+                  <label className="block text-xs font-medium text-slate-600">Gasto máximo {shape.budgetType === "daily" ? "por dia" : "no total"} (opcional)<input type="number" min={1} step="0.01" className={adInput} placeholder="Sem máximo" value={cur.maxSpend || ""} onChange={e => patchSet({ maxSpend: Number(e.target.value) || 0 })}/></label></div>
+                  <p className="text-[11px] text-slate-500">A verba está na campanha ({spendText(budget, shape.budgetType, days)}). Use os limites para um conjunto não ficar sem verba nem gastar tudo sozinho. A Meta tenta cumprir o mínimo, sem garantir.</p>
+                  {!limitsOk(cur) && <p className="text-xs text-rose-700">Confira os limites: a partir de R$ 1, mínimo até a verba da campanha e não maior que o máximo.</p>}</div>}
+              </div>
+              <div className={section}><p className={heading}>Públicos prontos</p>
+                <AudiencePresets companyId={companyId} current={{ where: cur.where, cities: cur.cities, audience: cur.audience } as AudiencePreset} onApply={p => patchSet({ where: p.where, cities: p.cities, audience: { ...p.audience } })}/>
               </div>
               <div className={section}><p className={heading}>Localização</p>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -319,7 +334,9 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
               hint={ready ? undefined : `Falta completar: ${missing.join(", ")}.`}/>}
           {!busy && (started || uncertain) && <button type="button" className="text-sm text-blue-700" onClick={() => { setDone({}); setUncertain(false); setError(""); setSets(v => v.slice(0, 1).map(s => ({ ...s, ads: s.ads.slice(0, 1).map(a => ({ ...a, media: [] })) }))); setSel({ kind: "campaign", set: 0, ad: 0 }); setName(""); }}>Começar outra (o que já foi criado continua na Meta)</button>}
         </div>
-        <aside className="lg:sticky lg:top-4 lg:self-start">
+        <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
+          {sel.kind !== "ad" && <EstimatePanel companyId={companyId} audience={{ ...audienceBody(cur.audience, special), ...(salesPlus ? { advantageAudience: true, placements: { automatic: true } } : {}) }} cityKeys={cur.where === "cities" ? cur.cities.map(c => c.key) : []} needsCity={cur.where === "cities" && !cur.cities.length}
+            special={special} objective={shape.objective} goal={structureGoal(destination, shape).value} pixelEvent={structureGoal(destination, shape).pixelEvent} daily={(cbo ? budget : cur.budget) / (shape.budgetType === "total" ? Math.max(1, days) : 1)} sharedBudget={cbo && sets.length > 1}/>}
           <p className="mb-1 text-[11px] text-slate-500">Anúncio {sel.set + 1}.{Math.min(sel.ad, cur.ads.length - 1) + 1}</p>
           {curAd.format === "post" ? <div className="overflow-hidden rounded-xl border border-slate-200">
             {curAd.post?.image ? <img src={curAd.post.image} alt="" className="w-full object-cover"/> : <p className="p-4 text-xs text-slate-500">Escolha uma publicação.</p>}{/* eslint-disable-line @next/next/no-img-element -- Meta CDN */}

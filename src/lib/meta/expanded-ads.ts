@@ -11,8 +11,9 @@ import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/li
 import { buildPublicObjectUrl, loadR2Config } from "@/lib/storage/r2";
 import { BASE_URL_TAGS, MAX_TEXT_OPTIONS, ctaAllowed, parseExtraUrlTags, phoneE164, withUrlTags, type AdDestination } from "./ad-options";
 import { attributionChoices, type Attribution } from "./ads-rules-model";
+import { MIN_ROAS, roasFloor, spendLimitFields } from "./ads-planning-model";
 import { enhancementSpec } from "./creative-enhancements";
-import { bidStrategies, buildTargeting, defaultObjective, describeStart, findGoal, objectiveChoices, parseDayparts, parseSchedule } from "./ad-structure";
+import { bidStrategies, valueBidStrategies, buildTargeting, defaultObjective, describeStart, findGoal, objectiveChoices, parseDayparts, parseSchedule } from "./ad-structure";
 import { pixelConfiguration } from "./pixel-conversions";
 import { activateTree, readCampaignTree, treeSpend } from "./campaign-publish";
 import { recordCampaign } from "./lead-journey";
@@ -32,7 +33,7 @@ function graphId(value: unknown) {
 }
 function bid(value: unknown) {
   const v = value === undefined ? "LOWEST_COST_WITHOUT_CAP" : String(value);
-  if (!bidStrategies.some(b => b.value === v)) throw Error("Estratégia de lance inválida.");
+  if (![...bidStrategies, ...valueBidStrategies].some(b => b.value === v)) throw Error("Estratégia de lance inválida.");
   return v;
 }
 function website(value: unknown) {
@@ -245,6 +246,7 @@ export async function createAdPart(
       if (daily === undefined && (cents < 100 || cap === null || cents > cap * 100 * 90)) throw Error("Verba total fora do limite.");
       budget[daily !== undefined ? "daily_budget" : "lifetime_budget"] = String(cents);
       budget.bid_strategy = bid(b.bid_strategy);
+      if (budget.bid_strategy === MIN_ROAS && (destination !== "WEBSITE" || objective !== "OUTCOME_SALES")) throw Error("O retorno mínimo vale só para vendas no site ou na loja.");
     }
     const created = await write("campaigns", {
       name,
@@ -270,7 +272,7 @@ export async function createAdPart(
     const campaign_id = graphId(b.campaign_id);
     const campaign = await parent(
       campaign_id,
-      "status,objective,daily_budget,lifetime_budget,special_ad_categories,special_ad_category_country",
+      "status,objective,daily_budget,lifetime_budget,bid_strategy,special_ad_categories,special_ad_category_country",
     );
     if (campaign.status !== "PAUSED" || !objectiveChoices[destination].some(c => c.objective === campaign.objective))
       throw Error("Use a campanha pausada do destino escolhido.");
@@ -309,7 +311,16 @@ export async function createAdPart(
     }
     const strategy = campaignBudget ? null : bid(b.bid_strategy);
     const bidAmount = b.bid_amount_brl === undefined ? null : cents(b.bid_amount_brl);
-    if (strategy && strategy !== "LOWEST_COST_WITHOUT_CAP" && !bidAmount) throw Error("Informe o valor do custo-alvo ou do lance.");
+    if (strategy && strategy !== "LOWEST_COST_WITHOUT_CAP" && strategy !== MIN_ROAS && !bidAmount) throw Error("Informe o valor do custo-alvo ou do lance.");
+    // Highest purchase value: no cost or bid cap; the minimum return stays on the ad set even with the campaign's budget.
+    const effectiveBid = strategy ?? String(campaign.bid_strategy ?? "");
+    if (effectiveBid === MIN_ROAS && goal.value !== "VALUE") throw Error("O retorno mínimo exige a meta de maior valor em compras.");
+    if (goal.value === "VALUE" && (bidAmount || !["", "LOWEST_COST_WITHOUT_CAP", MIN_ROAS].includes(effectiveBid))) throw Error("Com a meta de maior valor em compras, use o lance automático ou o retorno mínimo.");
+    if (b.min_roas !== undefined && effectiveBid !== MIN_ROAS) throw Error("Escolha o lance de retorno mínimo para informar o retorno.");
+    const floor = effectiveBid === MIN_ROAS ? roasFloor(b.min_roas) : null;
+    const target = (v: unknown) => v === undefined || v === null ? null : typeof v === "number" ? v : Number.NaN;
+    const limits = b.min_spend_brl === undefined && b.max_spend_brl === undefined ? {}
+      : spendLimitFields({ dailyMinor: Number(campaign.daily_budget) || 0, lifetimeMinor: Number(campaign.lifetime_budget) || 0 }, target(b.min_spend_brl), target(b.max_spend_brl));
     const end = schedule.end;
     // Ad scheduling (days and hours): Meta accepts it only with a budget for the whole period.
     const dayparts = parseDayparts(b.dayparts);
@@ -343,6 +354,8 @@ export async function createAdPart(
       ...(end !== null ? { end_time: new Date(end).toISOString() } : {}),
       ...(strategy ? { bid_strategy: strategy } : {}),
       ...(bidAmount ? { bid_amount: String(bidAmount) } : {}),
+      ...(floor ? { bid_constraints: JSON.stringify({ roas_average_floor: floor }) } : {}),
+      ...limits,
       optimization_goal: goal.value,
       billing_event: "IMPRESSIONS",
       ...(dayparts?.length ? { pacing_type: JSON.stringify(["day_parting"]), adset_schedule: JSON.stringify(dayparts) } : {}),

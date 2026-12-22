@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, metaRecord, MetaGraphError } from "./ads-leads-context";
 import { pixelConfiguration } from "./pixel-conversions";
+import { formRule, videoRule } from "./ads-planning-model";
+import { listLeadForms } from "./lead-ads";
 
 type Ctx = Parameters<typeof adsLeadsGraph>[0] & { adAccountId: string; pageId: string; instagramId?: string | null };
 type Data = Record<string, unknown>;
@@ -104,6 +106,23 @@ export async function createAudience(client: SupabaseClient, org: string, ctx: C
     const rule = { inclusions: { operator: "or", rules: [{ event_sources: [{ id: String(source), type: instagram ? "ig_business" : "page" }], retention_seconds: days * day,
       filter: { operator: "and", filters: [{ field: "event", operator: "eq", value: instagram ? "ig_business_profile_all" : "page_engaged" }] } }] } };
     return { id: await write({ name, rule: JSON.stringify(rule), prefill: "1" }), name, kind };
+  }
+  if (kind === "video") {
+    // Meta checks that each video belongs to a Page the advertiser can use; the window is Meta's, read back below.
+    const id = await write({ name, subtype: "ENGAGEMENT", rule: JSON.stringify(videoRule(b.video_ids, b.video_event)), prefill: "1" });
+    const made = await adsLeadsGraph(ctx, id, { fields: "id,retention_days" }, false).catch(() => ({} as Data));
+    const kept = Number(made.retention_days);
+    return { id, name, kind, note: `${kept > 0 ? `A Meta guarda quem assistiu nos últimos ${kept} dias. ` : ""}Ela leva algumas horas para formar o público.` };
+  }
+  if (kind === "form") {
+    const own = new Set((await listLeadForms(ctx)).map(f => f.id)), ids = Array.isArray(b.form_ids) ? b.form_ids.map(String) : [];
+    if (ids.some(i => !own.has(i))) throw Error("Escolha formulários desta Página.");
+    const make = (instagram: boolean) => write({ name, rule: JSON.stringify(formRule(ids, b.form_event, b.days, instagram)), prefill: "1" });
+    try { return { id: await make(true), name, kind, note: "A Meta leva algumas horas para formar o público." }; }
+    catch (e) {
+      if (!(e instanceof MetaGraphError && e.definitive)) throw e;
+      return { id: await make(false), name, kind, note: "A Meta leva algumas horas para formar o público. Ele conta só quem abriu o formulário pelo Facebook." };
+    }
   }
   if (kind === "lookalike") {
     const origin = String(b.origin_audience_id ?? "");

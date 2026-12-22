@@ -1,5 +1,6 @@
 "use client";
 import { Fragment, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { BoostSection, RoasFields, SpendLimitFields } from "./meta-ads-planning";
 import { AlertTriangle, Archive, BarChart3, Building2, Columns3, FilePenLine, MessageSquare, Copy, Download, ExternalLink, FileBarChart, FlaskConical, History, Layers, Lightbulb, Maximize2, Zap, Loader2, Megaphone, Pencil, Plus, RefreshCw, Search, ShieldCheck, SplitSquareHorizontal, SquareStack, X } from "lucide-react";
 import type { AdsManagerReport, AdsManagerRow } from "@/lib/meta/ads-manager";
 import { attributionWindows, windowLabels, type AttributionWindow, breakdownLabels, delivery, deliveryColors, resultOf, statusLabels, sumManager, toCsv, type Breakdown, type ManagerLevel, type ManagerMetrics } from "@/lib/meta/ads-manager-model";
@@ -403,6 +404,7 @@ export function EditFields({ row, level, currency, base, companyId, onDone, onCa
   const goals = choice && !choice.goals.find(g => g.value === row.goal)?.pixelEvent ? [...new Map(choice.goals.filter(g => !g.pixelEvent).map(g => [g.value, g])).values()] : [];
   const ownBudget = row.dailyBudget != null || row.lifetimeBudget != null;
   const bidHere = level === "campaign" ? ownBudget : level === "adset" && ownBudget;
+  const valueGoal = level === "adset" && row.goal === "VALUE", campaignRoas = level === "campaign" && row.bidStrategy === "LOWEST_COST_WITH_MIN_ROAS";
   const bidChanged = bid !== (row.bidStrategy ?? "LOWEST_COST_WITHOUT_CAP") || (bid !== "LOWEST_COST_WITHOUT_CAP" && Number(bidAmount) !== row.bidAmount);
   async function swapMedia() {
     const media = newMedia[0]; if (!media) return;
@@ -449,7 +451,10 @@ export function EditFields({ row, level, currency, base, companyId, onDone, onCa
     {level === "adset" && goals.length > 1 && <>
       <p className="text-[11px] text-amber-800">Mudar a meta reinicia o aprendizado da Meta por alguns dias.</p>
       {saveBtn("goal", goal === row.goal, () => save("goal", { action: "delivery", goal }, `Meta alterada para ${goalLabel(goal)}.`))}</>}
-    {bidHere ? <>
+    {valueGoal ? (ownBudget || row.campaignMinRoas ? <RoasFields current={row.minRoas} required={row.campaignMinRoas} saving={busy === "roas"} onSave={v => save("roas", { action: "roas", minRoas: v }, v === null ? "Retorno mínimo retirado." : `Retorno mínimo: ${v.toLocaleString("pt-BR")}.`)}/>
+        : <p className="text-xs text-slate-600">A verba e o lance ficam na campanha, que usa o lance automático.</p>)
+      : campaignRoas ? <p className="text-xs text-slate-600">Esta campanha usa retorno mínimo. O valor fica em cada conjunto de anúncios.</p>
+      : bidHere ? <>
       <label className="block text-xs text-slate-600">Estratégia de lance<select className={field} value={bid} onChange={e => setBid(e.target.value)}>{bidStrategies.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}</select></label>
       {bid !== "LOWEST_COST_WITHOUT_CAP" && <label className="block text-xs text-slate-600">{bid === "COST_CAP" ? "Custo-alvo por resultado" : "Lance máximo"} ({currency})<input type="number" min={0.01} step="0.01" className={field} value={bidAmount} onChange={e => setBidAmount(e.target.value)}/></label>}
       <p className="text-[11px] text-slate-500">Com custo-alvo ou lance máximo, a Meta pode gastar menos que a verba se não achar resultados nesse preço.</p>
@@ -467,6 +472,7 @@ export function EditFields({ row, level, currency, base, companyId, onDone, onCa
       <div className="flex flex-wrap gap-2">{row.dailyBudget != null && <button type="button" onClick={() => onCampaign("budget")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium">Mudar orçamento</button>}
         <button type="button" onClick={() => onCampaign(row.status === "ACTIVE" ? "pause" : "activate")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium">{row.status === "ACTIVE" ? "Pausar campanha" : "Ativar campanha"}</button></div></div>}
     {level === "campaign" && ownBudget && deliverySection()}
+    {level === "campaign" && row.dailyBudget != null && <BoostSection companyId={companyId} level="campaign" id={row.id} name={row.name} currency={currency}/>}
     {level === "adset" && <>
       <div className={section}><p className="text-xs font-semibold text-slate-800">Orçamento</p>
         {row.dailyBudget == null && row.lifetimeBudget == null ? <p className="text-xs text-slate-600">Este conjunto usa o orçamento da campanha (CBO). Mude pela campanha.</p> : <>
@@ -475,6 +481,9 @@ export function EditFields({ row, level, currency, base, companyId, onDone, onCa
           <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" className="mt-0.5" checked={agree} onChange={e => setAgree(e.target.checked)}/>Confirmo o novo orçamento.</label>
           {saveBtn("budget", !agree || !(Number(budget) >= 1) || Number(budget) === (row.dailyBudget ?? row.lifetimeBudget), () => save("budget", { action: "budget", kind: budgetKind, amount: Number(budget), expectedMinor: Math.round((row.dailyBudget ?? row.lifetimeBudget ?? 0) * 100) }, "Orçamento atualizado."))}</>}
       </div>
+      {row.dailyBudget != null && <BoostSection companyId={companyId} level="adset" id={row.id} name={row.name} currency={currency}/>}
+      {row.spendLimits && <div className={section}><p className="text-xs font-semibold text-slate-800">Gasto mínimo e máximo</p>
+        <SpendLimitFields limits={row.spendLimits} currency={currency} saving={busy === "limits"} onSave={(min, max) => save("limits", { action: "limits", min, max }, "Limites de gasto atualizados.")}/></div>}
       {deliverySection()}
       {["REACH", "THRUPLAY"].includes(row.goal ?? "") && <div className={section}><p className="text-xs font-semibold text-slate-800">Limite de frequência</p>
         <p className="text-[11px] text-slate-500">Evita mostrar o anúncio demais para a mesma pessoa. A Meta aceita só em conjuntos de alcance ou ThruPlay.</p>

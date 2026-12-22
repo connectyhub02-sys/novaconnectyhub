@@ -8,6 +8,7 @@ import { mediaReceipt } from "./expanded-ads";
 import type { AdDestination } from "./ad-options";
 import { parseExtraUrlTags, withUrlTags } from "./ad-options";
 import type { ManagerLevel } from "./ads-manager-model";
+import { MIN_ROAS, roasFloor, spendLimitFields } from "./ads-planning-model";
 
 /**
  * Changes made from the Ads Manager table on ad sets and ads (campaigns use campaign-control), plus renaming,
@@ -28,6 +29,8 @@ export type ManagerAction =
   | { action: "dayparting"; level: "adset"; id: string; parts: Record<string, unknown>[] }
   | { action: "media"; level: "ad"; id: string; kind: "image" | "video"; mediaId: string; receipt: string }
   | { action: "delivery"; level: "campaign" | "adset"; id: string; goal?: string; bidStrategy?: string; bidAmount?: number | null }
+  | { action: "limits"; level: "adset"; id: string; min: number | null; max: number | null }
+  | { action: "roas"; level: "adset"; id: string; minRoas: number | null }
   | { action: "frequency"; level: "adset"; id: string; intervalDays: number; maxFrequency: number } | { action: "frequency"; level: "adset"; id: string; intervalDays: null; maxFrequency: null };
 
 const fail = (m: string): never => { throw Error(m); };
@@ -101,6 +104,18 @@ export function parseManagerAction(raw: unknown): ManagerAction {
       if (bidStrategy && bidStrategy !== "LOWEST_COST_WITHOUT_CAP" && amount === null) fail("Informe o valor do custo-alvo ou do lance máximo.");
       if (!goal && !bidStrategy) fail("Nada para mudar.");
       return { action: "delivery", level: level as "campaign" | "adset", id, goal, bidStrategy, bidAmount: amount };
+    }
+    case "limits": {
+      if (level !== "adset") fail("O gasto mínimo e máximo fica no conjunto de anúncios.");
+      confirmed();
+      const value = (v: unknown) => v === null || v === undefined || v === "" ? null : Number(v);
+      return { action: "limits", level: "adset", id, min: value(b.min), max: value(b.max) };
+    }
+    case "roas": {
+      if (level !== "adset") fail("O retorno mínimo fica no conjunto de anúncios.");
+      confirmed();
+      if (b.minRoas !== null) roasFloor(b.minRoas);
+      return { action: "roas", level: "adset", id, minRoas: b.minRoas === null ? null : Number(b.minRoas) };
     }
     case "frequency": {
       if (level !== "adset") fail("O limite de frequência fica no conjunto de anúncios.");
@@ -209,6 +224,21 @@ export async function runManagerAction(client: SupabaseClient, organizationId: s
         write.bid_strategy = input.bidStrategy;
         if (input.bidStrategy !== "LOWEST_COST_WITHOUT_CAP") write.bid_amount = String(Math.round(Number(input.bidAmount) * 100));
       }
+      break;
+    }
+    case "limits": {
+      const set = await owned(ctx, input.id, "campaign{daily_budget,lifetime_budget}"), campaign = metaRecord(set.campaign);
+      write = spendLimitFields({ dailyMinor: minor(campaign.daily_budget), lifetimeMinor: minor(campaign.lifetime_budget) }, input.min, input.max, true); break;
+    }
+    case "roas": {
+      const set = await owned(ctx, input.id, "optimization_goal,campaign{daily_budget,lifetime_budget,bid_strategy}"), campaign = metaRecord(set.campaign);
+      if (set.optimization_goal !== "VALUE") fail("O retorno mínimo vale só para conjuntos com a meta de maior valor em compras.");
+      if (minor(campaign.daily_budget) || minor(campaign.lifetime_budget)) {
+        // The strategy belongs to the campaign here; only the value of this ad set changes.
+        if (campaign.bid_strategy !== MIN_ROAS) fail("A verba está na campanha, que não usa retorno mínimo. Crie a campanha com esse lance.");
+        if (input.minRoas === null) fail("Esta campanha exige um retorno mínimo em cada conjunto.");
+        write = { bid_constraints: JSON.stringify({ roas_average_floor: roasFloor(input.minRoas) }) };
+      } else write = input.minRoas === null ? { bid_strategy: "LOWEST_COST_WITHOUT_CAP", bid_constraints: "{}" } : { bid_strategy: MIN_ROAS, bid_constraints: JSON.stringify({ roas_average_floor: roasFloor(input.minRoas) }) };
       break;
     }
     case "frequency": {

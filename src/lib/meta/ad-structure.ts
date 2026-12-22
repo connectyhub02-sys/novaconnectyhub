@@ -16,7 +16,7 @@ const videoViews: Goal = { value: VIDEO_VIEWS_GOAL, label: "Visualizações do v
 export const objectiveChoices: Record<AdDestination, ObjectiveChoice[]> = {
   WEBSITE: [
     { objective: "OUTCOME_TRAFFIC", label: "Tráfego", hint: "Mais pessoas visitando a página.", goals: [{ value: "LANDING_PAGE_VIEWS", label: "Visualizações da página (quem espera carregar)" }, { value: "LINK_CLICKS", label: "Cliques no link" }] },
-    { objective: "OUTCOME_SALES", label: "Vendas", hint: "A Meta procura quem compra. Usa o Pixel.", goals: [{ value: "OFFSITE_CONVERSIONS", label: "Compras", pixelEvent: "PURCHASE" }, { value: "OFFSITE_CONVERSIONS", label: "Início da finalização da compra", pixelEvent: "INITIATE_CHECKOUT" }, { value: "OFFSITE_CONVERSIONS", label: "Adições ao carrinho", pixelEvent: "ADD_TO_CART" }] },
+    { objective: "OUTCOME_SALES", label: "Vendas", hint: "A Meta procura quem compra. Usa o Pixel.", goals: [{ value: "OFFSITE_CONVERSIONS", label: "Compras", pixelEvent: "PURCHASE" }, { value: "OFFSITE_CONVERSIONS", label: "Início da finalização da compra", pixelEvent: "INITIATE_CHECKOUT" }, { value: "OFFSITE_CONVERSIONS", label: "Adições ao carrinho", pixelEvent: "ADD_TO_CART" }, { value: "VALUE", label: "Maior valor em compras (quem gasta mais)", pixelEvent: "PURCHASE" }] },
     { objective: "OUTCOME_LEADS", label: "Cadastros no site", hint: "A Meta procura quem se cadastra na página. Usa o Pixel.", goals: [{ value: "OFFSITE_CONVERSIONS", label: "Cadastros", pixelEvent: "LEAD" }, { value: "OFFSITE_CONVERSIONS", label: "Cadastros completos", pixelEvent: "COMPLETE_REGISTRATION" }] },
     { objective: "OUTCOME_AWARENESS", label: "Reconhecimento", hint: "Aparecer para o máximo de pessoas.", goals: [{ value: "REACH", label: "Alcance (pessoas diferentes)" }, { value: "IMPRESSIONS", label: "Impressões (vezes exibido)" }, videoViews] },
   ],
@@ -56,6 +56,12 @@ export const bidStrategies = [
   { value: "LOWEST_COST_WITHOUT_CAP", label: "Mais resultados pelo menor custo (recomendado)" },
   { value: "COST_CAP", label: "Custo-alvo por resultado" },
   { value: "LOWEST_COST_WITH_BID_CAP", label: "Lance máximo" },
+] as const;
+
+/** Bidding of ad sets that look for the highest purchase value: Meta accepts no cost or bid cap there, only a minimum return. */
+export const valueBidStrategies = [
+  { value: "LOWEST_COST_WITHOUT_CAP", label: "Maior valor com a verba (recomendado)" },
+  { value: "LOWEST_COST_WITH_MIN_ROAS", label: "Retorno mínimo sobre o gasto (ROAS)" },
 ] as const;
 
 export { placementOptions, type Platform, type Placements } from "./placements";

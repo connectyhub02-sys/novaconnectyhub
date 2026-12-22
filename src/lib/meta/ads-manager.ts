@@ -3,13 +3,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, MetaGraphError, type AdsLeadsContext } from "./ads-leads-context";
 import { analyticsPeriod } from "./ads-analytics-model";
 import { readInsights } from "./ads-analytics";
+import { MIN_ROAS, readRoasFloor, spendTarget } from "./ads-planning-model";
 import { attributionWindows, breakdownKey, breakdownParams, insightFields, learningOf, managerMetrics, windowMetrics, previousPeriod, reviewMessages, type Breakdown, type ManagerLevel, type ManagerMetrics } from "./ads-manager-model";
 
 export type ManagerInput = { level: ManagerLevel; campaignIds?: string[]; adsetIds?: string[]; days?: string | null; since?: string | null; until?: string | null; breakdown?: Breakdown; compare?: boolean; archived?: boolean; attribution?: boolean };
 const edge: Record<ManagerLevel, string> = { campaign: "campaigns", adset: "adsets", ad: "ads" };
 const objectFields: Record<ManagerLevel, string> = {
   campaign: "id,name,status,effective_status,objective,daily_budget,lifetime_budget,start_time,stop_time,bid_strategy,special_ad_categories,issues_info,advantage_state_info,created_time",
-  adset: "id,name,status,effective_status,campaign_id,campaign{name,objective},daily_budget,lifetime_budget,start_time,end_time,optimization_goal,bid_strategy,bid_amount,destination_type,targeting,learning_stage_info,issues_info,pacing_type,adset_schedule,frequency_control_specs,created_time",
+  adset: "id,name,status,effective_status,campaign_id,campaign{name,objective,daily_budget,lifetime_budget,bid_strategy},daily_budget,lifetime_budget,start_time,end_time,optimization_goal,bid_strategy,bid_amount,bid_constraints,daily_min_spend_target,daily_spend_cap,lifetime_min_spend_target,lifetime_spend_cap,destination_type,targeting,learning_stage_info,issues_info,pacing_type,adset_schedule,frequency_control_specs,created_time",
   ad: "id,name,status,effective_status,campaign_id,adset_id,campaign{name,objective},adset{name,optimization_goal},creative{id,thumbnail_url,image_url,title,body,object_story_spec,asset_feed_spec,call_to_action_type,url_tags,effective_object_story_id,effective_instagram_media_id},ad_review_feedback,issues_info,preview_shareable_link,created_time",
 };
 const ids = (list: unknown) => (Array.isArray(list) ? list : []).map(String).filter(v => /^\d{5,30}$/.test(v)).slice(0, 50);
@@ -19,7 +20,7 @@ async function listObjects(ctx: AdsLeadsContext, level: ManagerLevel, filtering:
   catch (e) {
     // Newer read-only fields (Advantage+ state, scheduling) are optional: an older API answer still shows the table.
     if (!(e instanceof MetaGraphError && e.definitive)) throw e;
-    return listPages(ctx, level, filtering, objectFields[level].replace(/,advantage_state_info|,pacing_type,adset_schedule|,frequency_control_specs|,effective_object_story_id,effective_instagram_media_id/g, ""));
+    return listPages(ctx, level, filtering, objectFields[level].replace(/,advantage_state_info|,bid_constraints,daily_min_spend_target,daily_spend_cap,lifetime_min_spend_target,lifetime_spend_cap|,pacing_type,adset_schedule|,frequency_control_specs|,effective_object_story_id,effective_instagram_media_id/g, ""));
   }
 }
 async function listPages(ctx: AdsLeadsContext, level: ManagerLevel, filtering: unknown[], fields: string) {
@@ -94,6 +95,11 @@ export async function readAdsManager(client: SupabaseClient, organizationId: str
         link: String(link.link || metaRecord(metaRecord(video.call_to_action).value).link || "") || null } : null,
       dayparts: level === "adset" && Array.isArray(o.adset_schedule) ? (o.adset_schedule as unknown[]).map(metaRecord).map(p => ({ days: (Array.isArray(p.days) ? p.days : []).map(Number), startHour: Math.floor(Number(p.start_minute) / 60), endHour: Math.ceil(Number(p.end_minute) / 60) })) : [],
       advantage: level === "campaign" && metaRecord(o.advantage_state_info).advantage_state && metaRecord(o.advantage_state_info).advantage_state !== "DISABLED" ? String(metaRecord(o.advantage_state_info).advantage_state) : null,
+      minRoas: level === "adset" ? readRoasFloor(o.bid_constraints) : null,
+      campaignMinRoas: level === "adset" && metaRecord(o.campaign).bid_strategy === MIN_ROAS,
+      spendLimits: level === "adset" && (money(metaRecord(o.campaign).daily_budget) || money(metaRecord(o.campaign).lifetime_budget)) ? {
+        kind: money(metaRecord(o.campaign).daily_budget) ? "daily" as const : "lifetime" as const, budget: money(metaRecord(o.campaign).daily_budget) ?? money(metaRecord(o.campaign).lifetime_budget)!,
+        min: spendTarget(money(metaRecord(o.campaign).daily_budget) ? o.daily_min_spend_target : o.lifetime_min_spend_target), max: spendTarget(money(metaRecord(o.campaign).daily_budget) ? o.daily_spend_cap : o.lifetime_spend_cap) } : null,
       review: reviewMessages(o), learning: level === "adset" ? learningOf(o.learning_stage_info) : null, previewLink: typeof o.preview_shareable_link === "string" ? o.preview_shareable_link : null,
       frequencyCap: level === "adset" && Array.isArray(o.frequency_control_specs) && o.frequency_control_specs.length ? (() => { const c = metaRecord((o.frequency_control_specs as unknown[])[0]); return { intervalDays: Number(c.interval_days) || 0, maxFrequency: Number(c.max_frequency) || 0 }; })() : null,
       post: level === "ad" ? (typeof creative.effective_instagram_media_id === "string" && creative.effective_instagram_media_id ? { network: "instagram" as const, id: creative.effective_instagram_media_id }
