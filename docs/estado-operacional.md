@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 22/12/2026 — Meta Ads, sétima leva: estimativa, públicos prontos, limites de gasto, datas fortes, valor da compra e histórico da Meta (publicado, commit 834087fb, slot b)
+
+- **Estimativa** ao lado da criação manual: tamanho do público pela Meta (`reachestimate`) e previsão por dia calculada com o histórico de 30 dias da própria conta, pois a Meta retirou a curva de resultados. Com menos de 5 resultados, não prevê.
+- **Públicos prontos** em `meta_audience_presets` (migração **0337**, só tabela nova; arquiva, não apaga). Novos públicos: assistiu a vídeos, abriu ou enviou formulário (até 90 dias).
+- **Verba:** mínimo e máximo por conjunto com verba na campanha; aumento por data em orçamento diário, com confirmação do total. A API da Meta não documenta cancelamento: só pelo Gerenciador.
+- **Valor da compra** e retorno mínimo (ROAS) em Vendas para site. **Histórico** ganhou a aba "Direto na Meta".
+- **Painel:** as abas do `PanelTabs` descem de linha em vez de rolar. A tabela das contas só de relatório ganhou nove métricas. A análise com IA foi para o topo e recebe todas as campanhas com métricas (100 uma a uma, demais somadas; antes, só 20).
+- Verificado: 1.164 testes, TypeScript, ESLint, telas com dados simulados a 390 e 1.536 px, saúde, rotas privadas e 83 funções no Inngest.
+- **Falta confirmar em uso real:** resposta da estimativa, criação de públicos de vídeo e formulário, permissão da conta e unidade do aumento por data, permissão para valor e ROAS, janela do histórico da Meta. Nenhuma campanha real foi criada ou alterada, e nenhuma análise com IA foi executada.
+
 ## 22/12/2026 — Saldo do Google, recarga antiga, fila de mídias e clientes por ramo
 
 - **Saldo do Google (IA):** não foi encontrada API documentada do Google para ler o saldo pré-pago. O administrador informa o saldo no Financeiro e o painel desconta o custo registrado (`gemini_spend_since`). Inngest `connectyhub-google-balance`, a cada 30 min, faz uma chamada mínima com a chave da plataforma e reconhece a recusa por falta de saldo. Aviso no Início e no Financeiro do admin, e no WhatsApp do titular da sede, uma vez por dia e nível (menos de 4 dias, menos de 1 dia, recusado). Sem saldo informado, só a recusa avisa.
