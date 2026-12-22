@@ -112,11 +112,6 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "CRM dos nossos leads",
     "aliases": "CRM leads atendimento interno ConnectyHub"
   },
-  "/admin/automacoes": {
-    "group": "Operação",
-    "label": "Automações da plataforma",
-    "aliases": "Automacoes Clientes"
-  },
   "/dashboard/meus-produtos": {
     "group": "Conta",
     "label": "Minhas compras",
@@ -313,7 +308,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   "/dashboard/automacoes": {
     "group": "Automações",
     "label": "Automações",
-    "aliases": "Automações Crescimento"
+    "aliases": "Automações Crescimento comentários Instagram Facebook WhatsApp avisos de pedidos retomadas"
   },
   "/dashboard/produtos-connectyhub": {
     "group": "Vendas",
@@ -494,6 +489,6 @@ export function panelContextLinks(active: string, mode: PanelMode): { label: str
   if(mode==="client"&&clientAccountTabs.some(x=>x.href===active))return {label:"Minha conta",items:clientAccountTabs};
   if(mode==="client"&&clientSiteTabs.some(x=>x.href===active))return {label:"Site e buscas",items:clientSiteTabs};
   if(mode==="client"&&clientConnectionTabs.some(x=>x.href===active))return {label:"Contas conectadas",items:clientConnectionTabs};
-  if(mode==="admin"&&["/admin/financeiro","/admin/planos"].includes(active))return {label:"Financeiro",items:[{href:"/admin/financeiro",label:"Visão geral"},{href:"/admin/planos",label:"Planos"},{href:"/admin/automacoes#financeiro",label:"Cobrança e renovação"}]};
+  if(mode==="admin"&&["/admin/financeiro","/admin/planos"].includes(active))return {label:"Financeiro",items:[{href:"/admin/financeiro",label:"Visão geral"},{href:"/admin/planos",label:"Planos"},{href:"/admin/operacao/automacoes#financeiro",label:"Cobrança e renovação"}]};
   return null;
 }

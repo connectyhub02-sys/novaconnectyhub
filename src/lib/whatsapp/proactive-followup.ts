@@ -207,7 +207,16 @@ async function executeWhatsappProactiveFollowUp(input: {
   const instance = await loadInstance(client, eventData.whatsappInstanceId);
   if (!instance || instance.organization_id !== eventData.organizationId) return { status: "skipped", reason: "missing_instance" };
   if (instance.status !== "connected") return { status: "skipped", reason: "whatsapp_disconnected" };
-  const assignedAgent = readRecord(instance.metadata)?.agent_id;
+  const channel = readRecord(instance.metadata);
+  const assignedAgent = channel?.agent_id;
+  const internal = channel?.admin_whatsapp === true;
+  const sector = internal && typeof channel?.sector_id === "string" ? channel.sector_id : null;
+  if (internal) {
+    if (!sector || assignedAgent !== eventData.agentId) return { status: "skipped", reason: "agent_assignment_changed" };
+    const headquarters = await client.from("organizations").select("id").eq("id", eventData.organizationId)
+      .eq("slug", "connectyhub-platform-whatsapp").eq("plan_code", "internal").eq("status", "active").maybeSingle();
+    if (headquarters.error || !headquarters.data) return { status: "skipped", reason: "missing_instance" };
+  }
   if (assignedAgent && assignedAgent !== eventData.agentId) return { status: "skipped", reason: "agent_assignment_changed" };
   const originRun = await client.from("agent_runs").select("agent_id")
     .eq("organization_id", eventData.organizationId).eq("id", eventData.agentRunId)
@@ -294,8 +303,10 @@ async function executeWhatsappProactiveFollowUp(input: {
     }
   }
 
+  const agent = await loadAgent(client, eventData.agentId, eventData.organizationId, sector);
+  if (!agent) return { status: "skipped", reason: "missing_agent" };
   const assertAttendance = () => assertAgentAttendanceAllowed(client, {
-    organizationId: eventData.organizationId, agentId: eventData.agentId, phone,
+    organizationId: eventData.organizationId, agentId: eventData.agentId, phone, platformAgent: internal,
   });
   await assertAttendance();
   const billable = await assertBillableAccess({ organizationId: eventData.organizationId, client })
@@ -336,9 +347,6 @@ async function executeWhatsappProactiveFollowUp(input: {
   }
 
   const credentials = await loadUazapiCredentials(client);
-
-  const agent = await loadAgent(client, eventData.agentId, eventData.organizationId);
-  if (!agent) return { status: "skipped", reason: "missing_agent" };
 
   if (eventData.salesCatalogOrderId) {
     const finance = await refreshLeadOrderFinance(client, eventData.organizationId, eventData.leadId, eventData.salesCatalogOrderId);
@@ -420,7 +428,7 @@ async function executeWhatsappProactiveFollowUp(input: {
         agentRunId: eventData.agentRunId,
         conversationId: eventData.conversationId,
         leadId: eventData.leadId,
-        agentScope: "customer",
+        agentScope: internal ? "platform" : "customer",
         promptText: followUpGeneration.prompt,
         outputText: followUpGenerationMeteringText(followUpGeneration.responseData),
         responseData: followUpGeneration.responseData,
@@ -469,7 +477,12 @@ async function executeWhatsappProactiveFollowUp(input: {
   const latestBehavior = normalizeWhatsappBehaviorConfig(readRecord(latestInstance?.metadata)?.behavior_config);
   if (!latestInstance || latestInstance.status !== "connected" || !latestBehavior.agentEnabled
     || (ownerReturn ? latestPolicy?.returns_enabled === false : !(latestPolicy?.follow_up_enabled ?? latestBehavior.proactiveFollowUp))) return { status: "skipped", reason: "disabled_before_send" };
-  if (readRecord(latestInstance.metadata)?.agent_id !== eventData.agentId) return {status:"skipped",reason:"agent_assignment_changed"};
+  const latestChannel = readRecord(latestInstance.metadata);
+  if (latestInstance.organization_id !== eventData.organizationId || latestChannel?.agent_id !== eventData.agentId
+    || (latestChannel?.admin_whatsapp === true) !== internal
+    || (internal && (latestChannel?.sector_id !== sector || !(await loadAgent(client, eventData.agentId, eventData.organizationId, sector))))) {
+    return { status: "skipped", reason: "agent_assignment_changed" };
+  }
   const currentStart=latestPolicy?.window_start??latestBehavior.followUpTimeWindowStart,currentEnd=latestPolicy?.window_end??latestBehavior.followUpTimeWindowEnd,currentTimezone=latestPolicy?.timezone??latestBehavior.aiScheduleTimezone;
   if (!isContactWindow(new Date(),currentStart,currentEnd,currentTimezone)) {
     await updateDispatch(client,eventData.dispatchId!,{status:"pending",scheduled_for:nextContactWindow(new Date(),currentStart,currentEnd,currentTimezone).toISOString(),reason:"next_contact_window",lease_until:null},eventData.claimToken);
@@ -926,13 +939,15 @@ async function loadInstance(client: SupabaseClient, id: string) {
   return data;
 }
 
-async function loadAgent(client: SupabaseClient, agentId: string, organizationId: string) {
-  const { data } = await client
-    .from("agent_registry")
+async function loadAgent(client: SupabaseClient, agentId: string, organizationId: string, sector: string | null) {
+  const query = client.from("agent_registry")
     .select("id, name, persona_name, prompt, model_id, metadata")
-    .eq("id", agentId)
-    .eq("organization_id", organizationId)
-    .maybeSingle<{ id: string; name: string; persona_name: string | null; prompt: string | null; model_id: string | null; metadata: JsonRecord | null }>();
+    .eq("id", agentId);
+  const scoped = sector
+    ? query.eq("scope", "platform").is("organization_id", null).neq("status", "archived")
+      .contains("metadata", { admin_whatsapp: true, agent_kind: "whatsapp", sector_id: sector })
+    : query.eq("organization_id", organizationId);
+  const { data } = await scoped.maybeSingle<{ id: string; name: string; persona_name: string | null; prompt: string | null; model_id: string | null; metadata: JsonRecord | null }>();
   return data;
 }
 

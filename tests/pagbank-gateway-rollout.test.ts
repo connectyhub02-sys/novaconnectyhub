@@ -353,7 +353,7 @@ describe("PagBank gateway rollout", () => {
     expect(renewalPolicySource).toContain("cardChargeAttemptDays: 3");
     expect(platformAutomationsSource).toContain("renewalPolicy");
     expect(platformAutomationsSource).toContain("paid_plan_renewal_reminder");
-    expect(platformAutomationsConsoleSource).toContain("Regua financeira");
+    expect(platformAutomationsConsoleSource).toContain("Régua financeira");
     expect(platformAutomationsConsoleSource).toContain("/api/admin/automations/renewal-policy");
     expect(paidLifecycleSource).toContain("loadRenewalPolicy");
     expect(paidLifecycleSource).toContain("ensureLifecycleRenewalCheckout");

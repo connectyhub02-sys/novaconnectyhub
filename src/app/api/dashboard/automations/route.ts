@@ -26,7 +26,8 @@ export async function GET(request: NextRequest) {
     });
     const client = createServiceClient();
     const policy = await loadAutomationPolicy(client, organizationId);
-    const activity = await client
+    const settingsOnly = request.nextUrl.searchParams.get("settingsOnly")==="1";
+    const activity = settingsOnly ? {data:[],error:null} : await client
       .from("automation_dispatches")
       .select(
         "id,journey,status,scheduled_for,sent_at,reason,created_at,lead_id,leads(display_name)",
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
       recoveryDiscountPercent: await loadRecoveryDiscountPercent(client, organizationId),
       birthdayGift: await loadBirthdayGift(client, organizationId).catch(() => null),
       giftProducts: catalog.filter(product => product.status === "active").map(product => ({ id: product.id, title: product.title })),
-      results: await loadFollowUpResults(client, organizationId).catch(() => null),
+      results: settingsOnly ? null : await loadFollowUpResults(client, organizationId).catch(() => null),
       promotions: await listPromotionSuggestions(client, organizationId).catch(() => []) });
   } catch (error) {
     return NextResponse.json(

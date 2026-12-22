@@ -1,11 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Panel, NeonBadge } from "./panel-primitives";
-import { LeadStatusInteractionPanel } from "./lead-status-interaction";
+import { AutomationSetting as SettingCard } from "./automation-setting";
 import { PromotionAnnouncementsCard, type PromotionSuggestionView } from "./promotion-announcements-card";
 import { PanelTabs } from "./panel-tabs";
-import { CalendarClock, Clock, Gift, MessageCircle, Percent, RefreshCw, Send, ShoppingBag } from "lucide-react";
-import { SettingCard, StatCard, StatusChip } from "./ui-kit";
+import { CalendarClock, Clock, Gift, Percent, RefreshCw } from "lucide-react";
+import { StatusChip } from "./ui-kit";
 import { cn } from "@/lib/utils";
 
 const inputClass = "h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
@@ -18,72 +17,19 @@ type Policy = {
   timezone: string;
   returns_enabled?: boolean;
 };
-type Results = {
-  days: number;
-  revenue: number;
-  sales: number;
-  rows: Array<{ kind: string; label: string; sent: number; replied: number; sales: number; revenue: number }>;
-};
-const brl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-type Activity = {
-  id: string;
-  journey: string;
-  status: string;
-  scheduled_for: string;
-  sent_at: string | null;
-  reason: string | null;
-  leads?: { display_name: string | null } | null;
-};
-const statusLabels: Record<string, string> = {
-  pending: "Programado",
-  processing: "Preparando",
-  sending: "Enviando",
-  sent: "Aceito pelo WhatsApp",
-  skipped: "Cancelado",
-  failed: "Falhou",
-  uncertain: "Confirmar entrega",
-};
-const reasonLabels: Record<string, string> = {
-  attendance_agent_mismatch: "O envio não corresponde ao agente do atendimento",
-  agent_assignment_changed: "A conexão mudou de agente; o remetente original foi preservado",
-  disabled_by_company: "Desativado pela empresa",
-  next_contact_window: "Aguardando horário permitido",
-  lead_replied_after_reference: "O lead respondeu",
-  conversation_changed_during_generation: "A conversa foi atualizada",
-  order_changed_before_send: "O pedido mudou",
-  sales_catalog_order_not_pending: "O pedido não está mais pendente",
-  financial_review: "Pagamento em análise",
-  disabled: "Automação desativada",
-  max_follow_ups_reached: "Limite de retomadas atingido",
-  contact_interval: "Intervalo entre contatos",
-  unresolved_delivery: "Aguardando confirmação de um envio anterior",
-  reference_not_found: "A conversa avançou além desta retomada",
-  human_intervention: "Atendimento humano em andamento",
-  empty_generation: "Nenhuma abordagem pertinente foi gerada",
-  provider_rejected_or_unconfirmed: "O WhatsApp não confirmou o envio",
-  lead_active_hour: "Aguardando o horário em que o lead costuma usar o WhatsApp",
-  weekly_contact_limit: "Limite de 2 contatos por semana para este lead",
-  recovery_discount_unavailable: "O desconto não pôde ser aplicado; a última retomada não foi enviada",
-  sent_by_store_push: "O cliente aceitou os avisos da loja e recebeu a mensagem no navegador",
-  delivery_confirmation_missing:
-    "A confirmação de entrega precisa ser verificada",
-};
-
-export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
+export function IntelligentFollowUpPanel({ companyId, promotionsOnly=false }: { companyId: string; promotionsOnly?: boolean }) {
   const [policy, setPolicy] = useState<Policy | null>(null);
-  const [activity, setActivity] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
-  const [followUpSub, setFollowUpSub] = useState<"configuracao" | "resultados" | "atividade">("configuracao");
+  const [followUpSub, setFollowUpSub] = useState<"configuracao" | "horarios" | "beneficios">("configuracao");
   const [start, setStart] = useState("09:00"),
     [end, setEnd] = useState("20:00"),
     [timezone, setTimezone] = useState("America/Sao_Paulo");
   const [discount, setDiscount] = useState("");
   const [discountOpen, setDiscountOpen] = useState(false);
   const discountOn = discountOpen || Boolean(discount.trim());
-  const [results, setResults] = useState<Results | null>(null);
   const [promotions, setPromotions] = useState<PromotionSuggestionView[]>([]);
   const [giftKind, setGiftKind] = useState("none"),
     [giftPercent, setGiftPercent] = useState("10"),
@@ -93,7 +39,7 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
   useEffect(() => {
     const controller = new AbortController();
     fetch(
-      `/api/dashboard/automations?companyId=${encodeURIComponent(companyId)}`,
+      `/api/dashboard/automations?companyId=${encodeURIComponent(companyId)}&settingsOnly=1`,
       { signal: controller.signal, cache: "no-store" },
     )
       .then(async (response) => {
@@ -107,8 +53,6 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
             setEnd(data.policy.window_end.slice(0, 5));
             setTimezone(data.policy.timezone);
           }
-          setActivity(data.activity);
-          setResults(data.results ?? null);
           setPromotions(Array.isArray(data.promotions) ? data.promotions : []);
           setDiscount(data.recoveryDiscountPercent == null ? "" : String(data.recoveryDiscountPercent));
           setGiftProducts(data.giftProducts ?? []);
@@ -229,38 +173,23 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
   }
   return (
     <>
-      <PanelTabs
-        variant="sub"
-        label="Partes do follow-up"
-        value={followUpSub}
-        onChange={setFollowUpSub}
-        items={[
-          { id: "configuracao", label: "Configuração" },
-          { id: "resultados", label: "Resultados" },
-          { id: "atividade", label: `Atividade (${activity.length})` },
-        ]}
-      />
-      <div hidden={followUpSub !== "configuracao"} className="space-y-4">
+      {promotionsOnly && <PromotionAnnouncementsCard companyId={companyId} promotions={promotions} onUpdated={setPromotions} />}
+      <div hidden={promotionsOnly} className="space-y-3">
+      <PanelTabs label="Retomar conversas" value={followUpSub} onChange={setFollowUpSub}
+        items={[{id:"configuracao",label:"Retomadas"},{id:"horarios",label:"Horários"},{id:"beneficios",label:"Desconto e aniversário",shortLabel:"Benefícios"}]}/>
+      <div className="rounded-xl border border-slate-200 bg-white">
+      <div hidden={followUpSub !== "configuracao"}>
         <SettingCard
           icon={RefreshCw}
           tone="blue"
           title="Follow-up inteligente"
-          description="O agente retoma conversas paradas e compras pendentes pelo WhatsApp do atendimento. Para quem aceitou os avisos da loja, visitas sem compra, convites de retorno e novidades também chegam como aviso no navegador. Os dois canais somam no mesmo limite de 2 contatos por semana."
+          description={`Retoma conversas e compras pendentes pelo WhatsApp. Quem autorizou também pode receber avisos no navegador. O limite é de dois contatos por semana somando os canais. Respostas, pagamentos e pausas interrompem a retomada.${policy ? "" : " Ao ativar, o controle da empresa substitui as configurações individuais dos agentes."}`}
           badge={loading ? <StatusChip tone="idle">Carregando</StatusChip> : error ? <StatusChip tone="warn">Verificar</StatusChip> : policy === null ? <StatusChip tone="idle">Configuração por agente</StatusChip> : null}
           checked={Boolean(policy?.follow_up_enabled)}
           onChange={() => void toggle()}
           disabled={loading || saving || Boolean(error)}
         />
-        <div className="-mt-2 px-1 text-sm text-slate-500">
-          <div className="font-medium text-blue-700 hover:text-blue-600">Como funciona</div>
-          <div className="mt-2 max-w-3xl space-y-2 leading-6">
-            <p>Se o cliente recebeu o Pix e deixou a compra pendente, o agente pergunta se houve alguma dificuldade. Quem compra sempre o mesmo produto pode receber uma sugestão de recompra; uma visita registrada pode gerar um convite para voltar.</p>
-            <p>Respostas, pagamentos e pausas interrompem a retomada. Sem dados suficientes, a IA espera.</p>
-            {policy === null && !loading && !error ? <p>As configurações anteriores de cada agente continuam valendo. Ao ligar aqui, a empresa passa a usar o controle central.</p> : null}
-          </div>
-        </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
           <SettingCard
             icon={CalendarClock}
             tone="indigo"
@@ -270,6 +199,8 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
             onChange={() => void toggleReturns()}
             disabled={loading || saving || Boolean(error)}
           />
+      </div>
+      <div hidden={followUpSub !== "horarios"}>
           {policy ? (
             <SettingCard icon={Clock} tone="slate" title="Horário para enviar" description="A IA escolhe o melhor momento dentro desta janela e respeita a preferência do cliente.">
               <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
@@ -286,6 +217,8 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
               </div>
             </SettingCard>
           ) : null}
+      </div>
+      <div hidden={followUpSub !== "beneficios"}>
           {policy ? (
             <SettingCard
               icon={Percent}
@@ -296,11 +229,11 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
               onChange={(next) => { setDiscountOpen(next); if (!next && discount) void saveDiscount(""); }}
               disabled={saving || loading}
             >
-              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+              {discountOn && <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
                 <input aria-label="Desconto na última tentativa de pagamento" type="number" min={1} max={50} step={0.5} placeholder="Ex.: 5" value={discount} onChange={(e) => setDiscount(e.target.value)} className={cn(inputClass, "w-24")} />
                 %
                 <button type="button" disabled={saving || loading || !discount.trim()} className={cn(secondaryButton, "ml-auto")} onClick={() => void saveDiscount(discount)}>Salvar desconto</button>
-              </div>
+              </div>}
             </SettingCard>
           ) : null}
           {policy ? (
@@ -327,6 +260,8 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
             </SettingCard>
           ) : null}
         </div>
+        {!loading && !policy && !error && followUpSub!=="configuracao" && <p className="p-4 text-sm text-slate-600">Configure o controle da empresa em Retomadas para liberar estes ajustes.</p>}
+      </div>
         {error && (
           <p role="alert" className="text-sm text-red-700">
             {error}{" "}
@@ -335,155 +270,6 @@ export function IntelligentFollowUpPanel({ companyId }: { companyId: string }) {
             </button>
           </p>
         )}
-        {companyId ? <PromotionAnnouncementsCard companyId={companyId} promotions={promotions} onUpdated={setPromotions} /> : null}
-        {companyId ? <LeadStatusInteractionPanel companyId={companyId} /> : null}
-      </div>
-      <div hidden={followUpSub !== "resultados"}>
-      <Panel title="Resultados do follow-up" tone="cyan">
-        {!results || !results.rows.length ? (
-          <p className="text-sm text-slate-500">
-            Assim que os follow-ups começarem a sair, aqui aparecem as mensagens enviadas, quem respondeu e as vendas que vieram depois.
-          </p>
-        ) : (
-          <div className="space-y-3 text-sm">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <StatCard icon={Send} tone="blue" label="Mensagens enviadas" value={results.rows.reduce((total, row) => total + row.sent, 0)} hint={`últimos ${results.days} dias`} />
-              <StatCard icon={MessageCircle} tone="indigo" label="Clientes que responderam" value={results.rows.reduce((total, row) => total + row.replied, 0)} hint="em até 48 h" />
-              <StatCard icon={ShoppingBag} tone="teal" label="Vendas depois do follow-up" value={brl(results.revenue)} hint={`${results.sales} venda(s)`} />
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-left">
-                <thead className="text-xs uppercase text-slate-500">
-                  <tr><th className="py-2">Tipo</th><th>Enviados</th><th>Responderam</th><th>Vendas</th><th>Valor</th></tr>
-                </thead>
-                <tbody>
-                  {results.rows.map((row) => (
-                    <tr key={row.kind} className="border-t border-slate-100">
-                      <td className="py-2 font-medium text-slate-800">{row.label}</td>
-                      <td>{row.sent}</td>
-                      <td>{row.replied}{row.sent ? ` (${Math.round((row.replied / row.sent) * 100)}%)` : ""}</td>
-                      <td>{row.sales}</td>
-                      <td>{brl(row.revenue)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="text-xs text-slate-500">
-              Resposta: o cliente escreveu em até 48 h. Venda: pedido pago em até 7 dias depois do último follow-up (o pagamento pendente conta no próprio pedido).
-            </p>
-          </div>
-        )}
-      </Panel>
-      </div>
-      <div hidden={followUpSub !== "atividade"}>
-      <Panel
-        title="Atividade de relacionamento"
-        tone="violet"
-        action={
-          <NeonBadge tone="violet">
-            {activity.length} registros recentes
-          </NeonBadge>
-        }
-      >
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => setRevision((value) => value + 1)}
-          className="mb-3 rounded-lg border border-slate-200 px-3 py-2 text-sm"
-        >
-          Atualizar
-        </button>
-        {!activity.length && (
-          <p className="text-sm text-slate-500">
-            {loading
-              ? "Carregando atividades…"
-              : error
-                ? "Atividades indisponíveis."
-                : "As próximas retomadas e seus resultados aparecerão aqui."}
-          </p>
-        )}
-        <div className="grid gap-2">
-          {activity.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-wrap justify-between gap-2 rounded-lg border border-slate-200 p-3 text-sm"
-            >
-              <div>
-                <p className="font-medium text-slate-800">
-                  {
-                    (
-                      {
-                        recovery: "Recuperação de compra",
-                        conversation: "Retomada de conversa",
-                        return: "Convite de retorno",
-                        recommendation: "Recomendação",
-                      } as Record<string, string>
-                    )[item.journey]
-                  }{" "}
-                  · {item.status === "sent" && item.reason === "sent_by_store_push" ? "Enviado como aviso da loja" : statusLabels[item.status] ?? item.status}
-                </p>
-                <p className="text-xs text-slate-600">
-                  {item.leads?.display_name ?? "Contato cadastrado"}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {item.reason
-                    ? (reasonLabels[item.reason] ??
-                      "Execução registrada para análise.")
-                    : "A elegibilidade será verificada antes de enviar."}
-                </p>
-              </div>
-              {item.status === "uncertain" && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  className="rounded-lg border px-3 py-2 text-xs"
-                  onClick={async () => {
-                    setSaving(true);
-                    try {
-                      const response = await fetch(
-                        "/api/dashboard/automations",
-                        {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            companyId,
-                            action: "close_uncertain",
-                            dispatchId: item.id,
-                          }),
-                        },
-                      );
-                      if (!response.ok)
-                        throw new Error(
-                          "Não foi possível encerrar a verificação.",
-                        );
-                      refresh();
-                    } catch (error) {
-                      setError(
-                        error instanceof Error
-                          ? error.message
-                          : "Falha ao atualizar.",
-                      );
-                    } finally {
-                      setSaving(false);
-                    }
-                  }}
-                >
-                  Conferi a conversa: encerrar sem reenviar
-                </button>
-              )}
-              <time
-                className="text-xs text-slate-500"
-                dateTime={item.sent_at ?? item.scheduled_for}
-              >
-                {new Date(item.sent_at ?? item.scheduled_for).toLocaleString(
-                  "pt-BR",
-                )}
-              </time>
-            </div>
-          ))}
-        </div>
-      </Panel>
       </div>
     </>
   );
