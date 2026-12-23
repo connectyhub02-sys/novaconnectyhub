@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Ligações de voz: correção do motor, painel e "me liga"
+
+- Aplicação 01c9b449 ativa no slot a, retorno em b com 89d1afae. Migração 0345 aplicada e registrada (tabela `voice_call_requests` com RLS, sem acesso anônimo). Saúde oficial, rotas protegidas e 83 funções do Inngest conferidas antes das trocas.
+- Receptor `connectyhub-voice-receiver:89d1afae` em produção, reinício `unless-stopped`, diagnóstico SDR aprovado, motor conectado e em espera. Anterior parado como `connectyhub-voice-receiver-pre-89d1afae`; nunca iniciar os dois. A versão 01c9b449 não altera o receptor.
+- Pedido para ligar agora, com qualquer frase ou por áudio: a IA (ferramenta `ligar_agora`) avisa e liga sem perguntar. Pedido com dia e hora segue pela Agenda, com pergunta no horário.
+- Piloto inalterado: uma linha, um contato interno, duas ligações restantes de 90 segundos até 24/12 às 10h22 de Brasília. Sem débito em carteiras.
+- Suíte completa: 6.851 aprovados e 14 falhas que já existiam na base de produção. **Ainda não homologado:** nenhuma ligação real foi atendida pelo motor. Falta provar áudio nos dois sentidos, "me liga" e ligação agendada. Causas e roteiro em [auditoria](voz-ligacoes-auditoria-2026-12-23.md).
+
 ## 23/12/2026 — Ligações por agente, painel de atividade e listas
 
 - O receptor connectyhub-voice-receiver:agent-voice substituiu o sdr sem sessão ativa. Diagnóstico prévio aprovado, um motor validado pela Orkesio e estado de espera confirmado. Usa a voz consentida da empresa indicada por audioVoiceId da linha. Nenhum seletor adicional. Sem ampliar os destinatários, orçamentos ou janelas do piloto. Para reverter, confirme que não há sessão ou reserva em andamento e pare o motor atual antes de restaurar o contêiner connectyhub-voice-receiver-pre-agent-voice.

@@ -1,6 +1,6 @@
 # Ligações por voz: auditoria e correção (23/12/2026)
 
-Branch `claude/voz-ligacoes-2312`, a partir de `3a91f6de` (a produção passou de `d09842c0` para `d9a0ac76` durante o trabalho: juntar antes de publicar). **Não publicado.** Nenhuma ligação real foi atendida pelo motor até esta data.
+Branch `claude/voz-ligacoes-2312`, a partir de `3a91f6de` (a produção passou de `d09842c0` para `d9a0ac76` durante o trabalho: juntar antes de publicar). **Publicado em 23/12** (aplicação 01c9b449, receptor 89d1afae, migração 0345). Nenhuma ligação real foi atendida pelo motor até esta data.
 
 ## Causas encontradas
 | Sintoma | Causa | Evidência |
