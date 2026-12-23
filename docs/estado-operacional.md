@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Ligações, Agenda e integrações Google
+
+- Publicada a revisão 73a665ab no slot b. O slot a conserva 2be41be8. Saúde oficial confirmada, API sem sessão 401, seis rotas novas protegidas por login e verificação assinada do Inngest com 83 funções antes e depois. Sem migração. A API de repasse bloqueia chamadas diretas por /call/make e emissão direta de /calls/token. Não havia uso registrado dessas rotas na tabela de consumo consultada.
+- A agenda interna recebeu o serviço Ligação comercial com 30 minutos e uma vaga. Segunda a sexta das 9h às 18h de Brasília. As duas datas bloqueadas foram copiadas na criação. A reunião de 60 minutos continua como padrão. Mesmo responsável e ocupação comum verificados no banco e na consulta de horários com conflito injetado apenas em memória nas duas direções. Não houve reserva fictícia em produção.
+- Conferidos com sessão administrativa o serviço, os atalhos de Drive, Contatos e Pós-reunião e o bloqueio de discagem no simulador. Painel de cliente sem sessão autenticada real. O Picker continua sem chave restrita e número do projeto em produção. Integrações Google aguardam validação externa.
+- Executor local 715c233a com roteiro de voz e confirmação obrigatória. Passaram 1.083 testes selecionados em 85 arquivos, TypeScript e simulação visual em 390 e 1366 px. A linha oficial em coexistência coincide com o WhatsApp de atendimento. A qualificação interna tem oito perguntas. O executor supervisionado não foi iniciado. Nenhum disparo, ligação, envio de modelo ou débito. A fila dos painéis permanece simulada. Atendimento permanente, campanhas oficiais com agendamento e confirmação em conversa real ainda precisam de homologação. [Fluxo e limites](ligacao-comercial-2026-12-23.md).
+
 ## 22/12/2026 — Atendimento → Ligações nos dois painéis
 
 - Atualização publicada 2be41be8 no slot a, retorno disponível no b com 57f8d6fe. Os 142 testes selecionados passaram. No painel administrativo autenticado, o registro sem duração passou a mostrar “Duração indisponível”. API sem sessão retornou 401. Saúde oficial e 83 funções no GET assinado do Inngest verificadas após a troca.
