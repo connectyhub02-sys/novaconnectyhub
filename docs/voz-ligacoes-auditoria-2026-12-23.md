@@ -17,7 +17,7 @@ Branch `claude/voz-ligacoes-2312`, a partir de `3a91f6de` (a produção passou d
 - Tela refeita com os componentes do editor (`behavior-controls.tsx`), situação no topo e o que falta corrigir (`health.ts`).
 - Opções do painel valem sem derrubar o motor. Ele só para ao desligar, pausar, esgotar ou vencer, e volta sozinho.
 - O webhook só entrega a ligação à voz com motor vivo e livre. Caso contrário responde uma mensagem curta: ocupado, vídeo ou indisponível. Nova resposta após 10 minutos nas linhas com voz.
-- "Me liga" → "Posso te ligar agora?" → "pode" → uma tentativa (`voice_call_requests`, validade da pergunta 5 min, da confirmação 60 s).
+- Pedido para agora ("me liga" ou qualquer frase equivalente, também em áudio): a IA usa a ferramenta `ligar_agora`, avisa "Um momento, já estou te ligando" e o motor faz uma tentativa em até 60 s. Decisão do titular em 23/12: esse pedido já é a autorização. Pedido com dia e hora: Agenda, com a pergunta "Posso te ligar agora?" no horário.
 - Ligação recebida usa as orientações do agente, o nome e as últimas mensagens do contato.
 - Até 10 minutos por ligação, limitado pelos minutos do dia. Botão "Renovar teste": 10 ligações, 72 horas.
 - Duração no histórico preenchida pelo motor quando a operadora não informa.
@@ -32,7 +32,7 @@ Branch `claude/voz-ligacoes-2312`, a partir de `3a91f6de` (a produção passou d
 ## Roteiro da primeira prova real
 1. Tela em "Pronto para atender". Ligar do contato autorizado e conversar por um minuto, interrompendo a fala dela.
 2. Desligar e ligar uma opção com o motor conectado: não pode aparecer nova conexão no registro.
-3. Escrever "me liga", responder "pode ligar" e atender.
+3. Escrever "me liga", receber o aviso e atender.
 4. Ligar por vídeo: deve chegar a mensagem oferecendo voz.
 5. Conferir duração e resultado no histórico.
 

@@ -1305,11 +1305,26 @@ async function processWhatsappAgentRunWithScope(input: {
     const menuByAgent = shortcutsByAgent && Boolean(resolveSalesCatalogMenuUrl(context));
     const menuToSend = { chosen: false };
     const intelligenceTools = lead?.id && !isGroupChat ? await import("@/lib/intelligence/agent-verifications").then(({createIntelligenceAgentTools}) => createIntelligenceAgentTools({client, organizationId:organization.id, agentId:agent.id, leadId:lead.id, assertCurrent:()=>assertRunStillTargetsLatestInbound(client, context, latestInbound)})).catch(()=>null) : null;
-    const extraTools: RuntimeExtraTools | null = agendaTools || postSaleModule || companyLocations.length || menuByAgent || intelligenceTools ? {
-      declarations: [...(intelligenceTools?.declarations ?? []), ...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : []),
+    // A voice-enabled line lets the agent place the call the contact is asking for right now.
+    const callPhone = normalizePhone(context.phoneNumber ?? lead?.phone_number ?? context.providerChatId);
+    const callNow = lead?.id && !isGroupChat && latestInbound && !isNonActionableIncomingCallMessage(latestInbound)
+      ? await import("@/lib/voice-pilot/call-request").then(async (module) =>
+          await module.voiceCallsEnabled(client, organization.id, context.instance.id, callPhone) ? module : null).catch(() => null)
+      : null;
+    const callNowState = { started: false };
+    const extraTools: RuntimeExtraTools | null = callNow || agendaTools || postSaleModule || companyLocations.length || menuByAgent || intelligenceTools ? {
+      declarations: [...(callNow ? [callNow.callNowToolDeclaration] : []), ...(intelligenceTools?.declarations ?? []), ...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : []),
         ...(companyLocations.length ? [companyLocationToolDeclaration] : []), ...(menuByAgent ? [salesCatalogMenuToolDeclaration] : [])],
       execute: async (name, args) => {
         if (intelligenceTools?.declarations.some(tool => tool.name === name)) return intelligenceTools.execute(name, args);
+        if (callNow && name === callNow.callNowToolDeclaration.name) {
+          await assertRunStillTargetsLatestInbound(client, context, latestInbound);
+          const call = await callNow.startCallNow(client, { organizationId: organization.id, instance: context.instance, lead: lead!,
+            conversationId: context.conversationId, phone: callPhone, requestedAt: latestInbound!.occurred_at });
+          callNowState.started ||= call === "calling";
+          return call === "calling" ? { ok: true, aviso: "O contato já foi avisado e o telefone vai tocar. Não escreva mais nada." }
+            : { ok: false, motivo: "Não dá para ligar neste momento. Diga isso em uma frase curta e ofereça marcar um horário ou continuar por mensagem. Não prometa ligar em seguida." };
+        }
         if (name === companyLocationToolDeclaration.name) return selectCompanyLocationToSend(companyLocations, args, locationToSend);
         if (name === salesCatalogMenuToolDeclaration.name) {
           menuToSend.chosen = true;
@@ -1433,6 +1448,10 @@ async function processWhatsappAgentRunWithScope(input: {
     if (!thinking) {
       return await handleLeadHumanHandoffRequest({ client, context, token, phone, latestInbound, requestText: humanRequestText || userText,
         detection: { handoff: true, source: "keyword", confidence: 0.98, reason: "generation_failed_explicit_request" } });
+    }
+    // The notice was sent by the tool and the phone is about to ring: a second message would only get in the way.
+    if (callNowState.started) {
+      return await completeRun(client, run.id, "Ligação pedida pelo contato", { sent: true, reason: "voice_call_requested", messages: 1, mode: "text" });
     }
     const { toolTurn, generated, thinkingMs } = thinking;
     let aiResponse = generated;

@@ -6,7 +6,7 @@ vi.mock("@/lib/security/credentials-crypto", () => ({ decryptCredentialValue: ()
 vi.mock("@/lib/whatsapp/uazapi-credentials", () => ({ loadUazapiCredentials: async () => ({ baseUrl: "https://whatsapp.invalid" }) }));
 vi.mock("@/lib/whatsapp/outbound-delivery", () => ({ fetchWhatsappOutbound: f.send }));
 vi.mock("@/lib/whatsapp/human-intervention", () => ({ isConversationPausedForHuman: f.paused }));
-import { asksForCallNow, handleVoiceCallRequest, requestQuestion } from "@/lib/voice-pilot/call-request";
+import { asksForCallNow, callingNow, startCallNow, voiceCallsEnabled } from "@/lib/voice-pilot/call-request";
 
 const phone = "554700000000";
 const control = () => ({
@@ -20,11 +20,11 @@ function setup(patch: object = {}) {
     const q = client.from(table) as Record<string, unknown> & { eq: (k: string, v: unknown) => unknown };
     return Object.assign(q, { match(obj: Record<string, unknown>) { for (const [k, v] of Object.entries(obj)) q.eq(k, v); return q; } });
   } } as never;
-  const say = (text: string, over: object = {}) => handleVoiceCallRequest(db, {
+  const call = (over: object = {}) => startCallNow(db, {
     organizationId: "org", instance: { id: "line", instance_token_encrypted: "x" }, lead: { id: "lead", metadata: {} },
-    conversationId: "chat", messageId: "msg", phone, text, agentEnabled: true, ...over,
+    conversationId: "chat", phone, requestedAt: new Date(Date.now() - 1000).toISOString(), ...over,
   });
-  return { say, tables };
+  return { call, tables, db };
 }
 beforeEach(() => {
   f.send.mockReset().mockImplementation(async () => new Response(JSON.stringify({ id: "sent" })));
@@ -34,41 +34,49 @@ it.each(["me liga", "Me liga agora!", "Oi, pode me ligar?", "vc pode me ligar ag
   expect(asksForCallNow(t)).toBe(true));
 it.each(["não me liga", "me liga amanhã", "me liga às 15h", "me liga depois", "ligação", "quem me ligou?", "me liga quando chegar o pedido"])("deixa com a conversa: %s", (t) =>
   expect(asksForCallNow(t)).toBe(false));
-it("pergunta antes e só confirma com um pode claro, uma vez", async () => {
-  const { say, tables } = setup();
-  expect(await say("pode ligar")).toBeNull();
-  expect(await say("me liga")).toBe("asked");
-  expect(JSON.parse(f.send.mock.calls[0][1].body)).toMatchObject({ number: phone, text: requestQuestion });
+it("avisa primeiro e libera uma única tentativa, sem perguntar", async () => {
+  const { call, tables } = setup();
+  const pedido = { requestedAt: new Date(Date.now() - 1000).toISOString() };
+  expect(await call(pedido)).toBe("calling");
+  expect(JSON.parse(f.send.mock.calls[0][1].body)).toMatchObject({ number: phone, text: callingNow });
+  expect(tables.voice_call_requests).toMatchObject([{ status: "confirmed", phone }]);
+  // Nova tentativa do mesmo processamento, mesmo depois de a ligação já ter saído.
+  tables.voice_call_requests[0].status = "claimed";
+  expect(await call(pedido)).toBe("calling");
+  expect(f.send).toHaveBeenCalledOnce();
+  // Um pedido novo, feito depois, vale outra ligação.
+  expect(await call({ requestedAt: new Date(Date.now() + 1000).toISOString(), now: Date.now() + 2000 })).toBe("calling");
+  expect(f.send).toHaveBeenCalledTimes(2);
+});
+it("insistir enquanto o telefone vai tocar não gera segunda ligação", async () => {
+  const { call, tables } = setup();
+  await call();
+  expect(await call({ requestedAt: new Date(Date.now() + 3000).toISOString() })).toBe("calling");
   expect(tables.voice_call_requests).toHaveLength(1);
-  expect(tables.voice_call_requests[0].status).toBe("asked");
-  expect(await say("pode ligar")).toBe("confirmed");
-  expect(await say("pode")).toBeNull();
-  expect(tables.voice_call_requests[0].status).toBe("confirmed");
   expect(f.send).toHaveBeenCalledOnce();
 });
-it("não aproveita um sim dado a outro assunto nem fora do prazo", async () => {
-  const { say, tables } = setup();
-  await say("me liga");
-  tables.conversation_messages.push({ id: "x", organization_id: "org", conversation_id: "chat", direction: "inbound", text_content: "agora não", created_at: new Date(Date.now() + 1000).toISOString() });
-  expect(await say("sim")).toBeNull();
-  expect(tables.voice_call_requests[0].status).toBe("declined");
-  const late = setup();
-  await late.say("me liga");
-  expect(await late.say("pode ligar", { now: Date.now() + 6 * 60000 })).toBeNull();
+it("sem o aviso entregue, não liga", async () => {
+  f.send.mockResolvedValue(new Response("{}", { status: 500 }));
+  const { call, tables } = setup();
+  expect(await call()).toBe("unavailable");
+  expect(tables.voice_call_requests[0].status).toBe("failed");
 });
 it.each([
   ["saída desligada", { outbound: false }], ["motor fora do ar", { heartbeat_at: null }], ["em ligação", { session_id: "s" }],
   ["outro contato", { authorized_phone: "554711111111" }], ["sem ligações", { remaining: 0 }],
-])("%s: segue para o agente de texto", async (_name, patch) => {
-  const { say, tables } = setup(patch);
-  expect(await say("me liga")).toBeNull();
+])("%s: o agente responde por mensagem", async (_name, patch) => {
+  const { call, tables } = setup(patch);
+  expect(await call()).toBe("unavailable");
   expect(f.send).not.toHaveBeenCalled();
   expect(tables.voice_call_requests).toHaveLength(0);
 });
-it("respeita humano no atendimento e saída da lista", async () => {
+it("respeita humano no atendimento, saída da lista e contato fora do piloto", async () => {
   f.paused.mockResolvedValue(true);
-  expect(await setup().say("me liga")).toBeNull();
+  expect(await setup().call()).toBe("unavailable");
   f.paused.mockResolvedValue(false);
-  expect(await setup().say("me liga", { lead: { id: "lead", metadata: { whatsapp_opt_out: true } } })).toBeNull();
+  expect(await setup().call({ lead: { id: "lead", metadata: { whatsapp_opt_out: true } } })).toBe("unavailable");
+  const { db } = setup();
+  expect(await voiceCallsEnabled(db, "org", "line", phone)).toBe(true);
+  expect(await voiceCallsEnabled(db, "org", "line", "554711111111")).toBe(false);
   expect(f.send).not.toHaveBeenCalled();
 });
