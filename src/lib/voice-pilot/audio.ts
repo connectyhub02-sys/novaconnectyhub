@@ -76,6 +76,8 @@ export async function audioBridge() {
       speaking = cursor;
     },
     interrupt,
+    /** Segundos de fala que ainda vão tocar. */
+    pending: () => (queued.size ? Math.max(0, cursor - ctx.currentTime) : 0),
     /** Saúde do som nesta ligação: relógio perto de 1 e nenhum buraco. */
     health: () => ({ clock: Number(((ctx.currentTime - clock) / ((performance.now() - wall) / 1000)).toFixed(3)), gaps }),
     async close() {

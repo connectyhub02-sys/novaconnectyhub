@@ -227,7 +227,7 @@ async function pilot() {
           env.CH_TEST_AGENDA === "book-confirmed",
         )
       : null;
-  const permission=mode==="dial"?await requestPermission(db,org.id,instance.id,number,env.CH_TEST_BOOKING_ID):null;
+  const permission=mode==="dial"?await requestPermission(db,org.id,instance.id,number,env.CH_TEST_BOOKING_ID,undefined,{persona:"Eliane",company:"ConnectyHub"}):null;
   const prompt =
     (permission?permission.brief.prompt+" ":"") +
     "Piloto interno da ConnectyHub em português brasileiro. Identifique-se como assistente de IA com voz autorizada. Não se passe por uma pessoa. Respostas curtas, aceite interrupções. Pode explicar atendimento integrado pelo WhatsApp, CRM, automações, agendamento com Meet e apoio do Max. Não invente preços nem ações. Não prometa envio nem pagamento sem recibo. " +

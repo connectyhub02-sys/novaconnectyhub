@@ -18,7 +18,7 @@ function setup(c: VoiceControl) {
     whatsapp_instances: [{ id: "line", organization_id: "org", status: "connected", metadata: { agent_id: "agent", behavior_config: { agentEnabled: true } } }],
     voice_sdr_events: [], intelligence_events: [], customer_agenda_bookings: [],
   }) as never as { client: never };
-  return scheduler(client, key, c.authorized_phone, "agent", async () => c, () => true);
+  return scheduler(client, key, c.authorized_phone, { persona: "Bia", company: "Loja A" }, "agent", async () => c, () => true);
 }
 afterEach(() => vi.restoreAllMocks());
 it("liga para o número de quem pediu, com o tempo por ligação e sem teto diário", async () => {

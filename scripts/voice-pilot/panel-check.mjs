@@ -21,7 +21,7 @@ mkdirSync("tmp/voice-pilot", { recursive: true });
 const bundle = await build({
   stdin: {
     contents:
-      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";import {AgentVoice} from "./src/components/connectyhub-os/agent-voice";import {panelTheme} from "./src/lib/ui/panel-theme";import {TooltipProvider} from "./src/components/ui/tooltip";createRoot(document.querySelector("main")).render(<div data-connecty-mode="admin" style={{...panelTheme,padding:location.search.startsWith("?agent")?12:0}}><TooltipProvider>{location.search.startsWith("?agent")?<AgentVoice internal={location.search!=="?agent-client"} org={location.search==="?agent-client"?undefined:"test"} line="one"/>:<VoicePilot admin={location.search!=="?client"} org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>}</TooltipProvider></div>);',
+      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";import {AgentVoice} from "./src/components/connectyhub-os/agent-voice";import {panelTheme} from "./src/lib/ui/panel-theme";import {TooltipProvider} from "./src/components/ui/tooltip";createRoot(document.querySelector("main")).render(<div data-connecty-mode="admin" style={{...panelTheme,padding:location.search.startsWith("?agent")?12:0}}><TooltipProvider>{location.search.startsWith("?agent")?<AgentVoice internal={location.search!=="?agent-client"} org="test" line={location.search==="?agent-off"?undefined:"one"}/>:<VoicePilot admin={location.search!=="?client"} org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>}</TooltipProvider></div>);',
     resolveDir: process.cwd(),
     loader: "tsx",
   },
@@ -251,11 +251,18 @@ try {
     await page.getByRole("button", { name: "Salvar horários e tempos" }).waitFor({ state: "detached" });
     assert.equal(receiver.policy.incoming, 7);
     await page.screenshot({ path: "tmp/voice-pilot/agente-producao-" + width + ".png", fullPage: true });
-    receiver.live = false;
+    Object.assign(receiver, { price: 96, voice: "standard" });
+    await page.goto("http://localhost:31732/?agent-client");
+    await page.getByText("R$ 0,96 por minuto falado").waitFor();
+    await page.getByText("Ligações com a voz padrão").waitFor();
+    assert.equal(await page.getByRole("link", { name: "Ver histórico de ligações" }).getAttribute("href"), "/dashboard/ligacoes");
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+    await page.screenshot({ path: "tmp/voice-pilot/agente-cliente-" + width + ".png", fullPage: true });
+    Object.assign(receiver, { live: false, price: null, voice: "clone" });
     assert.equal(await page.locator("details,dialog").count(), 0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
-    await page.goto("http://localhost:31732/?agent-client");
-    await page.getByText("Ligações por voz em teste").waitFor();
+    await page.goto("http://localhost:31732/?agent-off");
+    await page.getByText("WhatsApp desconectado").waitFor();
     assert.equal(await page.locator("button[aria-pressed]").count(), 0);
     await page.goto("http://localhost:31732/?agent");
     assert.equal(

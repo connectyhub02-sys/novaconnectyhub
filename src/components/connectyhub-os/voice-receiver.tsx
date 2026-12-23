@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle, CalendarClock, CheckCircle2, Clock3, FlaskConical, Hourglass, Megaphone, PhoneCall, PhoneForwarded,
-  PhoneIncoming, PhoneOff, PhoneOutgoing, Power, RotateCw, Unplug, Video, Volume2, VolumeX, type LucideIcon,
+  PhoneIncoming, PhoneOff, Coins, Mic, PhoneOutgoing, Power, RotateCw, Unplug, Video, Volume2, VolumeX, type LucideIcon,
 } from "lucide-react";
 import { iconTones } from "@/lib/ui/icon-tones";
 import { cn } from "@/lib/utils";
@@ -137,6 +137,16 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
           </ul>
         ) : null}
       </div>
+      {state.price || state.voice === "standard" ? (
+        <div className={cn("grid gap-2", state.price && state.voice === "standard" && "lg:grid-cols-2")}>
+          {state.price ? (
+            <Note icon={Coins} tone="vendas" title={`${money(state.price / 100)} por minuto falado`} text={`${state.price} créditos por minuto, só do tempo em que o agente atende. Sem saldo, quem ligar recebe mensagem.`} />
+          ) : null}
+          {state.voice === "standard" ? (
+            <Note icon={Mic} tone="voz" title="Ligações com a voz padrão" text="O áudio de baixo custo não funciona em ligações. Para o agente ligar com a sua voz, clone a voz premium em Voz." />
+          ) : null}
+        </div>
+      ) : null}
       {error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
       <FieldCard icon={PhoneCall} tone="atendimento" title="O que o agente pode fazer" help="Se a pessoa pedir para ligar agora, ele avisa e liga na hora. Se marcar dia e hora, ele pergunta “Posso te ligar agora?” no horário e só liga depois do “pode”.">
@@ -198,6 +208,16 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
         </div>
       ) : null}
     </section>
+  );
+}
+
+const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+function Note({ icon: Icon, tone, title, text }: { icon: LucideIcon; tone: "vendas" | "voz"; title: string; text: string }) {
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: iconTones[tone].soft, color: iconTones[tone].color }}><Icon className="h-4 w-4" /></span>
+      <div className="min-w-0"><p className="text-sm font-semibold text-slate-900">{title}</p><p className="mt-0.5 text-sm leading-5 text-slate-600">{text}</p></div>
+    </div>
   );
 }
 

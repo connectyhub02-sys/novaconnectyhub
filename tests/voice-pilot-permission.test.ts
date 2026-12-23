@@ -135,7 +135,7 @@ function fixture() {
       },
     );
   });
-  const run = () => requestPermission(db as never, "o", "w", number, id);
+  const run = () => requestPermission(db as never, "o", "w", number, id, undefined, { persona: "Bia", company: "Loja A" });
   return { tables, run,db,number };
 }
 it("pede uma vez no horário e consome uma única vez", async () => {
@@ -203,7 +203,7 @@ function liveFixture(){
  const f=fixture();
  const c=Object.assign(f.tables.voice_line_controls[0],{remaining:2,max_seconds:90,changed_at:"a",policy:{...defaults,scheduled:true,sdr:true}});
  f.tables.whatsapp_instances[0].metadata={agent_id:"a",behavior_config:{agentEnabled:true}};
- const s=scheduler(f.db as never,{organization_id:"o",line_id:"w"},f.number,"a",async()=>c as never,()=>true);
+ const s=scheduler(f.db as never,{organization_id:"o",line_id:"w"},f.number,{persona:"Bia",company:"Loja A"},"a",async()=>c as never,()=>true);
  return {...f,c,s,poll:()=>s.poll(c as never)}
 }
 it("SDR usa a reserva real, o recibo de voz e somente uma tentativa por versão",async()=>{

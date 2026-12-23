@@ -1,5 +1,5 @@
 import {isVoiceService} from "@/lib/voice-pilot/brief";
-import {policyFor,policySchema,sessionCap} from "@/lib/voice-pilot/policy";
+import {defaults,policyFor,policySchema,sessionCap} from "@/lib/voice-pilot/policy";
 import {receiverView} from "@/lib/voice-pilot/receiver-view";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -25,6 +25,7 @@ const response = (value: unknown, status = 200) =>
     headers: { "Cache-Control": "no-store" },
   });
 const renewal={calls:10,hours:72};
+const firstPolicy={...defaults,incoming:10,callback:10,commercial:10};
 const requestSchema = z
   .object({
     action: z.enum([
@@ -72,8 +73,23 @@ async function execute(
     return {phones:await prospects(db,org)}
   }
   if (p.action==="receiver"){
-    if(!rest.profile.isPlatformAdmin||!p.line)throw Error("line");
-    const current=await readVoiceControl(db,org,p.line);
+    if(!p.line)throw Error("line");
+    const admin=rest.profile.isPlatformAdmin;
+    // Ligações gastam créditos: só quem administra a empresa muda as opções.
+    if(!admin&&(p.control||p.policy)){
+      const member=await db.from("organization_members").select("role").match({organization_id:org,user_id:user}).maybeSingle();
+      if(!["owner","admin"].includes(member.data?.role))throw Error("role");
+    }
+    let current=await readVoiceControl(db,org,p.line);
+    if(!current&&!admin){
+      // Primeira visita da empresa: a linha nasce desligada, sem número de teste, e só o cliente liga.
+      const own=await db.from("whatsapp_instances").select("id").match({id:p.line,organization_id:org,status:"connected"}).maybeSingle();
+      if(!own.data)throw Error("line");
+      const made=await db.from("voice_line_controls").upsert({line_id:p.line,organization_id:org,enabled:false,receive:true,outbound:true,callbacks:false,authorized_phone:null,remaining:0,
+        policy:firstPolicy,max_seconds:sessionCap(firstPolicy),expires_at:new Date().toISOString()},{onConflict:"line_id",ignoreDuplicates:true});
+      if(made.error)throw Error("storage");
+      current=await readVoiceControl(db,org,p.line);
+    }
     if(!current)return {receiver:null};
     const view=(c:typeof current)=>receiverView(db,org,p.line!,c);
     const key={organization_id:org,line_id:p.line};
@@ -391,6 +407,7 @@ export async function POST(request: Request) {
       conflict:"O estado da linha mudou. Atualize antes de tentar novamente.",
       authorization:
         "Confira a autorização da conta Google e reconecte se necessário.",
+      role: "Só quem administra a empresa pode mudar as ligações por voz.",
       selection: "Confira a seleção e tente novamente.",
       storage:
         "Confira o banco de dados do piloto e atualize a tela antes de repetir.",

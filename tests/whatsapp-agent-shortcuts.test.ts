@@ -64,7 +64,7 @@ describe("flag v2: fixed shortcuts become the agent's decisions", () => {
     expect(afterSend).toContain("sendCompanyLocationReply({");
     expect(afterSend).toContain("maybeSendSalesCatalogMenu({ client, context, token, phone, latestInbound, chosenByAgent: true })");
     expect(source).toContain("userText: agentClosing ? `${userText}\\n${agentClosing.agentClosingNote}` : userText,");
-    expect(source).toContain("&& !humanHandoffOutcome && !agentClosing) await scheduleProactiveFollowUp(");
+    expect(source).toContain("&& !humanHandoffOutcome && !agentClosing && !goodbye?.chosen) await scheduleProactiveFollowUp(");
   });
 });
 

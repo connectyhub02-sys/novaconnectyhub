@@ -8,7 +8,7 @@ it("a migração aplica sobre as anteriores, limita um pedido aberto por convers
   try {
     await db.exec(`create role anon; create role authenticated; create role service_role;
       create table organizations(id uuid primary key); create table whatsapp_instances(id uuid primary key);
-      create table leads(id uuid primary key); create table conversations(id uuid primary key);
+      create table leads(id uuid primary key); create table conversations(id uuid primary key); create table usage_events(id uuid primary key);
       insert into organizations values('${id(1)}'); insert into whatsapp_instances values('${id(2)}');
       insert into leads values('${id(3)}'); insert into conversations values('${id(4)}');`);
     for (const name of ["0343_voice_line_controls", "0344_voice_sdr", "0345_voice_requests", "0346_voice_live"]) await db.exec(sql(name));
@@ -21,6 +21,11 @@ it("a migração aplica sobre as anteriores, limita um pedido aberto por convers
     await db.exec("update voice_call_requests set status='claimed'");
     await ask();
     await db.exec("update voice_line_controls set authorized_phone=null");
+    // Ligações anteriores à cobrança entram como já acertadas. As novas esperam a rotina.
+    await db.exec(sql("0347_voice_clients"));
+    await db.exec(`insert into voice_sdr_events(organization_id,line_id,kind,result,seconds) values('${id(1)}','${id(2)}','incoming','Conversa atendida',60)`);
+    const pending = await db.query("select seconds from voice_sdr_events where metered_at is null");
+    expect(pending.rows).toEqual([{ seconds: 60 }]);
     const rls = await db.query("select relrowsecurity from pg_class where relname='voice_call_requests'");
     expect(rls.rows).toEqual([{ relrowsecurity: true }]);
   } finally {

@@ -7,7 +7,7 @@ import { audioBridge } from "../../src/lib/voice-pilot/audio";
 import type { RemoteTool } from "../../src/lib/voice-pilot/appointments";
 import { watchVideo } from "../../src/lib/voice-pilot/vision";
 
-type MediaGrant={url:string;seconds:number;warn:number;context?:string};
+type MediaGrant={url:string;seconds:number;warn:number;variables?:Record<string,string>};
 declare global {
   interface Window {
     authorize: () => Promise<void>;
@@ -79,9 +79,9 @@ async function runPilot(mode: string, number: string, seconds: number) {
     asked = 0;
   let ringTimer: number | undefined, durationTimer: number | undefined;
   let pulse: number | undefined, closingTimer:number|undefined;
-  let warn=0,dialing=false,context="";
+  let warn=0,dialing=false,variables:Record<string,string>|undefined;
   const applyGrant=(grant:MediaGrant)=>{
-    context=grant.context??"";
+    variables=grant.variables;
     seconds=Math.min(seconds,grant.seconds);
     warn=Math.min(grant.warn,Math.floor(seconds/2));
     return grant.url;
@@ -120,10 +120,11 @@ async function runPilot(mode: string, number: string, seconds: number) {
       const ws = (socket = new WebSocket(signed));
       ws.onopen = () =>
         ws.send(
-          JSON.stringify({ type: "conversation_initiation_client_data" }),
+          JSON.stringify({ type: "conversation_initiation_client_data", ...(variables && { dynamic_variables: variables }) }),
         );
       ws.onerror = () => stop("conexao de voz indisponivel");
-      ws.onclose = () => stop("voz encerrada");
+      // O agente desligou (despedida ou silêncio): a última frase termina de tocar antes de a ligação cair.
+      ws.onclose = () => window.setTimeout(() => stop("voz encerrada"), Math.min(8000, bridge.pending() * 1000 + 700));
       ws.onmessage = ({ data }) => {
         try {
           const m = JSON.parse(data);
@@ -140,12 +141,11 @@ async function runPilot(mode: string, number: string, seconds: number) {
               return stop("formato de audio");
             rate = Number(format[1]);
             ready = true;
-            if(context)ws.send(JSON.stringify({type:"contextual_update",text:context}));
             if(warn>0){
               const remind=(text:string)=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"contextual_update",text}))};
               remind("Esta conversa tem até "+seconds+" segundos. Seja breve e reserve tempo para concluir.");
               // Só o contexto não faz o agente falar: a mensagem abaixo pede a despedida, para a ligação nunca cair do nada.
-              closingTimer=window.setTimeout(()=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"user_message",text:"[Aviso do sistema, não é a pessoa falando] O tempo desta ligação termina em "+warn+" segundos. Em uma ou duas frases curtas, avise que o tempo está acabando, diga que pode continuar por mensagem no WhatsApp e se despeça. Não invente compromissos."}))},Math.max(0,(seconds-warn)*1000-(performance.now()-started)));
+              closingTimer=window.setTimeout(()=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"user_message",text:"[Aviso do sistema, não é a pessoa falando] O tempo desta ligação termina em "+warn+" segundos. Em uma ou duas frases curtas, avise que o tempo está acabando, diga que pode continuar por mensagem no WhatsApp e se despeça usando end_call. Não invente compromissos."}))},Math.max(0,(seconds-warn)*1000-(performance.now()-started)));
             }
             if (visual && call?.video)
               closeVideo = watchVideo(canvas, window.pilotVision, (report) => {

@@ -7,6 +7,8 @@ export type VoiceFacts = {
   /** Voz autorizada pelo dono e pronta. */
   consent: boolean;
   agent: boolean;
+  /** Saldo suficiente para uma ligação. A linha da própria ConnectyHub não tem débito. */
+  credit?: boolean;
   /** Segundos de voz já reservados ou usados hoje. */
   used: number;
 };
@@ -26,6 +28,7 @@ export function voiceChecks(c: VoiceControl, f: VoiceFacts, now = Date.now()): V
     { id: "voice", label: "Voz do agente escolhida", ok: f.voice, fix: "Escolha a voz do agente em Comportamento, Voz." },
     { id: "consent", label: "Voz autorizada para uso", ok: f.consent, fix: "A voz escolhida ainda não tem autorização de uso." },
     { id: "agent", label: "Agente ativo", ok: f.agent, fix: "Ligue o agente para ele poder atender." },
+    ...(f.credit === false ? [{ id: "credit", label: "Saldo de créditos", ok: false, fix: "O saldo não cobre uma ligação. Adicione créditos para o agente voltar a atender por voz." }] : []),
     ...(isLive(c) ? [] : [
     { id: "valid", label: "Teste dentro da validade", ok: idle !== "expired", fix: "O período de teste terminou. Renove o teste." },
     { id: "attempts", label: "Ligações disponíveis", ok: c.remaining > 0, fix: "As ligações do teste acabaram. Renove o teste." },
