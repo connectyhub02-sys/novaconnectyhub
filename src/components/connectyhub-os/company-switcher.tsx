@@ -15,7 +15,7 @@ function CompanyMark({ company, size = 28 }: { company: CompanyOption | null; si
     // eslint-disable-next-line @next/next/no-img-element -- logotipo enviado pelo cliente, de origem variável
     <img src={company.logoUrl} alt="" width={size} height={size} className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size }} />
   ) : (
-    <span className="grid shrink-0 place-items-center rounded-lg text-xs font-bold text-white" style={{ width: size, height: size, background: "linear-gradient(135deg,#2563eb,#7c3aed)" }}>{letter}</span>
+    <span data-connecty-contrast="dark" className="grid shrink-0 place-items-center rounded-lg text-xs font-bold text-white" style={{ width: size, height: size, background: "linear-gradient(135deg,#2563eb,#7c3aed)" }}>{letter}</span>
   );
 }
 

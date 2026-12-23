@@ -893,7 +893,7 @@ function CheckoutPaymentFeedbackModal({
 
             <div className="rounded-[8px] border border-amber-300/35 bg-amber-300/10 p-4">
               <p className="text-sm font-bold text-amber-100">O que fazer agora</p>
-              <p className="mt-2 text-sm leading-6 text-amber-50/85">
+              <p className="mt-2 text-sm leading-6 text-amber-900">
                 {rejection.recommendation}
               </p>
             </div>

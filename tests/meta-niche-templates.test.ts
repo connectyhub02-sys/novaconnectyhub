@@ -5,10 +5,12 @@ import { activityPresets } from "@/lib/whatsapp/activity-presets";
 
 const niches = [...new Set([...allTemplateNiches, ...nicheProfiles.flatMap(p => p.niches)])];
 describe("modelos por ramo", () => {
-  it("dá pelo menos 20 modelos diferentes a cada ramo, com texto que cabe no anúncio", () => {
+  it("dá pelo menos 40 modelos diferentes a cada ramo, com texto que cabe no anúncio", () => {
     for (const niche of niches) {
       const list = templatesFor(niche);
-      expect(list.length, niche).toBeGreaterThanOrEqual(20);
+      expect(list.length, niche).toBeGreaterThanOrEqual(40);
+      expect(list.filter(t => t.special).length, niche).toBeGreaterThanOrEqual(10);
+      expect(new Set(list.map(t => t.message)).size, niche).toBe(list.length);
       expect(new Set(list.map(t => t.id)).size, niche).toBe(list.length);
       expect(new Set(list.map(t => t.name)).size, niche).toBe(list.length);
       for (const t of list) {
@@ -30,7 +32,7 @@ describe("modelos por ramo", () => {
   it("imóveis seguem a categoria especial e os conselhos profissionais não recebem promoção", () => {
     expect(templatesFor("imobiliaria").every(t => t.category === "HOUSING" && t.ageMin === undefined && t.radiusKm! >= 25)).toBe(true);
     for (const niche of ["advogado", "dentista", "psicologo", "contador", "nutricionista"])
-      expect(templatesFor(niche).some(t => /_(first|combo|last|quiet|friend)$/.test(t.id)), niche).toBe(false);
+      expect(templatesFor(niche).some(t => /_(first|combo|last|quiet|friend|proof)$/.test(t.id) || (t.offer && /_x\d+$/.test(t.id))), niche).toBe(false);
   });
   it("todo ramo do cadastro da empresa tem palavras próprias", () => {
     const own = nicheProfiles.flatMap(p => p.niches);

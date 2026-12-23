@@ -301,7 +301,7 @@ function Guide({catalog,id}:{catalog:ApiDocsCatalog;id:GuideId}) {
           <KeyRound className="h-4 w-4 text-amber-200" />
           <h3 className="text-lg font-black text-white">QR lido, mas WhatsApp pediu chave de acesso</h3>
         </div>
-        <p className="mt-3 text-sm leading-7 text-amber-50/85">
+        <p className="mt-3 text-sm leading-7 text-amber-900">
           Algumas contas exigem uma verificação extra por passkey depois da leitura do QR inicial. Isso não é erro de
           token, webhook ou renderização do QR. O integrador deve detectar esse estado e mostrar uma mensagem amigavel
           no próprio painel.
@@ -778,7 +778,7 @@ function TryItConsole({
       )}
 
       {requiresConfirmation ? (
-        <label className="flex items-start gap-3 rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-xs leading-5 text-amber-50">
+        <label className="flex items-start gap-3 rounded-lg border border-amber-300/25 bg-amber-300/10 p-3 text-xs leading-5 text-amber-900">
           <input
             className="mt-1 h-4 w-4 accent-amber-300"
             checked={confirmAction}

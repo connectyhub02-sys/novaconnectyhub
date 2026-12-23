@@ -47,7 +47,7 @@ export function FormTester({ t, brand = "Sua empresa", step: controlled, onStep 
   return <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
     <div className="h-1 bg-slate-100"><div className="h-1 bg-blue-600 transition-all" style={{ width: `${((index + 1) / steps.length) * 100}%` }}/></div>
     <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-2.5">
-      <span className="flex size-7 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white">{brand.slice(0, 1).toUpperCase()}</span>
+      <span className="flex size-7 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">{brand.slice(0, 1).toUpperCase()}</span>
       <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-900">{brand}</span>
       <span className="text-[11px] text-slate-500">{index + 1} de {steps.length}</span>
     </div>
@@ -195,7 +195,7 @@ export function MetaFormTemplates({ companyId, onUse }: { companyId?: string; on
           </div>
           <div className="space-y-3 lg:sticky lg:top-0 lg:self-start">
             <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Teste ao vivo</p>
-              <div className="flex gap-1">{stepsOf(draft).map(s => <button key={s} type="button" onClick={() => setScreen(s)} className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${screen === s ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{stepLabel[s]}</button>)}</div></div>
+              <div className="flex gap-1">{stepsOf(draft).map(s => <button key={s} type="button" onClick={() => setScreen(s)} className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${screen === s ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{stepLabel[s]}</button>)}</div></div>
             <FormTester t={draft} step={screen} onStep={setScreen}/>
             <button type="button" disabled={busy} onClick={async () => { if (await post({ ...draft })) setDraft(null); }} className="w-full rounded-lg bg-blue-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{busy ? "Salvando…" : "Salvar modelo"}</button>
             {draft.id && <p className="text-center text-[11px] text-slate-500">A versão anterior fica guardada.</p>}
