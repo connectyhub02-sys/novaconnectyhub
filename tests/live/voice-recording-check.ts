@@ -5,7 +5,7 @@ import { loadElevenLabsCredentials } from "@/lib/elevenlabs/credentials";
 import { callRules, incomingGreeting, spokenAgent } from "@/lib/voice-pilot/spoken-agent";
 import { standardVoices } from "@/lib/voice-pilot/call-voice";
 import { openRecording, processRecordings, removeRecording } from "@/lib/voice-pilot/recordings";
-import { commerceDatabase } from "../../tests/helpers/commerce-database";
+import { commerceDatabase } from "../helpers/commerce-database";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function main() {
