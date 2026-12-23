@@ -2231,7 +2231,7 @@ export function WhatsAppConsole({
               </BehaviorSection>
 
               <BehaviorSection title="Ligações de WhatsApp" icon={PhoneCall} tone="atendimento">
-                <AgentVoice key={state.instance?.id} org={canManageInternalAgents ? state.voiceOrganizationId : undefined} line={isConnected ? state.instance?.id : undefined} internal={canManageInternalAgents} />
+                <AgentVoice key={state.instance?.id} org={canManageInternalAgents ? state.voiceOrganizationId : selectedCompanyId || undefined} line={isConnected ? state.instance?.id : undefined} internal={canManageInternalAgents} />
               </BehaviorSection>
               <BehaviorSection title="Conversa" icon={MessagesSquare} tone="conversa" description="Formato, tom e estilo das respostas.">
                 <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">

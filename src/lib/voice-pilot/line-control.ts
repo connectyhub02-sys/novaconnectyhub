@@ -8,7 +8,10 @@ export type VoiceControl = {
   outbound: boolean;
   callbacks: boolean;
   muted: boolean;
-  authorized_phone: string;
+  /** Grava a ligação e avisa a pessoa logo na saudação. */
+  record?: boolean;
+  /** null = linha em produção, aberta a qualquer contato. Preenchido = teste com um único número. */
+  authorized_phone: string | null;
   remaining: number;
   max_seconds: number;
   expires_at: string;
@@ -22,7 +25,11 @@ export type VoiceControl = {
   changed_at: string;
 };
 export const controlFields =
-  "policy,enabled,receive,outbound,callbacks,muted,authorized_phone,remaining,max_seconds,expires_at,session_id,stop_session,heartbeat_at,worker_status,last_attempt_at,last_seconds,last_result,changed_at";
+  "policy,enabled,receive,outbound,callbacks,muted,record,authorized_phone,remaining,max_seconds,expires_at,session_id,stop_session,heartbeat_at,worker_status,last_attempt_at,last_seconds,last_result,changed_at";
+export const isLive = (c: VoiceControl) => c.authorized_phone === null;
+export const phoneAllowed = (c: VoiceControl, phone: string | null | undefined) => !!phone && (isLive(c) || c.authorized_phone === phone);
+export const hasCalls = (c: VoiceControl) => isLive(c) || c.remaining > 0;
+export const unexpired = (c: VoiceControl, now = Date.now()) => isLive(c) || Date.parse(c.expires_at) > now;
 export function voiceRoute(
   c: VoiceControl | null,
   phone: string,
@@ -30,11 +37,10 @@ export function voiceRoute(
 ) {
   return (
     !!c &&
-    c.authorized_phone === phone &&
-    !!phone &&
+    phoneAllowed(c, phone) &&
     c.enabled &&
-    c.receive && (!c.muted || !!c.session_id) && (!!c.session_id || (c.remaining>0 && permits(policyFor(c.policy),"incoming",new Date(now)))) &&
-    Date.parse(c.expires_at) > now
+    c.receive && (!c.muted || !!c.session_id) && (!!c.session_id || (hasCalls(c) && permits(policyFor(c.policy),"incoming",new Date(now)))) &&
+    unexpired(c, now)
   );
 }
 export const heartbeatWindow = 35_000;
@@ -49,8 +55,8 @@ export function voiceIdleReason(
   c: VoiceControl,
   now = Date.now(),
 ): "expired" | "exhausted" | "paused" | null {
-  if (Date.parse(c.expires_at) <= now) return "expired";
-  if (c.remaining <= 0) return "exhausted";
+  if (!unexpired(c, now)) return "expired";
+  if (!hasCalls(c)) return "exhausted";
   const p = policyFor(c.policy);
   // Fora do horário o motor segue conectado: quem decide a ligação é voiceRoute.
   return c.enabled && !c.muted && p.daily > 0 && (c.receive || c.outbound) ? null : "paused";
@@ -66,7 +72,7 @@ export function voiceStatus(c: VoiceControl, now = Date.now()) {
   void _heartbeat;
   const online = voiceOnline(c, now);
   const status =
-    Date.parse(c.expires_at) <= now
+    !unexpired(c, now)
       ? "expired"
       : !c.enabled
         ? "paused"
@@ -78,10 +84,10 @@ export function voiceStatus(c: VoiceControl, now = Date.now()) {
               ? worker_status
               : c.muted || (!c.receive && !c.outbound)
                 ? "paused"
-                : c.remaining <= 0
+                : !hasCalls(c)
                   ? "exhausted"
                   : worker_status;
-  return { ...safe, ending: authorized_phone.slice(-4), status };
+  return { ...safe, live: isLive(c), ending: authorized_phone?.slice(-4) ?? null, status };
 }
 export async function readVoiceControl(
   db: SupabaseClient,
@@ -108,7 +114,7 @@ export async function voiceDecision(
     return {
       route: voiceTakesCall(c, phone),
       busy: !!c?.session_id && voiceOnline(c),
-      managed: !!c?.enabled && Date.parse(c.expires_at) > Date.now(),
+      managed: !!c?.enabled && unexpired(c),
     };
   } catch {
     return { route: false, busy: false, managed: false };
@@ -127,7 +133,7 @@ export function allowOutbound(
     (!callback || c.callbacks) &&
     !c.muted &&
     !c.session_id &&
-    c.authorized_phone === phone &&
-    Date.parse(c.expires_at) > now
+    phoneAllowed(c, phone) &&
+    unexpired(c, now)
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { conversationEnding, conversationEndingAction } from "../src/lib/whatsapp/conversation-ending";
+import { agentSaidGoodbye, conversationEnding, conversationEndingAction, mayBeGoodbye } from "../src/lib/whatsapp/conversation-ending";
 import { runtimeHarness } from "./helpers/whatsapp-runtime-harness";
 import { commerceDatabase } from "./helpers/commerce-database";
 
@@ -124,5 +124,23 @@ describe("conversation ending shared by attendance and follow-up", () => {
     context.messages = [inbound("Quero agendar uma visita")];
     await runtime("scheduleProactiveFollowUp", context, "Qual dia você prefere?");
     expect(enqueue).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("goodbye decided by the agent", () => {
+  it("offers the decision for any wording and never for a question", () => {
+    expect(mayBeGoodbye("Então tá bom, obrigado, tá? Eu vou contratar. Até mais")).toBe(true);
+    expect(mayBeGoodbye("show, muito obrigado pela atenção viu")).toBe(true);
+    expect(mayBeGoodbye("obrigado, e qual o prazo?")).toBe(false);
+  });
+  it("stays silent after its own goodbye, even when the customer answers more than once", () => {
+    const history = [
+      { id: "1", direction: "inbound", text_content: "show, valeu a atenção" },
+      { id: "2", direction: "outbound", text_content: "Imagina! Precisando, chama aqui.", payload: { runtime_event: { type: "conversation_ending" } } },
+      { id: "3", direction: "inbound", text_content: "de nada" },
+      { id: "4", direction: "inbound", text_content: "bom descanso pra você", message_type: "AudioMessage" },
+    ];
+    expect(agentSaidGoodbye(history, "4")).toBe(true);
+    expect(agentSaidGoodbye([...history, { id: "5", direction: "outbound", text_content: "O prazo é de 2 dias." }, { id: "6", direction: "inbound", text_content: "valeu" }], "6")).toBe(false);
   });
 });

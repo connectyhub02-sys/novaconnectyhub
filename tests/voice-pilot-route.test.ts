@@ -1,7 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { commerceDatabase } from "./helpers/commerce-database";
 import { POST } from "@/app/api/dashboard/voice-pilot/route";
 const f = vi.hoisted(() => ({ scope: vi.fn(), inbox: vi.fn(), call: vi.fn() }));
-vi.mock("@/lib/voice-pilot/access", () => ({ pilotScope: f.scope }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/voice-pilot/access", () => ({ pilotScope: f.scope, managesVoice: async ({ db, org, user, profile }: { db: { from: (t: string) => never }; org: string; user: string; profile: { isPlatformAdmin: boolean } }) => profile?.isPlatformAdmin || ["owner", "admin"].includes((await (db.from("organization_members") as never as { select: (s: string) => { match: (m: object) => { maybeSingle: () => Promise<{ data?: { role: string } }> } } }).select("role").match({ organization_id: org, user_id: user }).maybeSingle()).data?.role ?? "") }));
 vi.mock("@/lib/voice-pilot/receiver-view", async () => {
   const { voiceStatus } = await import("@/lib/voice-pilot/line-control");
   return { receiverView: async (_db: unknown, _org: string, _line: string, c: Parameters<typeof voiceStatus>[0]) => voiceStatus(c) };
@@ -104,8 +106,10 @@ it("controles de voz são administrativos, não autorizam novas pessoas e encerr
         body: JSON.stringify({ action: "receiver", line: two, ...body }),
       }),
     );
-  expect((await run({})).ok).toBe(false);
-  expect(from).not.toHaveBeenCalled();
+  // Quem não administra a empresa enxerga a linha, mas não muda nada.
+  expect((await run({})).ok).toBe(true);
+  expect((await run({ control: "enabled", revision: "version", value: true })).ok).toBe(false);
+  expect(update).not.toHaveBeenCalled();
   scope.profile.isPlatformAdmin = true;
   expect((await run({ control: "authorized_phone", value: true })).ok).toBe(
     false,
@@ -212,4 +216,28 @@ it("só consulta a linha conectada da empresa atual", async () => {
   });
   expect(f.inbox).toHaveBeenCalledWith(db, one, "A");
   expect(f.call).toHaveBeenCalledOnce();
+});
+
+it("a empresa cliente liga a voz só no próprio número, que nasce desligado", async () => {
+  const member = (role: string) => ({ organization_id: "A", user_id: "U", role });
+  const { client, tables } = commerceDatabase({
+    whatsapp_instances: [{ id: one, organization_id: "A", status: "connected" }, { id: two, organization_id: "B", status: "connected" }],
+    voice_line_controls: [], organization_members: [member("owner")],
+  }) as never as { client: never; tables: Record<string, Array<Record<string, unknown>>> };
+  f.scope.mockResolvedValue({ profile: { isPlatformAdmin: false }, org: "A", user: "U", db: client });
+  const run = (body: object) => POST(new Request("https://test.example/api/dashboard/voice-pilot", { method: "POST",
+    headers: { origin: "https://test.example", "content-type": "application/json", "x-company": "A" }, body: JSON.stringify({ action: "receiver", ...body }) }));
+  expect((await run({ line: two })).ok).toBe(false);
+  expect(tables.voice_line_controls).toHaveLength(0);
+  const first = await (await run({ line: one })).json();
+  expect(first.receiver).toMatchObject({ enabled: false, live: true, receive: true });
+  await run({ line: one });
+  expect(tables.voice_line_controls).toHaveLength(1);
+  const on = { line: one, control: "enabled", value: true };
+  tables.voice_line_controls[0].changed_at = "v1";
+  tables.organization_members[0].role = "member";
+  expect((await run({ ...on, revision: "v1" })).ok).toBe(false);
+  tables.organization_members[0].role = "owner";
+  expect((await run({ ...on, revision: "v1" })).ok).toBe(true);
+  expect(tables.voice_line_controls[0].enabled).toBe(true);
 });

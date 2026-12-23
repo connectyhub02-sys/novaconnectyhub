@@ -1,5 +1,37 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Ligações por voz no painel das empresas
+
+- Decisão do titular: liberar já no painel dos clientes e **cobrar créditos desde o início**, só pelo tempo falado, com o preço na tela antes de ligar. Tarifa vigente `voice_agent_conversation`: 96 créditos (R$ 0,96) por minuto, sem mínimo por ligação. A linha da ConnectyHub não tem débito. A rotina de 2 minutos cobra cada ligação uma vez (`voice-call:<id>`). Abaixo de um minuto de saldo a voz não atende e quem liga recebe mensagem. Migração 0347; ligações anteriores ficaram marcadas como acertadas.
+- Motor: `connectyhub-voice-receiver` abre um processo por número ligado (`scripts/voice-pilot/lines.ts`), até 6 (`VOICE_MAX_LINES`). Cada linha usa agente, base, voz e nome da própria empresa. A linha do cliente nasce desligada e só dono ou administrador muda as opções. Nunca iniciar dois contêineres.
+- Voz: clone autorizado da própria empresa ou voz pública. Áudio de baixo custo não faz ligações; nesse caso entra uma voz pública parecida e o painel avisa. Clone de outra empresa é bloqueado.
+- Conversa: saudação pelo primeiro nome confiável, sem se apresentar para quem ligou; estilo do agente de mensagens; despedida única e a IA desliga; silêncio: pergunta se a pessoa está aí e depois encerra. No WhatsApp, a ferramenta `encerrar_conversa` reconhece despedida em qualquer frase ou áudio; depois da despedida, silêncio ou reação.
+- Provas com os modelos reais, sem ligar nem enviar mensagem: `scripts/voice-pilot/farewell-check.ts` e `goodbye-chat-check.ts` (14 de 15; a falha era um filtro, corrigido e coberto por teste).
+- Aplicação ec45677b no slot a, retorno em b com 2b3a0939. Receptor `connectyhub-voice-receiver:ec45677b`, anterior parado como `connectyhub-voice-receiver-pre-ec45677b`. Saúde oficial, rotas protegidas e 83 funções do Inngest conferidas. Suíte: 14 falhas que já existiam na base; as de banco por concorrência passaram isoladas. O painel foi conferido com respostas simuladas em 390 e 1366 px, não em sessão real de cliente.
+- **Falta homologar em ligação real:** despedida, saudação pelo nome, "me liga", ligação agendada e a primeira ligação e cobrança de uma empresa cliente. Gravação, transcrição, agenda durante a ligação e vídeo ainda não existem.
+
+## 23/12/2026 — Linha de voz da Eliane em produção
+
+- Decisão do titular: fim do modo de teste nesta linha. Às 16h54 de Brasília, `authorized_phone` nulo = aberta a qualquer contato, sem contagem, validade nem teto diário. Vale o tempo de cada ligação (até 10 minutos), uma ligação por vez. Preencher `authorized_phone` volta ao modo de teste.
+- Aplicação 2b3a0939 no slot b, retorno em a com 01c9b449. Receptor `connectyhub-voice-receiver:2b3a0939`, anterior parado como `connectyhub-voice-receiver-pre-2b3a0939`. Migração 0346. Antes de voltar a aplicação ou o receptor para versões anteriores, preencha `authorized_phone`: elas não aceitam o campo vazio.
+- Saúde oficial, 83 funções do Inngest, diagnóstico do receptor e estado de espera conferidos. Suíte: 6.851 aprovados, 14 falhas da base e 5 de banco por concorrência, que passaram isoladas. A primeira montagem falhou ao exportar a imagem e passou na segunda.
+- **Falta homologar em ligação real:** correção da voz picotada, "me liga", ligação agendada e ligação de outro contato. Sem débito em carteiras. Clientes seguem sem ligações por voz: faltam motor para várias empresas e cobrança por minuto.
+
+## 23/12/2026 — Primeira ligação real atendida e correção da voz picotada
+
+- Às 14h59 de Brasília a Eliane atendeu uma ligação real do contato interno: primeiro áudio em 799 ms, 4 turnos, 91 s. O titular relatou resposta rápida, voz picotada, pergunta sem resposta e queda.
+- Queda: limite de 90 s do piloto. Picote: relógio de áudio com folga de 10 ms parava sob disputa de CPU (medido no servidor: até 5% de perda e pausas de até 233 ms). Sem resposta: a voz recebia só a configuração resumida, sem instruções nem base de conhecimento.
+- Receptor `connectyhub-voice-receiver:3975d8a5` ativo: relógio único de 64 ms, sem descarte de blocos, reserva de 150 ms, base de conhecimento do agente e despedida pedida antes do limite. Na bancada com a classe de áudio do SDK, no servidor, buracos em 20 s de fala caíram de 5 para 0. Anterior parado como `connectyhub-voice-receiver-pre-3975d8a5`. Aplicação inalterada (01c9b449).
+- O registro de cada ligação passa a trazer relógio, buracos, interrupções e tempo de resposta, sem conteúdo da conversa. **Falta confirmar em ligação real.** Restam 1 ligação e cerca de 1 min 29 s do limite de 3 minutos por dia.
+
+## 23/12/2026 — Ligações de voz: correção do motor, painel e "me liga"
+
+- Aplicação 01c9b449 ativa no slot a, retorno em b com 89d1afae. Migração 0345 aplicada e registrada (tabela `voice_call_requests` com RLS, sem acesso anônimo). Saúde oficial, rotas protegidas e 83 funções do Inngest conferidas antes das trocas.
+- Receptor `connectyhub-voice-receiver:89d1afae` em produção, reinício `unless-stopped`, diagnóstico SDR aprovado, motor conectado e em espera. Anterior parado como `connectyhub-voice-receiver-pre-89d1afae`; nunca iniciar os dois. A versão 01c9b449 não altera o receptor.
+- Pedido para ligar agora, com qualquer frase ou por áudio: a IA (ferramenta `ligar_agora`) avisa e liga sem perguntar. Pedido com dia e hora segue pela Agenda, com pergunta no horário.
+- Piloto inalterado: uma linha, um contato interno, duas ligações restantes de 90 segundos até 24/12 às 10h22 de Brasília. Sem débito em carteiras.
+- Suíte completa: 6.851 aprovados e 14 falhas que já existiam na base de produção. **Ainda não homologado:** nenhuma ligação real foi atendida pelo motor. Falta provar áudio nos dois sentidos, "me liga" e ligação agendada. Causas e roteiro em [auditoria](voz-ligacoes-auditoria-2026-12-23.md).
+
 ## 23/12/2026 — Ligações por agente, painel de atividade e listas
 
 - O receptor connectyhub-voice-receiver:agent-voice substituiu o sdr sem sessão ativa. Diagnóstico prévio aprovado, um motor validado pela Orkesio e estado de espera confirmado. Usa a voz consentida da empresa indicada por audioVoiceId da linha. Nenhum seletor adicional. Sem ampliar os destinatários, orçamentos ou janelas do piloto. Para reverter, confirme que não há sessão ou reserva em andamento e pare o motor atual antes de restaurar o contêiner connectyhub-voice-receiver-pre-agent-voice.

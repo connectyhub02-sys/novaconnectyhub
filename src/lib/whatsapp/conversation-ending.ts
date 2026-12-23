@@ -133,3 +133,25 @@ function awaitingUpdate(text: string) {
   if (text.includes("?") || pendingReply(text)) return false;
   return /\b(?:te aviso|te mando|te envio|te retorno|te respondo|ja ja|um momentinho|um instante|so um momento|vou (?:conferir|verificar|ver|checar))\b/.test(normalize(text));
 }
+
+/** The last thing the agent wrote was already a goodbye: another farewell from the customer needs no words. */
+export function agentSaidGoodbye(messages: readonly Message[], latestInboundId: string) {
+  const index = messages.findIndex(message => message.id === latestInboundId);
+  const last = messages.slice(0, index < 0 ? messages.length : index).reverse()
+    .find(message => message.direction === "outbound" && (message.text_content ?? "").trim() && isTextOrAudio(message.message_type));
+  return Boolean(last && (isClosingReply(last.payload) || agentFarewell(last.text_content ?? "")));
+}
+const isTextOrAudio = (type: string | null | undefined) => (isTextMessageType(type) && type?.toLowerCase() !== "reactionmessage") || /audio|ptt/i.test(type ?? "");
+
+/** Only rules out what can never be a goodbye. Whether it is one, in any wording, is the agent's decision. */
+export function mayBeGoodbye(text: string) {
+  // "obrigado, tá?" is a figure of speech, not a question.
+  const spoken = text.replace(/(^|[\s,])(?:t[aá]|viu|n[eé]|ok|certo|beleza|blz|hein|combinado)\s*\?/gi, "$1");
+  return text.trim().length > 0 && text.length <= 300 && !spoken.includes("?");
+}
+
+export const endConversationToolDeclaration = {
+  name: "encerrar_conversa",
+  description: "Encerra a conversa quando a última mensagem da pessoa é só despedida ou agradecimento final, com qualquer palavra (ex.: 'show, muito obrigado pela atenção viu', 'bom descanso pra você', 'de nada', 'fechou, qualquer coisa te chamo', 'vou contratar, até mais'). Evita ficar trocando 'de nada' e 'até mais'. Não use se ela fez uma pergunta ou pedido, trouxe assunto novo, está respondendo à sua pergunta, ou só concordou no meio do assunto ('ok', 'tá bom', 'obrigado, e o prazo').",
+  parameters: { type: "object", properties: { mensagem: { type: "string", description: "A despedida ou o agradecimento da pessoa." } }, required: ["mensagem"] },
+};

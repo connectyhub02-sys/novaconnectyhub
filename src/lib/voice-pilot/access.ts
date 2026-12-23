@@ -31,5 +31,11 @@ export async function pilotScope() {
   };
 }
 export type Scope = NonNullable<Awaited<ReturnType<typeof pilotScope>>>;
+/** Quem administra a empresa muda as opções de voz e ouve as gravações. */
+export async function managesVoice({ db, org, user, profile }: Pick<Scope, "db" | "org" | "user" | "profile">) {
+  if (profile.isPlatformAdmin) return true;
+  const member = await db.from("organization_members").select("role").match({ organization_id: org, user_id: user }).maybeSingle();
+  return ["owner", "admin"].includes(member.data?.role);
+}
 export const pilotPath = (admin: boolean) =>
   admin ? "/admin/whatsapp/ligacoes" : "/dashboard/ligacoes";

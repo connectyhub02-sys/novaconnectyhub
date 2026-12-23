@@ -24,7 +24,7 @@ import {
 import { normalizeWhatsappBehaviorConfig } from "./agent-behavior";
 import {explicitVoiceReply,readinessWindow} from "@/lib/voice-pilot/readiness";
 import { voiceDecision } from "@/lib/voice-pilot/line-control";
-import { handleVoiceCallRequest } from "@/lib/voice-pilot/call-request";
+import { asksForCallNow, startCallNow } from "@/lib/voice-pilot/call-request";
 import { incomingCallLeadText, missedVoiceLeadText, isInsideAiWindow, readIncomingCallOffer, rejectIncomingCall, type IncomingCallOffer } from "./incoming-call";
 import { matchesAgentResponsible } from "./responsible-attendance";
 import { isWhatsappHandoffNotificationRecipient } from "./handoff-notifications";
@@ -383,17 +383,18 @@ export async function ingestUazapiWebhook(input: {
           }
         }
       }
-      // "Me liga" now: ask, wait for a clear yes and leave the single dial to the voice engine.
-      if (lead && !isHandoffNotificationReply && /^(conversation|extendedtextmessage|text)$/i.test(message.messageType ?? "")) {
-        const requested = await handleVoiceCallRequest(client, {
-          organizationId: instance.organization_id, instance, lead, conversationId: conversation.id, messageId: savedMessage.id,
-          phone: message.phoneNumber, text: message.textContent, agentEnabled: behavior.agentEnabled,
+      // The commonest "me liga" skips the model. Other wordings and voice notes reach the agent's ligar_agora tool.
+      if (lead && !isHandoffNotificationReply && behavior.agentEnabled && asksForCallNow(message.textContent ?? "")
+        && /^(conversation|extendedtextmessage|text)$/i.test(message.messageType ?? "")) {
+        const call = await startCallNow(client, {
+          organizationId: instance.organization_id, instance, lead, conversationId: conversation.id,
+          phone: message.phoneNumber, requestedAt: message.occurredAt,
         }).catch((error: unknown) => {
           console.error("voice_call_request_failed", { message: error instanceof Error ? error.message : "unknown" });
-          return null;
+          return "unavailable" as const;
         });
-        if (requested) {
-          await markWebhookEvent(client, eventResult.eventId, "processed", requested === "asked" ? "Pedido de ligação: confirmação solicitada" : "Pedido de ligação confirmado");
+        if (call === "calling") {
+          await markWebhookEvent(client, eventResult.eventId, "processed", "Ligação pedida pelo contato");
           return { ...baseResult, status: "processed", leadId: lead.id, conversationId: conversation.id, messageId: savedMessage.id };
         }
       }

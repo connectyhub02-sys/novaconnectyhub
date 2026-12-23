@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle, CalendarClock, CheckCircle2, Clock3, FlaskConical, Hourglass, Megaphone, PhoneCall, PhoneForwarded,
-  PhoneIncoming, PhoneOff, PhoneOutgoing, Power, RotateCw, Unplug, Video, Volume2, VolumeX, type LucideIcon,
+  PhoneIncoming, PhoneOff, Coins, Disc, Mic, PhoneOutgoing, Power, RotateCw, Unplug, Video, Volume2, VolumeX, type LucideIcon,
 } from "lucide-react";
 import { iconTones } from "@/lib/ui/icon-tones";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,7 @@ import type { PanelVoiceState } from "@/lib/voice-pilot/receiver-view";
 import { FieldCard, InfoHint, ToggleTile } from "./behavior-controls";
 
 type Result = { receiver: PanelVoiceState | null };
-type Control = "enabled" | "receive" | "outbound" | "callbacks" | "muted" | "hangup" | "renew";
+type Control = "enabled" | "receive" | "outbound" | "callbacks" | "muted" | "record" | "hangup" | "renew";
 const action = "inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-55";
 const field = "h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900 outline-none focus:border-blue-500";
 const limits = [
@@ -70,7 +70,7 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
     }
   }
 
-  if (state === null) return <VoiceEmpty icon="test" title="Linha fora do teste de voz" text="Nenhuma ligação automática está habilitada neste número." />;
+  if (state === null) return <VoiceEmpty icon="test" title="Ligações por voz ainda não disponíveis neste número" text="Nenhuma ligação automática está habilitada neste número." />;
   if (!state) return <p role="status" className="text-sm text-slate-600">{error || "Consultando o atendimento por voz…"}</p>;
 
   const control = (key: Control, value: boolean) => void send({ control: key, value, session: state.session_id ?? undefined });
@@ -137,15 +137,26 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
           </ul>
         ) : null}
       </div>
+      {state.price || state.voice === "standard" ? (
+        <div className={cn("grid gap-2", state.price && state.voice === "standard" && "lg:grid-cols-2")}>
+          {state.price ? (
+            <Note icon={Coins} tone="vendas" title={`${money(state.price / 100)} por minuto falado`} text={`${state.price} créditos por minuto, só do tempo em que o agente atende. Sem saldo, quem ligar recebe mensagem.`} />
+          ) : null}
+          {state.voice === "standard" ? (
+            <Note icon={Mic} tone="voz" title="Ligações com a voz padrão" text="O áudio de baixo custo não funciona em ligações. Para o agente ligar com a sua voz, clone a voz premium em Voz." />
+          ) : null}
+        </div>
+      ) : null}
       {error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 
-      <FieldCard icon={PhoneCall} tone="atendimento" title="O que o agente pode fazer" help="Antes de qualquer ligação ele pergunta “Posso te ligar agora?” e só liga depois do “pode”. Cada confirmação vale uma tentativa.">
+      <FieldCard icon={PhoneCall} tone="atendimento" title="O que o agente pode fazer" help="Se a pessoa pedir para ligar agora, ele avisa e liga na hora. Se marcar dia e hora, ele pergunta “Posso te ligar agora?” no horário e só liga depois do “pode”.">
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           <ToggleTile icon={PhoneIncoming} tone="atendimento" label="Receber ligações" checked={state.receive} disabled={off} onChange={() => control("receive", !state.receive)} />
-          <ToggleTile icon={PhoneOutgoing} tone="conversa" label="Ligar quando pedirem" description="Quando a pessoa escreve “me liga”, o agente confirma e liga na hora. Também libera as opções ao lado." checked={state.outbound} disabled={off} onChange={() => control("outbound", !state.outbound)} />
+          <ToggleTile icon={PhoneOutgoing} tone="conversa" label="Ligar quando pedirem" description="A IA entende o pedido com qualquer palavra, responde “Um momento, já estou te ligando” e liga. Também libera as opções ao lado." checked={state.outbound} disabled={off} onChange={() => control("outbound", !state.outbound)} />
           <ToggleTile icon={PhoneForwarded} tone="tempo" label="Retornar perdidas" description="Oferece um retorno por mensagem. Só liga se a pessoa marcar e confirmar. Precisa de “Ligar quando pedirem” e “Ligações agendadas”." checked={state.outbound && state.callbacks} disabled={off || !state.outbound} onChange={() => control("callbacks", !state.callbacks)} />
           <ToggleTile icon={CalendarClock} tone="tempo" label="Ligações agendadas" description="Liga no horário marcado na Agenda, depois da confirmação." checked={state.outbound && saved.scheduled} disabled={locked || !state.outbound} onChange={() => void savePolicy({ scheduled: !saved.scheduled })} />
           <ToggleTile icon={Megaphone} tone="vendas" label="Prospecção (SDR)" description="Ligações comerciais para quem agendou. Precisa de “Ligações agendadas”." checked={state.outbound && saved.scheduled && saved.sdr} disabled={locked || !state.outbound || !saved.scheduled} onChange={() => void savePolicy({ sdr: !saved.sdr })} />
+          <ToggleTile icon={Disc} tone="voz" label="Gravar ligações" description="O agente avisa que a ligação é gravada. Áudio, transcrição e resumo ficam no histórico por 90 dias, só para quem administra a empresa. Se a pessoa não quiser, a gravação é descartada." checked={!!state.record} disabled={locked} onChange={() => control("record", !state.record)} />
           <div className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg" style={{ background: iconTones.midia.soft, color: iconTones.midia.color }}><Video className="h-4 w-4" /></span>
             Vídeo em testes
@@ -154,7 +165,7 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
         </div>
       </FieldCard>
 
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className={cn("grid gap-3", state.live ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
         <FieldCard icon={Clock3} tone="tempo" title="Horário para receber" help="Vale para quem liga para você. Horário de Brasília.">
           <div className="flex"><ToggleTile compact icon={Clock3} tone="tempo" label="24 horas" checked={saved.always} disabled={locked} onChange={() => void savePolicy({ always: !saved.always })} /></div>
           {!saved.always ? (
@@ -165,11 +176,13 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
           ) : null}
         </FieldCard>
 
-        <FieldCard icon={Hourglass} tone="tempo" title="Tempo de cada ligação" help={`Até ${maxCallMinutes} minutos nesta fase. Perto do fim, o agente avisa e resume o combinado.`}>
+        <FieldCard icon={Hourglass} tone="tempo" title="Tempo de cada ligação" help={`Escolha quantos minutos cada ligação pode durar, até ${maxCallMinutes}. Perto do fim, o agente avisa e se despede.`}>
           {limits.map(([key, label]) => <div key={key}>{number(key, label, "min", 1, maxCallMinutes)}</div>)}
           {number("warn", "Avisar antes do fim", "s", 5, 300)}
+          {state.live ? <p className="text-xs text-slate-500">Hoje: {minutesUsed} min em ligações. Uma ligação por vez; quem ligar durante outra recebe mensagem.</p> : null}
         </FieldCard>
 
+        {state.live ? null : (
         <FieldCard icon={FlaskConical} tone="voz" title="Limite do teste" help="Nesta fase só um número autorizado fala por voz. Os outros recebem resposta por mensagem. Não há débito de créditos.">
           <p className="text-sm leading-5 text-slate-700">
             Contato final <strong>{state.ending}</strong> · {state.remaining === 1 ? "1 ligação restante" : `${state.remaining} ligações restantes`}
@@ -182,6 +195,7 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
             <RotateCw className="h-4 w-4" /> Renovar teste
           </button>
         </FieldCard>
+        )}
       </div>
 
       {edited ? (
@@ -195,6 +209,16 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
         </div>
       ) : null}
     </section>
+  );
+}
+
+const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+function Note({ icon: Icon, tone, title, text }: { icon: LucideIcon; tone: "vendas" | "voz"; title: string; text: string }) {
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: iconTones[tone].soft, color: iconTones[tone].color }}><Icon className="h-4 w-4" /></span>
+      <div className="min-w-0"><p className="text-sm font-semibold text-slate-900">{title}</p><p className="mt-0.5 text-sm leading-5 text-slate-600">{text}</p></div>
+    </div>
   );
 }
 

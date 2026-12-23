@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { voiceCredit } from "./billing";
+import { callVoice } from "./call-voice";
 import { voiceChecks, voiceVerdict } from "./health";
 import { voiceStatus, type VoiceControl } from "./line-control";
 import { dayStart } from "./policy";
@@ -11,13 +13,11 @@ export async function receiverView(db: SupabaseClient, org: string, line: string
   ]);
   const behavior = instance.data?.metadata?.behavior_config as { audioVoiceId?: string; agentEnabled?: boolean } | undefined;
   const voice = behavior?.audioVoiceId?.trim();
-  const approved = voice
-    ? await db.from("customer_voices").select("provider_voice_id").match({ organization_id: org, provider_voice_id: voice, consent_status: "accepted", status: "ready" }).limit(1)
-    : null;
+  const [call, credit] = await Promise.all([callVoice(db, org, voice), voiceCredit(db, org).catch(() => null)]);
   const used = (events.data ?? []).reduce((n, r) => n + (r.seconds ?? r.reserved), 0);
   const checks = voiceChecks(control, {
-    voice: !!voice, consent: !!approved?.data?.length, agent: !!instance.data?.metadata?.agent_id && behavior?.agentEnabled === true, used,
+    voice: !!voice, consent: !!call.id, credit: credit?.enough, agent: !!instance.data?.metadata?.agent_id && behavior?.agentEnabled === true, used,
   }, now);
-  return { ...voiceStatus(control, now), used, checks, verdict: voiceVerdict(control, checks, now) };
+  return { ...voiceStatus(control, now), voice: call.kind, price: credit && !credit.free ? credit.price : null, used, checks, verdict: voiceVerdict(control, checks, now) };
 }
 export type PanelVoiceState = Awaited<ReturnType<typeof receiverView>>;

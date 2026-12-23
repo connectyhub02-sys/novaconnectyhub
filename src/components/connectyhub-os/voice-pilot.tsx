@@ -436,7 +436,7 @@ export function VoicePilot({
                     <button onClick={()=>setAuto(!auto)}>{auto?"Pausar atualização":"Atualizar a cada 15 s"}</button>
                     <button aria-label="Atualizar" onClick={()=>run(refresh)}><RefreshCw size={16}/></button></>}
                   </div>
-                  {tab==="calls"&&(history?.id===line?<VoiceActivity key={line} calls={visible} status={status}/>:!notice&&<p>Consultando chamadas…</p>)}
+                  {tab==="calls"&&(history?.id===line?<VoiceActivity post={post} key={line} calls={visible} status={status}/>:!notice&&<p>Consultando chamadas…</p>)}
                   {tab==="sdr"&&admin&&<SdrHistory key={line} line={line} post={post}/>}
                 </>
               )}

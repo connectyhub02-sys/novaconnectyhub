@@ -29,6 +29,20 @@ export function decryptCredentialValue(encryptedValue: string) {
   ]).toString("utf8");
 }
 
+/** Arquivos privados em armazenamento comum: iv (12) + tag (16) + conteúdo. */
+export function encryptBytes(value: Buffer) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", getCredentialEncryptionKey(), iv);
+  const body = Buffer.concat([cipher.update(value), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), body]);
+}
+
+export function decryptBytes(value: Buffer) {
+  const decipher = createDecipheriv("aes-256-gcm", getCredentialEncryptionKey(), value.subarray(0, 12));
+  decipher.setAuthTag(value.subarray(12, 28));
+  return Buffer.concat([decipher.update(value.subarray(28)), decipher.final()]);
+}
+
 export function hashCredentialValue(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }

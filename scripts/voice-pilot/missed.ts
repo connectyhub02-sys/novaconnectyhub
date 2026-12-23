@@ -6,20 +6,21 @@ import {isConversationPausedForHuman} from "@/lib/whatsapp/human-intervention";
 import {getContractAccess} from "@/lib/billing/contract-access";
 import {prepareLeadContact} from "@/lib/automations/lead-contact-preferences";
 import {leadContactMessage,sendLeadContactMessage} from "@/lib/automations/lead-contact-message";
-import {allowOutbound,type VoiceControl} from "@/lib/voice-pilot/line-control";
+import {allowOutbound,hasCalls,type VoiceControl} from "@/lib/voice-pilot/line-control";
 import {policyFor,permits} from "@/lib/voice-pilot/policy";
 export function matchesMissed(c:RecentCall|null,phone:string,when:number){
  return !!c&&c.direction==="in"&&c.phone===phone&&!c.video&&!c.group&&c.missed&&["missed","busy"].includes(c.result)&&!!c.at&&Math.abs(c.at.getTime()-when)<10000
 }
 export const invite="Vi sua ligação. Quer marcar um retorno por voz? Me diga um horário ou podemos conversar por aqui.";
 export const invited="Convite de retorno enviado";
-export async function offerMissed(db:SupabaseClient,inbox:OrkesioInbox,key:{organization_id:string;line_id:string},phone:string,agent:string,read:()=>Promise<VoiceControl|null>,valid:()=>boolean,since:number){
+export async function offerMissed(db:SupabaseClient,inbox:OrkesioInbox,key:{organization_id:string;line_id:string},only:string|null,agent:string,read:()=>Promise<VoiceControl|null>,valid:()=>boolean,since:number){
  const {organization_id:org,line_id:line}=key;
- const scope={organization_id:org,whatsapp_instance_id:line,provider_chat_id:phone+"@s.whatsapp.net"};
- const eligible=(c:VoiceControl|null)=>!!c&&valid()&&c.remaining>0&&allowOutbound(c,phone,true)&&permits(policyFor(c.policy),"callback");
+ const eligible=(c:VoiceControl|null,phone=only??"qualquer contato")=>!!c&&valid()&&hasCalls(c)&&allowOutbound(c,phone,true)&&permits(policyFor(c.policy),"callback");
  const initial=await read();if(!initial||!eligible(initial))return;
- const {data:m}=await db.from("conversation_messages").select("id,lead_id,conversation_id,occurred_at").match({...scope,direction:"inbound",message_type:"call",text_content:"[Ligação recebida pelo WhatsApp]"}).gte("occurred_at",new Date(Math.max(since,Date.now()-180000,Date.parse(initial.changed_at))).toISOString()).lt("occurred_at",new Date(Date.now()-35000).toISOString()).order("occurred_at",{ascending:false}).limit(1).maybeSingle();
- if(!m?.lead_id||!m.conversation_id)return;
+ const {data:m}=await db.from("conversation_messages").select("id,lead_id,conversation_id,occurred_at,provider_chat_id").match({organization_id:org,whatsapp_instance_id:line,...(only?{provider_chat_id:only+"@s.whatsapp.net"}:{}),direction:"inbound",message_type:"call",text_content:"[Ligação recebida pelo WhatsApp]"}).gte("occurred_at",new Date(Math.max(since,Date.now()-180000,Date.parse(initial.changed_at))).toISOString()).lt("occurred_at",new Date(Date.now()-35000).toISOString()).order("occurred_at",{ascending:false}).limit(1).maybeSingle();
+ const phone=/^(\d{10,15})@s\.whatsapp\.net$/.exec(m?.provider_chat_id??"")?.[1];
+ if(!m?.lead_id||!m.conversation_id||!phone)return;
+ const scope={organization_id:org,whatsapp_instance_id:line,provider_chat_id:m.provider_chat_id};
  const recent=await db.from("voice_sdr_events").select("id").match({...key,kind:"callback",lead_id:m.lead_id}).gte("created_at",new Date(Date.now()-86400000).toISOString()).limit(1);
  if(recent.error||recent.data?.length)return;
  const messages=await callOrkesio<{messages:unknown[]}>(inbox,{path:"/messages",query:{category:"call",limit:15}});
@@ -31,7 +32,7 @@ export async function offerMissed(db:SupabaseClient,inbox:OrkesioInbox,key:{orga
    db.from("whatsapp_instances").select("metadata").match({organization_id:org,id:line,status:"connected"}).single(),
    db.from("conversation_messages").select("id").match({organization_id:org,conversation_id:m.conversation_id}).order("created_at",{ascending:false}).limit(1).single()
   ]);
-  if(!eligible(c)||c?.changed_at!==initial.changed_at||last.data?.id!==m.id||!lead.data||lead.data.status==="archived"||lead.data.metadata?.whatsapp_opt_out||lead.data.metadata?.opt_out?.requested_at||instance.data?.metadata?.agent_id!==agent||instance.data.metadata?.behavior_config?.agentEnabled!==true||await isConversationPausedForHuman(db,m.conversation_id)||!(await getContractAccess(org,db)).allowed)return null;
+  if(!eligible(c,phone)||c?.changed_at!==initial.changed_at||last.data?.id!==m.id||!lead.data||lead.data.status==="archived"||lead.data.metadata?.whatsapp_opt_out||lead.data.metadata?.opt_out?.requested_at||instance.data?.metadata?.agent_id!==agent||instance.data.metadata?.behavior_config?.agentEnabled!==true||await isConversationPausedForHuman(db,m.conversation_id)||!(await getContractAccess(org,db)).allowed)return null;
   return prepareLeadContact(db,org,m.lead_id)
  };
  const link=await check();if(!link)return;

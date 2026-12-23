@@ -6,6 +6,7 @@ export type Call = {
   video: boolean;
   seconds: number | null;
   id: string;
+  recording?: { id: string; status: string } | null;
 };
 const day = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",

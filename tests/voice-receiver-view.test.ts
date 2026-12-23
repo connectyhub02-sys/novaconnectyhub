@@ -1,4 +1,5 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { commerceDatabase } from "./helpers/commerce-database";
 import { receiverView } from "@/lib/voice-pilot/receiver-view";
 it("junta voz autorizada, agente, motor e consumo do dia da própria linha", async () => {

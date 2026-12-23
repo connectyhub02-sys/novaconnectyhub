@@ -105,7 +105,7 @@ export async function syncVoiceAgent(client: SupabaseClient, input: {
   return saved.data;
 }
 
-async function baseRate(client: SupabaseClient, planCode: string | null) {
+export async function baseRate(client: SupabaseClient, planCode: string | null) {
   const rates = await resolveActiveBillingRates(client, { provider: "elevenlabs", featureCode: voiceAgentFeature, modelId: "elevenlabs-agents", planCode });
   const rate = rates.find(item => item.unit === "minute");
   if (!rate || rate.connectyPricePerUnit <= 0) throw new VoiceAgentError("pricing_unavailable", 503, "Tarifa do agente de voz indisponível.");

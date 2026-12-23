@@ -1,12 +1,13 @@
 import {isVoiceService} from "@/lib/voice-pilot/brief";
-import {policyFor,policySchema,sessionCap} from "@/lib/voice-pilot/policy";
+import {defaults,policyFor,policySchema,sessionCap} from "@/lib/voice-pilot/policy";
+import {removeRecording} from "@/lib/voice-pilot/recordings";
 import {receiverView} from "@/lib/voice-pilot/receiver-view";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readVoiceControl } from "@/lib/voice-pilot/line-control";
 import { rehearsal, command } from "@/lib/voice-pilot/rehearsal";
 import { getAppBaseUrl } from "@/lib/client-os/guided-oauth";
-import { pilotScope, type Scope } from "@/lib/voice-pilot/access";
+import { managesVoice, pilotScope, type Scope } from "@/lib/voice-pilot/access";
 import { connectGoogle, pilotGoogleToken } from "@/lib/voice-pilot/google-auth";
 import {
   drive,
@@ -25,6 +26,7 @@ const response = (value: unknown, status = 200) =>
     headers: { "Cache-Control": "no-store" },
   });
 const renewal={calls:10,hours:72};
+const firstPolicy={...defaults,incoming:10,callback:10,commercial:10};
 const requestSchema = z
   .object({
     action: z.enum([
@@ -42,18 +44,21 @@ const requestSchema = z
       "meet",
       "review",
       "calls",
+      "recording",
+      "recording-delete",
       "picker",
       "leads",
     ]),
     line: z.string().uuid().optional(),
     policy:policySchema.optional(),details:z.boolean().optional(),
-    control:z.enum(["enabled","receive","outbound","callbacks","muted","hangup","renew"]).optional(),
+    control:z.enum(["enabled","receive","outbound","callbacks","muted","record","hangup","renew"]).optional(),
     value:z.boolean().optional(),revision:z.string().max(48).optional(),session:z.string().uuid().optional(),
     product: z.enum(["contacts", "drive", "meet"]).optional(),
     page: z.string().max(2048).optional(),
     ids: z.array(z.string().max(110)).max(30).optional(),
     file: z.string().max(160).optional(),
     lead: z.string().uuid().optional(),
+    call: z.string().uuid().optional(),
     booking: z.string().uuid().optional(),
     search: z.string().trim().max(60).optional(),
     note: z.string().trim().max(1600).optional(),
@@ -72,8 +77,22 @@ async function execute(
     return {phones:await prospects(db,org)}
   }
   if (p.action==="receiver"){
-    if(!rest.profile.isPlatformAdmin||!p.line)throw Error("line");
-    const current=await readVoiceControl(db,org,p.line);
+    if(!p.line)throw Error("line");
+    const admin=rest.profile.isPlatformAdmin;
+    // Ligações gastam créditos: só quem administra a empresa muda as opções.
+    if(!admin&&(p.control||p.policy)){
+      if(!(await managesVoice(scope)))throw Error("role");
+    }
+    let current=await readVoiceControl(db,org,p.line);
+    if(!current&&!admin){
+      // Primeira visita da empresa: a linha nasce desligada, sem número de teste, e só o cliente liga.
+      const own=await db.from("whatsapp_instances").select("id").match({id:p.line,organization_id:org,status:"connected"}).maybeSingle();
+      if(!own.data)throw Error("line");
+      const made=await db.from("voice_line_controls").upsert({line_id:p.line,organization_id:org,enabled:false,receive:true,outbound:true,callbacks:false,authorized_phone:null,remaining:0,
+        policy:firstPolicy,max_seconds:sessionCap(firstPolicy),expires_at:new Date().toISOString()},{onConflict:"line_id",ignoreDuplicates:true});
+      if(made.error)throw Error("storage");
+      current=await readVoiceControl(db,org,p.line);
+    }
     if(!current)return {receiver:null};
     const view=(c:typeof current)=>receiverView(db,org,p.line!,c);
     const key={organization_id:org,line_id:p.line};
@@ -89,7 +108,7 @@ async function execute(
     if(!p.control){
       const [events,queue]=await Promise.all([
         db.from("voice_sdr_events").select("id,created_at,result,kind,seconds,reserved").match(key).order("created_at",{ascending:false}).limit(15),
-        db.from("customer_agenda_bookings").select("id,starts_at,service:customer_agenda_resources!inner(service_name),lead:leads!inner(phone_number),chat:conversations!inner(whatsapp_instance_id)").match({organization_id:org,status:"booked","lead.phone_number":current.authorized_phone,"chat.whatsapp_instance_id":p.line}).gt("ends_at",new Date().toISOString()).order("starts_at").limit(20)
+        db.from("customer_agenda_bookings").select("id,starts_at,service:customer_agenda_resources!inner(service_name),lead:leads!inner(phone_number),chat:conversations!inner(whatsapp_instance_id)").match({organization_id:org,status:"booked",...(current.authorized_phone?{"lead.phone_number":current.authorized_phone}:{}),"chat.whatsapp_instance_id":p.line}).gt("ends_at",new Date().toISOString()).order("starts_at").limit(20)
       ]);
       return {receiver:await view(current),events:events.data,queue:queue.data?.flatMap((b)=>{const name=(Array.isArray(b.service)?b.service[0]:b.service)?.service_name;return isVoiceService(name)?[{id:b.id,starts_at:b.starts_at,name}]:[]})??null}
     }
@@ -97,7 +116,7 @@ async function execute(
     const end=p.control==="hangup";
     if(end&&(!current.session_id||current.session_id!==p.session))throw Error("conflict");
     const renew=p.control==="renew";
-    if(renew&&current.session_id)throw Error("conflict");
+    if(renew&&(current.session_id||!current.authorized_phone))throw Error("conflict");
     // Renovar repõe um lote pequeno. O gasto do dia continua limitado pelos minutos diários.
     const patch=end?{stop_session:current.session_id}:renew?{remaining:renewal.calls,max_seconds:sessionCap(policyFor(current.policy)),expires_at:new Date(Date.now()+renewal.hours*3600000).toISOString()}:{[p.control]:p.value};
     const where={organization_id:org,line_id:p.line,changed_at:current.changed_at,...(end?{session_id:p.session}:{})};
@@ -148,6 +167,16 @@ async function execute(
       })),
     };
   }
+  if (p.action === "recording" || p.action === "recording-delete") {
+    if (!p.call) throw Error("selection");
+    if (!(await managesVoice(scope))) throw Error("role");
+    const { data } = await db.from("voice_call_recordings").select("id,summary,transcript,created_at,expires_at")
+      .match({ id: p.call, organization_id: org, status: "ready" }).maybeSingle();
+    if (!data) throw Error("selection");
+    if (p.action === "recording") return { recording: data };
+    await removeRecording(db, data.id, "discarded");
+    return { ok: true };
+  }
   if (p.action === "calls") {
     if (!p.line) throw Error("line");
     const { data } = await db
@@ -163,11 +192,14 @@ async function execute(
       messages: Parameters<typeof recentCallFromMessage>[0][];
     }>(inbox, { path: "/messages", query: { category: "call", limit: 30 } });
     // A operadora nem sempre informa a duração. O motor registra o início e o tempo das ligações que ele atendeu.
-    const measured = await db.from("voice_sdr_events").select("kind,seconds,created_at")
+    const measured = await db.from("voice_sdr_events").select("id,kind,seconds,created_at")
       .match({ organization_id: org, line_id: data.id }).gt("seconds", 0).order("created_at", { ascending: false }).limit(60);
-    const engineSeconds = (at: Date | null, inbound: boolean) => at
-      ? measured.data?.find((e) => (e.kind === "incoming") === inbound && Math.abs(Date.parse(e.created_at) - at.getTime()) < 60000)?.seconds ?? null
-      : null;
+    const engineCall = (at: Date | null, inbound: boolean) => at
+      ? measured.data?.find((e) => (e.kind === "incoming") === inbound && Math.abs(Date.parse(e.created_at) - at.getTime()) < 60000)
+      : undefined;
+    const ids = (measured.data ?? []).map((e) => e.id).filter(Boolean);
+    const recordings = ids.length && await managesVoice(scope)
+      ? (await db.from("voice_call_recordings").select("id,status").eq("organization_id", org).in("id", ids)).data ?? [] : [];
     return {
       calls: items.messages.flatMap((m) => {
         const r = recentCallFromMessage(m);
@@ -187,7 +219,8 @@ async function execute(
               typeof m.duration_seconds === "number" &&
               m.duration_seconds >= 0
                 ? r.durationSeconds
-                : engineSeconds(r.at, r.direction === "in"),
+                : engineCall(r.at, r.direction === "in")?.seconds ?? null,
+            recording: recordings.find((x) => x.id === engineCall(r.at, r.direction === "in")?.id) ?? null,
             ending: r.phone?.slice(-4),
           },
         ];
@@ -391,6 +424,7 @@ export async function POST(request: Request) {
       conflict:"O estado da linha mudou. Atualize antes de tentar novamente.",
       authorization:
         "Confira a autorização da conta Google e reconecte se necessário.",
+      role: "Só quem administra a empresa pode mudar as ligações por voz.",
       selection: "Confira a seleção e tente novamente.",
       storage:
         "Confira o banco de dados do piloto e atualize a tela antes de repetir.",

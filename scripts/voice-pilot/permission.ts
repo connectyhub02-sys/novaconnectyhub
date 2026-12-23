@@ -8,6 +8,7 @@ import {
 } from "@/lib/voice-pilot/readiness";
 import {readVoiceControl,allowOutbound} from "@/lib/voice-pilot/line-control";
 import { isVoiceService, callBrief } from "@/lib/voice-pilot/brief";
+import type { Speaker } from "@/lib/voice-pilot/spoken-agent";
 import { applyActivityQualification } from "@/lib/whatsapp/activity-setup";
 import {
   normalizeAgentPromptBuilderConfig,
@@ -43,8 +44,9 @@ export async function requestPermission(
   org: string,
   line: string,
   number: string,
-  id?: string,
-  guard?: (version:number,service:string)=>boolean,
+  id: string | undefined,
+  guard: ((version:number,service:string)=>boolean) | undefined,
+  who: Speaker,
 ): Promise<{
   brief: ReturnType<typeof callBrief>;
   claim: () => Promise<void>;
@@ -70,7 +72,7 @@ export async function requestPermission(
     const [lead, chat, instance, service, settings] = await Promise.all([
       db
         .from("leads")
-        .select("metadata,status")
+        .select("display_name,metadata,status")
         .match({
           ...owner,
           id: b.lead_id,
@@ -138,7 +140,7 @@ export async function requestPermission(
       latest.service !== service
     )
       throw Error("Reserva alterada. Reavalie o novo horário.");
-    return requestPermission(db, org, line, number, id, guard);
+    return requestPermission(db, org, line, number, id, guard, who);
   }
   if (Date.now() >= start + 120000)
     throw Error("Horário vencido. Combine outro horário.");
@@ -175,6 +177,9 @@ export async function requestPermission(
       })),
     },
     lead.metadata ?? {},
+    who,
+    lead.display_name,
+    (await readVoiceControl(db, org, line))?.record,
   );
   const { data: notice } = await db
     .from("customer_agenda_notices")

@@ -109,6 +109,19 @@ describe("linha real do piloto", () => {
     expect(voiceIdleReason({ ...c, remaining: 0 }, now)).toBe("exhausted");
     expect(voiceIdleReason(c, now + 180000)).toBe("expired");
   });
+  it("em produção atende qualquer contato, sem contagem, validade nem teto diário", () => {
+    const live = { ...c, authorized_phone: null, remaining: 0, outbound: true, expires_at: new Date(now - 1).toISOString() };
+    expect(voiceTakesCall(live, "5511911112222", now)).toBe(true);
+    expect(voiceTakesCall(live, "", now)).toBe(false);
+    expect(allowOutbound(live, "5511911112222", false, now)).toBe(true);
+    expect(voiceIdleReason(live, now)).toBeNull();
+    expect(voiceStatus(live, now)).toMatchObject({ live: true, ending: null, status: "ready" });
+    const checks = voiceChecks(live, { voice: true, consent: true, agent: true, used: 99999 }, now);
+    expect(voiceVerdict(live, checks, now)).toEqual({ ready: true, first: null });
+    // Os controles do dono continuam mandando.
+    for (const row of [{ ...live, enabled: false }, { ...live, receive: false }, { ...live, muted: true }, { ...live, session_id: "outra" }])
+      expect(voiceTakesCall(row, "5511911112222", now)).toBe(false);
+  });
   it("diagnóstico aponta a primeira coisa a corrigir e só libera com tudo certo", () => {
     const facts = { voice: true, consent: true, agent: true, used: 0 };
     const verdict = (row: VoiceControl, f = facts) => voiceVerdict(row, voiceChecks(row, f, now), now);

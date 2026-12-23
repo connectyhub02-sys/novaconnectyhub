@@ -144,6 +144,25 @@ try {
   await p.evaluate(()=>{window.control.stop=true});
   await p.evaluate(()=>window.done);
   assert.deepEqual(await p.evaluate(()=>window.dials),[{phone:"confirmed",microphone:false}]);
+  // Despedida: o agente encerra a voz e a ligação cai sozinha, só depois de a última frase tocar.
+  await p.evaluate(()=>{
+    window.control={stop:false,muted:false};window.live=false;window.answers=[];window.sentStart=[];
+    window.claimIncoming=async()=>({url:"wss://local.invalid",seconds:60,warn:5,variables:{saudacao:"Oi, Magno! Tudo bem?",roteiro:"x"}});
+    window.WebSocket=class{static OPEN=1;readyState=1;bufferedAmount=0;constructor(){window.voice=this;queueMicrotask(()=>this.onopen())}
+      send(d){const m=JSON.parse(d);if(m.type!=="conversation_initiation_client_data")return;window.sentStart.push(m);
+        for(const o of [{type:"conversation_initiation_metadata",conversation_initiation_metadata_event:{agent_output_audio_format:"pcm_16000",user_input_audio_format:"pcm_16000"}},
+          {type:"audio",audio_event:{audio_base_64:btoa("0".repeat(64000))}}])this.onmessage({data:JSON.stringify(o)})}
+      close(){}};
+    window.done=window.runPilot("receiver","",60);
+  });
+  await p.waitForFunction(()=>window.statusNow==="ready");
+  await p.evaluate(()=>window.offer("authorized"));
+  await p.waitForFunction(()=>window.live);
+  const goodbye=await p.evaluate(async()=>{const t=performance.now();window.voice.onclose();const r=await window.done;return {ms:performance.now()-t,r,vars:window.sentStart[0].dynamic_variables}});
+  assert.equal(goodbye.vars.saudacao,"Oi, Magno! Tudo bem?");
+  assert.equal(goodbye.r.reason,"voz encerrada");
+  assert.ok(goodbye.ms>2000&&goodbye.ms<4500,"desligou em "+goodbye.ms);
+  console.log("Despedida: a última frase de 2 s tocou inteira e a ligação caiu em "+(goodbye.ms/1000).toFixed(1)+" s.");
   console.log("Sem recibo não há discagem. Uma autorização gerou uma tentativa simulada.");
   console.log(
     "Recepção simulada OK, outro contato e vídeo ignorados, voz, pausa, retomada e desligamento OK.",

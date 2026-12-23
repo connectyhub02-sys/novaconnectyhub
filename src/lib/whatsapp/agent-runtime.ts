@@ -25,7 +25,7 @@ import "server-only";
 import { AgentExecutionBlocked, assertWhatsappExecutionEnabled, assertWhatsappRunIsLive } from "./agent-execution-guard";
 import { assertAgentAttendanceAllowed, ResponsibleAttendanceBlocked } from "./responsible-attendance";
 import { applyActivityQualification, resolveWhatsappBehavior } from "./activity-setup";
-import { conversationClosingText, conversationEnding, conversationEndingAction } from "./conversation-ending";
+import { agentSaidGoodbye, conversationClosingText, conversationEnding, conversationEndingAction, endConversationToolDeclaration, isTextMessageType, mayBeGoodbye } from "./conversation-ending";
 import { applyTextEmojiPreference, conversationStyleInstructions, selectConversationReaction } from "./conversation-style";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { parseOrderRevisionIntent, parseOrderRevisionClarification, parseOrderRevisionTotalQuantity, normalizeOrderRevisionSpeech, isOrderRevisionNoChangeIntent, type OrderRevisionIntent } from "./order-revision-intent";
@@ -1305,11 +1305,35 @@ async function processWhatsappAgentRunWithScope(input: {
     const menuByAgent = shortcutsByAgent && Boolean(resolveSalesCatalogMenuUrl(context));
     const menuToSend = { chosen: false };
     const intelligenceTools = lead?.id && !isGroupChat ? await import("@/lib/intelligence/agent-verifications").then(({createIntelligenceAgentTools}) => createIntelligenceAgentTools({client, organizationId:organization.id, agentId:agent.id, leadId:lead.id, assertCurrent:()=>assertRunStillTargetsLatestInbound(client, context, latestInbound)})).catch(()=>null) : null;
-    const extraTools: RuntimeExtraTools | null = agendaTools || postSaleModule || companyLocations.length || menuByAgent || intelligenceTools ? {
-      declarations: [...(intelligenceTools?.declarations ?? []), ...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : []),
+    // A voice-enabled line lets the agent place the call the contact is asking for right now.
+    const callPhone = normalizePhone(context.phoneNumber ?? lead?.phone_number ?? context.providerChatId);
+    const callNow = lead?.id && !isGroupChat && latestInbound && !isNonActionableIncomingCallMessage(latestInbound)
+      ? await import("@/lib/voice-pilot/call-request").then(async (module) =>
+          await module.voiceCallsEnabled(client, organization.id, context.instance.id, callPhone) ? module : null).catch(() => null)
+      : null;
+    const callNowState = { started: false };
+    // The agent recognizes a goodbye in any wording, typed or spoken. The fixed list above only answers the obvious ones.
+    const goodbye = lead?.id && !isGroupChat && latestInbound && !agentClosing && mayBeGoodbye(stripRuntimeNotes(userText))
+      && context.messages.some(message => message.direction === "outbound")
+      ? { silent: agentSaidGoodbye(context.messages.filter(message => !isAgentSideDisplayMessage(message)), latestInbound.id), chosen: false } : null;
+    const extraTools: RuntimeExtraTools | null = goodbye || callNow || agendaTools || postSaleModule || companyLocations.length || menuByAgent || intelligenceTools ? {
+      declarations: [...(goodbye ? [endConversationToolDeclaration] : []), ...(callNow ? [callNow.callNowToolDeclaration] : []), ...(intelligenceTools?.declarations ?? []), ...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : []),
         ...(companyLocations.length ? [companyLocationToolDeclaration] : []), ...(menuByAgent ? [salesCatalogMenuToolDeclaration] : [])],
       execute: async (name, args) => {
         if (intelligenceTools?.declarations.some(tool => tool.name === name)) return intelligenceTools.execute(name, args);
+        if (goodbye && name === endConversationToolDeclaration.name) {
+          goodbye.chosen = true;
+          return { ok: true, aviso: goodbye.silent ? "Vocês já se despediram. Nada mais será enviado: responda apenas 'Combinado!'."
+            : "Escreva uma única despedida curta, com as suas palavras. Se a pessoa disse que vai fazer algo (contratar, pagar, pensar), reconheça e diga que ela pode chamar aqui. Não faça pergunta nem ofereça nada." };
+        }
+        if (callNow && name === callNow.callNowToolDeclaration.name) {
+          await assertRunStillTargetsLatestInbound(client, context, latestInbound);
+          const call = await callNow.startCallNow(client, { organizationId: organization.id, instance: context.instance, lead: lead!,
+            conversationId: context.conversationId, phone: callPhone, requestedAt: latestInbound!.occurred_at });
+          callNowState.started ||= call === "calling";
+          return call === "calling" ? { ok: true, aviso: "O contato já foi avisado e o telefone vai tocar. Não escreva mais nada." }
+            : { ok: false, motivo: "Não dá para ligar neste momento. Diga isso em uma frase curta e ofereça marcar um horário ou continuar por mensagem. Não prometa ligar em seguida." };
+        }
         if (name === companyLocationToolDeclaration.name) return selectCompanyLocationToSend(companyLocations, args, locationToSend);
         if (name === salesCatalogMenuToolDeclaration.name) {
           menuToSend.chosen = true;
@@ -1375,8 +1399,10 @@ async function processWhatsappAgentRunWithScope(input: {
           })).catch(() => [])
         : [],
     ]);
+    const voiceMemory = !cachedAiResponse && !isGroupChat && lead?.id && behavior.leadMemory
+      ? await import("@/lib/voice-pilot/recordings").then(({ callMemory }) => withTimeout(callMemory(client, organization.id, lead.id), 1500, "Ligações do contato")).catch(() => []) : [];
     const generationInput = {
-      socialMemory,
+      socialMemory: [...socialMemory, ...voiceMemory],
       cacheFriendlyPrompt: appliesToAgent(costOptimizations.cacheFriendlyPrompt, costOptimizations, agent.id),
       explicitCache: appliesToAgent(costOptimizations.explicitCache, costOptimizations, agent.id),
       checkoutScope: { organizationId: context.organization.id, conversationId: context.conversationId, instanceId: context.instance.id },
@@ -1434,7 +1460,22 @@ async function processWhatsappAgentRunWithScope(input: {
       return await handleLeadHumanHandoffRequest({ client, context, token, phone, latestInbound, requestText: humanRequestText || userText,
         detection: { handoff: true, source: "keyword", confidence: 0.98, reason: "generation_failed_explicit_request" } });
     }
+    // The notice was sent by the tool and the phone is about to ring: a second message would only get in the way.
+    if (callNowState.started) {
+      return await completeRun(client, run.id, "Ligação pedida pelo contato", { sent: true, reason: "voice_call_requested", messages: 1, mode: "text" });
+    }
     const { toolTurn, generated, thinkingMs } = thinking;
+    // Both sides already said goodbye: at most a reaction, never another message.
+    if (goodbye?.chosen && goodbye.silent && !toolTurn?.deferred.length && !toolTurn?.calls.some(call => call.ok && call.name !== endConversationToolDeclaration.name) && !generated.humanHandoff) {
+      await assertRunStillTargetsLatestInbound(client, context, latestInbound);
+      await meterWhatsappAgentTextUsage({ client, context, response: generated, outboundMessages: 0, userText })
+        .catch((error: unknown) => appendRunMeteringError(client, run.id, "chat_completion", error instanceof Error ? error.message : "Falha ao registrar consumo."));
+      const reaction = latestInbound?.provider_message_id
+        ? await sendEmojiReaction({ credentials: context.credentials, token, phone, messageId: latestInbound.provider_message_id, behavior, userText }) : undefined;
+      if (reaction) await recordAgentSideMessage(client, context, { messageType: "ReactionMessage", text: reaction.emoji, providerResponse: reaction.providerResponse, extra: { reaction_to: latestInbound!.provider_message_id } }).catch(() => {});
+      if (behavior.markAsRead) await markConversationRead(context.credentials, token, phone, context.providerChatId, context.providerMessageId);
+      return await completeRun(client, run.id, "Despedida já respondida; nenhuma nova mensagem necessária.", { skipped: true, reason: "conversation_already_ended", decided_by: "agent" });
+    }
     let aiResponse = generated;
     // What the agenda tools wrote is a fact of this run, kept with the cached reply for a retry.
     if (agendaTools && !generated.fromCache) {
@@ -1533,7 +1574,7 @@ async function processWhatsappAgentRunWithScope(input: {
     }
 
     // The agent's own goodbye ends the conversation like the fixed one did: a later "obrigado" gets silence.
-    if (agentClosing && !agentClosing.asksQuestion) await markRunReplyAsConversationEnding(client, context, latestInbound).catch(() => {});
+    if ((agentClosing && !agentClosing.asksQuestion) || goodbye?.chosen) await markRunReplyAsConversationEnding(client, context, latestInbound).catch(() => {});
     if (agentClosing && !agentClosing.asksName) await maybeSendSaveContactCard(client, context, token, phone).catch(() => false);
 
     // The agent decided a person must take over: after its own reply, pause and notify the responsible.
@@ -1563,7 +1604,7 @@ async function processWhatsappAgentRunWithScope(input: {
         extractNegotiationState(client, context),
       ]);
     }
-    if (!agendaTurn?.booked && !agendaTurn?.handoffReason && !humanHandoffOutcome && !agentClosing) await scheduleProactiveFollowUp(context, outbound.map(message => message.text).join("\n")).catch((error) => console.error("follow_up_schedule_failed", { runId: context.run.id, message: error instanceof Error ? error.message : "unknown" }));
+    if (!agendaTurn?.booked && !agendaTurn?.handoffReason && !humanHandoffOutcome && !agentClosing && !goodbye?.chosen) await scheduleProactiveFollowUp(context, outbound.map(message => message.text).join("\n")).catch((error) => console.error("follow_up_schedule_failed", { runId: context.run.id, message: error instanceof Error ? error.message : "unknown" }));
 
     if (isGroupChat && context.groupSender) await noteGroupConversation(client, context, userText);
 
@@ -2441,9 +2482,20 @@ async function loadConversationMessages(client: SupabaseClient, conversationId: 
     throw new Error(`Nao foi possivel carregar historico da conversa: ${error.message}`);
   }
 
-  return ((data ?? []) as ConversationMessageRow[]).reverse()
-    .filter((message) => !isAgentSideDisplayMessage(message))
+  return dropSettledCalls(((data ?? []) as ConversationMessageRow[]).reverse()
+    .filter((message) => !isAgentSideDisplayMessage(message)))
     .map(withStoredMediaAnalysis);
+}
+
+const missedCallRelevanceMs = 3 * 60_000;
+/**
+ * A call row carries an instruction for the moment the phone rang ("say you can't pick up"). Hours later, or after a
+ * reply, it must not be obeyed again. Calls the voice engine took never ask for a written answer.
+ */
+function dropSettledCalls<T extends { direction: string; message_type: string | null; text_content: string | null; occurred_at: string }>(messages: T[], now = Date.now()) {
+  const lastReply = messages.findLastIndex((message) => message.direction === "outbound");
+  return messages.filter((message, index) => message.message_type?.toLowerCase() !== "call"
+    || (index > lastReply && message.text_content !== "[Ligação recebida pelo WhatsApp]" && (index === messages.length - 1 || now - Date.parse(message.occurred_at) < missedCallRelevanceMs)));
 }
 
 async function loadOrganizationSalesCatalogOrders(
@@ -5607,7 +5659,7 @@ function buildSystemInstructionSections(input: {
       ...buildContextProtectionInstruction(input.behavior),
       ...buildHumanizedLanguageInstruction(input.behavior),
       ...buildAnswerCompletenessInstruction(input.userText),
-      ...buildGreetingOnlyInstruction(input.userText),
+      ...buildGreetingOnlyInstruction(greetingBurstText(input.messages, findLatestInbound(input.messages), input.userText)),
       "",
     ] },
     { key: "handoff", lines: input.humanHandoffTool ? humanHandoffToolInstructionLines : [
@@ -5861,6 +5913,17 @@ function buildGreetingOnlyInstruction(userText: string) {
     "- Responda como uma pessoa responderia: cumprimente de volta de forma curta e calorosa, apresente-se em poucas palavras se for o primeiro contato e pergunte, de forma aberta, como pode ajudar.",
     "- Uma única mensagem curta. Ainda não faça pergunta de qualificação, não ofereça produto, sabor, tamanho, preço, cardápio, promoção ou link, e não use o exemplo de abordagem do perfil: ele é para depois que o cliente disser o que procura.",
   ];
+}
+
+/** "Oi", "tudo bem", "?" typed one after another are a single greeting. */
+function greetingBurstText(messages: ConversationMessageRow[], latestInbound: ConversationMessageRow | null, userText: string) {
+  const index = latestInbound ? messages.findIndex((message) => message.id === latestInbound.id) : -1;
+  if (index < 0) return userText;
+  const start = messages.slice(0, index).findLastIndex((message) => message.direction !== "inbound") + 1;
+  const burst = messages.slice(start, index + 1);
+  if (burst.length < 2 || !burst.every((message) => isTextMessageType(message.message_type))) return userText;
+  // The latest text may carry notes added by the system (a quoted message, for instance): those are not a plain greeting.
+  return [...burst.slice(0, -1).map((message) => message.text_content ?? ""), userText].join(" ");
 }
 
 function isGreetingOnlyMessage(value: string) {

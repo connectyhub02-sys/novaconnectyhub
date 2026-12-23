@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it , vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import {
   ready,
   readinessWindow,
@@ -76,10 +77,10 @@ describe("a reserva não habilita uma discagem", () => {
     const config = { ...defaultLeadQualificationConfig, enabled: true };
     const [a, b] = config.questions;
     const saved = { lead_qualification: { answered_question_ids: [a.id] } };
-    const sales = callBrief("Ligação comercial", config, saved);
+    const sales = callBrief("Ligação comercial", config, saved, { persona: "Bia", company: "Loja A" });
     expect(sales.first).not.toContain(a.question);
     expect(sales.first).toContain(b.question);
-    expect(callBrief("Ligação de suporte", config, saved).first).not.toContain(
+    expect(callBrief("Ligação de suporte", config, saved, { persona: "Bia", company: "Loja A" }).first).not.toContain(
       b.question,
     );
     expect(isVoiceService("Reserva de mesa")).toBe(false);
