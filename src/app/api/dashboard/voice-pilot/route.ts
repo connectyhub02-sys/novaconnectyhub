@@ -1,3 +1,5 @@
+import {isVoiceService} from "@/lib/voice-pilot/brief";
+import {policySchema} from "@/lib/voice-pilot/policy";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readVoiceControl,voiceStatus } from "@/lib/voice-pilot/line-control";
@@ -26,6 +28,7 @@ const requestSchema = z
     action: z.enum([
       "status",
       "receiver",
+      "prospects",
       "connections",
       "connect",
       "disconnect",
@@ -41,6 +44,7 @@ const requestSchema = z
       "leads",
     ]),
     line: z.string().uuid().optional(),
+    policy:policySchema.optional(),details:z.boolean().optional(),
     control:z.enum(["enabled","receive","outbound","callbacks","muted","hangup"]).optional(),
     value:z.boolean().optional(),revision:z.string().max(48).optional(),session:z.string().uuid().optional(),
     product: z.enum(["contacts", "drive", "meet"]).optional(),
@@ -60,11 +64,36 @@ async function execute(
   p: z.infer<typeof requestSchema>,
 ) {
   const scope = { db, org, user, ...rest };
+  if(p.action==="prospects"){
+    if(!rest.profile.isPlatformAdmin)throw Error("authorization");
+    const {prospects}=await import("@/lib/voice-pilot/prospects");
+    return {phones:await prospects(db,org)}
+  }
   if (p.action==="receiver"){
     if(!rest.profile.isPlatformAdmin||!p.line)throw Error("line");
     const current=await readVoiceControl(db,org,p.line);
     if(!current)return {receiver:null};
-    if(!p.control)return {receiver:voiceStatus(current)};
+    const key={organization_id:org,line_id:p.line};
+    if(p.policy){
+      if(p.control||current.changed_at!==p.revision||current.session_id)throw Error("conflict");
+      if(p.policy.voice){
+        const v=await db.from("customer_voices").select("id").match({organization_id:org,id:p.policy.voice,consent_status:"accepted",status:"ready"}).not("provider_voice_id","is",null).single();
+        if(!v.data)throw Error("selection")
+      }
+      const r=await db.from("voice_line_controls").update({policy:p.policy,changed_at:new Date().toISOString()}).match({...key,changed_at:p.revision}).is("session_id",null).select("line_id").single();
+      if(!r.data)throw Error("conflict");
+      const next=await readVoiceControl(db,org,p.line);
+      return {receiver:next?voiceStatus(next):null}
+    }
+    if(!p.control&&!p.details)return {receiver:voiceStatus(current)};
+    if(!p.control){
+      const [events,voices,queue]=await Promise.all([
+        db.from("voice_sdr_events").select("id,created_at,result,kind,seconds,reserved").match(key).order("created_at",{ascending:false}).limit(15),
+        db.from("customer_voices").select("id,name").match({organization_id:org,consent_status:"accepted",status:"ready"}).not("provider_voice_id","is",null).limit(50),
+        db.from("customer_agenda_bookings").select("id,starts_at,service:customer_agenda_resources!inner(service_name),lead:leads!inner(phone_number),chat:conversations!inner(whatsapp_instance_id)").match({organization_id:org,status:"booked","lead.phone_number":current.authorized_phone,"chat.whatsapp_instance_id":p.line}).gt("ends_at",new Date().toISOString()).order("starts_at").limit(20)
+      ]);
+      return {receiver:voiceStatus(current),events:events.data,voices:voices.data,queue:queue.data?.flatMap((b)=>{const name=(Array.isArray(b.service)?b.service[0]:b.service)?.service_name;return isVoiceService(name)?[{id:b.id,starts_at:b.starts_at,name}]:[]})??null}
+    }
     if(current.changed_at!==p.revision||typeof p.value!=="boolean")throw Error("conflict");
     const end=p.control==="hangup";
     if(end&&(!current.session_id||current.session_id!==p.session))throw Error("conflict");

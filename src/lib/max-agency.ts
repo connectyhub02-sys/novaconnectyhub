@@ -115,6 +115,15 @@ export async function maxAgency(client: SupabaseClient, input: Input, actorId: s
 }
 async function runAgency(client: SupabaseClient, input: Input, actorId: string) {
   switch (input.action) {
+    case "voice_sdr": {
+      const org=await headOffice(client);
+      if(input.organizationId&&input.organizationId!==org)throw Error("Somente a sede.");
+      const {prospects}=await import("./voice-pilot/prospects");
+      const phones=await prospects(client,org);
+      const history=await client.from("voice_sdr_events").select("kind,result,created_at,seconds").eq("organization_id",org).order("created_at",{ascending:false}).limit(15);
+      if(history.error)throw Error("Atividade indisponível.");
+      return {eligible:phones.length,filter:"Leads quentes com atividade nos últimos 7 dias, restritos ao teste",history:history.data,review:"/admin/meta?tab=campaigns",next:"Nova campanha → Leads quentes. Revise o consentimento e o modelo oficial. Sem envio ou discagem. Cada tentativa exige confirmação nova no WhatsApp."}
+    }
     case "agents_watch": return maxAgentsWatch(client, input);
     case "meta_ads": return maxMetaAds(client, input);
     case "meta_campaign": return maxMetaCampaign(client, input, actorId);

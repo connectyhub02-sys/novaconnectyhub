@@ -98,6 +98,7 @@ export type PlatformWhatsappConsoleEntity = {
 };
 
 export type PlatformWhatsappConsoleState = ClientWhatsappState & {
+  voiceOrganizationId?: string;
   companies: PlatformWhatsappConsoleEntity[];
   selectedCompanyId: string | null;
 };
@@ -220,6 +221,7 @@ export async function getPlatformWhatsappConsoleState(input: {
 
   return {
     ...buildState(instance, agent, getBehaviorConfig(agent, instance), audio, knowledgeFiles, linkButtons, cloneTest, runtimeAlerts),
+    voiceOrganizationId: instance?.organization_id ?? undefined,
     companies: sectors.map(mapSectorEntity),
     selectedCompanyId: selectedSector.id,
   };

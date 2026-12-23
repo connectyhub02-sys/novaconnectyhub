@@ -60,7 +60,7 @@ const stamp = (value: string) =>
     hour: "2-digit",
     minute: "2-digit",
   });
-export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations" }: { admin?: boolean; initialTab?: "conversations" | "campaigns" | "models" | "reports" | "numbers" | "lists" | "measurement" }) {
+export function MetaWhatsAppConsole({ admin = false, voiceOrg, initialTab = "conversations" }: { admin?: boolean; voiceOrg?:string; initialTab?: "conversations" | "campaigns" | "models" | "reports" | "numbers" | "lists" | "measurement" }) {
   const [older, setOlder] = useState<{
     key: string;
     messages: ChatMessage[];
@@ -711,7 +711,7 @@ export function MetaWhatsAppConsole({ admin = false, initialTab = "conversations
         />
       )}
       {tab === "campaigns" && (
-        <OfficialCampaignPanel
+        <OfficialCampaignPanel voiceOrg={voiceOrg}
           queueUrl={(sender,campaign)=>makeUrl({view:"campaign_queue",sender,...(campaign?{campaign}:{})})}
           capacity={capacity} capacityError={capacityError}
           capacityNotice={<MetaAccountCapacity accounts={capacity} error={capacityError} onDetails={phone=>{setSender(phone);setTab("numbers");}}/>}

@@ -47,6 +47,7 @@ import {
 } from "./meta-whatsapp-types";
 export type CampaignBrowse = {q:string;status:string;page:number};
 type Props = {
+  voiceOrg?:string;
   capacity?:import("@/lib/meta/account-capacity-policy").AccountCapacity[];
   capacityError?:string;
   onEditLoad?:(id:string)=>Promise<CampaignEditSnapshot>;
@@ -77,6 +78,7 @@ type Props = {
   onExport: (id: string) => Promise<void>;
 };
 export function OfficialCampaignPanel(p: Props) {
+  const [sdrMessage,setSdrMessage]=useState("");
   const [editing,setEditing]=useState<CampaignEditSnapshot|null>(null);
   const formRef=useRef<HTMLFormElement>(null);
   const [localBrowse,setLocalBrowse]=useState<CampaignBrowse>({q:"",status:"",page:1});
@@ -372,6 +374,14 @@ export function OfficialCampaignPanel(p: Props) {
           <div className="min-w-0 space-y-3">
             <fieldset className="space-y-3">
               <legend className="mb-2 text-sm font-semibold text-slate-900">Quem vai receber?</legend>
+              {p.voiceOrg&&!editing&&<div className="space-y-2 rounded-xl bg-blue-50 p-3 text-xs"><button className={secondary} type="button" disabled={!!phones||!!audience} onClick={async()=>{
+                    try{
+                     const res=await fetch("/api/dashboard/voice-pilot",{method:"POST",headers:{"Content-Type":"application/json","x-company":p.voiceOrg!},body:JSON.stringify({action:"prospects"})});
+                     const d=await res.json();if(!res.ok)throw Error();
+                     if(!d.phones.length){setSdrMessage("Nenhum lead quente elegível nos últimos sete dias para o teste.");return;}
+                     changed();setAudienceMode("manual");setPhones(d.phones.join("\n"));setConsent(false);setConsentNote("");setSdrMessage("Revise o público e comprove a autorização de contato antes de enviar.")
+                    }catch{setSdrMessage("SDR indisponível para esta empresa.")}}}>Leads quentes · piloto SDR</button>
+                    <p>Somente o contato de teste. Para convidar, use um modelo aprovado com “Marcar reunião” e “Quero saber mais”. O clique não autoriza uma ligação.</p><p role="status">{sdrMessage}</p></div>}
               {editing&&<button type="button" className={`${secondary} w-full !whitespace-normal justify-start ${audienceMode==='saved'?'border-blue-500 bg-blue-50 text-blue-700':''}`} aria-pressed={audienceMode==='saved'} onClick={()=>{changed();setAudienceMode('saved');}}>Manter os {editing.contacts.length} contatos da campanha</button>}
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Origem do público">
                 {([['list','Usar uma lista'],['manual','Digitar contatos']] as const).map(([value,label])=><button type="button" key={value} aria-pressed={audienceMode===value} className={`${secondary} min-h-11 ${audienceMode===value?'border-blue-500 bg-blue-50 text-blue-700':''}`} onClick={()=>{changed();setAudienceMode(value);setPreviewIndex(0);setPersonalizationError('');}}>{label}</button>)}

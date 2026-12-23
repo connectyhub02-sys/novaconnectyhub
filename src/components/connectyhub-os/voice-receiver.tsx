@@ -9,6 +9,7 @@ import {
   VolumeX,
   Power,
 } from "lucide-react";
+import { VoiceOptions,type VoiceDetails } from "./voice-options";
 import type { PanelVoiceState } from "@/lib/voice-pilot/line-control";
 
 const settings = [
@@ -27,7 +28,7 @@ const labels: Record<string, string> = {
   expired: "Teste encerrado",
   error: "Falha de conexão",
 };
-type Result = { receiver: PanelVoiceState | null };
+type Result = VoiceDetails & { receiver: PanelVoiceState | null };
 export function VoiceReceiver({
   line,
   post,
@@ -39,14 +40,15 @@ export function VoiceReceiver({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const revision = useRef(0);
+  const [details,setDetails]=useState<VoiceDetails>({});
   useEffect(() => {
     let alive = true;
     const load = async () => {
       const version = revision.current;
       try {
-        const result = await post<Result>({ action: "receiver", line });
+        const result = await post<Result>({ action: "receiver", line,details:true });
         if (alive && version === revision.current) {
-          setState(result.receiver);
+          setState(result.receiver);setDetails(result);
           setError("");
         }
       } catch {
@@ -88,7 +90,7 @@ export function VoiceReceiver({
       setBusy(false);
     }
   }
-  if (state === null) return null;
+  if (state === null) return <p>Linha fora do piloto de voz. Nenhuma ligação automática habilitada.</p>;
   if (!state)
     return <p role="status">{error || "Consultando atendimento por voz…"}</p>;
   const active = !!state.session_id,
@@ -107,7 +109,7 @@ export function VoiceReceiver({
       </div>
       <p>
         Teste interno · Apenas o contato final {state.ending} ·{" "}
-        {state.remaining} atendimento(s) de entrada disponível(is) · Até{" "}
+        {state.remaining} tentativa(s) disponível(is) ao todo · Até{" "}
         {state.max_seconds} s por ligação.
       </p>
       <div className="flex flex-wrap gap-2">
@@ -147,7 +149,7 @@ export function VoiceReceiver({
           retomar a voz.
         </p>
       )}
-      <div className="divide-y divide-slate-100">
+      <small>Os controles abaixo têm efeito imediato.</small><div className="divide-y divide-slate-100">
         {settings.map(([key, label, Icon]) => (
           <label
             className="flex cursor-pointer items-center gap-2 py-2 text-sm"
@@ -174,6 +176,12 @@ export function VoiceReceiver({
           </label>
         ))}
       </div>
+      <VoiceOptions state={state} details={details} busy={busy} onSave={async(policy)=>{
+        if(busy)return false;
+        revision.current++;setBusy(true);
+        try{const r=await post<Result>({action:"receiver",line,policy,revision:state.changed_at});setState(r.receiver);setError("");return true}
+        catch{setError("Não foi possível salvar. Confira a linha e a voz escolhida.");return false}finally{setBusy(false)}
+      }}/>
       <p className="rounded-lg bg-blue-50 p-3">
         <strong>Antes de ligar ou retornar, mesmo com horário marcado</strong>,
         o agente envia “Posso te ligar agora?” pelo WhatsApp e aguarda a
@@ -181,7 +189,7 @@ export function VoiceReceiver({
         Cada confirmação permite uma única tentativa.
       </p>
       <p>
-        Saídas e retornos exigem reserva e execução supervisionada neste piloto.
+        Saídas e retornos exigem reserva válida na Agenda pelo WhatsApp do contato de teste.
         Ativar uma opção não inicia chamadas. Desligar o atendimento encerra a
         ligação em curso.
       </p>

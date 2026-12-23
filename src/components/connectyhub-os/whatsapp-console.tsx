@@ -7,6 +7,7 @@ import { DialogFrame } from "@/components/ui/dialog-frame";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AttendanceChannelIconMark } from "./attendance-channel-icon";
 import { ChannelName } from "./social-send-authorization";
+import { AgentVoice } from "./agent-voice";
 import { AgentChannelSelector } from "./agent-channel-selector";
 import { ActivitySelect } from "./activity-select";
 import { cloneLessonKindLabels, cloneLessonTriggerLabels } from "@/lib/whatsapp/clone-lessons";
@@ -268,6 +269,7 @@ type ClientWhatsappAgent = {
 };
 
 type WhatsappState = {
+  voiceOrganizationId?: string;
   defaultResponsible?: { name: string; phone: string };
   companies: ClientCompany[];
   agents?: ClientWhatsappAgent[];
@@ -1915,7 +1917,7 @@ export function WhatsAppConsole({
               onToggle: (next: boolean) => void toggleAgentPower(next),
             } : null}
             newChannels={<AgentChannelSelector companyId={newAgentCompanyId || selectedCompanyId} config={newAgentChannels} onChange={setNewAgentChannels} disabled={creatingAgent} />}
-            editChannels={<AgentChannelSelector companyId={selectedCompanyId} config={channelConfigDraft} onChange={setChannelConfigDraft} whatsappConnected={isConnected} disabled={Boolean(updatingClientAgentId)} />}
+            editChannels={<><AgentChannelSelector companyId={selectedCompanyId} config={channelConfigDraft} onChange={setChannelConfigDraft} whatsappConnected={isConnected} disabled={Boolean(updatingClientAgentId)} /><AgentVoice /></>}
             agentName={agentName}
             avatarField={<OfficeAvatarSelect value={newAvatar} onChange={setNewAvatar} disabled={creatingAgent} />}
             agentRoleTitle={agentRoleTitle}
@@ -1966,7 +1968,7 @@ export function WhatsAppConsole({
             onResponsiblesChange={setInternalResponsibles}
             editResponsibles={internalEditResponsibles}
             onEditResponsiblesChange={setInternalEditResponsibles}
-            editChannels={<AgentChannelSelector internal companyId={selectedCompanyId} config={internalEditChannels} onChange={setInternalEditChannels} whatsappConnected={isConnected} disabled={editingInternalAgent} />}
+            editChannels={<><AgentChannelSelector internal companyId={selectedCompanyId} config={internalEditChannels} onChange={setInternalEditChannels} whatsappConnected={isConnected} disabled={editingInternalAgent} /><AgentVoice key={state?.instance?.id} org={state?.voiceOrganizationId} line={isConnected?state?.instance?.id:undefined} internal /></>}
             agent={state?.agent ?? null}
             agentName={internalAgentName}
             agentRoleTitle={internalAgentRoleTitle}

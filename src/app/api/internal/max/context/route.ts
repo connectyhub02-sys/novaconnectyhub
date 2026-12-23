@@ -64,7 +64,7 @@ export async function POST(request:Request){
         .order('sort_order').order('name')
       : input.action==='resources'&&!input.query
       ? {data:{available:['plans',...Object.keys(maxResources)].filter(k=>maxAllows(receipt,'resources',k))},error:null}
-      : ['agents_watch','meta_ads','meta_campaign','google_ads'].includes(input.action)
+      : ['voice_sdr','agents_watch','meta_ads','meta_campaign','google_ads'].includes(input.action)
       ? {data:await maxAgency(client,input,actor.id),error:null}
       : ['dashboard','seo','analytics'].includes(input.action)
       ? {data:await maxReport(input.action,input.query,input.organizationId),error:null}

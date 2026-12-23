@@ -52,7 +52,7 @@ type Lead = { id: string; display_name: string };
 type FileRef = { name: string; id: string };
 const tabs = [
   ["calls", "Atividade", Activity],
-  ["queue", "Retornos e SDR", ListOrdered],
+  ["queue", "Simulador de SDR", ListOrdered],
   ["contacts", "Contatos", GoogleContactsIcon],
   ["drive", "Drive", GoogleDriveIcon],
   ["meet", "Pós-reunião", GoogleMeetIcon],
@@ -374,7 +374,7 @@ export function VoicePilot({
       </header>
       {!tool && (
         <p>
-          Histórico real do WhatsApp e simulação de chamadas. A fila de teste
+          Acompanhe as chamadas do WhatsApp em Atividade. O simulador de SDR
           não envia mensagens nem faz ligações.
         </p>
       )}
@@ -413,7 +413,7 @@ export function VoicePilot({
               {lines?.length === 0 && (
                 <p>
                   Conecte uma linha do WhatsApp em Contas conectadas para ver o
-                  histórico. Você já pode testar a fila em Retornos e SDR.
+                  histórico. Você já pode testar a fila no Simulador de SDR.
                 </p>
               )}
               {line && (

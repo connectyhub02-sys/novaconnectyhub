@@ -1,6 +1,8 @@
+import {policyFor,permits,type VoicePolicy} from "./policy";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type VoiceControl = {
+  policy?:VoicePolicy|null;
   enabled: boolean;
   receive: boolean;
   outbound: boolean;
@@ -20,7 +22,7 @@ export type VoiceControl = {
   changed_at: string;
 };
 export const controlFields =
-  "enabled,receive,outbound,callbacks,muted,authorized_phone,remaining,max_seconds,expires_at,session_id,stop_session,heartbeat_at,worker_status,last_attempt_at,last_seconds,last_result,changed_at";
+  "policy,enabled,receive,outbound,callbacks,muted,authorized_phone,remaining,max_seconds,expires_at,session_id,stop_session,heartbeat_at,worker_status,last_attempt_at,last_seconds,last_result,changed_at";
 export function voiceRoute(
   c: VoiceControl | null,
   phone: string,
@@ -31,7 +33,7 @@ export function voiceRoute(
     c.authorized_phone === phone &&
     !!phone &&
     c.enabled &&
-    c.receive &&
+    c.receive && (!!c.session_id || (c.remaining>0 && permits(policyFor(c.policy),"incoming",new Date(now)))) &&
     Date.parse(c.expires_at) > now
   );
 }
