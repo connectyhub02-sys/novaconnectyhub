@@ -15,6 +15,40 @@ export function agentVoicePrompt(c: AgentPromptBuilderConfig) {
   });
 }
 
+/** A mesma base que o agente usa por mensagem: textos cadastrados e, na linha da plataforma, os planos à venda. */
+export async function loadVoiceKnowledge(db: SupabaseClient, org: string, line: { admin_whatsapp?: unknown; sector_id?: unknown }) {
+  const platform = line.admin_whatsapp === true && typeof line.sector_id === "string";
+  const base = db.from("intelligence_memory").select("title,content,metadata");
+  const [files, offers] = await Promise.all([
+    (platform
+      ? base.eq("scope", "platform").is("organization_id", null).eq("memory_type", "knowledge_file").contains("metadata", { admin_whatsapp: true, sector_id: line.sector_id })
+      : base.eq("scope", "organization").eq("organization_id", org).contains("tags", ["knowledge_base"])
+    ).order("importance", { ascending: false }).order("created_at", { ascending: false }).limit(6),
+    platform
+      ? db.from("platform_products").select("name,price,billing_cycle").eq("owner_type", "connectyhub").eq("sales_channel_type", "direct").eq("status", "active")
+          .not("product_code", "in", "(VIDEO_EDIT,VIDEO_CLONE,SOCIAL_PUBLISHING)").order("price").limit(20)
+      : null,
+  ]);
+  if (files.error) throw Error("knowledge");
+  let room = 16000;
+  const texts = (files.data ?? []).filter((f) => !["archived", "deleted"].includes(f.metadata?.status) && f.metadata?.active !== false).map((f) => {
+    const text = String(f.content ?? "").trim().slice(0, Math.max(0, Math.min(12000, room)));
+    room -= text.length;
+    return text && f.title + ":\n" + text;
+  }).filter(Boolean);
+  const plans = (offers?.data ?? []).map((o) => `${o.name}: R$ ${Number(o.price).toFixed(2).replace(".", ",")}${o.billing_cycle ? " (" + o.billing_cycle + ")" : ""}`);
+  return [...texts, plans.length ? "Ofertas ativas, use somente estes valores:\n" + plans.join("\n") : ""].filter(Boolean).join("\n\n");
+}
+
+/** Instruções do agente e base de conhecimento, com o que muda em uma ligação. */
+export function spokenKnowledge(prompt: string | null | undefined, knowledge: string) {
+  const own = (prompt ?? "").trim().slice(0, 6000);
+  if (!own && !knowledge) return "";
+  return "\n\nAbaixo está o que você sabe. Foi escrito para mensagens: na ligação não envie links, botões nem Pix, não leia listas e não diga menus com símbolos. Responda em uma ou duas frases. " +
+    "Se a resposta não estiver aqui, diga com naturalidade que vai confirmar e continuar pelo WhatsApp, sem ficar em silêncio e sem inventar." +
+    (own ? "\n\nINSTRUÇÕES DO AGENTE:\n" + own : "") + (knowledge ? "\n\nBASE DE CONHECIMENTO:\n" + knowledge : "");
+}
+
 /** Quem está na linha e o que já foi conversado por mensagem. Lido só depois de a ligação ser autorizada. */
 export async function callContext(db: SupabaseClient, org: string, lead: string, conversation: string) {
   const [who, history] = await Promise.all([

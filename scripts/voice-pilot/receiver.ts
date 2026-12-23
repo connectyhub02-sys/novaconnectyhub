@@ -19,7 +19,7 @@ import {
   type VoiceControl,
 } from "@/lib/voice-pilot/line-control";
 import { isHumanInterventionActive } from "@/lib/whatsapp/human-intervention";
-import {agentVoicePrompt,callContext} from "@/lib/voice-pilot/brief";
+import {agentVoicePrompt,callContext,loadVoiceKnowledge,spokenKnowledge} from "@/lib/voice-pilot/brief";
 import {normalizeAgentPromptBuilderConfig,promptBuilderMetadataKey} from "@/lib/whatsapp/agent-prompt-templates";
 import type {} from "./worker";
 
@@ -126,9 +126,11 @@ async function run() {
     knowledge = "",
     maxSeconds = config.max_seconds;
   const loadKnowledge = async () => {
-    const own = await db.from("agent_registry").select("metadata").match({ id: line.metadata.agent_id, organization_id: org.id }).maybeSingle();
-    const meta = own.data?.metadata ?? (await db.rpc("agenda_internal_channel_agents", { p_org: org.id }).select("metadata").eq("id", line.metadata.agent_id).maybeSingle()).data?.metadata;
-    return meta ? agentVoicePrompt(normalizeAgentPromptBuilderConfig(meta[promptBuilderMetadataKey])) : "";
+    const own = await db.from("agent_registry").select("prompt,metadata").match({ id: line.metadata.agent_id, organization_id: org.id }).maybeSingle();
+    const row = own.data ?? (await db.rpc("agenda_internal_channel_agents", { p_org: org.id }).select("prompt,metadata").eq("id", line.metadata.agent_id).maybeSingle()).data;
+    const base = await loadVoiceKnowledge(db, org.id, line.metadata).catch(() => { report("Base de conhecimento indisponível"); return ""; });
+    report("Base para a voz: " + base.length + " caracteres, instruções: " + (row?.prompt?.length ?? 0));
+    return (row?.metadata ? agentVoicePrompt(normalizeAgentPromptBuilderConfig(row.metadata[promptBuilderMetadataKey])) : "") + spokenKnowledge(row?.prompt, base);
   };
   async function remove() {
     if (!agent) return;
@@ -160,7 +162,7 @@ async function run() {
               llm: "gemini-2.5-flash",
               timezone: "America/Sao_Paulo",
               prompt:brief?"Você é a Eliane, assistente de IA da ConnectyHub. Fale com naturalidade em português brasileiro, com frases curtas. Não invente preços, ações nem compromissos. Oriente continuar por WhatsApp para ações no painel. "+brief.prompt+knowledge:
-                "Você é Eliane, assistente de IA da ConnectyHub com voz autorizada, em atendimento por telefone. Fale português brasileiro, de forma natural, com frases curtas. Ouça a pessoa, aceite interrupções e responda ao assunto dela. É uma chamada recebida, nunca diga que não pode atender. Se for teste, converse normalmente e responda diretamente. Em suporte, resolva uma dúvida de cada vez, sem qualificação comercial. Se houver interesse comercial, pergunte uma coisa por vez sobre ramo, volume de mensagens e objetivo, sem repetir respostas. Explique somente os recursos pertinentes da ConnectyHub: atendimento integrado pelo WhatsApp, catálogo e pedidos, CRM, automações, agenda com Google Meet e assistência do Max. Não invente preços, promessas, ações, dados de cadastro nem agendamento. Não há ferramentas de envio ou reserva neste teste. Não solicite senhas. Para ações que exigem acesso ao painel, oriente continuar pelo WhatsApp. Não tente se passar por uma pessoa."+knowledge,
+                "Você é Eliane, assistente de IA da ConnectyHub com voz autorizada, em atendimento por telefone. Fale português brasileiro, de forma natural, com frases curtas. Ouça a pessoa, aceite interrupções e responda ao assunto dela. É uma chamada recebida, nunca diga que não pode atender. Se for teste, converse normalmente e responda diretamente. Em suporte, resolva uma dúvida de cada vez, sem qualificação comercial. Se houver interesse comercial, pergunte uma coisa por vez sobre ramo, volume de mensagens e objetivo, sem repetir respostas. Explique somente os recursos pertinentes da ConnectyHub: atendimento integrado pelo WhatsApp, catálogo e pedidos, CRM, automações, agenda com Google Meet e assistência do Max. Não invente preços, promessas, ações, dados de cadastro nem agendamento. Nesta ligação você não envia nada nem faz reservas. Não solicite senhas. Para ações que exigem acesso ao painel, oriente continuar pelo WhatsApp. Não tente se passar por uma pessoa."+knowledge,
             },
           },
           tts: {
@@ -492,6 +494,9 @@ async function run() {
             turns: outcome.turns,
             received: outcome.received,
             sent: outcome.sent,
+            interrompida: outcome.interrupted,
+            relogio: outcome.clock,
+            buracos: outcome.gaps,
           }),
         );
       }

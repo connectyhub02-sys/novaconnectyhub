@@ -1,3 +1,8 @@
+import { blocks, steadyAudio } from "./steady-audio";
+
+/** Reserva antes de falar: absorve atraso da rede sem abrir buraco no meio da frase. */
+const cushion = 0.15;
+
 // WebSocket PCM16 mono. Only the contact's remote track can enter the recognizer.
 export function pcm16(samples: Float32Array) {
   const bytes = new DataView(new ArrayBuffer(samples.length * 2));
@@ -22,39 +27,13 @@ export function samplesFromPcm(data: string) {
 }
 
 export async function audioBridge() {
-  const ctx = new AudioContext({
-    sampleRate: 16000,
-    latencyHint: "interactive",
-  });
-  await ctx.resume();
+  const ctx = await steadyAudio();
   const output = ctx.createMediaStreamDestination();
-  const worklet = new Blob(
-    [
-      `class Input extends AudioWorkletProcessor {
-    constructor(){super(); this.a=new Float32Array(640);this.i=0}
-    process(input){
-      const ch=input[0]?.[0];
-      if(ch) for(const n of ch){
-        this.a[this.i++]=n;
-        if(this.i===this.a.length){this.port.postMessage(this.a);this.i=0}
-      }
-      return true;
-    }
-  }registerProcessor("remote-pcm",Input)`,
-    ],
-    { type: "text/javascript" },
-  );
-  const url = URL.createObjectURL(worklet);
-  try {
-    await ctx.audioWorklet.addModule(url);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-  const capture = new AudioWorkletNode(ctx, "remote-pcm", {
-    numberOfOutputs: 0,
-    channelCount: 1,
-    channelCountMode: "explicit",
-  });
+  let receive: (samples: Float32Array<ArrayBuffer>) => void = () => {};
+  const capture = blocks(ctx, 640, (samples) => receive(samples));
+  capture.connect(ctx.destination);
+  let gaps = 0, speaking = 0;
+  const wall = performance.now(), clock = ctx.currentTime;
   let input: MediaStreamAudioSourceNode | undefined;
   let cursor = 0;
   const queued = new Set<AudioBufferSourceNode>();
@@ -71,7 +50,7 @@ export async function audioBridge() {
     capture(stream: MediaStream, send: (block: string) => void) {
       input?.disconnect();
       input = ctx.createMediaStreamSource(stream);
-      capture.port.onmessage = (e) => send(pcm16(e.data));
+      receive = (samples) => send(pcm16(samples));
       input.connect(capture);
     },
     play(data: string, rate: number) {
@@ -87,17 +66,24 @@ export async function audioBridge() {
         queued.delete(source);
         source.disconnect();
       };
-      cursor = Math.max(cursor, ctx.currentTime + 0.01);
+      if (cursor < ctx.currentTime + 0.005) {
+        // Fila vazia: começo de fala ou, se o último trecho acabou agora há pouco, um buraco real.
+        if (cursor && ctx.currentTime - speaking < 0.4) gaps++;
+        cursor = ctx.currentTime + cushion;
+      }
       source.start(cursor);
       cursor += buffer.duration;
+      speaking = cursor;
     },
     interrupt,
-    close() {
+    /** Saúde do som nesta ligação: relógio perto de 1 e nenhum buraco. */
+    health: () => ({ clock: Number(((ctx.currentTime - clock) / ((performance.now() - wall) / 1000)).toFixed(3)), gaps }),
+    async close() {
       interrupt();
       input?.disconnect();
       capture.port.close();
       output.stream.getTracks().forEach((t) => t.stop());
-      return ctx.close();
+      if (ctx.state !== "closed") await ctx.close();
     },
   };
 }
