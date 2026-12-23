@@ -68,20 +68,22 @@ async function run() {
   const config = await read();
   if (!config) return fail("not provisioned");
   const phone = config.authorized_phone;
-  let choice=policyFor(config.policy).voice;
-  const voice = async () =>
-    (
-      await db
-        .from("customer_voices")
-        .select("provider_voice_id")
-        .match({
-          organization_id: org.id,
-          consent_status: "accepted",
-          status: "ready",
-          ...(choice?{id:choice}:{name:"Eliane · v4 Turbo"}),
-        })
-        .single()
-    ).data?.provider_voice_id;
+  // Read the saved agent voice, never a separate call preference or a name fallback.
+  const configuredVoice = async () => {
+    const instance = await db.from("whatsapp_instances").select("metadata")
+      .match({id:line.id,organization_id:org.id,status:"connected"}).single();
+    const metadata=instance.data?.metadata;
+    if(metadata?.agent_id!==line.metadata.agent_id)return null;
+    const id=metadata?.behavior_config?.audioVoiceId;
+    return typeof id==="string" && id.trim() ? id.trim() : null;
+  };
+  const voice = async () => {
+    const id = await configuredVoice();
+    if(!id)return null;
+    const approved=await db.from("customer_voices").select("provider_voice_id")
+      .match({organization_id:org.id,provider_voice_id:id,consent_status:"accepted",status:"ready"}).single();
+    return approved.data?.provider_voice_id;
+  };
   let voiceId = await voice();
   if (!voiceId) return fail("no consent");
   const inbox = await loadOrkesioInbox(db, line.id, org.id);
@@ -211,8 +213,9 @@ async function run() {
     if (!Array.isArray(engines.items) || engines.items.length)
       return fail("line occupied");
     const policy=policyFor(c.policy);
-    if(choice!==policy.voice){await remove();choice=policy.voice;voiceId=await voice()}
-    if(!voiceId||await voice()!==voiceId)return fail("consent");
+    const selected=await voice();
+    if(!selected)return fail("consent");
+    if(voiceId!==selected){await remove();voiceId=selected}
     await register();
     let session = "",
       live = false,
@@ -415,6 +418,8 @@ async function run() {
         if(!session&&status==="ready"&&!outgoing&&service.hasTicket())return {stop:false,muted:false,dial:true};
         if (!session && lastStatus === status && Date.now() - lastPulse < 10000)
           return { stop: false, muted: false };
+        if (!session && !outgoing && (await configuredVoice()) !== voiceId)
+          return {stop:true,muted:true};
         const started = session;
         const q = table()
           .update({ heartbeat_at: now(), worker_status: status })

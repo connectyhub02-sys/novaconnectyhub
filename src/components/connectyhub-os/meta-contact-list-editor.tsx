@@ -8,9 +8,9 @@ import {officialField as field,officialPrimary as primary,officialSecondary as s
 export function downloadContactFile(text:string,name:string){const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export function listUrl(endpoint:string,params:Record<string,string>={}){const url=new URL(endpoint,window.location.origin);for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);return url.pathname+url.search;}
 export async function listRequest(url:string,init?:RequestInit){const r=await fetch(url,{cache:'no-store',...init});const data=await r.json();if(!r.ok)throw new Error(data.error||'Não foi possível carregar a lista.');return data;}
-export function ContactListEditor({endpoint,initial,onClose,onSaved}:{endpoint:string;initial?:ContactList;onClose:()=>void;onSaved:(list:ContactList)=>void}){
+export function ContactListEditor({endpoint,initial,onClose,onSaved,inline=false,seed}:{inline?:boolean;seed?:string;endpoint:string;initial?:ContactList;onClose:()=>void;onSaved:(list:ContactList)=>void}){
  const dialog=useRef<HTMLDialogElement>(null),fileInput=useRef<HTMLInputElement>(null),id=useRef(initial?.id||crypto.randomUUID());
- const [name,setName]=useState(initial?.name||''),[mode,setMode]=useState<'file'|'text'>(initial?'text':'file'),[file,setFile]=useState<File|null>(null),[text,setText]=useState(initial?.contacts?contactsCsv(initial.contacts):'nome;telefone\n'),[report,setReport]=useState<ContactReport|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[filter,setFilter]=useState<ContactRow['status']>('valid'),[page,setPage]=useState(0);
+ const [name,setName]=useState(initial?.name||''),[mode,setMode]=useState<'file'|'text'>(initial||seed?'text':'file'),[file,setFile]=useState<File|null>(null),[text,setText]=useState(initial?.contacts?contactsCsv(initial.contacts):seed??'nome;telefone\n'),[report,setReport]=useState<ContactReport|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[filter,setFilter]=useState<ContactRow['status']>('valid'),[page,setPage]=useState(0);
  useEffect(()=>{const d=dialog.current;d?.showModal();return()=>d?.close();},[]);
  async function submit(save:boolean){setBusy(true);setError('');try{
   if(!name.trim())throw new Error('Dê um nome à lista para encontrá-la depois.');
@@ -22,12 +22,12 @@ export function ContactListEditor({endpoint,initial,onClose,onSaved}:{endpoint:s
   if(save)onSaved(data.list);
  }catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  const rows=report?.rows.filter(r=>r.status===filter)||[];
- return createPortal(<dialog ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)onClose();}} aria-labelledby="contact-editor-title" className="m-auto max-h-[92dvh] w-[calc(100%_-_24px)] max-w-3xl overflow-y-auto rounded-2xl border-0 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/50">
+ const content=<>
   <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-blue-100 bg-white p-4 sm:p-6"><div><p className="text-xs font-semibold text-blue-600">Listas de contatos · {report?'2 de 2':'1 de 2'}</p><h2 id="contact-editor-title" className="mt-1 text-lg font-bold">{report?'Confira antes de salvar':initial?'Editar lista':'Importar nova lista'}</h2></div><button type="button" className={secondary} aria-label="Fechar lista" disabled={busy} onClick={onClose}><X size={18}/></button></header>
   <fieldset disabled={busy} className="min-w-0 space-y-4 p-4 sm:p-6">
    <p className="text-sm text-slate-500">{report?'Somente os contatos válidos serão salvos. Nenhuma mensagem será enviada.':'Salve uma vez e reutilize em outras campanhas desta conta.'}</p>
    {!report?<>
-    <label className="block text-sm font-medium">Nome da lista<input autoFocus className={`${field} mt-1`} value={name} maxLength={120} placeholder="Ex.: Clientes de Bombinhas" onChange={e=>setName(e.target.value)}/></label>
+    <label className="block text-sm font-medium">Nome da lista<input autoFocus={!inline} className={`${field} mt-1`} value={name} maxLength={120} placeholder="Ex.: Clientes de Bombinhas" onChange={e=>setName(e.target.value)}/></label>
     <div className="flex gap-2" role="group" aria-label="Origem dos contatos">{([['file','Enviar arquivo'],['text','Editar contatos']] as const).map(([value,label])=><button type="button" key={value} aria-pressed={mode===value} className={`${secondary} flex-1 ${mode===value?'border-blue-500 bg-blue-50 text-blue-700':''}`} onClick={()=>{setMode(value);setError('');}}>{label}</button>)}</div>
     {mode==='file'?<div className="rounded-xl border border-dashed border-blue-300 bg-blue-50/50 p-5 text-center"><Upload className="mx-auto mb-3 text-blue-600" size={25}/><button type="button" className={primary} onClick={()=>fileInput.current?.click()}>{file?'Trocar arquivo':'Selecionar arquivo'}</button><p className="mt-3 break-all text-sm">{file?.name||'Excel (.xlsx), CSV UTF-8 ou TXT · até 5 MB'}</p><input ref={fileInput} type="file" hidden accept=".xlsx,.csv,.txt" aria-label="Arquivo da lista" onChange={e=>{setFile(e.target.files?.[0]||null);setError('');e.target.value='';}}/></div>:<label className="block text-xs text-slate-600">Contatos · nome e telefone<textarea className={`${field} mt-1 font-mono`} rows={8} value={text} maxLength={5*1024*1024} onChange={e=>setText(e.target.value)}/></label>}
     <button type="button" className={secondary} onClick={()=>downloadContactFile(campaignContactExample,'modelo-contatos-whatsapp.csv')}><Download size={16}/>Baixar modelo da lista</button>
@@ -45,5 +45,7 @@ export function ContactListEditor({endpoint,initial,onClose,onSaved}:{endpoint:s
    {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
   </fieldset>
   <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-blue-100 bg-white p-4"><button type="button" disabled={busy} className={secondary} onClick={()=>report?setReport(null):onClose()}>{report?<><ArrowLeft size={16}/>Corrigir arquivo</>:'Cancelar'}</button><button type="button" disabled={busy||!!report&&!report.valid} className={primary} onClick={()=>void submit(!!report)}>{busy?<><LoaderCircle size={16} className="animate-spin"/>{report?'Salvando…':'Conferindo…'}</>:report?<><Check size={16}/>Salvar somente {report.valid} {report.valid===1?'válido':'válidos'}</>:'Conferir contatos'}</button></footer>
- </dialog>,document.body);
+ </>;
+ if(inline)return <section aria-label="Importar lista" className="min-w-0">{content}</section>;
+return createPortal(<dialog ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)onClose();}} aria-labelledby="contact-editor-title" className="m-auto max-h-[92dvh] w-[calc(100%_-_24px)] max-w-3xl overflow-y-auto rounded-2xl border-0 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/50">{content}</dialog>,document.body);
 }

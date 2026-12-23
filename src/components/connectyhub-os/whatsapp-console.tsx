@@ -29,6 +29,7 @@ import {
   MessagesSquare,
   MessageSquareText,
   Mic,
+  PhoneCall,
   Palette,
   Pause,
   Play,
@@ -1917,7 +1918,7 @@ export function WhatsAppConsole({
               onToggle: (next: boolean) => void toggleAgentPower(next),
             } : null}
             newChannels={<AgentChannelSelector companyId={newAgentCompanyId || selectedCompanyId} config={newAgentChannels} onChange={setNewAgentChannels} disabled={creatingAgent} />}
-            editChannels={<><AgentChannelSelector companyId={selectedCompanyId} config={channelConfigDraft} onChange={setChannelConfigDraft} whatsappConnected={isConnected} disabled={Boolean(updatingClientAgentId)} /><AgentVoice /></>}
+            editChannels={<AgentChannelSelector companyId={selectedCompanyId} config={channelConfigDraft} onChange={setChannelConfigDraft} whatsappConnected={isConnected} disabled={Boolean(updatingClientAgentId)} />}
             agentName={agentName}
             avatarField={<OfficeAvatarSelect value={newAvatar} onChange={setNewAvatar} disabled={creatingAgent} />}
             agentRoleTitle={agentRoleTitle}
@@ -1968,7 +1969,7 @@ export function WhatsAppConsole({
             onResponsiblesChange={setInternalResponsibles}
             editResponsibles={internalEditResponsibles}
             onEditResponsiblesChange={setInternalEditResponsibles}
-            editChannels={<><AgentChannelSelector internal companyId={selectedCompanyId} config={internalEditChannels} onChange={setInternalEditChannels} whatsappConnected={isConnected} disabled={editingInternalAgent} /><AgentVoice key={state?.instance?.id} org={state?.voiceOrganizationId} line={isConnected?state?.instance?.id:undefined} internal /></>}
+            editChannels={<AgentChannelSelector internal companyId={selectedCompanyId} config={internalEditChannels} onChange={setInternalEditChannels} whatsappConnected={isConnected} disabled={editingInternalAgent} />}
             agent={state?.agent ?? null}
             agentName={internalAgentName}
             agentRoleTitle={internalAgentRoleTitle}
@@ -2230,6 +2231,9 @@ export function WhatsAppConsole({
                 />
               </BehaviorSection>
 
+              <BehaviorSection title="Ligações de WhatsApp" icon={PhoneCall} tone="atendimento">
+                <AgentVoice key={state.instance?.id} org={canManageInternalAgents ? state.voiceOrganizationId : undefined} line={isConnected ? state.instance?.id : undefined} internal={canManageInternalAgents} />
+              </BehaviorSection>
               <BehaviorSection title="Conversa" icon={MessagesSquare} tone="conversa" description="Formato, tom e estilo das respostas.">
                 <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
                 <CloneProfileEditor

@@ -9,7 +9,7 @@ import {
   VolumeX,
   Power,
 } from "lucide-react";
-import { VoiceOptions,type VoiceDetails } from "./voice-options";
+import { VoiceOptions } from "./voice-options";
 import type { PanelVoiceState } from "@/lib/voice-pilot/line-control";
 
 const settings = [
@@ -28,7 +28,7 @@ const labels: Record<string, string> = {
   expired: "Teste encerrado",
   error: "Falha de conexão",
 };
-type Result = VoiceDetails & { receiver: PanelVoiceState | null };
+type Result = { receiver: PanelVoiceState | null };
 export function VoiceReceiver({
   line,
   post,
@@ -40,15 +40,15 @@ export function VoiceReceiver({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const revision = useRef(0);
-  const [details,setDetails]=useState<VoiceDetails>({});
+
   useEffect(() => {
     let alive = true;
     const load = async () => {
       const version = revision.current;
       try {
-        const result = await post<Result>({ action: "receiver", line,details:true });
+        const result = await post<Result>({ action: "receiver", line });
         if (alive && version === revision.current) {
-          setState(result.receiver);setDetails(result);
+          setState(result.receiver);
           setError("");
         }
       } catch {
@@ -97,7 +97,7 @@ export function VoiceReceiver({
     live = state.status === "ready" || state.status === "active";
   const Mute = state.muted ? Volume2 : VolumeX;
   return (
-    <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <section className="min-w-0 space-y-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2>Atendimento por voz</h2>
         <strong
@@ -115,7 +115,7 @@ export function VoiceReceiver({
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="inline-flex items-center gap-2"
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50"
           disabled={busy}
           onClick={() => update("enabled", !state.enabled)}
         >
@@ -124,7 +124,7 @@ export function VoiceReceiver({
         </button>
         <button
           type="button"
-          className="inline-flex items-center gap-2"
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50"
           disabled={busy || !state.enabled}
           onClick={() => update("muted", !state.muted)}
         >
@@ -134,7 +134,7 @@ export function VoiceReceiver({
         {active && (
           <button
             type="button"
-            className="inline-flex items-center gap-2 text-red-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50 text-red-700"
             disabled={busy || state.status === "stopping"}
             onClick={() => update("hangup", true)}
           >
@@ -149,7 +149,7 @@ export function VoiceReceiver({
           retomar a voz.
         </p>
       )}
-      <small>Os controles abaixo têm efeito imediato.</small><div className="divide-y divide-slate-100">
+      <small>Os controles abaixo têm efeito imediato.</small><div className="grid gap-x-4 md:grid-cols-3">
         {settings.map(([key, label, Icon]) => (
           <label
             className="flex cursor-pointer items-center gap-2 py-2 text-sm"
@@ -160,7 +160,7 @@ export function VoiceReceiver({
             <input
               type="checkbox"
               role="switch"
-              className="size-5 accent-blue-700"
+              className="h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-slate-300 p-0.5 checked:bg-blue-600 disabled:opacity-50 before:block before:size-4 before:rounded-full before:bg-white checked:before:translate-x-4"
               disabled={
                 busy ||
                 !state.enabled ||
@@ -176,11 +176,11 @@ export function VoiceReceiver({
           </label>
         ))}
       </div>
-      <VoiceOptions state={state} details={details} busy={busy} onSave={async(policy)=>{
+      <VoiceOptions state={state} busy={busy} onSave={async(policy)=>{
         if(busy)return false;
         revision.current++;setBusy(true);
         try{const r=await post<Result>({action:"receiver",line,policy,revision:state.changed_at});setState(r.receiver);setError("");return true}
-        catch{setError("Não foi possível salvar. Confira a linha e a voz escolhida.");return false}finally{setBusy(false)}
+        catch{setError("Não foi possível salvar. Confira o estado da linha.");return false}finally{setBusy(false)}
       }}/>
       <p className="rounded-lg bg-blue-50 p-3">
         <strong>Antes de ligar ou retornar, mesmo com horário marcado</strong>,
@@ -193,11 +193,6 @@ export function VoiceReceiver({
         Ativar uma opção não inicia chamadas. Desligar o atendimento encerra a
         ligação em curso.
       </p>
-      {state.last_result && !active && (
-        <p>
-          Última tentativa · {state.last_result} · {state.last_seconds ?? 0} s
-        </p>
-      )}
     </section>
   );
 }
