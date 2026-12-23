@@ -7,7 +7,7 @@ import { assertContractAccess } from "@/lib/billing/contract-access";
 import { loadAiPriceCard, priceAiUnits } from "@/lib/ai-api/operation-pricing";
 import { publicModelId } from "@/lib/ai-api/model-catalog";
 import { measureAiContent } from "@/lib/ai-api/content-metering";
-import { competitorPrompt, parseTrendResult, trendPrompt, type TrendBrief } from "./trend-policy";
+import { competitorPrompt, parseTrendResult, searchTool, trendPrompt, type TrendBrief } from "./trend-policy";
 
 const fields = "id,status,brief,result,charge_credits,error_message,created_at";
 export async function trendHistory(client: SupabaseClient, org: string) {
@@ -21,6 +21,14 @@ export async function trendHistory(client: SupabaseClient, org: string) {
   if (r.error) throw Error("Não foi possível carregar as pesquisas.");
   return (r.data ?? []).map(j => ({...j,result:j.status === "completed" ? j.result : null}));
 }
+const maxOutput = (brief: Pick<TrendBrief, "kind">) => brief.kind === "competitors" ? 8192 : 4096;
+/** Expected and largest consumption of a competitor research, in credits. Nothing is searched or charged here. */
+export async function quoteTrendResearch(client: SupabaseClient, org: string) {
+  const access = await assertContractAccess(org,client), credentials = await loadGeminiCredentials(client);
+  const prices = await loadAiPriceCard(client,publicModelId(credentials.model),access.plan_code);
+  const credits = (input: number, output: number, search: number) => Math.ceil(priceAiUnits(prices,{input,output,search}).credits);
+  return { estimate: credits(4000,3000,6), reservation: credits(16000,maxOutput({kind:"competitors"}),10), internal: access.plan_code === "internal" };
+}
 export async function runTrendResearch(client: SupabaseClient, org: string, user: string, id: string, brief: TrendBrief) {
   const access = await assertContractAccess(org,client);
   const hash = createHash("sha256").update(JSON.stringify(brief)).digest("hex");
@@ -33,7 +41,7 @@ export async function runTrendResearch(client: SupabaseClient, org: string, user
   const credentials = await loadGeminiCredentials(client);
   if (!credentials.apiKey || !/^gemini-3/.test(credentials.model)) throw Error("Configure um modelo Gemini 3 compatível com pesquisa na manutenção.");
   const prices = await loadAiPriceCard(client,publicModelId(credentials.model),access.plan_code);
-  const quote = priceAiUnits(prices,{input:16000,output:4096,search:10});
+  const quote = priceAiUnits(prices,{input:16000,output:maxOutput(brief),search:10});
   const insert = await client.from("meta_trend_jobs").insert({id,organization_id:org,billing_organization_id:access.billing_organization_id,user_id:user,input_hash:hash,brief,model:credentials.model,prices});
   if (insert.error) throw Error("Já existe uma pesquisa em andamento ou em conferência. Confira o histórico.");
   const update = async (values: Record<string,unknown>) => {
@@ -45,11 +53,15 @@ export async function runTrendResearch(client: SupabaseClient, org: string, user
     const reserve = await client.rpc("reserve_meta_trend",{p_id:id,p_amount:quote.credits});
     if (reserve.error) throw Error("Não foi possível reservar os créditos da pesquisa. Confira saldo e limites de consumo.");
     dispatched = true;
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(credentials.model)}:generateContent`,{
+    const send = (tool: unknown) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(credentials.model)}:generateContent`,{
       method:"POST",redirect:"error",signal:AbortSignal.timeout(120000),headers:{"Content-Type":"application/json","x-goog-api-key":credentials.apiKey},
-      body:JSON.stringify({contents:[{role:"user",parts:[{text:(brief.kind==="competitors"?competitorPrompt:trendPrompt)(brief,new Date().toISOString().slice(0,10))}]}],tools:[{google_search:{}}],
-        generationConfig:{...geminiLowThinkingConfig(credentials.model),maxOutputTokens:4096,temperature:0.3}})
+      body:JSON.stringify({contents:[{role:"user",parts:[{text:(brief.kind==="competitors"?competitorPrompt:trendPrompt)(brief,new Date().toISOString().slice(0,10))}]}],tools:[tool],
+        generationConfig:{...geminiLowThinkingConfig(credentials.model),maxOutputTokens:maxOutput(brief),temperature:0.3}})
     });
+    const tool = searchTool(brief);
+    let response = await send(tool);
+    // A refused date filter generates nothing: search again without it instead of failing.
+    if (response.status === 400 && "timeRangeFilter" in tool.google_search) response = await send({google_search:{}});
     if (!response.ok) {
       // Explicit rejection means no generated result. Timeouts/5xx stay uncertain.
       if ([400,401,403,404,429].includes(response.status)) dispatched = false;

@@ -1,17 +1,19 @@
 "use client";
 import { useState } from "react";
 import type { TrendResult } from "@/lib/meta/trend-policy";
-type Job = {id:string;status:string;brief:{niche:string;country:string;platform:string};result:TrendResult|null;created_at:string;charge_credits:number|null;error_message:string|null};
+type Job = {id:string;status:string;brief:{niche:string;country:string;platform:string;kind?:string};result:TrendResult|null;created_at:string;charge_credits:number|null;error_message:string|null};
 const field="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm";
+/** Competitor analyses have their own screen in Meta Ads. */
+const ideas=(jobs:Job[])=>jobs.filter(j=>j.brief.kind!=="competitors");
 export function MetaTrendResearch({companyId,onUse}:{companyId?:string;onUse:(text:string)=>void}) {
   const [niche,setNiche]=useState(""),[country,setCountry]=useState("Brasil"),[platform,setPlatform]=useState("Instagram");
   const [jobs,setJobs]=useState<Job[]>([]),[selected,setSelected]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const endpoint=`/api/dashboard/meta-trends${companyId?`?companyId=${encodeURIComponent(companyId)}`:""}`;
   const current=jobs.find(j=>j.id===selected)??jobs[0];
-  async function load() {const r=await fetch(endpoint,{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.error);setJobs(d.jobs);}
+  async function load() {const r=await fetch(endpoint,{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.error);setJobs(ideas(d.jobs));}
   async function research() {
     setBusy(true);setError("");const id=crypto.randomUUID();setSelected(id);
-    try {const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId:id,niche,country,platform})}),d=await r.json();if(!r.ok)throw Error(d.error);setJobs(d.jobs);}
+    try {const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId:id,niche,country,platform})}),d=await r.json();if(!r.ok)throw Error(d.error);setJobs(ideas(d.jobs));}
     catch(e){setError(e instanceof Error?e.message:"Pesquisa indisponível.");await load().catch(()=>undefined);}
     finally{setBusy(false);}
   }

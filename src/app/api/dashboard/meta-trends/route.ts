@@ -3,7 +3,7 @@ import { metaOrganicAccess, OrganicAccessError } from "@/lib/meta/organic-access
 import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { parseTrendBrief } from "@/lib/meta/trend-policy";
-import { runTrendResearch, trendHistory } from "@/lib/meta/trend-research";
+import { quoteTrendResearch, runTrendResearch, trendHistory } from "@/lib/meta/trend-research";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;
@@ -15,7 +15,7 @@ async function access(request: Request) {
 }
 function failure(e: unknown) { return NextResponse.json({error:e instanceof Error ? e.message : "Pesquisa indisponível."},{status:e instanceof OrganicAccessError ? e.status : 400}); }
 export async function GET(request: Request) {
-  try { const a=await access(request);return NextResponse.json({jobs:await trendHistory(a.client,a.organizationId)}); } catch(e) {return failure(e);}
+  try { const a=await access(request);if(new URL(request.url).searchParams.get("view")==="quote")return NextResponse.json(await quoteTrendResearch(a.client,a.organizationId));return NextResponse.json({jobs:await trendHistory(a.client,a.organizationId)}); } catch(e) {return failure(e);}
 }
 export async function POST(request: Request) {
   const guard=validatePublicWriteRequest({headers:request.headers,requestUrl:request.url,routeKey:"meta-trends",maxPayloadBytes:3000,rateLimit:{limit:4,windowMs:60000}});
