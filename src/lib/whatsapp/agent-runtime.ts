@@ -25,7 +25,7 @@ import "server-only";
 import { AgentExecutionBlocked, assertWhatsappExecutionEnabled, assertWhatsappRunIsLive } from "./agent-execution-guard";
 import { assertAgentAttendanceAllowed, ResponsibleAttendanceBlocked } from "./responsible-attendance";
 import { applyActivityQualification, resolveWhatsappBehavior } from "./activity-setup";
-import { agentSaidGoodbye, conversationClosingText, conversationEnding, conversationEndingAction, endConversationToolDeclaration, mayBeGoodbye } from "./conversation-ending";
+import { agentSaidGoodbye, conversationClosingText, conversationEnding, conversationEndingAction, endConversationToolDeclaration, isTextMessageType, mayBeGoodbye } from "./conversation-ending";
 import { applyTextEmojiPreference, conversationStyleInstructions, selectConversationReaction } from "./conversation-style";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { parseOrderRevisionIntent, parseOrderRevisionClarification, parseOrderRevisionTotalQuantity, normalizeOrderRevisionSpeech, isOrderRevisionNoChangeIntent, type OrderRevisionIntent } from "./order-revision-intent";
@@ -2480,9 +2480,20 @@ async function loadConversationMessages(client: SupabaseClient, conversationId: 
     throw new Error(`Nao foi possivel carregar historico da conversa: ${error.message}`);
   }
 
-  return ((data ?? []) as ConversationMessageRow[]).reverse()
-    .filter((message) => !isAgentSideDisplayMessage(message))
+  return dropSettledCalls(((data ?? []) as ConversationMessageRow[]).reverse()
+    .filter((message) => !isAgentSideDisplayMessage(message)))
     .map(withStoredMediaAnalysis);
+}
+
+const missedCallRelevanceMs = 3 * 60_000;
+/**
+ * A call row carries an instruction for the moment the phone rang ("say you can't pick up"). Hours later, or after a
+ * reply, it must not be obeyed again. Calls the voice engine took never ask for a written answer.
+ */
+function dropSettledCalls<T extends { direction: string; message_type: string | null; text_content: string | null; occurred_at: string }>(messages: T[], now = Date.now()) {
+  const lastReply = messages.findLastIndex((message) => message.direction === "outbound");
+  return messages.filter((message, index) => message.message_type?.toLowerCase() !== "call"
+    || (index > lastReply && message.text_content !== "[Ligação recebida pelo WhatsApp]" && (index === messages.length - 1 || now - Date.parse(message.occurred_at) < missedCallRelevanceMs)));
 }
 
 async function loadOrganizationSalesCatalogOrders(
@@ -5646,7 +5657,7 @@ function buildSystemInstructionSections(input: {
       ...buildContextProtectionInstruction(input.behavior),
       ...buildHumanizedLanguageInstruction(input.behavior),
       ...buildAnswerCompletenessInstruction(input.userText),
-      ...buildGreetingOnlyInstruction(input.userText),
+      ...buildGreetingOnlyInstruction(greetingBurstText(input.messages, findLatestInbound(input.messages), input.userText)),
       "",
     ] },
     { key: "handoff", lines: input.humanHandoffTool ? humanHandoffToolInstructionLines : [
@@ -5900,6 +5911,17 @@ function buildGreetingOnlyInstruction(userText: string) {
     "- Responda como uma pessoa responderia: cumprimente de volta de forma curta e calorosa, apresente-se em poucas palavras se for o primeiro contato e pergunte, de forma aberta, como pode ajudar.",
     "- Uma única mensagem curta. Ainda não faça pergunta de qualificação, não ofereça produto, sabor, tamanho, preço, cardápio, promoção ou link, e não use o exemplo de abordagem do perfil: ele é para depois que o cliente disser o que procura.",
   ];
+}
+
+/** "Oi", "tudo bem", "?" typed one after another are a single greeting. */
+function greetingBurstText(messages: ConversationMessageRow[], latestInbound: ConversationMessageRow | null, userText: string) {
+  const index = latestInbound ? messages.findIndex((message) => message.id === latestInbound.id) : -1;
+  if (index < 0) return userText;
+  const start = messages.slice(0, index).findLastIndex((message) => message.direction !== "inbound") + 1;
+  const burst = messages.slice(start, index + 1);
+  if (burst.length < 2 || !burst.every((message) => isTextMessageType(message.message_type))) return userText;
+  // The latest text may carry notes added by the system (a quoted message, for instance): those are not a plain greeting.
+  return [...burst.slice(0, -1).map((message) => message.text_content ?? ""), userText].join(" ");
 }
 
 function isGreetingOnlyMessage(value: string) {
