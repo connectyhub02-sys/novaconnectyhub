@@ -21,7 +21,7 @@ mkdirSync("tmp/voice-pilot", { recursive: true });
 const bundle = await build({
   stdin: {
     contents:
-      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";import {AgentVoice} from "./src/components/connectyhub-os/agent-voice";createRoot(document.querySelector("main")).render(location.search==="?agent"?<AgentVoice internal org="test" line="one"/>:<VoicePilot admin org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>);',
+      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";import {AgentVoice} from "./src/components/connectyhub-os/agent-voice";createRoot(document.querySelector("main")).render(location.search==="?agent"?<AgentVoice internal org="test" line="one"/>:<VoicePilot admin={location.search!=="?client"} org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>);',
     resolveDir: process.cwd(),
     loader: "tsx",
   },
@@ -70,7 +70,7 @@ try {
       if(path.endsWith("/whatsapp/lists")){
         const url=new URL(route.request().url());
         assert.equal(url.searchParams.get("company"),"test");
-        assert.equal(url.searchParams.get("admin"),"1");
+        assert.equal(url.searchParams.get("admin"),page.url().endsWith("?client")?null:"1");
         if(route.request().method()==="POST"){
           assert.ok(route.request().postData().includes("Contato Demo"));
           return route.fulfill({json:{report:{valid:1,errors:0,duplicates:0,total:1,rows:[{line:2,name:"Contato Demo",phone:"5511999990000",status:"valid"}]}}})
@@ -322,6 +322,18 @@ try {
         "overflow " + width + " " + name,
       );
     }
+    await page.goto("http://localhost:31732/?client");
+    await page.getByText("Atendida · 00:01:37").first().waitFor();
+    assert.equal(await page.getByRole("button",{name:"Histórico do SDR"}).count(),0);
+    assert.equal(await page.getByRole("switch").count(),0);
+    await page.getByRole("button",{name:"Listas e campanhas"}).click();
+    assert.equal(await page.getByRole("link",{name:"Abrir campanhas oficiais"}).getAttribute("href"),"/dashboard/chat-meta?tab=campaigns");
+    await page.getByRole("button",{name:"Importar arquivo"}).click();
+    await page.getByLabel("Nome da lista").fill("Planilha de teste");
+    await page.getByLabel("Arquivo da lista").setInputFiles({name:"teste.csv",mimeType:"text/csv",buffer:Buffer.from("nome;telefone\nContato Demo;5511999990000")});
+    await page.getByRole("button",{name:"Conferir contatos"}).click();
+    await page.getByText("Confira antes de salvar").waitFor();
+    assert.equal(await page.locator("dialog").count(),0);
     assert.deepEqual(errors, []);
     console.log(width, "px: dashboard, SDR, importação, comportamento e Google OK");
     await page.close();

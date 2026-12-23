@@ -2,7 +2,7 @@
 
 ## Atendimento por voz — 23/12/2026
 
-Em Agentes → Editar agente → Ligações pelo WhatsApp e em Ligações → Atividade, a linha interna tem controles de entrada, saída, retorno, SDR, horário e limites. O receptor acompanha as reservas elegíveis da Agenda para o contato de teste. O Max pode consultar o piloto e orientar a revisão de uma campanha oficial. Toda chamada de saída, inclusive retorno de chamada perdida ou com horário marcado, exige mensagem prévia e confirmação explícita do contato pelo WhatsApp para aquela tentativa. Nunca discar por simples ativação, silêncio ou agendamento. O simulador de SDR não faz ligações. Consulte [limites e operação da recepção](recepcao-voz-2026-12-23.md).
+A única seção para configurar a linha é Agentes → Comportamento → Ligações de WhatsApp, entre Voz e Conversa. A voz vem de Voz, com verificação de consentimento. Em Ligações, Atividade mostra as últimas 30 chamadas da linha. Listas e campanhas usa as listas oficiais e a permissão da empresa atual. Importar contatos do atendimento não é consentimento para campanha. Histórico do SDR é separado do simulador. O receptor acompanha as reservas elegíveis da Agenda para o contato de teste. O Max pode consultar o piloto e orientar a revisão de uma campanha oficial. Toda chamada de saída, inclusive retorno de chamada perdida ou com horário marcado, exige mensagem prévia e confirmação explícita do contato pelo WhatsApp para aquela tentativa. Nunca discar por simples ativação, silêncio ou agendamento. O simulador de SDR não faz ligações. Consulte [limites e operação da recepção](recepcao-voz-2026-12-23.md).
 
 ## Confirmação de chamadas de saída — 23/12/2026
 
