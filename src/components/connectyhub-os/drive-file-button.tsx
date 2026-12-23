@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { GoogleDriveIcon } from "@/components/brand/google-pilot";
-import { googlePath } from "@/lib/voice-pilot/locations";
+import { googleHubPath } from "@/lib/voice-pilot/locations";
 import { chooseDocument } from "./voice-picker";
 
 export function DriveFileButton({
@@ -114,9 +114,9 @@ export function DriveFileButton({
             className="underline"
             target="_blank"
             rel="noopener"
-            href={googlePath("drive", location.pathname.startsWith("/admin/"))}
+            href={googleHubPath("drive", location.pathname.startsWith("/admin/"))}
           >
-            Abrir Google Drive
+            Gerenciar Google Drive
           </a>
         </p>
       )}

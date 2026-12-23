@@ -24,6 +24,7 @@ const requestSchema = z
   .object({
     action: z.enum([
       "status",
+      "connections",
       "connect",
       "disconnect",
       "contacts",
@@ -57,11 +58,12 @@ async function execute(
   const scope = { db, org, user, ...rest };
   const links = () => db.from("pilot_google_links");
   const owner = { organization_id: org, user_id: user };
-  if (p.action === "status") {
+  if (p.action === "status" || p.action === "connections") {
     const connections = await links()
       .select("product,account,linked_at")
       .match(owner);
     if (connections.error) throw Error("storage");
+    if (p.action === "connections") return { connections: connections.data };
     const { data, error } = await db
       .from("customer_agenda_bookings")
       .select("id,starts_at,ends_at,lead:leads(display_name)")
@@ -157,7 +159,7 @@ async function execute(
   if (p.product && p.action === "disconnect") {
     const r = await links()
       .delete()
-      .match({ ...owner, product: p.product });
+      .match({ ...owner, product: p.product, ...(p.account ? {account:p.account} : {}) });
     if (r.error) throw Error("storage");
     return { ok: true };
   }

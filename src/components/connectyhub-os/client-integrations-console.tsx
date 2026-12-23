@@ -2,6 +2,7 @@
 import { MetaLogo } from "@/components/brand/meta-logo";
 import { GoogleBrandIcon } from "@/components/marketing/brand-icons";
 import { MetaPixelPanel } from "./meta-pixel-panel";
+import { GoogleWorkspaceCards } from "./google-workspace-cards";
 import { ClientConnectionCard } from "./client-connection-card";
 import { BingConnectionStatus } from "./bing-connection-status";
 import { summarizeOfficialConnections } from "@/lib/meta/whatsapp-connection-summary";
@@ -1645,6 +1646,7 @@ export function ClientIntegrationsConsole({
           )}
           {selectedCompanyId ? <GoogleTagPanel key={selectedCompanyId} companyId={selectedCompanyId} /> : null}
           </ClientConnectionCard>
+          {selectedCompanyId && <GoogleWorkspaceCards companyId={selectedCompanyId} admin={admin}/>}
           {selectedCompanyId && <BingConnectionStatus compact admin={admin} companyId={selectedCompanyId}/>}
           <ClientConnectionCard id="asaas-guiado" name="Asaas" icon={<CreditCard size={28} className="text-blue-600" />} status={asaasConnected ? "Conectada" : "Não conectada"} account={asaasConnection?.accountLabel} tone={asaasConnected ? "ok" : "idle"} feedback={notice ? <NoticeBar notice={notice} /> : null}>
           <AsaasGuidedCard

@@ -2,6 +2,7 @@
 import {
   googleTools,
   googlePath,
+  googleHubPath,
   type GoogleTool,
 } from "@/lib/voice-pilot/locations";
 import {
@@ -694,32 +695,9 @@ export function VoicePilot({
             <>
               <div className={styles.row}>
                 <strong>{account ?? "Conta Google desconectada"}</strong>
-                <button
-                  onClick={() =>
-                    run(async () => {
-                      const r = await post<{ url: string }>({
-                        action: "connect",
-                        product: tab,
-                      });
-                      window.location.assign(r.url);
-                    })
-                  }
-                >
-                  {account ? "Reconectar" : "Conectar Google"}
-                </button>
-                {account && (
-                  <button
-                    onClick={() =>
-                      run(async () => {
-                        await post({ action: "disconnect", product: tab });
-                        clear();
-                        await load();
-                      })
-                    }
-                  >
-                    Desativar aqui
-                  </button>
-                )}
+                <a href={googleHubPath(tool, admin)}>
+                  {account ? "Gerenciar conexão" : "Conectar em Contas conectadas"}
+                </a>
               </div>
               {tab === "contacts" && (
                 <>
