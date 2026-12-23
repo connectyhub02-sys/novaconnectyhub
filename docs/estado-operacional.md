@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Ligações por voz no painel das empresas
+
+- Decisão do titular: liberar já no painel dos clientes e **cobrar créditos desde o início**, só pelo tempo falado, com o preço na tela antes de ligar. Tarifa vigente `voice_agent_conversation`: 96 créditos (R$ 0,96) por minuto, sem mínimo por ligação. A linha da ConnectyHub não tem débito. A rotina de 2 minutos cobra cada ligação uma vez (`voice-call:<id>`). Abaixo de um minuto de saldo a voz não atende e quem liga recebe mensagem. Migração 0347; ligações anteriores ficaram marcadas como acertadas.
+- Motor: `connectyhub-voice-receiver` abre um processo por número ligado (`scripts/voice-pilot/lines.ts`), até 6 (`VOICE_MAX_LINES`). Cada linha usa agente, base, voz e nome da própria empresa. A linha do cliente nasce desligada e só dono ou administrador muda as opções. Nunca iniciar dois contêineres.
+- Voz: clone autorizado da própria empresa ou voz pública. Áudio de baixo custo não faz ligações; nesse caso entra uma voz pública parecida e o painel avisa. Clone de outra empresa é bloqueado.
+- Conversa: saudação pelo primeiro nome confiável, sem se apresentar para quem ligou; estilo do agente de mensagens; despedida única e a IA desliga; silêncio: pergunta se a pessoa está aí e depois encerra. No WhatsApp, a ferramenta `encerrar_conversa` reconhece despedida em qualquer frase ou áudio; depois da despedida, silêncio ou reação.
+- Provas com os modelos reais, sem ligar nem enviar mensagem: `scripts/voice-pilot/farewell-check.ts` e `goodbye-chat-check.ts` (14 de 15; a falha era um filtro, corrigido e coberto por teste).
+- Aplicação ec45677b no slot a, retorno em b com 2b3a0939. Receptor `connectyhub-voice-receiver:ec45677b`, anterior parado como `connectyhub-voice-receiver-pre-ec45677b`. Saúde oficial, rotas protegidas e 83 funções do Inngest conferidas. Suíte: 14 falhas que já existiam na base; as de banco por concorrência passaram isoladas. O painel foi conferido com respostas simuladas em 390 e 1366 px, não em sessão real de cliente.
+- **Falta homologar em ligação real:** despedida, saudação pelo nome, "me liga", ligação agendada e a primeira ligação e cobrança de uma empresa cliente. Gravação, transcrição, agenda durante a ligação e vídeo ainda não existem.
+
 ## 23/12/2026 — Linha de voz da Eliane em produção
 
 - Decisão do titular: fim do modo de teste nesta linha. Às 16h54 de Brasília, `authorized_phone` nulo = aberta a qualquer contato, sem contagem, validade nem teto diário. Vale o tempo de cada ligação (até 10 minutos), uma ligação por vez. Preencher `authorized_phone` volta ao modo de teste.
