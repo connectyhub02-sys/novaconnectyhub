@@ -20,16 +20,16 @@ const small = "inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1
 const text = (e: unknown) => e instanceof Error ? e.message : "Não foi possível concluir.";
 
 /* ---------- Estimate beside the form ---------- */
-export function EstimatePanel({ companyId, audience, cityKeys, needsCity, special, objective, goal, pixelEvent, daily, sharedBudget }: { companyId?: string; audience: Record<string, unknown>; cityKeys: string[]; needsCity: boolean; special: boolean; objective: string; goal: string; pixelEvent?: string; daily: number; sharedBudget: boolean }) {
-  const base = planningUrl(companyId), request = JSON.stringify({ audience, city_keys: cityKeys, special }), forecastKey = new URLSearchParams({ view: "forecast", objective, goal, ...(pixelEvent ? { event: pixelEvent } : {}) }).toString();
+export function EstimatePanel({ companyId, audience, missing, special, objective, goal, pixelEvent, daily, sharedBudget }: { companyId?: string; audience: Record<string, unknown>; /** Why there is no audience to measure yet. */ missing: string; special: boolean; objective: string; goal: string; pixelEvent?: string; daily: number; sharedBudget: boolean }) {
+  const base = planningUrl(companyId), request = JSON.stringify({ audience, special }), forecastKey = new URLSearchParams({ view: "forecast", objective, goal, ...(pixelEvent ? { event: pixelEvent } : {}) }).toString();
   const [size, setSize] = useState<{ key: string; size: AudienceSize; error: string } | null>(null), [history, setHistory] = useState<{ key: string; data: ForecastHistory | null } | null>(null);
   useEffect(() => {
-    if (needsCity) return;
+    if (missing) return;
     const abort = new AbortController();
     const t = setTimeout(() => post<{ size: AudienceSize }>(`${base}&op=estimate`, JSON.parse(request), abort.signal).then(d => setSize({ key: request, size: d.size, error: "" }))
       .catch(e => { if (!abort.signal.aborted) setSize({ key: request, size: null, error: text(e) }); }), 900);
     return () => { clearTimeout(t); abort.abort(); };
-  }, [base, request, needsCity]);
+  }, [base, request, missing]);
   useEffect(() => {
     const abort = new AbortController();
     call<ForecastHistory>(`${base}&${forecastKey}`, { signal: abort.signal }).then(data => setHistory({ key: forecastKey, data })).catch(() => { if (!abort.signal.aborted) setHistory({ key: forecastKey, data: null }); });
@@ -40,7 +40,7 @@ export function EstimatePanel({ companyId, audience, cityKeys, needsCity, specia
   return <section aria-label="Estimativa" className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 text-xs">
     <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><Gauge size={15} className="text-blue-600"/>Estimativa</p>
     <div><p className="text-slate-500">Tamanho do público</p>
-      {needsCity ? <p className="text-slate-600">Escolha as cidades para calcular.</p>
+      {missing ? <p className="text-slate-600">{missing}</p>
         : !ready ? <p className="flex items-center gap-1.5 text-slate-500"><Loader2 size={12} className="animate-spin"/>Consultando a Meta…</p>
         : ready.size ? <p className="text-base font-semibold text-slate-900">{people(ready.size.lower)} a {people(ready.size.upper)} <span className="text-xs font-normal text-slate-500">pessoas</span></p>
         : <p className="text-slate-600">{ready.error || "A Meta não tem estimativa para este público."}</p>}

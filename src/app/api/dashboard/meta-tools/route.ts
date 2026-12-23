@@ -13,6 +13,8 @@ import { loadInboxContext } from "@/lib/meta/inbox-content";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord } from "@/lib/meta/ads-leads-context";
 import { isPublicCommerceAvailable } from "@/lib/sales-catalog/public-commerce-access";
 import { getAppBaseUrl } from "@/lib/client-os/guided-oauth";
+import { checkZips, companyPin, geocode, reverseGeocode, searchPlaces } from "@/lib/meta/geo-search";
+import { parseZips } from "@/lib/meta/geo-targets";
 
 export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) =>
@@ -116,6 +118,24 @@ export async function GET(request: Request) {
         .filter(a => /^\d{1,30}$/.test(String(a.id)))
         .map(a => ({ id: String(a.id), name: String(a.name ?? a.id), subtype: String(a.subtype ?? ""), size: Number(a.approximate_count_lower_bound) > 0 ? Number(a.approximate_count_lower_bound) : null }));
       return json({ audiences });
+    }
+    // "Onde anunciar": places Meta knows, CEP lists, addresses on the map and the company's own address.
+    if (params.get("view") === "places") {
+      const { client, organizationId } = await manager(request);
+      return json(await searchPlaces(client, organizationId, params.get("q") ?? ""));
+    }
+    if (params.get("view") === "zips") {
+      const { client, organizationId } = await manager(request);
+      return json(await checkZips(await loadAdsLeadsContext(client, organizationId), parseZips((params.get("list") ?? "").slice(0, 4000)).areas));
+    }
+    if (params.get("view") === "geocode") {
+      const { client } = await manager(request);
+      const at = params.has("lat") ? await reverseGeocode(client, Number(params.get("lat")), Number(params.get("lng"))) : await geocode(client, params.get("q") ?? "");
+      return json({ point: at });
+    }
+    if (params.get("view") === "company_pin") {
+      const { client, organizationId } = await manager(request);
+      return json({ pin: await companyPin(client, organizationId) });
     }
     if (params.get("view") === "cities") {
       // City search for ad targeting: the owner types a name instead of a Meta location code.

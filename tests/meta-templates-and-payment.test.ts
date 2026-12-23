@@ -33,7 +33,7 @@ describe("modelos de formulário", () => {
     expect(() => cleanFormTemplate({ name: "Aula", questions: ["PHONE"], after_action: "site", after_url: "http://x.com" })).toThrow("https");
   });
   it("sugere só formulários do ramo", () => {
-    expect(suggestedForms("academia_suplementos").map(s => s.source_template)).toEqual(["gym_lead"]);
+    expect(suggestedForms("academia_suplementos").map(s => s.source_template)).toEqual(["gym_lead", "academia_suplementos_big", "academia_suplementos_quick"]);
   });
 });
 

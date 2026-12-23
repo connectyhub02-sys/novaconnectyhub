@@ -17,3 +17,13 @@ it("includes every carousel image in the existing media tariff",async()=>{
  m.rates.mockResolvedValue([{unit:"input_token",providerCostPerUnit:0,connectyPricePerUnit:1,minimumChargeCredits:0},{unit:"output_token",providerCostPerUnit:0,connectyPricePerUnit:2,minimumChargeCredits:0},{unit:"media",providerCostPerUnit:0,connectyPricePerUnit:2,minimumChargeCredits:0}]);
  const r=await runMeteredMetaGeneration({...input(),mediaCount:3});expect(r.chargeCredits).toBe(30);expect(debited).toBe(30);
 });
+
+it("charges an image by its own price card and keeps the file out of the record",async()=>{
+ m.rates.mockResolvedValue([]);
+ vi.stubGlobal("fetch",vi.fn(async()=>new Response(JSON.stringify({usageMetadata:{promptTokenCount:100,candidatesTokenCount:1000,candidatesTokensDetails:[{modality:"IMAGE",tokenCount:1000}]},candidates:[{content:{parts:[{inlineData:{mimeType:"image/png",data:"PESADO"}}]}}]}),{status:200})));
+ const price=(credits:number)=>({id:"r",cost:credits/10,credits});
+ const run=()=>runMeteredMetaGeneration({...input(),card:{prices:{input:price(.01),output:price(.02),image_output:price(.05)},reserve:{input:200,image_output:2000,output:100}},
+  compact:async d=>{(d.candidates as {content:{parts:{inlineData:{data:string}}[]}}[])[0].content.parts[0].inlineData.data="";return {...d,connecty_media:{id:"m1"}};}});
+ const r=await run();expect(r.chargeCredits).toBe(51);expect(JSON.stringify(stored)).not.toContain("PESADO");
+ expect(((await run()).data as {connecty_media:{id:string}}).connecty_media.id).toBe("m1");expect(debited).toBe(51);expect(fetch).toHaveBeenCalledTimes(1);
+});

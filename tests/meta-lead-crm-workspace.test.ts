@@ -2,6 +2,7 @@ import * as attendanceChannels from "@/lib/client-os/attendance-channels";
 import { describe, expect, it } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 import { historyDatabase } from "./helpers/history-database";
+import * as phoneCompanies from "@/lib/intelligence/phone-companies";
 import * as names from "@/lib/whatsapp/lead-names";
 import * as technical from "@/lib/client-os/lead-technical-profile";
 import type { ClientLeadCrmWorkspace } from "@/lib/client-os/leads-crm";
@@ -12,6 +13,7 @@ const crm = serverModuleHarness<{
 }>("src/lib/client-os/leads-crm.ts", {
   "./attendance-channels": attendanceChannels,
   "./lead-technical-profile": technical,
+  "@/lib/intelligence/phone-companies": phoneCompanies,
   "@/lib/whatsapp/lead-names": names,
   "@/lib/whatsapp/lead-avatar-sync": { readLeadProfileImageUrl: () => null },
   "@/lib/whatsapp/conversation-panel-scope": { platformWhatsappOrganizationSlug: "connectyhub-platform-whatsapp" },

@@ -5,10 +5,12 @@ import { ArrowLeft, ArrowRight, Film, Globe2, Image as ImageIcon, MapPin, Shield
 import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
 import { brl, ctaAllowed, type AdDestination } from "@/lib/meta/ad-options";
 import { FormatIcon } from "./meta-ad-parts";
+import { GeoPicker } from "./meta-geo-picker";
+import { describeGeo, geoProblem, type GeoItem } from "@/lib/meta/geo-targets";
 import {
-  AdPhonePreview, AdTextFields, BudgetChips, BudgetTotal, CityMultiPicker, DestinationPicker, MediaGallery, MoneyInput, ProductPicker,
+  AdPhonePreview, AdTextFields, BudgetChips, BudgetTotal, DestinationPicker, MediaGallery, MoneyInput, ProductPicker,
   adDestination, adInput, destinationLink, destinationReady, leadFormFields, destinationSummary, destinationTarget, initialDestination,
-  type AdProduct, type AdSetup, type AdTexts, type City, type DestinationKind, type DestinationState, type GalleryMedia,
+  type AdProduct, type AdSetup, type AdTexts, type DestinationKind, type DestinationState, type GalleryMedia,
 } from "./meta-ad-parts";
 import { PublishChoice, ScheduleFields, adsetFields, approvedSpend, initialAudience, initialSchedule, initialStructure, scheduleTimes, spendText, type PublishMode, type ScheduleState } from "./meta-ad-advanced";
 
@@ -33,8 +35,8 @@ export function recommendedDestination(goal: string | null | undefined): AdDesti
 export function SpecialCategory({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return <label className="block text-xs font-medium text-slate-600">Categoria especial da Meta
     <select className={adInput} value={value} onChange={e => onChange(e.target.value)}>
-      <option value="NONE">Nenhuma (a maioria dos negócios)</option><option value="HOUSING">Imóveis (venda ou aluguel)</option><option value="EMPLOYMENT">Vagas de emprego</option><option value="CREDIT">Crédito, empréstimo ou financiamento</option></select>
-    <span className="mt-1 block font-normal text-slate-400">A Meta obriga a responder. Só anúncios de imóveis, emprego, crédito ou política têm regras próprias: neles ela não deixa escolher idade, gênero nem raio pequeno. Se o anúncio não é sobre isso, deixe &quot;Nenhuma&quot;.</span></label>;
+      <option value="NONE">Nenhuma</option><option value="HOUSING">Imóveis (venda ou aluguel)</option><option value="EMPLOYMENT">Vagas de emprego</option><option value="CREDIT">Crédito, empréstimo ou financiamento</option></select>
+    <span className="mt-1 block font-normal text-slate-400"><b className="text-slate-700">Mantenha &quot;Nenhuma&quot; para a maioria dos negócios.</b> Só mude se o anúncio for de imóveis, vaga de emprego ou crédito. Nesses casos a Meta não deixa escolher idade, gênero nem raio menor que 25 km.</span></label>;
 }
 
 /** Assisted campaign: one simple question per screen, a suggested ad, a live phone preview and a campaign created PAUSED. */
@@ -49,7 +51,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
   const activity = manager?.activity ?? "";
   const [dest, setDest] = useState<DestinationState>({ kind: "", sender: "", site: "", questions: ["FULL_NAME", "PHONE"], privacy: "" });
   const [a, setA] = useState({
-    productId: "", subject: "", offer: "", where: "city" as "city" | "country", cities: [] as City[],
+    productId: "", subject: "", offer: "", where: "places" as "places" | "country", geo: [] as GeoItem[],
     budget: budgetHint[activity] ?? 20, days: 7, category: housing.has(activity) ? "HOUSING" : "NONE",
   });
   const [format, setFormat] = useState<"image" | "video">("image"), [media, setMedia] = useState<GalleryMedia[]>([]);
@@ -74,26 +76,28 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
   const destination = adDestination(dest.kind);
   const suggestion = useMemo<AdTexts>(() => {
     const cta = destination === "WHATSAPP" ? "👉 Toque em \"Enviar mensagem\" e fale com a gente pelo WhatsApp." : destination === "LEAD_FORM" ? "👉 Toque em \"Cadastre-se\" e deixe seu contato. A gente retorna rapidinho." : "👉 Toque no botão e confira.";
-    const where = a.where === "city" && a.cities.length === 1 ? ` em ${a.cities[0].name}` : "";
+    const where = a.where === "places" && a.geo.length === 1 && a.geo[0].kind === "city" ? ` em ${a.geo[0].name}` : "";
     return {
       message: [subject ? `${subject}${where}` : "", a.offer.trim(), cta].filter(Boolean).join("\n\n"),
       headline: subject.slice(0, 40), description: product?.price ? `R$ ${product.price}` : "",
       cta: destination === "WHATSAPP" ? "WHATSAPP_MESSAGE" : destination === "LEAD_FORM" ? "SIGN_UP" : dest.kind === "STORE" && product ? "SHOP_NOW" : "LEARN_MORE",
     };
-  }, [subject, a.offer, destination, dest.kind, a.where, a.cities, product]);
+  }, [subject, a.offer, destination, dest.kind, a.where, a.geo, product]);
   const ad = touched ? texts : suggestion;
   const name = `${subject || "Campanha"} · ${new Date().toLocaleDateString("pt-BR")}`.slice(0, 150);
   const finished = Boolean(done.published) || (Boolean(done.ad) && mode === "draft");
   const structure = initialStructure(destination);
   const link = setup ? destinationLink(dest, setup, product) : "";
 
+  // The special category is chosen after the places and may forbid some of them.
+  const placeProblem = a.where === "places" && a.geo.length ? geoProblem(a.geo, a.category !== "NONE") : "";
   function canGo(i: number) {
     if (!setup) return false;
     if (i === 0) return destinationReady(dest, setup, pixelProblem);
     if (i === 1) return Boolean(subject);
-    if (i === 2) return a.where === "country" || a.cities.length > 0;
+    if (i === 2) return a.where === "country" || !geoProblem(a.geo, a.category !== "NONE");
     if (i === 3) return a.budget >= 1 && (schedule.startMode === "now" || Boolean(schedule.startAt));
-    if (i === 4) return media.length === 1 && ad.message.trim().length >= 10;
+    if (i === 4) return media.length === 1 && ad.message.trim().length >= 10 && !placeProblem;
     return true;
   }
 
@@ -126,8 +130,8 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
       const video = media[0].contentType.startsWith("video/");
       const file = await run("media", video ? "Enviando o vídeo para a Meta" : "Enviando a imagem para a Meta", "upload_ad_media", { media_id: media[0].id });
       const campaign = await run("campaign", "Criando a campanha", "create_campaign", { name, country: "BR", category: a.category, destination });
-      const set = await run("set", "Preparando o público", "create_adset", { name, country: "BR", city_keys: a.where === "city" ? a.cities.map(c => c.key) : undefined, destination,
-        ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, ...adsetFields(destination, structure, Math.round(a.budget * 100) / 100, schedule, { ...initialAudience, placements }, a.category !== "NONE") });
+      const set = await run("set", "Preparando o público", "create_adset", { name, country: "BR", destination,
+        ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, ...adsetFields(destination, structure, Math.round(a.budget * 100) / 100, schedule, { ...initialAudience, placements, where: a.where, geo: a.geo }, a.category !== "NONE") });
       await run("creative", "Montando o anúncio", "create_creative", { name, message: ad.message.trim(), headline: ad.headline.trim(), description: ad.description.trim(), call_to_action: ctaAllowed(destination, ad.cta) ? ad.cta : undefined, destination, ...target,
         ...(video ? { video_id: file.video_id, video_receipt: file.receipt } : { image_hash: file.image_hash, image_receipt: file.receipt }) });
       await run("ad", "Conferindo o anúncio", "create_ad", { name, adset_id: set.id, creative_id: current.creative.id });
@@ -142,7 +146,7 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
   // Campaign creation accepts only ad accounts billed in reais; say so before the owner answers anything.
   if (currency && currency !== "BRL") return <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Esta conta de anúncios cobra em {currency}. A criação pelo painel funciona com contas em reais (BRL). Escolha uma conta em reais no seletor de conta ou crie uma na Meta.</p>;
   const locked = busy || Object.keys(done).length > 0;
-  const tip = step === 0 ? manager?.goal ?? "escolha onde quer receber os clientes." : step === 1 ? "anuncie o produto ou serviço que mais vende, com uma oferta clara." : step === 2 ? "anuncie só onde você atende; cada cidade inclui 25 km ao redor." : step === 3 ? "comece com verba menor por 7 dias, veja o custo por resultado e depois aumente aos poucos." : "vídeo vertical ou foto real do produto funcionam melhor que imagem de banco.";
+  const tip = step === 0 ? manager?.goal ?? "escolha onde quer receber os clientes." : step === 1 ? "anuncie o produto ou serviço que mais vende, com uma oferta clara." : step === 2 ? "anuncie só onde você atende ou entrega; ajuste o raio no mapa." : step === 3 ? "comece com verba menor por 7 dias, veja o custo por resultado e depois aumente aos poucos." : "vídeo vertical ou foto real do produto funcionam melhor que imagem de banco.";
 
   return <div className="space-y-4">
     <ol aria-label="Etapas" className="flex gap-1">
@@ -171,8 +175,8 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
 
           {step === 2 && <>
             <legend className="text-base font-semibold text-slate-900">Onde estão os seus clientes?</legend>
-            <button type="button" onClick={() => setA({ ...a, where: "city" })} className={option(a.where === "city")}><MapPin className="mt-0.5 text-rose-500" size={20}/><span><b className="block text-sm">Em cidades que eu escolher</b><span className="text-xs text-slate-500">Uma ou várias cidades, cada uma com 25 km ao redor.</span></span></button>
-            {a.where === "city" && <CityMultiPicker url={url} value={a.cities} onChange={cities => setA({ ...a, cities })}/>}
+            <button type="button" onClick={() => setA({ ...a, where: "places" })} className={option(a.where === "places")}><MapPin className="mt-0.5 text-rose-500" size={20}/><span><b className="block text-sm">Nos lugares que eu escolher</b><span className="text-xs text-slate-500">Marque no mapa: cidades, bairros, CEPs ou o seu endereço com o raio que quiser.</span></span></button>
+            {a.where === "places" && <GeoPicker url={url} value={a.geo} special={a.category !== "NONE"} startAtCompany onChange={geo => setA(v => ({ ...v, geo }))}/>}
             <button type="button" onClick={() => setA({ ...a, where: "country" })} className={option(a.where === "country")}><Globe2 className="mt-0.5 text-blue-600" size={20}/><span><b className="block text-sm">No Brasil inteiro</b><span className="text-xs text-slate-500">Para quem vende online ou atende todo o país.</span></span></button>
             <p className="pt-2 text-sm font-semibold text-slate-900">Onde o anúncio aparece</p>
             <PlacementPicker value={placements} onChange={setPlacements}/>
@@ -193,13 +197,14 @@ export function MetaAssistedCampaign({ companyId, manager, currency, pixelProble
             <MediaGallery companyId={companyId} mode={format} picked={media} onChange={setMedia}/>
             <AdTextFields value={ad} onChange={v => { setTexts(v); setTouched(true); }} destination={destination} suggested={!touched}/>
             <SpecialCategory value={a.category} onChange={category => setA({ ...a, category })}/>
+            {placeProblem && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{placeProblem} Volte à etapa Onde para ajustar.</p>}
           </>}
 
           {step === 5 && <>
             <legend className="text-base font-semibold text-slate-900">Confira antes de criar</legend>
             <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm">
               {[["Objetivo", destinationSummary(dest, setup, product)], ["Anúncio de", subject],
-                ["Onde", a.where === "city" ? a.cities.map(c => c.name).join(", ") + " (25 km ao redor de cada)" : "Brasil inteiro"],
+                ["Onde", a.where === "places" ? describeGeo(a.geo, a.category !== "NONE", 8) : "Brasil inteiro"],
                 ["Posicionamentos", placements.automatic ? "Advantage+ (a Meta escolhe)" : placementSummary(placements)],
                 ["Investimento", `${brl(a.budget)} por dia, ${a.days} dia(s), até ${brl(a.budget * a.days)}`],
                 ["Início", schedule.startMode === "later" && schedule.startAt ? "Agendado" : "Assim que publicar"],

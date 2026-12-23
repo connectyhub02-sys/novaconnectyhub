@@ -57,9 +57,9 @@ export function mapInboxPost(value: Record<string, unknown>, network: InboxNetwo
   const count = network === "instagram" ? value.comments_count : metaRecord(metaRecord(value.comments).summary).total_count;
   return { id: str(value.id), network, caption: str(value.caption || value.message), timestamp: str(value.timestamp || value.created_time), permalink: safeSocialUrl(value.permalink || value.permalink_url), media: media.filter(m => m.url || m.thumbnail), commentsCount: typeof count === "number" ? count : null };
 }
-export async function readInboxPosts(ctx: InboxContext, network: InboxNetwork, after = "") {
+export async function readInboxPosts(ctx: InboxContext, network: InboxNetwork, after = "", limit = 24) {
   const asset = inboxAsset(ctx, network);
-  const data = await inboxGraph(ctx, network, `${asset}/${network === "instagram" ? "media" : "published_posts"}`, { fields: network === "instagram" ? igFields : fbFields, limit: "24", ...(after ? { after } : {}) });
+  const data = await inboxGraph(ctx, network, `${asset}/${network === "instagram" ? "media" : "published_posts"}`, { fields: network === "instagram" ? igFields : fbFields, limit: String(limit), ...(after ? { after } : {}) });
   return { posts: rows(data).map(r => mapInboxPost(r, network)), after: next(data) };
 }
 export async function readInboxPost(ctx: InboxContext, network: InboxNetwork, postId: string) {

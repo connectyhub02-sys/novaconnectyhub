@@ -4,6 +4,7 @@
  */
 import type { ManagerMetrics } from "./ads-manager-model";
 import { placementTargeting, type Placements } from "./placements";
+import { cleanGeoItems, describeGeo, parseZips, type GeoItem } from "./geo-targets";
 
 const rec = (v: unknown): Record<string, unknown> => v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {};
 const fail = (m: string): never => { throw Error(m); };
@@ -42,8 +43,7 @@ export function audienceSize(raw: unknown): AudienceSize {
 
 /* ---------- Reusable audiences ---------- */
 export type AudiencePreset = {
-  where: "country" | "cities"; cities: { key: string; name: string; region: string }[];
-  audience: { ageMin: number; ageMax: number; gender: "all" | "1" | "2"; interests: { id: string; name: string }[]; include: string[]; exclude: string[]; advantage: boolean; zips: string;
+  audience: { where: "country" | "places"; geo: GeoItem[]; ageMin: number; ageMax: number; gender: "all" | "1" | "2"; interests: { id: string; name: string }[]; include: string[]; exclude: string[]; advantage: boolean;
     placements: { automatic: boolean; positions: Record<string, string[]>; devices: "all" | "mobile" | "desktop"; os: "all" | "android" | "ios" } };
 };
 const list = (v: unknown) => Array.isArray(v) ? v : [];
@@ -52,21 +52,21 @@ export function parsePreset(raw: unknown): AudiencePreset {
   const r = rec(raw), a = rec(r.audience), p = rec(a.placements);
   const ageMin = Number(a.ageMin ?? 18), ageMax = Number(a.ageMax ?? 65);
   if (!Number.isInteger(ageMin) || !Number.isInteger(ageMax) || ageMin < 18 || ageMax > 65 || ageMin > ageMax) fail("Idade de 18 a 65 anos.");
-  const cities = list(r.cities).map(rec).filter(c => /^\d{1,30}$/.test(String(c.key))).slice(0, 25).map(c => ({ key: String(c.key), name: String(c.name ?? "").slice(0, 80), region: String(c.region ?? "").slice(0, 80) }));
-  if (r.where === "cities" && !cities.length) fail("Escolha pelo menos uma cidade antes de salvar.");
-  const zips = String(a.zips ?? "").slice(0, 2000);
-  if (/[^\d\s,;-]/.test(zips)) fail("CEPs inválidos.");
+  // Audiences saved before the map kept cities (25 km each) and a text of CEPs, which replaced the cities.
+  const oldZips = parseZips(String(a.zips ?? "").slice(0, 2000)).areas.map(key => ({ kind: "zip", key }));
+  const old = oldZips.length ? oldZips : r.where === "cities" ? list(r.cities).map(c => ({ ...rec(c), kind: "city", radiusKm: 25 })) : [];
+  const geo = cleanGeoItems(a.geo ?? old), where = a.where === "places" || (a.where === undefined && (r.where === "cities" || oldZips.length > 0)) ? "places" : "country";
+  if (where === "places" && !geo.some(g => !g.exclude)) fail("Escolha pelo menos um lugar antes de salvar.");
   const placements = { automatic: p.automatic !== false, positions: Object.fromEntries(["facebook", "instagram", "messenger", "audience_network"].map(k => [k, list(rec(p.positions)[k]).map(String).filter(x => /^[a-z_]{2,40}$/.test(x)).slice(0, 20)])),
     devices: (["mobile", "desktop"].includes(String(p.devices)) ? p.devices : "all") as "all", os: (["android", "ios"].includes(String(p.os)) ? p.os : "all") as "all" };
   if (!placements.automatic) placementTargeting(placements as Placements, fail);
-  return { where: r.where === "cities" ? "cities" : "country", cities: r.where === "cities" ? cities : [],
-    audience: { ageMin, ageMax, gender: a.gender === "1" || a.gender === "2" ? a.gender : "all", advantage: a.advantage !== false, zips, placements,
+  return { audience: { where, geo: where === "places" ? geo : [], ageMin, ageMax, gender: a.gender === "1" || a.gender === "2" ? a.gender : "all", advantage: a.advantage !== false, placements,
       interests: list(a.interests).map(rec).filter(i => /^\d{1,30}$/.test(String(i.id))).slice(0, 25).map(i => ({ id: String(i.id), name: String(i.name ?? "").slice(0, 120) })),
       include: metaIds(a.include), exclude: metaIds(a.exclude) } };
 }
 export function presetSummary(p: AudiencePreset) {
   const a = p.audience;
-  return [p.where === "cities" ? p.cities.map(c => c.name).slice(0, 3).join(", ") + (p.cities.length > 3 ? ` e mais ${p.cities.length - 3}` : "") : a.zips.trim() ? "CEPs escolhidos" : "Brasil",
+  return [a.where === "places" ? describeGeo(a.geo, false, 3) : "Brasil",
     `${a.ageMin} a ${a.ageMax}${a.ageMax === 65 ? "+" : ""} anos`, a.gender === "1" ? "homens" : a.gender === "2" ? "mulheres" : "", a.interests.length ? `${a.interests.length} interesse(s)` : "",
     a.include.length ? `${a.include.length} público(s) incluído(s)` : "", a.exclude.length ? `${a.exclude.length} excluído(s)` : ""].filter(Boolean).join(" · ");
 }

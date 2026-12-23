@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { adsLeadsGraph, loadAdsLeadsContext, metaRecord, selectedMetaAsset } from "./ads-leads-context";
 import { libraryMedia } from "./expanded-ads";
 import { previewFormats } from "./placements";
+import { whatsappButton } from "./ad-options";
 
 export type AdPreviewInput = { format: string; mediaIds: string[]; message: string; headline: string; description?: string; cta?: string; destination: "STORE" | "WHATSAPP" | "LEAD_FORM" | "WEBSITE"; link?: string };
 export type MetaFramePreview = { src: string; width: number; height: number; approximateButton: boolean };
@@ -67,7 +68,7 @@ export async function generateAdPreview(client: SupabaseClient, organizationId: 
   const video = isVideo ? await previewVideo(ctx, ctx.adAccountId, { id: input.mediaIds[0], url: media[0].url }) : null;
   if (isVideo && !video) return { processing: true, message: "A Meta está preparando o vídeo para a prévia. Ela aparece aqui em instantes." };
   const button = (approximate: boolean) => approximate || !input.cta ? { type: "LEARN_MORE", value: { link } }
-    : input.destination === "WHATSAPP" ? { type: "WHATSAPP_MESSAGE", value: { app_destination: "WHATSAPP", link } } : { type: input.cta, value: { link } };
+    : input.destination === "WHATSAPP" ? whatsappButton() : { type: input.cta, value: { link } };
   const creative = (approximate: boolean) => ({ object_story_spec: { page_id: ctx.pageId, ...(instagram ? { instagram_user_id: instagram } : {}),
     ...(video ? { video_data: { video_id: video.id, image_url: video.cover, message: input.message || " ", title: input.headline || undefined, link_description: input.description || undefined, call_to_action: button(approximate) } }
       : { link_data: { link, message: input.message || " ", name: input.headline || undefined, description: input.description || undefined, call_to_action: button(approximate),

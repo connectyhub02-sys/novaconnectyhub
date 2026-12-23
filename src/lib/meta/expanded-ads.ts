@@ -9,7 +9,7 @@ import { officialConnection } from "./whatsapp-cloud";
 import { parseDailyBudget } from "../connectyhub-api/meta-api-policy";
 import { CONTENT_NOT_ACCEPTED_MESSAGE, findBlockedPublishingContent } from "@/lib/compliance/product-compliance";
 import { buildPublicObjectUrl, loadR2Config } from "@/lib/storage/r2";
-import { BASE_URL_TAGS, MAX_TEXT_OPTIONS, ctaAllowed, parseExtraUrlTags, phoneE164, withUrlTags, type AdDestination } from "./ad-options";
+import { BASE_URL_TAGS, MAX_TEXT_OPTIONS, ctaAllowed, parseExtraUrlTags, phoneE164, whatsappButton, withUrlTags, type AdDestination } from "./ad-options";
 import { attributionChoices, type Attribution } from "./ads-rules-model";
 import { MIN_ROAS, roasFloor, spendLimitFields } from "./ads-planning-model";
 import { enhancementSpec } from "./creative-enhancements";
@@ -421,10 +421,8 @@ export async function createAdPart(
     : messenger ? { type: "MESSAGE_PAGE", value: { app_destination: "MESSENGER" } }
     : direct ? { type: "INSTAGRAM_MESSAGE", value: { app_destination: "INSTAGRAM_DIRECT" } }
     : call ? { type: "CALL_NOW", value: { link: "tel:" + tel } }
-    : {
-        type: whatsapp ? "WHATSAPP_MESSAGE" : ctaType ?? "LEARN_MORE",
-        value: { link, ...(whatsapp ? { app_destination: "WHATSAPP" } : {}) },
-      };
+    : whatsapp ? whatsappButton()
+    : { type: ctaType ?? "LEARN_MORE", value: { link } };
   // An existing Facebook or Instagram post as the ad: keeps its likes and comments. Only recent posts of this
   // Page and this Instagram, that Meta says can be promoted.
   if (b.existing_post !== undefined) {
