@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Recepção de voz da Eliane
+
+- Publicada a aplicação 58ab3df0 no ambiente B, com migração 0343 e receptor dedicado e8a443d4 no servidor. Saúde pública verificada, 83 funções do Inngest mantidas. O receptor depende da separação de chamadas no webhook desta versão. Antes de reverter, siga [o procedimento de recepção](recepcao-voz-2026-12-23.md).
+- Às 10h22 de Brasília, recepção ativada para um único contato da operação interna, com duas tentativas de áudio de até 90 segundos, até 24/12 às 10h22. O painel oficial mostrou “Aguardando ligação”. A Orkesio confirmou um motor conectado e a voz foi verificada. Saída e retorno desligados. Nenhuma nova discagem realizada nesta ativação.
+- A validação local incluiu tipos, 1.003 testes, controles em 390 e 1366 px e uma chamada simulada. Às 10h25, faltava uma chamada de entrada real para validar a conversa nos dois sentidos. Pendente conciliação do custo em reais do piloto. Sem débitos em carteiras de clientes.
+
 ## 23/12/2026 — Contas conectadas e cabeçalho da Agenda
 
 - Publicada a revisão 4f02e221 no slot a, mantendo 73a665ab no b para retorno. Sem migração ou mudança de escopos OAuth. Saúde oficial confirmada. Rotas protegidas, consultas de conexões sem sessão com HTTP 401 e 83 funções registradas no Inngest antes e após a troca.

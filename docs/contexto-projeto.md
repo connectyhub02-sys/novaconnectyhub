@@ -1,5 +1,9 @@
 # Contexto da ConnectyHub
 
+## Atendimento por voz — 23/12/2026
+
+Em Ligações → Atividade, os controles da linha interna separam recebimento, saída, retorno, pausa da fala e encerramento. As chaves de saída e retorno apenas permitem a execução supervisionada. Toda chamada de saída, inclusive retorno de chamada perdida ou com horário marcado, exige mensagem prévia e confirmação explícita do contato pelo WhatsApp para aquela tentativa. Nunca discar por simples ativação, silêncio ou agendamento. O simulador de SDR não faz ligações. Consulte [limites e operação da recepção](recepcao-voz-2026-12-23.md).
+
 ## Confirmação de chamadas de saída — 23/12/2026
 
 O clique em campanha oficial, a reserva da Agenda, uma ligação perdida e o consentimento para contato permitem combinar um horário. Toda discagem do agente exige uma pergunta no WhatsApp na hora combinada e uma resposta afirmativa nova, inequívoca, vinculada à empresa, linha, contato, conversa e versão da reserva. A confirmação vale para uma tentativa por até cinco minutos e termina antes se o horário reservado acabar. Silêncio, recusa, troca de horário, mudança na conversa, opt-out e resultado incerto impedem a tentativa. Campanhas coletivas continuam exclusivamente na API oficial. A qualificação comercial usa o roteiro do agente e os campos já respondidos no arquivo do lead. Suporte começa pelo problema apresentado.
