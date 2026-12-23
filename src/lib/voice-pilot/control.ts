@@ -1,3 +1,4 @@
+import { ready, readinessWindow } from "./readiness";
 export type Purpose = "return" | "support" | "demo" | "sdr";
 type Job = {
   id: string;
@@ -6,6 +7,8 @@ type Job = {
   due: number;
   expires: number;
   consent: string;
+  asked?: number;
+  confirmed?: number;
   created: number;
 };
 type Session = {
@@ -87,7 +90,7 @@ export function enqueue(s: Pilot, job: Job) {
     s.history.some((h) => h.id === job.id)
   )
     return false;
-  s.waiting.push(job);
+  s.waiting.push({ ...job, asked: undefined, confirmed: undefined });
   return true;
 }
 export function cancel(s: Pilot, lead: string, block = false) {
@@ -107,6 +110,7 @@ export function next(
       (x) =>
         x.due <= now &&
         x.expires > now &&
+        (x.asked === undefined || now < x.asked + readinessWindow) &&
         !s.blocked.includes(x.lead) &&
         !s.uncertain.includes(x.lead) &&
         allowed(x.lead, x),
@@ -151,6 +155,7 @@ export function openSession(
           t.purpose === job.purpose &&
           t.due <= now &&
           now < t.expires &&
+          ready(t, now) &&
           t.consent.trim(),
       ))
   )

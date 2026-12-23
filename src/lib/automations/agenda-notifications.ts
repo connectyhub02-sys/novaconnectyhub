@@ -1,3 +1,5 @@
+import {isVoiceService} from "@/lib/voice-pilot/brief";
+import {readinessQuestion} from "@/lib/voice-pilot/readiness";
 import { fetchWhatsappOutbound } from "@/lib/whatsapp/outbound-delivery";
 import { prepareLeadContact } from "./lead-contact-preferences";
 import { leadContactMessage, sendLeadContactMessage } from "./lead-contact-message";
@@ -290,6 +292,9 @@ export async function dispatchAgendaNotifications(
           : c.responsibles.some((person) => person.phone === n.recipient_phone);
       if (
         c.settings.whatsapp_enabled === false || (!c.settings.enabled && n.kind !== "event:cancel") ||
+        (n.kind === "voice_ready" && (n.audience!=="lead" || !c.b.conversation_id || c.b.status!=="booked" ||
+          c.b.google_meet || !isVoiceService(c.resource.service_name) || n.message_text!==readinessQuestion ||
+          Date.parse(c.b.starts_at)>Date.now() || Date.now()>=Math.min(Date.parse(c.b.ends_at),Date.parse(c.b.starts_at)+120000))) ||
         (n.kind === "meet" && (!c.b.google_meet_url || c.b.status !== "booked" || Date.parse(c.b.starts_at)<=Date.now())) ||
         c.b.version !== n.booking_version ||
         !allowedRecipient ||
@@ -444,6 +449,7 @@ export async function dispatchAgendaNotifications(
             delivery_source: "customer_agenda",
             booking_id: n.booking_id,
             notice_id: n.id,
+            ...(n.kind==="voice_ready"?{voice_ready:true}:{}),
           },
         });
     } catch (error) {
@@ -452,7 +458,7 @@ export async function dispatchAgendaNotifications(
         .update({
           status: sending
             ? "uncertain"
-            : n.attempts >= 2
+            : n.kind==="voice_ready" || n.attempts >= 2
               ? "failed"
               : "pending",
           reason: error instanceof Error ? error.message : "notice_failed",

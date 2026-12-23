@@ -68,6 +68,8 @@ describe("controle de uma linha", () => {
     cancel(s, "b", true);
     expect(enqueue(s, { ...job, lead: "b", id: "c" })).toBe(false);
     expect(next(s, 60000, () => true)).toBeUndefined();
+    expect(openSession(s, job, 100, 120, 96)).toBe(false);
+    Object.assign(s.waiting[0],{asked:70,confirmed:80});
     expect(openSession(s, job, 100, 120, 96)).toBe(true);
     expect(next(s, 100, () => true)).toBeUndefined();
     expect(openSession(s, job, 100, 120, 96)).toBe(false);
@@ -100,6 +102,7 @@ describe("controle de uma linha", () => {
     s.paused = false;
     expect(enqueue(s, { ...job, consent: "" })).toBe(false);
     enqueue(s, job);
+    Object.assign(s.waiting[0],{asked:70,confirmed:80});
     expect(openSession(s, job, 100, 120, 96)).toBe(false);
     expect(openSession(s, job, 100, 60, 96)).toBe(true);
     finish(s, job.id, 3000, "unknown");

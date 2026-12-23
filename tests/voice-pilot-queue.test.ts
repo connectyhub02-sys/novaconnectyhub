@@ -62,6 +62,10 @@ it("ensaia a segunda ligação, prioriza o retorno autorizado e pausa sem efeito
     await run("resume");
     await run("add", a);
     await run("add", c);
+    await expect(run("start")).rejects.toThrow();
+    await run("ask", a);
+    await expect(run("start")).rejects.toThrow();
+    await run("confirm", a);
     await run("start");
     await run("answer");
     expect(saved.state.active?.lead).toBe(a);
@@ -69,6 +73,12 @@ it("ensaia a segunda ligação, prioriza o retorno autorizado e pausa sem efeito
     await run("video", b);
     await expect(run("busy", b)).rejects.toThrow();
     await run("end");
+    expect(saved.state.active).toBeNull();
+    await expect(run("start")).rejects.toThrow();
+    await run("ask",b);
+    await expect(run("confirm",c)).rejects.toThrow();
+    await run("confirm",b);
+    await run("start");
     expect(saved.state.active?.lead).toBe(b);
     expect(saved.state.waiting.map((j) => j.lead)).toEqual([c]);
     await run("busy", a);
@@ -76,6 +86,10 @@ it("ensaia a segunda ligação, prioriza o retorno autorizado e pausa sem efeito
     await run("end");
     expect(saved.state.active).toBeNull();
     await run("resume");
+    await expect(run("start")).rejects.toThrow();
+    await run("ask", a);
+    await expect(run("start")).rejects.toThrow();
+    await run("confirm", a);
     await run("start");
     await run("unknown");
     expect(saved.state.uncertain).toEqual([a]);

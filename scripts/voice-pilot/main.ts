@@ -1,6 +1,7 @@
 import { createServiceClient } from "@/lib/supabase/service";
 import { callOrkesio, loadOrkesioInbox } from "@/lib/orkesio/client";
 import { loadElevenLabsCredentials } from "@/lib/elevenlabs/credentials";
+import {requestPermission} from "./permission";
 import { launch } from "./browser";
 import { sessionFor } from "./agenda";
 import { testVision } from "./vision";
@@ -226,7 +227,9 @@ async function pilot() {
           env.CH_TEST_AGENDA === "book-confirmed",
         )
       : null;
+  const permission=mode==="dial"?await requestPermission(db,org.id,instance.id,number,env.CH_TEST_BOOKING_ID):null;
   const prompt =
+    (permission?permission.brief.prompt+" ":"") +
     "Piloto interno da ConnectyHub em português brasileiro. Identifique-se como assistente de IA com voz autorizada. Não se passe por uma pessoa. Respostas curtas, aceite interrupções. Pode explicar atendimento integrado pelo WhatsApp, CRM, automações, agendamento com Meet e apoio do Max. Não invente preços nem ações. Não prometa envio nem pagamento sem recibo. " +
     (agenda
       ? "Consulte a agenda pelas ferramentas. Antes de reservar confirme em voz alta o horário e aguarde o sim do contato. Não ofereça ferramentas que não estejam disponíveis. " +
@@ -242,7 +245,7 @@ async function pilot() {
       conversation_config: {
         agent: {
           language: "pt",
-          first_message:
+          first_message:permission?.brief.first??
             "Olá! Sou a assistente de inteligência artificial da ConnectyHub, com voz autorizada. Estamos testando o atendimento. Como está chegando o áudio?",
           prompt: {
             llm: "gemini-2.5-flash",
@@ -313,6 +316,7 @@ async function pilot() {
       active: (value) => {
         live = value;
       },
+      authorize:permission?.claim,
       action: agenda?.invoke,
       analyze: mode === "video" ? testVision(db) : undefined,
     });

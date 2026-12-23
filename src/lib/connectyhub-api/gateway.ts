@@ -5469,7 +5469,8 @@ export function isProxyPathAllowed(path: string) {
     // Orkesio format: inbox lifecycle, tokens and provider webhooks belong to ConnectyHub (our signed webhook lives there).
     "/inboxes", "/inbox/delete", "/inbox/token", "/access/tokens", "/webhooks",
   ];
-  const blockedExact = ["/status"];
+  // Voice initiation requires a fresh, single-use permission from the original conversation.
+  const blockedExact = ["/status", "/call/make", "/calls/token"];
   const trimmed = normalized.replace(/\/+$/, "");
   return normalized.startsWith("/") && !normalized.includes("..") && !blockedExact.includes(trimmed) && !blockedPrefixes.some((prefix) => normalized.startsWith(prefix));
 }

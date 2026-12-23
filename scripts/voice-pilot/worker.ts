@@ -9,6 +9,7 @@ import { watchVideo } from "../../src/lib/voice-pilot/vision";
 
 declare global {
   interface Window {
+    authorize:()=>Promise<void>;
     endpoint: () => Promise<string>;
     signed: () => Promise<string>;
     pilotAction: (t: RemoteTool) => Promise<unknown>;
@@ -185,8 +186,9 @@ async function runPilot(mode: string, number: string, seconds: number) {
         if (call.direction === "out") stop(reason);
       });
       ringTimer = window.setTimeout(() => stop("sem atendimento"), 40000);
-      await window.report("Discagem única iniciada");
+      await window.authorize();
       active = await line.call(number, { microphone: false });
+      await window.report("Discagem única iniciada");
     } else if (mode === "receive" || visual) {
       ringTimer = window.setTimeout(() => stop("fim da espera"), 40000);
       line.on("answered", (call) => {

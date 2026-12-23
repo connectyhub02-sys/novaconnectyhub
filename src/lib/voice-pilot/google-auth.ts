@@ -1,4 +1,5 @@
 import "server-only";
+import {googlePath} from "./locations";
 import { NextResponse } from "next/server";
 import {
   encryptCredentialValue,
@@ -72,7 +73,9 @@ export async function finishPilotGoogle(state: string, code: string | null) {
       .gt("expires_at", new Date().toISOString())
       .select("product")
       .single();
-    if (!pending.data || !code) throw Error("state");
+    if (!pending.data) throw Error("state");
+    back.pathname=googlePath(pending.data.product,scope.profile.isPlatformAdmin);
+    if (!code) throw Error("state");
     const product = pending.data.product as Product;
     const token = await exchangeGoogleAuthorizationCode({
       code,

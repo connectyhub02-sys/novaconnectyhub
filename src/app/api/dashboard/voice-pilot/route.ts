@@ -137,6 +137,11 @@ async function execute(
     };
   }
   if (p.action === "leads") {
+    if(p.lead){
+      const found=await db.from("leads").select("id,display_name").eq("organization_id",org).eq("id",p.lead).single();
+      if(!found.data)throw Error("selection");
+      return {leads:[found.data]};
+    }
     if (!p.search || p.search.length < 2) throw Error("selection");
     const leads = await db
       .from("leads")

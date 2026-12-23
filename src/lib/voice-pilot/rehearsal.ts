@@ -1,3 +1,4 @@
+import { readinessWindow } from "./readiness";
 import { z } from "zod";
 import {
   cancel,
@@ -20,6 +21,9 @@ export const command = z.object({
     "block",
     "pause",
     "resume",
+    "ask",
+    "confirm",
+    "decline",
     "start",
     "end",
     "answer",
@@ -100,6 +104,22 @@ export async function rehearsal(
   else if (c.kind === "block" || c.kind === "resolve") {
     if (!c.lead) throw Error("selection");
     cancel(s, c.lead, c.kind === "block");
+  } else if (c.kind === "ask" || c.kind === "confirm" || c.kind === "decline") {
+    const job = next(s, now, () => true);
+    if (!job || job.lead !== c.lead) throw Error("selection");
+    if (c.kind === "decline") cancel(s, job.lead);
+    else if (c.kind === "ask") {
+      if (job.asked !== undefined) throw Error("selection");
+      job.asked = now;
+    } else {
+      if (
+        job.asked === undefined ||
+        job.confirmed !== undefined ||
+        now >= job.asked + readinessWindow
+      )
+        throw Error("selection");
+      job.confirmed = now;
+    }
   } else if (c.kind === "start") {
     const job = next(s, now, () => true);
     if (!job || !openSession(s, job, now, 120, 96)) throw Error("budget");
@@ -116,10 +136,6 @@ export async function rehearsal(
           ? "answered"
           : "missed",
     );
-    if (c.kind === "end") {
-      const pending = next(s, now, () => true);
-      if (pending?.purpose === "return") openSession(s, pending, now, 120, 96);
-    }
   } else if (c.kind === "reset" && !s.active)
     Object.assign(s, emptyPilot(5000));
   else throw Error("selection");

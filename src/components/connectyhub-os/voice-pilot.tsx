@@ -1,4 +1,15 @@
 "use client";
+import {
+  googleTools,
+  googlePath,
+  type GoogleTool,
+} from "@/lib/voice-pilot/locations";
+import {
+  readinessQuestion,
+  readinessWindow,
+  ready,
+} from "@/lib/voice-pilot/readiness";
+import { next } from "@/lib/voice-pilot/control";
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
@@ -81,10 +92,12 @@ async function requestPilot<T>(org: string, body: object): Promise<T> {
 }
 export function VoicePilot({
   admin = false,
+  tool,
   company,
   org,
 }: {
   admin?: boolean;
+  tool?: GoogleTool;
   company: string;
   org: string;
 }) {
@@ -98,7 +111,7 @@ export function VoicePilot({
   const [history, setHistory] = useState<{ id: string; calls: Call[] } | null>(
     null,
   );
-  const [tab, setTab] = useState<Tab>("calls"),
+  const [tab, setTab] = useState<Tab>(tool ?? "calls"),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false);
   const calls = history?.id === line ? history.calls : [];
@@ -157,9 +170,19 @@ export function VoicePilot({
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("google");
     const id = setTimeout(() => {
-      if (q === "meet" || q === "drive" || q === "contacts") setTab(q);
+      if (!tool && (q === "meet" || q === "drive" || q === "contacts"))
+        return window.location.replace(googlePath(q, admin));
       void run(async () => {
         await load();
+        const requested = new URLSearchParams(location.search).get("lead");
+        if (tool === "drive" && requested) {
+          const r = await post<{ leads: Lead[] }>({
+            action: "leads",
+            lead: requested,
+          });
+          setLeads(r.leads);
+          setLead(requested);
+        }
         if (q === "error")
           setNotice(
             "O Google não autorizou a conexão. Confira a conta e as permissões.",
@@ -167,7 +190,7 @@ export function VoicePilot({
       });
     }, 0);
     return () => clearTimeout(id);
-  }, [run, load]);
+  }, [run, load, tool, admin, post]);
   const refresh = useCallback(async () => {
     if (!line) return;
     const r = await post<{ calls: Call[] }>({ action: "calls", line });
@@ -314,40 +337,66 @@ export function VoicePilot({
     setPresence("unknown");
     setConsent(false);
   };
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (tab !== "queue") return;
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0),
+      timer = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [tab]);
+  const pending = s ? next(s, now, () => true) : undefined;
   const visible = calls.filter((c) => !filter || filter === c.result);
   return (
     <main className={styles.root}>
       <header className={styles.row}>
         <div className="mr-auto">
-          <small>Atendimento · {company}</small>
-          <h1>Ligações e Google</h1>
+          <small>
+            {tool ? googleTools[tool].parent : "Atendimento"} · {company}
+          </small>
+          <h1>{tool ? googleTools[tool].title : "Ligações"}</h1>
         </div>
         <span className={styles.tag}>Beta</span>
-        <a href={admin ? "/admin/operacao/agenda" : "/dashboard/agenda"}>
-          <GoogleCalendarIcon size={17} /> Agenda
-        </a>
+        {tool ? (
+          <a href={googleTools[tool][admin ? "admin" : "client"]}>
+            Voltar para {googleTools[tool].parent}
+          </a>
+        ) : (
+          <a href={admin ? "/admin/operacao/agenda" : "/dashboard/agenda"}>
+            <GoogleCalendarIcon size={17} /> Agenda
+          </a>
+        )}
       </header>
-      <p>
-        Consulte ligações do WhatsApp e simule retornos. Esta versão não faz
-        ligações automáticas. As ações do Google usam a conta conectada.
-      </p>
+      {!tool && (
+        <p>
+          Histórico real do WhatsApp e simulação de chamadas. A fila de teste
+          não envia mensagens nem faz ligações.
+        </p>
+      )}
       <div className={styles.grid}>
         <nav aria-label="Seções do piloto">
-          {tabs.map(([id, label, Icon]) => (
-            <button
-              key={id}
-              disabled={busy}
-              aria-current={id === tab ? "page" : undefined}
-              onClick={() => {
-                clear();
-                setTab(id);
-                if (id === "queue") void command("read");
-              }}
-            >
-              <Icon size={17} />
-              {label}
-            </button>
-          ))}
+          {tabs
+            .filter(([id]) =>
+              tool ? id === tool : id === "queue" || id === "calls",
+            )
+            .map(([id, label, Icon]) => (
+              <button
+                key={id}
+                disabled={busy}
+                aria-current={id === tab ? "page" : undefined}
+                onClick={() => {
+                  clear();
+                  setTab(id);
+                  if (id === "queue") void command("read");
+                }}
+              >
+                <Icon size={17} />
+                {label}
+              </button>
+            ))}
         </nav>
         <fieldset disabled={busy}>
           <h2>{tabs.find((t) => t[0] === tab)?.[1]}</h2>
@@ -439,9 +488,10 @@ export function VoicePilot({
             <>
               <p>
                 Simule um retorno ou uma ligação de prospecção (SDR). Escolha um
-                contato, marque a autorização simulada e clique em Incluir.
-                Libere o ensaio e simule a próxima chamada. A fila é sua e não
-                envia mensagens, liga ou desconta créditos.
+                contato, marque a autorização simulada e clique em Incluir. Na
+                hora combinada, simule a pergunta pelo WhatsApp e a resposta do
+                contato. A confirmação vale uma vez por até 5 minutos. Sem
+                resposta, não há ligação nem débito.
               </p>
               <div className={styles.row}>
                 <button onClick={() => command("read")}>Atualizar fila</button>
@@ -532,8 +582,8 @@ export function VoicePilot({
                   </div>
                   {s.active && (
                     <p>
-                      Ao encerrar, o primeiro retorno autorizado e disponível
-                      começa no simulador. A fila pausada impede o retorno.
+                      Cada retorno aguarda uma nova confirmação por mensagem,
+                      mesmo após desligar.
                     </p>
                   )}
                   {s.uncertain.map((id) => (
@@ -551,6 +601,43 @@ export function VoicePilot({
                           {purpose[j.purpose]} · {j.lead.slice(-6)}
                         </span>
                         <small>{local(j.due)}</small>
+                        {j.expires <= now ||
+                        (j.asked !== undefined &&
+                          j.asked + readinessWindow <= now) ? (
+                          <small>
+                            Expirou · remova e combine outro horário
+                          </small>
+                        ) : pending?.id === j.id ? (
+                          j.asked === undefined ? (
+                            <button
+                              onClick={() => command("ask", { lead: j.lead })}
+                            >
+                              Simular “Posso ligar?”
+                            </button>
+                          ) : ready(j, now) ? (
+                            <strong>Confirmada agora</strong>
+                          ) : (
+                            <>
+                              <span>{readinessQuestion}</span>
+                              <button
+                                onClick={() =>
+                                  command("confirm", { lead: j.lead })
+                                }
+                              >
+                                Simular “Pode ligar”
+                              </button>
+                              <button
+                                onClick={() =>
+                                  command("decline", { lead: j.lead })
+                                }
+                              >
+                                Agora não
+                              </button>
+                            </>
+                          )
+                        ) : (
+                          <small>{j.due > now ? "Agendada" : "Na fila"}</small>
+                        )}
                         <button
                           onClick={() => command("resolve", { lead: j.lead })}
                         >
@@ -584,10 +671,10 @@ export function VoicePilot({
                     ) : (
                       <>
                         <button
-                          disabled={s.paused || !s.waiting.length}
+                          disabled={!pending || !ready(pending, now)}
                           onClick={() => command("start")}
                         >
-                          Simular próxima
+                          Simular ligação confirmada
                         </button>
                         <button onClick={() => command("reset")}>
                           Reiniciar ensaio
@@ -603,7 +690,7 @@ export function VoicePilot({
               )}
             </>
           )}
-          {tab !== "calls" && tab !== "queue" && (
+          {tool && tab !== "calls" && tab !== "queue" && (
             <>
               <div className={styles.row}>
                 <strong>{account ?? "Conta Google desconectada"}</strong>

@@ -1,4 +1,5 @@
 "use client";
+import {DriveFileButton} from "./drive-file-button";
 import { MetaCampaignBrief } from "./meta-campaign-brief";
 import { useCallback, useEffect, useState } from "react";
 import { Sparkles, Upload, Download, Loader2, RefreshCw } from "lucide-react";
@@ -127,6 +128,7 @@ export function MetaCreativeStudio({ companyId, accountCurrency, publicationsHre
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-3">
           <label className="block text-sm">Criativo da empresa<select className={field} value={mediaId} disabled={busy} onChange={e => { setMediaId(e.target.value); setExtraMediaIds([]);setSourceAnalysisId(null);setLocalPreview(null); }}><option value="">{mode === "analysis" || automatic ? "Selecione ou envie um arquivo" : "Selecione ou envie um arquivo"}</option>{media.map(m => <option key={m.id} value={m.id}>{m.fileName}</option>)}</select></label>
+          {companyId&&!busy&&<DriveFileButton key={companyId} org={companyId} onFile={file=>void uploadFiles([file])}/>}
           <label className={`${button} cursor-pointer`}><Upload size={16}/>Enviar foto, carrossel ou vídeo<input aria-label="Enviar criativo para IA" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4" className="sr-only" disabled={busy} onChange={e => { uploadFiles(Array.from(e.target.files??[])); e.target.value = ""; }}/></label>
           {selectedMedia && <CreativeMediaPreview key={selectedMedia.storageUrl} url={selectedMedia.storageUrl} contentType={selectedMedia.contentType} name={selectedMedia.fileName} pending={Boolean(localPreview)}/>}
           {extraMediaIds.map((id,i)=>{const m=media.find(a=>a.id===id);return m&&<div key={id} className="rounded-lg border p-2"><p className="text-xs text-slate-600">Slide {i+2} · {m.fileName}</p><CreativeMediaPreview url={m.storageUrl} contentType={m.contentType} name={m.fileName}/></div>;})}

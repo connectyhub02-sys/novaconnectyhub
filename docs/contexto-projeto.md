@@ -1,5 +1,11 @@
 # Contexto da ConnectyHub
 
+## Confirmação de chamadas de saída — 23/12/2026
+
+O clique em campanha oficial, a reserva da Agenda, uma ligação perdida e o consentimento para contato permitem combinar um horário. Toda discagem do agente exige uma pergunta no WhatsApp na hora combinada e uma resposta afirmativa nova, inequívoca, vinculada à empresa, linha, contato, conversa e versão da reserva. A confirmação vale para uma tentativa por até cinco minutos e termina antes se o horário reservado acabar. Silêncio, recusa, troca de horário, mudança na conversa, opt-out e resultado incerto impedem a tentativa. Campanhas coletivas continuam exclusivamente na API oficial. A qualificação comercial usa o roteiro do agente e os campos já respondidos no arquivo do lead. Suporte começa pelo problema apresentado.
+
+O piloto reconhece serviços da Agenda com nome iniciado por “Ligação”, “Retorno telefônico” ou “Chamada de voz”, sem Meet. Requer executor interno supervisionado para uma reserva específica, com CH_TEST_BOOKING_ID e destino validado. A simulação do painel não habilita esse executor. Não configurar disparos nem rodar testes com pessoas reais sem autorização.
+
 ## Agenda por períodos e identidade das integrações — 22/12/2026
 
 Configuração em seis passos no painel do cliente e no administrativo. Os horários são salvos na confirmação, antes das opções de loja e do Google. Turnos sem datas continuam semanais. Quando preenchidas, as datas `startDate` e `endDate` de cada turno delimitam os dias de abertura, inclusive os extremos. O turno noturno pertence ao dia de início. Turnos são somados e folgas prevalecem. A disponibilidade e a transação de reserva devem aplicar a mesma regra.

@@ -12,6 +12,7 @@ export async function launch(
   endpoint: () => Promise<string>,
   signed: () => Promise<string>,
   hooks?: {
+    authorize?:()=>Promise<void>;
     action?: (t: RemoteTool) => Promise<unknown>;
     analyze?: (image: string) => Promise<string>;
     active: (value: boolean) => void;
@@ -47,6 +48,10 @@ export async function launch(
         body: '<!doctype html><script type="module" src="/worker.js"></script>',
         contentType: "text/html",
       });
+    });
+    await page.exposeFunction("authorize",async ()=>{
+      if(mode!=="dial"||!hooks?.authorize)throw Error("Falta confirmação atual");
+      await hooks.authorize();
     });
     await page.exposeFunction("endpoint", endpoint);
     await page.exposeFunction("signed", signed);

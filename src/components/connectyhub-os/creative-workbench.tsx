@@ -1,4 +1,5 @@
 "use client";
+import {DriveFileButton} from "./drive-file-button";
 
 import { useEffect, useRef, useState } from "react";
 import { Download, ImagePlus, Library, Palette, Plus, Trash2 } from "lucide-react";
@@ -176,6 +177,7 @@ export function CreativeWorkbench({ brand: initialBrand, companyId, shell = "cli
           <button type="button" key={label} aria-label={label} aria-pressed={color===c} style={{backgroundColor:c}} className="size-8 rounded-full text-white ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-blue-500" onClick={()=>{setColor(c);setNotice("");}}>{color===c?"✓":""}</button>)}</div>
         <label className="block"><span className="flex items-center gap-2"><ImagePlus size={16}/>Foto de fundo opcional</span>
           <input key={index} type="file" className={field+" file:mr-2 file:text-blue-700"} accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(file)void photo(file);e.target.value="";}}/></label>
+        {companyId&&!busy&&<DriveFileButton key={companyId+index} org={companyId} onFile={file=>void photo(file)}/>}
         {slide.photo && <button type="button" className={buttonStyle} onClick={()=>update({photo:undefined})}>Remover foto</button>}
         {companyId&&<StudioGenerator companyId={companyId} shell={shell} format={format} photo={slide.photo} busy={busy} setBusy={setBusy} apply={photo=>update({photo})}/>}
       </fieldset>
