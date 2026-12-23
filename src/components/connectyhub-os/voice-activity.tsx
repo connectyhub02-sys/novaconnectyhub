@@ -1,16 +1,20 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Clock3, Timer, PhoneIncoming, PhoneOutgoing } from "lucide-react";
+import { Headphones, Clock3, Timer, PhoneIncoming, PhoneOutgoing } from "lucide-react";
 import { activity, duration, type Call } from "@/lib/voice-pilot/activity";
+import { VoiceRecording } from "./voice-recording";
 import styles from "./voice-pilot.module.css";
 
 export function VoiceActivity({
   calls,
   status,
+  post,
 }: {
   calls: Call[];
   status: Record<string, string>;
+  post: <T>(body: object) => Promise<T>;
 }) {
+  const [open, setOpen] = useState("");
   const [direction, setDirection] = useState(""),
     [digits, setDigits] = useState("");
   const { incoming, outgoing, total, average, bins, measured, rows } = activity(
@@ -118,6 +122,7 @@ export function VoiceActivity({
         Tempo em horas, minutos e segundos. {measured} de {rows.length} chamadas
         com duração informada pela operadora.
       </p>
+      {open ? <VoiceRecording key={open} id={open} post={post} close={() => setOpen("")} /> : null}
       <div className={styles.list}>
         {rows.map((c) => (
           <div key={c.id} className={styles.item}>
@@ -138,6 +143,11 @@ export function VoiceActivity({
                 : duration(c.seconds)}
             </span>
             <small>{time(c.at)}</small>
+            {c.recording?.status === "ready" ? (
+              <button type="button" aria-pressed={open === c.recording.id} onClick={() => setOpen(c.recording!.id)}><Headphones size={15} color="#7c3aed" /> Ouvir</button>
+            ) : c.recording && ["pending", "failed", "discarded", "expired"].includes(c.recording.status) ? (
+              <small>{({ pending: "Preparando gravação", failed: "Gravação indisponível", discarded: "Gravação descartada", expired: "Gravação vencida" } as Record<string, string>)[c.recording.status]}</small>
+            ) : null}
           </div>
         ))}
         {!rows.length && <p>Nenhum registro para exibir.</p>}

@@ -1,12 +1,13 @@
 import {isVoiceService} from "@/lib/voice-pilot/brief";
 import {defaults,policyFor,policySchema,sessionCap} from "@/lib/voice-pilot/policy";
+import {removeRecording} from "@/lib/voice-pilot/recordings";
 import {receiverView} from "@/lib/voice-pilot/receiver-view";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readVoiceControl } from "@/lib/voice-pilot/line-control";
 import { rehearsal, command } from "@/lib/voice-pilot/rehearsal";
 import { getAppBaseUrl } from "@/lib/client-os/guided-oauth";
-import { pilotScope, type Scope } from "@/lib/voice-pilot/access";
+import { managesVoice, pilotScope, type Scope } from "@/lib/voice-pilot/access";
 import { connectGoogle, pilotGoogleToken } from "@/lib/voice-pilot/google-auth";
 import {
   drive,
@@ -43,18 +44,21 @@ const requestSchema = z
       "meet",
       "review",
       "calls",
+      "recording",
+      "recording-delete",
       "picker",
       "leads",
     ]),
     line: z.string().uuid().optional(),
     policy:policySchema.optional(),details:z.boolean().optional(),
-    control:z.enum(["enabled","receive","outbound","callbacks","muted","hangup","renew"]).optional(),
+    control:z.enum(["enabled","receive","outbound","callbacks","muted","record","hangup","renew"]).optional(),
     value:z.boolean().optional(),revision:z.string().max(48).optional(),session:z.string().uuid().optional(),
     product: z.enum(["contacts", "drive", "meet"]).optional(),
     page: z.string().max(2048).optional(),
     ids: z.array(z.string().max(110)).max(30).optional(),
     file: z.string().max(160).optional(),
     lead: z.string().uuid().optional(),
+    call: z.string().uuid().optional(),
     booking: z.string().uuid().optional(),
     search: z.string().trim().max(60).optional(),
     note: z.string().trim().max(1600).optional(),
@@ -77,8 +81,7 @@ async function execute(
     const admin=rest.profile.isPlatformAdmin;
     // Ligações gastam créditos: só quem administra a empresa muda as opções.
     if(!admin&&(p.control||p.policy)){
-      const member=await db.from("organization_members").select("role").match({organization_id:org,user_id:user}).maybeSingle();
-      if(!["owner","admin"].includes(member.data?.role))throw Error("role");
+      if(!(await managesVoice(scope)))throw Error("role");
     }
     let current=await readVoiceControl(db,org,p.line);
     if(!current&&!admin){
@@ -164,6 +167,16 @@ async function execute(
       })),
     };
   }
+  if (p.action === "recording" || p.action === "recording-delete") {
+    if (!p.call) throw Error("selection");
+    if (!(await managesVoice(scope))) throw Error("role");
+    const { data } = await db.from("voice_call_recordings").select("id,summary,transcript,created_at,expires_at")
+      .match({ id: p.call, organization_id: org, status: "ready" }).maybeSingle();
+    if (!data) throw Error("selection");
+    if (p.action === "recording") return { recording: data };
+    await removeRecording(db, data.id, "discarded");
+    return { ok: true };
+  }
   if (p.action === "calls") {
     if (!p.line) throw Error("line");
     const { data } = await db
@@ -179,11 +192,14 @@ async function execute(
       messages: Parameters<typeof recentCallFromMessage>[0][];
     }>(inbox, { path: "/messages", query: { category: "call", limit: 30 } });
     // A operadora nem sempre informa a duração. O motor registra o início e o tempo das ligações que ele atendeu.
-    const measured = await db.from("voice_sdr_events").select("kind,seconds,created_at")
+    const measured = await db.from("voice_sdr_events").select("id,kind,seconds,created_at")
       .match({ organization_id: org, line_id: data.id }).gt("seconds", 0).order("created_at", { ascending: false }).limit(60);
-    const engineSeconds = (at: Date | null, inbound: boolean) => at
-      ? measured.data?.find((e) => (e.kind === "incoming") === inbound && Math.abs(Date.parse(e.created_at) - at.getTime()) < 60000)?.seconds ?? null
-      : null;
+    const engineCall = (at: Date | null, inbound: boolean) => at
+      ? measured.data?.find((e) => (e.kind === "incoming") === inbound && Math.abs(Date.parse(e.created_at) - at.getTime()) < 60000)
+      : undefined;
+    const ids = (measured.data ?? []).map((e) => e.id).filter(Boolean);
+    const recordings = ids.length && await managesVoice(scope)
+      ? (await db.from("voice_call_recordings").select("id,status").eq("organization_id", org).in("id", ids)).data ?? [] : [];
     return {
       calls: items.messages.flatMap((m) => {
         const r = recentCallFromMessage(m);
@@ -203,7 +219,8 @@ async function execute(
               typeof m.duration_seconds === "number" &&
               m.duration_seconds >= 0
                 ? r.durationSeconds
-                : engineSeconds(r.at, r.direction === "in"),
+                : engineCall(r.at, r.direction === "in")?.seconds ?? null,
+            recording: recordings.find((x) => x.id === engineCall(r.at, r.direction === "in")?.id) ?? null,
             ending: r.phone?.slice(-4),
           },
         ];

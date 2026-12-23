@@ -59,7 +59,7 @@ export function scheduler(db:SupabaseClient,key:Binding,only:string|null,who:Spe
   if(entry.error)return;
   if(prepared){await finish(event,"Linha ocupada");return}
   prepared={phone,event,lead:r.lead_id,kind:"requested",end:Infinity,permission:{
-   brief:{first:outgoingGreeting(who,about.name,"Você pediu pra eu te ligar. Pode falar agora?"),prompt:"A pessoa acabou de pedir esta ligação pelo WhatsApp. Ouça o motivo antes de sugerir qualquer coisa. "+about.text},
+   brief:{first:outgoingGreeting(who,about.name,"Você pediu pra eu te ligar. Pode falar agora?",c.record),prompt:"A pessoa acabou de pedir esta ligação pelo WhatsApp. Ouça o motivo antes de sugerir qualquer coisa. "+about.text},
    async claim(){
     const done=await requests().update({status:"claimed"}).match({...key,id:r.id,status:"confirmed"}).gte("confirmed_at",recent()).select("id").maybeSingle();
     if(!done.data)throw Error("Confirmação expirada ou já utilizada.");

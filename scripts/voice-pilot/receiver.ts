@@ -23,7 +23,7 @@ import {
 } from "@/lib/voice-pilot/line-control";
 import { isHumanInterventionActive } from "@/lib/whatsapp/human-intervention";
 import {agentVoicePrompt,callContext,loadVoiceKnowledge,spokenKnowledge,spokenStyle} from "@/lib/voice-pilot/brief";
-import {callRules,incomingGreeting,spokenAgent,type Speaker} from "@/lib/voice-pilot/spoken-agent";
+import {callRules,incomingGreeting,spokenAgent,dontRecordTool,matchNotice,type Speaker} from "@/lib/voice-pilot/spoken-agent";
 import {callVoice} from "@/lib/voice-pilot/call-voice";
 import {voiceCredit} from "@/lib/voice-pilot/billing";
 import {keepLines} from "./lines";
@@ -118,7 +118,8 @@ async function run(orgId: string, lineId: string) {
     // O agente remoto só é refeito quando voz, limite ou orientações mudam de verdade.
     signature = "",
     prompt = "",
-    maxSeconds = config.max_seconds;
+    maxSeconds = config.max_seconds,
+    recorded = !!config.record;
   const speaker: Speaker = { persona: "", company: org.plan_code === "internal" ? "ConnectyHub" : org.name.trim() };
   const loadPrompt = async () => {
     const fields = "name,persona_name,prompt,metadata";
@@ -133,13 +134,17 @@ async function run(orgId: string, lineId: string) {
   };
   async function remove() {
     if (!agent) return;
-    await xi("convai/agents/" + encodeURIComponent(agent), "DELETE");
+    const path = "convai/agents/" + encodeURIComponent(agent);
+    const tools = await xi(path).then((a) => a.conversation_config?.agent?.prompt?.tool_ids ?? [], () => []);
+    await xi(path, "DELETE");
+    // As ferramentas são criadas junto com o agente e não saem sozinhas com ele.
+    for (const id of tools) await xi("convai/tools/" + encodeURIComponent(id), "DELETE").catch(() => {});
     agent = "";
     if (existsSync(agentFile)) unlinkSync(agentFile);
     report("Agente do piloto removido");
   }
   const register = async () => {
-    const wanted = JSON.stringify([voiceId, cloned, maxSeconds, prompt]);
+    const wanted = JSON.stringify([voiceId, cloned, maxSeconds, prompt, recorded]);
     if (agent && signature === wanted) return;
     if (agent) await remove();
     const catalog = await xi("voices/" + encodeURIComponent(voiceId));
@@ -151,7 +156,7 @@ async function run(orgId: string, lineId: string) {
       if(remote&&remote.name!==name) return fail("unknown agent");
       if(remote){agent=previous;await remove();}else unlinkSync(agentFile);
     }
-    const result = await xi("convai/agents/create", "POST", spokenAgent({ name, voiceId, cloned, maxSeconds, prompt }));
+    const result = await xi("convai/agents/create", "POST", spokenAgent({ name, voiceId, cloned, maxSeconds, prompt, recorded }));
     if (!result.agent_id) return fail("missing agent");
     agent = result.agent_id;
     writeFileSync(agentFile, agent, { mode: 0o600 });
@@ -159,8 +164,9 @@ async function run(orgId: string, lineId: string) {
     if (
       check.name !== name ||
       !check.platform_settings?.auth?.enable_auth ||
-      check.platform_settings.privacy?.record_voice !== false ||
+      check.platform_settings.privacy?.record_voice !== recorded ||
       check.conversation_config?.tts?.voice_id !== voiceId ||
+      !check.conversation_config.agent?.prompt?.built_in_tools?.end_call ||
       check.conversation_config.conversation.max_duration_seconds !==
         maxSeconds
     ) {
@@ -211,6 +217,7 @@ async function run(orgId: string, lineId: string) {
     if(!selected.id)return fail("consent");
     voiceId=selected.id;cloned=selected.kind==="clone";
     maxSeconds=c.max_seconds;
+    recorded=!!c.record;
     prompt=await loadPrompt();
     await register();
     let session = "",
@@ -229,7 +236,7 @@ async function run(orgId: string, lineId: string) {
     let protect: ReturnType<typeof setTimeout> | undefined;
     // Mudar uma opção no painel não derruba o motor: cada decisão relê os controles atuais.
     const valid = (s: VoiceControl | null) =>
-      !!s && s.authorized_phone===phone && !s.session_id && s.max_seconds===c.max_seconds && !voiceIdleReason(s);
+      !!s && s.authorized_phone===phone && !s.session_id && s.max_seconds===c.max_seconds && !!s.record===recorded && !voiceIdleReason(s);
     let seen: VoiceControl = c;
     const claim = async (caller: string, id: string, from: string) => {
       if (session || shutdown || !id || id.length > 160 || !from) return null;
@@ -339,7 +346,7 @@ async function run(orgId: string, lineId: string) {
       eventId=unique;
       report("Chamada autorizada, atendendo");
       const who=await callContext(db,org!.id,chat.data.lead_id,chatId).catch(()=>({name:"",text:""}));
-      return {url:link,seconds:cap,warn:policyFor(current.policy).warn,variables:{saudacao:incomingGreeting(who.name),roteiro:"A pessoa ligou para você. "+who.text}};
+      return {url:link,seconds:cap,warn:policyFor(current.policy).warn,variables:{saudacao:incomingGreeting(who.name,recorded),roteiro:"A pessoa ligou para você. "+who.text}};
     };
     try {
       browser = await chromium.launch({
@@ -397,7 +404,7 @@ async function run(orgId: string, lineId: string) {
           const current=await read();
           if(!updated.data||!current||current.session_id!==id||current.changed_at!==latest.changed_at||current.stop_session||!(await ticket.permission.stillConfirmed(id))||closed||shutdown)return fail("revoked");
           const brief=ticket.permission.brief;
-          return {url:link,phone:ticket.phone,seconds:cap,warn:policyFor(latest.policy).warn,variables:{saudacao:brief.first,roteiro:"Você ligou para a pessoa, com a autorização dela. "+brief.prompt}}
+          return {url:link,phone:ticket.phone,seconds:cap,warn:policyFor(latest.policy).warn,variables:{saudacao:matchNotice(brief.first,recorded),roteiro:"Você ligou para a pessoa, com a autorização dela. "+brief.prompt}}
         }catch{
           await service.finish(ticket.event,"Saída bloqueada antes da discagem",0);
           eventId="";
@@ -412,7 +419,23 @@ async function run(orgId: string, lineId: string) {
         live = v;
         if (v) report("Chamada ativa");
       });
-      await page.exposeFunction("pilotAction", () => ({ ok: false }));
+      // O registro nasce no início: se o motor cair no meio, a rotina do sistema ainda busca ou apaga a gravação.
+      let spoken = "";
+      await page.exposeFunction("callStarted", async (conversation: string) => {
+        if (!recorded || !eventId || !/^[\w-]{1,120}$/.test(conversation)) return;
+        spoken = conversation;
+        const event = await db.from("voice_sdr_events").select("lead_id").match({ ...key, id: eventId }).maybeSingle();
+        const saved = await db.from("voice_call_recordings").insert({ ...key, id: eventId, lead_id: event.data?.lead_id ?? null, provider_conversation_id: conversation });
+        report(saved.error ? "Falha ao registrar a gravação" : "Gravação registrada");
+      });
+      await page.exposeFunction("pilotAction", async (tool: { tool_name?: string }) => {
+        if (tool?.tool_name !== dontRecordTool || !eventId) return { ok: false };
+        const row = { ...key, id: eventId, provider_conversation_id: spoken, status: "refused" };
+        const refused = spoken ? await db.from("voice_call_recordings").upsert(row, { onConflict: "id" }).select("id").maybeSingle() : null;
+        report("Contato não quer gravação");
+        if (!refused?.data) throw Error("refusal");
+        return { ok: true };
+      });
       await page.exposeFunction("receiverPulse", async (status: string) => {
         lastProgress = Date.now();
         if (shutdown) return { stop: true, muted: true };

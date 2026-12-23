@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle, CalendarClock, CheckCircle2, Clock3, FlaskConical, Hourglass, Megaphone, PhoneCall, PhoneForwarded,
-  PhoneIncoming, PhoneOff, Coins, Mic, PhoneOutgoing, Power, RotateCw, Unplug, Video, Volume2, VolumeX, type LucideIcon,
+  PhoneIncoming, PhoneOff, Coins, Disc, Mic, PhoneOutgoing, Power, RotateCw, Unplug, Video, Volume2, VolumeX, type LucideIcon,
 } from "lucide-react";
 import { iconTones } from "@/lib/ui/icon-tones";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,7 @@ import type { PanelVoiceState } from "@/lib/voice-pilot/receiver-view";
 import { FieldCard, InfoHint, ToggleTile } from "./behavior-controls";
 
 type Result = { receiver: PanelVoiceState | null };
-type Control = "enabled" | "receive" | "outbound" | "callbacks" | "muted" | "hangup" | "renew";
+type Control = "enabled" | "receive" | "outbound" | "callbacks" | "muted" | "record" | "hangup" | "renew";
 const action = "inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-55";
 const field = "h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900 outline-none focus:border-blue-500";
 const limits = [
@@ -156,6 +156,7 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
           <ToggleTile icon={PhoneForwarded} tone="tempo" label="Retornar perdidas" description="Oferece um retorno por mensagem. Só liga se a pessoa marcar e confirmar. Precisa de “Ligar quando pedirem” e “Ligações agendadas”." checked={state.outbound && state.callbacks} disabled={off || !state.outbound} onChange={() => control("callbacks", !state.callbacks)} />
           <ToggleTile icon={CalendarClock} tone="tempo" label="Ligações agendadas" description="Liga no horário marcado na Agenda, depois da confirmação." checked={state.outbound && saved.scheduled} disabled={locked || !state.outbound} onChange={() => void savePolicy({ scheduled: !saved.scheduled })} />
           <ToggleTile icon={Megaphone} tone="vendas" label="Prospecção (SDR)" description="Ligações comerciais para quem agendou. Precisa de “Ligações agendadas”." checked={state.outbound && saved.scheduled && saved.sdr} disabled={locked || !state.outbound || !saved.scheduled} onChange={() => void savePolicy({ sdr: !saved.sdr })} />
+          <ToggleTile icon={Disc} tone="voz" label="Gravar ligações" description="O agente avisa que a ligação é gravada. Áudio, transcrição e resumo ficam no histórico por 90 dias, só para quem administra a empresa. Se a pessoa não quiser, a gravação é descartada." checked={!!state.record} disabled={locked} onChange={() => control("record", !state.record)} />
           <div className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg" style={{ background: iconTones.midia.soft, color: iconTones.midia.color }}><Video className="h-4 w-4" /></span>
             Vídeo em testes

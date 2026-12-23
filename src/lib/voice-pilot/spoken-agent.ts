@@ -8,11 +8,18 @@ export function callName(displayName?: string | null, metadata?: Record<string, 
   const first = resolveLeadPersonalName({ displayName, metadata })?.split(/\s+/)[0]?.replace(/[^\p{L}'-]/gu, "") ?? "";
   return first.length > 1 && first.length <= 20 ? first.charAt(0).toLocaleUpperCase("pt-BR") + first.slice(1).toLocaleLowerCase("pt-BR") : "";
 }
+export const recordingNotice = "Só te aviso que a ligação é gravada, tá?";
+/** A saudação pode ter sido preparada horas antes. O aviso segue o que vale agora: nunca se grava sem avisar. */
+export function matchNotice(greeting: string, recorded: boolean) {
+  const plain = greeting.replace(recordingNotice, "").replace(/\s{2,}/g, " ").trim();
+  if (!recorded) return plain;
+  return greeting.includes(recordingNotice) ? greeting : plain.replace(/^(Oi[^!]*!)?\s*/, (hello) => (hello.trim() ? hello.trim() + " " : "") + recordingNotice + " ");
+}
 /** Quem ligou já sabe para quem ligou: cumprimenta e deixa a pessoa falar. */
-export const incomingGreeting = (name: string) => (name ? `Oi, ${name}! Tudo bem?` : "Oi! Tudo bem?");
+export const incomingGreeting = (name: string, recorded = false) => (name ? `Oi, ${name}! Tudo bem?` : "Oi! Tudo bem?") + (recorded ? " " + recordingNotice : "");
 /** Quem recebe a ligação precisa saber quem é. */
-export const outgoingGreeting = (who: Speaker, name: string, reason: string) =>
-  `Oi${name ? ", " + name : ""}! Aqui é ${who.persona}, da ${who.company}. ${reason}`;
+export const outgoingGreeting = (who: Speaker, name: string, reason: string, recorded = false) =>
+  `Oi${name ? ", " + name : ""}! Aqui é ${who.persona}, da ${who.company}. ${recorded ? recordingNotice + " " : ""}${reason}`;
 
 export function callRules(who: Speaker) {
   return [
@@ -39,8 +46,24 @@ export function callRules(who: Speaker) {
   ].join("\n");
 }
 
+export const dontRecordTool = "nao_gravar";
+export const recordingRules = "\n\nGRAVAÇÃO\n- A pessoa já foi avisada na saudação de que a ligação é gravada. Não repita o aviso. Se ela disser que não quer ser gravada, use " + dontRecordTool + ", confirme em uma frase que esta ligação não será guardada e continue a conversa normalmente. Se a ferramenta falhar, peça para continuar pelo WhatsApp e use end_call.";
+
+/** Fica no fim das orientações, onde o modelo mais respeita: sem isso ele chutava o horário de sábado. */
+const factRules = "\n\nANTES DE RESPONDER UM FATO DA EMPRESA\n- Dia ou horário de atendimento, endereço, preço e prazo só podem ser ditos se estiverem escritos aqui. Se perguntarem, por exemplo, se atende em certo dia e isso não estiver escrito, não responda sim nem não: diga que não tem essa informação agora e que a equipe confirma pelo WhatsApp.";
+const endCall = {
+  type: "system", name: "end_call",
+  description: "Desliga a ligação. Use quando a pessoa se despedir ou agradecer encerrando e não houver nada pendente. Não use se ela fez uma pergunta, trouxe assunto novo ou só concordou no meio da conversa.",
+  params: { system_tool_type: "end_call" },
+};
+const dontRecord = {
+  type: "client", name: dontRecordTool, expects_response: true, response_timeout_secs: 5,
+  description: "Descarta a gravação desta ligação. Use somente quando a pessoa disser com clareza que não quer ser gravada. Nunca use em despedida, silêncio, dúvida ou quando ela aceitar.",
+  parameters: { type: "object", properties: { motivo: { type: "string", description: "A frase em que a pessoa recusou a gravação." } }, required: ["motivo"] },
+};
+
 /** Definição do agente no serviço de voz. Saudação e roteiro entram por ligação, sem refazer o agente. */
-export function spokenAgent(input: { name: string; voiceId: string; cloned: boolean; maxSeconds: number; prompt: string }) {
+export function spokenAgent(input: { name: string; voiceId: string; cloned: boolean; maxSeconds: number; prompt: string; recorded?: boolean }) {
   return {
     name: input.name,
     conversation_config: {
@@ -52,24 +75,21 @@ export function spokenAgent(input: { name: string; voiceId: string; cloned: bool
           llm: "gemini-2.5-flash",
           timezone: "America/Sao_Paulo",
           // O texto do cliente pode ter {{variáveis}} dos modelos de mensagem, que aqui não existem.
-          prompt: input.prompt.replace(/\{\{\s*([^{}]*)\s*\}\}/g, "$1") + "\n\n{{roteiro}}",
-          built_in_tools: {
-            end_call: {
-              name: "end_call",
-              description: "Desliga a ligação. Use quando a pessoa se despedir ou agradecer encerrando e não houver nada pendente. Não use se ela fez uma pergunta, trouxe assunto novo ou só concordou no meio da conversa.",
-              params: { system_tool_type: "end_call" },
-            },
-          },
+          prompt: input.prompt.replace(/\{\{\s*([^{}]*)\s*\}\}/g, "$1") + (input.recorded ? recordingRules : "") + factRules + "\n\n{{roteiro}}",
+          // Uma lista de ferramentas anula as internas do serviço: end_call precisa estar na mesma lista, ou a voz não consegue desligar.
+          tools: [endCall, ...(input.recorded ? [dontRecord] : [])],
         },
       },
       turn: { turn_timeout: 12, silence_end_call_timeout: 40 },
       tts: { model_id: input.cloned ? "eleven_v4_turbo" : "eleven_flash_v2_5", voice_id: input.voiceId, agent_output_audio_format: "pcm_16000" },
       asr: { user_input_audio_format: "pcm_16000" },
-      conversation: { max_duration_seconds: input.maxSeconds, client_events: ["audio", "interruption", "user_transcript", "agent_response", "agent_tool_response", "ping", "conversation_initiation_metadata"] },
+      conversation: { max_duration_seconds: input.maxSeconds, client_events: ["audio", "interruption", "user_transcript", "agent_response", "agent_tool_response", "client_tool_call", "ping", "conversation_initiation_metadata"] },
     },
     platform_settings: {
       auth: { enable_auth: true },
-      privacy: { record_voice: false, retention_days: 0, delete_audio: true, delete_transcript_and_pii: true },
+      // Gravando, a cópia do serviço de voz é apagada assim que a nossa é guardada. O prazo de um dia é só a garantia.
+      privacy: input.recorded ? { record_voice: true, retention_days: 1, delete_audio: false, delete_transcript_and_pii: false }
+        : { record_voice: false, retention_days: 0, delete_audio: true, delete_transcript_and_pii: true },
     },
   };
 }

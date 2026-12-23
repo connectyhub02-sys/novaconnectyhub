@@ -918,11 +918,12 @@ export const functions = [
   // Voice agents: finished conversations are charged once (idempotent by provider conversation id).
   inngest.createFunction({ id: "connectyhub-voice-agent-metering", name: "Voz: cobrança de conversas de agentes", retries: 0, concurrency: { limit: 1 }, triggers: [{ cron: "*/2 * * * *" }] },
     async ({ step }) => step.run("meter-voice-agent-conversations", async () => {
-      const [{ meterVoiceAgentConversations }, { meterVoiceCalls }, { createServiceClient }] = await Promise.all([import("@/lib/voice-agents/service"), import("@/lib/voice-pilot/billing"), import("@/lib/supabase/service")]);
+      const [{ meterVoiceAgentConversations }, { meterVoiceCalls }, { processRecordings }, { createServiceClient }] = await Promise.all([import("@/lib/voice-agents/service"), import("@/lib/voice-pilot/billing"), import("@/lib/voice-pilot/recordings"), import("@/lib/supabase/service")]);
       const client = createServiceClient();
       // The WhatsApp calls first: a failure listing the browser agents never holds them back.
       const calls = await meterVoiceCalls(client).catch(() => ({ processed: 0, error: "voice_calls_unavailable" }));
-      return { ...await meterVoiceAgentConversations(client), calls };
+      const recordings = await processRecordings(client).catch(() => ({ processed: 0, error: "voice_recordings_unavailable" }));
+      return { ...await meterVoiceAgentConversations(client), calls, recordings };
     })),
   // Voice webhooks: finished asynchronous operations are delivered once, signed, with retries.
   inngest.createFunction({ id: "connectyhub-voice-webhooks", name: "Voz: webhooks de operações", retries: 0, concurrency: { limit: 1 }, triggers: [{ cron: "*/2 * * * *" }] },

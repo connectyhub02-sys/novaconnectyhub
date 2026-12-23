@@ -1399,8 +1399,10 @@ async function processWhatsappAgentRunWithScope(input: {
           })).catch(() => [])
         : [],
     ]);
+    const voiceMemory = !cachedAiResponse && !isGroupChat && lead?.id && behavior.leadMemory
+      ? await import("@/lib/voice-pilot/recordings").then(({ callMemory }) => withTimeout(callMemory(client, organization.id, lead.id), 1500, "Ligações do contato")).catch(() => []) : [];
     const generationInput = {
-      socialMemory,
+      socialMemory: [...socialMemory, ...voiceMemory],
       cacheFriendlyPrompt: appliesToAgent(costOptimizations.cacheFriendlyPrompt, costOptimizations, agent.id),
       explicitCache: appliesToAgent(costOptimizations.explicitCache, costOptimizations, agent.id),
       checkoutScope: { organizationId: context.organization.id, conversationId: context.conversationId, instanceId: context.instance.id },

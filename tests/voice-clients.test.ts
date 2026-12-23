@@ -61,7 +61,7 @@ it("cada empresa fala com a própria identidade e a IA pode desligar", () => {
   const prompt = callRules({ persona: "Bia", company: "Loja A" }) + " Oi {{nome}}";
   expect(prompt).not.toMatch(/Eliane|ConnectyHub/);
   const agent = spokenAgent({ name: "n", voiceId: "v", cloned: false, maxSeconds: 300, prompt }).conversation_config;
-  expect(agent.agent.prompt.built_in_tools.end_call.params.system_tool_type).toBe("end_call");
+  expect(agent.agent.prompt.tools.map((tool) => tool.name)).toEqual(["end_call"]);
   expect(agent.agent.prompt.prompt).toContain("Oi nome");
   expect(agent.agent.prompt.prompt.match(/\{\{/g)).toHaveLength(1);
 });

@@ -22,6 +22,7 @@ declare global {
     ) => Promise<{ stop: boolean; muted: boolean; dial?:boolean }>;
     endpoint: () => Promise<string>;
     signed: () => Promise<string>;
+    callStarted: (conversation: string) => Promise<void>;
     pilotAction: (t: RemoteTool) => Promise<unknown>;
     pilotVision: (jpeg: string) => Promise<string>;
     inCall: (active: boolean) => Promise<void>;
@@ -134,6 +135,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
             );
           if (m.type === "conversation_initiation_metadata") {
             const info = m.conversation_initiation_metadata_event;
+            if (receiver && info.conversation_id) void window.callStarted(info.conversation_id);
             const format = /^pcm_(16000|22050|24000|44100|48000)$/.exec(
               info.agent_output_audio_format,
             );

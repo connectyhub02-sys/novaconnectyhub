@@ -8,6 +8,8 @@ export type VoiceControl = {
   outbound: boolean;
   callbacks: boolean;
   muted: boolean;
+  /** Grava a ligação e avisa a pessoa logo na saudação. */
+  record?: boolean;
   /** null = linha em produção, aberta a qualquer contato. Preenchido = teste com um único número. */
   authorized_phone: string | null;
   remaining: number;
@@ -23,7 +25,7 @@ export type VoiceControl = {
   changed_at: string;
 };
 export const controlFields =
-  "policy,enabled,receive,outbound,callbacks,muted,authorized_phone,remaining,max_seconds,expires_at,session_id,stop_session,heartbeat_at,worker_status,last_attempt_at,last_seconds,last_result,changed_at";
+  "policy,enabled,receive,outbound,callbacks,muted,record,authorized_phone,remaining,max_seconds,expires_at,session_id,stop_session,heartbeat_at,worker_status,last_attempt_at,last_seconds,last_result,changed_at";
 export const isLive = (c: VoiceControl) => c.authorized_phone === null;
 export const phoneAllowed = (c: VoiceControl, phone: string | null | undefined) => !!phone && (isLive(c) || c.authorized_phone === phone);
 export const hasCalls = (c: VoiceControl) => isLive(c) || c.remaining > 0;

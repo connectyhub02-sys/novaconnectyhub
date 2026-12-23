@@ -90,6 +90,7 @@ try {
         }
         return route.fulfill({json:{contacts:[{phone:"5511999990000",name:"Contato Demo"}],next:null}});
       }
+      if (path === "/api/dashboard/voice-pilot/recording") return route.fulfill({ contentType: "audio/mpeg", body: Buffer.alloc(0) });
       if (path !== "/api/dashboard/voice-pilot") return route.abort();
       const { action, command, control, value,policy } = route
         .request()
@@ -133,8 +134,12 @@ try {
             inbound: i % 2 === 0,
             seconds: i === 1 ? null : i % 2 ? 0 : 97,
             at: "2026-12-22T15:00:00Z",
+            recording: i === 0 ? { id: "gravada", status: "ready" } : i === 2 ? { id: "outra", status: "discarded" } : null,
           })),
         },
+        recording: { recording: { id: "gravada", expires_at: "2027-03-22T15:00:00Z", summary: "Quer conhecer o plano Pro. Ficou de responder amanhã pelo WhatsApp.",
+          transcript: [{ who: "agent", at: 0, text: "Oi, Pessoa! Tudo bem? Só te aviso que a ligação é gravada, tá?" }, { who: "contact", at: 6, text: "Tudo! Quero saber do plano Pro." }] } },
+        "recording-delete": { ok: true },
         rehearsal: {
           state: {
             spent: 0,
@@ -184,6 +189,19 @@ try {
     page.setDefaultTimeout(5000);
     assert.equal(await page.getByRole("switch").count(),0);
     await page.getByText("00:24:15",{exact:true}).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Ouvir" }).count(), 1);
+    await page.getByText("Gravação descartada").waitFor();
+    await page.getByRole("button", { name: "Ouvir" }).click();
+    await page.getByText("Ficou de responder amanhã", { exact: false }).waitFor();
+    await page.getByText("Quero saber do plano Pro", { exact: false }).waitFor();
+    assert.equal(await page.locator("audio").count(), 1);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: "tmp/voice-pilot/gravacao-" + width + ".png" });
+    await page.getByRole("button", { name: "Apagar" }).click();
+    await page.getByRole("button", { name: "Sim, apagar" }).click();
+    await page.getByText("Gravação apagada.").waitFor();
+    await page.getByRole("button", { name: "Fechar gravação" }).click();
     await page.getByLabel("Direção").selectOption("out");
     await page.getByText("15 chamadas no filtro").waitFor();
     await page.screenshot({path:"tmp/voice-pilot/dashboard-"+width+".png"});
@@ -220,6 +238,8 @@ try {
     await page.getByText("Ligue “Receber ligações”.").waitFor();
     await page.screenshot({ path: "tmp/voice-pilot/agente-bloqueado-" + width + ".png", fullPage: true });
     await press("Receber ligações", true);
+    await press("Gravar ligações", true);
+    assert.equal(receiver.record, true);
     await press("Ligar quando pedirem", true);
     await press("Retornar perdidas", true);
     await press("Ligações agendadas", true);

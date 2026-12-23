@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { commerceDatabase } from "./helpers/commerce-database";
 import { POST } from "@/app/api/dashboard/voice-pilot/route";
 const f = vi.hoisted(() => ({ scope: vi.fn(), inbox: vi.fn(), call: vi.fn() }));
-vi.mock("@/lib/voice-pilot/access", () => ({ pilotScope: f.scope }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/voice-pilot/access", () => ({ pilotScope: f.scope, managesVoice: async ({ db, org, user, profile }: { db: { from: (t: string) => never }; org: string; user: string; profile: { isPlatformAdmin: boolean } }) => profile?.isPlatformAdmin || ["owner", "admin"].includes((await (db.from("organization_members") as never as { select: (s: string) => { match: (m: object) => { maybeSingle: () => Promise<{ data?: { role: string } }> } } }).select("role").match({ organization_id: org, user_id: user }).maybeSingle()).data?.role ?? "") }));
 vi.mock("@/lib/voice-pilot/receiver-view", async () => {
   const { voiceStatus } = await import("@/lib/voice-pilot/line-control");
   return { receiverView: async (_db: unknown, _org: string, _line: string, c: Parameters<typeof voiceStatus>[0]) => voiceStatus(c) };
