@@ -2,10 +2,13 @@ import { describe, it, expect, vi } from "vitest";
 import {
   voiceRoute,
   voiceStatus,
-  routedByVoice,
+  voiceDecision,
+  voiceIdleReason,
+  voiceTakesCall,
   allowOutbound,
   type VoiceControl,
 } from "@/lib/voice-pilot/line-control";
+import { voiceChecks, voiceVerdict } from "@/lib/voice-pilot/health";
 import { explicitVoiceReply, ready } from "@/lib/voice-pilot/readiness";
 const phone = "554700000000";
 const now = Date.now();
@@ -46,7 +49,7 @@ describe("linha real do piloto", () => {
   it("consulta a empresa e a linha em conjunto", async () => {
     const match = vi.fn(() => ({ maybeSingle: () => ({ data: c }) }));
     const from = vi.fn(() => ({ select: () => ({ match }) }));
-    expect(await routedByVoice({ from } as never, "a", "b", phone)).toBe(true);
+    expect(await voiceDecision({ from } as never, "a", "b", phone)).toEqual({ route: true, busy: false, managed: true });
     expect(match).toHaveBeenCalledWith({ organization_id: "a", line_id: "b" });
   });
   it("não mostra telefone completo nem conexão vencida como pronta", () => {
@@ -83,5 +86,36 @@ describe("linha real do piloto", () => {
     expect(explicitVoiceReply("Não pode ligar")).toBe(false);
     expect(explicitVoiceReply("pode ligar amanhã")).toBe(false);
     expect(explicitVoiceReply("Pode ligar agora!")).toBe(true);
+  });
+  it("sem motor vivo, livre e conectado a ligação vai para a resposta por mensagem", () => {
+    expect(voiceTakesCall(c, phone, now)).toBe(true);
+    expect(voiceTakesCall(c, phone, now + 36000)).toBe(false);
+    for (const row of [
+      { ...c, worker_status: "connecting" },
+      { ...c, worker_status: "error" },
+      { ...c, session_id: "other" },
+      { ...c, muted: true },
+      { ...c, receive: false },
+      { ...c, remaining: 0 },
+    ])
+      expect(voiceTakesCall(row, phone, now)).toBe(false);
+  });
+  it("mudar opções não para o motor, só desligar, pausar, esgotar ou vencer", () => {
+    expect(voiceIdleReason({ ...c, changed_at: "outra versão", callbacks: true }, now)).toBeNull();
+    expect(voiceIdleReason({ ...c, receive: false, outbound: true }, now)).toBeNull();
+    expect(voiceIdleReason({ ...c, receive: false }, now)).toBe("paused");
+    expect(voiceIdleReason({ ...c, muted: true }, now)).toBe("paused");
+    expect(voiceIdleReason({ ...c, enabled: false }, now)).toBe("paused");
+    expect(voiceIdleReason({ ...c, remaining: 0 }, now)).toBe("exhausted");
+    expect(voiceIdleReason(c, now + 180000)).toBe("expired");
+  });
+  it("diagnóstico aponta a primeira coisa a corrigir e só libera com tudo certo", () => {
+    const facts = { voice: true, consent: true, agent: true, used: 0 };
+    const verdict = (row: VoiceControl, f = facts) => voiceVerdict(row, voiceChecks(row, f, now), now);
+    expect(verdict(c)).toEqual({ ready: true, first: null });
+    expect(verdict({ ...c, receive: false })).toEqual({ ready: false, first: "Ligue “Receber ligações”." });
+    expect(verdict(c, { ...facts, used: 175 }).ready).toBe(false);
+    expect(verdict(c, { ...facts, consent: false }).first).toContain("autorização");
+    expect(verdict({ ...c, heartbeat_at: null }).first).toContain("fora do ar");
   });
 });

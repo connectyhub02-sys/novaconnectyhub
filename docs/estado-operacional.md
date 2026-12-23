@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Ligações por agente, painel de atividade e listas
+
+- O receptor connectyhub-voice-receiver:agent-voice substituiu o sdr sem sessão ativa. Diagnóstico prévio aprovado, um motor validado pela Orkesio e estado de espera confirmado. Usa a voz consentida da empresa indicada por audioVoiceId da linha. Nenhum seletor adicional. Sem ampliar os destinatários, orçamentos ou janelas do piloto. Para reverter, confirme que não há sessão ou reserva em andamento e pare o motor atual antes de restaurar o contêiner connectyhub-voice-receiver-pre-agent-voice.
+- Configuração somente em Agentes → Comportamento → Ligações de WhatsApp. Em Ligações, a atividade usa as 30 chamadas mais recentes da operadora e exclui durações ausentes do tempo médio. Importação de contatos por arquivo ou pela linha usa a conta do WhatsApp oficial. Em consulta de leitura da linha interna, 9 contatos nos últimos 30 dias e 0 quentes. Sem envio de campanha, gravação de listas ou ligação real durante as verificações.
+- TypeScript e 793 testes direcionados aprovados. Suíte completa com 6.761 aprovados, 91 ignorados e 11 falhas reproduzidas em d3b8f177 nos mesmos 7 arquivos (fotos, navegação, custos, desenvolvimento privado, cadastro e medição de voz). Teste com respostas simuladas em 390 e 1366 px, incluindo prévia de arquivo no painel do cliente e importação do atendimento interno. A confirmação real de um convite de campanha, de uma ligação agendada e de uma sessão de cliente continua pendente.
+- Publicado d09842c0 em B, mantendo A em d3b8f177. Saúde oficial e 83 funções Inngest autenticadas antes e depois. Sessão administrativa conferida no Chrome às 12h10. Ordem Voz → Ligações de WhatsApp → Conversa, seis opções ativas, três chamadas no gráfico (duas recebidas e uma realizada, sem duração fornecida), nove contatos disponíveis e nenhum selecionado, histórico SDR sem reserva.
+
+
 ## 23/12/2026 — Modelos com páginas, pesquisa ampla e nova tela de concorrentes (d9a0ac76, slot a)
 
 - Modelos de campanha: 10 por página com números; a pesquisa lê nome, descrição, texto, passos, perguntas, formato, verba e estrutura (CBO/ABO). Três modelos novos em CBO.

@@ -7,7 +7,7 @@ import { audioBridge } from "../../src/lib/voice-pilot/audio";
 import type { RemoteTool } from "../../src/lib/voice-pilot/appointments";
 import { watchVideo } from "../../src/lib/voice-pilot/vision";
 
-type MediaGrant={url:string;seconds:number;warn:number};
+type MediaGrant={url:string;seconds:number;warn:number;context?:string};
 declare global {
   interface Window {
     authorize: () => Promise<void>;
@@ -78,8 +78,9 @@ async function runPilot(mode: string, number: string, seconds: number) {
     interrupted = 0;
   let ringTimer: number | undefined, durationTimer: number | undefined;
   let pulse: number | undefined, closingTimer:number|undefined;
-  let warn=0,dialing=false;
-  const useGrant=(grant:MediaGrant)=>{
+  let warn=0,dialing=false,context="";
+  const applyGrant=(grant:MediaGrant)=>{
+    context=grant.context??"";
     seconds=Math.min(seconds,grant.seconds);
     warn=Math.min(grant.warn,Math.floor(seconds/2));
     return grant.url;
@@ -138,6 +139,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
               return stop("formato de audio");
             rate = Number(format[1]);
             ready = true;
+            if(context)ws.send(JSON.stringify({type:"contextual_update",text:context}));
             if(warn>0){
               const remind=(text:string)=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"contextual_update",text}))};
               remind("Esta conversa tem até "+seconds+" segundos. Seja breve e reserve tempo para concluir.");
@@ -246,7 +248,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
                 call.from,
               );
               if (!grant) return;
-              const url=typeof grant==="string"?grant:useGrant(grant);
+              const url=typeof grant==="string"?grant:applyGrant(grant);
               if (call.state !== "ringing" || !url.startsWith("wss://"))
                 return stop("chamada encerrada antes da resposta");
               signed = url;
@@ -299,7 +301,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
               dialing=true;
               const grant=await window.claimOutgoing();
               if(!grant||!grant.url.startsWith("wss://")||line.current||line.status!=="connected")return stop("saída indisponível");
-              signed=useGrant(grant);
+              signed=applyGrant(grant);
               ringTimer=window.setTimeout(()=>stop("sem atendimento"),25000);
               active=await line.call(grant.phone,{microphone:false});
               await window.report("SDR · discagem única autorizada");

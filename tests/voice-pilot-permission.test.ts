@@ -219,17 +219,42 @@ it("SDR usa a reserva real, o recibo de voz e somente uma tentativa por versão"
  expect(send).toHaveBeenCalledTimes(1);
  expect(tables.voice_sdr_events).toHaveLength(1);
 });
-it.each(["ambíguo","remarcado","controle","silêncio"])("SDR interrompe após %s",async reason=>{
+it.each(["ambíguo","remarcado","saída desligada","silêncio"])("SDR interrompe após %s",async reason=>{
  const {s,poll,tables,c}=liveFixture();
  const run=poll();await vi.advanceTimersByTimeAsync(1200);
  if(reason==="ambíguo")tables.conversation_messages[1].text_content="quem sabe amanhã";
  if(reason==="silêncio")tables.conversation_messages.pop();
- if(reason==="controle")c.changed_at="b";
+ if(reason==="saída desligada")Object.assign(c,{outbound:false,changed_at:"b"});
  if(reason==="remarcado")tables.customer_agenda_bookings[0].version=5;
  await vi.advanceTimersByTimeAsync(reason==="silêncio"?302000:4200);await run;
  const t=await s.take();
  if(reason==="remarcado")await expect(t!.permission.claim()).rejects.toThrow();
  else expect(t).toBeUndefined();
+});
+it("mudar outra opção do painel não cancela quem já confirmou",async()=>{
+ const {s,poll,c}=liveFixture();
+ const run=poll();await vi.advanceTimersByTimeAsync(1200);
+ Object.assign(c,{callbacks:true,changed_at:"b"});
+ await vi.advanceTimersByTimeAsync(4200);await run;
+ expect((await s.take())?.kind).toBe("commercial");
+});
+it("“me liga” confirmado gera uma única tentativa e vence em um minuto",async()=>{
+ const {s,poll,tables,c,number}=liveFixture();
+ tables.customer_agenda_bookings.length=0;
+ const row={id:"r",organization_id:"o",line_id:"w",phone:number,lead_id:"l",conversation_id:tables.conversations[0].id,status:"confirmed",confirmed_at:new Date(Date.now()-61000).toISOString()};
+ Object.assign(tables,{voice_call_requests:[row]});
+ await poll();expect(await s.take()).toBeUndefined();
+ row.confirmed_at=new Date().toISOString();
+ await vi.advanceTimersByTimeAsync(3000);await poll();
+ const t=await s.take();
+ expect(t?.kind).toBe("requested");
+ await t!.permission.claim();
+ expect(await t!.permission.stillConfirmed()).toBe(true);
+ await expect(t!.permission.claim()).rejects.toThrow();
+ await vi.advanceTimersByTimeAsync(3000);await poll();
+ expect(await s.take()).toBeUndefined();
+ Object.assign(c,{outbound:false});
+ expect(send).not.toHaveBeenCalled();
 });
 it.each(["outra linha","outro telefone","vencido","sem saldo","sem SDR","retorno desligado","sem horário","empresa errada"])("bloqueia a pergunta do SDR com %s",async reason=>{
  const {poll,tables,c}=liveFixture();

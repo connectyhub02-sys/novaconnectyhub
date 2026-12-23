@@ -12,11 +12,24 @@ export type IncomingCallOffer = {
   providerChatId: string;
   phoneNumber: string;
   occurredAt: string;
+  /** Chamada de vídeo: a oferta traz um item de vídeo além do áudio. */
+  video: boolean;
 };
 
 /** What the agent reads in place of a text: it answers by message, as a person who could not pick up. */
 export const incomingCallLeadText = "[O cliente acabou de te ligar pelo WhatsApp e você não pôde atender. "
   + "Responda por mensagem, curto e natural, dizendo que não consegue atender ligação agora e continue o atendimento por aqui.]";
+
+/** Linha com atendimento por voz: resposta única e curta, conforme o motivo de não atender. */
+export function missedVoiceLeadText(reason: "busy" | "video" | "unavailable") {
+  const why = reason === "busy"
+    ? "você está em outra ligação agora e já retorna por aqui"
+    : reason === "video"
+      ? "por enquanto você só atende ligação de voz e a pessoa pode ligar de novo sem vídeo"
+      : "não deu para atender agora";
+  return `[O cliente acabou de te ligar pelo WhatsApp e você não atendeu. Envie UMA única mensagem de no máximo 15 palavras dizendo que ${why}. `
+    + "Não faça pergunta de venda, não retome outro assunto e não prometa ligar de volta.]";
+}
 
 /**
  * Reads a ringing call from the provider's `call` webhook. Only the offer (the phone ringing) counts:
@@ -32,7 +45,8 @@ export function readIncomingCallOffer(payload: JsonRecord, now = new Date()): In
   const jid = jids.find(value => value.endsWith("@s.whatsapp.net")) ?? jids.find(value => /^\+?\d{10,15}$/.test(value.replace(/\D/g, "")) && !value.includes("@lid"));
   const phoneNumber = jid?.split("@")[0]?.split(":")[0]?.replace(/\D/g, "");
   if (!phoneNumber || phoneNumber.length < 10) return null;
-  return { callId, providerChatId: `${phoneNumber}@s.whatsapp.net`, phoneNumber, occurredAt: now.toISOString() };
+  return { callId, providerChatId: `${phoneNumber}@s.whatsapp.net`, phoneNumber, occurredAt: now.toISOString(),
+    video: /"Tag"\s*:\s*"video"/i.test(serialized) };
 }
 
 /** Same rule as the agent: outside the configured AI window nobody rejects the call automatically. */

@@ -33,19 +33,38 @@ export function voiceRoute(
     c.authorized_phone === phone &&
     !!phone &&
     c.enabled &&
-    c.receive && (!!c.session_id || (c.remaining>0 && permits(policyFor(c.policy),"incoming",new Date(now)))) &&
+    c.receive && (!c.muted || !!c.session_id) && (!!c.session_id || (c.remaining>0 && permits(policyFor(c.policy),"incoming",new Date(now)))) &&
     Date.parse(c.expires_at) > now
   );
+}
+export const heartbeatWindow = 35_000;
+export const voiceOnline = (c: VoiceControl, now = Date.now()) =>
+  !!c.heartbeat_at && Date.parse(c.heartbeat_at) > now - heartbeatWindow;
+/** Só entrega a ligação à voz quando há um motor vivo e livre. Sem isso o telefone tocaria sem ninguém atender. */
+export function voiceTakesCall(c: VoiceControl | null, phone: string, now = Date.now()) {
+  return !!c && !c.session_id && c.worker_status === "ready" && voiceOnline(c, now) && voiceRoute(c, phone, now);
+}
+/** Por que o motor deve ficar parado. null = deve ficar conectado, mesmo que outras opções mudem. */
+export function voiceIdleReason(
+  c: VoiceControl,
+  now = Date.now(),
+): "expired" | "exhausted" | "paused" | null {
+  if (Date.parse(c.expires_at) <= now) return "expired";
+  if (c.remaining <= 0) return "exhausted";
+  const p = policyFor(c.policy);
+  // Fora do horário o motor segue conectado: quem decide a ligação é voiceRoute.
+  return c.enabled && !c.muted && p.daily > 0 && (c.receive || c.outbound) ? null : "paused";
 }
 export function voiceStatus(c: VoiceControl, now = Date.now()) {
   const {
     authorized_phone,
-    heartbeat_at,
+    heartbeat_at: _heartbeat,
     worker_status,
     stop_session,
     ...safe
   } = c;
-  const online = !!heartbeat_at && Date.parse(heartbeat_at) > now - 35000;
+  void _heartbeat;
+  const online = voiceOnline(c, now);
   const status =
     Date.parse(c.expires_at) <= now
       ? "expired"
@@ -57,14 +76,13 @@ export function voiceStatus(c: VoiceControl, now = Date.now()) {
             ? "stopping"
             : c.session_id
               ? worker_status
-              : !c.receive
+              : c.muted || (!c.receive && !c.outbound)
                 ? "paused"
                 : c.remaining <= 0
                   ? "exhausted"
                   : worker_status;
   return { ...safe, ending: authorized_phone.slice(-4), status };
 }
-export type PanelVoiceState = ReturnType<typeof voiceStatus>;
 export async function readVoiceControl(
   db: SupabaseClient,
   org: string,
@@ -78,16 +96,22 @@ export async function readVoiceControl(
   if (r.error) throw Error("storage");
   return r.data as VoiceControl | null;
 }
-export async function routedByVoice(
+/** route: a voz atende. busy: a linha está em outra ligação. managed: linha com voz habilitada. */
+export async function voiceDecision(
   db: SupabaseClient,
   org: string,
   line: string,
   phone: string,
 ) {
   try {
-    return voiceRoute(await readVoiceControl(db, org, line), phone);
+    const c = await readVoiceControl(db, org, line);
+    return {
+      route: voiceTakesCall(c, phone),
+      busy: !!c?.session_id && voiceOnline(c),
+      managed: !!c?.enabled && Date.parse(c.expires_at) > Date.now(),
+    };
   } catch {
-    return false;
+    return { route: false, busy: false, managed: false };
   }
 }
 export function allowOutbound(

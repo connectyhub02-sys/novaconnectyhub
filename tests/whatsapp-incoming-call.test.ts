@@ -17,6 +17,16 @@ describe("incoming WhatsApp calls", () => {
     expect(call.readIncomingCallOffer({ EventType: "call", event: { type: "CallOffer", CallID: "L1", From: "123456789@lid" } })).toBeNull();
   });
 
+  it("tells video from voice and keeps the voice line reply short", () => {
+    const offer = (...tags: string[]) => ({ EventType: "call", type: "Call", chatid: "554788577996@s.whatsapp.net",
+      event: { CallID: "V1", Data: { Tag: "offer", Content: tags.map(Tag => ({ Tag, Attrs: {} })) } } });
+    expect(call.readIncomingCallOffer(offer("audio", "net"))?.video).toBe(false);
+    expect(call.readIncomingCallOffer(offer("audio", "video", "net"))?.video).toBe(true);
+    expect(call.missedVoiceLeadText("busy")).toContain("outra ligação");
+    expect(call.missedVoiceLeadText("video")).toContain("sem vídeo");
+    expect(call.missedVoiceLeadText("unavailable")).toContain("15 palavras");
+  });
+
   it("only rejects automatically inside the AI window", () => {
     const window = { ...defaults, aiScheduleEnabled: true, aiScheduleTimezone: "America/Sao_Paulo", aiScheduleStart: "09:00", aiScheduleEnd: "18:00" };
     expect(call.isInsideAiWindow(window, new Date("2026-09-25T15:00:00Z"))).toBe(true);

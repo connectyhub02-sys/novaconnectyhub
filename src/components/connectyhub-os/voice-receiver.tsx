@@ -1,45 +1,37 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  PhoneIncoming,
-  PhoneOutgoing,
-  PhoneForwarded,
-  PhoneOff,
-  Volume2,
-  VolumeX,
-  Power,
+  AlertTriangle, CalendarClock, CheckCircle2, Clock3, FlaskConical, Hourglass, Megaphone, PhoneCall, PhoneForwarded,
+  PhoneIncoming, PhoneOff, PhoneOutgoing, Power, RotateCw, Unplug, Video, Volume2, VolumeX, type LucideIcon,
 } from "lucide-react";
-import { VoiceOptions } from "./voice-options";
-import type { PanelVoiceState } from "@/lib/voice-pilot/line-control";
+import { iconTones } from "@/lib/ui/icon-tones";
+import { cn } from "@/lib/utils";
+import { maxCallMinutes, policyFor, policySchema, sessionCap, type VoicePolicy } from "@/lib/voice-pilot/policy";
+import type { PanelVoiceState } from "@/lib/voice-pilot/receiver-view";
+import { FieldCard, InfoHint, ToggleTile } from "./behavior-controls";
 
-const settings = [
-  ["receive", "Receber chamadas", PhoneIncoming],
-  ["outbound", "Realizar chamadas", PhoneOutgoing],
-  ["callbacks", "Retornar chamadas perdidas", PhoneForwarded],
-] as const;
-const labels: Record<string, string> = {
-  ready: "Aguardando ligação",
-  connecting: "Conectando",
-  paused: "Recepção pausada",
-  active: "Em ligação",
-  offline: "Motor desconectado",
-  stopping: "Encerrando",
-  exhausted: "Limite do teste atingido",
-  expired: "Teste encerrado",
-  error: "Falha de conexão",
-};
 type Result = { receiver: PanelVoiceState | null };
-export function VoiceReceiver({
-  line,
-  post,
-}: {
-  line: string;
-  post: <T>(body: object) => Promise<T>;
-}) {
+type Control = "enabled" | "receive" | "outbound" | "callbacks" | "muted" | "hangup" | "renew";
+const action = "inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-55";
+const field = "h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900 outline-none focus:border-blue-500";
+const limits = [
+  ["incoming", "Recebida"],
+  ["callback", "Pedida ou retorno"],
+  ["commercial", "Comercial"],
+] as const;
+
+export const clock = (seconds: number) => {
+  const m = Math.floor(seconds / 60), s = Math.round(seconds % 60);
+  return m && s ? `${m} min ${s} s` : m ? `${m} min` : `${s} s`;
+};
+
+export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: object) => Promise<T> }) {
   const [state, setState] = useState<PanelVoiceState | null>();
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [draft, setDraft] = useState<Partial<VoicePolicy>>({});
   const revision = useRef(0);
+  const settling = !!state?.session_id || state?.status === "connecting";
 
   useEffect(() => {
     let alive = true;
@@ -52,147 +44,177 @@ export function VoiceReceiver({
           setError("");
         }
       } catch {
-        if (alive && version === revision.current)
-          setError("Não foi possível verificar o motor de voz.");
+        if (alive && version === revision.current) setError("Não foi possível consultar a linha. Tentando de novo.");
       }
     };
     if (busy) return;
     void load();
-    const timer = setInterval(
-      () => {
-        if (!document.hidden) void load();
-      },
-      state?.session_id ? 2000 : 10000,
-    );
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [line, post, busy, state?.session_id]);
-  async function update(control: string, value: boolean) {
-    if (!state || busy) return;
+    const timer = setInterval(() => { if (!document.hidden) void load(); }, settling ? 2000 : 8000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [line, post, busy, settling]);
+
+  async function send(body: object) {
+    if (!state || busy) return false;
     revision.current++;
     setBusy(true);
     try {
-      const r = await post<Result>({
-        action: "receiver",
-        line,
-        control,
-        value,
-        revision: state.changed_at,
-        session: state.session_id ?? undefined,
-      });
+      const r = await post<Result>({ action: "receiver", line, revision: state.changed_at, ...body });
       setState(r.receiver);
       setError("");
+      return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Confira o status da linha.");
+      setError(e instanceof Error ? e.message : "Não foi possível salvar.");
+      return false;
     } finally {
       setBusy(false);
     }
   }
-  if (state === null) return <p>Linha fora do piloto de voz. Nenhuma ligação automática habilitada.</p>;
-  if (!state)
-    return <p role="status">{error || "Consultando atendimento por voz…"}</p>;
-  const active = !!state.session_id,
-    live = state.status === "ready" || state.status === "active";
-  const Mute = state.muted ? Volume2 : VolumeX;
+
+  if (state === null) return <VoiceEmpty icon="test" title="Linha fora do teste de voz" text="Nenhuma ligação automática está habilitada neste número." />;
+  if (!state) return <p role="status" className="text-sm text-slate-600">{error || "Consultando o atendimento por voz…"}</p>;
+
+  const control = (key: Control, value: boolean) => void send({ control: key, value, session: state.session_id ?? undefined });
+  const saved = { ...policyFor(state.policy), voice: null };
+  for (const [key] of limits) saved[key] = Math.min(maxCallMinutes, saved[key]);
+  const policy = { ...saved, ...draft };
+  const savePolicy = (patch: Partial<VoicePolicy>) => send({ policy: { ...saved, ...patch } });
+  const active = !!state.session_id;
+  const off = busy || !state.enabled;
+  // Em ligação, as regras ficam travadas para não mudar o combinado no meio da conversa.
+  const locked = off || active;
+  const valid = policySchema.safeParse(policy).success;
+  const edited = Object.entries(draft).some(([key, value]) => saved[key as keyof VoicePolicy] !== value);
+  const failed = state.checks.filter((check) => !check.ok);
+  const View = active ? inCall : !state.enabled ? turnedOff : state.verdict.ready ? readyView : blocked;
+  const minutesUsed = Math.ceil(state.used / 60);
+  const number = (key: "incoming" | "callback" | "commercial" | "warn" | "daily", label: string, unit: string, min: number, max: number) => (
+    <label className="flex items-center justify-between gap-2 text-sm text-slate-700">
+      {label}
+      <span className="flex items-center gap-1.5 text-slate-500">
+        <input type="number" aria-label={label} className={cn(field, "w-20 text-right")} min={min} max={max} disabled={locked}
+          value={Number.isFinite(policy[key]) ? policy[key] : ""}
+          onChange={(event) => setDraft({ ...draft, [key]: Math.min(max, event.target.valueAsNumber) })} />
+        <span className="w-6">{unit}</span>
+      </span>
+    </label>
+  );
+
   return (
-    <section className="min-w-0 space-y-3 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2>Atendimento por voz</h2>
-        <strong
-          role="status"
-          className={live && !error ? "text-emerald-700" : "text-amber-800"}
-        >
-          {error || labels[state.status] || "Verificando"}
-        </strong>
+    <section aria-label="Ligações de WhatsApp" className="grid min-w-0 gap-3">
+      <div className="grid gap-3 rounded-xl border p-3" style={{ background: View.soft, borderColor: View.border }}>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white" style={{ color: View.color }}>
+            <View.icon className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1 basis-52" role="status">
+            <p className="text-base font-semibold text-slate-900">{state.status === "stopping" ? "Encerrando a ligação" : View.title}</p>
+            <p className="text-sm leading-5 text-slate-700">
+              {active || !state.enabled || state.verdict.ready ? View.text : state.verdict.first}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {active ? (
+              <button type="button" className={cn(action, "border-rose-200 bg-white text-rose-700 hover:bg-rose-50")} disabled={busy || state.status === "stopping"} onClick={() => control("hangup", true)}>
+                <PhoneOff className="h-4 w-4" /> Encerrar ligação
+              </button>
+            ) : null}
+            {state.enabled ? (
+              <button type="button" className={cn(action, "border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50")} disabled={busy} onClick={() => control("muted", !state.muted)}>
+                {state.muted ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                {state.muted ? "Retomar voz" : "Pausar voz"}
+              </button>
+            ) : null}
+            <ToggleTile compact icon={Power} tone="atendimento" label="Atendimento por voz" checked={state.enabled} disabled={busy} onChange={() => control("enabled", !state.enabled)} />
+          </div>
+        </div>
+        {state.enabled && !active && failed.length > 1 ? (
+          <ul className="flex flex-wrap gap-1.5" aria-label="O que falta para atender">
+            {failed.map((check) => (
+              <li key={check.id} className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-2.5 py-1 text-xs font-semibold text-amber-800">
+                <AlertTriangle className="h-3.5 w-3.5" /> {check.label} <InfoHint text={check.fix} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
-      <p>
-        Teste interno · Apenas o contato final {state.ending} ·{" "}
-        {state.remaining} tentativa(s) disponível(is) ao todo · Até{" "}
-        {state.max_seconds} s por ligação.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50"
-          disabled={busy}
-          onClick={() => update("enabled", !state.enabled)}
-        >
-          <Power size={16} />
-          {state.enabled ? "Desligar atendimento" : "Ativar atendimento"}
-        </button>
-        <button
-          type="button"
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50"
-          disabled={busy || !state.enabled}
-          onClick={() => update("muted", !state.muted)}
-        >
-          <Mute size={16} />
-          {state.muted ? "Retomar voz" : "Silenciar voz"}
-        </button>
-        {active && (
-          <button
-            type="button"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50 text-red-700"
-            disabled={busy || state.status === "stopping"}
-            onClick={() => update("hangup", true)}
-          >
-            <PhoneOff size={16} />
-            Encerrar chamada
+      {error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
+
+      <FieldCard icon={PhoneCall} tone="atendimento" title="O que o agente pode fazer" help="Antes de qualquer ligação ele pergunta “Posso te ligar agora?” e só liga depois do “pode”. Cada confirmação vale uma tentativa.">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <ToggleTile icon={PhoneIncoming} tone="atendimento" label="Receber ligações" checked={state.receive} disabled={off} onChange={() => control("receive", !state.receive)} />
+          <ToggleTile icon={PhoneOutgoing} tone="conversa" label="Ligar quando pedirem" description="Quando a pessoa escreve “me liga”, o agente confirma e liga na hora. Também libera as opções ao lado." checked={state.outbound} disabled={off} onChange={() => control("outbound", !state.outbound)} />
+          <ToggleTile icon={PhoneForwarded} tone="tempo" label="Retornar perdidas" description="Oferece um retorno por mensagem. Só liga se a pessoa marcar e confirmar. Precisa de “Ligar quando pedirem” e “Ligações agendadas”." checked={state.outbound && state.callbacks} disabled={off || !state.outbound} onChange={() => control("callbacks", !state.callbacks)} />
+          <ToggleTile icon={CalendarClock} tone="tempo" label="Ligações agendadas" description="Liga no horário marcado na Agenda, depois da confirmação." checked={state.outbound && saved.scheduled} disabled={locked || !state.outbound} onChange={() => void savePolicy({ scheduled: !saved.scheduled })} />
+          <ToggleTile icon={Megaphone} tone="vendas" label="Prospecção (SDR)" description="Ligações comerciais para quem agendou. Precisa de “Ligações agendadas”." checked={state.outbound && saved.scheduled && saved.sdr} disabled={locked || !state.outbound || !saved.scheduled} onChange={() => void savePolicy({ sdr: !saved.sdr })} />
+          <div className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg" style={{ background: iconTones.midia.soft, color: iconTones.midia.color }}><Video className="h-4 w-4" /></span>
+            Vídeo em testes
+            <InfoHint text="Quem ligar por vídeo recebe uma mensagem oferecendo a ligação de voz." />
+          </div>
+        </div>
+      </FieldCard>
+
+      <div className="grid gap-3 lg:grid-cols-3">
+        <FieldCard icon={Clock3} tone="tempo" title="Horário para receber" help="Vale para quem liga para você. Horário de Brasília.">
+          <div className="flex"><ToggleTile compact icon={Clock3} tone="tempo" label="24 horas" checked={saved.always} disabled={locked} onChange={() => void savePolicy({ always: !saved.always })} /></div>
+          {!saved.always ? (
+            <div className="flex flex-wrap items-center gap-1.5 text-sm text-slate-600">
+              das <input type="time" aria-label="Início" className={field} value={policy.start} disabled={locked} onChange={(event) => setDraft({ ...draft, start: event.target.value })} />
+              às <input type="time" aria-label="Fim" className={field} value={policy.end} disabled={locked} onChange={(event) => setDraft({ ...draft, end: event.target.value })} />
+            </div>
+          ) : null}
+        </FieldCard>
+
+        <FieldCard icon={Hourglass} tone="tempo" title="Tempo de cada ligação" help={`Até ${maxCallMinutes} minutos nesta fase. Perto do fim, o agente avisa e resume o combinado.`}>
+          {limits.map(([key, label]) => <div key={key}>{number(key, label, "min", 1, maxCallMinutes)}</div>)}
+          {number("warn", "Avisar antes do fim", "s", 5, 300)}
+        </FieldCard>
+
+        <FieldCard icon={FlaskConical} tone="voz" title="Limite do teste" help="Nesta fase só um número autorizado fala por voz. Os outros recebem resposta por mensagem. Não há débito de créditos.">
+          <p className="text-sm leading-5 text-slate-700">
+            Contato final <strong>{state.ending}</strong> · {state.remaining === 1 ? "1 ligação restante" : `${state.remaining} ligações restantes`}
+            <br />Válido até {new Date(state.expires_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+            {state.max_seconds < sessionCap(saved) ? <><br />Por enquanto até {clock(state.max_seconds)} por ligação. Renove para usar os tempos definidos.</> : null}
+          </p>
+          {number("daily", "Minutos por dia", "min", 0, 120)}
+          <p className="text-xs text-slate-500">{minutesUsed} de {saved.daily} min usados hoje</p>
+          <button type="button" className={cn(action, "w-fit border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50")} disabled={busy || active} onClick={() => control("renew", true)}>
+            <RotateCw className="h-4 w-4" /> Renovar teste
           </button>
-        )}
+        </FieldCard>
       </div>
-      {state.muted && (
-        <p>
-          A voz está silenciada. Novas ligações não serão atendidas até você
-          retomar a voz.
-        </p>
-      )}
-      <small>Os controles abaixo têm efeito imediato.</small><div className="grid gap-x-4 md:grid-cols-3">
-        {settings.map(([key, label, Icon]) => (
-          <label
-            className="flex cursor-pointer items-center gap-2 py-2 text-sm"
-            key={key}
-          >
-            <Icon className="text-blue-700" size={16} />
-            <span className="flex-1">{label}</span>
-            <input
-              type="checkbox"
-              role="switch"
-              className="h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-slate-300 p-0.5 checked:bg-blue-600 disabled:opacity-50 before:block before:size-4 before:rounded-full before:bg-white checked:before:translate-x-4"
-              disabled={
-                busy ||
-                !state.enabled ||
-                (key === "callbacks" && !state.outbound)
-              }
-              checked={
-                state[key] &&
-                state.enabled &&
-                (key !== "callbacks" || state.outbound)
-              }
-              onChange={(e) => update(key, e.target.checked)}
-            />
-          </label>
-        ))}
-      </div>
-      <VoiceOptions state={state} busy={busy} onSave={async(policy)=>{
-        if(busy)return false;
-        revision.current++;setBusy(true);
-        try{const r=await post<Result>({action:"receiver",line,policy,revision:state.changed_at});setState(r.receiver);setError("");return true}
-        catch{setError("Não foi possível salvar. Confira o estado da linha.");return false}finally{setBusy(false)}
-      }}/>
-      <p className="rounded-lg bg-blue-50 p-3">
-        <strong>Antes de ligar ou retornar, mesmo com horário marcado</strong>,
-        o agente envia “Posso te ligar agora?” pelo WhatsApp e aguarda a
-        confirmação do contato. Sem resposta ou em caso de dúvida, não liga.
-        Cada confirmação permite uma única tentativa.
-      </p>
-      <p>
-        Saídas e retornos exigem reserva válida na Agenda pelo WhatsApp do contato de teste.
-        Ativar uma opção não inicia chamadas. Desligar o atendimento encerra a
-        ligação em curso.
-      </p>
+
+      {edited ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" disabled={locked || !valid} data-connecty-contrast="dark" className={cn(action, "connecty-dark-action border-blue-700 text-white")} style={{ background: "#1d4ed8" }}
+            onClick={async () => { if (await savePolicy(draft)) setDraft({}); }}>
+            Salvar horários e tempos
+          </button>
+          <button type="button" className={cn(action, "border-transparent text-slate-600 hover:bg-slate-100")} onClick={() => setDraft({})}>Descartar</button>
+          {!valid ? <span className="text-sm text-rose-700">Confira os horários e os números.</span> : active ? <span className="text-sm text-slate-600">Disponível quando a ligação terminar.</span> : null}
+        </div>
+      ) : null}
     </section>
+  );
+}
+
+type Look = { icon: LucideIcon; title: string; text: string; color: string; soft: string; border: string };
+const readyView: Look = { icon: CheckCircle2, title: "Pronto para atender", text: "O motor de voz está conectado e esperando ligações.", color: "#047857", soft: "#ECFDF5", border: "#A7F3D0" };
+const inCall: Look = { icon: PhoneCall, title: "Em ligação", text: "Quem ligar agora recebe uma mensagem avisando.", color: "#1D4ED8", soft: "#EFF6FF", border: "#BFDBFE" };
+const turnedOff: Look = { icon: Power, title: "Atendimento por voz desligado", text: "Quem ligar recebe uma resposta por mensagem.", color: "#475569", soft: "#F8FAFC", border: "#E2E8F0" };
+const blocked: Look = { icon: AlertTriangle, title: "Não vai atender agora", text: "", color: "#B45309", soft: "#FFFBEB", border: "#FDE68A" };
+
+export function VoiceEmpty({ icon, title, text }: { icon: "connect" | "test"; title: string; text: string }) {
+  const Icon = icon === "connect" ? Unplug : FlaskConical;
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg" style={{ background: iconTones.voz.soft, color: iconTones.voz.color }}>
+        <Icon className="h-5 w-5" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-slate-900">{title}</p>
+        <p className="mt-0.5 text-sm leading-5 text-slate-600">{text}</p>
+      </div>
+    </div>
   );
 }

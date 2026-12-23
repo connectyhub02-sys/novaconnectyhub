@@ -1,8 +1,9 @@
 import {isVoiceService} from "@/lib/voice-pilot/brief";
-import {policySchema} from "@/lib/voice-pilot/policy";
+import {policyFor,policySchema,sessionCap} from "@/lib/voice-pilot/policy";
+import {receiverView} from "@/lib/voice-pilot/receiver-view";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { readVoiceControl,voiceStatus } from "@/lib/voice-pilot/line-control";
+import { readVoiceControl } from "@/lib/voice-pilot/line-control";
 import { rehearsal, command } from "@/lib/voice-pilot/rehearsal";
 import { getAppBaseUrl } from "@/lib/client-os/guided-oauth";
 import { pilotScope, type Scope } from "@/lib/voice-pilot/access";
@@ -23,6 +24,7 @@ const response = (value: unknown, status = 200) =>
     status,
     headers: { "Cache-Control": "no-store" },
   });
+const renewal={calls:10,hours:72};
 const requestSchema = z
   .object({
     action: z.enum([
@@ -45,7 +47,7 @@ const requestSchema = z
     ]),
     line: z.string().uuid().optional(),
     policy:policySchema.optional(),details:z.boolean().optional(),
-    control:z.enum(["enabled","receive","outbound","callbacks","muted","hangup"]).optional(),
+    control:z.enum(["enabled","receive","outbound","callbacks","muted","hangup","renew"]).optional(),
     value:z.boolean().optional(),revision:z.string().max(48).optional(),session:z.string().uuid().optional(),
     product: z.enum(["contacts", "drive", "meet"]).optional(),
     page: z.string().max(2048).optional(),
@@ -73,32 +75,36 @@ async function execute(
     if(!rest.profile.isPlatformAdmin||!p.line)throw Error("line");
     const current=await readVoiceControl(db,org,p.line);
     if(!current)return {receiver:null};
+    const view=(c:typeof current)=>receiverView(db,org,p.line!,c);
     const key={organization_id:org,line_id:p.line};
     if(p.policy){
       if(p.control||current.changed_at!==p.revision||current.session_id)throw Error("conflict");
       if(p.policy.voice)throw Error("selection");
-      const r=await db.from("voice_line_controls").update({policy:p.policy,changed_at:new Date().toISOString()}).match({...key,changed_at:p.revision}).is("session_id",null).select("line_id").single();
+      const r=await db.from("voice_line_controls").update({policy:p.policy,max_seconds:sessionCap(p.policy),changed_at:new Date().toISOString()}).match({...key,changed_at:p.revision}).is("session_id",null).select("line_id").single();
       if(!r.data)throw Error("conflict");
       const next=await readVoiceControl(db,org,p.line);
-      return {receiver:next?voiceStatus(next):null}
+      return {receiver:next?await view(next):null}
     }
-    if(!p.control&&!p.details)return {receiver:voiceStatus(current)};
+    if(!p.control&&!p.details)return {receiver:await view(current)};
     if(!p.control){
       const [events,queue]=await Promise.all([
         db.from("voice_sdr_events").select("id,created_at,result,kind,seconds,reserved").match(key).order("created_at",{ascending:false}).limit(15),
         db.from("customer_agenda_bookings").select("id,starts_at,service:customer_agenda_resources!inner(service_name),lead:leads!inner(phone_number),chat:conversations!inner(whatsapp_instance_id)").match({organization_id:org,status:"booked","lead.phone_number":current.authorized_phone,"chat.whatsapp_instance_id":p.line}).gt("ends_at",new Date().toISOString()).order("starts_at").limit(20)
       ]);
-      return {receiver:voiceStatus(current),events:events.data,queue:queue.data?.flatMap((b)=>{const name=(Array.isArray(b.service)?b.service[0]:b.service)?.service_name;return isVoiceService(name)?[{id:b.id,starts_at:b.starts_at,name}]:[]})??null}
+      return {receiver:await view(current),events:events.data,queue:queue.data?.flatMap((b)=>{const name=(Array.isArray(b.service)?b.service[0]:b.service)?.service_name;return isVoiceService(name)?[{id:b.id,starts_at:b.starts_at,name}]:[]})??null}
     }
     if(current.changed_at!==p.revision||typeof p.value!=="boolean")throw Error("conflict");
     const end=p.control==="hangup";
     if(end&&(!current.session_id||current.session_id!==p.session))throw Error("conflict");
-    const patch=end?{stop_session:current.session_id}:{[p.control]:p.value};
+    const renew=p.control==="renew";
+    if(renew&&current.session_id)throw Error("conflict");
+    // Renovar repõe um lote pequeno. O gasto do dia continua limitado pelos minutos diários.
+    const patch=end?{stop_session:current.session_id}:renew?{remaining:renewal.calls,max_seconds:sessionCap(policyFor(current.policy)),expires_at:new Date(Date.now()+renewal.hours*3600000).toISOString()}:{[p.control]:p.value};
     const where={organization_id:org,line_id:p.line,changed_at:current.changed_at,...(end?{session_id:p.session}:{})};
     const save=await db.from("voice_line_controls").update({...patch,changed_at:new Date().toISOString()}).match(where).select("line_id").single();
     if(save.error)throw Error("conflict");
     const next=await readVoiceControl(db,org,p.line);
-    return {receiver:next?voiceStatus(next):null};
+    return {receiver:next?await view(next):null};
   }
   const links = () => db.from("pilot_google_links");
   const owner = { organization_id: org, user_id: user };
@@ -156,6 +162,12 @@ async function execute(
     const items = await callOrkesio<{
       messages: Parameters<typeof recentCallFromMessage>[0][];
     }>(inbox, { path: "/messages", query: { category: "call", limit: 30 } });
+    // A operadora nem sempre informa a duração. O motor registra o início e o tempo das ligações que ele atendeu.
+    const measured = await db.from("voice_sdr_events").select("kind,seconds,created_at")
+      .match({ organization_id: org, line_id: data.id }).gt("seconds", 0).order("created_at", { ascending: false }).limit(60);
+    const engineSeconds = (at: Date | null, inbound: boolean) => at
+      ? measured.data?.find((e) => (e.kind === "incoming") === inbound && Math.abs(Date.parse(e.created_at) - at.getTime()) < 60000)?.seconds ?? null
+      : null;
     return {
       calls: items.messages.flatMap((m) => {
         const r = recentCallFromMessage(m);
@@ -175,7 +187,7 @@ async function execute(
               typeof m.duration_seconds === "number" &&
               m.duration_seconds >= 0
                 ? r.durationSeconds
-                : null,
+                : engineSeconds(r.at, r.direction === "in"),
             ending: r.phone?.slice(-4),
           },
         ];

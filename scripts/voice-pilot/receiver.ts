@@ -3,7 +3,7 @@ import {getContractAccess} from "@/lib/billing/contract-access";
 import {resolveConversationSender} from "@/lib/whatsapp/conversation-sender";
 import {offerMissed} from "./missed";
 import {scheduler} from "./sdr";
-import {permits,policyFor} from "@/lib/voice-pilot/policy";
+import {policyFor} from "@/lib/voice-pilot/policy";
 import { chromium, type Browser } from "playwright-core";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
@@ -14,10 +14,13 @@ import { callOrkesio, loadOrkesioInbox } from "@/lib/orkesio/client";
 import {
   readVoiceControl,
   voiceRoute,
+  voiceIdleReason,
   controlFields,
   type VoiceControl,
 } from "@/lib/voice-pilot/line-control";
 import { isHumanInterventionActive } from "@/lib/whatsapp/human-intervention";
+import {agentVoicePrompt,callContext} from "@/lib/voice-pilot/brief";
+import {normalizeAgentPromptBuilderConfig,promptBuilderMetadataKey} from "@/lib/whatsapp/agent-prompt-templates";
 import type {} from "./worker";
 
 const db = createServiceClient();
@@ -117,7 +120,16 @@ async function run() {
     return;
   }
   const name = "ConnectyHub • recepção interna Eliane";
-  let agent = "";
+  let agent = "",
+    // O agente remoto só é refeito quando voz, limite ou orientações mudam de verdade.
+    signature = "",
+    knowledge = "",
+    maxSeconds = config.max_seconds;
+  const loadKnowledge = async () => {
+    const own = await db.from("agent_registry").select("metadata").match({ id: line.metadata.agent_id, organization_id: org.id }).maybeSingle();
+    const meta = own.data?.metadata ?? (await db.rpc("agenda_internal_channel_agents", { p_org: org.id }).select("metadata").eq("id", line.metadata.agent_id).maybeSingle()).data?.metadata;
+    return meta ? agentVoicePrompt(normalizeAgentPromptBuilderConfig(meta[promptBuilderMetadataKey])) : "";
+  };
   async function remove() {
     if (!agent) return;
     await xi("convai/agents/" + encodeURIComponent(agent), "DELETE");
@@ -126,7 +138,9 @@ async function run() {
     report("Agente do piloto removido");
   }
   const register = async (brief?:{first:string;prompt:string}) => {
-    if (agent) return;
+    const wanted = JSON.stringify([voiceId, maxSeconds, knowledge, brief ?? null]);
+    if (agent && signature === wanted) return;
+    if (agent) await remove();
     await xi("voices/" + encodeURIComponent(voiceId));
     if (existsSync(agentFile)){
       const previous=readFileSync(agentFile,"utf8").trim();
@@ -145,8 +159,8 @@ async function run() {
             prompt: {
               llm: "gemini-2.5-flash",
               timezone: "America/Sao_Paulo",
-              prompt:brief?"Você é a Eliane, assistente de IA da ConnectyHub. Fale com naturalidade em português brasileiro, com frases curtas. Não invente preços, ações nem compromissos. Oriente continuar por WhatsApp para ações no painel. "+brief.prompt:
-                "Você é Eliane, assistente de IA da ConnectyHub com voz autorizada, em atendimento por telefone. Fale português brasileiro, de forma natural, com frases curtas. Ouça a pessoa, aceite interrupções e responda ao assunto dela. É uma chamada recebida, nunca diga que não pode atender. Se for teste, converse normalmente e responda diretamente. Em suporte, resolva uma dúvida de cada vez, sem qualificação comercial. Se houver interesse comercial, pergunte uma coisa por vez sobre ramo, volume de mensagens e objetivo, sem repetir respostas. Explique somente os recursos pertinentes da ConnectyHub: atendimento integrado pelo WhatsApp, catálogo e pedidos, CRM, automações, agenda com Google Meet e assistência do Max. Não invente preços, promessas, ações, dados de cadastro nem agendamento. Não há ferramentas de envio ou reserva neste teste. Não solicite senhas. Para ações que exigem acesso ao painel, oriente continuar pelo WhatsApp. Não tente se passar por uma pessoa.",
+              prompt:brief?"Você é a Eliane, assistente de IA da ConnectyHub. Fale com naturalidade em português brasileiro, com frases curtas. Não invente preços, ações nem compromissos. Oriente continuar por WhatsApp para ações no painel. "+brief.prompt+knowledge:
+                "Você é Eliane, assistente de IA da ConnectyHub com voz autorizada, em atendimento por telefone. Fale português brasileiro, de forma natural, com frases curtas. Ouça a pessoa, aceite interrupções e responda ao assunto dela. É uma chamada recebida, nunca diga que não pode atender. Se for teste, converse normalmente e responda diretamente. Em suporte, resolva uma dúvida de cada vez, sem qualificação comercial. Se houver interesse comercial, pergunte uma coisa por vez sobre ramo, volume de mensagens e objetivo, sem repetir respostas. Explique somente os recursos pertinentes da ConnectyHub: atendimento integrado pelo WhatsApp, catálogo e pedidos, CRM, automações, agenda com Google Meet e assistência do Max. Não invente preços, promessas, ações, dados de cadastro nem agendamento. Não há ferramentas de envio ou reserva neste teste. Não solicite senhas. Para ações que exigem acesso ao painel, oriente continuar pelo WhatsApp. Não tente se passar por uma pessoa."+knowledge,
             },
           },
           tts: {
@@ -155,7 +169,7 @@ async function run() {
             agent_output_audio_format: "pcm_16000",
           },
           asr: { user_input_audio_format: "pcm_16000" },
-          conversation: { max_duration_seconds: config!.max_seconds },
+          conversation: { max_duration_seconds: maxSeconds },
         },
         platform_settings: {
           auth: { enable_auth: true },
@@ -178,11 +192,12 @@ async function run() {
       check.platform_settings.privacy?.record_voice !== false ||
       check.conversation_config?.tts?.voice_id !== voiceId ||
       check.conversation_config.conversation.max_duration_seconds !==
-        config!.max_seconds
+        maxSeconds
     ) {
       agent = "";
       return fail("settings");
     }
+    signature = wanted;
     report("Voz e configuração privada verificadas");
   };
   const token = async () => {
@@ -212,10 +227,11 @@ async function run() {
     });
     if (!Array.isArray(engines.items) || engines.items.length)
       return fail("line occupied");
-    const policy=policyFor(c.policy);
     const selected=await voice();
     if(!selected)return fail("consent");
     if(voiceId!==selected){await remove();voiceId=selected}
+    maxSeconds=c.max_seconds;
+    knowledge=await loadKnowledge();
     await register();
     let session = "",
       live = false,
@@ -229,14 +245,10 @@ async function run() {
     const service=scheduler(db,key,phone,line!.metadata.agent_id,read,available,()=>offerMissed(db,inbox,key,phone,line!.metadata.agent_id,read,available,since));
     let monitor: ReturnType<typeof setInterval> | undefined;
     let protect: ReturnType<typeof setTimeout> | undefined;
+    // Mudar uma opção no painel não derruba o motor: cada decisão relê os controles atuais.
     const valid = (s: VoiceControl | null) =>
-      !!s &&
-      s.enabled && s.authorized_phone===phone && s.changed_at===c.changed_at && Date.parse(s.expires_at)>Date.now() &&
-      (s.receive || (s.outbound && policy.scheduled)) &&
-      !s.muted &&
-      !s.session_id &&
-      s.remaining > 0 &&
-      s.max_seconds === c.max_seconds;
+      !!s && s.authorized_phone===phone && !s.session_id && s.max_seconds===c.max_seconds && !voiceIdleReason(s);
+    let seen: VoiceControl = c;
     const claim = async (caller: string, id: string, from: string) => {
       if (session || shutdown || !id || id.length > 160 || !from) return null;
       if (caller && caller !== phone) return null;
@@ -289,6 +301,7 @@ async function run() {
       ]);
       if (
         !chat.data ||
+        !chat.data.lead_id ||
         isHumanInterventionActive(chat.data.metadata) ||
         !binding.data ||
         binding.data.metadata?.agent_id !== line!.metadata.agent_id ||
@@ -340,7 +353,8 @@ async function run() {
       if(log.error)return fail("log");
       eventId=unique;
       report("Chamada autorizada, atendendo");
-      return {url:link,seconds:cap,warn:policy.warn};
+      const context=await callContext(db,org!.id,chat.data.lead_id,chatId).catch(()=>"");
+      return {url:link,seconds:cap,warn:policyFor(current.policy).warn,context};
     };
     try {
       browser = await chromium.launch({
@@ -381,22 +395,24 @@ async function run() {
           await register(ticket.permission.brief);
           const link=(await xi("convai/conversation/get-signed-url?agent_id="+encodeURIComponent(agent))).signed_url;
           if(typeof link!=="string"||!link.startsWith("wss://")||await voice()!==voiceId)return fail("voice");
-          const cap=await service.limit(c,ticket.kind,ticket.end-26000);
+          const latest=await read();
+          if(!latest||!valid(latest))return fail("inactive");
+          const cap=await service.limit(latest,ticket.kind,ticket.end-26000);
           if(cap<10||closed||shutdown)return fail("limit");
           await ticket.permission.claim();
           if(closed||shutdown)return fail("inactive");
           const id=randomUUID();
           const claimed=await table().update({
-            session_id:id,stop_session:null,remaining:c.remaining-1,worker_status:"connecting",heartbeat_at:now(),last_attempt_at:now()
-          }).match({...key,enabled:true,muted:false,outbound:true,authorized_phone:phone,remaining:c.remaining,changed_at:c.changed_at,...(ticket.kind==="callback"?{callbacks:true}:{})})
+            session_id:id,stop_session:null,remaining:latest.remaining-1,worker_status:"connecting",heartbeat_at:now(),last_attempt_at:now()
+          }).match({...key,enabled:true,muted:false,outbound:true,authorized_phone:phone,remaining:latest.remaining,changed_at:latest.changed_at,...(ticket.kind==="callback"?{callbacks:true}:{})})
             .is("session_id",null).gt("expires_at",now()).select("line_id").single();
           if(!claimed.data)return fail("reservation");
           session=id;
           protect=setTimeout(()=>void browser?.close(),(cap+35)*1000);
           const updated=await db.from("voice_sdr_events").update({result:"Confirmada · chamando",reserved:cap}).match({...key,id:eventId}).select("id").single();
           const current=await read();
-          if(!updated.data||!current||current.session_id!==id||current.changed_at!==c.changed_at||current.stop_session||!(await ticket.permission.stillConfirmed(id))||closed||shutdown)return fail("revoked");
-          return {url:link,phone,seconds:cap,warn:policy.warn}
+          if(!updated.data||!current||current.session_id!==id||current.changed_at!==latest.changed_at||current.stop_session||!(await ticket.permission.stillConfirmed(id))||closed||shutdown)return fail("revoked");
+          return {url:link,phone,seconds:cap,warn:policyFor(latest.policy).warn}
         }catch{
           await service.finish(ticket.event,"Saída bloqueada antes da discagem",0);
           eventId="";
@@ -416,7 +432,9 @@ async function run() {
         lastProgress = Date.now();
         if (shutdown) return { stop: true, muted: true };
         if(!session&&status==="ready"&&!outgoing&&service.hasTicket())return {stop:false,muted:false,dial:true};
-        if (!session && lastStatus === status && Date.now() - lastPulse < 10000)
+        // Entre uma leitura e outra, só procura um "pode ligar" recém-confirmado.
+        if(!session&&!outgoing&&status==="ready"&&lastStatus===status)void service.poll(seen).catch(()=>report("Falha na consulta SDR"));
+        if (!session && lastStatus === status && Date.now() - lastPulse < 5000)
           return { stop: false, muted: false };
         if (!session && !outgoing && (await configuredVoice()) !== voiceId)
           return {stop:true,muted:true};
@@ -432,7 +450,7 @@ async function run() {
         if (started !== session) return { stop: false, muted: false };
         const state = row.data as VoiceControl | null;
         if (!state) return { stop: true, muted: true };
-        if(!session&&status==="ready"&&valid(state)&&!outgoing)void service.poll(state).catch(()=>report("Falha na consulta SDR"));
+        seen=state;
         if (status !== lastStatus) report("Motor " + status);
         lastPulse = Date.now();
         lastStatus = status;
@@ -463,10 +481,13 @@ async function run() {
             ? "Conversa atendida"
             : outcome.ok
               ? "Áudio enviado"
-              : "Sem áudio de resposta";
+              : !session
+                ? "Sem ligação"
+                : "Sem áudio de resposta";
         report(
           JSON.stringify({
             result,
+            motivo: outcome.reason,
             seconds,
             turns: outcome.turns,
             received: outcome.received,
@@ -501,12 +522,8 @@ async function run() {
   try {
     while (!shutdown) {
       const s = await read();
-      if (
-        !s ||
-        s.authorized_phone !== phone ||
-        Date.parse(s.expires_at) <= Date.now()
-      )
-        break;
+      // Trocar o contato autorizado exige recomeçar com a nova identidade (o contêiner reinicia).
+      if (!s || s.authorized_phone !== phone) return fail("contact changed");
       if (s.session_id) {
         if (s.heartbeat_at && Date.parse(s.heartbeat_at) < Date.now() - 60000) {
           await table()
@@ -525,14 +542,11 @@ async function run() {
         await wait(3500);
         continue;
       }
-      if (!s.remaining) {
-        await idleUpdate("exhausted");
-        break;
-      }
-      const p=policyFor(s.policy);
-      if (!s.enabled || !(s.receive&&permits(p,"incoming") || s.outbound&&p.scheduled&&p.daily>0) || s.muted) {
-        await idleUpdate("paused");
-        await wait(6000);
+      const idle = voiceIdleReason(s);
+      if (idle) {
+        // Continua vivo: ao renovar ou religar no painel, volta sozinho em segundos.
+        await idleUpdate(idle === "exhausted" ? "exhausted" : "paused");
+        await wait(4000);
         continue;
       }
       await idleUpdate("connecting");

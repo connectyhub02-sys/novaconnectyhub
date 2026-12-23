@@ -2,15 +2,17 @@
 
 ## Testar o SDR com a linha interna
 
-Abra **Atendimento → Agentes → Eliane → Editar agente → Ligações pelo WhatsApp**. Em Ligações, confira Realizar chamadas, Realizar ligações agendadas e Prospecção comercial. Em Tempo e consumo, confira a duração por tipo, o aviso de encerramento e os minutos por dia. O menor limite prevalece, inclusive o teto de 90 segundos do piloto. O aviso orienta a voz a concluir a conversa e não prolonga a sessão.
+Abra **Atendimento → Agentes → Eliane → Comportamento → Ligações de WhatsApp**. Em Ligações, confira Realizar chamadas, Realizar ligações agendadas e Prospecção comercial. Em Tempo e consumo, confira a duração por tipo, o aviso de encerramento e os minutos por dia. O menor limite prevalece, inclusive o teto de 90 segundos do piloto. O aviso orienta a voz a concluir a conversa e não prolonga a sessão.
 
-Pelo WhatsApp autorizado, peça uma ligação comercial, combine um horário livre e verifique a reserva em SDR e histórico. Aguarde a pergunta enviada pelo receptor no início do horário. Para permitir uma tentativa, envie “Pode ligar agora” como mensagem nova na mesma conversa. Uma chamada perdida elegível pode gerar um convite para combinar o retorno, sujeito às mesmas regras de reserva e confirmação. O resultado e a duração alimentam a Central de Inteligência. Não registrar áudio ou transcrição no CRM.
+Pelo WhatsApp autorizado, peça uma ligação comercial, combine um horário livre e verifique a reserva em Atendimento → Ligações → Histórico do SDR. Aguarde a pergunta enviada pelo receptor no início do horário. Para permitir uma tentativa, envie “Pode ligar agora” como mensagem nova na mesma conversa. Uma chamada perdida elegível pode gerar um convite para combinar o retorno, sujeito às mesmas regras de reserva e confirmação. O resultado e a duração alimentam a Central de Inteligência. Não registrar áudio ou transcrição no CRM.
+
+A seção Voz do agente controla também a identidade de voz para as ligações. O receptor verifica o identificador salvo na linha e a aprovação da voz da empresa, sem recorrer a outro clone se a voz estiver indisponível. Trocas de voz passam a valer para as próximas sessões. A voz do piloto deve estar cadastrada como voz aprovada da empresa.
 
 A migração 0344 acrescenta a política de voz e os eventos do piloto. O diagnóstico `docker exec connectyhub-voice-receiver node app.cjs --check-sdr` confere pré-requisitos sem discar. Antes de reverter o painel, desative o atendimento, confirme ausência de chamada e pare o receptor SDR. Preserve os eventos e as permissões consumidas.
 
 ## Testar a recepção
 
-No painel administrativo, abra **Atendimento → Ligações → Atividade** e escolha a linha da Eliane. Confira se a seção Atendimento por voz informa “Aguardando ligação”, se há saldo de testes e se Receber chamadas está marcado. Use o WhatsApp autorizado para fazer uma ligação de áudio. A voz se apresenta como assistente de IA e pergunta como pode ajudar. O teste não autoriza gravações, uso de câmera, agendamentos durante a chamada nem repasse de custo ao cliente.
+No painel administrativo, abra **Atendimento → Agentes → Eliane → Comportamento → Ligações de WhatsApp**. Confira se a seção Atendimento por voz informa “Aguardando ligação”, se há saldo de testes e se Receber chamadas está marcado. Use o WhatsApp autorizado para fazer uma ligação de áudio. A voz se apresenta como assistente de IA e pergunta como pode ajudar. O teste não autoriza gravações, uso de câmera, agendamentos durante a chamada nem repasse de custo ao cliente.
 
 O botão Silenciar voz interrompe a fala e preserva a escuta da chamada em curso. Retomar voz libera a fala. Encerrar chamada encerra apenas a sessão exibida. Desligar atendimento interrompe a chamada e desativa a recepção automática do piloto. Com o piloto desativado, volta a regra anterior de atendimento por mensagem. A interface de Retornos e SDR continua sendo um simulador separado.
 
