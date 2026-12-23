@@ -63,3 +63,18 @@ describe("place", () => {
     expect(local.country).toBe(false); expect(planProblems(local)).toContain("Escolha onde anunciar.");
   });
 });
+describe("Google limits", () => {
+  const refusal = (e: object) => ({ error: { details: [{ errors: [e] }] } });
+  it("says when the daily limit comes back and names the sensitive word", async () => {
+    const { googleAdsMessage } = await import("@/lib/google-ads/errors");
+    expect(googleAdsMessage(refusal({ errorCode: { quotaError: "RESOURCE_EXHAUSTED" }, message: "Too many requests. Retry in 32038 seconds." }), 429)).toContain("cerca de 9 horas");
+    expect(googleAdsMessage(refusal({ errorCode: { quotaError: "RESOURCE_EXHAUSTED" }, message: "Too many requests. Retry in 20 seconds." }), 429)).toContain("alguns minutos");
+    expect(googleAdsMessage(refusal({ errorCode: { policyViolationError: "POLICY_ERROR" }, message: "x", trigger: { stringValue: "ensaio gestante" }, details: { policyViolationDetails: { externalPolicyDescription: "Your ad violates the Personalized advertising policy" } } }), 400)).toMatch(/sensível.*ensaio gestante/);
+  });
+  it("repeats a panel read only after a change or a refresh", async () => {
+    const { cachedReads, forgetReads } = await import("@/lib/google-ads/client"); let calls = 0;
+    const ctx = { organizationId: "o1", customerId: "1", search: async () => { calls++; return []; } } as unknown as Parameters<typeof cachedReads>[0];
+    await cachedReads(ctx).search("q"); await cachedReads(ctx).search("q"); expect(calls).toBe(1);
+    await cachedReads(ctx, true).search("q"); expect(calls).toBe(2); forgetReads("o1"); await cachedReads(ctx).search("q"); expect(calls).toBe(3);
+  });
+});

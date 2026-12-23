@@ -6,7 +6,7 @@ import { analyzeAccount, generateAiPlan, parseAiBrief, quoteAiPlan } from "@/lib
 import { createVisitorAudience, listAudiences } from "@/lib/google-ads/audiences";
 import { listGoogleAlerts, listGoogleReports, listRules, loadGoogleAdsSettings, markGoogleAlertsRead, previewRule, saveGoogleAdsSettings, saveGoogleReport, saveRule, toggleRule } from "@/lib/google-ads/automation";
 import { readAlertSettings } from "@/lib/google-ads/automation-model";
-import { loadGoogleAds } from "@/lib/google-ads/client";
+import { cachedReads, forgetReads, loadGoogleAds } from "@/lib/google-ads/client";
 import { conversionKinds, createConversion, listConversions, salesAvailable, salesSummary, setPrimary, type ConversionKind } from "@/lib/google-ads/conversions";
 import { keywordForecast, keywordIdeas } from "@/lib/google-ads/keywords";
 import { importGoogleLeads, listGoogleLeads } from "@/lib/google-ads/leads";
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     if (view === "leads") { const [leads, settings] = await Promise.all([listGoogleLeads(client, organizationId), loadGoogleAdsSettings(client, organizationId)]); return privateJson({ leads, enabled: settings.leads }); }
     if (view === "geocode") return privateJson({ point: q.has("lat") ? await reverseGeocode(client, Number(q.get("lat")), Number(q.get("lng"))) : await geocode(client, q.get("q") ?? "") });
     if (view === "company_pin") return privateJson({ pin: await companyPin(client, organizationId) });
-    const ctx = await loadGoogleAds(client, organizationId);
+    const ctx = cachedReads(await loadGoogleAds(client, organizationId), q.has("fresh"));
     switch (view) {
       case "overview": return privateJson(await readOverview(ctx, since, until));
       case "manager": { const level = q.get("level"); if (!isLevel(level)) throw Error("Lista inválida."); return privateJson({ rows: await readManager(ctx, { level, since, until, campaignId: campaign, adGroupId: q.get("group") ?? undefined }) }); }
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
       case "alerts_save": await saveGoogleAdsSettings(client, organizationId, userId, { alerts: readAlertSettings(b.settings) }); return privateJson({ ok: true });
       case "report_save": return privateJson(await saveGoogleReport(client, organizationId, userId, b));
     }
-    const ctx = await loadGoogleAds(client, organizationId);
+    const ctx = await loadGoogleAds(client, organizationId); forgetReads(organizationId);
     switch (action) {
       case "ideas": return privateJson(await keywordIdeas(ctx, { seeds: strings(b.seeds), url: text(b.url), places: b.places ? normalizePlan(b.places) : undefined }));
       case "forecast": return privateJson({ forecast: await keywordForecast(ctx, normalizePlan(b.plan)) });

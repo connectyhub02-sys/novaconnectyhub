@@ -18,7 +18,7 @@ export function useView<T>(api: Api, view: string, params: Record<string, string
   const key = JSON.stringify([view, params]), [state, setState] = useState<{ key: string; data: T | null; error: string }>({ key: "", data: null, error: "" }), [turn, setTurn] = useState(0);
   useEffect(() => {
     if (!enabled) return; const abort = new AbortController(), [v, p] = JSON.parse(key) as [string, Record<string, string>];
-    api.get<T>(v, p, abort.signal).then(data => { if (!abort.signal.aborted) setState({ key: key + turn, data, error: "" }); }).catch(e => { if (!abort.signal.aborted) setState({ key: key + turn, data: null, error: e instanceof Error ? e.message : "Falha ao carregar." }); });
+    api.get<T>(v, turn ? { ...p, fresh: "1" } : p, abort.signal).then(data => { if (!abort.signal.aborted) setState({ key: key + turn, data, error: "" }); }).catch(e => { if (!abort.signal.aborted) setState({ key: key + turn, data: null, error: e instanceof Error ? e.message : "Falha ao carregar." }); });
     return () => abort.abort();
   }, [api, key, turn, enabled]);
   return { data: state.data, error: state.key === key + turn ? state.error : "", loading: enabled && state.key !== key + turn, reload: useCallback(() => setTurn(t => t + 1), []) };

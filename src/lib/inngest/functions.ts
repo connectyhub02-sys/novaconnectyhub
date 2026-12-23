@@ -889,7 +889,7 @@ export const functions = [
     reports:await step.run("queue-google-ads-reports",async()=>{const {sendGoogleReports}=await import("@/lib/google-ads/automation");return sendGoogleReports(createServiceClient());}),
     rules:await step.run("run-google-ads-rules",async()=>{const {runGoogleRules}=await import("@/lib/google-ads/automation");return runGoogleRules(createServiceClient());}),
   })),
-  inngest.createFunction({id:"connectyhub-google-ads-leads",name:"Google Ads: leads no CRM e vendas da loja",retries:0,concurrency:{limit:1},triggers:[{cron:"*/15 * * * *"}]},async({step})=>({
+  inngest.createFunction({id:"connectyhub-google-ads-leads",name:"Google Ads: leads no CRM e vendas da loja",retries:0,concurrency:{limit:1},triggers:[{cron:"37 * * * *"}]},async({step})=>({
     leads:await step.run("import-google-leads",async()=>{const {importAllGoogleLeads}=await import("@/lib/google-ads/leads");return importAllGoogleLeads(createServiceClient());}),
     sales:await step.run("match-google-sales",async()=>{const {runGoogleSales}=await import("@/lib/google-ads/conversions");return runGoogleSales(createServiceClient());}),
   })),

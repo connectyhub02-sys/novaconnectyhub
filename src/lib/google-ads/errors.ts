@@ -44,6 +44,8 @@ const texts: Record<string, string> = {
   CUSTOMER_NOT_ALLOWLISTED_FOR_THIS_FEATURE: "O Google não liberou este recurso para a conta.",
   MISSING_CONVERSION_TRACKING: "Este tipo de lance precisa de uma conversão ativa. Configure em Conversões.",
 };
+/** Seconds Google asks to wait, or 0. */
+export const retryAfter = (message: string) => Number(/Retry in (\d+) seconds/i.exec(message)?.[1] ?? 0);
 export function googleAdsIssues(body: unknown): GoogleAdsIssue[] {
   const error = rec(rec(Array.isArray(body) ? body[0] : body).error);
   const all = list(error.details).flatMap(d => list(d.errors)), chained = (e: Record<string, unknown>) => rec(e.errorCode).mutateError === "RESOURCE_NOT_FOUND";
@@ -54,6 +56,9 @@ export function googleAdsIssues(body: unknown): GoogleAdsIssue[] {
     const value = typeof trigger.stringValue === "string" ? trigger.stringValue.slice(0, 80) : "";
     const finding = list(rec(rec(e.details).policyFindingDetails).policyTopicEntries).map(t => String(t.topic ?? "")).filter(Boolean).join(", ");
     let message = texts[code ?? ""] ?? String(e.message ?? "O Google recusou a operação.");
+    const wait = /EXHAUSTED/.test(code ?? "") ? retryAfter(String(e.message ?? "")) : 0;
+    if (wait > 1800) message = `O limite diário de consultas da ConnectyHub no Google acabou. Ele volta em cerca de ${Math.ceil(wait / 3600)} hora${wait > 3600 ? "s" : ""}. As campanhas que já estão no Google continuam rodando.`;
+    if (/personalized advertising/i.test(String(rec(rec(e.details).policyViolationDetails).externalPolicyDescription ?? ""))) message = "O Google trata este assunto como sensível (saúde, gestação, família) e não aceita o texto. Troque ou tire o item apontado.";
     if (minimum > 0) message = `O Google exige no mínimo ${(minimum / 1e6).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} por dia neste tipo de campanha.`;
     if (finding) message += ` Assunto: ${finding}.`;
     if (value) message += ` ("${value}")`;
