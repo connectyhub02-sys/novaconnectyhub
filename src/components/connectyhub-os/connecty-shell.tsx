@@ -1,4 +1,6 @@
 "use client";
+import {googleTools,googlePath} from "@/lib/voice-pilot/locations";
+import {GoogleContactsIcon} from "@/components/brand/google-pilot";
 import { ActivitySelect } from "@/components/connectyhub-os/activity-select";
 import type { AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
 import { PlanLimitDialog } from "./plan-limit-dialog";
@@ -47,6 +49,7 @@ import {
   LayoutTemplate,
   Megaphone,
   MessageCircle,
+  PhoneCall,
   PlugZap,
   Search,
   Server,
@@ -281,6 +284,7 @@ const clientSections: NavSection[] = [
       { label: "Agentes",      href: "/dashboard/whatsapp",       icon: Bot, tone: "violet" },
       { label: "Atendimento",  href: "/dashboard/atendimento",    icon: MessageCircle, tone: "blue" },
       { label: "WhatsApp Business", href: "/dashboard/whatsapp-business", icon: BadgeCheck, tone: "teal" },
+      { label: "Ligações",     href: "/dashboard/ligacoes",       icon: PhoneCall, tone: "emerald" },
       { label: "Agenda",       href: "/dashboard/agenda",         icon: CalendarDays, tone: "emerald" },
     ],
   },
@@ -424,6 +428,7 @@ function ConnectyShellRoot({
     const href = item.href.split("#")[0];
     return isAllowedHref(href) || (item.icon === "visitors" && isAllowedHref(href.replace(/\/visitantes$/, "")));
   }) ?? [];
+  const showContacts=googleTools.contacts[mode]===pathname;
   const logoTone  = "blue";
   const isAccountPage = active === "/dashboard/minha-conta" || active.startsWith("/dashboard/minha-conta/");
   const isAttendancePage = active === "/dashboard/atendimento" || active === "/admin/whatsapp/atendimento";
@@ -1200,9 +1205,11 @@ function ConnectyShellRoot({
             )}
           >
             {contextLinks.length > 1 && <nav aria-label={contextNavigation?.label} data-panel-context-nav className="ch-context-tabs">
+              {showContacts && isAllowedHref(active) && <Link href={googlePath("contacts",mode==="admin")} className="ch-context-tab"><GoogleContactsIcon size={17}/>Google Contatos</Link>}
               {contextLinks.map(item => <Link key={item.href} href={item.href} aria-current={active === item.href ? "page" : undefined} className="ch-context-tab"><AttendanceChannelIconMark icon={item.icon} />{item.label}</Link>)}
             </nav>}
             {mode === "client" && !isPlatformAdmin && !restricted ? <CompanyScopeBar pathname={pathname} /> : null}
+            {showContacts && contextLinks.length<=1 && isAllowedHref(active) && <Link href={googlePath("contacts",mode==="admin")} className="mb-2 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-blue-50"><GoogleContactsIcon size={18}/>{googleTools.contacts.title}</Link>}
             {children}
             {mode === "client" && <PlanLimitDialog />}
             {mode === "client" && !isPlatformAdmin && !restricted ? <BusinessActivityPrompt /> : null}

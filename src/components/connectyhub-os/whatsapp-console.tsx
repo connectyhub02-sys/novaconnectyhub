@@ -1,4 +1,5 @@
 "use client";
+import {DriveFileButton} from "./drive-file-button";
 import { officeAvatar, type OfficeAvatar } from "@/lib/client-os/office";
 import { QuestionVerificationPicker, UnlinkedVerifications, useAgentVerifications, type AgentVerificationsState } from "./agent-question-verifications";
 import { AgentVoiceControls } from "./agent-voice-controls";
@@ -2055,6 +2056,7 @@ export function WhatsAppConsole({
                   onImproveComplement={improveCompanyComplementWithAi}
                   knowledgeFiles={variant.hiddenTabs?.includes("files") ? null : (
                     <KnowledgeFilesPanel
+                      driveOrg={variant.entityIdKey==="companyId"?selectedCompanyId:undefined}
                       files={state.knowledge.files}
                       knowledgeUploading={knowledgeUploading}
                       onUploadFile={uploadKnowledgeFile}
@@ -4178,7 +4180,8 @@ function CloneMemoryPanel({
   );
 }
 
-function KnowledgeFilesPanel({ files, knowledgeUploading, onUploadFile }: {
+function KnowledgeFilesPanel({ driveOrg, files, knowledgeUploading, onUploadFile }: {
+  driveOrg?:string|null;
   files: KnowledgeFile[];
   knowledgeUploading: boolean;
   onUploadFile: (file: File | null) => Promise<string | null>;
@@ -4226,6 +4229,7 @@ function KnowledgeFilesPanel({ files, knowledgeUploading, onUploadFile }: {
         </>}
       </button>
     </div>
+    {driveOrg && !knowledgeUploading && <DriveFileButton key={driveOrg} org={driveOrg} onFile={file=>void submitFiles([file])}/>}
     {uploadError ? <p role="alert" className="mt-2 text-xs text-rose-700">{uploadError}</p> : null}
     {files.length ? <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto pr-1">
       {files.map(file => <div key={file.id} className="rounded-xl border px-3 py-2" style={{ background: "var(--ch-surface)", borderColor: "var(--ch-border)" }}>

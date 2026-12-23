@@ -2,6 +2,7 @@
 export const operationRoutes: Readonly<Record<string, string>> = {
   "/dashboard": "/admin/operacao/inicio",
   "/dashboard/whatsapp": "/admin/whatsapp/agentes",
+  "/dashboard/ligacoes": "/admin/whatsapp/ligacoes",
   "/dashboard/atendimento": "/admin/whatsapp/atendimento",
   "/dashboard/atendimento/visitantes": "/admin/whatsapp/atendimento/visitantes",
   "/dashboard/chat-meta": "/admin/meta",

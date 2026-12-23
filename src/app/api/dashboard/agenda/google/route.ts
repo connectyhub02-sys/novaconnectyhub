@@ -1,6 +1,6 @@
 import { NextResponse,type NextRequest } from "next/server";
 import { calendarOwner,startCalendar } from "@/lib/automations/agenda-google-oauth";
-import { requireAgendaActivation } from "@/lib/automations/agenda-activation";
+import { readAgendaActivation, requireAgendaActivation } from "@/lib/automations/agenda-activation";
 
 export const dynamic="force-dynamic";
 const reject=(error:string,status=400)=>NextResponse.json({error},{status});
@@ -14,6 +14,15 @@ export async function POST(request:NextRequest){
     const {client,org}=owner;
     const body=await request.json();
     if(body.companyId!==org) return reject("Empresa fora do painel atual.",403);
+    if(body.action==="connections"){
+      const [settings,resources,connections]=await Promise.all([
+        readAgendaActivation(client,org),
+        client.from("customer_agenda_resources").select("id,name,service_name,kind,capacity,enabled,google_connected").eq("organization_id",org).order("service_name"),
+        client.from("customer_agenda_google_connections").select("resource_id,account,meet,invite_email").eq("organization_id",org),
+      ]);
+      if(resources.error || connections.error) return reject("Não foi possível consultar os calendários.",503);
+      return NextResponse.json({enabled:settings.enabled,resources:resources.data,connections:connections.data},{headers:{"Cache-Control":"no-store"}});
+    }
     if(body.action==="retry"){
       const updated=await client.from("customer_agenda_bookings").update({google_sync_status:"pending",google_due_at:new Date().toISOString(),google_attempts:0,google_problem:null})
         .eq("organization_id",org).eq("id",body.bookingId).eq("google_sync_status","failed").in("status",["booked","cancelled"]).select("id").single();

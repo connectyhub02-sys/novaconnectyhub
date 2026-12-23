@@ -1,4 +1,5 @@
 "use client";
+import {DriveFileButton} from "./drive-file-button";
 import { FoodCompositionEditor } from "./food-composition-editor";
 import { defaultFoodComposition } from "@/lib/sales-catalog/food-composition";
 import { OperationHoursEditor } from "./operation-hours-editor";
@@ -2450,8 +2451,7 @@ export function SalesCatalogConsole({
     })));
   }
 
-  function handleCatalogImportFiles(event: ChangeEvent<HTMLInputElement>) {
-    const selectedFiles = Array.from(event.target.files ?? []).slice(0, 6);
+  function handleCatalogImportFiles(selectedFiles:File[]) {
     const option = getCatalogImportPlatformOption(catalogImportSourcePlatform);
     const invalidFiles = getInvalidCatalogImportFiles(selectedFiles, option);
 
@@ -2461,7 +2461,6 @@ export function SalesCatalogConsole({
         tone: "warning",
         message: `${option.label} aceita ${option.fileTypeLabel}. Revise: ${invalidFiles.slice(0, 3).map((file) => file.name).join(", ")}.`,
       });
-      event.currentTarget.value = "";
       return;
     }
 
@@ -5637,6 +5636,7 @@ export function SalesCatalogConsole({
                     onChange={handleFiles}
                   />
                 </label>
+                {files.length<8 && <DriveFileButton key={selectedCompanyId} org={selectedCompanyId} onFile={file=>setFiles(old=>[...old,file].slice(0,8))}/>}
               </label>
               <label className="block">
                 <FieldLabel>Status</FieldLabel>
@@ -6414,7 +6414,7 @@ function SalesCatalogImportPanel({
   title: string;
   onChangeAgentScope: (instanceId: string) => void;
   onChangeCompany: (companyId: string) => void;
-  onChangeFiles: (event: ChangeEvent<HTMLInputElement>) => void;
+  onChangeFiles: (files:File[]) => void;
   onChangeItem: (itemId: string, patch: Omit<SalesCatalogImportItemPatch, "id">) => void;
   onChangeSourcePlatform: (value: SalesCatalogImportPlatform) => void;
   onChangeSourceText: (value: string) => void;
@@ -6556,9 +6556,10 @@ function SalesCatalogImportPanel({
             multiple
             accept={selectedPlatform.accept}
             className="sr-only"
-            onChange={onChangeFiles}
+            onChange={event=>{onChangeFiles(Array.from(event.target.files??[]).slice(0,6));event.target.value="";}}
           />
         </label>
+        {files.length<6 && <DriveFileButton key={selectedCompanyId} org={selectedCompanyId} onFile={file=>onChangeFiles([...files,file])}/>}
 
         {files.length > 0 ? (
           <div className="grid gap-1.5">

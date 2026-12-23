@@ -1,5 +1,26 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Ligações, Agenda e integrações Google
+
+- Publicada a revisão 73a665ab no slot b. O slot a conserva 2be41be8. Saúde oficial confirmada, API sem sessão 401, seis rotas novas protegidas por login e verificação assinada do Inngest com 83 funções antes e depois. Sem migração. A API de repasse bloqueia chamadas diretas por /call/make e emissão direta de /calls/token. Não havia uso registrado dessas rotas na tabela de consumo consultada.
+- A agenda interna recebeu o serviço Ligação comercial com 30 minutos e uma vaga. Segunda a sexta das 9h às 18h de Brasília. As duas datas bloqueadas foram copiadas na criação. A reunião de 60 minutos continua como padrão. Mesmo responsável e ocupação comum verificados no banco e na consulta de horários com conflito injetado apenas em memória nas duas direções. Não houve reserva fictícia em produção.
+- Conferidos com sessão administrativa o serviço, os atalhos de Drive, Contatos e Pós-reunião e o bloqueio de discagem no simulador. Painel de cliente sem sessão autenticada real. O Picker continua sem chave restrita e número do projeto em produção. Integrações Google aguardam validação externa.
+- Executor local 715c233a com roteiro de voz e confirmação obrigatória. Passaram 1.083 testes selecionados em 85 arquivos, TypeScript e simulação visual em 390 e 1366 px. A linha oficial em coexistência coincide com o WhatsApp de atendimento. A qualificação interna tem oito perguntas. O executor supervisionado não foi iniciado. Nenhum disparo, ligação, envio de modelo ou débito. A fila dos painéis permanece simulada. Atendimento permanente, campanhas oficiais com agendamento e confirmação em conversa real ainda precisam de homologação. [Fluxo e limites](ligacao-comercial-2026-12-23.md).
+
+## 22/12/2026 — Atendimento → Ligações nos dois painéis
+
+- Atualização publicada 2be41be8 no slot a, retorno disponível no b com 57f8d6fe. Os 142 testes selecionados passaram. No painel administrativo autenticado, o registro sem duração passou a mostrar “Duração indisponível”. API sem sessão retornou 401. Saúde oficial e 83 funções no GET assinado do Inngest verificadas após a troca.
+
+- Publicação inicial 57f8d6fe no slot b, sobre 90fe3fc8. Migração 0342 registrada com quatro tabelas protegidas. CONNECTY_VOICE_PILOT=all habilita o recurso nas contas com acesso ao painel. Caminhos /dashboard/ligacoes e /admin/whatsapp/ligacoes. API compartilhada /api/dashboard/voice-pilot, empresa da sessão e autorização por linha. Inngest assinado com 83 funções antes e depois.
+- Verificados o menu, a linha, o histórico e a fila com sessão administrativa. No cliente foram conferidos os testes de navegação e autorização e o redirecionamento sem login. Faltou uma sessão real de cliente. O simulador não dispara chamadas, mensagens ou cobranças. A ligação automática validada anteriormente depende do executor isolado.
+- Conferido evento de encerramento da Orkesio sem duração e com identificador privado. A ausência do campo precisa aparecer como indisponível. Seletor de novos arquivos do Drive aguarda chave restrita e número do projeto do Picker. As novas conexões Google permanecem sem homologação externa.
+
+
+## 22/12/2026 — Voz da Eliane em ligação interna e piloto Google
+
+- Um teste real de saída pelo WhatsApp com Orkesio e ElevenLabs teve atendimento confirmado. O titular avaliou a voz como natural, sem atraso perceptível. O cadastro sem o nono dígito funcionou após confirmação. O outro cadastro falhou antes de tocar. Não repetir automaticamente.
+- O agente temporário foi removido. O valor final dos provedores ainda precisa de conciliação. Sem débito de cliente. A fila, a agenda pela voz, a recepção, o suporte visual e os novos escopos do Google seguem em homologação. Painel desativado por padrão e migração apenas local. [Relatório do piloto](piloto-ligacoes-google-2026-12-22.md).
+
 ## 23/12/2026 — Meta Ads: mapa, CEPs, modelos por ramo e criação com IA (publicado, commit 90fe3fc8, slot a)
 
 - Corrigido o anúncio de vídeo para WhatsApp que a Meta recusava por causa do parâmetro `link` no botão.
@@ -19,6 +40,7 @@
 - Conferido em produção com login do titular: cidade, orla e escritório abertos, arquivos novos entregues, Inngest com 83 funções.
 - O Max do PC foi recompilado sem erro; executável anterior em `max.before-robos.exe`. Ainda não foi aberto após a atualização.
 - **Pendente:** fluidez em celular real e computador fraco. Perto das viaturas o quadro leva cerca de 14 ms, contra 9 ms da versão anterior.
+
 
 ## 22/12/2026 — Teste vencido aparece como "Teste encerrado" (publicado, commit 23530594, slot a)
 

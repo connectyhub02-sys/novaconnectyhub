@@ -33,6 +33,10 @@ type IntegrationRow = {
 
 export async function GET(request: NextRequest) {
   const calendarState = request.nextUrl.searchParams.get("state");
+  if (calendarState?.startsWith("pilot_")) {
+    const { finishPilotGoogle } = await import("@/lib/voice-pilot/google-auth");
+    return finishPilotGoogle(calendarState, request.nextUrl.searchParams.get("code"));
+  }
   if (calendarState?.startsWith("agenda_")) {
     const { finishCalendar } = await import("@/lib/automations/agenda-google-oauth");
     return finishCalendar(calendarState,request.nextUrl.searchParams.get("code") ?? undefined);

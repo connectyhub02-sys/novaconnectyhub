@@ -1,5 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { ChevronRight } from "lucide-react";
+import { GoogleCalendarIcon, GoogleMeetIcon } from "@/components/brand/google-workspace";
+import { googleHubPath, googlePath } from "@/lib/voice-pilot/locations";
 import { useState } from "react";
 import type { ClientCompany } from "@/lib/client-os/companies";
 import type { ClientSalesCatalogSettings, ClientSalesCatalogWhatsappInstance } from "@/lib/sales-catalog/shared";
@@ -14,6 +18,7 @@ export function ClientAgendaCenter({ companies, agents, initialSettings, whatsap
   whatsappInstances: ClientSalesCatalogWhatsappInstance[];
   initialCompanyId: string | null;
 }) {
+  const admin = usePathname()?.startsWith("/admin/") ?? false;
   const [companyId, setCompanyId] = useState(initialCompanyId ?? companies[0]?.id ?? "");
   const company = companies.find((item) => item.id === companyId);
   const settings = initialSettings.find((item) => item.companyId === companyId);
@@ -22,7 +27,15 @@ export function ClientAgendaCenter({ companies, agents, initialSettings, whatsap
 
   return <div className="space-y-4 p-4 sm:p-6">
     <PageHeader eyebrow="Atendimento" title="Agenda"
-      description={companies.length ? "Seus compromissos, horários e atendimentos em um só calendário." : "Cadastre sua empresa antes de configurar a agenda."}
+      titleAction={company && <>
+        <a href={googlePath("meet", admin)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-3 text-sm font-semibold text-blue-800 shadow-sm hover:bg-blue-100">
+          <GoogleMeetIcon size={21}/>Pós-reunião<ChevronRight size={16} aria-hidden="true"/>
+        </a>
+        <a href={googleHubPath("calendar", admin)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 shadow-sm hover:bg-slate-50">
+          <GoogleCalendarIcon size={20}/>Conectar ou gerenciar Google Agenda
+        </a>
+      </>}
+      description={companies.length ? "Em Pós-reunião, confira quem participou pelo Google Meet e registre o resumo e o próximo passo no CRM." : "Cadastre sua empresa antes de configurar a agenda."}
       actions={company ? companies.length > 1 ? <select aria-label="Empresa da agenda" value={companyId} onChange={(event) => setCompanyId(event.target.value)} className="h-10 max-w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
         {companies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select> : <span className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700">{company.name}</span> : undefined}

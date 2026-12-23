@@ -1,0 +1,154 @@
+.root {
+  max-width: 1140px;
+  margin: 18px auto;
+  padding: 0 12px;
+  color: #142b49;
+  font-size: 14px;
+}
+.root h1 {
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.root h2 {
+  font-weight: 650;
+  font-size: 17px;
+}
+.root small,
+.root p {
+  font-size: 13px;
+  color: #4d6381;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  border: 1px solid #dce4f1;
+  border-radius: 15px;
+  background: white;
+  overflow: hidden;
+  margin-top: 18px;
+}
+.grid nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 10px;
+  border-right: 1px solid #e5eaf1;
+}
+.grid fieldset {
+  margin: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  align-self: start;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+}
+.root button,
+.root a,
+.root input:not([type="checkbox"]),
+.root select,
+.root textarea {
+  max-width: 100%;
+  padding: 7px 11px;
+  border: 1px solid #dce4f1;
+  border-radius: 9px;
+  font-size: 13px;
+  background: white;
+  min-height: 36px;
+}
+.root button,
+.root a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 550;
+  color: #244484;
+}
+.grid nav button {
+  white-space: nowrap;
+  border: 0;
+  color: #456180;
+}
+.grid nav button[aria-current],
+.root button:enabled:hover,
+.root a:hover {
+  background: #eff4ff;
+  color: #204de2;
+}
+.root button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.row,
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.item {
+  padding: 10px 3px;
+  border-bottom: 1px solid #edf1f8;
+  overflow-wrap: anywhere;
+}
+.item small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.list {
+  max-height: 52vh;
+  overflow: auto;
+}
+.list:empty {
+  display: none;
+}
+.tag,
+.notice {
+  background: #edfaf7;
+  color: #106c59;
+  padding: 5px 11px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.root .notice {
+  background: #f0f5ff;
+  border-radius: 9px;
+  color: #20499b;
+  padding: 10px;
+}
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grid nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px;
+    border-right: 0;
+    border-bottom: 1px solid #e5eaf1;
+    padding: 8px;
+  }
+  .grid fieldset {
+    padding: 14px;
+  }
+  .grid nav button {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .root {
+    margin: 8px auto;
+    padding: 0 4px;
+  }
+  .root button,
+  .root select,
+  .root input:not([type="checkbox"]) {
+    min-height: 42px;
+  }
+  .item small {
+    margin-left: 0;
+  }
+}

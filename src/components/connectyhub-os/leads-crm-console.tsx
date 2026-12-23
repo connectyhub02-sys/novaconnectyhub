@@ -1,4 +1,6 @@
 "use client";
+import {googlePath} from "@/lib/voice-pilot/locations";
+import {GoogleDriveIcon} from "@/components/brand/google-pilot";
 import { InboxChannelMark } from "./attendance-channel-icon";
 import { attendanceChannels, attendanceLabel, isSocialChat } from "@/lib/client-os/attendance-channels";
 import { PanelTabs } from "./panel-tabs";
@@ -3978,6 +3980,7 @@ function LeadDetailsModal({
                   <p>O vínculo não confirma a titularidade do telefone.</p>
                 </section>
               )}
+              {fileSection==="resumo" && <button className="flex items-center gap-2 text-sm font-medium text-blue-700" type="button" onClick={()=>window.open(googlePath("drive",window.location.pathname.startsWith("/admin/"))+"?lead="+encodeURIComponent(lead.id),"_blank","noopener")}><GoogleDriveIcon size={17}/>Documentos do Google Drive</button>}
               <div hidden={fileSection!=="resumo"}><LeadChannels lead={lead} contacts={contacts} select={item=>{setLinked(item);if(item)setMobileTab("messages");}} /></div>
               {fileSection === "qualificacao" ? <QualificationGrid lead={lead} /> : null}
               {fileSection === "origem" ? <LeadTechnicalFile lead={lead} /> : null}

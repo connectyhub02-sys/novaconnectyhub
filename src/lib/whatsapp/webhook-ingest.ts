@@ -22,6 +22,7 @@ import {
   shouldAttemptLeadAvatarSync,
 } from "./lead-avatar-sync";
 import { normalizeWhatsappBehaviorConfig } from "./agent-behavior";
+import {explicitVoiceReply,readinessWindow} from "@/lib/voice-pilot/readiness";
 import { incomingCallLeadText, isInsideAiWindow, readIncomingCallOffer, rejectIncomingCall, type IncomingCallOffer } from "./incoming-call";
 import { matchesAgentResponsible } from "./responsible-attendance";
 import { isWhatsappHandoffNotificationRecipient } from "./handoff-notifications";
@@ -357,6 +358,25 @@ export async function ingestUazapiWebhook(input: {
     // A responsible person reporting an order stage (button, 1/2/3 or tracking code) is not a lead message:
     // the system records the stage and the agent tells the customer.
     if (message.direction === "inbound" && !message.isGroupChat && !input.suppressAgentRun) {
+      // A live, time-bound call reply belongs to the waiting executor, not the sales bot.
+      if (lead && message.providerOccurredAt && message.providerMessageId && explicitVoiceReply(message.textContent??"") &&
+          !/"(?:quotedMessage|quotedMsg|quotedMsgId|quoted_message|quoted_message_id|stanzaId|quoted)"\s*:\s*(?!"",|null|false)/i.test(JSON.stringify(payload)) &&
+          /^(conversation|extendedtextmessage|text)$/i.test(message.messageType??"")) {
+        const {data:previous}=await client.from("conversation_messages").select("payload,occurred_at,direction")
+          .eq("organization_id",instance.organization_id).eq("conversation_id",conversation.id).eq("whatsapp_instance_id",instance.id)
+          .eq("lead_id",lead.id).neq("id",savedMessage.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+        if(previous?.direction==="outbound" && previous.payload?.voice_ready===true && previous.payload?.notice_id &&
+           Date.parse(previous.occurred_at)<Date.parse(message.providerOccurredAt) &&
+           Date.now()<Date.parse(previous.occurred_at)+readinessWindow) {
+          const receipt=await client.from("customer_agenda_notices").update({reason:"voice_reply:"+savedMessage.id})
+            .eq("organization_id",instance.organization_id).eq("id",previous.payload.notice_id)
+            .eq("kind","voice_ready").eq("status","sent").is("reason",null).select("id").maybeSingle();
+          if(receipt.data){
+            await markWebhookEvent(client,eventResult.eventId,"processed","Confirmação da ligação registrada");
+            return {...baseResult,status:"processed",leadId:lead.id,conversationId:conversation.id,messageId:savedMessage.id};
+          }
+        }
+      }
       // Agenda buttons (responsible or customer): the system applies them and the agent tells the customer.
       const { handleAgendaActionReply } = await import("@/lib/automations/agenda-action-replies");
       const agendaReply = await handleAgendaActionReply(client, {

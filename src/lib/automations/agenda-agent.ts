@@ -1,4 +1,5 @@
 import "server-only";
+import {isVoiceService} from "@/lib/voice-pilot/brief";
 import { geminiLowThinkingConfig } from "@/lib/gemini/models";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GeminiCredentials } from "@/lib/gemini/credentials";
@@ -630,6 +631,7 @@ export async function prepareAgendaTools(input: {
     resources.length
       ? `Serviços com agenda: ${resources.map((resource, index) => `S${index + 1} = ${resource.service_name || resource.name} (${resource.duration_minutes} min${resource.kind === "table" ? `, ${resource.name}, até ${resource.capacity} pessoas, mesa exclusiva: pergunte o número de pessoas` : ""})${resource.kind === "service" ? ` com ${resource.name}` : ""}`).join("; ")}.`
       : "A agenda não tem serviços com horário de atendimento configurado: não ofereça horários; se o cliente quiser agendar, chame o responsável.",
+    resources.some(r => r.kind === "service" && isVoiceService(r.service_name)) ? "Se o cliente pedir uma ligação, inclusive pelo botão Agendar ligação de uma campanha, pergunte o assunto e combine o horário usando o serviço de ligação adequado. Consulte a disponibilidade. Só use agendar_horario depois de ele escolher dia e hora. O clique e a reserva não autorizam discar. Explique que será preciso responder à pergunta pelo WhatsApp na hora marcada antes de qualquer ligação. Não prometa discagem automática. Se pedir outra hora, use a remarcação." : "",
     resources.some(r => r.kind === "table") ? "Para reservas de mesa peça o tamanho do grupo, consulte uma mesa com capacidade suficiente e tente outra compatível se a primeira estiver ocupada. Não ofereça uma mesa pequena demais." : "",
     storeReference ? (items.length ? "O cliente veio da página do item I1. Para esta solicitação use I1 ao consultar e agendar. A mensagem da loja não é uma confirmação de horário." : "Referência da loja indisponível. Peça ao cliente que confirme o item antes de agendar.") : "",
     items.length ? `Itens do catálogo que se agendam: ${items.map((item, index) => `I${index + 1} = ${item.title}`).join("; ")}.` : "",
@@ -667,11 +669,12 @@ export async function prepareAgendaTools(input: {
   const confirmed = (booking: { id: string; starts_at: string; google_meet?: boolean; appointment_context?: Record<string, string | null> | null }, resource: AgendaResource) => {
     const snapshot = booking.appointment_context && Object.keys(booking.appointment_context).length ? booking.appointment_context : null;
     const address = snapshot ? snapshot.location_address : resource.location_address;
-    const url = booking.google_meet ? null : snapshot ? snapshot.location_url : resource.location_url;
+    const voice = !booking.google_meet && resource.kind === "service" && isVoiceService(resource.service_name);
+    const url = booking.google_meet || voice ? null : snapshot ? snapshot.location_url : resource.location_url;
     outcome.changed = true;
     outcome.bookingId = booking.id;
     if (url && !outcome.actionUrls.includes(url)) outcome.actionUrls.push(url);
-    return { servico: snapshot?.item_title || snapshot?.service_name || resource.service_name, quando: label(booking.starts_at), local: booking.google_meet ? "Google Meet. O link depende da criação da sala. Não invente URL nem afirme que já foi enviado." : address || (url ? "link de localização enviado junto" : "não cadastrado: combine com o responsável") };
+    return { servico: snapshot?.item_title || snapshot?.service_name || resource.service_name, quando: label(booking.starts_at), local: voice ? "Ligação pelo WhatsApp. Antes de ligar é preciso confirmar por mensagem se pode falar naquele momento." : booking.google_meet ? "Google Meet. O link depende da criação da sala. Não invente URL nem afirme que já foi enviado." : address || (url ? "link de localização enviado junto" : "não cadastrado: combine com o responsável") };
   };
   const writeError = async (message: string, resource: AgendaResource, start: Date, party: number, exclude?: string) => {
     const reasons: Record<string, string> = { SLOT_UNAVAILABLE: "Esse horário não está livre.", OUTSIDE_HOURS: "Esse horário está fora do atendimento ou numa data bloqueada.", INVALID_APPOINTMENT: "Esse horário não pode ser reservado (já passou ou os dados não conferem)." };

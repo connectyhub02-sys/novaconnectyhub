@@ -1,4 +1,5 @@
 "use client";
+import {DriveFileButton} from "./drive-file-button";
 /* eslint-disable @next/next/no-img-element -- previews use user-uploaded public media URLs */
 
 import type { ReactNode } from "react";
@@ -391,6 +392,7 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
                 <div className="mt-2 flex items-center justify-between gap-1 text-xs"><span>{index+1}</span><button type="button" disabled={index===0} aria-label={`Mover mídia ${index+1} para antes`} onClick={()=>setDraft(current=>{const media=[...current.media];[media[index-1],media[index]]=[media[index],media[index-1]];return {...current,media};})}>← Mover</button><button type="button" onClick={()=>setDraft(current=>({...current,media:current.media.filter((_,i)=>i!==index)}))}>Remover</button></div>
               </div>)}
             </div>
+            {companyId&&!uploadingMedia&&draft.media.length<10&&<DriveFileButton key={companyId} org={companyId} onFile={file=>void uploadMedia(file)}/>}
             <MediaRetentionChoice keep={keepFile} disabled={uploadingMedia} onChange={setKeepFile}/>
             <label className="grid gap-2 rounded-xl border border-slate-200 p-3 text-sm">
               <span>{uploadingMedia ? "Enviando mídia…" : `Adicionar mídia (${draft.media.length}/10)`}</span>
