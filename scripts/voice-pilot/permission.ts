@@ -6,6 +6,7 @@ import {
   readinessWindow,
   explicitVoiceReply,
 } from "@/lib/voice-pilot/readiness";
+import {readVoiceControl,allowOutbound} from "@/lib/voice-pilot/line-control";
 import { isVoiceService, callBrief } from "@/lib/voice-pilot/brief";
 import { applyActivityQualification } from "@/lib/whatsapp/activity-setup";
 import {
@@ -116,6 +117,9 @@ export async function requestPermission(
       (await isConversationPausedForHuman(db, b.conversation_id))
     )
       throw Error("Linha, serviço ou autorização incompatível");
+    const config = await readVoiceControl(db, org, line);
+    if(!allowOutbound(config,number,/^retorno/i.test(service.data.service_name.trim())))
+      throw Error("Saída ou retorno não habilitado para esta linha e contato.");
     return { b, lead: lead.data, service: service.data.service_name };
   }
   const { b, lead, service } = await verify();

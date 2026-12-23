@@ -11,6 +11,7 @@ import {
   ready,
 } from "@/lib/voice-pilot/readiness";
 import { next } from "@/lib/voice-pilot/control";
+import { VoiceReceiver } from "./voice-receiver";
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
@@ -408,6 +409,7 @@ export function VoicePilot({
           )}
           {tab === "calls" && (
             <>
+              {admin && line && <VoiceReceiver key={line} line={line} post={post}/>}
               {lines?.length === 0 && (
                 <p>
                   Conecte uma linha do WhatsApp em Contas conectadas para ver o

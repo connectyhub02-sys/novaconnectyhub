@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { readVoiceControl,voiceStatus } from "@/lib/voice-pilot/line-control";
 import { rehearsal, command } from "@/lib/voice-pilot/rehearsal";
 import { getAppBaseUrl } from "@/lib/client-os/guided-oauth";
 import { pilotScope, type Scope } from "@/lib/voice-pilot/access";
@@ -24,6 +25,7 @@ const requestSchema = z
   .object({
     action: z.enum([
       "status",
+      "receiver",
       "connections",
       "connect",
       "disconnect",
@@ -39,6 +41,8 @@ const requestSchema = z
       "leads",
     ]),
     line: z.string().uuid().optional(),
+    control:z.enum(["enabled","receive","outbound","callbacks","muted","hangup"]).optional(),
+    value:z.boolean().optional(),revision:z.string().max(48).optional(),session:z.string().uuid().optional(),
     product: z.enum(["contacts", "drive", "meet"]).optional(),
     page: z.string().max(2048).optional(),
     ids: z.array(z.string().max(110)).max(30).optional(),
@@ -56,6 +60,21 @@ async function execute(
   p: z.infer<typeof requestSchema>,
 ) {
   const scope = { db, org, user, ...rest };
+  if (p.action==="receiver"){
+    if(!rest.profile.isPlatformAdmin||!p.line)throw Error("line");
+    const current=await readVoiceControl(db,org,p.line);
+    if(!current)return {receiver:null};
+    if(!p.control)return {receiver:voiceStatus(current)};
+    if(current.changed_at!==p.revision||typeof p.value!=="boolean")throw Error("conflict");
+    const end=p.control==="hangup";
+    if(end&&(!current.session_id||current.session_id!==p.session))throw Error("conflict");
+    const patch=end?{stop_session:current.session_id}:{[p.control]:p.value};
+    const where={organization_id:org,line_id:p.line,changed_at:current.changed_at,...(end?{session_id:p.session}:{})};
+    const save=await db.from("voice_line_controls").update({...patch,changed_at:new Date().toISOString()}).match(where).select("line_id").single();
+    if(save.error)throw Error("conflict");
+    const next=await readVoiceControl(db,org,p.line);
+    return {receiver:next?voiceStatus(next):null};
+  }
   const links = () => db.from("pilot_google_links");
   const owner = { organization_id: org, user_id: user };
   if (p.action === "status" || p.action === "connections") {
@@ -332,6 +351,7 @@ export async function POST(request: Request) {
     return response(await execute(scope, body.data));
   } catch (error) {
     const messages: Record<string, string> = {
+      conflict:"O estado da linha mudou. Atualize antes de tentar novamente.",
       authorization:
         "Confira a autorização da conta Google e reconecte se necessário.",
       selection: "Confira a seleção e tente novamente.",
