@@ -32,6 +32,28 @@ it("bloqueia troca de empresa em outra aba, origem externa e sessão ausente ant
   expect((await post(one, "A", "https://other.example")).status).toBe(403);
   expect(f.inbox).not.toHaveBeenCalled();
 });
+it("Contas conectadas lê apenas as contas do usuário na empresa, sem chamadas ou reservas", async () => {
+  const connections = [{ product: "meet", account: "meet@example.org", linked_at: "2026-12-22" }];
+  const match = vi.fn().mockResolvedValue({ data: connections });
+  const select = vi.fn(() => ({ match }));
+  const from = vi.fn(() => ({ select }));
+  f.scope.mockResolvedValue({ org: "A", user: "U", db: { from } });
+  const read = (company: string) => POST(new Request("https://test.example/api/dashboard/voice-pilot", {
+    method: "POST",
+    headers: { origin: "https://test.example", "content-type": "application/json", "x-company": company },
+    body: JSON.stringify({ action: "connections" }),
+  }));
+  expect((await read("B")).status).toBe(409);
+  expect(from).not.toHaveBeenCalled();
+  const result = await read("A");
+  expect(result.headers.get("cache-control")).toBe("no-store");
+  expect(await result.json()).toEqual({ connections });
+  expect(from).toHaveBeenCalledExactlyOnceWith("pilot_google_links");
+  expect(select).toHaveBeenCalledWith("product,account,linked_at");
+  expect(match).toHaveBeenCalledWith({ organization_id: "A", user_id: "U" });
+  expect(f.inbox).not.toHaveBeenCalled();
+  expect(f.call).not.toHaveBeenCalled();
+});
 it("só consulta a linha conectada da empresa atual", async () => {
   const db = {
     from(name: string) {

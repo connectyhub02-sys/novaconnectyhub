@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Contas conectadas e cabeçalho da Agenda
+
+- Publicada a revisão 4f02e221 no slot a, mantendo 73a665ab no b para retorno. Sem migração ou mudança de escopos OAuth. Saúde oficial confirmada. Rotas protegidas, consultas de conexões sem sessão com HTTP 401 e 83 funções registradas no Inngest antes e após a troca.
+- Google Agenda por atendimento e Google Meet (Pós-reunião), Drive e Contatos por usuário e empresa na grade compartilhada. O cabeçalho da Agenda abre a área de revisão do Meet ou o cartão de calendário. Conferidos no painel administrativo autenticado os quatro cartões, os diálogos do Drive e Meet e os serviços Ligação comercial e Reunião desenvolvimento no Google Agenda. Contatos indicou conexão existente. Nenhuma autorização, desconexão ou discagem feita durante a verificação.
+- Passaram TypeScript e 1.140 testes em 95 arquivos, incluindo os de isolamento de 94a79d0c. Verificações locais com dados simulados em 360 e 1366 px para os cartões e em 390 e 1366 px para as ferramentas. Ainda falta validar em sessão real de cliente e concluir OAuth com contas de teste. A seleção de arquivos via Google Picker segue dependente de chave restrita e número do projeto ausentes no servidor. Telefonia automática sem mudanças nesta publicação.
+
 ## 23/12/2026 — Ligações, Agenda e integrações Google
 
 - Publicada a revisão 73a665ab no slot b. O slot a conserva 2be41be8. Saúde oficial confirmada, API sem sessão 401, seis rotas novas protegidas por login e verificação assinada do Inngest com 83 funções antes e depois. Sem migração. A API de repasse bloqueia chamadas diretas por /call/make e emissão direta de /calls/token. Não havia uso registrado dessas rotas na tabela de consumo consultada.

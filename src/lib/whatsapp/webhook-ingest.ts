@@ -23,6 +23,7 @@ import {
 } from "./lead-avatar-sync";
 import { normalizeWhatsappBehaviorConfig } from "./agent-behavior";
 import {explicitVoiceReply,readinessWindow} from "@/lib/voice-pilot/readiness";
+import { routedByVoice } from "@/lib/voice-pilot/line-control";
 import { incomingCallLeadText, isInsideAiWindow, readIncomingCallOffer, rejectIncomingCall, type IncomingCallOffer } from "./incoming-call";
 import { matchesAgentResponsible } from "./responsible-attendance";
 import { isWhatsappHandoffNotificationRecipient } from "./handoff-notifications";
@@ -247,11 +248,13 @@ export async function ingestUazapiWebhook(input: {
   // A ringing call becomes an inbound event of the conversation, answered by message like a person would.
   const incomingCall = isCallWebhookEvent(eventType) && !historicalWhatsappPayload(payload, eventType)
     && !["old_message", "before_instance_created"].includes(archiveOnlyReason ?? "") ? readIncomingCallOffer(payload) : null;
+  // Routing is reserved before the browser answers. Never race a voice call with a rejection or a sales reply.
+  const voiceOffer = incomingCall && await routedByVoice(client,instance.organization_id,instance.id,incomingCall.phoneNumber);
   if (incomingCall) {
     message = {
       providerMessageId: `call:${incomingCall.callId}`, providerChatId: incomingCall.providerChatId, phoneNumber: incomingCall.phoneNumber,
       displayName: null, profileImageUrl: null, isGroupChat: false, fromMe: false, sentByApi: false, direction: "inbound",
-      messageType: "call", textContent: incomingCallLeadText, occurredAt: incomingCall.occurredAt, providerOccurredAt: null,
+      messageType: "call", textContent: voiceOffer ? "[Ligação recebida pelo WhatsApp]" : incomingCallLeadText, occurredAt: incomingCall.occurredAt, providerOccurredAt: null,
     };
     const known = await client.from("conversation_messages").select("id").eq("organization_id", instance.organization_id)
       .eq("whatsapp_instance_id", instance.id).eq("provider_message_id", message.providerMessageId).limit(1);
@@ -444,7 +447,7 @@ export async function ingestUazapiWebhook(input: {
           providerMessageId: message.providerMessageId,
         })
       : null;
-    const callHandling = incomingCall
+    const callHandling = voiceOffer ? {answer:false} : incomingCall
       ? await handleIncomingCall(client, { instance, conversationId: conversation.id, call: incomingCall, savedMessageId: savedMessage.id })
       : null;
     const agentRun = !leadOptOut && !input.suppressAgentRun && message.direction === "inbound" && callHandling?.answer !== false

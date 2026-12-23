@@ -20,8 +20,8 @@ vi.mock("@/lib/client-os/guided-oauth",()=>({
 }));
 
 const session=(role="owner",id="user")=>({organization:{role,id:"org"},user:{id},profile:{isPlatformAdmin:false}});
-const request=(resourceId="service",companyId="org")=>POST(new NextRequest("https://example.org/api/dashboard/agenda/google",{
-  method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"connect",resourceId,companyId}),
+const request=(resourceId="service",companyId="org",action="connect")=>POST(new NextRequest("https://example.org/api/dashboard/agenda/google",{
+  method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,resourceId,companyId}),
 }));
 let db:ReturnType<typeof commerceDatabase>;
 beforeEach(()=>{
@@ -42,6 +42,26 @@ beforeEach(()=>{
     ? {email:"host@example.org",verified_email:true}:{items:[]})));
 });
 afterEach(()=>{vi.unstubAllGlobals();vi.resetAllMocks();});
+
+it("Contas conectadas limita a consulta da Agenda à empresa e ao perfil administrador",async()=>{
+  db.tables.customer_agenda_google_connections.push(
+    {organization_id:"org",resource_id:"service",account:"local@example.org"},
+    {organization_id:"other",resource_id:"other",account:"other@example.org"},
+  );
+  const read=(company="org")=>request("service",company,"connections");
+  const result=await read();
+  expect(result.status).toBe(200);
+  expect(result.headers.get("cache-control")).toBe("no-store");
+  const data=await result.json();
+  expect(data.enabled).toBe(true);
+  expect(data.connections.map((row:{account:string})=>row.account)).toEqual(["local@example.org"]);
+  expect(data.resources.map((row:{id:string})=>row.id).sort()).toEqual(["service","table"]);
+  expect((await read("other")).status).toBe(403);
+  mocks.workspace.mockResolvedValue(session("member"));
+  expect((await read()).status).toBe(403);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(db.tables.customer_agenda_google_states).toHaveLength(0);
+});
 
 async function start(){
   const res=await request();
