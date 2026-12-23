@@ -7,6 +7,13 @@
 - TypeScript e 793 testes direcionados aprovados. Suíte completa com 6.761 aprovados, 91 ignorados e 11 falhas reproduzidas em d3b8f177 nos mesmos 7 arquivos (fotos, navegação, custos, desenvolvimento privado, cadastro e medição de voz). Teste com respostas simuladas em 390 e 1366 px, incluindo prévia de arquivo no painel do cliente e importação do atendimento interno. A confirmação real de um convite de campanha, de uma ligação agendada e de uma sessão de cliente continua pendente.
 - Publicado d09842c0 em B, mantendo A em d3b8f177. Saúde oficial e 83 funções Inngest autenticadas antes e depois. Sessão administrativa conferida no Chrome às 12h10. Ordem Voz → Ligações de WhatsApp → Conversa, seis opções ativas, três chamadas no gráfico (duas recebidas e uma realizada, sem duração fornecida), nove contatos disponíveis e nenhum selecionado, histórico SDR sem reserva.
 
+
+## 23/12/2026 — Botões com letra branca e modelos próprios de cada ramo (publicado dentro de d3b8f177, slot a)
+
+- O tema do painel trocava texto branco por preto. Uma regra única em `globals.css` mantém branco o texto sobre cor forte ou fundo escuro. Medidas 411 combinações de classes; corrigidos também textos claros em fundo claro.
+- Modelos de campanha: de 40 a 49 por ramo, com 10 ideias escritas só para cada um em `campaign-ideas.ts`, abas "Só do seu ramo" e "Promoções" e lista de 24 em 24. Depoimentos saíram dos ramos de saúde, advocacia e contabilidade.
+- Código no commit 0f4e224a, levado ao ar pela publicação de voz d3b8f177 de outra conversa. Retorno: slot b com 58ab3df0, sem estas mudanças. Sem migração.
+- Conferido: regra e modelos presentes nos arquivos em produção, saúde, versão, rotas protegidas e Inngest com 83 funções. Telas conferidas em prévia local, sem login em produção.
 ## 23/12/2026 — SDR interno da Eliane e painel do agente
 
 - Aplicação d3b8f177 publicada no ambiente A, incluindo contraste e sugestões de campanhas por ramo. B preservado em 58ab3df0. Saúde confirmada e 83 funções do Inngest antes e após a troca. Migração 0344 e serviço connectyhub-voice-receiver:sdr ativos. Não iniciar o contêiner anterior em paralelo.

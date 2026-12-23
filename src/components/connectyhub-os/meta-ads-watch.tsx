@@ -1,11 +1,10 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ExternalLink, Loader2, Search } from "lucide-react";
-import type { TrendResult } from "@/lib/meta/trend-policy";
+import { useEffect, useState } from "react";
+import { AlertTriangle, ExternalLink, Loader2 } from "lucide-react";
 import { alertKindList, alertKinds, type AlertSettings } from "@/lib/meta/ads-alerts-model";
 import { defaultLeadMessage, readLeadMessage, type LeadMessageSettings } from "@/lib/meta/lead-message-model";
 
-/* Meta Ads tools: niche and competitors, automatic alerts, payment of the ad account, first WhatsApp to form leads. */
+/* Meta Ads tools: automatic alerts, payment of the ad account, first WhatsApp to form leads. */
 
 const box = "rounded-xl border border-slate-200 bg-white p-4";
 const field = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm";
@@ -15,80 +14,8 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const d = await r.json(); if (!r.ok) throw Error(d.error || "Não foi possível salvar."); return d as T;
 }
 const money = (n: number | null, c: string) => n === null ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: c || "BRL" }).format(n);
-const people = (n: number | null) => n === null ? "—" : n >= 1e6 ? `${(n / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : n >= 1e3 ? `${Math.round(n / 1e3).toLocaleString("pt-BR")} mil` : n.toLocaleString("pt-BR");
 const Problem = ({ text }: { text: string }) => text ? <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{text}</p> : null;
 const Loading = ({ text }: { text: string }) => <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={14} className="animate-spin"/>{text}</p>;
-
-/* ---------- Niche and competitors ---------- */
-type Niche = { niche: string | null; ownNiche: string | null; interests: { id: string; name: string; min: number | null; max: number | null; path: string[] }[]; links: { label: string; url: string }[]; notice: string | null };
-type Job = { id: string; status: string; brief: { niche: string; region?: string; kind?: string; platform: string }; result: TrendResult | null; created_at: string; charge_credits: number | null; error_message: string | null };
-export function MetaNichePanel({ companyId }: { companyId?: string }) {
-  const [data, setData] = useState<Niche | null>(null), [q, setQ] = useState(""), [error, setError] = useState(""), [loading, setLoading] = useState(true);
-  const [jobs, setJobs] = useState<Job[]>([]), [region, setRegion] = useState(""), [busy, setBusy] = useState(false), [aiError, setAiError] = useState(""), [selected, setSelected] = useState("");
-  const trends = `/api/dashboard/meta-trends${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`;
-  const load = useCallback((query: string) => {
-    getJson<Niche>(tools(companyId, { view: "niche", ...(query ? { q: query } : {}) })).then(d => { setData(d); setError(""); }).catch(e => setError(e.message)).finally(() => setLoading(false));
-  }, [companyId]);
-  useEffect(() => { load(""); }, [load]);
-  useEffect(() => { getJson<{ jobs: Job[] }>(trends).then(d => setJobs(d.jobs.filter(j => j.brief.kind === "competitors"))).catch(() => undefined); }, [trends]);
-  const current = jobs.find(j => j.id === selected) ?? jobs[0];
-  async function analyze() {
-    if (!data?.niche) return;
-    setBusy(true); setAiError(""); const id = crypto.randomUUID(); setSelected(id);
-    try { const d = await post<{ jobs: Job[] }>(trends, { requestId: id, niche: data.niche, country: "Brasil", platform: "Instagram", kind: "competitors", region: region.trim() }); setJobs(d.jobs.filter(j => j.brief.kind === "competitors")); }
-    catch (e) { setAiError(e instanceof Error ? e.message : "Análise indisponível."); } finally { setBusy(false); }
-  }
-  const max = Math.max(1, ...(data?.interests ?? []).map(i => i.max ?? 0));
-  return <div className="space-y-4">
-    <section className={box} aria-label="Nicho">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h3 className="text-base font-semibold text-slate-900">{data?.niche ? `Nicho: ${data.niche}` : "Nicho"}</h3>
-          <p className="text-xs text-slate-500">{data?.ownNiche && data.niche === data.ownNiche ? "Carregado do ramo da sua empresa." : data?.ownNiche ? <button type="button" className="text-blue-700 underline" onClick={() => { setQ(""); setLoading(true); load(""); }}>Voltar para o meu nicho ({data.ownNiche})</button> : "Digite um nicho para pesquisar."}</p></div>
-        <form className="flex gap-2" onSubmit={e => { e.preventDefault(); setLoading(true); load(q.trim()); }}>
-          <input value={q} onChange={e => setQ(e.target.value)} maxLength={80} placeholder="Pesquisar outro nicho" aria-label="Pesquisar outro nicho" className={`${field} w-56`}/>
-          <button type="submit" disabled={q.trim().length < 2} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 text-sm text-white disabled:opacity-40"><Search size={14}/>Buscar</button>
-        </form>
-      </div>
-      <Problem text={error}/>
-      {loading && <div className="mt-3"><Loading text="Lendo o nicho…"/></div>}
-      {data && <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <div><h4 className="text-sm font-semibold text-slate-800">Quantas pessoas se interessam</h4>
-          <p className="mb-2 text-xs text-slate-500">Público que a Meta conta como interessado em cada assunto (Facebook e Instagram, no mundo). Mostra o tamanho do mercado, não vendas.</p>
-          {data.notice && <p className="text-sm text-amber-800">{data.notice}</p>}
-          {!data.notice && !data.interests.length && <p className="text-sm text-slate-500">A Meta não tem interesses com esse nome. Tente uma palavra mais comum.</p>}
-          <ul className="space-y-1.5">{data.interests.slice(0, 8).map(i => <li key={i.id} className="text-sm">
-            <div className="flex justify-between gap-2"><span className="truncate text-slate-800" title={i.path.join(" › ")}>{i.name}</span><span className="shrink-0 tabular-nums text-slate-600">{people(i.min)} a {people(i.max)}</span></div>
-            <div className="mt-0.5 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-blue-600" style={{ width: `${Math.max(2, ((i.max ?? 0) / max) * 100)}%` }}/></div></li>)}</ul>
-        </div>
-        <div><h4 className="text-sm font-semibold text-slate-800">O que os concorrentes estão anunciando</h4>
-          <p className="mb-2 text-xs text-slate-500">Abre a Biblioteca de Anúncios oficial da Meta já filtrada no Brasil, com os anúncios ativos agora. A Meta não libera esses anúncios para outros sistemas, então eles abrem lá.</p>
-          <ul className="space-y-1.5">{data.links.map(l => <li key={l.url}><a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-blue-700 hover:underline"><ExternalLink size={13}/>{l.label}</a></li>)}</ul>
-          <p className="mt-3 text-xs text-slate-500">Dica: na Biblioteca, os anúncios que rodam há mais tempo costumam ser os que dão resultado. Repare na oferta, na chamada e no formato.</p>
-        </div>
-      </div>}
-    </section>
-    <section className={box} aria-label="Pré-análise dos concorrentes">
-      <h3 className="text-base font-semibold text-slate-900">Pré-análise dos concorrentes com IA</h3>
-      <p className="text-xs text-slate-500">A IA pesquisa na internet quem atua no nicho{data?.niche ? ` "${data.niche}"` : ""}, como se comunicam e como você pode se diferenciar, com as fontes. Usa créditos de IA (o valor aparece abaixo depois da pesquisa). Não publica nada.</p>
-      <div className="mt-3 flex flex-wrap items-end gap-2">
-        <label className="text-xs text-slate-700">Cidade ou região (opcional)<input value={region} onChange={e => setRegion(e.target.value)} maxLength={120} placeholder="Ex.: Campinas, SP" className={`${field} mt-1 w-64`}/></label>
-        <button type="button" disabled={busy || !data?.niche || jobs.some(j => !["completed", "failed"].includes(j.status))} onClick={() => void analyze()} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white disabled:opacity-40">{busy && <Loader2 size={14} className="animate-spin"/>}{busy ? "Pesquisando…" : "Analisar concorrentes"}</button>
-      </div>
-      <div className="mt-2"><Problem text={aiError}/></div>
-      {jobs.length > 1 && <select aria-label="Análises anteriores" className={`${field} mt-3`} value={current?.id ?? ""} onChange={e => setSelected(e.target.value)}>{jobs.map(j => <option key={j.id} value={j.id}>{new Date(j.created_at).toLocaleString("pt-BR")} · {j.brief.niche}{j.brief.region ? ` · ${j.brief.region}` : ""}</option>)}</select>}
-      {current && <div className="mt-3 space-y-2">
-        <p className="text-xs text-slate-500">{current.brief.niche}{current.brief.region ? ` · ${current.brief.region}` : ""} · {new Date(current.created_at).toLocaleString("pt-BR")} · {current.charge_credits === null ? "consumo em processamento" : `${current.charge_credits} créditos`}</p>
-        {current.error_message && <p className="text-sm text-amber-800">{current.error_message}</p>}
-        {!current.result && !current.error_message && <p className="text-sm text-slate-600">Análise em andamento. Volte em instantes; não precisa repetir.</p>}
-        {current.result && <>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">{current.result.text.replace(/^#{1,6}\s+/gm, "").replace(/\*\*/g, "").replace(/^---\s*$/gm, "")}</p>
-          <ol className="list-decimal space-y-1 pl-5 text-xs">{current.result.sources.map((s, i) => <li key={i}><a className="text-blue-700 underline" href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></li>)}</ol>
-          {current.result.attribution && <iframe title="Sugestões de pesquisa do Google" className="h-32 w-full border-0" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" srcDoc={current.result.attribution}/>}
-        </>}
-      </div>}
-    </section>
-  </div>;
-}
 
 /* ---------- Automatic alerts ---------- */
 type AlertRow = { id: string; kind: keyof typeof alertKinds; severity: string; title: string; message: string; created_at: string; read_at: string | null; resolved_at: string | null };

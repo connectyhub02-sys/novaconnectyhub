@@ -20,7 +20,8 @@ import { MetaFormTemplates } from "./meta-form-templates";
 import { MetaLeadResults } from "./meta-lead-results";
 import { MetaAudiencesPanel } from "./meta-audiences-panel";
 import { MetaCampaignTemplates } from "./meta-campaign-templates";
-import { MetaAlertsPanel, MetaLeadFirstMessage, MetaNichePanel, MetaPaymentPanel } from "./meta-ads-watch";
+import { MetaAlertsPanel, MetaLeadFirstMessage, MetaPaymentPanel } from "./meta-ads-watch";
+import { MetaNichePanel } from "./meta-niche-panel";
 import type { CampaignTemplate } from "@/lib/meta/campaign-templates";
 
 const number = (n: number | null | undefined, digits = 0) => n == null ? "—" : n.toLocaleString("pt-BR", { maximumFractionDigits: digits });
