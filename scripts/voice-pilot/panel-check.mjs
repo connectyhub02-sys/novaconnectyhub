@@ -1,12 +1,27 @@
 import { build } from "esbuild";
 import { chromium } from "playwright";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import postcss from "postcss";
+import tailwind from "@tailwindcss/postcss";
+import { resolve } from "node:path";
+const from = resolve("src/app/globals.css");
+const css = (
+  await postcss([tailwind()]).process(
+    readFileSync(from, "utf8")
+      .replace(/@import url[^\n]+/, "")
+      .replace(
+        '@import "tailwindcss";',
+        '@import "tailwindcss" source(none);\n@source "../components/connectyhub-os/voice*.tsx";',
+      ),
+    { from },
+  )
+).css;
 import assert from "node:assert/strict";
 mkdirSync("tmp/voice-pilot", { recursive: true });
 const bundle = await build({
   stdin: {
     contents:
-      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";createRoot(document.querySelector("main")).render(<VoicePilot org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>);',
+      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";createRoot(document.querySelector("main")).render(<VoicePilot admin org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>);',
     resolveDir: process.cwd(),
     loader: "tsx",
   },
@@ -22,12 +37,27 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 820 } });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    const receiver = {
+      enabled: true,
+      receive: true,
+      outbound: false,
+      callbacks: false,
+      muted: false,
+      status: "ready",
+      ending: "0000",
+      remaining: 2,
+      max_seconds: 90,
+      changed_at: "start",
+    };
     await page.route("**/*", (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path === "/")
         return route.fulfill({
           contentType: "text/html",
-          body: '<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;background:#f3f6fb;font-family:Arial}h1,h2,p{margin:0}.mr-auto{margin-right:auto}</style><link rel="stylesheet" href="/pilot.css"><main></main><script src="/pilot.js"></script>',
+          body:
+            '<!doctype html><meta charset="utf-8"><style>' +
+            css +
+            '*{box-sizing:border-box}body{margin:0;background:#f3f6fb;font-family:Arial}h1,h2,p{margin:0}.mr-auto{margin-right:auto}</style><link rel="stylesheet" href="/pilot.css"><main></main><script src="/pilot.js"></script>',
         });
       if (path.startsWith("/pilot."))
         return route.fulfill({
@@ -38,7 +68,13 @@ try {
           contentType: path.endsWith("css") ? "text/css" : "text/javascript",
         });
       if (path !== "/api/dashboard/voice-pilot") return route.abort();
-      const { action, command } = route.request().postDataJSON();
+      const { action, command, control, value } = route
+        .request()
+        .postDataJSON();
+      if (action === "receiver") {
+        if (control) receiver[control] = value;
+        return route.fulfill({ json: { receiver } });
+      }
       const due = Date.now() - 5000;
       const fixture = {
         status: {
@@ -121,6 +157,44 @@ try {
     await page
       .getByText("Duração indisponível", { exact: false })
       .waitFor({ timeout: 3000 });
+    await page.getByText("Aguardando ligação").waitFor({ timeout: 4000 });
+    const callbacks = page.getByRole("switch", {
+      name: "Retornar chamadas perdidas",
+    });
+    const outbound = page.getByRole("switch", { name: "Realizar chamadas" });
+    assert.ok(await callbacks.isDisabled());
+    const toggle = async (el, checked) => {
+      await el.click();
+      await page.waitForFunction(
+        ([label, next]) =>
+          Array.from(document.querySelectorAll("input[role=switch]")).some(
+            (input) =>
+              input.parentElement.textContent.includes(label) &&
+              input.checked === next &&
+              !input.disabled,
+          ),
+        [
+          el === outbound ? "Realizar chamadas" : "Retornar chamadas perdidas",
+          checked,
+        ],
+        { timeout: 4000 },
+      );
+    };
+    await toggle(outbound, true);
+    await toggle(callbacks, true);
+    assert.equal(receiver.callbacks, true);
+    await toggle(callbacks, false);
+    await toggle(outbound, false);
+    await page.getByRole("button", { name: "Silenciar voz" }).click();
+    await page.getByRole("button", { name: "Retomar voz" }).click();
+    await page.getByRole("button", { name: "Desligar atendimento" }).click();
+    await page.getByRole("button", { name: "Ativar atendimento" }).click();
+    await page.getByRole("button", { name: "Desligar atendimento" }).waitFor();
+    assert.equal(receiver.enabled, true);
+    assert.equal(receiver.muted, false);
+    assert.ok(
+      await page.getByText(/Sem resposta ou em caso de dúvida/).isVisible(),
+    );
     await page.screenshot({
       path: "tmp/voice-pilot/preview-" + width + ".png",
     });

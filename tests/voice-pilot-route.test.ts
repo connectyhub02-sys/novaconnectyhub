@@ -33,16 +33,25 @@ it("bloqueia troca de empresa em outra aba, origem externa e sessão ausente ant
   expect(f.inbox).not.toHaveBeenCalled();
 });
 it("Contas conectadas lê apenas as contas do usuário na empresa, sem chamadas ou reservas", async () => {
-  const connections = [{ product: "meet", account: "meet@example.org", linked_at: "2026-12-22" }];
+  const connections = [
+    { product: "meet", account: "meet@example.org", linked_at: "2026-12-22" },
+  ];
   const match = vi.fn().mockResolvedValue({ data: connections });
   const select = vi.fn(() => ({ match }));
   const from = vi.fn(() => ({ select }));
   f.scope.mockResolvedValue({ org: "A", user: "U", db: { from } });
-  const read = (company: string) => POST(new Request("https://test.example/api/dashboard/voice-pilot", {
-    method: "POST",
-    headers: { origin: "https://test.example", "content-type": "application/json", "x-company": company },
-    body: JSON.stringify({ action: "connections" }),
-  }));
+  const read = (company: string) =>
+    POST(
+      new Request("https://test.example/api/dashboard/voice-pilot", {
+        method: "POST",
+        headers: {
+          origin: "https://test.example",
+          "content-type": "application/json",
+          "x-company": company,
+        },
+        body: JSON.stringify({ action: "connections" }),
+      }),
+    );
   expect((await read("B")).status).toBe(409);
   expect(from).not.toHaveBeenCalled();
   const result = await read("A");
@@ -52,6 +61,74 @@ it("Contas conectadas lê apenas as contas do usuário na empresa, sem chamadas 
   expect(select).toHaveBeenCalledWith("product,account,linked_at");
   expect(match).toHaveBeenCalledWith({ organization_id: "A", user_id: "U" });
   expect(f.inbox).not.toHaveBeenCalled();
+  expect(f.call).not.toHaveBeenCalled();
+});
+it("controles de voz são administrativos, não autorizam novas pessoas e encerram só a sessão atual", async () => {
+  const config = {
+    session_id: one,
+    changed_at: "version",
+    authorized_phone: "554700001111",
+    enabled: true,
+    receive: true,
+    remaining: 1,
+    worker_status: "active",
+    heartbeat_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + 60000).toISOString(),
+  };
+  const where = vi.fn(() => ({
+    select: () => ({ single: () => ({ data: { line_id: two } }) }),
+  }));
+  const update = vi.fn(() => ({ match: where }));
+  const match = vi.fn(() => ({ maybeSingle: () => ({ data: config }) }));
+  const from = vi.fn(() => ({ select: () => ({ match }), update }));
+  const scope = {
+    profile: { isPlatformAdmin: false },
+    org: "A",
+    user: "U",
+    db: { from },
+  };
+  f.scope.mockResolvedValue(scope);
+  const run = (body: object) =>
+    POST(
+      new Request("https://test.example/api/dashboard/voice-pilot", {
+        method: "POST",
+        headers: {
+          origin: "https://test.example",
+          "content-type": "application/json",
+          "x-company": "A",
+        },
+        body: JSON.stringify({ action: "receiver", line: two, ...body }),
+      }),
+    );
+  expect((await run({})).ok).toBe(false);
+  expect(from).not.toHaveBeenCalled();
+  scope.profile.isPlatformAdmin = true;
+  expect((await run({ control: "authorized_phone", value: true })).ok).toBe(
+    false,
+  );
+  const current = await (await run({})).json();
+  expect(current.receiver.ending).toBe("1111");
+  expect(current.receiver.authorized_phone).toBeUndefined();
+  expect(match).toHaveBeenCalledWith({ organization_id: "A", line_id: two });
+  const hangup = {
+    control: "hangup",
+    session: one,
+    revision: "version",
+    value: true,
+  };
+  expect((await run({ ...hangup, session: two })).ok).toBe(false);
+  expect((await run({ ...hangup, revision: "stale" })).ok).toBe(false);
+  expect(update).not.toHaveBeenCalled();
+  expect((await run(hangup)).ok).toBe(true);
+  expect(update).toHaveBeenCalledWith(
+    expect.objectContaining({ stop_session: one }),
+  );
+  expect(where).toHaveBeenCalledWith({
+    organization_id: "A",
+    line_id: two,
+    changed_at: "version",
+    session_id: one,
+  });
   expect(f.call).not.toHaveBeenCalled();
 });
 it("só consulta a linha conectada da empresa atual", async () => {

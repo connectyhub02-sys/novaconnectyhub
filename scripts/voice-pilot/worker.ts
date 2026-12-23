@@ -9,7 +9,15 @@ import { watchVideo } from "../../src/lib/voice-pilot/vision";
 
 declare global {
   interface Window {
-    authorize:()=>Promise<void>;
+    authorize: () => Promise<void>;
+    claimIncoming: (
+      phone: string,
+      id: string,
+      from: string,
+    ) => Promise<string | null>;
+    receiverPulse: (
+      status: string,
+    ) => Promise<{ stop: boolean; muted: boolean }>;
     endpoint: () => Promise<string>;
     signed: () => Promise<string>;
     pilotAction: (t: RemoteTool) => Promise<unknown>;
@@ -67,13 +75,17 @@ async function runPilot(mode: string, number: string, seconds: number) {
     turns = 0,
     interrupted = 0;
   let ringTimer: number | undefined, durationTimer: number | undefined;
+  let pulse: number | undefined;
+  let muted = false,
+    accepting = false;
+  const receiver = mode === "receiver";
   try {
     if (line.current || line.status !== "connected")
       throw Error("linha ocupada");
     await window.report("Motor conectado");
     if (mode === "transport") return { ok: true, video: videoSupported() };
-    const signed = await window.signed();
-    if (!signed.startsWith("wss://")) throw Error("url");
+    let signed = receiver ? "" : await window.signed();
+    if (!receiver && !signed.startsWith("wss://")) throw Error("url");
     const begin = async (call?: Call) => {
       if (call) {
         active = call;
@@ -159,6 +171,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
           }
           if (m.type === "audio") {
             if (!ready) return stop("sem formato");
+            if (muted) return;
             bridge.play(m.audio_event.audio_base_64, rate);
             if (!received++)
               void window.report(
@@ -189,8 +202,9 @@ async function runPilot(mode: string, number: string, seconds: number) {
       await window.authorize();
       active = await line.call(number, { microphone: false });
       await window.report("Discagem única iniciada");
-    } else if (mode === "receive" || visual) {
-      ringTimer = window.setTimeout(() => stop("fim da espera"), 40000);
+    } else if (mode === "receive" || visual || receiver) {
+      if (!receiver)
+        ringTimer = window.setTimeout(() => stop("fim da espera"), 40000);
       line.on("answered", (call) => {
         if (active !== call) return;
         clearTimeout(ringTimer);
@@ -200,6 +214,41 @@ async function runPilot(mode: string, number: string, seconds: number) {
         if (active === call) stop(reason);
       });
       line.on("incoming", (call) => {
+        if (receiver) {
+          if (
+            active ||
+            accepting ||
+            call.video ||
+            call.direction !== "in" ||
+            call.state !== "ringing"
+          )
+            return;
+          accepting = true;
+          void (async () => {
+            try {
+              const url = await window.claimIncoming(
+                call.phone,
+                call.id,
+                call.from,
+              );
+              if (!url) return;
+              if (call.state !== "ringing" || !url.startsWith("wss://"))
+                return stop("chamada encerrada antes da resposta");
+              signed = url;
+              active = call;
+              ringTimer = window.setTimeout(
+                () => stop("falha ao atender"),
+                18000,
+              );
+              await call.answer({ microphone: false, camera: false });
+            } catch {
+              stop("falha ao atender");
+            } finally {
+              accepting = false;
+            }
+          })();
+          return;
+        }
         if (
           active ||
           call.phone.replace(/\D/g, "") !== number ||
@@ -212,6 +261,40 @@ async function runPilot(mode: string, number: string, seconds: number) {
           .answer({ microphone: false, camera: false })
           .catch(() => stop("falha ao atender"));
       });
+      if (receiver) {
+        let pulsing = false,
+          lastOK = Date.now();
+        const tick = async () => {
+          if (Date.now() - lastOK > 30000) return stop("sem comunicação");
+          if (pulsing || accepting) return;
+          pulsing = true;
+          try {
+            const ctl = await window.receiverPulse(
+              line.status !== "connected"
+                ? "connecting"
+                : active?.state === "active"
+                  ? "active"
+                  : active
+                    ? "connecting"
+                    : "ready",
+            );
+            lastOK = Date.now();
+            if (ctl.stop) return stop("controle do painel");
+            if (ctl.muted !== muted) {
+              muted = ctl.muted;
+              bridge.interrupt();
+              for (const track of bridge.stream.getAudioTracks())
+                track.enabled = !muted;
+            }
+          } catch {
+            stop("falha de controle");
+          } finally {
+            pulsing = false;
+          }
+        };
+        pulse = window.setInterval(() => void tick(), 1200);
+        await tick();
+      }
       await window.report("Aguardando uma chamada autorizada");
     } else throw Error("modo");
     const reason = await finished;
@@ -227,6 +310,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
   } finally {
     clearTimeout(ringTimer);
     clearTimeout(durationTimer);
+    clearInterval(pulse);
     closeVideo?.();
     socket?.close();
     if (active && active.state !== "ended") active.hangup();

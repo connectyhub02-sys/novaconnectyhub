@@ -47,6 +47,17 @@ function fixture() {
       lead_id: "l",
     };
   const { tables, client } = commerceDatabase({
+    voice_line_controls: [
+      {
+        ...org,
+        line_id: "w",
+        enabled: true,
+        outbound: true,
+        callbacks: false,
+        authorized_phone: number,
+        expires_at: at(7200000),
+      },
+    ],
     customer_agenda_bookings: [
       {
         ...scope,
@@ -149,12 +160,15 @@ it.each([
   "outra linha",
   "outra resposta",
   "opt-out",
+  "saída desativada",
 ])("bloqueia antes da discagem após %s", async (change) => {
   const { tables, run } = fixture();
   const pending = run();
   await vi.advanceTimersByTimeAsync(2100);
   const p = await pending;
   const msgs = tables.conversation_messages;
+  if (change === "saída desativada")
+    tables.voice_line_controls[0].outbound = false;
   if (change === "remarcar") tables.customer_agenda_bookings[0].version = 4;
   if (change === "recusar") msgs[1].text_content = "não";
   if (change === "revogar")
@@ -166,6 +180,12 @@ it.each([
   if (change === "opt-out")
     tables.leads[0].metadata = { whatsapp_opt_out: true };
   await expect(p.claim()).rejects.toThrow();
+});
+it("sem autorização de retorno não pergunta nem liga", async () => {
+  const { tables, run } = fixture();
+  tables.customer_agenda_resources[0].service_name = "Retorno telefônico";
+  await expect(run()).rejects.toThrow("Saída ou retorno");
+  expect(send).not.toHaveBeenCalled();
 });
 it("não convida quem reservou mesa ou Meet", async () => {
   const { tables, run } = fixture();

@@ -1,0 +1,137 @@
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+import { chromium } from "playwright";
+const code = await build({
+  entryPoints: ["scripts/voice-pilot/worker.ts"],
+  bundle: true,
+  write: false,
+  platform: "browser",
+  format: "esm",
+  plugins: [
+    {
+      name: "local-call",
+      setup(b) {
+        b.onResolve({ filter: /^@orkesio-labs\/sdk-calls$/ }, () => ({
+          path: "sdk",
+          namespace: "test",
+        }));
+        b.onLoad({ filter: /.*/, namespace: "test" }, () => ({
+          contents: `
+ const events={};
+ export const connectCalls=async()=>({
+   status:"connected",unlockAudio(){},disconnect(){},
+   on(k,fn){events[k]=fn;},
+   call(){throw Error("no dial allowed")}
+ });
+ export const videoSupported=()=>false;
+ window.offer=async(phone,video=false)=>{
+ const call={id:"abc",phone,from:"test@lid",video,state:"ringing",direction:"in",
+ async answer(opts){
+   window.answers.push({phone,...opts});this.state="active";
+   this.remoteStream=new AudioContext().createMediaStreamDestination().stream;
+   events.answered(this);
+ },
+ setSource(s){window.source=s}, listen(){},
+ hangup(){window.stopped=true;this.state="ended";events.ended(this,"ended")}};
+ events.incoming(call);
+ };
+ `,
+        }));
+      },
+    },
+  ],
+});
+const browser = await chromium.launch({
+  args: ["--autoplay-policy=no-user-gesture-required"],
+});
+try {
+  const p = await browser.newPage();
+  p.setDefaultTimeout(6500);
+  await p.route("**/*", (r) =>
+    r.fulfill(
+      r.request().url().endsWith("worker.js")
+        ? { contentType: "text/javascript", body: code.outputFiles[0].text }
+        : {
+            contentType: "text/html",
+            body: '<!doctype html><script type="module" src="/worker.js"></script>',
+          },
+    ),
+  );
+  await p.goto("http://localhost:32561/");
+  await p.evaluate(() => {
+    window.answers = [];
+    window.received = [];
+    window.control = { stop: false, muted: false };
+    window.report = async () => {};
+    window.claimIncoming = async (phone, id, from) => {
+      window.received.push(phone);
+      return phone === "authorized" && id === "abc" && from === "test@lid"
+        ? "wss://local.invalid"
+        : null;
+    };
+    window.receiverPulse = async (status) => {
+      window.statusNow = status;
+      return window.control;
+    };
+    window.inCall = async (live) => (window.live = live);
+    window.WebSocket = class {
+      static OPEN = 1;
+      readyState = 1;
+      bufferedAmount = 0;
+      constructor() {
+        queueMicrotask(() => this.onopen());
+      }
+      send(data) {
+        if (JSON.parse(data).type !== "conversation_initiation_client_data")
+          return;
+        for (const obj of [
+          {
+            type: "conversation_initiation_metadata",
+            conversation_initiation_metadata_event: {
+              agent_output_audio_format: "pcm_16000",
+              user_input_audio_format: "pcm_16000",
+            },
+          },
+          {
+            type: "audio",
+            audio_event: { audio_base_64: btoa("00".repeat(640)) },
+          },
+          { type: "user_transcript" },
+        ])
+          this.onmessage({ data: JSON.stringify(obj) });
+      }
+      close() {}
+    };
+    window.done = window.runPilot("receiver", "", 20);
+  });
+  await p.waitForFunction(() => window.statusNow === "ready");
+  await p.evaluate(() => window.offer("other"));
+  await p.evaluate(() => window.offer("authorized", true));
+  assert.equal(await p.evaluate(() => window.answers.length), 0);
+  await p.evaluate(() => window.offer("authorized"));
+  await p.waitForFunction(() => window.live);
+  await p.evaluate(() => window.offer("second"));
+  assert.deepEqual(await p.evaluate(() => window.answers), [
+    { phone: "authorized", microphone: false, camera: false },
+  ]);
+  await p.evaluate(() => {
+    window.control.muted = true;
+  });
+  await p.waitForFunction(() => !window.source.getAudioTracks()[0].enabled);
+  await p.evaluate(() => {
+    window.control.muted = false;
+  });
+  await p.waitForFunction(() => window.source.getAudioTracks()[0].enabled);
+  await p.evaluate(() => {
+    window.control.stop = true;
+  });
+  const result = await p.evaluate(() => window.done);
+  assert.equal(result.ok, true);
+  assert.equal(result.turns, 1);
+  assert.equal(await p.evaluate(() => window.stopped && !window.live), true);
+  console.log(
+    "Recepção simulada OK, outro contato e vídeo ignorados, voz, pausa, retomada e desligamento OK.",
+  );
+} finally {
+  await browser.close();
+}
