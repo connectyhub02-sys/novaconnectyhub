@@ -30,6 +30,7 @@ export function commerceDatabase(initial: Record<string, Row[]> = {}, failure?: 
           });
           return query;
         },
+        match(values: Row) { for (const [key, value] of Object.entries(values)) query.eq(key, value); return query; },
         in(key: string, values: unknown[]) { filters.push(row => values.includes(row[key])); return query; },
         neq(key: string, value: unknown) { filters.push(row => row[key] !== value); return query; },
         like(key: string, pattern: string) {

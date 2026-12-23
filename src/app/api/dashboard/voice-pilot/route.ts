@@ -89,7 +89,7 @@ async function execute(
     if(!p.control){
       const [events,queue]=await Promise.all([
         db.from("voice_sdr_events").select("id,created_at,result,kind,seconds,reserved").match(key).order("created_at",{ascending:false}).limit(15),
-        db.from("customer_agenda_bookings").select("id,starts_at,service:customer_agenda_resources!inner(service_name),lead:leads!inner(phone_number),chat:conversations!inner(whatsapp_instance_id)").match({organization_id:org,status:"booked","lead.phone_number":current.authorized_phone,"chat.whatsapp_instance_id":p.line}).gt("ends_at",new Date().toISOString()).order("starts_at").limit(20)
+        db.from("customer_agenda_bookings").select("id,starts_at,service:customer_agenda_resources!inner(service_name),lead:leads!inner(phone_number),chat:conversations!inner(whatsapp_instance_id)").match({organization_id:org,status:"booked",...(current.authorized_phone?{"lead.phone_number":current.authorized_phone}:{}),"chat.whatsapp_instance_id":p.line}).gt("ends_at",new Date().toISOString()).order("starts_at").limit(20)
       ]);
       return {receiver:await view(current),events:events.data,queue:queue.data?.flatMap((b)=>{const name=(Array.isArray(b.service)?b.service[0]:b.service)?.service_name;return isVoiceService(name)?[{id:b.id,starts_at:b.starts_at,name}]:[]})??null}
     }
@@ -97,7 +97,7 @@ async function execute(
     const end=p.control==="hangup";
     if(end&&(!current.session_id||current.session_id!==p.session))throw Error("conflict");
     const renew=p.control==="renew";
-    if(renew&&current.session_id)throw Error("conflict");
+    if(renew&&(current.session_id||!current.authorized_phone))throw Error("conflict");
     // Renovar repõe um lote pequeno. O gasto do dia continua limitado pelos minutos diários.
     const patch=end?{stop_session:current.session_id}:renew?{remaining:renewal.calls,max_seconds:sessionCap(policyFor(current.policy)),expires_at:new Date(Date.now()+renewal.hours*3600000).toISOString()}:{[p.control]:p.value};
     const where={organization_id:org,line_id:p.line,changed_at:current.changed_at,...(end?{session_id:p.session}:{})};

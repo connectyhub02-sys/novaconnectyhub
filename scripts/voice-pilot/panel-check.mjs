@@ -242,6 +242,16 @@ try {
     assert.ok(await toggle("Prospecção (SDR)").isDisabled());
     await page.screenshot({ path: "tmp/voice-pilot/agente-em-ligacao-" + width + ".png", fullPage: true });
     receiver.session_id = null; receiver.status = "ready";
+    receiver.live = true;
+    await page.goto("http://localhost:31732/?agent");
+    await page.getByText("Pronto para atender").waitFor();
+    for (const gone of ["Limite do teste", "Renovar teste", "Minutos por dia"]) assert.equal(await page.getByText(gone).count(), 0);
+    await page.getByLabel("Recebida").fill("7");
+    await page.getByRole("button", { name: "Salvar horários e tempos" }).click();
+    await page.getByRole("button", { name: "Salvar horários e tempos" }).waitFor({ state: "detached" });
+    assert.equal(receiver.policy.incoming, 7);
+    await page.screenshot({ path: "tmp/voice-pilot/agente-producao-" + width + ".png", fullPage: true });
+    receiver.live = false;
     assert.equal(await page.locator("details,dialog").count(), 0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
     await page.goto("http://localhost:31732/?agent-client");

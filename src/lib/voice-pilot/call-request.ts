@@ -3,7 +3,7 @@ import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { fetchWhatsappOutbound } from "@/lib/whatsapp/outbound-delivery";
 import { isConversationPausedForHuman } from "@/lib/whatsapp/human-intervention";
 import { loadUazapiCredentials } from "@/lib/whatsapp/uazapi-credentials";
-import { allowOutbound, readVoiceControl, voiceOnline } from "./line-control";
+import { allowOutbound, hasCalls, phoneAllowed, readVoiceControl, unexpired, voiceOnline } from "./line-control";
 import { policyFor, permits } from "./policy";
 
 export const callingNow = "Um momento, já estou te ligando.";
@@ -32,7 +32,7 @@ export type CallNowResult = "calling" | "unavailable";
 export async function voiceCallsEnabled(db: SupabaseClient, org: string, line: string, phone: string | null) {
   if (!phone) return false;
   const c = await readVoiceControl(db, org, line).catch(() => null);
-  return !!c && c.enabled && c.outbound && c.authorized_phone === phone && Date.parse(c.expires_at) > Date.now();
+  return !!c && c.enabled && c.outbound && phoneAllowed(c, phone) && unexpired(c);
 }
 
 /**
@@ -53,7 +53,7 @@ export async function startCallNow(db: SupabaseClient, input: Input): Promise<Ca
 
   const control = await readVoiceControl(db, input.organizationId, input.instance.id).catch(() => null);
   const optOut = input.lead.metadata?.whatsapp_opt_out || (input.lead.metadata?.opt_out as { requested_at?: string } | undefined)?.requested_at;
-  if (!control || optOut || control.remaining <= 0 || !voiceOnline(control, now) || control.worker_status !== "ready"
+  if (!control || optOut || !hasCalls(control) || !voiceOnline(control, now) || control.worker_status !== "ready"
     || !allowOutbound(control, input.phone, false, now) || !permits(policyFor(control.policy), "requested")
     || await isConversationPausedForHuman(db, input.conversationId)) return "unavailable";
 

@@ -70,7 +70,7 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
     }
   }
 
-  if (state === null) return <VoiceEmpty icon="test" title="Linha fora do teste de voz" text="Nenhuma ligação automática está habilitada neste número." />;
+  if (state === null) return <VoiceEmpty icon="test" title="Ligações por voz ainda não disponíveis neste número" text="Nenhuma ligação automática está habilitada neste número." />;
   if (!state) return <p role="status" className="text-sm text-slate-600">{error || "Consultando o atendimento por voz…"}</p>;
 
   const control = (key: Control, value: boolean) => void send({ control: key, value, session: state.session_id ?? undefined });
@@ -154,7 +154,7 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
         </div>
       </FieldCard>
 
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className={cn("grid gap-3", state.live ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
         <FieldCard icon={Clock3} tone="tempo" title="Horário para receber" help="Vale para quem liga para você. Horário de Brasília.">
           <div className="flex"><ToggleTile compact icon={Clock3} tone="tempo" label="24 horas" checked={saved.always} disabled={locked} onChange={() => void savePolicy({ always: !saved.always })} /></div>
           {!saved.always ? (
@@ -165,11 +165,13 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
           ) : null}
         </FieldCard>
 
-        <FieldCard icon={Hourglass} tone="tempo" title="Tempo de cada ligação" help={`Até ${maxCallMinutes} minutos nesta fase. Perto do fim, o agente avisa e resume o combinado.`}>
+        <FieldCard icon={Hourglass} tone="tempo" title="Tempo de cada ligação" help={`Escolha quantos minutos cada ligação pode durar, até ${maxCallMinutes}. Perto do fim, o agente avisa e se despede.`}>
           {limits.map(([key, label]) => <div key={key}>{number(key, label, "min", 1, maxCallMinutes)}</div>)}
           {number("warn", "Avisar antes do fim", "s", 5, 300)}
+          {state.live ? <p className="text-xs text-slate-500">Hoje: {minutesUsed} min em ligações. Uma ligação por vez; quem ligar durante outra recebe mensagem.</p> : null}
         </FieldCard>
 
+        {state.live ? null : (
         <FieldCard icon={FlaskConical} tone="voz" title="Limite do teste" help="Nesta fase só um número autorizado fala por voz. Os outros recebem resposta por mensagem. Não há débito de créditos.">
           <p className="text-sm leading-5 text-slate-700">
             Contato final <strong>{state.ending}</strong> · {state.remaining === 1 ? "1 ligação restante" : `${state.remaining} ligações restantes`}
@@ -182,6 +184,7 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
             <RotateCw className="h-4 w-4" /> Renovar teste
           </button>
         </FieldCard>
+        )}
       </div>
 
       {edited ? (

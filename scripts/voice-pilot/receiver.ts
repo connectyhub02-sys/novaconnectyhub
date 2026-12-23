@@ -15,6 +15,9 @@ import {
   readVoiceControl,
   voiceRoute,
   voiceIdleReason,
+  phoneAllowed,
+  isLive,
+  unexpired,
   controlFields,
   type VoiceControl,
 } from "@/lib/voice-pilot/line-control";
@@ -104,14 +107,14 @@ async function run() {
     return r.json();
   };
   if(process.argv.includes("--check-sdr")){
-    const {data:chat}=await db.from("conversations").select("id,lead_id,metadata").match({organization_id:org.id,whatsapp_instance_id:line.id,channel:"whatsapp",provider_chat_id:phone+"@s.whatsapp.net"}).single();
+    const {data:chat}=await db.from("conversations").select("id,lead_id,metadata").match({organization_id:org.id,whatsapp_instance_id:line.id,channel:"whatsapp",...(phone?{provider_chat_id:phone+"@s.whatsapp.net"}:{})}).like("provider_chat_id","%@s.whatsapp.net").not("lead_id","is",null).order("last_message_at",{ascending:false}).limit(1).single();
     if(!chat)return fail("conversation");
     const sender=await resolveConversationSender(db,{organizationId:org.id,leadId:chat.lead_id,conversationId:chat.id,agentId:line.metadata.agent_id});
     const tenant=await getContractAccess(org.id,db);
     const internal=await db.rpc("agenda_internal_channel_agents",{p_org:org.id}).select("metadata").eq("id",line.metadata.agent_id).single();
-    const q=await db.from("customer_agenda_bookings").select("id,starts_at,service:customer_agenda_resources!inner(service_name),lead:leads!inner(phone_number),chat:conversations!inner(whatsapp_instance_id)").match({organization_id:org.id,status:"booked","lead.phone_number":phone,"chat.whatsapp_instance_id":line.id}).gt("ends_at",new Date().toISOString()).limit(1);
+    const q=await db.from("customer_agenda_bookings").select("id,starts_at,service:customer_agenda_resources!inner(service_name),lead:leads!inner(phone_number),chat:conversations!inner(whatsapp_instance_id)").match({organization_id:org.id,status:"booked","chat.whatsapp_instance_id":line.id}).gt("ends_at",new Date().toISOString()).limit(1);
     const ledger=await db.from("voice_sdr_events").select("id").match(key).limit(1);
-    const lead=await db.from("leads").select("status,metadata").match({organization_id:org.id,id:chat.lead_id,channel:"whatsapp",phone_number:phone}).single();
+    const lead=await db.from("leads").select("status,metadata").match({organization_id:org.id,id:chat.lead_id,channel:"whatsapp"}).single();
     const ok={sender:sender?.whatsappInstanceId===line.id,contract:tenant.allowed,agent:!!internal.data?.metadata,enabled:line.metadata?.behavior_config?.agentEnabled===true,automated:!isHumanInterventionActive(chat.metadata),queue:!q.error,ledger:!ledger.error,lead:!!lead.data&&lead.data.status!=="archived"&&!lead.data.metadata?.whatsapp_opt_out&&!lead.data.metadata?.opt_out?.requested_at,app:process.env.NEXT_PUBLIC_APP_URL==="https://www.connectyhub.com.br"};
     console.log(ok);
     if(!Object.values(ok).every(Boolean))return fail("preflight");
@@ -242,6 +245,8 @@ async function run() {
       lastPulse = 0,
       lastStatus = "",
       lastProgress = Date.now();
+    // Número desta ligação. Em produção muda a cada chamada.
+    let peer="";
     let outgoing=false,closed=false,eventId="",outgoingAgent=false;
     const available=()=>!shutdown&&!session&&!closed&&!outgoing;
     const service=scheduler(db,key,phone,line!.metadata.agent_id,read,available,()=>offerMissed(db,inbox,key,phone,line!.metadata.agent_id,read,available,since));
@@ -253,29 +258,32 @@ async function run() {
     let seen: VoiceControl = c;
     const claim = async (caller: string, id: string, from: string) => {
       if (session || shutdown || !id || id.length > 160 || !from) return null;
-      if (caller && caller !== phone) return null;
+      if (phone && caller && caller !== phone) return null;
       const current = await read();
-      if (!current || !valid(current)||!voiceRoute(current,phone)||outgoing) return null;
+      if (!current || !valid(current)||!voiceRoute(current,phone??"qualquer contato")||outgoing) return null;
       // Bind the actual inbound call ID to the offer captured for this exact WhatsApp identity.
       let chatId: string | undefined;
       for (let i = 0; i < 14 && !chatId; i++) {
         const event = await db
           .from("conversation_messages")
-          .select("conversation_id")
+          .select("conversation_id,provider_chat_id")
           .match({
             organization_id: org!.id,
             whatsapp_instance_id: line!.id,
             provider_message_id: "call:" + id,
-            provider_chat_id: phone + "@s.whatsapp.net",
+            ...(phone ? { provider_chat_id: phone + "@s.whatsapp.net" } : {}),
+            // Quando o atendimento por mensagem assumiu a chamada, a voz não atende junto.
+            text_content: "[Ligação recebida pelo WhatsApp]",
             direction: "inbound",
             message_type: "call",
           })
           .gte("occurred_at", new Date(Date.now() - 30000).toISOString())
           .maybeSingle();
         chatId = event.data?.conversation_id;
+        peer = event.data?.provider_chat_id?.split("@")[0] ?? "";
         if (!chatId) await wait(250);
       }
-      if (!chatId) {
+      if (!chatId || !phoneAllowed(current, peer)) {
         report("Oferta sem confirmação de identidade");
         return null;
       }
@@ -325,7 +333,7 @@ async function run() {
       const unique = randomUUID();
       const r = await table()
         .update({
-          remaining: current.remaining - 1,
+          remaining: isLive(current) ? current.remaining : current.remaining - 1,
           session_id: unique,
           stop_session: null,
           worker_status: "connecting",
@@ -338,11 +346,9 @@ async function run() {
           receive: true,
           muted: false,
           changed_at: current.changed_at,
-          authorized_phone: phone,
           remaining: current.remaining,
         })
         .is("session_id", null)
-        .gt("expires_at", now())
         .select("line_id")
         .maybeSingle();
       if (!r.data) return null;
@@ -389,6 +395,7 @@ async function run() {
         const ticket=await service.take();
         if(!ticket)return null;
         outgoing=true;
+        peer=ticket.phone;
         eventId=ticket.event;
         try{
           // Prepare the voice before consuming the one-time authorization.
@@ -405,16 +412,16 @@ async function run() {
           if(closed||shutdown)return fail("inactive");
           const id=randomUUID();
           const claimed=await table().update({
-            session_id:id,stop_session:null,remaining:latest.remaining-1,worker_status:"connecting",heartbeat_at:now(),last_attempt_at:now()
-          }).match({...key,enabled:true,muted:false,outbound:true,authorized_phone:phone,remaining:latest.remaining,changed_at:latest.changed_at,...(ticket.kind==="callback"?{callbacks:true}:{})})
-            .is("session_id",null).gt("expires_at",now()).select("line_id").single();
+            session_id:id,stop_session:null,remaining:isLive(latest)?latest.remaining:latest.remaining-1,worker_status:"connecting",heartbeat_at:now(),last_attempt_at:now()
+          }).match({...key,enabled:true,muted:false,outbound:true,remaining:latest.remaining,changed_at:latest.changed_at,...(ticket.kind==="callback"?{callbacks:true}:{})})
+            .is("session_id",null).select("line_id").single();
           if(!claimed.data)return fail("reservation");
           session=id;
           protect=setTimeout(()=>void browser?.close(),(cap+35)*1000);
           const updated=await db.from("voice_sdr_events").update({result:"Confirmada · chamando",reserved:cap}).match({...key,id:eventId}).select("id").single();
           const current=await read();
           if(!updated.data||!current||current.session_id!==id||current.changed_at!==latest.changed_at||current.stop_session||!(await ticket.permission.stillConfirmed(id))||closed||shutdown)return fail("revoked");
-          return {url:link,phone,seconds:cap,warn:policyFor(latest.policy).warn}
+          return {url:link,phone:ticket.phone,seconds:cap,warn:policyFor(latest.policy).warn}
         }catch{
           await service.finish(ticket.event,"Saída bloqueada antes da discagem",0);
           eventId="";
@@ -458,7 +465,7 @@ async function run() {
         lastStatus = status;
         return {
           stop: session
-            ? !(outgoing?state.enabled&&state.outbound&&state.authorized_phone===phone&&Date.parse(state.expires_at)>Date.now():voiceRoute(state,phone)) || state.stop_session === session
+            ? !(outgoing?state.enabled&&state.outbound&&phoneAllowed(state,peer)&&unexpired(state):voiceRoute(state,peer)) || state.stop_session === session
             : !valid(state),
           muted: state.muted,
         };

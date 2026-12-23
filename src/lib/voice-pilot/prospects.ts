@@ -1,8 +1,8 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 export async function prospects(db:SupabaseClient,org:string){
  const {data:line}=await db.from("voice_line_controls").select("authorized_phone,expires_at").eq("organization_id",org).single()
- if(!line||Date.parse(line.expires_at)<=Date.now())throw Error("Piloto indisponível");
- const {data,error}=await db.from("leads").select("id,metadata,phone_number,last_message_at").match({organization_id:org,channel:"whatsapp",phone_number:line.authorized_phone}).neq("status","archived").gte("last_message_at",new Date(Date.now()-7*86400000).toISOString()).order("last_message_at",{ascending:false}).limit(20);
+ if(!line||(line.authorized_phone&&Date.parse(line.expires_at)<=Date.now()))throw Error("Piloto indisponível");
+ const {data,error}=await db.from("leads").select("id,metadata,phone_number,last_message_at").match({organization_id:org,channel:"whatsapp",...(line.authorized_phone?{phone_number:line.authorized_phone}:{})}).neq("status","archived").gte("last_message_at",new Date(Date.now()-7*86400000).toISOString()).order("last_message_at",{ascending:false}).limit(line.authorized_phone?20:200);
  if(error)throw Error("CRM indisponível");
  const phones=new Set<string>()
  for(const l of data??[]){
