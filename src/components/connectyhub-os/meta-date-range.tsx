@@ -39,7 +39,7 @@ export function MetaDateRange({ value, disabled, onChange }: { value: DateRangeV
           <label className="text-slate-600">Até<input type="date" max={today} value={draft.until} onChange={e => setDraft(d => ({ ...d, preset: "custom", until: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"/></label>
         </div>
         <label className="flex items-center gap-2 text-slate-700"><input type="checkbox" checked={draft.compare} onChange={e => setDraft(d => ({ ...d, compare: e.target.checked }))}/>Comparar com o período anterior, de mesmo tamanho</label>
-        <p className="text-[11px] text-slate-500">Horário da conta de anúncios. Os dados da Meta valem por até 90 dias por consulta.</p>
+        <p className="text-[11px] text-slate-500">Horário da conta de anúncios. Até 90 dias por consulta.</p>
         {problem && <p role="alert" className="text-rose-700">{problem}</p>}
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-2">
           <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-3 py-1.5 text-slate-600 hover:bg-slate-100">Cancelar</button>

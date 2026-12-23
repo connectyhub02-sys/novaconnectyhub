@@ -884,6 +884,15 @@ export const functions = [
   inngest.createFunction({id:"connectyhub-google-balance",name:"Saldo do Google (IA): conferir e avisar",retries:0,concurrency:{limit:1},triggers:[{cron:"*/30 * * * *"}]},async({step})=>step.run("check-google-balance",async()=>{const {runGoogleBalanceCheck}=await import("@/lib/billing/google-balance");return runGoogleBalanceCheck(createServiceClient());})),
   inngest.createFunction({id:"connectyhub-meta-ad-alerts",name:"Meta Ads: avisos automáticos da conta e dos anúncios",retries:1,concurrency:{limit:1},triggers:[{cron:"*/30 * * * *"}]},async({step})=>step.run("check-alerts",async()=>{const {runAdAlerts}=await import("@/lib/meta/ads-alerts");return runAdAlerts(createServiceClient());})),
   inngest.createFunction({id:"connectyhub-meta-ad-reports",name:"Meta Ads: relatórios agendados por WhatsApp",retries:1,concurrency:{limit:1},triggers:[{cron:"5 * * * *"}]},async({step})=>step.run("queue-due-reports",async()=>{const {sendDueReports}=await import("@/lib/meta/ads-reports");return sendDueReports(createServiceClient());})),
+  inngest.createFunction({id:"connectyhub-google-ads-alerts",name:"Google Ads: avisos automáticos",retries:0,concurrency:{limit:1},triggers:[{cron:"20 11,15,19,23 * * *"}]},async({step})=>step.run("check-google-ads-alerts",async()=>{const {runGoogleAlerts}=await import("@/lib/google-ads/automation");return runGoogleAlerts(createServiceClient());})),
+  inngest.createFunction({id:"connectyhub-google-ads-rules",name:"Google Ads: regras e relatórios agendados",retries:0,concurrency:{limit:1},triggers:[{cron:"12 * * * *"}]},async({step})=>({
+    reports:await step.run("queue-google-ads-reports",async()=>{const {sendGoogleReports}=await import("@/lib/google-ads/automation");return sendGoogleReports(createServiceClient());}),
+    rules:await step.run("run-google-ads-rules",async()=>{const {runGoogleRules}=await import("@/lib/google-ads/automation");return runGoogleRules(createServiceClient());}),
+  })),
+  inngest.createFunction({id:"connectyhub-google-ads-leads",name:"Google Ads: leads no CRM e vendas da loja",retries:0,concurrency:{limit:1},triggers:[{cron:"*/15 * * * *"}]},async({step})=>({
+    leads:await step.run("import-google-leads",async()=>{const {importAllGoogleLeads}=await import("@/lib/google-ads/leads");return importAllGoogleLeads(createServiceClient());}),
+    sales:await step.run("match-google-sales",async()=>{const {runGoogleSales}=await import("@/lib/google-ads/conversions");return runGoogleSales(createServiceClient());}),
+  })),
   intelligenceBatchFunction,
   intelligenceRetention,
   inngest.createFunction({id:"connectyhub-orkesio-webhooks",name:"Orkesio: webhook assinado em cada número",retries:0,concurrency:{limit:1},triggers:[{cron:"*/30 * * * *"},{event:"connectyhub/orkesio.webhooks.ensure"}]},async({step})=>step.run("ensure-orkesio-webhooks",async()=>{const {ensureOrkesioWebhooks}=await import("@/lib/orkesio/webhook-provisioning");return ensureOrkesioWebhooks(createServiceClient());})),

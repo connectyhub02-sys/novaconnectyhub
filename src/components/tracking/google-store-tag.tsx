@@ -39,6 +39,18 @@ function load(tag: StoreTag) {
   return ids;
 }
 
+const clickKinds = ["gclid", "gbraid", "wbraid"] as const;
+/** Google click of this visit, kept for 90 days so the order can be linked to the ad. Only with permission. */
+function googleClick(org: string) {
+  const key = `connecty_google_click_${org}`, params = new URLSearchParams(location.search);
+  try {
+    const kind = clickKinds.find(k => /^[A-Za-z0-9_.-]{10,600}$/.test(params.get(k) ?? ""));
+    if (kind) localStorage.setItem(key, JSON.stringify({ kind, clickId: params.get(kind), at: Date.now() }));
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null") as { kind: string; clickId: string; at: number } | null;
+    return saved && Date.now() - saved.at < 90 * 86400000 ? { kind: saved.kind, clickId: saved.clickId } : null;
+  } catch { return null; }
+}
+
 /** GA4 and Google Ads tag for the client's store, only after the visitor agrees. */
 export function GoogleStoreTag({ context }: { context: ConnectyPublicTrackingContext }) {
   const org = context.organization_id || "", token = context.tracking_token || "";
@@ -63,7 +75,7 @@ export function GoogleStoreTag({ context }: { context: ConnectyPublicTrackingCon
 
   useEffect(() => {
     if (!tag || choice !== "granted") return;
-    const ids = load(tag);
+    const ids = load(tag), click = googleClick(org);
     const page_location = safeStoreLocation(location.origin, location.pathname);
     const send = (name: string, params: Record<string, unknown> = {}) => gtag("event", name, { send_to: ids, page_location, ...params });
     send("page_view");
@@ -74,16 +86,19 @@ export function GoogleStoreTag({ context }: { context: ConnectyPublicTrackingCon
       // An order started in the store is the Google Ads conversion the client chose.
       if (tag.leadSendTo) gtag("event", "conversion", { send_to: tag.leadSendTo, page_location });
     }
+    if (context.payment_session_id && click) void fetch("/api/public/google-ads-click", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+      body: JSON.stringify({ organizationId: org, trackingToken: token, consent: true, sessionId: context.payment_session_id, ...click }) }).catch(() => {});
     const handler = (event: Event) => {
       const detail = (event as CustomEvent).detail;
       if (detail?.event_type === "cart_item_added" && typeof detail.metadata?.product_id === "string") send("add_to_cart", { items: [{ item_id: detail.metadata.product_id }] });
     };
     window.addEventListener(commerceAgentTrackingEventName, handler);
     return () => window.removeEventListener(commerceAgentTrackingEventName, handler);
-  }, [tag, choice, context.product_id, context.catalog_item_id, context.payment_session_id]);
+  }, [org, token, tag, choice, context.product_id, context.catalog_item_id, context.payment_session_id]);
 
   function choose(granted: boolean) {
     try { localStorage.setItem(key, granted ? "granted" : "denied"); } catch { /* choice lasts this visit only */ }
+    if (!granted) { try { localStorage.removeItem(`connecty_google_click_${org}`); } catch { /* nothing kept */ } }
     if (!granted) gtag("consent", "update", { ad_storage: "denied", analytics_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
     setChoice(granted ? "granted" : "denied");
     setOpen(false);
