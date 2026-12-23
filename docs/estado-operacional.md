@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Botões com letra branca e modelos próprios de cada ramo (publicado dentro de d3b8f177, slot a)
+
+- O tema do painel trocava texto branco por preto. Uma regra única em `globals.css` mantém branco o texto sobre cor forte ou fundo escuro. Medidas 411 combinações de classes; corrigidos também textos claros em fundo claro.
+- Modelos de campanha: de 40 a 49 por ramo, com 10 ideias escritas só para cada um em `campaign-ideas.ts`, abas "Só do seu ramo" e "Promoções" e lista de 24 em 24. Depoimentos saíram dos ramos de saúde, advocacia e contabilidade.
+- Código no commit 0f4e224a, levado ao ar pela publicação de voz d3b8f177 de outra conversa. Retorno: slot b com 58ab3df0, sem estas mudanças. Sem migração.
+- Conferido: regra e modelos presentes nos arquivos em produção, saúde, versão, rotas protegidas e Inngest com 83 funções. Telas conferidas em prévia local, sem login em produção.
+
 ## 23/12/2026 — Recepção de voz da Eliane
 
 - Publicada a aplicação 58ab3df0 no ambiente B, com migração 0343 e receptor dedicado e8a443d4 no servidor. Saúde pública verificada, 83 funções do Inngest mantidas. O receptor depende da separação de chamadas no webhook desta versão. Antes de reverter, siga [o procedimento de recepção](recepcao-voz-2026-12-23.md).
