@@ -18,6 +18,21 @@ import {
 } from "@/lib/leads/qualification";
 import { prepareLeadContact } from "@/lib/automations/lead-contact-preferences";
 import { getContractAccess } from "@/lib/billing/contract-access";
+// The WhatsApp playbook may contain shorthand that a voice engine would spell out.
+export function spokenQuestion(question: string) {
+  return question
+    .replace(/\bvcs\b/gi, "vocês")
+    .replace(/\bvc\b/gi, "você")
+    .replace(/\bja\b/gi, "já")
+    .replace(/\bservico\b/gi, "serviço")
+    .replace(/\bproprio\b/gi, "próprio")
+    .replace(/\bcomecar\b/gi, "começar")
+    .replace(/\bcomissao\b/gi, "comissão")
+    .replace(/\bnumero\b/gi, "número")
+    .replace(/\bduvida\b/gi, "dúvida")
+    .replace(/\bdemonstracao\b/gi, "demonstração")
+    .replace(/produto\/serviço/gi, "produto ou serviço");
+}
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 /** Only the already authorized internal executor can arm one scheduled call.
@@ -142,7 +157,17 @@ export async function requestPermission(
       persisted: true,
     }),
   );
-  const brief = callBrief(service, config, lead.metadata ?? {});
+  const brief = callBrief(
+    service,
+    {
+      ...config,
+      questions: config.questions.map((q) => ({
+        ...q,
+        question: spokenQuestion(q.question),
+      })),
+    },
+    lead.metadata ?? {},
+  );
   const { data: notice } = await db
     .from("customer_agenda_notices")
     .insert({

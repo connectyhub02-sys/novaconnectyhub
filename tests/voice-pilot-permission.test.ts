@@ -1,6 +1,14 @@
 import { it, vi, expect, afterEach } from "vitest";
 import { commerceDatabase } from "./helpers/commerce-database";
-import { requestPermission } from "../scripts/voice-pilot/permission";
+import {
+  requestPermission,
+  spokenQuestion,
+} from "../scripts/voice-pilot/permission";
+it("fala as abreviações do roteiro de WhatsApp por extenso", () => {
+  expect(spokenQuestion("Vc ja tem produto/servico proprio?")).toBe(
+    "você já tem produto ou serviço próprio?",
+  );
+});
 const send = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/automations/agenda-notifications", () => ({

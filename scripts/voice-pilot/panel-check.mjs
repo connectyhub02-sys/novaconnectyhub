@@ -6,7 +6,7 @@ mkdirSync("tmp/voice-pilot", { recursive: true });
 const bundle = await build({
   stdin: {
     contents:
-      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";createRoot(document.querySelector("main")).render(<VoicePilot org="test" company="Empresa de teste"/>);',
+      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";createRoot(document.querySelector("main")).render(<VoicePilot org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>);',
     resolveDir: process.cwd(),
     loader: "tsx",
   },
@@ -38,7 +38,8 @@ try {
           contentType: path.endsWith("css") ? "text/css" : "text/javascript",
         });
       if (path !== "/api/dashboard/voice-pilot") return route.abort();
-      const { action } = route.request().postDataJSON();
+      const { action, command } = route.request().postDataJSON();
+      const due = Date.now() - 5000;
       const fixture = {
         status: {
           lines: [
@@ -79,11 +80,25 @@ try {
             spent: 0,
             budget: 5000,
             active: null,
-            waiting: [],
+            waiting: [
+              {
+                id: "test-call",
+                lead: "p",
+                purpose: "return",
+                created: due,
+                due,
+                expires: due + 3600000,
+                consent: "rehearsal-only",
+                asked: ["ask", "confirm"].includes(command?.kind)
+                  ? due + 1000
+                  : undefined,
+                confirmed: command?.kind === "confirm" ? due + 2000 : undefined,
+              },
+            ],
             blocked: [],
             uncertain: [],
             history: [],
-            paused: true,
+            paused: false,
           },
           revision: 0,
         },
@@ -109,6 +124,12 @@ try {
     await page.screenshot({
       path: "tmp/voice-pilot/preview-" + width + ".png",
     });
+    assert.equal(
+      await page
+        .getByRole("button", { name: /Contatos|Drive|Pós-reunião/ })
+        .count(),
+      0,
+    );
     for (const name of [
       "Retornos e SDR",
       "Contatos",
@@ -116,11 +137,42 @@ try {
       "Pós-reunião",
       "Atividade",
     ]) {
+      const tool = {
+        Contatos: "contacts",
+        Drive: "drive",
+        "Pós-reunião": "meet",
+      }[name];
+      if (tool || name === "Atividade")
+        await page.goto(
+          "http://localhost:31732/" + (tool ? "?tool=" + tool : ""),
+        );
+      if (tool)
+        assert.equal(
+          await page.getByRole("button", { name: "Atividade" }).count(),
+          0,
+        );
       await page
         .getByRole("navigation")
         .getByRole("button", { name, exact: true })
         .click();
-      await page.getByRole("heading", { name, exact: true }).waitFor();
+      await page
+        .getByRole("heading", { name, exact: true, level: 2 })
+        .waitFor();
+      if (name === "Retornos e SDR") {
+        const start = page.getByRole("button", {
+          name: "Simular ligação confirmada",
+        });
+        await page
+          .getByText("Simular “Posso ligar?”")
+          .waitFor({ timeout: 5000 });
+        assert(await start.isDisabled());
+        await page.getByText("Simular “Posso ligar?”").click();
+        await page.getByText("Simular “Pode ligar”").waitFor({ timeout: 5000 });
+        assert(await start.isDisabled());
+        await page.getByText("Simular “Pode ligar”").click();
+        await page.getByText("Confirmada agora").waitFor({ timeout: 5000 });
+        assert(await start.isEnabled());
+      }
       if (name === "Contatos") {
         await page.getByText("Ver contatos").click();
         await page.getByText("Pessoa de teste").click();
