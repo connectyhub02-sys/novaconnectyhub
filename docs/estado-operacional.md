@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Primeira ligação real atendida e correção da voz picotada
+
+- Às 14h59 de Brasília a Eliane atendeu uma ligação real do contato interno: primeiro áudio em 799 ms, 4 turnos, 91 s. O titular relatou resposta rápida, voz picotada, pergunta sem resposta e queda.
+- Queda: limite de 90 s do piloto. Picote: relógio de áudio com folga de 10 ms parava sob disputa de CPU (medido no servidor: até 5% de perda e pausas de até 233 ms). Sem resposta: a voz recebia só a configuração resumida, sem instruções nem base de conhecimento.
+- Receptor `connectyhub-voice-receiver:3975d8a5` ativo: relógio único de 64 ms, sem descarte de blocos, reserva de 150 ms, base de conhecimento do agente e despedida pedida antes do limite. Na bancada com a classe de áudio do SDK, no servidor, buracos em 20 s de fala caíram de 5 para 0. Anterior parado como `connectyhub-voice-receiver-pre-3975d8a5`. Aplicação inalterada (01c9b449).
+- O registro de cada ligação passa a trazer relógio, buracos, interrupções e tempo de resposta, sem conteúdo da conversa. **Falta confirmar em ligação real.** Restam 1 ligação e cerca de 1 min 29 s do limite de 3 minutos por dia.
+
 ## 23/12/2026 — Ligações de voz: correção do motor, painel e "me liga"
 
 - Aplicação 01c9b449 ativa no slot a, retorno em b com 89d1afae. Migração 0345 aplicada e registrada (tabela `voice_call_requests` com RLS, sem acesso anônimo). Saúde oficial, rotas protegidas e 83 funções do Inngest conferidas antes das trocas.
