@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Linha de voz da Eliane em produção
+
+- Decisão do titular: fim do modo de teste nesta linha. Às 16h54 de Brasília, `authorized_phone` nulo = aberta a qualquer contato, sem contagem, validade nem teto diário. Vale o tempo de cada ligação (até 10 minutos), uma ligação por vez. Preencher `authorized_phone` volta ao modo de teste.
+- Aplicação 2b3a0939 no slot b, retorno em a com 01c9b449. Receptor `connectyhub-voice-receiver:2b3a0939`, anterior parado como `connectyhub-voice-receiver-pre-2b3a0939`. Migração 0346. Antes de voltar a aplicação ou o receptor para versões anteriores, preencha `authorized_phone`: elas não aceitam o campo vazio.
+- Saúde oficial, 83 funções do Inngest, diagnóstico do receptor e estado de espera conferidos. Suíte: 6.851 aprovados, 14 falhas da base e 5 de banco por concorrência, que passaram isoladas. A primeira montagem falhou ao exportar a imagem e passou na segunda.
+- **Falta homologar em ligação real:** correção da voz picotada, "me liga", ligação agendada e ligação de outro contato. Sem débito em carteiras. Clientes seguem sem ligações por voz: faltam motor para várias empresas e cobrança por minuto.
+
 ## 23/12/2026 — Primeira ligação real atendida e correção da voz picotada
 
 - Às 14h59 de Brasília a Eliane atendeu uma ligação real do contato interno: primeiro áudio em 799 ms, 4 turnos, 91 s. O titular relatou resposta rápida, voz picotada, pergunta sem resposta e queda.
