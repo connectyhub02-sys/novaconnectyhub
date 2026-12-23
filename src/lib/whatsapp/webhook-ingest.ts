@@ -23,8 +23,9 @@ import {
 } from "./lead-avatar-sync";
 import { normalizeWhatsappBehaviorConfig } from "./agent-behavior";
 import {explicitVoiceReply,readinessWindow} from "@/lib/voice-pilot/readiness";
-import { routedByVoice } from "@/lib/voice-pilot/line-control";
-import { incomingCallLeadText, isInsideAiWindow, readIncomingCallOffer, rejectIncomingCall, type IncomingCallOffer } from "./incoming-call";
+import { voiceDecision } from "@/lib/voice-pilot/line-control";
+import { handleVoiceCallRequest } from "@/lib/voice-pilot/call-request";
+import { incomingCallLeadText, missedVoiceLeadText, isInsideAiWindow, readIncomingCallOffer, rejectIncomingCall, type IncomingCallOffer } from "./incoming-call";
 import { matchesAgentResponsible } from "./responsible-attendance";
 import { isWhatsappHandoffNotificationRecipient } from "./handoff-notifications";
 import {
@@ -249,12 +250,14 @@ export async function ingestUazapiWebhook(input: {
   const incomingCall = isCallWebhookEvent(eventType) && !historicalWhatsappPayload(payload, eventType)
     && !["old_message", "before_instance_created"].includes(archiveOnlyReason ?? "") ? readIncomingCallOffer(payload) : null;
   // Routing is reserved before the browser answers. Never race a voice call with a rejection or a sales reply.
-  const voiceOffer = incomingCall && await routedByVoice(client,instance.organization_id,instance.id,incomingCall.phoneNumber);
+  const voice = incomingCall ? await voiceDecision(client,instance.organization_id,instance.id,incomingCall.phoneNumber) : null;
+  const voiceOffer = !!voice?.route && !incomingCall?.video;
   if (incomingCall) {
     message = {
       providerMessageId: `call:${incomingCall.callId}`, providerChatId: incomingCall.providerChatId, phoneNumber: incomingCall.phoneNumber,
       displayName: null, profileImageUrl: null, isGroupChat: false, fromMe: false, sentByApi: false, direction: "inbound",
-      messageType: "call", textContent: voiceOffer ? "[Ligação recebida pelo WhatsApp]" : incomingCallLeadText, occurredAt: incomingCall.occurredAt, providerOccurredAt: null,
+      messageType: "call", textContent: voiceOffer ? "[Ligação recebida pelo WhatsApp]"
+        : voice?.managed ? missedVoiceLeadText(incomingCall.video ? "video" : voice.busy ? "busy" : "unavailable") : incomingCallLeadText, occurredAt: incomingCall.occurredAt, providerOccurredAt: null,
     };
     const known = await client.from("conversation_messages").select("id").eq("organization_id", instance.organization_id)
       .eq("whatsapp_instance_id", instance.id).eq("provider_message_id", message.providerMessageId).limit(1);
@@ -380,6 +383,20 @@ export async function ingestUazapiWebhook(input: {
           }
         }
       }
+      // "Me liga" now: ask, wait for a clear yes and leave the single dial to the voice engine.
+      if (lead && !isHandoffNotificationReply && /^(conversation|extendedtextmessage|text)$/i.test(message.messageType ?? "")) {
+        const requested = await handleVoiceCallRequest(client, {
+          organizationId: instance.organization_id, instance, lead, conversationId: conversation.id, messageId: savedMessage.id,
+          phone: message.phoneNumber, text: message.textContent, agentEnabled: behavior.agentEnabled,
+        }).catch((error: unknown) => {
+          console.error("voice_call_request_failed", { message: error instanceof Error ? error.message : "unknown" });
+          return null;
+        });
+        if (requested) {
+          await markWebhookEvent(client, eventResult.eventId, "processed", requested === "asked" ? "Pedido de ligação: confirmação solicitada" : "Pedido de ligação confirmado");
+          return { ...baseResult, status: "processed", leadId: lead.id, conversationId: conversation.id, messageId: savedMessage.id };
+        }
+      }
       // Agenda buttons (responsible or customer): the system applies them and the agent tells the customer.
       const { handleAgendaActionReply } = await import("@/lib/automations/agenda-action-replies");
       const agendaReply = await handleAgendaActionReply(client, {
@@ -448,7 +465,8 @@ export async function ingestUazapiWebhook(input: {
         })
       : null;
     const callHandling = voiceOffer ? {answer:false} : incomingCall
-      ? await handleIncomingCall(client, { instance, conversationId: conversation.id, call: incomingCall, savedMessageId: savedMessage.id })
+      ? await handleIncomingCall(client, { instance, conversationId: conversation.id, call: incomingCall, savedMessageId: savedMessage.id,
+          replyWindowMs: voice?.managed ? voiceLineReplyWindowMs : incomingCallReplyWindowMs })
       : null;
     const agentRun = !leadOptOut && !input.suppressAgentRun && message.direction === "inbound" && callHandling?.answer !== false
       ? await enqueueWhatsappAgentRun(client, {
@@ -709,21 +727,23 @@ function isCallWebhookEvent(eventType: string) {
 }
 
 const incomingCallReplyWindowMs = 6 * 60 * 60 * 1000;
+// Em linha com voz, quem liga de novo espera retorno. Só insistências seguidas ficam sem nova mensagem.
+const voiceLineReplyWindowMs = 10 * 60 * 1000;
 
 /**
  * Rejects the ringing call when the agent is the one attending (active, inside the AI window and
- * no human handling the conversation) and answers by message at most once every 6 hours.
+ * no human handling the conversation) and answers by message at most once per window.
  */
 async function handleIncomingCall(client: SupabaseClient, input: {
   instance: { id: string; organization_id: string; instance_token_encrypted?: string | null; metadata?: JsonRecord | null };
-  conversationId: string; call: IncomingCallOffer; savedMessageId: string;
+  conversationId: string; call: IncomingCallOffer; savedMessageId: string; replyWindowMs: number;
 }) {
   const behavior = normalizeWhatsappBehaviorConfig(readRecord(input.instance.metadata)?.behavior_config);
   const humanHandling = await isConversationPausedForHuman(client, input.conversationId);
   if (behavior.agentEnabled && !humanHandling && isInsideAiWindow(behavior)) {
     await rejectIncomingCall(client, input.instance, input.call);
   }
-  const since = new Date(Date.now() - incomingCallReplyWindowMs).toISOString();
+  const since = new Date(Date.now() - input.replyWindowMs).toISOString();
   const earlier = await client.from("conversation_messages").select("id").eq("conversation_id", input.conversationId)
     .eq("message_type", "call").gte("occurred_at", since).neq("id", input.savedMessageId).limit(1);
   return { answer: !humanHandling && (earlier.data ?? []).length === 0 };

@@ -1,32 +1,74 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {requestPermission} from "./permission";
 import {isVoiceService} from "@/lib/voice-pilot/brief";
-import {policyFor,permits,callLimit,type Kind} from "@/lib/voice-pilot/policy";
+import {dayStart,policyFor,permits,callLimit,type Kind} from "@/lib/voice-pilot/policy";
 import {allowOutbound,type VoiceControl} from "@/lib/voice-pilot/line-control";
+import {isConversationPausedForHuman} from "@/lib/whatsapp/human-intervention";
+import {getContractAccess} from "@/lib/billing/contract-access";
 import {randomUUID} from "node:crypto";
 type Binding={organization_id:string;line_id:string};
-type Ticket={id:string;version:number;lead:string;service:string;end:number;kind:"callback"|"commercial";event:string;revision:string;permission:Awaited<ReturnType<typeof requestPermission>>};
+type Ticket={lead:string;end:number;kind:"callback"|"commercial"|"requested";event:string;permission:Awaited<ReturnType<typeof requestPermission>>};
+const titles:Record<string,string>={incoming:"Ligação recebida",callback:"Retorno por voz",commercial:"Ligação comercial",requested:"Ligação pedida pelo contato"};
+/** O "pode ligar" vale por um minuto: depois disso a pessoa já guardou o telefone. */
+export const confirmedFor=60_000;
 export const routeKind=(name:string)=>/^retorno/i.test(name.trim())?"callback":"commercial";
 export function scheduler(db:SupabaseClient,key:Binding,phone:string,agent:string,read:()=>Promise<VoiceControl|null>,valid:()=>boolean,missed?:()=>Promise<void>){
  const events=()=>db.from("voice_sdr_events");
- let pending=false,prepared:Ticket|undefined,lastCheck=0;
+ let pending=false,prepared:Ticket|undefined,lastCheck=0,lastRequest=0;
  const finish=async(id:string,result:string,seconds?:number)=>{
-  const r=await events().update({result,...(seconds===undefined?{}:{seconds:Math.max(0,Math.min(120,seconds))})}).match({...key,id});
+  const r=await events().update({result,...(seconds===undefined?{}:{seconds:Math.max(0,Math.min(601,Math.round(seconds)))})}).match({...key,id});
   if(r.error){console.log("Falha ao atualizar atividade de voz");return}
     const {data:activity}=await events().select("lead_id,kind,booking_id").match({...key,id}).maybeSingle();
     if(!activity?.lead_id)return;
-    const log=await db.from("intelligence_events").insert({id,organization_id:key.organization_id,scope:"organization",visibility:"organization",source_type:"voice_sdr",source_id:activity.lead_id,event_type:"voice.session",title:activity.kind==="incoming"?"Ligação recebida":activity.kind==="callback"?"Retorno por voz":"Ligação comercial",summary:result+(seconds?" · "+seconds+" s":""),tags:["whatsapp","voz"],payload:{lead_id:activity.lead_id,booking_id:activity.booking_id,seconds},occurred_at:new Date().toISOString()});
+    const log=await db.from("intelligence_events").insert({id,organization_id:key.organization_id,scope:"organization",visibility:"organization",source_type:"voice_sdr",source_id:activity.lead_id,event_type:"voice.session",title:titles[activity.kind]??"Ligação",summary:result+(seconds?" · "+seconds+" s":""),tags:["whatsapp","voz"],payload:{lead_id:activity.lead_id,booking_id:activity.booking_id,seconds},occurred_at:new Date().toISOString()});
     if(log.error)console.log("Falha ao registrar atividade de voz no CRM");
  };
  async function limit(c:VoiceControl,k:Kind,end=Infinity){
-  const start=new Date(Date.now()-10800000).toISOString().slice(0,10)+"T03:00:00Z";
-  const {data,error}=await events().select("seconds,reserved").match(key).gt("reserved",0).gte("created_at",start).limit(20);
-  if(error||!data||data.length>=20)return 0;
+  const {data,error}=await events().select("seconds,reserved").match(key).gt("reserved",0).gte("created_at",dayStart()).limit(200);
+  if(error||!data||data.length>=200)return 0;
   return callLimit(policyFor(c.policy),k,c.max_seconds,data.reduce((n,r)=>n+(r.seconds??r.reserved),0),(Math.min(end,Date.parse(c.expires_at))-Date.now())/1000);
  }
  const allowed=(c:VoiceControl,k:Kind)=>valid()&&c.remaining>0&&permits(policyFor(c.policy),k)&&allowOutbound(c,phone,k==="callback");
+ // "Me liga" confirmado agora. A reserva é atômica: uma confirmação, uma tentativa.
+ async function requested(){
+  const requests=()=>db.from("voice_call_requests");
+  const recent=()=>new Date(Date.now()-confirmedFor).toISOString();
+  const c=await read();
+  if(!c||!allowed(c,"requested")||await limit(c,"requested")<10)return;
+  const {data:r}=await requests().select("id,lead_id,conversation_id").match({...key,phone,status:"confirmed"}).gte("confirmed_at",recent()).order("confirmed_at").limit(1).maybeSingle();
+  if(!r)return;
+  const context=async()=>{
+   const [lead,instance]=await Promise.all([
+    db.from("leads").select("metadata,status").match({organization_id:key.organization_id,id:r.lead_id,phone_number:phone,channel:"whatsapp"}).single(),
+    db.from("whatsapp_instances").select("metadata").match({organization_id:key.organization_id,id:key.line_id,status:"connected"}).single()
+   ]);
+   const m=lead.data?.metadata;
+   return !!lead.data&&lead.data.status!=="archived"&&!m?.whatsapp_opt_out&&!m?.opt_out?.requested_at&&instance.data?.metadata?.agent_id===agent&&
+    instance.data?.metadata?.behavior_config?.agentEnabled===true&&!(await isConversationPausedForHuman(db,r.conversation_id))&&(await getContractAccess(key.organization_id,db)).allowed;
+  };
+  const claimed=async()=>(await requests().select("id").match({...key,id:r.id,status:"claimed"}).maybeSingle()).data;
+  if(!await context()||!valid())return;
+  const event=randomUUID();
+  const entry=await events().insert({...key,id:event,lead_id:r.lead_id,kind:"requested",result:"Confirmada pelo contato"});
+  if(entry.error)return;
+  prepared={event,lead:r.lead_id,kind:"requested",end:Infinity,permission:{
+   brief:{first:"Oi! Aqui é a Eliane, assistente de IA da ConnectyHub. Você pediu e eu estou ligando. Como posso te ajudar?",prompt:"A pessoa acabou de pedir esta ligação pelo WhatsApp. Ouça o motivo antes de sugerir qualquer coisa."},
+   async claim(){
+    const done=await requests().update({status:"claimed"}).match({...key,id:r.id,status:"confirmed"}).gte("confirmed_at",recent()).select("id").maybeSingle();
+    if(!done.data)throw Error("Confirmação expirada ou já utilizada.");
+   },
+   stillConfirmed:async()=>!!(await claimed())&&await context()
+  }};
+  console.log("Ligação pedida pelo contato e confirmada");
+ }
  async function poll(c:VoiceControl){
-  if(pending||prepared||Date.now()-lastCheck<8500||(!allowed(c,"commercial")&&!allowed(c,"callback")))return;
+  if(pending||prepared)return;
+  if(Date.now()-lastRequest>=2500&&allowed(c,"requested")){
+   lastRequest=Date.now();pending=true;
+   try{await requested()}catch{console.log("Falha ao consultar pedidos de ligação")}finally{pending=false}
+   if(prepared)return;
+  }
+  if(Date.now()-lastCheck<8500||(!allowed(c,"commercial")&&!allowed(c,"callback")))return;
   lastCheck=Date.now();pending=true;
   const revision=c.changed_at;
   let event="";
@@ -42,7 +84,7 @@ export function scheduler(db:SupabaseClient,key:Binding,phone:string,agent:strin
     ]);
     const name=service.data?.service_name;
     if(!chat.data||!name||!isVoiceService(name))continue;
-    let kind:Ticket["kind"]=routeKind(name);
+    let kind:"callback"|"commercial"=routeKind(name);
     if(b.created_at&&kind==="commercial"){
      const prev=await events().select("result").match({...key,lead_id:b.lead_id,kind:"callback"}).lte("created_at",b.created_at).gte("created_at",new Date(Date.parse(b.created_at)-86400000).toISOString()).order("created_at",{ascending:false}).limit(1).maybeSingle();
      if(prev.error)continue;
@@ -57,7 +99,7 @@ export function scheduler(db:SupabaseClient,key:Binding,phone:string,agent:strin
     event=entry.data.id;
     const permission=await requestPermission(db,key.organization_id,key.line_id,phone,b.id,(v,n)=>v===b.version&&n===name);
     if(!valid())throw Error("interrupted");
-    prepared={event,id:b.id,version:b.version,lead:b.lead_id,kind,service:name,end,permission,revision};
+    prepared={event,lead:b.lead_id,kind,end,permission};
     console.log("SDR · resposta recebida, reconferindo autorização");
     return;
    }
@@ -70,7 +112,7 @@ export function scheduler(db:SupabaseClient,key:Binding,phone:string,agent:strin
  async function take(){
   const t=prepared;prepared=undefined;if(!t)return;
   const c=await read();
-  if(!c||c.changed_at!==t.revision||!allowed(c,t.kind)||await limit(c,t.kind,t.end)<10){await finish(t.event,"Reserva ou controles mudaram");return}
+  if(!c||!allowed(c,t.kind)||await limit(c,t.kind,t.end)<10){await finish(t.event,"Reserva ou controles mudaram");return}
   return t
  }
  return {poll,limit,take,finish,hasTicket:()=>!!prepared,async close(){if(prepared)await finish(prepared.event,"Linha indisponível");prepared=undefined}}

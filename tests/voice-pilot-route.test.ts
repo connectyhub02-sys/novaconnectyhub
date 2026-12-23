@@ -2,6 +2,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/dashboard/voice-pilot/route";
 const f = vi.hoisted(() => ({ scope: vi.fn(), inbox: vi.fn(), call: vi.fn() }));
 vi.mock("@/lib/voice-pilot/access", () => ({ pilotScope: f.scope }));
+vi.mock("@/lib/voice-pilot/receiver-view", async () => {
+  const { voiceStatus } = await import("@/lib/voice-pilot/line-control");
+  return { receiverView: async (_db: unknown, _org: string, _line: string, c: Parameters<typeof voiceStatus>[0]) => voiceStatus(c) };
+});
 vi.mock("@/lib/voice-pilot/google-auth", () => ({}));
 vi.mock("@/lib/client-os/guided-oauth", () => ({
   getAppBaseUrl: () => "https://test.example",
@@ -119,6 +123,8 @@ it("controles de voz são administrativos, não autorizam novas pessoas e encerr
   expect((await run({ ...hangup, session: two })).ok).toBe(false);
   expect((await run({ ...hangup, revision: "stale" })).ok).toBe(false);
   expect(update).not.toHaveBeenCalled();
+  expect((await run({ control: "renew", revision: "version", value: true })).ok).toBe(false);
+  expect(update).not.toHaveBeenCalled();
   expect((await run(hangup)).ok).toBe(true);
   expect(update).toHaveBeenCalledWith(
     expect.objectContaining({ stop_session: one }),
@@ -134,6 +140,10 @@ it("controles de voz são administrativos, não autorizam novas pessoas e encerr
 it("só consulta a linha conectada da empresa atual", async () => {
   const db = {
     from(name: string) {
+      if (name === "voice_sdr_events") {
+        const q = { select: () => q, match: () => q, gt: () => q, order: () => q, limit: () => ({ data: [{ kind: "incoming", seconds: 42, created_at: "2026-12-23T15:00:05Z" }] }) };
+        return q;
+      }
       expect(name).toBe("whatsapp_instances");
       const where: Record<string, string> = {};
       return {
@@ -174,6 +184,14 @@ it("só consulta a linha conectada da empresa atual", async () => {
         duration_seconds: 97,
       },
       {
+        id: "measured",
+        category: "call",
+        direction: "in",
+        chat_id: "5511999991111@s.whatsapp.net",
+        result: "answered",
+        sent_at: "2026-12-23T15:00:00Z",
+      },
+      {
         id: "three",
         category: "call",
         direction: "out",
@@ -188,6 +206,7 @@ it("só consulta a linha conectada da empresa atual", async () => {
     calls: [
       { seconds: null, ending: "", result: "ended" },
       { seconds: 97, ending: "1111" },
+      { seconds: 42 },
       { seconds: 0 },
     ],
   });

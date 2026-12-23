@@ -11,7 +11,7 @@ const css = (
       .replace(/@import url[^\n]+/, "")
       .replace(
         '@import "tailwindcss";',
-        '@import "tailwindcss" source(none);\n@source "../components/connectyhub-os/voice*.tsx";',
+        '@import "tailwindcss" source(none);\n@source "../components/connectyhub-os/{voice*,agent-voice,behavior-controls,panel-tabs}.tsx";\n@source "../components/ui/tooltip.tsx";',
       ),
     { from },
   )
@@ -21,7 +21,7 @@ mkdirSync("tmp/voice-pilot", { recursive: true });
 const bundle = await build({
   stdin: {
     contents:
-      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";import {AgentVoice} from "./src/components/connectyhub-os/agent-voice";createRoot(document.querySelector("main")).render(location.search==="?agent"?<AgentVoice internal org="test" line="one"/>:<VoicePilot admin={location.search!=="?client"} org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>);',
+      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";import {AgentVoice} from "./src/components/connectyhub-os/agent-voice";import {panelTheme} from "./src/lib/ui/panel-theme";import {TooltipProvider} from "./src/components/ui/tooltip";createRoot(document.querySelector("main")).render(<div data-connecty-mode="admin" style={{...panelTheme,padding:location.search.startsWith("?agent")?12:0}}><TooltipProvider>{location.search.startsWith("?agent")?<AgentVoice internal={location.search!=="?agent-client"} org={location.search==="?agent-client"?undefined:"test"} line="one"/>:<VoicePilot admin={location.search!=="?client"} org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>}</TooltipProvider></div>);',
     resolveDir: process.cwd(),
     loader: "tsx",
   },
@@ -36,7 +36,7 @@ try {
   for (const width of [390, 1366]) {
     const page = await browser.newPage({ viewport: { width, height: 820 } });
     const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("pageerror", (e) => { errors.push(e.message); console.error(e.message); });
     const receiver = {
       enabled: true,
       receive: true,
@@ -48,6 +48,19 @@ try {
       remaining: 2,
       max_seconds: 90,
       changed_at: "start",
+      expires_at: "2026-12-26T15:00:00Z",
+      used: 40,
+      session_id: null,
+      policy: null,
+    };
+    // Mesma regra do servidor, para o teste cobrir o que a pessoa vê.
+    const view = () => {
+      const checks = [["enabled", "Atendimento por voz ligado", receiver.enabled, "Ligue o atendimento por voz."],
+        ["receive", "Receber ligações ligado", receiver.receive, "Ligue “Receber ligações”."],
+        ["muted", "Voz sem pausa", !receiver.muted, "Retome a voz."],
+        ["engine", "Motor de voz conectado", receiver.status === "ready", "O motor está conectando. Leva alguns segundos."]]
+        .map(([id, label, ok, fix]) => ({ id, label, ok, fix }));
+      return { ...receiver, checks, verdict: { ready: checks.every((c) => c.ok), first: checks.find((c) => !c.ok)?.fix ?? null } };
     };
     await page.route("**/*", (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -57,7 +70,7 @@ try {
           body:
             '<!doctype html><meta charset="utf-8"><style>' +
             css +
-            '*{box-sizing:border-box}body{margin:0;background:#f3f6fb;font-family:Arial}h1,h2,p{margin:0}.mr-auto{margin-right:auto}</style><link rel="stylesheet" href="/pilot.css"><main></main><script src="/pilot.js"></script>',
+            '*{box-sizing:border-box}body{margin:0;background:#f3f6fb;font-family:Arial}h1,h2,p{margin:0}.mr-auto{margin-right:auto}</style><link rel="stylesheet" href="/pilot.css"><main class="connecty-shell-content"></main><script>window.process={env:{}}</script><script src="/pilot.js"></script>',
         });
       if (path.startsWith("/pilot."))
         return route.fulfill({
@@ -82,9 +95,9 @@ try {
         .request()
         .postDataJSON();
       if (action === "receiver") {
-        if (control) receiver[control] = value;
+        if (control && control !== "renew") receiver[control] = value;
         if(policy) receiver.policy = policy;
-        return route.fulfill({ json: { receiver, queue:[],events:[] } });
+        return route.fulfill({ json: { receiver: view(), queue:[],events:[] } });
       }
       const due = Date.now() - 5000;
       const fixture = {
@@ -190,61 +203,51 @@ try {
     await page.getByText("Confira antes de salvar").waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
     await page.goto("http://localhost:31732/?agent");
-    assert.equal(await page.getByLabel("Voz personalizada").count(),0);
-    await page.getByText("Aguardando ligação").waitFor({ timeout: 4000 });
-    const callbacks = page.getByRole("switch", {
-      name: "Retornar chamadas perdidas",
-    });
-    const outbound = page.getByRole("switch", { name: "Realizar chamadas" });
-    assert.ok(await callbacks.isDisabled());
-    const toggle = async (el, checked) => {
-      await el.click();
-      await page.waitForFunction(
-        ([label, next]) =>
-          Array.from(document.querySelectorAll("input[role=switch]")).some(
-            (input) =>
-              input.parentElement.textContent.includes(label) &&
-              input.checked === next &&
-              !input.disabled,
-          ),
-        [
-          el === outbound ? "Realizar chamadas" : "Retornar chamadas perdidas",
-          checked,
-        ],
-        { timeout: 4000 },
-      );
+    await page.getByText("Pronto para atender").waitFor();
+    const toggle = (name) => page.locator("button[aria-pressed]").filter({ hasText: name });
+    // Estado visível: o trilho precisa contrastar com o fundo e mudar de cor ao ligar.
+    const track = (name) => toggle(name).locator("[aria-hidden=true].rounded-full").first().evaluate((el) => ({ track: getComputedStyle(el).backgroundColor, knob: getComputedStyle(el.firstElementChild).backgroundColor }));
+    const press = async (name, on) => {
+      await toggle(name).click();
+      await page.waitForFunction(([label, next]) => [...document.querySelectorAll("button[aria-pressed]")].some((b) => b.textContent.includes(label) && b.getAttribute("aria-pressed") === String(next) && !b.disabled), [name, on]);
     };
-    await toggle(outbound, true);
-    await toggle(callbacks, true);
-    assert.equal(receiver.callbacks, true);
-    await toggle(callbacks, false);
-    await toggle(outbound, false);
-    await page.getByRole("button", { name: "Silenciar voz" }).click();
+    const on = await track("Receber ligações"), off = await track("Ligar quando pedirem");
+    assert.equal(on.knob, "rgb(255, 255, 255)"); assert.notEqual(on.track, on.knob); assert.notEqual(off.track, off.knob); assert.notEqual(on.track, off.track);
+    assert.ok(await toggle("Retornar perdidas").isDisabled());
+    await page.screenshot({ path: "tmp/voice-pilot/agente-pronto-" + width + ".png", fullPage: true });
+    await press("Receber ligações", false);
+    await page.getByText("Não vai atender agora").waitFor();
+    await page.getByText("Ligue “Receber ligações”.").waitFor();
+    await page.screenshot({ path: "tmp/voice-pilot/agente-bloqueado-" + width + ".png", fullPage: true });
+    await press("Receber ligações", true);
+    await press("Ligar quando pedirem", true);
+    await press("Retornar perdidas", true);
+    await press("Ligações agendadas", true);
+    await press("Prospecção (SDR)", true);
+    assert.equal(receiver.policy.sdr, true);
+    await press("24 horas", false);
+    await page.getByLabel("Início").fill("08:00");
+    await page.getByLabel("Comercial").fill("8");
+    await page.getByLabel("Minutos por dia").fill("30");
+    await page.getByRole("button", { name: "Salvar horários e tempos" }).click();
+    await page.getByRole("button", { name: "Salvar horários e tempos" }).waitFor({ state: "detached" });
+    assert.deepEqual([receiver.policy.start, receiver.policy.commercial, receiver.policy.daily, receiver.policy.sdr], ["08:00", 8, 30, true]);
+    await page.getByRole("button", { name: "Pausar voz" }).click();
     await page.getByRole("button", { name: "Retomar voz" }).click();
-    await page.getByRole("button", { name: "Desligar atendimento" }).click();
-    await page.getByRole("button", { name: "Ativar atendimento" }).click();
-    await page.getByRole("button", { name: "Desligar atendimento" }).waitFor();
-    assert.equal(receiver.enabled, true);
-    assert.equal(receiver.muted, false);
-    await page.getByRole("switch",{name:"Realizar ligações agendadas"}).check();
-    await page.getByRole("switch",{name:"Prospecção comercial (SDR)"}).check();
-    await page.getByRole("button",{name:"Tempo e consumo"}).click();
-    await page.getByLabel("Comercial (min)").fill("60");
-    await page.getByLabel("Minutos por dia",{exact:false}).fill("90");
-    await page.getByRole("button",{name:"Salvar opções de ligação"}).click();
-    await page.getByText("Opções salvas para a próxima ligação.").waitFor({timeout:3000});
-    assert.equal(receiver.policy.commercial,60);
-    assert.equal(receiver.policy.sdr,true);
-    assert.equal(receiver.policy.scheduled,true);
-    assert.equal(receiver.policy.daily,90);
+    await page.getByRole("button", { name: "Pausar voz" }).waitFor();
+    receiver.session_id = "a130e16c-f705-46ee-8818-21f9718aa9ac"; receiver.status = "active";
+    await page.goto("http://localhost:31732/?agent");
+    await page.getByText("Em ligação", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Encerrar ligação" }).waitFor();
+    assert.ok(await toggle("Prospecção (SDR)").isDisabled());
+    await page.screenshot({ path: "tmp/voice-pilot/agente-em-ligacao-" + width + ".png", fullPage: true });
+    receiver.session_id = null; receiver.status = "ready";
+    assert.equal(await page.locator("details,dialog").count(), 0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
-    await page.getByRole("button",{name:"Ligações",exact:true}).click();
-    assert.ok(
-      await page.getByText(/Sem resposta ou em caso de dúvida/).isVisible(),
-    );
-    await page.screenshot({
-      path: "tmp/voice-pilot/preview-" + width + ".png",
-    });
+    await page.goto("http://localhost:31732/?agent-client");
+    await page.getByText("Ligações por voz em teste").waitFor();
+    assert.equal(await page.locator("button[aria-pressed]").count(), 0);
+    await page.goto("http://localhost:31732/?agent");
     assert.equal(
       await page
         .getByRole("button", { name: /Contatos|Drive|Pós-reunião/ })

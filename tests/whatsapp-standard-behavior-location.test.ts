@@ -11,6 +11,7 @@ import { normalizeWhatsappBehaviorConfig } from "../src/lib/whatsapp/agent-behav
 const runtimeSource = readFileSync("src/lib/whatsapp/agent-runtime.ts", "utf8");
 const behaviorSource = readFileSync("src/lib/whatsapp/agent-behavior.ts", "utf8");
 const consoleSource = readFileSync("src/components/connectyhub-os/whatsapp-console.tsx", "utf8");
+const controlsSource = readFileSync("src/components/connectyhub-os/behavior-controls.tsx", "utf8");
 const salesCatalogConsoleSource = readFileSync("src/components/connectyhub-os/sales-catalog-console.tsx", "utf8");
 const salesCatalogPageSource = readFileSync("src/app/dashboard/links/page.tsx", "utf8");
 const salesCatalogRouteSource = readFileSync("src/app/api/dashboard/sales-catalog/route.ts", "utf8");
@@ -270,11 +271,11 @@ describe("WhatsApp standard behavior and company location", () => {
     expect(globalsSource).toContain("color: #0f172a !important;");
     expect(consoleSource).toContain('data-connecty-contrast={active ? "dark" : undefined}');
     expect(consoleSource).toContain('data-connecty-contrast="dark"');
-    expect(consoleSource).toContain("TooltipContent");
-    expect(consoleSource).toContain('collisionPadding={16}');
-    expect(consoleSource).toContain("z-[1000]");
-    expect(consoleSource).toContain('data-connecty-infohint="true"');
-    expect(consoleSource).toContain("bg-white px-3 py-2 text-left font-sans text-sm normal-case leading-5 tracking-normal text-slate-950");
+    expect(controlsSource).toContain("TooltipContent");
+    expect(controlsSource).toContain('collisionPadding={16}');
+    expect(controlsSource).toContain("z-[1000]");
+    expect(controlsSource).toContain('data-connecty-infohint="true"');
+    expect(controlsSource).toContain("bg-white px-3 py-2 text-left font-sans text-sm normal-case leading-5 tracking-normal text-slate-950");
     expect(consoleSource).toContain("connecty-dark-action");
     expect(consoleSource).toContain("connecty-dark-chip");
     expect(consoleSource).toContain("disabled:opacity-70");
