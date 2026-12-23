@@ -2,7 +2,7 @@
 
 ## Atendimento por voz — 23/12/2026
 
-Em Ligações → Atividade, os controles da linha interna separam recebimento, saída, retorno, pausa da fala e encerramento. As chaves de saída e retorno apenas permitem a execução supervisionada. Toda chamada de saída, inclusive retorno de chamada perdida ou com horário marcado, exige mensagem prévia e confirmação explícita do contato pelo WhatsApp para aquela tentativa. Nunca discar por simples ativação, silêncio ou agendamento. O simulador de SDR não faz ligações. Consulte [limites e operação da recepção](recepcao-voz-2026-12-23.md).
+Em Agentes → Editar agente → Ligações pelo WhatsApp e em Ligações → Atividade, a linha interna tem controles de entrada, saída, retorno, SDR, horário e limites. O receptor acompanha as reservas elegíveis da Agenda para o contato de teste. O Max pode consultar o piloto e orientar a revisão de uma campanha oficial. Toda chamada de saída, inclusive retorno de chamada perdida ou com horário marcado, exige mensagem prévia e confirmação explícita do contato pelo WhatsApp para aquela tentativa. Nunca discar por simples ativação, silêncio ou agendamento. O simulador de SDR não faz ligações. Consulte [limites e operação da recepção](recepcao-voz-2026-12-23.md).
 
 ## Confirmação de chamadas de saída — 23/12/2026
 

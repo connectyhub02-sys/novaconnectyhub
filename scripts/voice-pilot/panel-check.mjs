@@ -68,11 +68,12 @@ try {
           contentType: path.endsWith("css") ? "text/css" : "text/javascript",
         });
       if (path !== "/api/dashboard/voice-pilot") return route.abort();
-      const { action, command, control, value } = route
+      const { action, command, control, value,policy } = route
         .request()
         .postDataJSON();
       if (action === "receiver") {
         if (control) receiver[control] = value;
+        if(policy) receiver.policy = policy;
         return route.fulfill({ json: { receiver } });
       }
       const due = Date.now() - 5000;
@@ -192,6 +193,21 @@ try {
     await page.getByRole("button", { name: "Desligar atendimento" }).waitFor();
     assert.equal(receiver.enabled, true);
     assert.equal(receiver.muted, false);
+    await page.getByRole("switch",{name:"Realizar ligações agendadas"}).check();
+    await page.getByRole("switch",{name:"Prospecção comercial (SDR)"}).check();
+    await page.getByRole("button",{name:"Tempo e consumo"}).click();
+    await page.getByLabel("Comercial (min)").fill("60");
+    await page.getByLabel("Minutos por dia",{exact:false}).fill("90");
+    await page.getByRole("button",{name:"Salvar opções de voz"}).click();
+    await page.getByText("Opções salvas para a próxima ligação.").waitFor({timeout:3000});
+    assert.equal(receiver.policy.commercial,60);
+    assert.equal(receiver.policy.sdr,true);
+    assert.equal(receiver.policy.scheduled,true);
+    assert.equal(receiver.policy.daily,90);
+    await page.getByRole("button",{name:"SDR e histórico"}).click();
+    assert.equal(await page.getByText("Campanhas e listas").isVisible(),true);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+    await page.getByRole("button",{name:"Ligações",exact:true}).click();
     assert.ok(
       await page.getByText(/Sem resposta ou em caso de dúvida/).isVisible(),
     );
@@ -205,7 +221,7 @@ try {
       0,
     );
     for (const name of [
-      "Retornos e SDR",
+      "Simulador de SDR",
       "Contatos",
       "Drive",
       "Pós-reunião",
@@ -232,7 +248,7 @@ try {
       await page
         .getByRole("heading", { name, exact: true, level: 2 })
         .waitFor();
-      if (name === "Retornos e SDR") {
+      if (name === "Simulador de SDR") {
         const start = page.getByRole("button", {
           name: "Simular ligação confirmada",
         });

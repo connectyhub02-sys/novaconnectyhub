@@ -136,7 +136,7 @@ function fixture() {
     );
   });
   const run = () => requestPermission(db as never, "o", "w", number, id);
-  return { tables, run };
+  return { tables, run,db,number };
 }
 it("pede uma vez no horário e consome uma única vez", async () => {
   const { tables, run } = fixture();
@@ -195,4 +195,61 @@ it("não convida quem reservou mesa ou Meet", async () => {
   tables.customer_agenda_bookings[0].google_meet = true;
   await expect(run()).rejects.toThrow();
   expect(send).not.toHaveBeenCalled();
+});
+
+import { scheduler } from "../scripts/voice-pilot/sdr";
+import { defaults, callLimit,policyFor,permits } from "@/lib/voice-pilot/policy";
+function liveFixture(){
+ const f=fixture();
+ const c=Object.assign(f.tables.voice_line_controls[0],{remaining:2,max_seconds:90,changed_at:"a",policy:{...defaults,scheduled:true,sdr:true}});
+ f.tables.whatsapp_instances[0].metadata={agent_id:"a",behavior_config:{agentEnabled:true}};
+ const s=scheduler(f.db as never,{organization_id:"o",line_id:"w"},f.number,"a",async()=>c as never,()=>true);
+ return {...f,c,s,poll:()=>s.poll(c as never)}
+}
+it("SDR usa a reserva real, o recibo de voz e somente uma tentativa por versão",async()=>{
+ const {s,poll,tables}=liveFixture();
+ const run=poll();await vi.advanceTimersByTimeAsync(4500);await run;
+ expect(send).toHaveBeenCalledTimes(1);
+ const ticket=await s.take();
+ expect(ticket?.kind).toBe("commercial");
+ await ticket!.permission.claim();
+ expect(await ticket!.permission.stillConfirmed()).toBe(true);
+ expect(await s.take()).toBeUndefined();
+ await vi.advanceTimersByTimeAsync(10000);await poll();
+ expect(send).toHaveBeenCalledTimes(1);
+ expect(tables.voice_sdr_events).toHaveLength(1);
+});
+it.each(["ambíguo","remarcado","controle","silêncio"])("SDR interrompe após %s",async reason=>{
+ const {s,poll,tables,c}=liveFixture();
+ const run=poll();await vi.advanceTimersByTimeAsync(1200);
+ if(reason==="ambíguo")tables.conversation_messages[1].text_content="quem sabe amanhã";
+ if(reason==="silêncio")tables.conversation_messages.pop();
+ if(reason==="controle")c.changed_at="b";
+ if(reason==="remarcado")tables.customer_agenda_bookings[0].version=5;
+ await vi.advanceTimersByTimeAsync(reason==="silêncio"?302000:4200);await run;
+ const t=await s.take();
+ if(reason==="remarcado")await expect(t!.permission.claim()).rejects.toThrow();
+ else expect(t).toBeUndefined();
+});
+it.each(["outra linha","outro telefone","vencido","sem saldo","sem SDR","retorno desligado","sem horário","empresa errada"])("bloqueia a pergunta do SDR com %s",async reason=>{
+ const {poll,tables,c}=liveFixture();
+ if(reason==="outra linha")tables.conversations[0].whatsapp_instance_id="outra";
+ if(reason==="outro telefone")tables.conversations[0].provider_chat_id="outra";
+ if(reason==="vencido")tables.customer_agenda_bookings[0].starts_at=new Date(Date.now()-300000).toISOString();
+ if(reason==="sem saldo")c.policy.daily=0;
+ if(reason==="sem SDR")c.policy.sdr=false;
+ if(reason==="retorno desligado")tables.customer_agenda_resources[0].service_name="Retorno telefônico";
+ if(reason==="sem horário")c.policy.scheduled=false;
+ if(reason==="empresa errada")tables.customer_agenda_bookings[0].organization_id="outra";
+ await poll();expect(send).not.toHaveBeenCalled();
+});
+it("respeita os limites de tempo, orçamento e horário local",()=>{
+ const p={...defaults,always:false,commercial:60};
+ expect(permits(p,"incoming",new Date("2026-12-23T12:00Z"))).toBe(true);
+ expect(permits(p,"incoming",new Date("2026-12-23T21:00Z"))).toBe(false);
+ expect(callLimit(p,"commercial",90,0)).toBe(90);
+ expect(callLimit(p,"commercial",90,130)).toBe(50);
+ expect(callLimit(p,"commercial",90,0,37)).toBe(37);
+ expect(callLimit({...p,daily:120},"commercial",3600,0)).toBe(3600);
+ expect(permits(policyFor({daily:-1}),"incoming")).toBe(false);
 });

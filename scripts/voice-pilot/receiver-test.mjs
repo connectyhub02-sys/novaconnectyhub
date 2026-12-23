@@ -21,7 +21,7 @@ const code = await build({
  export const connectCalls=async()=>({
    status:"connected",unlockAudio(){},disconnect(){},
    on(k,fn){events[k]=fn;},
-   call(){throw Error("no dial allowed")}
+   async call(phone,opts){if(!window.dialAllowed)throw Error("no dial allowed");window.dials.push({phone,...opts});return {direction:"out",state:"ringing",hangup(){this.state="ended";events.ended(this,"ended")}}}
  });
  export const videoSupported=()=>false;
  window.offer=async(phone,video=false)=>{
@@ -129,6 +129,22 @@ try {
   assert.equal(result.ok, true);
   assert.equal(result.turns, 1);
   assert.equal(await p.evaluate(() => window.stopped && !window.live), true);
+  await p.evaluate(()=>{
+    window.control={stop:false,muted:false,dial:true};window.dials=[];window.dialAllowed=true;
+    window.claimOutgoing=async()=>null;
+    window.done=window.runPilot("receiver","",30);
+  });
+  await p.evaluate(()=>window.done);
+  assert.equal(await p.evaluate(()=>window.dials.length),0);
+  await p.evaluate(()=>{
+    window.claimOutgoing=async()=>({url:"wss://local.invalid",phone:"confirmed",seconds:30,warn:5});
+    window.done=window.runPilot("receiver","",30);
+  });
+  await p.waitForFunction(()=>window.dials.length===1);
+  await p.evaluate(()=>{window.control.stop=true});
+  await p.evaluate(()=>window.done);
+  assert.deepEqual(await p.evaluate(()=>window.dials),[{phone:"confirmed",microphone:false}]);
+  console.log("Sem recibo não há discagem. Uma autorização gerou uma tentativa simulada.");
   console.log(
     "Recepção simulada OK, outro contato e vídeo ignorados, voz, pausa, retomada e desligamento OK.",
   );
