@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Painel do Google Ads
+
+- Release ce67d3ee ativa no slot b, retorno em a com cc8c5d17. Migração 0349 aplicada e registrada: oito tabelas `google_ads_*` e a função `import_google_ads_lead`, com RLS e acesso só do servidor. Cópia da estrutura em `/opt/connectyhub/backups/migrations/pre-0349-20261223T234658Z-google-ads-panel-schema.sql`. Saúde oficial, login, rotas protegidas (307) e API privada sem sessão (401) conferidos.
+- Entregue para cliente e administração: campanhas, criação (modelos por profissão, IA, do zero e rascunhos), termos pesquisados, públicos, leads, conversões, regras, avisos, relatórios, recomendações e histórico. Três rotinas novas no Inngest: avisos, regras com relatórios, leads com vendas.
+- **Limite diário do Google:** é um só para todos os clientes, no menor nível (cerca de 2.880 operações por dia; uma campanha pode usar dezenas). O teste em massa dos modelos esgotou o limite em 23/12 por volta das 20h; a previsão de retorno é 5h de 24/12. Até lá o painel mostra o aviso de limite. Não repetir testes em massa. Pedir acesso maior antes de abrir para muitos clientes.
+- Testes: 14 falhas e dois arquivos do piloto de voz que já falhavam na versão anterior; nenhuma nova. Conferência visual em 390 e 1.280 px com dados simulados, não em sessão real.
+- **Falta homologar:** campanha real, entrega do botão de WhatsApp, lead real e Shopping (sem Merchant Center vinculado utilizável). Os modelos de psicologia e fotografia trocados após recusa do Google não foram revalidados. O envio de vendas ao Google depende da verificação do escopo Data Manager e de `GOOGLE_DATA_MANAGER_ENABLED=true`. Os termos do formulário de leads devem ser aceitos pelo titular em cada conta.
+
 ## 23/12/2026 — Ligações por voz no painel das empresas
 
 - Decisão do titular: liberar já no painel dos clientes e **cobrar créditos desde o início**, só pelo tempo falado, com o preço na tela antes de ligar. Tarifa vigente `voice_agent_conversation`: 96 créditos (R$ 0,96) por minuto, sem mínimo por ligação. A linha da ConnectyHub não tem débito. A rotina de 2 minutos cobra cada ligação uma vez (`voice-call:<id>`). Abaixo de um minuto de saldo a voz não atende e quem liga recebe mensagem. Migração 0347; ligações anteriores ficaram marcadas como acertadas.
