@@ -70,7 +70,7 @@ try {
             result: i % 2 ? "busy" : "answered",
             ending: "0000",
             inbound: i % 2 === 0,
-            seconds: i % 2 ? 0 : 97,
+            seconds: i === 1 ? null : i % 2 ? 0 : 97,
             at: "2026-12-22T15:00:00Z",
           })),
         },
@@ -103,6 +103,9 @@ try {
     });
     await page.goto("http://localhost:31732/");
     await page.getByText("Atendida · 97s").first().waitFor({ timeout: 5000 });
+    await page
+      .getByText("Duração indisponível", { exact: false })
+      .waitFor({ timeout: 3000 });
     await page.screenshot({
       path: "tmp/voice-pilot/preview-" + width + ".png",
     });

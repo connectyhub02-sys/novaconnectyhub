@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 22/12/2026 — Atendimento → Ligações nos dois painéis
+
+- Publicação inicial 57f8d6fe no slot b, sobre 90fe3fc8. Migração 0342 registrada com quatro tabelas protegidas. CONNECTY_VOICE_PILOT=all habilita o recurso nas contas com acesso ao painel. Caminhos /dashboard/ligacoes e /admin/whatsapp/ligacoes. API compartilhada /api/dashboard/voice-pilot, empresa da sessão e autorização por linha. Inngest assinado com 83 funções antes e depois.
+- Verificados o menu, a linha, o histórico e a fila com sessão administrativa. No cliente foram conferidos os testes de navegação e autorização e o redirecionamento sem login. Faltou uma sessão real de cliente. O simulador não dispara chamadas, mensagens ou cobranças. A ligação automática validada anteriormente depende do executor isolado.
+- Conferido evento de encerramento da Orkesio sem duração e com identificador privado. A ausência do campo precisa aparecer como indisponível. Seletor de novos arquivos do Drive aguarda chave restrita e número do projeto do Picker. As novas conexões Google permanecem sem homologação externa.
+
 
 ## 22/12/2026 — Voz da Eliane em ligação interna e piloto Google
 

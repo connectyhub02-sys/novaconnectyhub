@@ -82,6 +82,10 @@ async function execute(
     if (lines.error) throw Error("storage");
     return {
       connections: connections.data,
+      pickerReady: Boolean(
+        process.env.GOOGLE_PICKER_API_KEY &&
+          process.env.GOOGLE_PICKER_PROJECT_NUMBER,
+      ),
       bookings: data,
       lines: lines.data.map((l) => ({
         id: l.id,
@@ -117,7 +121,15 @@ async function execute(
             at: r.at,
             video: r.video,
             inbound: r.direction === "in",
-            seconds: r.durationSeconds,
+            // The SDK supplies zero even if a final event contains no duration.
+            seconds:
+              m &&
+              typeof m === "object" &&
+              "duration_seconds" in m &&
+              typeof m.duration_seconds === "number" &&
+              m.duration_seconds >= 0
+                ? r.durationSeconds
+                : null,
             ending: r.phone?.slice(-4),
           },
         ];

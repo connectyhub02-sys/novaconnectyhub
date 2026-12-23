@@ -26,7 +26,7 @@ type Call = {
   result: string;
   inbound: boolean;
   video: boolean;
-  seconds: number;
+  seconds: number | null;
   id: string;
 };
 type Booking = {
@@ -92,6 +92,7 @@ export function VoicePilot({
     <T,>(body: object) => requestPilot<T>(org, body),
     [org],
   );
+  const [pickerReady, setPickerReady] = useState(false);
   const [lines, setLines] = useState<Line[] | null>(null),
     [line, setLine] = useState("");
   const [history, setHistory] = useState<{ id: string; calls: Call[] } | null>(
@@ -143,7 +144,9 @@ export function VoicePilot({
       connections: Connection[];
       bookings: Booking[];
       lines: Line[];
+      pickerReady: boolean;
     }>({ action: "status" });
+    setPickerReady(data.pickerReady);
     setLinks(data.connections);
     setBookings(data.bookings);
     setLines(data.lines);
@@ -408,11 +411,16 @@ export function VoicePilot({
                           <PhoneOutgoing size={16} color="#2563eb" />
                         )}
                         <span>
-                          {c.ending ? "•••• " + c.ending : "Número privado"} ·{" "}
-                          {c.video ? "Vídeo" : "Voz"}
+                          {c.ending
+                            ? "•••• " + c.ending
+                            : "Número indisponível"}{" "}
+                          · {c.video ? "Vídeo" : "Voz"}
                         </span>
                         <span>
-                          {status[c.result] ?? "A confirmar"} · {c.seconds}s
+                          {status[c.result] ?? "A confirmar"} ·{" "}
+                          {c.seconds === null
+                            ? "Duração indisponível"
+                            : c.seconds + "s"}
                         </span>
                         <small>{local(c.at)}</small>
                       </div>
@@ -691,24 +699,28 @@ export function VoicePilot({
                   <p>
                     Vincule um documento externo ao lead. O arquivo fica no
                     Drive, sem cópia ou mudança nas permissões.
+                    {!pickerReady &&
+                      " O seletor de novos arquivos ainda não está disponível. Aqui você pode consultar os já autorizados."}
                   </p>
                   {account && (
                     <>
                       {search}
                       <div className={styles.row}>
-                        <button
-                          disabled={!lead}
-                          onClick={() =>
-                            run(async () => {
-                              const r = await post<{
-                                picker: Parameters<typeof chooseDocument>[0];
-                              }>({ action: "picker", account });
-                              await chooseDocument(r.picker, attach);
-                            })
-                          }
-                        >
-                          Escolher no Drive
-                        </button>
+                        {pickerReady && (
+                          <button
+                            disabled={!lead}
+                            onClick={() =>
+                              run(async () => {
+                                const r = await post<{
+                                  picker: Parameters<typeof chooseDocument>[0];
+                                }>({ action: "picker", account });
+                                await chooseDocument(r.picker, attach);
+                              })
+                            }
+                          >
+                            Escolher no Drive
+                          </button>
+                        )}
                         <button onClick={() => page()}>
                           Arquivos autorizados
                         </button>

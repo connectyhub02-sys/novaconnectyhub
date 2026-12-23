@@ -1,0 +1,97 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { POST } from "@/app/api/dashboard/voice-pilot/route";
+const f = vi.hoisted(() => ({ scope: vi.fn(), inbox: vi.fn(), call: vi.fn() }));
+vi.mock("@/lib/voice-pilot/access", () => ({ pilotScope: f.scope }));
+vi.mock("@/lib/voice-pilot/google-auth", () => ({}));
+vi.mock("@/lib/client-os/guided-oauth", () => ({
+  getAppBaseUrl: () => "https://test.example",
+}));
+vi.mock("@/lib/orkesio/client", () => ({
+  loadOrkesioInbox: f.inbox,
+  callOrkesio: f.call,
+}));
+afterEach(() => vi.clearAllMocks());
+const one = "a130e16c-f705-46ee-8818-21f9718aa9ac";
+const two = "16553fc8-8b79-4afe-a922-dd8c607dea83";
+const post = (line: string, company = "A", origin = "https://test.example") =>
+  POST(
+    new Request("https://test.example/api/dashboard/voice-pilot", {
+      method: "POST",
+      headers: {
+        origin,
+        "content-type": "application/json",
+        "x-company": company,
+      },
+      body: JSON.stringify({ action: "calls", line }),
+    }),
+  );
+it("bloqueia troca de empresa em outra aba, origem externa e sessão ausente antes da consulta", async () => {
+  f.scope.mockResolvedValueOnce(null).mockResolvedValue({ org: "A" });
+  expect((await post(one)).status).toBe(404);
+  expect((await post(one, "B")).status).toBe(409);
+  expect((await post(one, "A", "https://other.example")).status).toBe(403);
+  expect(f.inbox).not.toHaveBeenCalled();
+});
+it("só consulta a linha conectada da empresa atual", async () => {
+  const db = {
+    from(name: string) {
+      expect(name).toBe("whatsapp_instances");
+      const where: Record<string, string> = {};
+      return {
+        select() {
+          return this;
+        },
+        eq(k: string, v: string) {
+          where[k] = v;
+          return this;
+        },
+        single() {
+          expect(where.organization_id).toBe("A");
+          expect(where.status).toBe("connected");
+          return { data: where.id === one ? { id: one } : null };
+        },
+      };
+    },
+  };
+  f.scope.mockResolvedValue({ org: "A", user: "U", db });
+  expect((await post(two)).status).toBe(409);
+  expect(f.inbox).not.toHaveBeenCalled();
+  f.inbox.mockResolvedValue({});
+  f.call.mockResolvedValue({
+    messages: [
+      {
+        id: "one",
+        category: "call",
+        direction: "out",
+        chat_id: "12345@lid",
+        result: "ended",
+      },
+      {
+        id: "two",
+        category: "call",
+        direction: "in",
+        chat_id: "5511999991111@s.whatsapp.net",
+        result: "answered",
+        duration_seconds: 97,
+      },
+      {
+        id: "three",
+        category: "call",
+        direction: "out",
+        chat_id: "5511999991111@s.whatsapp.net",
+        result: "missed",
+        duration_seconds: 0,
+      },
+    ],
+  });
+  const result = await post(one);
+  expect(await result.json()).toMatchObject({
+    calls: [
+      { seconds: null, ending: "", result: "ended" },
+      { seconds: 97, ending: "1111" },
+      { seconds: 0 },
+    ],
+  });
+  expect(f.inbox).toHaveBeenCalledWith(db, one, "A");
+  expect(f.call).toHaveBeenCalledOnce();
+});
