@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 23/12/2026 — Meta Ads: mapa, CEPs, modelos por ramo e criação com IA (publicado, commit 90fe3fc8, slot a)
+
+- Corrigido o anúncio de vídeo para WhatsApp que a Meta recusava por causa do parâmetro `link` no botão.
+- Modelos de campanha: pelo menos 20 por ramo, lista compacta, região adaptada à empresa, modelos próprios salvos em `meta_campaign_templates`.
+- IA que escreve modelos de campanha e formulários e cria imagens de anúncio, com consumo mostrado antes e cobrado dos créditos do cliente.
+- Mapa com pinos, raio, inclusão e exclusão, cidades, bairros, CEP e lista de CEPs. Galeria carrega sozinha e tem pesquisa.
+- Migração **0341** (só acréscimo) ensaiada com retorno, aplicada e registrada em `schema_migrations`. Retorno: slot b com d428795c.
+- Conferido: saúde, versão, proteção das rotas novas, Inngest com 83 funções, 997 testes de Meta, API e MCP. Telas conferidas em prévia local com dados falsos, não com login em produção.
+- **Pendente:** gerar com IA de verdade (texto e imagem gastam créditos e não foram testados); publicar um anúncio real de vídeo para WhatsApp; Google Maps recusa buscas por falta de faturamento no projeto do Google Cloud, por isso o mapa usa OpenFreeMap e Nominatim.
+
 ## 22/12/2026 — Cidade de robôs, superesportivos e atendentes em holograma (publicado, commit d428795c, slot b)
 
 - Só robôs da ConnectyHub andam na cidade, com ofícios (polícia, trânsito, limpeza, jardim, salva-vidas, entregas). Desviam uns dos outros. Viaturas e carros da rua são superesportivos sem marca. Pessoas realistas ficam para a fase do Unreal Engine.
