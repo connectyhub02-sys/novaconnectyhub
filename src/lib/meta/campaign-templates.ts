@@ -5,6 +5,7 @@
  * knows exactly what the "Usar este modelo" button builds.
  */
 import { profileFor, type NicheProfile } from "./campaign-niches";
+import { campaignIdeas } from "./campaign-ideas";
 
 export type TemplateDestination = "STORE" | "WHATSAPP" | "LEAD_FORM";
 export type TemplateAfter = "whatsapp" | "site" | "team";
@@ -35,6 +36,8 @@ export type CampaignTemplate = {
   format?: "image" | "video" | "carousel";
   /** Filter of the list besides the destination: people who already know the company. */
   again?: boolean;
+  /** Written for this kind of business only, not an idea that works for any company. */
+  special?: boolean;
 };
 
 /** Look of each business family, so the owner recognises "this one is for me" at a glance. */
@@ -245,6 +248,21 @@ const general: CampaignTemplate[] = [
     how: ["O anúncio mostra o produto.", "A pessoa compra na loja.", "O Pixel ensina a Meta a achar mais compradores."], message: "Conheça nossos produtos e compre em poucos toques.", headline: "Compre agora" }),
 ];
 
+const usage = { image: "Troque a imagem por uma foto real da sua empresa.", video: "Grave de 15 a 30 segundos na vertical, com boa luz.", carousel: "Escolha de 3 a 6 fotos, uma por cartão." };
+/** Ideas that only make sense for this kind of business. */
+function ideasOf(p: NicheProfile): CampaignTemplate[] {
+  return (campaignIdeas[p.niches[0]] ?? []).map(([kind, name, why, text, headline, format = kind === "s" || kind === "s!" ? "carousel" : "image"], i) => {
+    const offer = kind.endsWith("!"), k = kind[0];
+    const base = { id: `${p.niches[0].slice(0, 22)}_x${i + 1}`, name, why, headline, format, offer, budget: k === "f" ? p.budget + 10 : p.budget, days: offer ? 7 : 14, ageMin: p.ageMin, ageMax: p.ageMax, special: true };
+    const t = k === "f" ? form({ ...base, custom: p.questions, higherIntent: true, afterAction: "team", message: `${text}\n\n👉 Toque no botão e responda em 1 minuto.`,
+        how: ["A pessoa toca no anúncio e o formulário abre na hora.", "Responde as perguntas e confirma o telefone.", "O cadastro cai no CRM e a equipe retorna."] })
+      : k === "s" ? store({ ...base, message: `${text}\n\n👉 Toque e veja na loja.`, how: [usage[format], "A pessoa toca e abre a sua loja.", "Escolhe, paga e a venda aparece no painel."] })
+      : k === "t" ? store({ ...base, objective: "OUTCOME_TRAFFIC", cta: "LEARN_MORE", message: `${text}\n\n👉 Toque e conheça.`, how: [usage[format], "A pessoa toca e abre a sua página.", "O Pixel guarda a visita para a campanha de lembrete."] })
+      : wa({ ...base, message: `${text}\n\n👉 Toque em "Enviar mensagem" e fale com a gente.`, how: [usage[format], "A pessoa vê o anúncio e toca em Enviar mensagem.", "O atendente responde no WhatsApp e leva para o próximo passo."] });
+    return p.category ? { ...t, category: p.category, ageMin: undefined, ageMax: undefined } : t;
+  });
+}
+
 /** Campaign ideas that work for any business, written with the words of the company's own kind of business. */
 function plays(p: NicheProfile): CampaignTemplate[] {
   const id = (k: string) => `${p.niches[0].slice(0, 22)}_${k}`, local = p.scope === "local", low = Math.max(15, p.budget - 5), more = p.budget + 10;
@@ -270,8 +288,31 @@ function plays(p: NicheProfile): CampaignTemplate[] {
       bestFor: "Datas e épocas de mais procura.", how: ["Comece a anunciar de 7 a 10 dias antes.", "O anúncio lembra a data e mostra a solução.", "A pessoa chama e garante o atendimento."], message: `📅 ${p.season.text}\n\n👉 ${chat}`, headline: p.act }),
     wa({ id: id("agenda"), name: "Movimentar esta semana", why: "Mostra que há atendimento agora e convida a combinar. Campanha curta para dar movimento rápido.", budget: p.budget, days: 5,
       bestFor: "Semanas mais calmas.", how: ["O anúncio roda por poucos dias.", "A pessoa vê que dá para resolver esta semana.", "Chama no WhatsApp e combina."], message: `🗓️ ${p.agenda}\n\n👉 ${chat}`, headline: "Combine para esta semana" }),
-    wa({ id: id("proof"), name: "Clientes que recomendam", why: "Use a foto ou o vídeo de um cliente real, com autorização dele. A opinião de quem já comprou vale mais do que qualquer texto.", budget: p.budget, days: 14, format: "video",
+    // Health and law councils restrict testimonials.
+    !p.calm && wa({ id: id("proof"), name: "Clientes que recomendam", why: "Use a foto ou o vídeo de um cliente real, com autorização dele. A opinião de quem já comprou vale mais do que qualquer texto.", budget: p.budget, days: 14, format: "video",
       bestFor: "Quem já tem clientes satisfeitos.", how: ["Peça a um cliente um depoimento curto.", "Troque o texto pela frase dele.", "Quem se identifica chama no WhatsApp."], message: `Quem já conhece o nosso trabalho conta como foi. 💬\n\n👉 ${chat}`, headline: "Veja quem já é cliente" }),
+    wa({ id: id("steps"), name: "Como funciona em 3 passos", why: "Mostra que falar com você é simples. Bom para quem tem interesse, mas acha que vai dar trabalho.", budget: p.budget, days: 14, format: "carousel",
+      bestFor: "Serviço ou compra que gera dúvida.", how: ["Cada cartão mostra um passo.", "A pessoa entende que é simples.", "Chama no WhatsApp para começar."], message: `1️⃣ Você chama no WhatsApp\n2️⃣ Conta o que precisa\n3️⃣ A gente cuida do resto\n\n👉 ${chat}`, headline: "É simples assim" }),
+    wa({ id: id("owner"), name: "Recado de quem comanda", why: "O dono ou a responsável fala direto com a câmera. Aproxima e mostra que existe gente por trás da marca.", budget: p.budget, days: 14, format: "video",
+      bestFor: "Empresas em que o dono atende ou acompanha tudo.", how: ["Grave um vídeo curto se apresentando.", "Diga o que a empresa faz e para quem.", "Convide a pessoa a chamar no WhatsApp."], message: `👋 Deixa eu me apresentar: sou eu quem cuida de tudo por aqui.\n\n${p.solve}\n\n👉 ${chat}`, headline: "Prazer em conhecer você" }),
+    wa({ id: id("audio"), name: "Pode mandar áudio", why: "Convida quem não gosta de digitar ou está na correria. Deixa a primeira mensagem muito mais fácil.", budget: p.budget, days: 14,
+      bestFor: "Público que prefere falar a escrever.", how: ["O anúncio avisa que pode mandar áudio.", "A pessoa toca, grava e envia.", "O atendente responde e continua a conversa."], message: `🎙️ Sem tempo de digitar? Mande um áudio e conte o que você precisa.\n\n${p.solve}\n\n👉 ${chat}`, headline: "Mande um áudio" }),
+    wa({ id: id("ask"), name: "3 perguntas antes de escolher", why: "Ensina o que observar antes de decidir. Quem ensina passa confiança e fica na lembrança.", budget: p.budget, days: 14, format: "carousel",
+      bestFor: "Mercado com muita opção parecida.", how: ["Cada cartão traz uma pergunta importante.", "A pessoa compara com mais segurança.", "Chama você para ouvir as respostas."], message: `Antes de escolher, pergunte:\n\n❓ Quem vai me atender?\n❓ O que está incluído?\n❓ E se eu precisar de ajuda depois?\n\n👉 ${chat}`, headline: "Pergunte para a gente" }),
+    wa({ id: id("options"), name: "Receber as opções no WhatsApp", why: "Promete uma coisa só e fácil de aceitar: receber fotos, opções e detalhes na conversa.", budget: p.budget, days: 10, format: "carousel",
+      bestFor: "Quem tem várias opções para mostrar.", how: ["O anúncio mostra algumas opções.", "A pessoa pede para receber o resto.", "O atendente envia e ajuda na escolha."], message: `📲 Quer ver todas as opções? A gente envia tudo no seu WhatsApp, com fotos e detalhes.\n\n👉 ${chat}`, headline: "Receber as opções" }),
+    local && wa({ id: id("newhere"), name: "Boas-vindas a quem mudou para cá", why: "Quem acabou de mudar ainda não tem os seus lugares de confiança. Chegue antes dos outros.", budget: low, days: 21,
+      bestFor: "Bairros com prédios novos ou muita mudança.", how: ["O anúncio dá boas-vindas ao bairro.", "Mostra que você está por perto.", "A pessoa salva o contato ou já chama."], message: `🏡 Chegou há pouco na região? Seja bem-vindo!\n\n${p.solve}\n\n👉 ${chat}`, headline: "Bem-vindo à vizinhança" }),
+    local && wa({ id: id("weekend"), name: "Convite para o fim de semana", why: "Roda de quinta a sábado, quando as pessoas decidem o que vão fazer. Informe os horários em que você atende.", budget: p.budget, days: 3,
+      bestFor: "Quem atende no sábado ou no domingo.", how: ["Comece na quinta à noite.", "O anúncio lembra que você está atendendo.", "A pessoa chama e combina."], message: `🙌 Sábado livre? Aproveite para resolver com a gente.\n\n${p.solve}\n\n👉 ${chat}`, headline: "Vamos combinar?" }),
+    form({ id: id("waitlist"), name: "Lista de avisos", why: "Junta quem tem interesse, mas ainda não é a hora. Você avisa quando abrir vaga, chegar novidade ou mudar o preço.", budget: low, days: 21, afterAction: "team", custom: [{ label: "Sobre o que quer ser avisado?", options: [] }],
+      bestFor: "Agenda cheia ou produto que ainda vai chegar.", how: ["A pessoa deixa o contato.", "Conta sobre o que quer ser avisada.", "A equipe avisa quando chegar a hora."], message: `🔔 Quer ser avisado antes de todo mundo? Deixe o seu contato.\n\n👉 Toque no botão e responda em 1 minuto.`, headline: "Quero ser avisado" }),
+    wa({ id: id("thanks"), name: "Obrigado por ser cliente", why: "Aparece só para quem já comprou, sem pedir nada. Mantém a lembrança e costuma puxar uma nova conversa.", budget: low, days: 7, again: true,
+      bestFor: "Fim de ano, aniversário da empresa ou uma marca alcançada.", how: ["Crie na aba Públicos a lista de clientes do CRM.", "Grave um agradecimento simples.", "Quem sentir saudade chama no WhatsApp."], message: `💙 Obrigado por fazer parte da nossa história. Se precisar de qualquer coisa, estamos aqui.\n\n👉 ${chat}`, headline: "Obrigado pela confiança", format: "video",
+      audienceHint: "Na aba Públicos, crie a lista do CRM com os seus clientes e inclua no público." }),
+    wa({ id: id("engaged"), name: "Quem curtiu, comentou ou salvou", why: "Fala com quem já interagiu com o seu Instagram ou Facebook. Público morno, que conversa com mais facilidade.", budget: low, days: 14, again: true,
+      bestFor: "Quem publica com frequência.", how: ["Crie na aba Públicos a lista de quem interagiu com o perfil.", "Só essas pessoas veem o convite.", "Elas chamam no WhatsApp."], message: `👀 Você já passou pelo nosso perfil. Que tal a gente conversar?\n\n${p.solve}\n\n👉 ${chat}`, headline: "Vamos conversar?",
+      audienceHint: "Na aba Públicos, crie a lista de quem interagiu com o Instagram ou a Página e inclua no público." }),
     wa({ id: id("news"), name: "Apresentar uma novidade", why: "Avisa primeiro quem tem mais chance de se interessar por algo novo. Bom para dar o primeiro empurrão.", budget: more, days: 10,
       bestFor: "Lançamento, serviço novo ou reposição.", how: ["Mostre a novidade em uma foto ou vídeo.", "A pessoa fica curiosa e chama.", "O atendente explica e fecha."], message: `✨ ${p.news}\n\n👉 ${chat}`, headline: "Conheça a novidade" }),
     store({ id: id("visits"), name: "Levar visitas para a sua página", why: "Traz gente para conhecer a sua página ou loja. Serve para formar o público que você vai lembrar depois.", objective: "OUTCOME_TRAFFIC", cta: "LEARN_MORE", budget: p.budget, days: 14, format: "carousel",
@@ -315,7 +356,7 @@ export function areaText(scope: "local" | "country", radiusKm: number) {
 export function templatesFor(activity: string | null | undefined): CampaignTemplate[] {
   const own = groups.find(g => activity && g.niches.includes(activity))?.templates, base = own?.length ? own : general, p = profileFor(activity);
   const has = (k: string) => base.some(t => t.id.endsWith(k));
-  return [...base, ...plays(p).filter(t => !(t.id.endsWith("_remarketing") && has("_remarketing")))].map(t => {
+  return [...base.map(t => own?.length ? { ...t, special: true } : t), ...ideasOf(p), ...plays(p).filter(t => !(t.id.endsWith("_remarketing") && has("_remarketing")))].map(t => {
     const online = /_online$|^pro_material$/.test(t.id), scope = t.scope ?? (online ? "country" : p.scope), radiusKm = t.radiusKm ?? p.radiusKm;
     const known = Boolean(t.audienceHint) && !/semelhante/i.test(t.audienceHint!);
     return { ...t, offer: t.offer ?? /_(first|combo|last|quiet|friend)$/.test(t.id), scope: known ? "country" as const : scope, radiusKm, again: t.again ?? known, area: known ? "Só quem já conhece a sua empresa, onde estiver." : areaText(scope, radiusKm),

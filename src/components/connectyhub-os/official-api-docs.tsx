@@ -34,7 +34,7 @@ function Endpoints({ rows, base }: { rows: readonly Row[]; base: string }) {
               <span className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-bold leading-4 ${methods[method]}`}>{method}</span>
               <code className="break-all text-[13px] leading-5 text-slate-100">{path}</code>
             </div>
-            <div className="mt-1.5 text-xs text-slate-400">Escopo <code className="break-all text-blue-300">{scope}</code></div>
+            <div className="mt-1.5 text-xs text-slate-400">Escopo <code className="break-all text-blue-700">{scope}</code></div>
           </div>
           <p className="min-w-0 break-words leading-6">{summary}</p>
         </li>
@@ -61,7 +61,7 @@ function Example({ label, value }: { label: string; value: string }) {
         {status === "Copiado" ? <Check size={14}/> : <Clipboard size={14}/>}{status}
       </button>
     </div>
-    <pre className="overflow-x-auto whitespace-pre-wrap break-all p-4 text-xs leading-6 text-blue-100"><code>{value}</code></pre>
+    <pre className="overflow-x-auto whitespace-pre-wrap break-all p-4 text-xs leading-6 text-blue-900"><code>{value}</code></pre>
   </div>;
 }
 
@@ -185,8 +185,8 @@ export function OfficialApiDocsDownloads() {
   return <div id="oficial/arquivos" className="scroll-mt-44 space-y-4 rounded-xl border border-blue-400/25 p-5 text-sm">
     <h2 className="font-bold text-white">Arquivos da API oficial</h2>
     <p className="leading-6 text-slate-300">O OpenAPI inclui as duas bases REST. Use o servidor indicado em cada rota. A base padrão é a do WhatsApp.</p>
-    <a className="flex items-center gap-2 text-blue-200 hover:underline" href="/admin/documentacao/oficial/openapi.json" download="connectyhub-oficial-openapi.json"><Download size={16}/>Baixar OpenAPI JSON</a>
-    <a className="flex items-center gap-2 text-blue-200 hover:underline" href="/admin/documentacao/oficial/guide.md" download="connectyhub-oficial.md"><Download size={16}/>Baixar guia completo</a>
+    <a className="flex items-center gap-2 text-blue-700 hover:underline" href="/admin/documentacao/oficial/openapi.json" download="connectyhub-oficial-openapi.json"><Download size={16}/>Baixar OpenAPI JSON</a>
+    <a className="flex items-center gap-2 text-blue-700 hover:underline" href="/admin/documentacao/oficial/guide.md" download="connectyhub-oficial.md"><Download size={16}/>Baixar guia completo</a>
   </div>;
 }
 

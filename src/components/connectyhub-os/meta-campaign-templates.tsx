@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Archive, CalendarDays, ClipboardList, Copy, HeartHandshake, Layers, LayoutTemplate, MapPin, MessageCircle, Pencil, Search, Sparkles, Star, Store, Wallet, X } from "lucide-react";
+import { Archive, BadgePercent, CalendarDays, ClipboardList, Copy, HeartHandshake, Layers, LayoutTemplate, MapPin, MessageCircle, Pencil, Search, Sparkles, Star, Store, Target, Wallet, X } from "lucide-react";
 import { describeTemplate, templatesFor, themeFor, type CampaignTemplate } from "@/lib/meta/campaign-templates";
 import { brl } from "@/lib/meta/ad-options";
 import type { OwnTemplate } from "@/lib/meta/saved-campaign-templates";
@@ -150,12 +150,13 @@ function Editor({ draft, onChange, onSave, onClose, busy, error }: { draft: Draf
   </div>;
 }
 
-type Filter = "all" | "WHATSAPP" | "LEAD_FORM" | "STORE" | "again" | "own";
+const pageSize = 24;
+type Filter = "all" | "niche" | "offer" | "WHATSAPP" | "LEAD_FORM" | "STORE" | "again" | "own";
 /** Ready-made campaigns for the company's own kind of business, plus its own templates; choosing one fills the manual creation. */
 export function MetaCampaignTemplates({ companyId, activity, activityLabel, onUse }: { companyId?: string; activity: string | null; activityLabel: string | null; onUse: (t: CampaignTemplate) => void }) {
   const ready = templatesFor(activity), niche = activityLabel ?? themeFor(activity).label;
   const endpoint = `/api/dashboard/meta-campaign-templates${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`;
-  const [own, setOwn] = useState<OwnTemplate[]>([]), [filter, setFilter] = useState<Filter>("all"), [search, setSearch] = useState("");
+  const [own, setOwn] = useState<OwnTemplate[]>([]), [filter, setFilter] = useState<Filter>("all"), [search, setSearch] = useState(""), [shown, setShown] = useState(pageSize);
   const [open, setOpen] = useState<CampaignTemplate | null>(null), [draft, setDraft] = useState<Draft | null>(null), [ai, setAi] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [note, setNote] = useState("");
   const [products, setProducts] = useState<AdProduct[]>([]), [brand, setBrand] = useState("Sua empresa"), [brandImage, setBrandImage] = useState("");
@@ -195,7 +196,7 @@ export function MetaCampaignTemplates({ companyId, activity, activityLabel, onUs
     try { await post({ action: "archive", rowId: t.rowId }); setOwn(v => v.filter(x => x.rowId !== t.rowId)); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível arquivar."); }
   }
   const all: (CampaignTemplate | OwnTemplate)[] = [...own, ...ready];
-  const fits = (t: CampaignTemplate | OwnTemplate, f: Filter) => f === "all" || (f === "own" ? "rowId" in t : f === "again" ? t.again === true : t.destination === f && !t.again);
+  const fits = (t: CampaignTemplate | OwnTemplate, f: Filter) => f === "all" || (f === "own" ? "rowId" in t : f === "again" ? t.again === true : f === "niche" ? t.special === true : f === "offer" ? t.offer === true : t.destination === f && !t.again);
   const words = plain(search).split(/\s+/).filter(Boolean), list = all.filter(t => fits(t, filter) && words.every(w => plain(`${t.name} ${t.why} ${t.headline} ${t.message} ${t.bestFor ?? ""}`).includes(w)));
   const tab = (id: Filter, label: string, icon: typeof Store, iconColor: string) => { const n = all.filter(t => fits(t, id)).length; return { id, label: `${label} (${n})`, icon, iconColor, hidden: !n && id !== "own" }; };
   const small = "rounded-lg px-3 py-1.5 text-xs font-semibold";
@@ -206,14 +207,14 @@ export function MetaCampaignTemplates({ companyId, activity, activityLabel, onUs
       <button type="button" onClick={() => setAi(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-700"><Sparkles size={15}/>Gerar modelo para a minha empresa</button>
     </header>
     <div className="flex flex-wrap items-center gap-3">
-      <PanelTabs variant="sub" className="flex-1 basis-96" label="Objetivo do modelo" value={filter} onChange={setFilter} items={[tab("all", "Todos", LayoutTemplate, "#334155"), tab("WHATSAPP", "Conversas", MessageCircle, "#16A34A"),
-        tab("LEAD_FORM", "Cadastros", ClipboardList, "#2563EB"), tab("STORE", "Loja e página", Store, "#EA580C"), tab("again", "Já conhecem você", HeartHandshake, "#DB2777"), tab("own", "Meus modelos", Star, "#7C3AED")]}/>
-      <label className="relative w-full sm:w-64"><span className="sr-only">Pesquisar modelos</span><Search size={15} className="absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-slate-400"/><input className={`${adInput} pl-9`} placeholder="Pesquisar modelos" value={search} onChange={e => setSearch(e.target.value)}/></label>
+      <PanelTabs variant="sub" className="flex-1 basis-96" label="Objetivo do modelo" value={filter} onChange={f => { setFilter(f); setShown(pageSize); }} items={[tab("all", "Todos", LayoutTemplate, "#334155"), tab("niche", "Só do seu ramo", Target, "#0F766E"), tab("WHATSAPP", "Conversas", MessageCircle, "#16A34A"),
+        tab("LEAD_FORM", "Cadastros", ClipboardList, "#2563EB"), tab("STORE", "Loja e página", Store, "#EA580C"), tab("offer", "Promoções", BadgePercent, "#B45309"), tab("again", "Já conhecem você", HeartHandshake, "#DB2777"), tab("own", "Meus modelos", Star, "#7C3AED")]}/>
+      <label className="relative w-full sm:w-64"><span className="sr-only">Pesquisar modelos</span><Search size={15} className="absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-slate-400"/><input className={`${adInput} pl-9`} placeholder="Pesquisar modelos" value={search} onChange={e => { setSearch(e.target.value); setShown(pageSize); }}/></label>
     </div>
     {note && <p role="status" className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">{note}</p>}
     {error && !draft && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{error}</p>}
     {list.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-600">{filter === "own" && !search ? "Você ainda não guardou modelos. Gere um com IA ou abra um modelo pronto e toque em Guardar do meu jeito." : "Nenhum modelo com essa pesquisa."}</p>
-      : <ul className="grid gap-2 lg:grid-cols-2">{list.map(t => { const { label, Icon } = goal[t.destination], mine = "rowId" in t ? t : null; return <li key={t.id} className="flex gap-3 rounded-xl border border-slate-200 px-3 py-2.5 transition hover:border-blue-300 hover:bg-blue-50/30">
+      : <ul className="grid gap-2 lg:grid-cols-2">{list.slice(0, shown).map(t => { const { label, Icon } = goal[t.destination], mine = "rowId" in t ? t : null; return <li key={t.id} className="flex gap-3 rounded-xl border border-slate-200 px-3 py-2.5 transition hover:border-blue-300 hover:bg-blue-50/30">
         <span title={label} className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${t.again ? "bg-pink-50 text-pink-700" : t.destination === "WHATSAPP" ? "bg-emerald-50 text-emerald-700" : t.destination === "LEAD_FORM" ? "bg-blue-50 text-blue-700" : "bg-orange-50 text-orange-700"}`}>{t.again ? <HeartHandshake size={16}/> : <Icon size={16}/>}</span>
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold leading-5 text-slate-900">{t.name}{mine && <span className="ml-1.5 rounded-full bg-violet-100 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-violet-800">{mine.source === "ai" ? "Feito com IA" : "Seu"}</span>}</h3>
@@ -226,6 +227,7 @@ export function MetaCampaignTemplates({ companyId, activity, activityLabel, onUs
               <button type="button" onClick={() => void archive(mine)} className={`${small} inline-flex items-center gap-1 text-slate-600 hover:bg-slate-100`}><Archive size={12}/>Arquivar</button></>}
           </div>
         </div></li>; })}</ul>}
+    {list.length > shown && <button type="button" onClick={() => setShown(v => v + pageSize)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">Mostrar mais {Math.min(pageSize, list.length - shown)} de {list.length - shown} modelos</button>}
     <p className="text-xs text-slate-500">Deixe cada campanha rodar pelo menos 7 dias sem mexer: é o tempo de aprendizado da Meta.</p>
     {open && <Details t={open} brand={brand} brandImage={brandImage} products={products} onClose={() => setOpen(null)} onUse={() => { const t = open; setOpen(null); onUse(t); }}
       onCopy={() => { const copy: Draft & { source?: string } = { ...open }; delete copy.rowId; setOpen(null); setError(""); setDraft(copy); }}/>}

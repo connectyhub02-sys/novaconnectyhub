@@ -4639,7 +4639,7 @@ export function SalesCatalogConsole({
           {activeTab === "products" ? (
           <>
           {!hasConfiguredSettings ? (
-            <div className="order-0 rounded-xl border border-amber-200 bg-amber-300/10 px-4 py-3 text-sm text-amber-50 xl:col-span-2">
+            <div className="order-0 rounded-xl border border-amber-200 bg-amber-300/10 px-4 py-3 text-sm text-amber-900 xl:col-span-2">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
                   <Settings2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
