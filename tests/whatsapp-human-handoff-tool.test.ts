@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { scenario, type Row } from "./helpers/order-revision-scenario";
 
-const source = readFileSync("src/lib/whatsapp/agent-runtime.ts", "utf8");
+const source = readFileSync("src/lib/whatsapp/agent-runtime.ts", "utf8").replace(/\r\n/g, "\n");
 const reply = (parts: Row[]) => ({ candidates: [{ finishReason: "STOP", content: { role: "model", parts } }] });
 const toolInput = (t: ReturnType<typeof scenario>, userText: string, humanHandoffTool: boolean) => ({
   systemInstruction: "Você é o agente de teste.", credentials: { apiKey: "not-real", model: "gemini-test" }, agent: { id: "agent", name: "Agente", model_id: "gemini-test" },

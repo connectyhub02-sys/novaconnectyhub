@@ -21,7 +21,7 @@ mkdirSync("tmp/voice-pilot", { recursive: true });
 const bundle = await build({
   stdin: {
     contents:
-      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";createRoot(document.querySelector("main")).render(<VoicePilot admin org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>);',
+      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";import {AgentVoice} from "./src/components/connectyhub-os/agent-voice";createRoot(document.querySelector("main")).render(location.search==="?agent"?<AgentVoice internal org="test" line="one"/>:<VoicePilot admin org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>);',
     resolveDir: process.cwd(),
     loader: "tsx",
   },
@@ -67,13 +67,24 @@ try {
           ),
           contentType: path.endsWith("css") ? "text/css" : "text/javascript",
         });
+      if(path.endsWith("/whatsapp/lists")){
+        const url=new URL(route.request().url());
+        assert.equal(url.searchParams.get("company"),"test");
+        assert.equal(url.searchParams.get("admin"),"1");
+        if(route.request().method()==="POST"){
+          assert.ok(route.request().postData().includes("Contato Demo"));
+          return route.fulfill({json:{report:{valid:1,errors:0,duplicates:0,total:1,rows:[{line:2,name:"Contato Demo",phone:"5511999990000",status:"valid"}]}}})
+        }
+        return route.fulfill({json:{contacts:[{phone:"5511999990000",name:"Contato Demo"}],next:null}});
+      }
       if (path !== "/api/dashboard/voice-pilot") return route.abort();
-      const { action, command, control, value } = route
+      const { action, command, control, value,policy } = route
         .request()
         .postDataJSON();
       if (action === "receiver") {
         if (control) receiver[control] = value;
-        return route.fulfill({ json: { receiver } });
+        if(policy) receiver.policy = policy;
+        return route.fulfill({ json: { receiver, queue:[],events:[] } });
       }
       const due = Date.now() - 5000;
       const fixture = {
@@ -153,10 +164,33 @@ try {
       return route.fulfill({ json: fixture[action] ?? {} });
     });
     await page.goto("http://localhost:31732/");
-    await page.getByText("Atendida · 97s").first().waitFor({ timeout: 5000 });
+    await page.getByText("Atendida · 00:01:37").first().waitFor({ timeout: 5000 });
     await page
       .getByText("Duração indisponível", { exact: false })
       .waitFor({ timeout: 3000 });
+    page.setDefaultTimeout(5000);
+    assert.equal(await page.getByRole("switch").count(),0);
+    await page.getByText("00:24:15",{exact:true}).waitFor();
+    await page.getByLabel("Direção").selectOption("out");
+    await page.getByText("15 chamadas no filtro").waitFor();
+    await page.screenshot({path:"tmp/voice-pilot/dashboard-"+width+".png"});
+    await page.getByRole("button",{name:"Histórico do SDR"}).click();
+    await page.getByText("Nenhuma reserva de voz.").waitFor();
+    await page.getByRole("button",{name:"Listas e campanhas"}).click();
+    await page.getByRole("button",{name:"Importar arquivo"}).click();
+    await page.getByText("Selecionar arquivo").waitFor();
+    assert.equal(await page.locator("dialog").count(),0);
+    await page.getByRole("button",{name:"Cancelar"}).click();
+    await page.getByRole("button",{name:"Importar do atendimento"}).click();
+    await page.getByRole("button",{name:"Buscar contatos"}).click();
+    await page.getByText("Contato Demo",{exact:false}).click();
+    await page.getByRole("button",{name:"Conferir seleção (1)"}).click();
+    await page.getByLabel("Nome da lista").fill("Piloto");
+    await page.getByRole("button",{name:"Conferir contatos"}).click();
+    await page.getByText("Confira antes de salvar").waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+    await page.goto("http://localhost:31732/?agent");
+    assert.equal(await page.getByLabel("Voz personalizada").count(),0);
     await page.getByText("Aguardando ligação").waitFor({ timeout: 4000 });
     const callbacks = page.getByRole("switch", {
       name: "Retornar chamadas perdidas",
@@ -192,6 +226,19 @@ try {
     await page.getByRole("button", { name: "Desligar atendimento" }).waitFor();
     assert.equal(receiver.enabled, true);
     assert.equal(receiver.muted, false);
+    await page.getByRole("switch",{name:"Realizar ligações agendadas"}).check();
+    await page.getByRole("switch",{name:"Prospecção comercial (SDR)"}).check();
+    await page.getByRole("button",{name:"Tempo e consumo"}).click();
+    await page.getByLabel("Comercial (min)").fill("60");
+    await page.getByLabel("Minutos por dia",{exact:false}).fill("90");
+    await page.getByRole("button",{name:"Salvar opções de ligação"}).click();
+    await page.getByText("Opções salvas para a próxima ligação.").waitFor({timeout:3000});
+    assert.equal(receiver.policy.commercial,60);
+    assert.equal(receiver.policy.sdr,true);
+    assert.equal(receiver.policy.scheduled,true);
+    assert.equal(receiver.policy.daily,90);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+    await page.getByRole("button",{name:"Ligações",exact:true}).click();
     assert.ok(
       await page.getByText(/Sem resposta ou em caso de dúvida/).isVisible(),
     );
@@ -204,8 +251,9 @@ try {
         .count(),
       0,
     );
+    await page.goto("http://localhost:31732/");
     for (const name of [
-      "Retornos e SDR",
+      "Simulador de SDR",
       "Contatos",
       "Drive",
       "Pós-reunião",
@@ -232,7 +280,7 @@ try {
       await page
         .getByRole("heading", { name, exact: true, level: 2 })
         .waitFor();
-      if (name === "Retornos e SDR") {
+      if (name === "Simulador de SDR") {
         const start = page.getByRole("button", {
           name: "Simular ligação confirmada",
         });
@@ -275,7 +323,7 @@ try {
       );
     }
     assert.deepEqual(errors, []);
-    console.log(width, "px: 5 seções e seleção de contato OK");
+    console.log(width, "px: dashboard, SDR, importação, comportamento e Google OK");
     await page.close();
   }
 } finally {

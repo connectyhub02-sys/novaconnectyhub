@@ -7,6 +7,7 @@ import { audioBridge } from "../../src/lib/voice-pilot/audio";
 import type { RemoteTool } from "../../src/lib/voice-pilot/appointments";
 import { watchVideo } from "../../src/lib/voice-pilot/vision";
 
+type MediaGrant={url:string;seconds:number;warn:number};
 declare global {
   interface Window {
     authorize: () => Promise<void>;
@@ -14,10 +15,11 @@ declare global {
       phone: string,
       id: string,
       from: string,
-    ) => Promise<string | null>;
+    ) => Promise<string | MediaGrant | null>;
+    claimOutgoing:()=>Promise<(MediaGrant & {phone:string})|null>;
     receiverPulse: (
       status: string,
-    ) => Promise<{ stop: boolean; muted: boolean }>;
+    ) => Promise<{ stop: boolean; muted: boolean; dial?:boolean }>;
     endpoint: () => Promise<string>;
     signed: () => Promise<string>;
     pilotAction: (t: RemoteTool) => Promise<unknown>;
@@ -75,7 +77,13 @@ async function runPilot(mode: string, number: string, seconds: number) {
     turns = 0,
     interrupted = 0;
   let ringTimer: number | undefined, durationTimer: number | undefined;
-  let pulse: number | undefined;
+  let pulse: number | undefined, closingTimer:number|undefined;
+  let warn=0,dialing=false;
+  const useGrant=(grant:MediaGrant)=>{
+    seconds=Math.min(seconds,grant.seconds);
+    warn=Math.min(grant.warn,Math.floor(seconds/2));
+    return grant.url;
+  };
   let muted = false,
     accepting = false;
   const receiver = mode === "receiver";
@@ -130,6 +138,11 @@ async function runPilot(mode: string, number: string, seconds: number) {
               return stop("formato de audio");
             rate = Number(format[1]);
             ready = true;
+            if(warn>0){
+              const remind=(text:string)=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"contextual_update",text}))};
+              remind("Esta conversa tem até "+seconds+" segundos. Seja breve e reserve tempo para concluir.");
+              closingTimer=window.setTimeout(()=>remind("Restam "+warn+" segundos. Avise agora que estamos chegando ao fim, resuma o combinado e ofereça continuar por mensagem. Não invente compromissos."),Math.max(0,(seconds-warn)*1000-(performance.now()-started)));
+            }
             if (visual && call?.video)
               closeVideo = watchVideo(canvas, window.pilotVision, (report) => {
                 if (ws.readyState === WebSocket.OPEN)
@@ -206,18 +219,19 @@ async function runPilot(mode: string, number: string, seconds: number) {
       if (!receiver)
         ringTimer = window.setTimeout(() => stop("fim da espera"), 40000);
       line.on("answered", (call) => {
+        if(dialing&&call.direction==="out")active=call;
         if (active !== call) return;
         clearTimeout(ringTimer);
         void begin(call).catch(() => stop("falha de mídia"));
       });
       line.on("ended", (call, reason) => {
-        if (active === call) stop(reason);
+        if (active === call||(dialing&&call.direction==="out")) stop(reason);
       });
       line.on("incoming", (call) => {
         if (receiver) {
           if (
             active ||
-            accepting ||
+            accepting || dialing ||
             call.video ||
             call.direction !== "in" ||
             call.state !== "ringing"
@@ -226,12 +240,13 @@ async function runPilot(mode: string, number: string, seconds: number) {
           accepting = true;
           void (async () => {
             try {
-              const url = await window.claimIncoming(
+              const grant = await window.claimIncoming(
                 call.phone,
                 call.id,
                 call.from,
               );
-              if (!url) return;
+              if (!grant) return;
+              const url=typeof grant==="string"?grant:useGrant(grant);
               if (call.state !== "ringing" || !url.startsWith("wss://"))
                 return stop("chamada encerrada antes da resposta");
               signed = url;
@@ -280,6 +295,15 @@ async function runPilot(mode: string, number: string, seconds: number) {
             );
             lastOK = Date.now();
             if (ctl.stop) return stop("controle do painel");
+            if(ctl.dial&&!active&&!accepting&&!dialing&&!ctl.muted&&!line.current&&line.status==="connected"){
+              dialing=true;
+              const grant=await window.claimOutgoing();
+              if(!grant||!grant.url.startsWith("wss://")||line.current||line.status!=="connected")return stop("saída indisponível");
+              signed=useGrant(grant);
+              ringTimer=window.setTimeout(()=>stop("sem atendimento"),25000);
+              active=await line.call(grant.phone,{microphone:false});
+              await window.report("SDR · discagem única autorizada");
+            }
             if (ctl.muted !== muted) {
               muted = ctl.muted;
               bridge.interrupt();
@@ -310,6 +334,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
   } finally {
     clearTimeout(ringTimer);
     clearTimeout(durationTimer);
+    clearTimeout(closingTimer);
     clearInterval(pulse);
     closeVideo?.();
     socket?.close();

@@ -44,14 +44,16 @@ export async function requestPermission(
   line: string,
   number: string,
   id?: string,
+  guard?: (version:number,service:string)=>boolean,
 ): Promise<{
   brief: ReturnType<typeof callBrief>;
   claim: () => Promise<void>;
+  stillConfirmed:(session?:string)=>Promise<boolean>;
 }> {
   if (!id || !/^[a-f0-9-]{36}$/i.test(id))
     throw Error("Informe a reserva de ligação da Agenda.");
   const owner = { organization_id: org };
-  async function verify() {
+  async function verify(session?:string) {
     const { data: b } = await db
       .from("customer_agenda_bookings")
       .select("*")
@@ -105,6 +107,7 @@ export async function requestPermission(
         .single(),
     ]);
     if (
+      (guard && (!guard(b.version,service.data?.service_name??"")||instance.data?.metadata?.behavior_config?.agentEnabled!==true)) ||
       !chat.data ||
       instance.data?.metadata?.agent_id !== b.agent_id ||
       !service.data ||
@@ -118,7 +121,8 @@ export async function requestPermission(
     )
       throw Error("Linha, serviço ou autorização incompatível");
     const config = await readVoiceControl(db, org, line);
-    if(!allowOutbound(config,number,/^retorno/i.test(service.data.service_name.trim())))
+    if(session&&(!config||config.session_id!==session||config.stop_session))throw Error("Sessão indisponível");
+    if(!allowOutbound(session&&config?{...config,session_id:null}:config,number,/^retorno/i.test(service.data.service_name.trim())))
       throw Error("Saída ou retorno não habilitado para esta linha e contato.");
     return { b, lead: lead.data, service: service.data.service_name };
   }
@@ -134,7 +138,7 @@ export async function requestPermission(
       latest.service !== service
     )
       throw Error("Reserva alterada. Reavalie o novo horário.");
-    return requestPermission(db, org, line, number, id);
+    return requestPermission(db, org, line, number, id, guard);
   }
   if (Date.now() >= start + 120000)
     throw Error("Horário vencido. Combine outro horário.");
@@ -244,6 +248,11 @@ export async function requestPermission(
   }
   return {
     brief,
+    stillConfirmed:async(session)=>{
+      const check=await verify(session);
+      return check.b.version===b.version&&check.b.conversation_id===b.conversation_id&&check.b.lead_id===b.lead_id&&check.service===service&&
+         !!(await prepareLeadContact(db,org,b.lead_id))&&(await reply())===yes;
+    },
     claim: async () => {
       const check = await verify();
       if (

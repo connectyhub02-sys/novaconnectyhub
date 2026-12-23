@@ -113,7 +113,7 @@ describe("Lead CRM quoted message preview", () => {
     );
 
     expect(loader).toContain("const whatsappInstanceById = new Map(leadCrmWhatsappInstanceRows.map((instance) => [instance.id, instance]));");
-    expect(loader).toContain("conversationRows = conversationRows.filter((conversation) => !isSelfEchoConversation(conversation, whatsappInstanceById));");
+    expect(loader).toContain("conversationRows = conversationRows.filter((conversation) => socialChat(conversation) || (whatsappInstanceById.has(conversation.whatsapp_instance_id ?? \"\") && !isSelfEchoConversation(conversation, whatsappInstanceById)));");
     expect(selfEchoFilter).toContain("normalizePhone(instance?.phone_number)");
     expect(selfEchoFilter).toContain("normalizePhone(conversation.provider_chat_id)");
     expect(selfEchoFilter).toContain("instancePhone === providerPhone");

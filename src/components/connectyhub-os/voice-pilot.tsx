@@ -11,12 +11,14 @@ import {
   ready,
 } from "@/lib/voice-pilot/readiness";
 import { next } from "@/lib/voice-pilot/control";
-import { VoiceReceiver } from "./voice-receiver";
+import {VoiceActivity,SdrHistory} from "./voice-activity";
+import {VoiceAudience} from "./voice-audience";
+import type {Call} from "@/lib/voice-pilot/activity";
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
-  PhoneIncoming,
-  PhoneOutgoing,
+  ContactRound,
+  History,
   ListOrdered,
   RefreshCw,
 } from "lucide-react";
@@ -33,15 +35,6 @@ import type { meeting, previewContact } from "@/lib/voice-pilot/google";
 import { chooseDocument } from "./voice-picker";
 import styles from "./voice-pilot.module.css";
 type Connection = { product: string; account: string };
-type Call = {
-  at: string;
-  ending: string;
-  result: string;
-  inbound: boolean;
-  video: boolean;
-  seconds: number | null;
-  id: string;
-};
 type Booking = {
   id: string;
   starts_at: string;
@@ -52,6 +45,8 @@ type Lead = { id: string; display_name: string };
 type FileRef = { name: string; id: string };
 const tabs = [
   ["calls", "Atividade", Activity],
+  ["lists", "Listas e campanhas", ContactRound],
+  ["sdr", "Histórico do SDR", History],
   ["queue", "Simulador de SDR", ListOrdered],
   ["contacts", "Contatos", GoogleContactsIcon],
   ["drive", "Drive", GoogleDriveIcon],
@@ -197,6 +192,7 @@ export function VoicePilot({
     if (!line) return;
     const r = await post<{ calls: Call[] }>({ action: "calls", line });
     setHistory({ calls: r.calls, id: line });
+    setNotice(old=>old.startsWith("Histórico indisponível")?"":old);
   }, [post, line]);
   useEffect(() => {
     if (tab !== "calls" || !line) return;
@@ -374,15 +370,14 @@ export function VoicePilot({
       </header>
       {!tool && (
         <p>
-          Acompanhe as chamadas do WhatsApp em Atividade. O simulador de SDR
-          não envia mensagens nem faz ligações.
+          Acompanhe chamadas e prepare convites pelo WhatsApp oficial. Cada ligação exige uma nova confirmação do contato.
         </p>
       )}
       <div className={styles.grid}>
-        <nav aria-label="Seções do piloto">
+        <nav aria-label="Seções de ligações">
           {tabs
             .filter(([id]) =>
-              tool ? id === tool : id === "queue" || id === "calls",
+              tool ? id === tool : id === "queue" || id === "calls" || id==="lists" || (id==="sdr" && admin),
             )
             .map(([id, label, Icon]) => (
               <button
@@ -407,10 +402,8 @@ export function VoicePilot({
               {notice}
             </p>
           )}
-          {tab === "calls" && (
-            <>
-              {admin && line && <VoiceReceiver key={line} line={line} post={post}/>}
-              {lines?.length === 0 && (
+          {(tab==="calls"||tab==="sdr"||tab==="lists") && (<>
+              {lines?.length === 0 && tab!=="lists" && (
                 <p>
                   Conecte uma linha do WhatsApp em Contas conectadas para ver o
                   histórico. Você já pode testar a fila no Simulador de SDR.
@@ -435,58 +428,20 @@ export function VoicePilot({
                         </option>
                       ))}
                     </select>
-                    <select
-                      aria-label="Filtrar chamadas"
-                      value={filter}
-                      onChange={(e) => setFilter(e.target.value)}
-                    >
+                    {tab==="calls"&&<>
+                    <select aria-label="Filtrar chamadas" value={filter} onChange={e=>setFilter(e.target.value)}>
                       <option value="">Últimas 30 chamadas</option>
-                      {Object.entries(status).map(([id, label]) => (
-                        <option key={id} value={id}>
-                          {label}
-                        </option>
-                      ))}
+                      {Object.entries(status).map(([id,label])=><option key={id} value={id}>{label}</option>)}
                     </select>
-                    <button onClick={() => setAuto(!auto)}>
-                      {auto ? "Pausar atualização" : "Atualizar a cada 15 s"}
-                    </button>
-                    <button aria-label="Atualizar" onClick={() => run(refresh)}>
-                      <RefreshCw size={16} />
-                    </button>
+                    <button onClick={()=>setAuto(!auto)}>{auto?"Pausar atualização":"Atualizar a cada 15 s"}</button>
+                    <button aria-label="Atualizar" onClick={()=>run(refresh)}><RefreshCw size={16}/></button></>}
                   </div>
-                  <div className={styles.list}>
-                    {visible.map((c) => (
-                      <div key={c.id} className={styles.item}>
-                        {c.inbound ? (
-                          <PhoneIncoming size={16} color="#048365" />
-                        ) : (
-                          <PhoneOutgoing size={16} color="#2563eb" />
-                        )}
-                        <span>
-                          {c.ending
-                            ? "•••• " + c.ending
-                            : "Número indisponível"}{" "}
-                          · {c.video ? "Vídeo" : "Voz"}
-                        </span>
-                        <span>
-                          {status[c.result] ?? "A confirmar"} ·{" "}
-                          {c.seconds === null
-                            ? "Duração indisponível"
-                            : c.seconds + "s"}
-                        </span>
-                        <small>{local(c.at)}</small>
-                      </div>
-                    ))}
-                    {!visible.length && <p>Nenhum registro para exibir.</p>}
-                  </div>
-                  <p>
-                    Histórico da linha selecionada. Os números aparecem com os
-                    quatro últimos dígitos.
-                  </p>
+                  {tab==="calls"&&(history?.id===line?<VoiceActivity key={line} calls={visible} status={status}/>:!notice&&<p>Consultando chamadas…</p>)}
+                  {tab==="sdr"&&admin&&<SdrHistory key={line} line={line} post={post}/>}
                 </>
               )}
-            </>
-          )}
+              {tab==="lists"&&<VoiceAudience key={org+line} org={org} line={line} admin={admin}/>}
+            </>)}
           {tab === "queue" && (
             <>
               <p>

@@ -14,7 +14,7 @@ O atendimento deve consultar a Agenda, oferecer horários livres e reservar o es
 
 ## Confirmação obrigatória
 
-No horário reservado, o executor interno supervisionado pede uma nova confirmação na conversa original. O lembrete da Agenda é independente. O texto de confirmação é curto e inclui a opção de saída do canal.
+No horário reservado, o receptor da linha interna pede uma nova confirmação na conversa original. O lembrete da Agenda é independente. O texto de confirmação é curto e inclui a opção de saída do canal.
 
 > Estou à disposição. Posso te ligar agora? Responda “pode ligar” ou me diga outro horário.
 
@@ -37,10 +37,10 @@ Na atividade comercial da ConnectyHub, os temas cadastrados são oferta, produto
 
 ## Teste nos painéis
 
-Em Atendimento → Ligações → Retornos e SDR, libere o ensaio, escolha o lead, o motivo e um horário. Para testar imediatamente, deixe o horário vazio. Marque a autorização simulada e inclua na fila. Confira que o botão de ligação fica indisponível até simular a pergunta e a confirmação. Repita com “Agora não”. Esse ensaio é isolado por usuário e empresa e não realiza chamadas, envios ou débitos.
+Em Atendimento → Ligações → Simulador de SDR, libere o ensaio, escolha o lead, o motivo e um horário. Para testar imediatamente, deixe o horário vazio. Marque a autorização simulada e inclua na fila. Confira que o botão de ligação fica indisponível até simular a pergunta e a confirmação. Repita com “Agora não”. Esse ensaio é isolado por usuário e empresa e não realiza chamadas, envios ou débitos.
 
 ## Limites da entrega
 
-O executor real permanece em homologação interna e precisa estar em execução para a reserva escolhida. A fila dos painéis é uma simulação. O serviço de voz permanente, o recebimento, o retorno automático de chamadas perdidas e as campanhas reais aguardam homologação e controle de custos. A agenda por si só não inicia o executor. Não marcar a integração como validada por um ensaio.
+O receptor da linha interna acompanha a Agenda durante o piloto. Para ver as reservas e os resultados reais, abra Agentes → Editar agente → Ligações pelo WhatsApp → SDR e histórico. O simulador é independente. A seleção de leads quentes prepara a lista para revisão na campanha oficial. O Max pode consultar a operação do piloto. A homologação com o contato real e a conciliação dos custos continuam pendentes.
 
 As ações de Contatos ficam em Atendimento. O pós-reunião fica em Agenda e os documentos do lead podem ser vinculados pelo Drive, em Contas conectadas. Escolher um arquivo para importação é uma ação diferente de vincular um documento ao lead. A importação envia uma cópia ao fluxo selecionado e mantém os limites e validações desse fluxo. O seletor exige a chave restrita e o número de projeto do Google Picker. O acesso continua restrito ao escopo drive.file.
